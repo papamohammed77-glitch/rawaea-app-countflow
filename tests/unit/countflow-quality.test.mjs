@@ -1310,6 +1310,10 @@ test("CountFlow institution fields open and save inside the unified item detail 
  assert.match(admin,/data-edit-client-map=/);
  assert.match(admin,/openUnifiedCatalogItem\(product\)/);
  assert.match(admin,/count_upsert_client_product/);
+ assert.match(admin,/if\(!p&&state\.canManageClientCatalog&&state\.catalogClientId\)/);
+ assert.match(admin,/async function saveOptionalClientFields\(catalogProductId\)/);
+ assert.match(admin,/await saveOptionalClientFields\(pid\)/);
+ assert.match(admin,/p_client_id:clientId,p_catalog_product_id:catalogProductId/);
  assert.match(admin,/catch\(err\)\{fail\('تعذر حفظ مواءمة المؤسسة',err\);\}/);
 });
 
