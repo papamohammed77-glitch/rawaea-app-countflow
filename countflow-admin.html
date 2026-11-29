@@ -3046,6 +3046,13 @@ function openGlobalProductEditor(product=null){
  $('globalProductFormTitle').textContent=p?'تفاصيل الصنف وتعديل بياناته':'إضافة صنف جديد';$('globalProductSave').textContent=p?'حفظ بيانات الصنف':'إضافة الصنف';
  $('itemsListWorkspace').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');$('globalProductForm').classList.remove('hidden');$('projectProductWorkspace').classList.add('hidden');
  $('clientCatalogEditorShell')?.classList.add('hidden');resetClientProductForm();
+ if(!p&&state.canManageClientCatalog&&state.catalogClientId){
+  $('clientProductCatalog').innerHTML='<option value="">سيتم ربط بيانات المؤسسة عند حفظ الصنف</option>';
+  $('clientProductFormTitle').textContent='بيانات المؤسسة (اختياري)';
+  $('clientProductForm').querySelector('button[type="submit"]')?.classList.add('hidden');
+  $('clientProductReset')?.classList.add('hidden');
+  $('clientCatalogEditorShell')?.classList.remove('hidden');
+ }
  if(p?.image_storage_path)loadGlobalProductImagePreview(p).catch(error=>console.warn('Global image preview failed',error));
  window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -3085,6 +3092,7 @@ async function openUnifiedCatalogItem(product){
  setClientBaseUnit(mapping?.base_unit_override||product.base_unit||'',true);
  renderCatalogUnitEditor('clientProductUnitsEditor',mapping?.units_override||[]);
  $('clientProductFormTitle').textContent=mapping?'تعديل بيانات المؤسسة لهذا الصنف':'إضافة بيانات المؤسسة لهذا الصنف';
+ $('clientProductForm').querySelector('button[type="submit"]')?.classList.remove('hidden');$('clientProductReset')?.classList.remove('hidden');
  openClientCatalogEditor();
  $('catalogProductEditor').classList.remove('hidden');
  $('itemsListWorkspace').classList.add('hidden');
@@ -3685,7 +3693,24 @@ async function toggleCatalogProduct(id){
 
  
 
- $('globalProductForm').addEventListener('submit',async e=>{
+ async function saveOptionalClientFields(catalogProductId){
+ const clientId=state.catalogClientId;
+ if(!clientId||!state.canManageClientCatalog)return false;
+ const hasValues=[$('clientProductSku').value,$('clientProductBarcode').value,$('clientProductName').value,$('clientProductCategory').value,$('clientProductImagePath').value].some(value=>String(value||'').trim())||$('clientUnitsOverrideToggle').checked;
+ if(!hasValues)return false;
+ let base=null,units=null;
+ if($('clientUnitsOverrideToggle').checked){
+  base=$('clientProductUnit').value.trim();
+  if(!base)throw new Error('اختر وحدة الأساس للمؤسسة قبل حفظ مواءمتها.');
+  const clientBarcode=$('clientProductBarcode').value.trim()||null,metadata=deriveItemMetadata(clientBarcode,$('clientUnitClass').value);
+  units=getUnitMetaFields('client',readCatalogUnits('clientProductUnitsEditor',base,clientBarcode),{item_kind:metadata.item_kind,barcode_type:metadata.barcode_type});
+ }
+ const payload={p_client_id:clientId,p_catalog_product_id:catalogProductId,p_client_sku:$('clientProductSku').value.trim()||null,p_client_barcode:$('clientProductBarcode').value.trim()||null,p_name_override:$('clientProductName').value.trim()||null,p_category_override:$('clientProductCategory').value.trim()||null,p_base_unit_override:base,p_units_override:units,p_image_storage_path_override:$('clientProductImagePath').value.trim()||null};
+ const result=await db.rpc('count_upsert_client_product',payload);
+ if(result.error)throw result.error;
+ return true;
+}
+$('globalProductForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!state.platformOwner)return notify('إدارة الأصناف العالمية للمالك فقط.',true);const f=e.currentTarget;setBusy(f,true);
   try{
    const id=$('globalProductId').value||null,sku=$('globalSku').value.trim()||null,barcode=$('globalBarcode').value.trim()||null,base=getGlobalBaseUnitValue(),unitClass=$('globalUnitClass').value,derived=deriveItemMetadata(barcode,unitClass),itemKind=derived.item_kind,requestedType='AUTO';
@@ -3702,6 +3727,7 @@ async function toggleCatalogProduct(id){
    if(id){const u=await db.from('count_catalog_products').update(row).eq('id',id);if(u.error)throw u.error;}
    else{const x=await db.from('count_catalog_products').insert({...row,is_active:true,source_type:'curated',created_by:state.user.id}).select('id').single();if(x.error)throw x.error;pid=x.data.id;}
    let warning='';if(file){const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',path='catalog/products/'+pid+'/'+Date.now()+'.'+ext,up=await db.storage.from('counting-product-images').upload(path,file,{contentType:file.type,upsert:false});if(up.error)warning=' تعذر رفع الصورة.';else{const u=await db.from('count_catalog_products').update({image_storage_path:path,updated_by:state.user.id,updated_at:new Date().toISOString()}).eq('id',pid);if(u.error)warning=' تعذر ربط الصورة.';}}
+   await saveOptionalClientFields(pid);
    closeGlobalProductEditor();state.catalogPage=1;await loadCatalog();notify((id?'تم تحديث بيانات الصنف ووحداته وباركوداته.':'تمت إضافة الصنف إلى الدليل الموحد.')+(barcode?'':' · سيولد النظام معرفاً داخلياً تلقائياً.')+warning,!!warning);
   }catch(err){fail('تعذر حفظ الصنف العالمي',err);}finally{setBusy(f,false);}
  });
