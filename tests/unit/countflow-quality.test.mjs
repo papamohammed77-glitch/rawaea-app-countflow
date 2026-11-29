@@ -1743,16 +1743,18 @@ test("LVE-2026-11-28-ITEMS-TAB: barcode entry exposes RCN status, uniqueness pre
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/,"Counter must preserve the exact identifier that was scanned");
 });
 
-test("LVE-2026-11-28-ITEMS-TAB: barcode editor has unique controls and preserves automatic legacy CFI fallback", () => {
+test("Barcode and CFI metadata are derived automatically without technical selectors", () => {
  const admin=read("countflow-admin.html");
- for(const id of ["globalGenerateBarcode","globalBarcodeCopy","globalBarcodeStatus","globalBarcode","globalBarcodeHint"]) {
-  assert.equal((admin.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Control ID must be unique: "+id);
+ for (const id of ["globalGenerateBarcode","globalBarcodeCopy","globalBarcodeStatus","globalBarcode","globalBarcodeHint"]) {
+  assert.equal((admin.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
  }
- assert.ok(admin.includes("معرف CountFlow عند عدم توفر باركود"));
- assert.ok(admin.includes("ينشئ الخادم معرف CFI داخلياً تلقائياً"));
- assert.equal(admin.includes('id="globalGenerateBarcode" class="soft">توليد كود داخلي آمن'),false,"The obsolete duplicate CFI generator must be removed");
- assert.ok(admin.includes("لا يعني تخصيص")||admin.includes("لا يثبت تخصيص"),"UI must not imply that generating a 20-prefix pattern grants a GS1 allocation");
+ assert.ok(admin.includes("function deriveItemMetadata("));
+ assert.ok(admin.includes("const barcodeType=derived.barcode_type"));
+ assert.ok(admin.includes("decimal_precision:defaultProductUnitPrecision(selected)"));
+ assert.ok(admin.includes("NO_BARCODE"));
+ for (const id of ["globalItemKind","globalBarcodeType","globalUnitPrecision"]) assert.equal(admin.includes('id="'+id+'"'),false);
 });
+
 test("Global item editor retains CountFlow's actual barcode, image and multi-UOM contracts", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/function cfGenerateInternalBarcode\(\)/);
@@ -2094,7 +2096,7 @@ test("Items workspace has one shared list and one import entry point", async () 
   const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
   if ((source.match(/id="itemsTable"/g) || []).length !== 1) throw new Error("Expected one shared Items table host");
   if (!source.includes('id="catalogImportOpen"') || !source.includes('id="itemsImportModal"')) throw new Error("Expected one Import button and its modal");
-  if (source.includes('id="catalogOpenGlobalImport"') || source.includes('id="catalogOpenClientImport"')) throw new Error("Legacy import buttons must not be exposed");
+  if (source.includes('id="catalogOpenGlobalImport"') || source.includes('id="catalogOpenClientImport"') || source.includes("globalCatalogImport")) throw new Error("Global catalog import must stay removed");
 });
 
 test("Items editor is flat and derives technical item metadata automatically", async () => {
