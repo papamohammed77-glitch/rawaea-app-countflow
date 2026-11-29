@@ -1,3 +1,53 @@
+## LVE-2026-11-29-ITEMS-SIMPLIFY — تبسيط نهائي لمساحة الأصناف بعد تعديل المالك
+
+**Last Verified Event:** 29 نوفمبر 2026 — Africa/Cairo.  
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**Base HEAD قبل المهمة:** `837c5bf1a020835a196f2ecc19ffd8a089af085d`.  
+**Verified code + tests HEAD:** `aa5caaa40b3e4cfb4af69e82fda172f9956d9847`.  
+**Final report commit:** `018b885b2e98ae25ccc6b811419d9021ef8c93d1` — `Reports/FINAL_EXECUTION_REPORT_LVE-2026-11-28-ITEMS-SIMPLIFY.md`.  
+**CI:** run `46257959315` — SUCCESS على SHA `aa5caaa40b3e4cfb4af69e82fda172f9956d9847`.  
+**الحالة:** COMPLETED — source, tests, Deno, Pages, Playwright 3/3 and Production/Main SHA parity PASS.
+
+### القرارات النهائية
+- بناءً على تعديل المالك، أُلغي استيراد الدليل العالمي بالكامل: لا زر أو واجهة أو معالج أو RPC لاستيراد ملف إلى الدليل العالمي. إضافة صنف للدليل تتم يدوياً؛ أما استيراد المؤسسة فيظل قادراً على إنشاء الصنف العالمي الناقص ضمن عملية الربط.
+- زر «استيراد» واحد يفتح نافذة واحدة، ويوجه تلقائياً إلى استيراد المؤسسة النشطة في عرض «الكل» أو استيراد ملف التكليف المحدد في عرض «أصناف التكليف الحالي».
+- توحيد عرض الأصناف داخل حاوية جدول واحدة `itemsTable` وترقيم واحد `itemsPagination`، مع بحث/تصنيف/حالة مشتركة وأعمدة الصورة والاسم والباركود والوحدة والتصنيف والحالة.
+- محرر واحد/صفحة واحدة دون تبويبات فرعية أو إعدادات متقدمة. أُزيلت حقول نوع تعريف الصنف، نوع الباركود، ودقة الكمية من محررات Global/Project/Client، وكذلك محددات نوع باركود الوحدة البديلة.
+- طريقة العد الجديدة: عدد/وزن/حجم. نوع الرمز ودقة الكمية مشتقان تلقائياً من الباركود وطريقة العد، وتُحفظ القيم في metadata داخل `units` الحالية.
+- حقول المؤسسة الاختيارية تظهر داخل صفحة الإضافة عند تحديد المؤسسة وتوفر الصلاحية؛ تُحفظ عبر `count_upsert_client_product` الحالي. عند فشل حفظ المواءمة بعد إنشاء الصنف يحتفظ المحرر بمعرفه لمنع إنشاء نسخة عالمية مكررة عند إعادة المحاولة.
+- بقيت الكيانات والعقود منفصلة: `count_catalog_products` و`count_client_products` و`count_products`. استمر ربط صنف المؤسسة بملف التكليف عبر `count_attach_catalog_product` الحالي.
+
+### التحقق
+- Node/source/streaming tests: **121/121 PASS**، صفر FAIL وصفر SKIPPED.
+- Deno Edge Functions type-check: **PASS**.
+- Cloudflare Pages allowlisted build: **PASS**.
+- Playwright production smoke: **3/3 PASS**.
+- Production/Main SHA parity: **PASS** — Production يطابق `aa5caaa40b3e4cfb4af69e82fda172f9956d9847`.
+- HTML structural scan: **PASS** — لا وسوم غير متطابقة/غير مغلقة ولا IDs مكررة داخل تبويب الأصناف.
+- الفرع المرصود عند التحقق: `main` فقط.
+
+### السلامة وحدود القبول
+- لا DDL/DML/Migration/RLS/GRANT/RPC/Trigger/Edge/Storage changes؛ استُخدمت RPCs الحالية في كود الواجهة فقط.
+- لا بيانات QA أو Auth أو أصناف أو ملفات مرفوعة أو عمليات اختبار أُنشئت. دفعة QA90K والسجلات القائمة لم تُمس.
+- القبول البصري داخل جلسة Owner مصادقة: **UNKNOWN / لم يُنفذ**. كما لم ينفذ استيراد فعلي على Supabase؛ نجاح المصدر والبناء لا يعادل قبول رحلة مصادقة حية.
+- لا RAWAEA ERP أو SMART ERP أو مستودع خارجي ضمن النطاق.
+
+### الملفات المعدلة
+- `countflow-admin.html`
+- `tests/unit/countflow-quality.test.mjs`
+- `Reports/FINAL_EXECUTION_REPORT_LVE-2026-11-28-ITEMS-SIMPLIFY.md`
+- `CURRENT_STATE.md` (هذا التحديث)
+
+### تعليمات الاستئناف
+- مهمة تبسيط الأصناف هذه: **COMPLETED**.
+- المرحلة 1 و2 التاريخيتان من LVE-2026-11-28-ITEMS-TAB تظلان مكتملتين كما ثبت سابقاً؛ لا تعِد تنفيذهما.
+- المرحلة 3 التاريخية لتدقيق تكامل الوحدات البديلة والتحويل في Admin/Counter/الخادم: **لم تبدأ**، ولا تُعد مغلقة بهذا التغيير.
+- الخطوة التالية عند استئناف العمل: قبول بصري مصادق لمساحة الأصناف Desktop/Mobile، ثم اختبار استيراد مصرح به في سياق QA مستقل دون المساس بالدفعات التاريخية.
+
+**لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.**
+
+---
+
 ## LVE-2026-11-28-ITEMS-TAB — صفحة الصنف الموحدة / المرحلتين الأولى والثانية
 
 **Last Verified Event:** 28 نوفمبر 2026 — Africa/Cairo.  
