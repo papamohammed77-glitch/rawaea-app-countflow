@@ -2101,7 +2101,7 @@ test("Items editor is flat and derives technical item metadata automatically", a
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
   if (source.includes('id="globalProductEditorTabs"')) throw new Error("Nested editor tabs must be removed");
-  if (!source.includes('id="globalProductPanel-advanced"') || !source.includes('#globalProductPanel-advanced{display:none')) throw new Error("Advanced panel must be hidden");
+  if (source.includes('id="globalProductPanel-advanced"')) throw new Error("Advanced panel must be removed");
   if (!source.includes("function deriveItemMetadata") || !source.includes("function applyDerivedItemMetadata")) throw new Error("Automatic barcode and precision derivation is missing");
   if (!source.includes("function setProjectBaseUnit")) throw new Error("Method-based base-unit selector is missing");
 });
@@ -2109,10 +2109,10 @@ test("Items editor is flat and derives technical item metadata automatically", a
 test("Items import keeps institution and project processors while excluding global import", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
-  for (const id of ["clientCatalogImportTools", "clientCatalogImportTools", "projectProductImportTools"]) {
+  for (const id of ["clientCatalogImportTools", "projectProductImportTools"]) {
     if (!source.includes('id="' + id + '"')) throw new Error("Missing existing import processor " + id);
   }
-  for (const rpc of ["count_upsert_client_catalog_chunk", "count_upsert_client_catalog_chunk", "count_stage_import_rows"]) {
+  for (const rpc of ["count_upsert_client_catalog_chunk", "count_stage_import_rows"]) {
     if (!source.includes(rpc)) throw new Error("Missing existing import API " + rpc);
   }
 });
