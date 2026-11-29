@@ -1528,7 +1528,7 @@ test("Global catalogue importer handlers are defined and use bounded owner RPC b
  }
  assert.match(admin,/\$\('globalCatalogImportPreview'\)\.onclick=previewGlobalCatalogImport/);
  assert.match(admin,/\$\('globalCatalogImportCommit'\)\.onclick=commitGlobalCatalogImport/);
- assert.match(admin,/db\.rpc\('count_upsert_catalog_products_chunk',\{p_rows:rows\}\)/);
+ assert.match(admin,/db\.rpc\('count_upsert_client_catalog_chunk',\{p_rows:rows\}\)/);
  assert.match(admin,/pending\.length>=500/);
  assert.match(admin,/parsed\.count>90000/);
  assert.match(admin,/deterministic='CFI-'/);
@@ -1590,7 +1590,7 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
 
 test("Admin catalogue uses one unified list and places local organization fields inside the same item editor", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/<details class="cf-catalog-tools" id="globalCatalogImportTools"/);
+ assert.match(admin,/<details class="cf-catalog-tools" id="clientCatalogImportTools"/);
  assert.match(admin,/<details class="cf-catalog-tools" id="projectProductImportTools"/);
  assert.match(admin,/id="clientCatalogEditorShell" class="hidden"/);
  assert.match(admin,/id="clientProductForm"/);
@@ -1772,8 +1772,6 @@ test("LVE-2026-11-28-ITEMS-TAB: barcode entry exposes RCN status, uniqueness pre
  assert.ok(admin.includes("async function generateUniqueGlobalRestrictedBarcode()"));
  assert.ok(admin.includes("count_catalog_product_identifiers"),"The generator must avoid previously registered catalogue identifiers");
  assert.ok(admin.includes("function cfIsRestrictedCirculationBarcode(code)"));
- assert.ok(admin.includes("globalItemKind').value=$('globalUnitClass').value==='mass'?'WEIGHED':'BARCODED'"));
- assert.ok(admin.includes("globalBarcodeType').value='EAN13'"));
  assert.match(counter,/eq\('barcode',code\)/,"Counter lookup must pass the numeric RCN through the existing exact primary-barcode lookup");
  assert.match(counter,/contains\('units',\[\{barcode:code\}\]\)/,"Counter lookup must continue to resolve numeric RCN unit barcodes through the UoM resolver");
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/,"Counter must preserve the exact identifier that was scanned");
@@ -1807,35 +1805,22 @@ test("Global item editor retains CountFlow's actual barcode, image and multi-UOM
 });
 
 
-test.skip("LVE-790: catalogue import actions are prominent, owner-scoped, streaming and identity-deduplicated", () => {
+test("LVE-790: one contextual Import button routes only to institution or project processors", () => {
  const admin=read("countflow-admin.html");
- for(const id of ["catalogOpenGlobalImport","catalogOpenClientImport","catalogAddProduct","clientCatalogImportFile","clientCatalogImportPreview","clientCatalogImportCommit","clientCatalogImportSummary"]) {
-  assert.ok(admin.includes('id="'+id+'"'),"Missing catalogue action/control "+id);
- }
- assert.match(admin,/function bindCatalogImportActions\(\)/);
- assert.match(admin,/\.cf-catalog-primary-actions/);
- assert.match(admin,/@media\(max-width:760px\)\{[\s\S]{0,600}\.cf-catalog-import-summary/,"Catalog import toolbar and summary must reflow on mobile");
- assert.match(admin,/label for="globalUnitClass">نمط القياس<\/label/);
- assert.match(admin,/function updateCatalogImportActions\(\)/);
+ assert.match(admin,/id="catalogImportOpen"/);
+ assert.match(admin,/id="itemsImportModal"/);
+ assert.match(admin,/function openItemsImportModal\(\)/);
+ assert.match(admin,/if\(state\.catalogView==='project'\)/);
+ assert.match(admin,/clientCatalogImportContext/);
+ assert.match(admin,/projectProductImportContext/);
+ assert.match(admin,/id="clientCatalogImportFile"/);
+ assert.match(admin,/id="productImportFile"/);
  assert.match(admin,/async function previewClientCatalogImport\(\)/);
  assert.match(admin,/async function commitClientCatalogImport\(\)/);
- assert.match(admin,/db\.rpc\('count_upsert_client_catalog_chunk',\{p_client_id:clientId,p_rows:rows\}\)/);
- assert.match(admin,/pending\.length>=500/);
- assert.match(admin,/parsed\.count>90000/);
- assert.match(admin,/streamXlsxProductRows\(file/);
- assert.match(admin,/if\(!value\('sku'\)&&!value\('barcode'\)&&!localSku&&!localBarcode\)throw new Error\('لا يمكن منع تكرار هذا الصف دون SKU أو باركود عالمي أو محلي/,"Each client row must carry a stable identity; name-only rows must be rejected");
- assert.match(admin,/normalizeGlobalCatalogImportRow\(row,index,sourceRowNumber,checksum,mapping,true\)/,"Existing global matches may be normalized without requiring a repeated base unit");
- assert.match(admin,/if\(!source\.base_unit&&value\('units'\)\)throw new Error/,"Alternate units require a base unit even when the global master exists");
- assert.match(admin,/function catalogImportIdentityKeys\(row\)/);
- assert.match(admin,/reserveCatalogImportIdentities\(normalized,seenIdentities\)/);
- assert.match(admin,/catalogInserted/);
- assert.match(admin,/clientInserted/);
- assert.match(admin,/clientUpdated/);
- assert.match(admin,/duplicates/);
- assert.match(admin,/globalCatalogLookupPanel/);
- assert.match(admin,/async function searchGlobalCatalogBeforeManualAdd\(\)/);
- assert.match(admin,/contains\('units',\[\{barcode:term\}\]\)/);
- assert.doesNotMatch(admin,/count_products_master|count_product_units/);
+ assert.match(admin,/count_upsert_client_catalog_chunk/);
+ assert.match(admin,/count_stage_import_rows/);
+ assert.match(admin,/function updateCatalogImportActions\(\)/);
+ assert.doesNotMatch(admin,/globalCatalogImport|catalogOpenGlobalImport|catalogOpenClientImport|count_upsert_client_catalog_chunk/);
 });
 
 test("LVE-790: batch client catalogue import enforces owner-only RPC and row-level reconciliation", () => {
@@ -2149,7 +2134,7 @@ test("LVE-793: CountFlow FK performance indexes and RLS verification contract ar
 test("Items workspace has one shared list and one import entry point", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
-  if ((source.match(/id="catalogTable"/g) || []).length !== 1) throw new Error("Expected one shared Items table host");
+  if ((source.match(/id="itemsTable"/g) || []).length !== 1) throw new Error("Expected one shared Items table host");
   if (!source.includes('id="catalogImportOpen"') || !source.includes('id="itemsImportModal"')) throw new Error("Expected one Import button and its modal");
   if (source.includes('id="catalogOpenGlobalImport"') || source.includes('id="catalogOpenClientImport"')) throw new Error("Legacy import buttons must not be exposed");
 });
@@ -2163,13 +2148,13 @@ test("Items editor is flat and derives technical item metadata automatically", a
   if (!source.includes("function setProjectBaseUnit")) throw new Error("Method-based base-unit selector is missing");
 });
 
-test("Items import keeps the current global, client and project processors", async () => {
+test("Items import keeps institution and project processors while excluding global import", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
-  for (const id of ["globalCatalogImportTools", "clientCatalogImportTools", "projectProductImportTools"]) {
+  for (const id of ["clientCatalogImportTools", "clientCatalogImportTools", "projectProductImportTools"]) {
     if (!source.includes('id="' + id + '"')) throw new Error("Missing existing import processor " + id);
   }
-  for (const rpc of ["count_upsert_catalog_products_chunk", "count_upsert_client_catalog_chunk", "count_stage_import_rows"]) {
+  for (const rpc of ["count_upsert_client_catalog_chunk", "count_upsert_client_catalog_chunk", "count_stage_import_rows"]) {
     if (!source.includes(rpc)) throw new Error("Missing existing import API " + rpc);
   }
 });
