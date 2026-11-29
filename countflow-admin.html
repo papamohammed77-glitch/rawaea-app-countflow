@@ -946,7 +946,8 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
  state.productPage=Math.min(Math.max(1,state.productPage),totalPages);
  const first=Math.min(Math.max(0,Math.floor((state.productScrollTop||0)/rowHeight)),Math.max(0,rows.length-windowSize)),visible=rows.slice(first,first+windowSize);
  const rowHtml=x=>{
-  const imageUrl=productImageDisplayUrl(x),hasImageReference=Boolean(String(x.image_url||'').trim()),units=productUnitRows(Array.isArray(x.units)?x.units:[]),unitSummary=units.length?units.length+' وحدات بديلة':'';
+  const imageUrl=productImageDisplayUrl(x),hasImageReference=Boolean(String(x.image_url||'').trim());
+  const units=productUnitRows(Array.isArray(x.units)?x.units:[]),unitSummary=units.length?units.length+' وحدات بديلة':'';
   const image=imageUrl?'<a class="product-image-link" href="'+esc(imageUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="فتح صورة '+esc(x.name||'الصنف')+'"><img class="product-thumb" data-product-image="1" src="'+esc(imageUrl)+'" alt="'+esc(x.name||'صورة الصنف')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>':'<span class="product-image-placeholder">'+(hasImageReference?'الصورة غير متاحة':'بدون صورة')+'</span>';
   const actions='<button class="soft" data-edit-product="'+esc(x.id)+'" type="button">تعديل</button> <button class="'+(x.is_active?'danger':'soft')+'" data-toggle-product="'+esc(x.id)+'" type="button">'+(x.is_active?'إيقاف':'تفعيل')+'</button>';
   return '<tr><td>'+image+'</td><td><b>'+esc(x.name||'اسم غير متوفر')+'</b></td><td><span dir="ltr">'+esc(x.barcode||'—')+'</span></td><td>'+esc(x.base_unit||'—')+(unitSummary?'<span class="sub">'+esc(unitSummary)+'</span>':'')+'</td><td>'+esc(x.category||'—')+'</td><td>'+statusPill(x.is_active?'active':'paused')+'<div class="cf-inline-actions">'+actions+'</div></td></tr>';
