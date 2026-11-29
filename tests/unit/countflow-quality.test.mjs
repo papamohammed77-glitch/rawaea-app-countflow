@@ -1521,17 +1521,10 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.match(sw, /countflow-sw-20261128-1/);
 });
 
-test("Global catalogue importer handlers are defined and use bounded owner RPC batches", () => {
+test("Global catalog import is removed while institution import remains bounded", () => {
  const admin=read("countflow-admin.html");
- for(const name of ["previewGlobalCatalogImport","commitGlobalCatalogImport","resetGlobalCatalogImport","normalizeGlobalCatalogImportRow"]) {
-  assert.match(admin,new RegExp("(?:async\\s+)?function\\s+"+name+"\\s*\\("),"Missing global catalogue handler: "+name);
- }
- assert.match(admin,/\$\('globalCatalogImportPreview'\)\.onclick=previewGlobalCatalogImport/);
- assert.match(admin,/\$\('globalCatalogImportCommit'\)\.onclick=commitGlobalCatalogImport/);
- assert.match(admin,/db\.rpc\('count_upsert_client_catalog_chunk',\{p_rows:rows\}\)/);
- assert.match(admin,/pending\.length>=500/);
- assert.match(admin,/parsed\.count>90000/);
- assert.match(admin,/deterministic='CFI-'/);
+ for (const removed of ["globalCatalogImportTools","globalCatalogImportPreview","globalCatalogImportCommit","previewGlobalCatalogImport","commitGlobalCatalogImport","count_upsert_catalog_products_chunk","catalogOpenGlobalImport"]) assert.equal(admin.includes(removed),false);
+ for (const kept of ["catalogImportOpen","itemsImportModal","function openItemsImportModal()","previewClientCatalogImport","commitClientCatalogImport","count_upsert_client_catalog_chunk","count_stage_import_rows","catalogImportIdentityKeys","reserveCatalogImportIdentities"]) assert.ok(admin.includes(kept));
 });
 
 test("Unified catalogue filters preserve the PostgREST builder across async enrichment and pagination", async () => {
@@ -1588,46 +1581,28 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
   "Explicit authorization failures must still sign out rather than being masked");
 });
 
-test("Admin catalogue uses one unified list and places local organization fields inside the same item editor", () => {
+test("Items workspace has one list, one scope selector and one Import entry point", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/<details class="cf-catalog-tools" id="clientCatalogImportTools"/);
- assert.match(admin,/<details class="cf-catalog-tools" id="projectProductImportTools"/);
- assert.match(admin,/id="clientCatalogEditorShell" class="hidden"/);
- assert.match(admin,/id="clientProductForm"/);
- assert.match(admin,/id="clientProductSku"/);
- assert.match(admin,/id="clientProductBarcode"/);
- assert.match(admin,/id="clientProductName"/);
- assert.match(admin,/id="clientProductCategory"/);
- assert.match(admin,/from\('count_client_products'\)/);
- assert.match(admin,/count_upsert_client_product/);
- assert.match(admin,/data-open-catalog-item=/);
- assert.match(admin,/data-edit-client-map=/);
- assert.match(admin,/id="catalogMode"/);
- assert.match(admin,/الأصناف الموحدة \(العامة \+ المحلية\)/);
- assert.doesNotMatch(admin,/id="catalogViewTabs"/);
- assert.doesNotMatch(admin,/data-catalog-view=/);
- assert.doesNotMatch(admin,/id="catalogClientView"/);
- for(const id of ["catalogExport","projectCatalogExport","addProjectProduct"]) {
-  assert.ok(admin.includes('id="'+id+'"'),"Missing catalogue action "+id);
- }
+ for (const id of ["itemsListWorkspace","catalogWorkspaceSelector","catalogClientScope","catalogMode","catalogProductEditor","globalProductForm","clientCatalogEditorShell","clientProductForm","clientProductSku","clientProductBarcode","clientProductName","clientProductCategory","itemsTable","itemsPagination"]) assert.ok(admin.includes('id="'+id+'"'));
+ assert.equal((admin.match(/id="itemsTable"/g)||[]).length,1);
+ assert.equal((admin.match(/id="itemsPagination"/g)||[]).length,1);
+ for (const removed of ['id="catalogTable"','id="productTable"','id="productSearch"','id="productPager"']) assert.equal(admin.includes(removed),false);
+ assert.ok(admin.includes('id="catalogMode"><option value="global">الكل</option><option value="project">أصناف التكليف الحالي</option>'));
+ assert.ok(admin.includes("from('count_client_products')"));
+ assert.ok(admin.includes("count_upsert_client_product"));
+ assert.ok(admin.includes("data-open-catalog-item="));
+ assert.ok(admin.includes("data-edit-client-map="));
+ assert.ok(admin.includes('id="catalogImportOpen"')&&admin.includes('id="itemsImportModal"'));
 });
 
-test("Global item editor is a single detail page with three internal sections and safe base-unit options", () => {
+test("Global and project editors are flat and derive technical metadata automatically", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/id="globalProductEditorTabs"/);
- assert.match(admin,/data-global-product-tab="basic"/);
- assert.match(admin,/data-global-product-tab="units"/);
- assert.match(admin,/data-global-product-tab="advanced"/);
- assert.doesNotMatch(admin,/id="globalProductNext"/);
- assert.match(admin,/id="globalBaseUnitChoice"[^>]*required/);
- assert.match(admin,/id="clientProductUnit"/);
- assert.doesNotMatch(admin,/globalBaseUnitCustom|cfBaseUnits/);
- assert.match(admin,/function setClientBaseUnit\(value='',preserveExisting=true\)/);
- assert.match(admin,/1 كرتونة = 12 قطعة/);
- assert.match(admin,/id="globalProductPanel-units"/);
- assert.match(admin,/id="globalProductPanel-image"/);
- assert.match(admin,/id="globalProductPanel-advanced"/);
- assert.match(admin,/function switchGlobalProductTab\(tab='basic',focus=false\)/);
+ for (const removed of ["globalProductEditorTabs","globalProductTab-basic","globalProductTab-units","globalProductTab-advanced","globalProductPanel-advanced"]) assert.equal(admin.includes(removed),false);
+ for (const id of ["globalName","globalBarcode","globalUnitClass","globalBaseUnitChoice","globalCategoryChoice","globalBrand","globalImageFile","globalProductUnitsEditor","unitClass","baseUnit","productUnitsEditor"]) assert.ok(admin.includes('id="'+id+'"'));
+ for (const id of ["globalItemKind","globalBarcodeType","globalUnitPrecision","unitItemKind","unitBarcodeType","unitPrecision","clientItemKind","clientBarcodeType","clientUnitPrecision"]) assert.equal(admin.includes('id="'+id+'"'),false);
+ for (const helper of ["function deriveItemMetadata(","function applyDerivedItemMetadata(","function setProjectBaseUnit(","function setGlobalBaseUnit(","function getUnitMetaFields("]) assert.ok(admin.includes(helper));
+ assert.ok(admin.includes("defaultProductUnitPrecision(unitClass)"));
+ assert.equal(admin.includes("count_upsert_catalog_products_chunk"),false);
 });
 
 test("Global catalogue images use scoped private signed URLs and provide image preview and unlink state", () => {
@@ -1660,21 +1635,12 @@ test("Catalogue exports are paginated read paths and debounced list requests rej
 });
 
 
-test.skip("Global item editor exposes three accessible tabs and keeps image with basic details", () => {
+test("Item editor keeps basic details, image and alternate units on one page without tabs", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/id="globalProductEditorTabs"[^>]*role="tablist"/);
- for(const key of ["basic","units","advanced"]) {
-  assert.match(admin,new RegExp('id="globalProductTab-'+key+'"[^>]*role="tab"[^>]*data-global-product-tab="'+key+'"'));
-  assert.match(admin,new RegExp('id="globalProductPanel-'+key+'"[^>]*role="tabpanel"'));
- }
- assert.match(admin,/function switchGlobalProductTab\(tab='basic',focus=false\)/);
- assert.match(admin,/panel\?\.classList\.toggle\('hidden',!selected\)/);
- assert.match(admin,/ArrowLeft/);
- assert.match(admin,/ArrowRight/);
- const basicStart=admin.indexOf('id="globalProductPanel-basic"');
- const unitsStart=admin.indexOf('id="globalProductPanel-units"',basicStart);
- const imageStart=admin.indexOf('id="globalProductPanel-image"',basicStart);
- assert.ok(basicStart>=0&&unitsStart>basicStart&&imageStart>basicStart&&imageStart<unitsStart);
+ for (const removed of ["globalProductEditorTabs","globalProductTab-basic","globalProductTab-units","globalProductTab-advanced","globalProductPanel-advanced"]) assert.equal(admin.includes(removed),false);
+ const basic=admin.indexOf('id="globalProductPanel-basic"'),units=admin.indexOf('id="globalProductPanel-units"'),image=admin.indexOf('id="globalProductPanel-image"');
+ assert.ok(basic>=0&&units>basic&&image>basic);
+ assert.ok(admin.includes("function deriveItemMetadata("));
 });
 
 test("Global and institution base-unit selectors are constrained by measurement class", () => {
@@ -1805,22 +1771,14 @@ test("Global item editor retains CountFlow's actual barcode, image and multi-UOM
 });
 
 
-test("LVE-790: one contextual Import button routes only to institution or project processors", () => {
+test("LVE-790: one Import button routes to institution or project import by scope", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/id="catalogImportOpen"/);
- assert.match(admin,/id="itemsImportModal"/);
- assert.match(admin,/function openItemsImportModal\(\)/);
- assert.match(admin,/if\(state\.catalogView==='project'\)/);
- assert.match(admin,/clientCatalogImportContext/);
- assert.match(admin,/projectProductImportContext/);
- assert.match(admin,/id="clientCatalogImportFile"/);
- assert.match(admin,/id="productImportFile"/);
- assert.match(admin,/async function previewClientCatalogImport\(\)/);
- assert.match(admin,/async function commitClientCatalogImport\(\)/);
- assert.match(admin,/count_upsert_client_catalog_chunk/);
- assert.match(admin,/count_stage_import_rows/);
- assert.match(admin,/function updateCatalogImportActions\(\)/);
- assert.doesNotMatch(admin,/globalCatalogImport|catalogOpenGlobalImport|catalogOpenClientImport|count_upsert_client_catalog_chunk/);
+ for (const part of ['id="catalogImportOpen"','id="itemsImportModal"','clientCatalogImportContext','projectProductImportContext','id="clientCatalogImportFile"','id="productImportFile"']) assert.ok(admin.includes(part));
+ for (const part of ["function openItemsImportModal()","previewClientCatalogImport","commitClientCatalogImport","count_upsert_client_catalog_chunk","count_stage_import_rows","function updateCatalogImportActions()"]) assert.ok(admin.includes(part));
+ assert.equal(admin.includes("globalCatalogImport"),false);
+ assert.equal(admin.includes("catalogOpenGlobalImport"),false);
+ assert.equal(admin.includes("catalogOpenClientImport"),false);
+ assert.equal(admin.includes("count_upsert_catalog_products_chunk"),false);
 });
 
 test("LVE-790: batch client catalogue import enforces owner-only RPC and row-level reconciliation", () => {
