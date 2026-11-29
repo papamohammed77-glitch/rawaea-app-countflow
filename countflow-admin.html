@@ -3047,7 +3047,7 @@ function openGlobalProductEditor(product=null){
  $('globalProductForm').reset();$('globalProductId').value=p?.id||'';$('globalSku').value=p?.canonical_sku||'';$('globalBarcode').value=p?.barcode||'';$('globalName').value=p?.name||'';$('globalBrand').value=p?.brand||'';setCatalogCategoryPicker('global',p?.category||'');$('globalBaseUnit').value=p?.base_unit||'';$('globalImageFile').value='';
  $('globalImageCurrent').textContent=p?.image_storage_path?'جار تجهيز معاينة الصورة…':'لا توجد صورة مرتبطة بهذا الصنف.';
  renderCatalogUnitEditor('globalProductUnitsEditor',p?.units||[]);setUnitMetaFields('global',p?.units||[],$('globalBaseUnit').value);
- if(!p){$('globalItemKind').value='BARCODED';$('globalBarcodeType').value='AUTO';$('globalUnitClass').value='other';$('globalUnitPrecision').value='3';}
+ if(!p){$('globalUnitClass').value='count';setGlobalBaseUnit('قطعة',false);}
  $('globalCatalogLookupPanel')?.classList.toggle('hidden',!!p);
  if($('globalCatalogLookupResults'))$('globalCatalogLookupResults').textContent='';
  if($('globalCatalogLookupInput')&&!p)$('globalCatalogLookupInput').value='';
@@ -3689,7 +3689,7 @@ async function toggleCatalogProduct(id){
   await loadCatalog();
  }
  function resetGlobalProductForm(){
-  $('globalProductForm').reset();$('globalProductId').value='';$('globalUnitClass').value='other';$('globalUnitPrecision').value='3';
+  $('globalProductForm').reset();$('globalProductId').value='';$('globalUnitClass').value='count';setGlobalBaseUnit('قطعة',false);
   $('globalProductFormTitle').textContent='إضافة صنف عالمي';$('globalProductSave').textContent='إضافة للكتالوج';
  }
 
