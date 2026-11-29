@@ -886,7 +886,7 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.match(admin, /#operationsTable thead th,#auditTable thead th/);
   assert.match(admin, /#productVirtualScroller thead th/);
   assert.match(admin, /async function withTableSkeletons\(/);
-  for (const target of ["projectList", "memberTable", "roleTable", "locationTable", "sessionTable", "productTable", "operationsTable", "auditTable"]) {
+  for (const target of ["projectList", "memberTable", "roleTable", "locationTable", "sessionTable", "itemsTable", "operationsTable", "auditTable"]) {
     assert.ok(admin.includes("['" + target + "'"), "Missing skeleton loading target: " + target);
   }
   assert.match(admin, /new MutationObserver\(/);
