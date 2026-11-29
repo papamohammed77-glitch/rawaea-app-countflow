@@ -504,8 +504,7 @@
       <div class="panel hidden" id="projectProductEditorPanel"><div class="row cf-catalog-view-heading"><h3 id="productFormTitle">إضافة صنف</h3><button id="projectProductEditorClose" type="button" class="soft">إغلاق المحرر</button></div><form id="productForm"><input id="productId" type="hidden"><div class="fields">
        <div class="field"><label>كود الصنف SKU (اختياري عند إدخال الباركود)</label><input id="sku" maxlength="100" placeholder="يمكن تركه فارغاً"></div><div class="field"><label>الباركود</label><input id="barcode" maxlength="120"></div>
        <div class="field full"><label>اسم الصنف (اختياري)</label><input id="productName" maxlength="200" placeholder="يمكن استكمال الاسم لاحقاً"></div>
-       <div class="field"><label>التصنيف</label><input id="category" maxlength="120"></div><div class="field"><label>وحدة القياس الأساسية</label><input id="baseUnit" required maxlength="40" placeholder="مثال: قطعة، كجم، لتر"></div><div class="field"><label for="unitItemKind">نوع الصنف</label><select id="unitItemKind"><option value="BARCODED">بباركود</option><option value="WEIGHED">وزني</option><option value="NO_BARCODE">بدون باركود</option></select></div><div class="field"><label for="unitBarcodeType">نوع الباركود</label><select id="unitBarcodeType"><option value="AUTO">تلقائي</option><option value="EAN8">EAN-8</option><option value="UPC_A">UPC-A</option><option value="EAN13">EAN-13</option><option value="GTIN14">GTIN-14</option><option value="CODE128">Code 128 / PLU</option><option value="INTERNAL">داخلي</option></select></div><div class="field"><label for="unitClass">فئة وحدة القياس</label><select id="unitClass"><option value="count">عدد / قطعة</option><option value="mass">وزن / كتلة</option><option value="volume">حجم / سعة</option><option value="length">طول</option><option value="area">مساحة</option><option value="other" selected>وحدة خاصة / تعبئة</option></select><small class="hint">اختر البعد: عدد، وزن، حجم، طول، مساحة أو وحدة خاصة.</small></div><div class="field"><label for="unitPrecision">دقة الكمية</label><select id="unitPrecision"><option value="0" >0 منازل عشرية</option><option value="1" >1 منازل عشرية</option><option value="2" >2 منازل عشرية</option><option value="3" selected>3 منازل عشرية</option><option value="4" >4 منازل عشرية</option><option value="5" >5 منازل عشرية</option><option value="6" >6 منازل عشرية</option></select><small class="hint">عدد المنازل العشرية المسموح بها في العد.</small></div>
-       <div class="field full"><label>الوحدات البديلة ومعامل التحويل</label><p class="hint">أدخل معامل كل وحدة مقارنة بالوحدة الأساسية؛ مثال: كرتونة = 12 قطعة، وجرام = 0.001 كجم.</p><div id="productUnitsEditor" class="product-unit-list"></div><div class="actions"><button id="addProductUnit" type="button" class="soft">إضافة وحدة بديلة</button></div></div>
+       <div class="field"><label>التصنيف</label><input id="category" maxlength="120"></div><div class="field"><label>وحدة القياس الأساسية</label><input id="baseUnit" required></div><div class="field"><label for="unitClass">طريقة العد</label><select id="unitClass"><option value="count">عدد</option><option value="mass">وزن</option><option value="volume">حجم</option><option value="length">طول</option><option value="area">مساحة</option><option value="other" selected>وحدة خاصة / تعبئة</option></select><small class="hint">اختر البعد: عدد، وزن، حجم، طول، مساحة أو وحدة خاصة.</small></div><div class="field full"><label>الوحدات البديلة ومعامل التحويل</label><p class="hint">أدخل معامل كل وحدة مقارنة بالوحدة الأساسية؛ مثال: كرتونة = 12 قطعة، وجرام = 0.001 كجم.</p><div id="productUnitsEditor" class="product-unit-list"></div><div class="actions"><button id="addProductUnit" type="button" class="soft">إضافة وحدة بديلة</button></div></div>
        <div class="field"><label>الكمية الدفترية المرجعية (اختياري)</label><input id="expectedQty" type="number" min="0" step="0.0001"></div><div class="field full"><label for="imageUrl">رابط صورة خارجي آمن (اختياري)</label><input id="imageUrl" type="url" placeholder="https://example.com/product.jpg"></div>
        <div class="field full"><label for="productImageFile">رفع صورة الصنف من الجهاز (JPEG / PNG · حتى 1MiB لتضمينها في Excel)</label><input id="productImageFile" type="file" accept="image/jpeg,image/png"><div id="productImagePreview" class="product-image-preview hidden"><img id="productImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="productImagePreviewTitle">صورة الصنف</b><p id="productImagePreviewNote" class="hint">تُحفظ الصورة داخل مساحة CountFlow الخاصة بهذا التكليف.</p><button type="button" id="clearProductImage" class="danger">إزالة الصورة</button></div></div></div>
       </div><div class="actions"><button class="primary">حفظ الصنف</button><button type="button" id="productCancel" class="soft">إلغاء</button></div></form></div>
@@ -516,12 +515,7 @@
       <form id="globalProductForm"><input id="globalProductId" type="hidden">
        
        
-       <div id="globalProductEditorTabs" class="cf-catalog-tabs" role="tablist" aria-label="أقسام بيانات الصنف">
-        <button id="globalProductTab-basic" class="cf-catalog-tab active" type="button" role="tab" data-global-product-tab="basic" aria-controls="globalProductPanel-basic" aria-selected="true" tabindex="0">البيانات الأساسية</button>
-        <button id="globalProductTab-units" class="cf-catalog-tab" type="button" role="tab" data-global-product-tab="units" aria-controls="globalProductPanel-units" aria-selected="false" tabindex="-1">الوحدات البديلة</button>
-        <button id="globalProductTab-advanced" class="cf-catalog-tab" type="button" role="tab" data-global-product-tab="advanced" aria-controls="globalProductPanel-advanced" aria-selected="false" tabindex="-1">الإعدادات المتقدمة</button>
-       </div>
-       <div class="panel cf-catalog-editor-panel" id="globalProductPanel-basic" role="tabpanel" aria-labelledby="globalProductTab-basic">
+              <div class="panel cf-catalog-editor-panel" id="globalProductPanel-basic">
         <div id="globalCatalogLookupPanel" class="cf-catalog-lookup"><div><b>ابحث في الدليل العالمي أولاً</b><small>اكتب باركوداً أو SKU أو جزءاً من اسم الصنف؛ عند اختيار نتيجة سنفتح سجلها الحالي بدلاً من إنشاء نسخة مكررة.</small></div><div class="cf-catalog-lookup-controls"><input id="globalCatalogLookupInput" type="search" maxlength="120" autocomplete="off" placeholder="باركود أو SKU أو اسم الصنف"><button id="globalCatalogLookupButton" type="button" class="soft">بحث في الدليل</button></div><div id="globalCatalogLookupResults" class="hint" role="status" aria-live="polite"></div></div>
         <div class="fields">
          <div class="field"><label for="globalSku">SKU العالمي</label><input id="globalSku" maxlength="100"></div>
@@ -537,18 +531,15 @@
           <small id="globalBarcodeHint" class="hint">يمكنك إدخال باركود المورد أو توليد نمط RCN-13 محلي يبدأ بـ 20 مع رقم تحقق. التوليد لا يعني تخصيص البادئة أو اعتمادها من GS1.</small>
           <div id="globalBarcodeStatus" class="cf-catalog-barcode-status" data-state="empty" role="status" aria-live="polite">لم يُدخل باركود بعد.</div>
          </div>
-         <div class="field"><label for="globalItemKind">نوع تعريف الصنف</label><select id="globalItemKind"><option value="BARCODED">صنف بباركود</option><option value="WEIGHED">صنف وزني (كجم / جرام)</option><option value="NO_BARCODE">بدون باركود (معرف داخلي)</option></select><small class="hint">هذا الاختيار يحدد هوية الباركود، وليس فئة وحدة القياس.</small></div>
-         <div class="field full cf-catalog-internal-id-note"><label>معرف CountFlow عند عدم توفر باركود</label><small class="hint">عند اختيار "بدون باركود" وترك حقل الرمز فارغاً، ينشئ الخادم معرف CFI داخلياً تلقائياً. يظل CFI منفصلاً عن باركود المورد ورموز GS1.</small></div>
          <div class="field full"><label for="globalName">اسم الصنف</label><input id="globalName" required maxlength="240"></div>
          <div class="field"><label for="globalBrand">العلامة التجارية</label><input id="globalBrand" maxlength="120"></div>
          <div class="field"><label for="globalCategoryChoice">التصنيف</label><select id="globalCategoryChoice" aria-describedby="globalCategoryHint"><option value="">بدون تصنيف</option></select><input id="globalCategoryCustom" class="hidden" maxlength="120" autocomplete="off" placeholder="اكتب التصنيف الجديد" aria-label="التصنيف المخصص"><input id="globalCategory" type="hidden" value=""><small id="globalCategoryHint" class="hint">اختر تصنيفاً من القائمة أو أضف تصنيفاً جديداً؛ تظل قيمة التصنيف محفوظة في سجل الصنف.</small></div>
-         <div class="field"><label for="globalUnitClass">نمط القياس</label><select id="globalUnitClass"><option value="count">عدد / قطعة</option><option value="mass">وزن / كتلة</option><option value="volume">حجم / سعة</option><option value="length">طول</option><option value="area">مساحة</option><option value="other">وحدة خاصة / تعبئة</option></select><small class="hint">يفصل نوع القياس عن اسم الوحدة نفسها؛ اختر الوزن ثم اختر كجم أو جرام كوحدة أساس.</small></div>
+         <div class="field"><label for="globalUnitClass">طريقة العد</label><select id="globalUnitClass"><option value="count">عدد</option><option value="mass">وزن</option><option value="volume">حجم</option><option value="length">طول</option><option value="area">مساحة</option><option value="other">وحدة خاصة / تعبئة</option></select><small class="hint">يفصل نوع القياس عن اسم الوحدة نفسها؛ اختر الوزن ثم اختر كجم أو جرام كوحدة أساس.</small></div>
          <div class="field"><label for="globalBaseUnitChoice">الوحدة الأساسية</label><select id="globalBaseUnitChoice" required><option value="">اختر الوحدة الأساسية</option></select><input id="globalBaseUnit" type="hidden" value=""><small id="globalBaseUnitHint" class="hint">اختر وحدة معرفة مسبقاً وفق نمط القياس؛ لن يقبل المحرر قيماً نصية غير معتمدة.</small></div>
         </div>
         <div id="globalProductPanel-image" class="panel cf-catalog-image-panel"><h3>صورة الصنف</h3><p class="hint">الصورة تحفظ في Storage الخاص، ولا يُحفظ رابط العرض المؤقت داخل السجل.</p><div class="field"><label for="globalImageFile">JPEG / PNG / WEBP حتى 5MB</label><input id="globalImageFile" type="file" accept="image/jpeg,image/png,image/webp"></div><div id="globalImageCurrent" class="hint"></div><div id="globalImagePreview" class="product-image-preview cf-catalog-editor-preview hidden"><img id="globalImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="globalImagePreviewTitle">صورة الصنف</b><p id="globalImagePreviewNote" class="hint">معاينة الصورة الحالية أو المختارة.</p><button type="button" id="clearGlobalImage" class="danger">إزالة ربط الصورة</button></div></div></div>
        </div>
-       <div class="panel cf-catalog-editor-panel hidden" id="globalProductPanel-units" role="tabpanel" aria-labelledby="globalProductTab-units"><h3>الوحدات البديلة</h3><p class="hint">أضف وحدات بديلة عند الحاجة. المعامل يعني عدد وحدات الأساس داخل وحدة واحدة بديلة؛ مثال: 1 كرتونة = 12 قطعة. يمكن إضافة أكثر من وحدة، ولكل وحدة باركود مستقل اختياري.</p><div id="globalProductUnitsEditor" class="product-unit-list"></div><button id="addGlobalProductUnit" class="soft" type="button">إضافة وحدة بديلة</button></div>
-       <div class="panel cf-catalog-editor-panel hidden" id="globalProductPanel-advanced" role="tabpanel" aria-labelledby="globalProductTab-advanced"><h3>الإعدادات المتقدمة</h3><p class="hint">إعدادات التحقق من رموز التعريف ودقة الكمية. لا تُسجل أسعاراً أو مورداً في الدليل العالمي.</p><div class="fields"><div class="field"><label for="globalBarcodeType">نوع الباركود</label><select id="globalBarcodeType"><option value="AUTO">اكتشاف تلقائي</option><option value="EAN8">EAN-8</option><option value="UPC_A">UPC-A</option><option value="EAN13">EAN-13</option><option value="GTIN14">GTIN-14</option><option value="CODE128">Code 128 / PLU</option><option value="INTERNAL">معرف CountFlow داخلي</option></select></div><div class="field"><label for="globalUnitPrecision">دقة الكمية</label><select id="globalUnitPrecision"><option value="0">0 منازل</option><option value="1">1 منزلة</option><option value="2">2 منزلتان</option><option value="3" selected>3 منازل</option><option value="4">4 منازل</option><option value="5">5 منازل</option><option value="6">6 منازل</option></select></div></div></div>
+       <div class="panel cf-catalog-editor-panel" id="globalProductPanel-units"><h3>الوحدات البديلة</h3><p class="hint">أضف وحدات بديلة عند الحاجة. المعامل يعني عدد وحدات الأساس داخل وحدة واحدة بديلة؛ مثال: 1 كرتونة = 12 قطعة. يمكن إضافة أكثر من وحدة، ولكل وحدة باركود مستقل اختياري.</p><div id="globalProductUnitsEditor" class="product-unit-list"></div><button id="addGlobalProductUnit" class="soft" type="button">إضافة وحدة بديلة</button></div>
 <div class="panel"><div class="actions"><button id="globalProductSave" class="primary" type="submit">إضافة إلى الدليل الدائم</button><button id="globalProductCancelBottom" class="soft" type="button">إلغاء</button></div></div>
       </form>
       <div id="clientCatalogEditorShell" class="hidden"><div class="panel" id="clientProductEditorPanel"><div class="row cf-catalog-view-heading"><h3 id="clientProductFormTitle">البيانات الخاصة بالمؤسسة</h3><button id="clientCatalogEditorClose" type="button" class="soft">إغلاق المحرر</button></div><p class="hint">أدخل الأكواد والتسميات التي تختلف لهذه المؤسسة. تظل بيانات الصنف الأساسية والوحدات العامة في نفس صفحة الصنف.</p>
@@ -2741,9 +2732,28 @@ function inferProductUnitClass(unitName){
  return 'other';
 }
 function defaultProductUnitPrecision(unitClass){
- const entry=CF_UNIT_CLASSES.find(x=>x.value===unitClass);
- return entry?entry.precision:3;
+ const entry=CF_UNIT_CLASSES.find(x=>x.value===unitClass);return entry?entry.precision:3;
 }
+function deriveItemMetadata(barcode,unitClass='count'){
+ const selected=CF_UNIT_CLASSES.some(item=>item.value===unitClass)?unitClass:'other';
+ const code=String(barcode??'').trim(),barcodeType=code?cfResolveBarcodeType(code,'AUTO'):'INTERNAL';
+ return {unit_class:selected,decimal_precision:defaultProductUnitPrecision(selected),item_kind:selected==='mass'?'WEIGHED':(code?'BARCODED':'NO_BARCODE'),barcode_type:barcodeType};
+}
+function applyDerivedItemMetadata(prefix='global'){
+ const barcodeInput=$(prefix==='global'?'globalBarcode':prefix==='unit'?'barcode':'clientProductBarcode');
+ const classInput=$(prefix+'UnitClass'),metadata=deriveItemMetadata(barcodeInput?.value||'',classInput?.value||'count');
+ const hint=$(prefix==='global'?'globalBarcodeHint':'barcodeHint');
+ if(hint)hint.textContent='نوع الباركود ودقة الكمية يحددهما النظام تلقائياً من طول الرمز وطريقة العد.';
+ return metadata;
+}
+function setProjectBaseUnit(value='',preserveExisting=true){
+ const select=$('baseUnit');if(!select)return;
+ const unitClass=$('unitClass')?.value||'count',choices=CF_BASE_UNIT_SUGGESTIONS[unitClass]||CF_BASE_UNIT_SUGGESTIONS.count;
+ const current=String(value||'').trim(),legacy=!!(preserveExisting&&current&&!choices.includes(current));
+ select.innerHTML='<option value="">اختر الوحدة الأساسية</option>'+choices.map(item=>'<option value="'+esc(item)+'">'+esc(item)+'</option>').join('')+(legacy?'<option value="'+esc(current)+'">'+esc(current)+' — وحدة محفوظة</option>':'');
+ select.value=current&&(choices.includes(current)||legacy)?current:'';
+}
+
 function productUnitRows(units){
  return Array.isArray(units)?units.filter(row=>!(row&&typeof row==='object'&&row[CF_UNIT_META_FLAG]===true)):[];
 }
@@ -2762,7 +2772,7 @@ function bindUnitPrecisionDefaults(){
  });
 }
 function setUnitMetaFields(prefix,units,baseUnit){const meta=readProductUnitMeta(units,baseUnit),cls=$(prefix+'UnitClass'),precision=$(prefix+'UnitPrecision'),kind=$(prefix+'ItemKind'),barcodeType=$(prefix+'BarcodeType');if(cls)cls.value=meta.unit_class;if(precision)precision.value=String(meta.decimal_precision);if(kind)kind.value=meta.item_kind;if(barcodeType)barcodeType.value=meta.barcode_type;}
-function getUnitMetaFields(prefix,units,extra={}){const cls=$(prefix+'UnitClass'),precision=$(prefix+'UnitPrecision'),kind=$(prefix+'ItemKind'),barcodeType=$(prefix+'BarcodeType');return withProductUnitMeta(units,cls?.value||'other',Number(precision?.value??3),{item_kind:kind?.value||extra.item_kind,barcode_type:barcodeType?.value||extra.barcode_type});}
+function getUnitMetaFields(prefix,units,extra={}){const cls=$(prefix+'UnitClass'),barcode=$(prefix==='global'?'globalBarcode':prefix==='unit'?'barcode':'clientProductBarcode'),unitClass=cls?.value||'count',derived=deriveItemMetadata(barcode?.value||'',unitClass);return withProductUnitMeta(units,unitClass,derived.decimal_precision,{item_kind:extra.item_kind||derived.item_kind,barcode_type:extra.barcode_type||derived.barcode_type});}
 
  function renderCatalogUnitEditor(containerId,units=[]){const el=$(containerId);if(!el)return;const list=productUnitRows(units).map(u=>({name:String(u?.name||''),factor_to_base:String(u?.factor_to_base??u?.conversion_factor??u?.factor??''),barcode:String(u?.barcode||''),barcode_type:String(u?.barcode_type||'AUTO')}));el.innerHTML=(list.length?list:[{name:'',factor_to_base:'',barcode:'',barcode_type:'AUTO'}]).map(u=>'<div class="product-unit-row" data-catalog-unit-row><div class="field"><label>اسم الوحدة البديلة</label><input data-catalog-unit-name value="'+esc(u.name)+'" maxlength="40"></div><div class="field"><label>تعادل من وحدة الأساس</label><input data-catalog-unit-factor type="number" min="0.000001" step="0.000001" value="'+esc(u.factor_to_base)+'"></div><div class="field"><label>باركود الوحدة (اختياري)</label><input data-catalog-unit-barcode value="'+esc(u.barcode)+'" maxlength="120" inputmode="text"></div><div class="field"><label>نوع الرمز</label><select data-catalog-unit-barcode-type><option value="AUTO" '+(u.barcode_type==='AUTO'?'selected':'')+'>تلقائي</option><option value="EAN8" '+(u.barcode_type==='EAN8'?'selected':'')+'>EAN-8</option><option value="UPC_A" '+(u.barcode_type==='UPC_A'?'selected':'')+'>UPC-A</option><option value="EAN13" '+(u.barcode_type==='EAN13'?'selected':'')+'>EAN-13</option><option value="GTIN14" '+(u.barcode_type==='GTIN14'?'selected':'')+'>GTIN-14</option><option value="CODE128" '+(u.barcode_type==='CODE128'?'selected':'')+'>Code 128</option></select></div><button type="button" class="danger" data-catalog-unit-remove>إزالة</button></div>').join('');el.querySelectorAll('[data-catalog-unit-remove]').forEach(b=>b.onclick=()=>{b.closest('[data-catalog-unit-row]')?.remove();if(!el.querySelector('[data-catalog-unit-row]'))renderCatalogUnitEditor(containerId,[]);});}
  function readCatalogUnits(containerId,baseUnit,primaryBarcode=null){const el=$(containerId);if(!el)throw new Error('محرر الوحدات غير متاح.');const out=[],seen=new Set(),codes=new Set(),base=String(baseUnit||'').trim().toLocaleLowerCase();if(primaryBarcode)codes.add(String(primaryBarcode).trim().toLowerCase());for(const row of el.querySelectorAll('[data-catalog-unit-row]')){const name=row.querySelector('[data-catalog-unit-name]').value.trim(),raw=row.querySelector('[data-catalog-unit-factor]').value.trim(),barcode=row.querySelector('[data-catalog-unit-barcode]')?.value.trim()||'',requested=row.querySelector('[data-catalog-unit-barcode-type]')?.value||'AUTO';if(!name&&!raw&&!barcode)continue;if(!name||!raw)throw new Error('أكمل اسم الوحدة البديلة ومعامل التحويل معاً.');const key=name.toLocaleLowerCase(),factor=Number(raw);if(key===base)throw new Error('الوحدة البديلة يجب أن تختلف عن وحدة الأساس.');if(seen.has(key))throw new Error('لا تكرر اسم الوحدة البديلة.');if(!Number.isFinite(factor)||factor<=0||factor>1000000000)throw new Error('معامل التحويل يجب أن يكون رقماً موجباً وصالحاً.');const unit={name,factor_to_base:factor};if(barcode){const type=cfResolveBarcodeType(barcode,requested);if(codes.has(barcode.toLowerCase()))throw new Error('لا يمكن تكرار الباركود بين الصنف ووحداته أو داخل الوحدات.');codes.add(barcode.toLowerCase());unit.barcode=barcode;unit.barcode_type=type;}seen.add(key);out.push(unit);}return out;}
@@ -2830,7 +2840,7 @@ function renderGlobalBarcodeStatus(){
  if(copy)copy.disabled=!code;
  if(!code){status.dataset.state='empty';status.textContent='لم يُدخل باركود بعد.';if(hint)hint.textContent='يمكنك إدخال باركود المورد أو توليد نمط RCN-13 محلي يبدأ بـ 20 مع رقم تحقق. التوليد لا يعني تخصيص البادئة أو اعتمادها من GS1.';return;}
  try{
-  const type=cfResolveBarcodeType(code,$('globalBarcodeType')?.value||'AUTO');
+  const type=cfResolveBarcodeType(code,'AUTO');
   if(cfIsRestrictedCirculationBarcode(code)){
    status.dataset.state='restricted';
    status.textContent='نمط RCN-13 محلي مقيّد · رقم تحقق Mod-10 صحيح · ليس GTIN عالمياً.';
@@ -2868,8 +2878,8 @@ async function handleGenerateGlobalBarcode(){
  try{
   const code=await generateUniqueGlobalRestrictedBarcode();
   $('globalBarcode').value=code;
-  $('globalBarcodeType').value='EAN13';
-  $('globalItemKind').value=$('globalUnitClass').value==='mass'?'WEIGHED':'BARCODED';
+  
+  
   renderGlobalBarcodeStatus();
   $('globalBarcode').focus();$('globalBarcode').select();
   notify('تم توليد نمط RCN-13 بالبادئة 20 ورقم تحقق صحيح؛ يلزم اعتماد GS1 المحلي للتداول المقيد الرسمي.');
@@ -2930,39 +2940,7 @@ function bindGlobalBaseUnitSelector(){
   setClientBaseUnit(choices.includes(current)?current:'',false);
  });
 }
-function switchGlobalProductTab(tab='basic',focus=false){
- const keys=['basic','units','advanced'],active=keys.includes(tab)?tab:'basic';
- keys.forEach(key=>{
-  const panel=$('globalProductPanel-'+key),button=$('globalProductTab-'+key),selected=key===active;
-  panel?.classList.toggle('hidden',!selected);
-  if(button){button.setAttribute('aria-selected',String(selected));button.tabIndex=selected?0:-1;button.classList.toggle('active',selected);}
- });
- if(focus)$('globalProductTab-'+active)?.focus();
-}
-function bindGlobalProductTabs(){
- const host=$('globalProductEditorTabs');
- if(!host||host.dataset.bound==='true')return;
- host.dataset.bound='true';
- host.addEventListener('click',event=>{
-  const button=event.target.closest('[data-global-product-tab]');
-  if(button)switchGlobalProductTab(button.dataset.globalProductTab);
- });
- host.addEventListener('keydown',event=>{
-  const button=event.target.closest('[data-global-product-tab]');
-  if(!button)return;
-  const keys=['basic','units','advanced'],index=keys.indexOf(button.dataset.globalProductTab);
-  if(index<0)return;
-  let next=index;
-  if(event.key==='ArrowLeft')next=(index+1)%keys.length;
-  else if(event.key==='ArrowRight')next=(index-1+keys.length)%keys.length;
-  else if(event.key==='Home')next=0;
-  else if(event.key==='End')next=keys.length-1;
-  else return;
-  event.preventDefault();switchGlobalProductTab(keys[next],true);
- });
-}
-
- function switchCatalogView(view){
+function switchCatalogView(view){
   const allowed=['global','project'];state.catalogView=allowed.includes(view)?view:'global';
   $('catalogGlobalView').classList.toggle('hidden',state.catalogView!=='global');
   $('catalogWorkspaceSelector').classList.remove('hidden');
@@ -3078,7 +3056,7 @@ function openGlobalProductEditor(product=null){
  $('catalogGlobalView').classList.add('hidden');$('projectProductsView').classList.add('hidden');$('catalogWorkspaceSelector').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');
  $('clientCatalogEditorShell')?.classList.add('hidden');resetClientProductForm();
  if(p?.image_storage_path)loadGlobalProductImagePreview(p).catch(error=>console.warn('Global image preview failed',error));
- switchGlobalProductTab('basic');window.scrollTo({top:0,behavior:'smooth'});
+ window.scrollTo({top:0,behavior:'smooth'});
 }
 function closeGlobalProductEditor(){
  $('catalogProductEditor').classList.add('hidden');$('catalogGlobalView').classList.remove('hidden');$('projectProductsView').classList.add('hidden');$('catalogWorkspaceSelector').classList.remove('hidden');
@@ -3186,10 +3164,10 @@ function renderProductUnitEditor(units=[]){
  resetProductImagePreview();$('productId').value=p.id;$('sku').value=p.sku;$('barcode').value=p.barcode||'';$('productName').value=p.name||'';$('category').value=p.category||'';$('baseUnit').value=p.base_unit;$('expectedQty').value=p.expected_qty??'';
  state.editingProductImageRef=p.image_url||null;state.productImageCleared=false;$('imageUrl').value=safeExternalProductImageUrl(p.image_url);
  const displayUrl=productImageDisplayUrl(p);if(displayUrl)showProductImagePreview(displayUrl,'الصورة الحالية للصنف','هذه الصورة محفوظة في مساحة CountFlow الخاصة. عند الاستبدال أو إزالة الربط يبقى الملف القديم في التخزين ولا يُحذف تلقائياً.');
- renderProductUnitEditor(p.units||[]);setUnitMetaFields('unit',p.units||[],p.base_unit);$('productFormTitle').textContent='تعديل الصنف';$('projectProductEditorPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ renderProductUnitEditor(p.units||[]);setUnitMetaFields('unit',p.units||[],p.base_unit);setProjectBaseUnit(p.base_unit,true);$('productFormTitle').textContent='تعديل الصنف';$('projectProductEditorPanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetProductForm(){
- $('productForm').reset();$('productId').value='';$('baseUnit').value='وحدة';$('unitClass').value='count';$('unitPrecision').value='0';$('unitItemKind').value='BARCODED';$('unitBarcodeType').value='AUTO';$('productFormTitle').textContent='إضافة صنف';
+ $('productForm').reset();$('productId').value='';$('unitClass').value='count';setProjectBaseUnit('وحدة',false);$('productFormTitle').textContent='إضافة صنف';
  state.editingProductImageRef=null;state.productImageCleared=false;resetProductImagePreview();renderProductUnitEditor([]);$('projectProductEditorPanel')?.classList.add('hidden');$('projectProductWorkspace')?.classList.remove('cf-catalog-editor-open');
 }
 async function toggleProduct(id){
@@ -3725,12 +3703,12 @@ async function toggleCatalogProduct(id){
  $('globalProductForm').addEventListener('submit',async e=>{
   e.preventDefault();if(!state.platformOwner)return notify('إدارة الأصناف العالمية للمالك فقط.',true);const f=e.currentTarget;setBusy(f,true);
   try{
-   const id=$('globalProductId').value||null,sku=$('globalSku').value.trim()||null,barcode=$('globalBarcode').value.trim()||null,base=getGlobalBaseUnitValue(),itemKind=$('globalItemKind').value,requestedType=$('globalBarcodeType').value,unitClass=$('globalUnitClass').value;
+   const id=$('globalProductId').value||null,sku=$('globalSku').value.trim()||null,barcode=$('globalBarcode').value.trim()||null,base=getGlobalBaseUnitValue(),unitClass=$('globalUnitClass').value,derived=deriveItemMetadata(barcode,unitClass),itemKind=derived.item_kind,requestedType='AUTO';
    if(!base)throw new Error('وحدة الأساس مطلوبة.');
    const inferredUnitClass=inferProductUnitClass(base);if(inferredUnitClass!=='other'&&inferredUnitClass!==unitClass)throw new Error('الوحدة الأساسية لا تتوافق مع نمط القياس المحدد؛ اختر وحدة مناسبة أو غيّر نمط القياس.');
    if(itemKind==='BARCODED'&&!barcode)throw new Error('الصنف الذي يحمل باركوداً يحتاج رمزاً خارجياً؛ اختر بدون باركود لتوليد معرف داخلي.');
    if(itemKind==='WEIGHED'&&$('globalUnitClass').value!=='mass')throw new Error('الصنف الوزني يحتاج فئة وحدة قياس من الوزن.');
-   const barcodeType=barcode?cfResolveBarcodeType(barcode,requestedType):'INTERNAL';
+   const barcodeType=derived.barcode_type;
    if(itemKind==='NO_BARCODE'&&barcode&&barcodeType!=='INTERNAL')throw new Error('الصنف بدون باركود لا يقبل GTIN أو Code 128 خارجي.');
    const units=getUnitMetaFields('global',readCatalogUnits('globalProductUnitsEditor',base,barcode),{item_kind:itemKind,barcode_type:barcodeType}),file=$('globalImageFile').files[0]||null;
    if(file&&(file.size<=0||file.size>5*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)))throw new Error('الصورة يجب ألا تتجاوز 5MB وأن تكون JPEG/PNG/WEBP.');
@@ -3743,8 +3721,8 @@ async function toggleCatalogProduct(id){
   }catch(err){fail('تعذر حفظ الصنف العالمي',err);}finally{setBusy(f,false);}
  });
  $('catalogAddProduct').onclick=()=>openGlobalProductEditor(null);bindCatalogImportActions();$('globalProductCancel').onclick=closeGlobalProductEditor;$('globalProductCancelBottom').onclick=closeGlobalProductEditor;$('catalogExport').onclick=exportGlobalCatalogCsv;
- $('globalGenerateBarcode').onclick=()=>handleGenerateGlobalBarcode();$('globalBarcodeCopy').onclick=copyGlobalBarcode;$('globalBarcode').addEventListener('input',renderGlobalBarcodeStatus);$('globalBarcodeType').addEventListener('change',renderGlobalBarcodeStatus);$('globalItemKind').onchange=()=>{if($('globalItemKind').value==='WEIGHED'){$('globalUnitClass').value='mass';$('globalUnitPrecision').value='3';if(!getGlobalBaseUnitValue())setGlobalBaseUnit('كجم');else setGlobalBaseUnit(getGlobalBaseUnitValue());}else if($('globalItemKind').value==='NO_BARCODE'&&!$('globalBarcode').value.trim())$('globalBarcodeType').value='INTERNAL';renderGlobalBarcodeStatus();};$('addGlobalProductUnit').onclick=()=>appendCatalogUnitRow('globalProductUnitsEditor');$('addClientProductUnit').onclick=()=>appendCatalogUnitRow('clientProductUnitsEditor');$('clientUnitsOverrideToggle').onchange=()=>$('clientUnitsOverrideFields').classList.toggle('hidden',!$('clientUnitsOverrideToggle').checked);$('clientProductReset').onclick=resetClientProductForm;$('clientCatalogEditorClose').onclick=resetClientProductForm;
- bindUnitPrecisionDefaults();bindGlobalBaseUnitSelector();bindGlobalProductTabs();bindCatalogCategoryPickers();
+ $('globalGenerateBarcode').onclick=()=>handleGenerateGlobalBarcode();$('globalBarcodeCopy').onclick=copyGlobalBarcode;$('globalBarcode').addEventListener('input',()=>{renderGlobalBarcodeStatus();applyDerivedItemMetadata('global');});$('globalUnitClass').addEventListener('change',()=>{setGlobalBaseUnit($('globalUnitClass').value==='mass'?'كجم':'',false);applyDerivedItemMetadata('global');});$('addGlobalProductUnit').onclick=()=>appendCatalogUnitRow('globalProductUnitsEditor');$('addClientProductUnit').onclick=()=>appendCatalogUnitRow('clientProductUnitsEditor');$('clientUnitsOverrideToggle').onchange=()=>$('clientUnitsOverrideFields').classList.toggle('hidden',!$('clientUnitsOverrideToggle').checked);$('clientProductReset').onclick=resetClientProductForm;$('clientCatalogEditorClose').onclick=resetClientProductForm;
+ bindUnitPrecisionDefaults();bindGlobalBaseUnitSelector();bindCatalogCategoryPickers();
  $('catalogMode').addEventListener('change',()=>switchCatalogView($('catalogMode').value));
  $('catalogClientScope').addEventListener('change',async()=>{if(state.clientCatalogImport?.busy){$('catalogClientScope').value=state.catalogClientId||'';return notify('لا يمكن تغيير المؤسسة أثناء تنفيذ دفعة الاستيراد الحالية.',true);}if(state.clientCatalogImport?.file)resetClientCatalogImport();state.catalogClientId=$('catalogClientScope').value||null;updateCatalogImportActions();try{await refreshClientCatalogPermission();$('catalogClientScopeLabel').textContent=state.catalogClientId?'يتم عرض الحقول المحلية للمؤسسة المختارة بجوار بيانات الصنف الأساسي.':'اختر مؤسسة لعرض حقولها المحلية في الجدول وصفحة الصنف.';state.catalogPage=1;await loadCatalog();}catch(e){fail('تعذر تغيير المؤسسة المحددة',e);}});$('catalogResetFilters').onclick=()=>{$('catalogSearch').value='';$('catalogCategoryFilter').value='';$('catalogStatusFilter').value='active';state.catalogPage=1;loadCatalog().catch(e=>fail('تعذر إعادة ضبط المرشحات',e));};
  function scheduleCatalogReload(){clearTimeout(state.catalogSearchTimer);state.catalogSearchTimer=setTimeout(()=>{state.catalogPage=1;loadCatalog().catch(e=>fail('تعذر تحديث نتائج البحث',e));},260);} $('catalogSearch').oninput=scheduleCatalogReload;$('catalogCategoryFilter').oninput=scheduleCatalogReload;$('catalogStatusFilter').onchange=()=>{state.catalogPage=1;loadCatalog().catch(e=>fail('تعذر تغيير الحالة',e));};$('catalogRefresh').onclick=()=>loadCatalog().catch(e=>fail('تعذر التحديث',e));let catalogSearchTimer=null;
@@ -3782,11 +3760,11 @@ async function toggleCatalogProduct(id){
  $('projectPicker').addEventListener('change',async()=>{resetProductForm();resetProductImport();$('productImportDetails').innerHTML='';state.project=state.projects.find(p=>p.id===$('projectPicker').value)||null;if(state.platformOwner){state.roleClientId=state.project?.client_id||null;if(state.project?.client_id){state.catalogClientId=state.project.client_id;if($('catalogClientScope'))$('catalogClientScope').value=state.catalogClientId;}}try{await loadProjectData();await loadRoleCatalog();}catch(e){fail('تعذر تحميل المشروع',e);}});
  $('roleClientScope')?.addEventListener('change',async()=>{state.roleClientId=$('roleClientScope').value||null;try{await loadRoleCatalog();}catch(e){fail('تعذر تحميل أدوار العميل المحدد',e);}});
  $('productForm').addEventListener('submit',async e=>{e.preventDefault();if(!state.project)return notify('سجّل تكليفاً أولاً',true);const f=e.currentTarget;setBusy(f,true);try{
-  const id=$('productId').value,sku=$('sku').value.trim()||null,barcode=$('barcode').value.trim()||null,name=$('productName').value.trim()||null,baseUnit=$('baseUnit').value.trim(),itemKind=$('unitItemKind').value,requestedBarcodeType=$('unitBarcodeType').value;
+  const id=$('productId').value,sku=$('sku').value.trim()||null,barcode=$('barcode').value.trim()||null,name=$('productName').value.trim()||null,baseUnit=$('baseUnit').value.trim(),unitClass=$('unitClass').value,derived=deriveItemMetadata(barcode,unitClass),itemKind=derived.item_kind,requestedBarcodeType='AUTO';
   if(!baseUnit)throw new Error('وحدة القياس الأساسية مطلوبة قبل إتاحة الصنف للعد.');
   if(itemKind==='BARCODED'&&!barcode)throw new Error('الصنف الذي يحمل باركوداً يحتاج رمزاً خارجياً؛ اختر بدون باركود لتوليد معرف داخلي.');
   if(itemKind==='WEIGHED'&&$('unitClass').value!=='mass')throw new Error('الصنف الوزني يحتاج فئة وحدة قياس من الوزن.');
-  const barcodeType=barcode?cfResolveBarcodeType(barcode,requestedBarcodeType):'INTERNAL';
+  const barcodeType=derived.barcode_type;
   if(itemKind==='NO_BARCODE'&&barcode&&barcodeType!=='INTERNAL')throw new Error('الصنف بدون باركود لا يقبل رمزاً خارجياً.');
   const units=getUnitMetaFields('unit',readProductUnits(baseUnit,barcode),{item_kind:itemKind,barcode_type:barcodeType}),file=$('productImageFile').files[0]||null;
   let imageRef=file?null:($('imageUrl').value.trim()|| (state.productImageCleared?null:state.editingProductImageRef||null));
