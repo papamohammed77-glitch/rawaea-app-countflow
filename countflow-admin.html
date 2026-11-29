@@ -479,38 +479,24 @@
       <div class="cf-grid-2"><label><input id="showExpectedQuantity" type="checkbox"> إظهار الرصيد الدفتري</label><label><input id="captureImages" type="checkbox" checked> السماح بالصور</label><label><input id="requireImages" type="checkbox"> إلزام الصور</label><label><input id="allowUnknownProducts" type="checkbox"> قبول الأصناف غير المعروفة</label></div>
       <div class="actions"><button class="primary">إنشاء ملف التكليف والعملية الأولى</button></div><p class="hint">إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون.</p>
      </form></div><div class="panel"><h3>ملفات التكليف</h3><div id="projectList" class="empty">جار التحميل…</div></div></div></section>
-    <section id="tab-products" class="section">
-     <div class="headrow"><div><h2>دليل الأصناف</h2><p class="hint">دليل موحد: الصنف الأساسي وبياناته الخاصة بكل مؤسسة في صفحة واحدة وجدول واحد، مع إبقاء سجلات التكليف مرتبطة بالعملية المحددة.</p></div></div>
-     <div id="catalogWorkspaceSelector" class="panel cf-catalog-unified-toolbar"><div class="cf-catalog-search-row">
-       <div class="field"><label for="catalogClientScope">المؤسسة لعرض بياناتها المحلية</label><select id="catalogClientScope"><option value="">اختر المؤسسة</option></select></div><div class="panel cf-catalog-toolbar">
-       <div class="cf-catalog-primary-actions"><div><b>دليل الأصناف</b><small>استيراد واحد حسب النطاق المحدد، أو إضافة صنف يدوياً.</small></div><div class="actions"><button id="catalogImportOpen" type="button" class="primary">استيراد</button><button id="catalogAddProduct" class="soft" type="button">إضافة صنف</button></div></div>
-       <div class="cf-catalog-search-row">
-       <div class="field"><label for="catalogSearch">بحث بالباركود أو الاسم</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="90" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
-       <div class="field"><label for="catalogCategoryFilter">التصنيف</label><input id="catalogCategoryFilter" placeholder="كل التصنيفات"></div>
-       <div class="field"><label for="catalogStatusFilter">الحالة</label><select id="catalogStatusFilter"><option value="active">النشطة</option><option value="all">الكل</option><option value="inactive">الموقوفة</option></select></div>
-      </div><div class="row cf-catalog-actions"><span id="catalogResultCount" class="hint grow" aria-live="polite">سجل الأصناف العالمية</span><button id="catalogResetFilters" class="soft" type="button">إعادة ضبط</button><button id="catalogRefresh" class="soft" type="button">تحديث</button><button id="catalogExport" class="soft" type="button">تصدير النتائج CSV</button></div></div><div class="panel"><div id="itemsTable" class="tablewrap"><div class="empty">جار تحميل الأصناف…</div></div><div id="itemsPagination" class="row" style="justify-content:space-between;margin-top:12px"></div></div>
-       <div class="field"><label for="catalogMode">سجل العرض</label><select id="catalogMode"><option value="global">الكل</option><option value="project">أصناف التكليف الحالي</option></select></div>
-      </div><div id="catalogClientScopeLabel" class="hint" style="margin-top:8px">تعرض القائمة الصنف الأساسي وحقول المؤسسة المختارة في الصف نفسه، دون فصلها إلى تبويبات.</div></div>
-     <div id="catalogGlobalView">
-      
-      
-     </div>
-     
-     <div id="projectProductsView" class="hidden"><div id="projectProductScopeNotice" class="empty hidden" role="status">اختر ملف تكليف من المحدد أعلى النظام لعرض أصنافه واستيرادها أو تحريرها.</div><div id="projectProductsContent">
-     <div class="headrow"><div><h2>أصناف ملف التكليف</h2><p class="hint">قائمة التكليف المحدد فقط؛ لا تختلط بالدليل العالمي أو بقوائم تكليف آخر.</p></div><div class="actions"><span class="pill" id="productCount">0 صنف</span><button id="projectCatalogExport" type="button" class="soft">تصدير أصناف التكليف CSV</button></div></div>
+    <section id="tab-products" class="section"><div class="headrow"><div><h2>دليل الأصناف</h2><p class="hint">قائمة واحدة للصنف ومواءمات المؤسسة وأصناف التكليف؛ البيانات تظل محفوظة في نطاقها الصحيح.</p></div></div><div id="itemsListWorkspace"><div id="catalogWorkspaceSelector" class="panel cf-catalog-unified-toolbar"><div class="cf-catalog-search-row">
+ <div class="field"><label for="catalogClientScope">المؤسسة</label><select id="catalogClientScope"><option value="">اختر المؤسسة</option></select></div>
+ <div class="field"><label for="catalogMode">سجل العرض</label><select id="catalogMode"><option value="global">الكل</option><option value="project">أصناف التكليف الحالي</option></select></div>
+</div><div id="catalogClientScopeLabel" class="hint" style="margin-top:8px">تظهر الحقول المحلية للمؤسسة المختارة في السطر نفسه عند توفرها.</div></div><div class="panel cf-catalog-toolbar">
+ <div class="cf-catalog-primary-actions"><div><b>إدارة الأصناف</b><small>أضف صنفاً أو استورد ملف النطاق المحدد؛ لا يوجد استيراد مستقل للدليل العالمي.</small></div>
+ <div class="actions"><button id="catalogImportOpen" type="button" class="primary">استيراد</button><button id="catalogAddProduct" class="soft" type="button">إضافة صنف</button></div></div>
+ <div class="cf-catalog-search-row">
+  <div class="field"><label for="catalogSearch">بحث بالباركود أو الاسم</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="100" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
+  <div class="field"><label for="catalogCategoryFilter">التصنيف</label><input id="catalogCategoryFilter" placeholder="كل التصنيفات"></div>
+  <div class="field"><label for="catalogStatusFilter">الحالة</label><select id="catalogStatusFilter"><option value="active">النشطة</option><option value="all">الكل</option><option value="inactive">الموقوفة</option></select></div>
+ </div>
+ <div class="row cf-catalog-actions"><span id="catalogResultCount" class="hint grow" aria-live="polite">جار تحميل الأصناف…</span><button id="catalogResetFilters" class="soft" type="button">إعادة ضبط</button><button id="catalogRefresh" class="soft" type="button">تحديث</button></div>
+</div><div class="panel"><div id="itemsTable" class="tablewrap"><div class="empty">جار تحميل الأصناف…</div></div><div id="itemsPagination" class="row" style="justify-content:space-between;margin-top:12px"></div></div><div id="catalogGlobalView"></div><div id="projectProductsView" class="hidden"><div id="projectProductScopeNotice" class="empty hidden" role="status">اختر ملف تكليف من المحدد أعلى النظام لعرض أصنافه واستيرادها أو تحريرها.</div><div id="projectProductsContent">
+     <div class="headrow"><div><p class="hint">أصناف ملف التكليف المحدد.</p></div><div class="actions"><span class="pill" id="productCount">0 صنف</span><button id="projectCatalogExport" type="button" class="soft">تصدير CSV</button></div></div>
      <p class="hint">هذا سجل الأصناف الدائم داخل ملف التكليف؛ لا تُحذف أصنافه عند إغلاق أي جلسة جرد. تُربط كل عملية جرد بجلسة مستقلة وتستخدم أصناف الجهة المعتمدة.</p>
      
-     <div class="split" id="projectProductWorkspace">
-      <div class="panel hidden" id="projectProductEditorPanel"><div class="row cf-catalog-view-heading"><h3 id="productFormTitle">إضافة صنف</h3><button id="projectProductEditorClose" type="button" class="soft">إغلاق المحرر</button></div><form id="productForm"><input id="productId" type="hidden"><div class="fields">
-       <div class="field"><label>كود الصنف SKU (اختياري عند إدخال الباركود)</label><input id="sku" maxlength="100" placeholder="يمكن تركه فارغاً"></div><div class="field"><label>الباركود</label><input id="barcode" maxlength="120"></div>
-       <div class="field full"><label>اسم الصنف (اختياري)</label><input id="productName" maxlength="200" placeholder="يمكن استكمال الاسم لاحقاً"></div>
-       <div class="field"><label>التصنيف</label><input id="category" maxlength="120"></div><div class="field"><label>وحدة القياس الأساسية</label><select id="baseUnit" required><option value="">اختر الوحدة الأساسية</option></select></div><div class="field"><label for="unitClass">طريقة العد</label><select id="unitClass"><option value="count">عدد</option><option value="mass">وزن</option><option value="volume">حجم</option><option value="length">طول</option><option value="area">مساحة</option><option value="other">وحدة خاصة / تعبئة</option></select><small class="hint">اختر البعد: عدد، وزن، حجم، طول، مساحة أو وحدة خاصة.</small></div><div class="field full"><label>الوحدات البديلة ومعامل التحويل</label><p class="hint">أدخل معامل كل وحدة مقارنة بالوحدة الأساسية؛ مثال: كرتونة = 12 قطعة، وجرام = 0.001 كجم.</p><div id="productUnitsEditor" class="product-unit-list"></div><div class="actions"><button id="addProductUnit" type="button" class="soft">إضافة وحدة بديلة</button></div></div>
-       <div class="field"><label>الكمية الدفترية المرجعية (اختياري)</label><input id="expectedQty" type="number" min="0" step="0.0001"></div><div class="field full"><label for="imageUrl">رابط صورة خارجي آمن (اختياري)</label><input id="imageUrl" type="url" placeholder="https://example.com/product.jpg"></div>
-       <div class="field full"><label for="productImageFile">رفع صورة الصنف من الجهاز (JPEG / PNG · حتى 1MiB لتضمينها في Excel)</label><input id="productImageFile" type="file" accept="image/jpeg,image/png"><div id="productImagePreview" class="product-image-preview hidden"><img id="productImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="productImagePreviewTitle">صورة الصنف</b><p id="productImagePreviewNote" class="hint">تُحفظ الصورة داخل مساحة CountFlow الخاصة بهذا التكليف.</p><button type="button" id="clearProductImage" class="danger">إزالة الصورة</button></div></div></div>
-      </div><div class="actions"><button class="primary">حفظ الصنف</button><button type="button" id="productCancel" class="soft">إلغاء</button></div></form></div>
-      
-     </div>
-    </div></div><div id="catalogProductEditor" class="hidden">
+     
+    </div></div></div><div id="catalogProductEditor" class="hidden">
       <div class="headrow"><div><h2 id="globalProductFormTitle">إضافة صنف عالمي</h2><p class="hint">بيانات الصنف الأساسية. أدخل بياناته مرة واحدة، ثم أضف الاختلافات الخاصة بالمؤسسة في الجزء التالي عند الحاجة.</p></div><button id="globalProductCancel" class="soft" type="button">العودة إلى الدليل</button></div>
       <form id="globalProductForm"><input id="globalProductId" type="hidden">
        
@@ -558,8 +544,16 @@
          <div class="actions"><button class="primary" type="submit">حفظ بيانات المؤسسة</button><button id="clientProductReset" class="soft" type="button">مسح حقول المؤسسة</button></div>
         </form>
        </div></div>
-     </div>
-    </section>
+     <div class="split" id="projectProductWorkspace"><div class="split" id="projectProductWorkspace">
+      <div class="panel hidden" id="projectProductEditorPanel"><div class="row cf-catalog-view-heading"><h3 id="productFormTitle">إضافة صنف</h3><button id="projectProductEditorClose" type="button" class="soft">إغلاق المحرر</button></div><form id="productForm"><input id="productId" type="hidden"><div class="fields">
+       <div class="field"><label>كود الصنف SKU (اختياري عند إدخال الباركود)</label><input id="sku" maxlength="100" placeholder="يمكن تركه فارغاً"></div><div class="field"><label>الباركود</label><input id="barcode" maxlength="120"></div>
+       <div class="field full"><label>اسم الصنف (اختياري)</label><input id="productName" maxlength="200" placeholder="يمكن استكمال الاسم لاحقاً"></div>
+       <div class="field"><label>التصنيف</label><input id="category" maxlength="120"></div><div class="field"><label>وحدة القياس الأساسية</label><select id="baseUnit" required><option value="">اختر الوحدة الأساسية</option></select></div><div class="field"><label for="unitClass">طريقة العد</label><select id="unitClass"><option value="count">عدد</option><option value="mass">وزن</option><option value="volume">حجم</option><option value="length">طول</option><option value="area">مساحة</option><option value="other">وحدة خاصة / تعبئة</option></select><small class="hint">اختر البعد: عدد، وزن، حجم، طول، مساحة أو وحدة خاصة.</small></div><div class="field full"><label>الوحدات البديلة ومعامل التحويل</label><p class="hint">أدخل معامل كل وحدة مقارنة بالوحدة الأساسية؛ مثال: كرتونة = 12 قطعة، وجرام = 0.001 كجم.</p><div id="productUnitsEditor" class="product-unit-list"></div><div class="actions"><button id="addProductUnit" type="button" class="soft">إضافة وحدة بديلة</button></div></div>
+       <div class="field"><label>الكمية الدفترية المرجعية (اختياري)</label><input id="expectedQty" type="number" min="0" step="0.0001"></div><div class="field full"><label for="imageUrl">رابط صورة خارجي آمن (اختياري)</label><input id="imageUrl" type="url" placeholder="https://example.com/product.jpg"></div>
+       <div class="field full"><label for="productImageFile">رفع صورة الصنف من الجهاز (JPEG / PNG · حتى 1MiB لتضمينها في Excel)</label><input id="productImageFile" type="file" accept="image/jpeg,image/png"><div id="productImagePreview" class="product-image-preview hidden"><img id="productImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="productImagePreviewTitle">صورة الصنف</b><p id="productImagePreviewNote" class="hint">تُحفظ الصورة داخل مساحة CountFlow الخاصة بهذا التكليف.</p><button type="button" id="clearProductImage" class="danger">إزالة الصورة</button></div></div></div>
+      </div><div class="actions"><button class="primary">حفظ الصنف</button><button type="button" id="productCancel" class="soft">إلغاء</button></div></form></div>
+      
+     </div></div></div></section>
 <div id="itemsImportModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemsImportTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="itemsImportTitle">استيراد الأصناف</h3><p id="itemsImportContext" class="hint">سيحدد النظام وجهة الاستيراد وفق سجل العرض المحدد.</p></div><button id="itemsImportClose" type="button" class="soft">إغلاق</button></div><div id="itemsImportModalContent"><div id="clientCatalogImportContext" class="hidden"><details class="cf-catalog-tools" id="clientCatalogImportTools" data-owner-only><summary><span>استيراد أصناف المؤسسة <small>مطابقة الباركود وSKU بالدليل العالمي · إنشاء الناقص · حفظ الاختلافات محلياً</small></span></summary><div class="cf-catalog-tools-content"><div class="panel"><h3>استيراد ملف المؤسسة إلى دليلها الموحد</h3><p id="clientCatalogImportTarget" class="hint">اختر المؤسسة من محدد المؤسسة أعلى الدليل. الأصناف المطابقة ستُربط دون تعديل بيانات الصنف العالمي؛ الناقص منها فقط يُنشأ في الدليل العالمي ثم يُربط بالمؤسسة.</p><div class="fields"><div class="field"><label for="clientCatalogImportFile">ملف أصناف المؤسسة (CSV / XLSX)</label><input id="clientCatalogImportFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div></div><div class="actions"><button id="clientCatalogImportPreview" type="button" class="soft">قراءة الملف ومعاينة الأعمدة</button><button id="clientCatalogImportCommit" type="button" class="primary" disabled>استيراد وربط الأصناف</button><button id="clientCatalogImportReset" type="button" class="soft">إلغاء الملف</button></div><div id="clientCatalogImportMapping" class="hidden" style="margin-top:12px"></div><div id="clientCatalogImportPreviewText" class="hint" style="margin-top:10px"></div><div id="clientCatalogImportProgress" class="hint" style="margin-top:10px" aria-live="polite">لم يبدأ الاستيراد</div><div style="height:8px;background:#e8edf3;border-radius:99px;overflow:hidden;margin-top:6px"><div id="clientCatalogImportProgressFill" style="height:100%;width:0%;background:#2563eb;transition:width .15s"></div></div><div id="clientCatalogImportSummary" class="cf-catalog-import-summary"></div><div id="clientCatalogImportErrors" class="tablewrap" style="margin-top:10px"></div></div></div></details></div><div id="projectProductImportContext" class="hidden"><details class="cf-catalog-tools" id="projectProductImportTools"><summary><span>استيراد أصناف من ملف <small>CSV / XLSX / XLS · مطابقة الحقول ومعاينة النتائج وسجل الدفعات</small></span></summary><div class="cf-catalog-tools-content"><div class="panel">
       <h3>استيراد الأصناف من Excel / CSV</h3>
       <p class="hint">ارفع ملف XLSX أو CSV للاستيراد المتدفق، أو ملف XLS قديم لا يتجاوز 8MB. طابق الأعمدة وراجع العينة قبل الاعتماد. يُنفذ الاستيراد عبر دفعات CountFlow المعتمدة، ولا ينشئ حركة مخزون. اختر «كتالوج فقط» عند استيراد بيانات التعريف دون رصيد مرجعي.</p>
@@ -874,7 +868,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
    ]);
    for(const [label,res] of [['الأعضاء',members],['المواقع',locations],['الجلسات',sessions]])if(res.error)throw new Error(label+': '+res.error.message);
    state.products=[];state.productTotal=0;state.members=members.data||[];state.locations=locations.data||[];state.sessions=sessions.data||[];
-   state.productPage=1;state.productQuery=$('productSearch').value.trim();state.productScrollTop=0;
+   state.productPage=1;state.productQuery=$('catalogSearch').value.trim();state.productScrollTop=0;
    renderProject();
    await Promise.all([loadProductsPage(1,state.productQuery),loadAudit(),loadProductImportHistory()]);
    if(state.workflowSessionId&&state.sessions.some(x=>x.id===state.workflowSessionId))await loadSessionWorkflow(state.workflowSessionId);
@@ -2943,8 +2937,8 @@ function bindGlobalBaseUnitSelector(){
 function switchCatalogView(view){
   const allowed=['global','project'];state.catalogView=allowed.includes(view)?view:'global';
   $('catalogGlobalView').classList.toggle('hidden',state.catalogView!=='global');
-  $('catalogWorkspaceSelector').classList.remove('hidden');
   $('projectProductsView').classList.toggle('hidden',state.catalogView!=='project');
+  $('itemsListWorkspace').classList.remove('hidden');
   $('projectProductScopeNotice').classList.toggle('hidden',!!state.project);
   $('projectProductsContent').classList.toggle('hidden',!state.project);
   $('catalogProductEditor').classList.add('hidden');
@@ -3053,13 +3047,13 @@ function openGlobalProductEditor(product=null){
  if($('globalCatalogLookupInput')&&!p)$('globalCatalogLookupInput').value='';
  setGlobalBaseUnit(p?.base_unit||'',true);renderGlobalBarcodeStatus();
  $('globalProductFormTitle').textContent=p?'تفاصيل الصنف وتعديل بياناته':'إضافة صنف جديد';$('globalProductSave').textContent=p?'حفظ بيانات الصنف':'إضافة الصنف';
- $('catalogGlobalView').classList.add('hidden');$('projectProductsView').classList.add('hidden');$('catalogWorkspaceSelector').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');
+ $('itemsListWorkspace').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');$('globalProductForm').classList.remove('hidden');$('projectProductWorkspace').classList.add('hidden');
  $('clientCatalogEditorShell')?.classList.add('hidden');resetClientProductForm();
  if(p?.image_storage_path)loadGlobalProductImagePreview(p).catch(error=>console.warn('Global image preview failed',error));
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function closeGlobalProductEditor(){
- $('catalogProductEditor').classList.add('hidden');$('catalogGlobalView').classList.remove('hidden');$('projectProductsView').classList.add('hidden');$('catalogWorkspaceSelector').classList.remove('hidden');
+ $('catalogProductEditor').classList.add('hidden');$('itemsListWorkspace').classList.remove('hidden');$('projectProductWorkspace').classList.add('hidden');$('globalProductForm').classList.remove('hidden');
  state.catalogView='global';if($('catalogMode'))$('catalogMode').value='global';
  $('globalProductForm').classList.remove('hidden');$('globalProductForm').reset();setCatalogCategoryPicker('global','');$('globalProductId').value='';$('globalProductSave').textContent='إضافة الصنف';$('globalImageCurrent').textContent='';state.globalImageCleared=false;resetGlobalImagePreview();renderCatalogUnitEditor('globalProductUnitsEditor',[]);renderGlobalBarcodeStatus();resetClientProductForm();
 }
@@ -3070,8 +3064,7 @@ async function openUnifiedCatalogItem(product){
  if(state.platformOwner)openGlobalProductEditor(product);
  else{
   $('globalProductForm').classList.add('hidden');
-  $('catalogGlobalView').classList.add('hidden');$('projectProductsView').classList.add('hidden');$('catalogWorkspaceSelector').classList.add('hidden');
-  $('catalogProductEditor').classList.remove('hidden');
+  $('itemsListWorkspace').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');$('projectProductWorkspace').classList.add('hidden');
   let summary=$('unifiedProductReadOnlySummary');
   if(!summary){summary=document.createElement('div');summary.id='unifiedProductReadOnlySummary';summary.className='panel';$('catalogProductEditor').prepend(summary);}
   summary.classList.remove('hidden');
@@ -3097,7 +3090,7 @@ async function openUnifiedCatalogItem(product){
  $('clientProductFormTitle').textContent=mapping?'تعديل بيانات المؤسسة لهذا الصنف':'إضافة بيانات المؤسسة لهذا الصنف';
  openClientCatalogEditor();
  $('catalogProductEditor').classList.remove('hidden');
- $('catalogGlobalView').classList.add('hidden');
+ $('itemsListWorkspace').classList.add('hidden');
  window.scrollTo({top:0,behavior:'smooth'});
 }
 function resetClientProductForm(){
@@ -3160,15 +3153,15 @@ function renderProductUnitEditor(units=[]){
  }
  async function editProduct(id){
  const p=state.products.find(x=>x.id===id);if(!p)return;
- $('projectProductEditorPanel').classList.remove('hidden');$('projectProductWorkspace').classList.add('cf-catalog-editor-open');
+ $('itemsListWorkspace').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');$('globalProductForm').classList.add('hidden');$('clientCatalogEditorShell').classList.add('hidden');$('projectProductEditorPanel').classList.remove('hidden');$('projectProductWorkspace').classList.add('cf-catalog-editor-open');
  resetProductImagePreview();$('productId').value=p.id;$('sku').value=p.sku;$('barcode').value=p.barcode||'';$('productName').value=p.name||'';$('category').value=p.category||'';$('baseUnit').value=p.base_unit;$('expectedQty').value=p.expected_qty??'';
  state.editingProductImageRef=p.image_url||null;state.productImageCleared=false;$('imageUrl').value=safeExternalProductImageUrl(p.image_url);
  const displayUrl=productImageDisplayUrl(p);if(displayUrl)showProductImagePreview(displayUrl,'الصورة الحالية للصنف','هذه الصورة محفوظة في مساحة CountFlow الخاصة. عند الاستبدال أو إزالة الربط يبقى الملف القديم في التخزين ولا يُحذف تلقائياً.');
- renderProductUnitEditor(p.units||[]);setUnitMetaFields('unit',p.units||[],p.base_unit);setProjectBaseUnit(p.base_unit,true);$('productFormTitle').textContent='تعديل الصنف';$('projectProductEditorPanel').scrollIntoView({behavior:'smooth',block:'start'});
+ renderProductUnitEditor(p.units||[]);setUnitMetaFields('unit',p.units||[],p.base_unit);setProjectBaseUnit(p.base_unit,true);$('productFormTitle').textContent='تعديل الصنف';$('productForm').scrollIntoView({behavior:'smooth',block:'start'});
 }
 function resetProductForm(){
  $('productForm').reset();$('productId').value='';$('unitClass').value='count';setProjectBaseUnit('وحدة',false);$('productFormTitle').textContent='إضافة صنف';
- state.editingProductImageRef=null;state.productImageCleared=false;resetProductImagePreview();renderProductUnitEditor([]);$('projectProductEditorPanel')?.classList.add('hidden');$('projectProductWorkspace')?.classList.remove('cf-catalog-editor-open');
+ state.editingProductImageRef=null;state.productImageCleared=false;resetProductImagePreview();renderProductUnitEditor([]);$('projectProductEditorPanel')?.classList.add('hidden');$('projectProductWorkspace')?.classList.remove('cf-catalog-editor-open');$('catalogProductEditor')?.classList.add('hidden');$('itemsListWorkspace')?.classList.remove('hidden');$('globalProductForm')?.classList.remove('hidden');
 }
 async function toggleProduct(id){
   const p=state.products.find(x=>x.id===id);if(!p)return;
@@ -3720,12 +3713,12 @@ async function toggleCatalogProduct(id){
    closeGlobalProductEditor();state.catalogPage=1;await loadCatalog();notify((id?'تم تحديث بيانات الصنف ووحداته وباركوداته.':'تمت إضافة الصنف إلى الدليل الموحد.')+(barcode?'':' · سيولد النظام معرفاً داخلياً تلقائياً.')+warning,!!warning);
   }catch(err){fail('تعذر حفظ الصنف العالمي',err);}finally{setBusy(f,false);}
  });
- $('catalogAddProduct').onclick=()=>{if(state.catalogView==='project'){$('projectProductEditorPanel').classList.remove('hidden');$('projectProductWorkspace').classList.add('cf-catalog-editor-open');resetProductForm();$('productForm').scrollIntoView({behavior:'smooth',block:'start'});return;}openGlobalProductEditor(null);};bindCatalogImportActions();$('globalProductCancel').onclick=closeGlobalProductEditor;$('globalProductCancelBottom').onclick=closeGlobalProductEditor;$('catalogExport').onclick=exportGlobalCatalogCsv;
+ $('catalogAddProduct').onclick=()=>{if(state.catalogView==='project'){if(!state.project)return notify('اختر ملف تكليف أولاً.',true);resetProductForm();$('itemsListWorkspace').classList.add('hidden');$('catalogProductEditor').classList.remove('hidden');$('globalProductForm').classList.add('hidden');$('clientCatalogEditorShell').classList.add('hidden');$('projectProductEditorPanel').classList.remove('hidden');$('projectProductWorkspace').classList.add('cf-catalog-editor-open');$('productFormTitle').textContent='إضافة صنف للتكليف';$('productForm').scrollIntoView({behavior:'smooth',block:'start'});$('sku').focus();return;}openGlobalProductEditor(null);};bindCatalogImportActions();$('globalProductCancel').onclick=closeGlobalProductEditor;$('globalProductCancelBottom').onclick=closeGlobalProductEditor;$('catalogExport').onclick=exportGlobalCatalogCsv;
  $('globalGenerateBarcode').onclick=()=>handleGenerateGlobalBarcode();$('globalBarcodeCopy').onclick=copyGlobalBarcode;$('globalBarcode').addEventListener('input',()=>{renderGlobalBarcodeStatus();applyDerivedItemMetadata('global');});$('globalUnitClass').addEventListener('change',()=>{setGlobalBaseUnit($('globalUnitClass').value==='mass'?'كجم':'',false);applyDerivedItemMetadata('global');});$('addGlobalProductUnit').onclick=()=>appendCatalogUnitRow('globalProductUnitsEditor');$('addClientProductUnit').onclick=()=>appendCatalogUnitRow('clientProductUnitsEditor');$('clientUnitsOverrideToggle').onchange=()=>$('clientUnitsOverrideFields').classList.toggle('hidden',!$('clientUnitsOverrideToggle').checked);$('clientProductReset').onclick=resetClientProductForm;$('clientCatalogEditorClose').onclick=resetClientProductForm;
  bindUnitPrecisionDefaults();bindGlobalBaseUnitSelector();bindCatalogCategoryPickers();
  $('catalogMode').addEventListener('change',()=>switchCatalogView($('catalogMode').value));
  $('catalogClientScope').addEventListener('change',async()=>{if(state.clientCatalogImport?.busy){$('catalogClientScope').value=state.catalogClientId||'';return notify('لا يمكن تغيير المؤسسة أثناء تنفيذ دفعة الاستيراد الحالية.',true);}if(state.clientCatalogImport?.file)resetClientCatalogImport();state.catalogClientId=$('catalogClientScope').value||null;updateCatalogImportActions();try{await refreshClientCatalogPermission();$('catalogClientScopeLabel').textContent=state.catalogClientId?'يتم عرض الحقول المحلية للمؤسسة المختارة بجوار بيانات الصنف الأساسي.':'اختر مؤسسة لعرض حقولها المحلية في الجدول وصفحة الصنف.';state.catalogPage=1;await loadCatalog();}catch(e){fail('تعذر تغيير المؤسسة المحددة',e);}});$('catalogResetFilters').onclick=()=>{$('catalogSearch').value='';$('catalogCategoryFilter').value='';$('catalogStatusFilter').value='active';state.catalogPage=1;if(state.catalogView==='project')loadProductsPage(1,'').catch(e=>fail('تعذر إعادة ضبط المرشحات',e));else loadCatalog().catch(e=>fail('تعذر إعادة ضبط المرشحات',e));};
- function scheduleCatalogReload(){clearTimeout(state.catalogSearchTimer);state.catalogSearchTimer=setTimeout(()=>{state.catalogPage=1;loadCatalog().catch(e=>fail('تعذر تحديث نتائج البحث',e));},260);} $('catalogSearch').oninput=scheduleCatalogReload;$('catalogCategoryFilter').oninput=scheduleCatalogReload;$('catalogStatusFilter').onchange=()=>{state.catalogPage=1;loadCatalog().catch(e=>fail('تعذر تغيير الحالة',e));};$('catalogRefresh').onclick=()=>{if(state.catalogView==='project')loadProductsPage(1,$('catalogSearch').value).catch(e=>fail('تعذر التحديث',e));else loadCatalog().catch(e=>fail('تعذر التحديث',e));};let catalogSearchTimer=null;
+ function scheduleCatalogReload(){clearTimeout(state.catalogSearchTimer);state.catalogSearchTimer=setTimeout(()=>{if(state.catalogView==='project')loadProductsPage(1,$('catalogSearch').value).catch(e=>fail('تعذر تحديث نتائج البحث',e));else{state.catalogPage=1;loadCatalog().catch(e=>fail('تعذر تحديث نتائج البحث',e));}},260);} $('catalogSearch').oninput=scheduleCatalogReload;$('catalogCategoryFilter').oninput=scheduleCatalogReload;$('catalogStatusFilter').onchange=scheduleCatalogReload;$('catalogRefresh').onclick=()=>{if(state.catalogView==='project')loadProductsPage(1,$('catalogSearch').value).catch(e=>fail('تعذر التحديث',e));else loadCatalog().catch(e=>fail('تعذر التحديث',e));};let catalogSearchTimer=null;
 
  $('clientProductForm').addEventListener('submit',async e=>{
   e.preventDefault();const client=state.catalogClientId||(state.platformOwner?null:state.clientId);if(!client)return notify('اختر المؤسسة أولاً.',true);if(!state.canManageClientCatalog)return notify('لا تملك صلاحية إدارة مواءمات المؤسسة.',true);const f=e.currentTarget;setBusy(f,true);
@@ -3783,7 +3776,7 @@ async function toggleCatalogProduct(id){
   state.editingProductImageRef=imageRef;state.productImageCleared=false;
   notify(id?'تم تحديث الصنف ووحداته وصورته.':'تمت إضافة الصنف ووحداته وصورته.');resetProductForm();await loadProjectData();
  }catch(err){fail('تعذر حفظ الصنف',err);}finally{setBusy(f,false);}});
- $('productCancel').onclick=resetProductForm;$('addProjectProduct').onclick=()=>{if(!state.project)return notify('اختر ملف تكليف أولاً.',true);resetProductForm();$('projectProductEditorPanel').classList.remove('hidden');$('projectProductWorkspace').classList.add('cf-catalog-editor-open');$('sku').focus();$('projectProductEditorPanel').scrollIntoView({behavior:'smooth',block:'start'});};$('projectProductEditorClose').onclick=resetProductForm;$('projectCatalogExport').onclick=exportProjectCatalogCsv;
+ $('productCancel').onclick=resetProductForm;$('projectProductEditorClose').onclick=resetProductForm;$('projectCatalogExport').onclick=exportProjectCatalogCsv;
  $('addProductUnit').addEventListener('click',()=>{
   const container=$('productUnitsEditor'),row=document.createElement('div');row.className='product-unit-row';row.dataset.productUnitRow='';
   row.innerHTML='<div class="field"><label>اسم الوحدة البديلة</label><input data-unit-name maxlength="40" placeholder="مثال: كرتونة"></div><div class="field"><label>كم تعادل من الوحدة الأساسية؟</label><input data-unit-factor type="number" min="0.000001" step="0.000001" placeholder="مثال: 12"></div><div class="field"><label>باركود الوحدة (اختياري)</label><input data-unit-barcode maxlength="120"></div><div class="field"><label>نوع الرمز</label><select data-unit-barcode-type><option value="AUTO">تلقائي</option><option value="EAN8">EAN-8</option><option value="UPC_A">UPC-A</option><option value="EAN13">EAN-13</option><option value="GTIN14">GTIN-14</option><option value="CODE128">Code 128</option></select></div><button type="button" class="danger" data-remove-product-unit>إزالة</button>';
@@ -3812,7 +3805,7 @@ async function toggleCatalogProduct(id){
   $('productImagePreview').classList.add('hidden');$('productImagePreviewImg').removeAttribute('src');$('clearProductImage').hidden=true;
  });
  renderProductUnitEditor([]);renderCatalogUnitEditor('globalProductUnitsEditor',[]);renderCatalogUnitEditor('clientProductUnitsEditor',[]);
- $('productSearch').addEventListener('input',()=>{clearTimeout(productSearchTimer);productSearchTimer=setTimeout(()=>loadProductsPage(1,$('productSearch').value.trim()).catch(e=>fail('تعذر البحث في الأصناف',e)),250);});
+ 
  $('productImportFile').addEventListener('change',()=>{state.productImportRows=[];state.productImportRowCount=0;state.productImportHeaders=[];state.productImportMapping={};state.productImportMappingId=null;$('productImportPreview').textContent='';$('productImportResult').textContent='';$('productImportMapping').classList.add('hidden');$('productImportCommitBtn').disabled=true;});
  $('productImportPreviewBtn').onclick=previewProductImport;$('productImportCommitBtn').onclick=commitProductImport;$('productImportResetBtn').onclick=resetProductImport;
  $('roleSearch').addEventListener('input',renderRoles);
