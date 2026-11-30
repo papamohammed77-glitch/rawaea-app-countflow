@@ -1,3 +1,31 @@
+## LVE-2026-11-30-ITEMS-MIGRATION-SOURCE-RECOVERY
+
+**Date:** 30 November 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow`; `main` only.  
+**Base HEAD:** `797029ded4ee63c440bc82b2038fd0e8dc9217d4`.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### Phase 1 — applied migration source recovery
+
+- **COMPLETED:** recovered exact SQL statements for ten 30-Nov identity, resolver and capacity migrations directly from the live `supabase_migrations.schema_migrations.statements[1]` rows.
+- Restored the ten source files in `database/migrations/` and recorded their exact version/name mapping in `database/migrations/README.md`.
+- Supabase access in this phase was read-only. **No DDL, DML, ACL, RLS, function, trigger, Storage, Auth, or Edge deployment was executed.**
+- The live ledger records no rollback statements for these ten migrations. They are already applied and must not be replayed.
+- Repository branch inventory was verified as `main` only; no branch was created.
+
+### Remaining execution gates
+
+- Existing QA90K batch is still `committing`: 41,000 rows committed and 49,000 staged. Capacity is not yet proven.
+- Complete the existing QA batch in its existing 1,000-row chunks, prove 90,000 committed project items, then create one QA item through the unified save RPC to verify 90,001.
+- Validate paginated list, search, row click/edit, export and query behavior; then perform dependency-aware cleanup of QA project/session/batch/import rows/products and the identified QA Storage object.
+- Preserve the confirmed platform owner and platform configuration. Do not bulk-delete Auth users.
+- Authenticated Owner desktop/mobile and camera acceptance remains open until it can be exercised in an authenticated browser session.
+
+**Status:** IN PROGRESS — Phase 1 completed; Phase 2 (resume QA90K commit) not started.  
+**Last verified point:** Phase 1 completed; Phase 2 not started.
+
+---
+
 ## LVE-2026-11-30-ITEMS-UX-AND-CAPACITY-CONTINUATION
 
 **Last Verified Event:** 30 November 2026 — Africa/Cairo.  

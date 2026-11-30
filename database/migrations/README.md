@@ -404,3 +404,23 @@ Source migration: `20261126215000_countflow_purchase_cost_trigger_acl_v1.sql`.
 - Automated source regression coverage is in `tests/unit/countflow-quality.test.mjs`; the barcode-camera isolation test now scopes its assertion to the barcode scanner lifecycle, not the entire page.
 - No SQL, DDL, DML, Storage setting, RLS, grant, Edge Function, Auth user, CountFlow count event, stock, or accounting data was changed.
 - Authenticated phone capture/upload, register creation, negative authorization cases and visual review remain OPEN; no active QA session/location assignment existed during this port.
+
+
+## 2026-11-30 — Unified item identity and capacity migrations (ledger source recovery)
+
+A read-only reconciliation against `rawaea-staging` confirmed that the ten versions below were already applied. Their exact SQL statements were recovered from `supabase_migrations.schema_migrations.statements[1]` and restored as source files in this directory:
+
+| Applied version | Live ledger name | Recovered source file |
+|---|---|---|
+| `20261130191219` | `countflow_items_unified_identity_v1` | `20261130191219_countflow_items_unified_identity_v1.sql` |
+| `20261130191438` | `countflow_items_unified_identity_fix_v1` | `20261130191438_countflow_items_unified_identity_fix_v1.sql` |
+| `20261130192046` | `countflow_items_unified_identity_fix_v2` | `20261130192046_countflow_items_unified_identity_fix_v2.sql` |
+| `20261130202005` | `countflow_items_unified_identity_scope_capacity_v3` | `20261130202005_countflow_items_unified_identity_scope_capacity_v3.sql` |
+| `20261130202311` | `countflow_master_alias_generated_normalized_fix_v1` | `20261130202311_countflow_master_alias_generated_normalized_fix_v1.sql` |
+| `20261130202422` | `countflow_item_identity_existing_item_update_fix_v2` | `20261130202422_countflow_item_identity_existing_item_update_fix_v2.sql` |
+| `20261130202747` | `countflow_identity_resolver_indexed_scoped_lookups_v1` | `20261130202747_countflow_identity_resolver_indexed_scoped_lookups_v1.sql` |
+| `20261130203052` | `countflow_identity_resolver_branch_scoped_performance_v2` | `20261130203052_countflow_identity_resolver_branch_scoped_performance_v2.sql` |
+| `20261130203348` | `countflow_master_capacity_lock_scaling_v1` | `20261130203348_countflow_master_capacity_lock_scaling_v1.sql` |
+| `20261130203620` | `countflow_master_identifier_index_probe_fix_v1` | `20261130203620_countflow_master_identifier_index_probe_fix_v1.sql` |
+
+**Important:** these are archival copies of migrations already applied to the live database. This commit does not execute or reapply them. Do not replay them or create replacements by inference. The live ledger contains zero rollback statements for all ten; rollback SQL must not be improvised. Always reconcile the live ledger before any future schema action.
