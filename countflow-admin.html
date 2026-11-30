@@ -489,10 +489,15 @@
  <div class="cf-catalog-primary-actions"><div><b>إدارة الأصناف</b><small>ابحث عن صنف، أو أضف صنفاً جديداً، أو استورد قائمة أصناف.</small></div>
  <div class="actions"><button id="catalogImportOpen" type="button" class="primary">استيراد</button><button id="catalogAddProduct" class="soft" type="button">إضافة صنف</button></div></div>
  <div class="cf-catalog-search-row">
-  <div class="field"><label for="catalogSearch">بحث بالباركود أو الاسم</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="100" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
-  <div class="field"><label for="catalogCategoryFilter">التصنيف</label><input id="catalogCategoryFilter" placeholder="كل التصنيفات"></div>
-  <div class="field"><label for="catalogStatusFilter">الحالة</label><select id="catalogStatusFilter"><option value="active">النشطة</option><option value="all">الكل</option><option value="inactive">الموقوفة</option></select></div>
+  <div class="field full"><label for="catalogSearch">بحث بالباركود أو الاسم</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="100" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
  </div>
+ <details class="cf-catalog-tools" style="margin-top:8px">
+  <summary>تصفية إضافية</summary>
+  <div class="cf-catalog-tools-content cf-catalog-search-row">
+   <div class="field"><label for="catalogCategoryFilter">التصنيف</label><input id="catalogCategoryFilter" placeholder="كل التصنيفات"></div>
+   <div class="field"><label for="catalogStatusFilter">الحالة</label><select id="catalogStatusFilter"><option value="active">النشطة</option><option value="all">الكل</option><option value="inactive">الموقوفة</option></select></div>
+  </div>
+ </details>
  <div class="row cf-catalog-actions"><span id="catalogResultCount" class="hint grow" aria-live="polite">جار تحميل الأصناف…</span><button id="catalogResetFilters" class="soft" type="button">إعادة ضبط</button><button id="catalogRefresh" class="soft" type="button">تحديث</button></div>
 </div><div class="panel"><div id="itemsTable" class="tablewrap"><div class="empty">جار تحميل الأصناف…</div></div><div id="itemsPagination" class="row" style="justify-content:space-between;margin-top:12px"></div></div><div id="catalogGlobalView"></div><div id="projectProductsView" class="hidden"><div id="projectProductScopeNotice" class="empty hidden" role="status">اختر ملف تكليف من المحدد أعلى النظام لعرض أصنافه واستيرادها أو تحريرها.</div><div id="projectProductsContent">
      <div class="headrow"><div><p class="hint">أصناف ملف التكليف المحدد.</p></div><div class="actions"><span class="pill" id="productCount">0 صنف</span><button id="projectCatalogExport" type="button" class="soft">تصدير CSV</button></div></div>
