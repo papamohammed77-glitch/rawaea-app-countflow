@@ -2086,3 +2086,13 @@ test("Unified item editor delegates reserved unit metadata to the server normali
  assert.doesNotMatch(payloadUnits,/withProductUnitMeta|__countflow_unit_meta/);
  assert.match(source,/count_upsert_item_unified/);
 });
+
+test("CountFlow item read policies cache uncorrelated owner/catalog gates without weakening row scope", () => {
+ const migration=read("database/migrations/20261130232211_countflow_item_read_policy_owner_initplan_v1.sql");
+ assert.match(migration,/ALTER POLICY count_products_read[\s\S]*?USING \(\(SELECT counting_private\.is_platform_owner\(\)\) OR counting_private\.is_member\(project_id\)\)/);
+ assert.match(migration,/ALTER POLICY count_catalog_products_read[\s\S]*?USING \(\(SELECT counting_private\.can_browse_catalog\(\)\)\)/);
+ assert.match(migration,/ALTER POLICY count_catalog_identifiers_read[\s\S]*?USING \(\(SELECT counting_private\.can_browse_catalog\(\)\)\)/);
+ assert.match(migration,/has_client_permission\(client_id,'catalog\.read'::text\)/);
+ assert.match(migration,/has_project_permission\(p\.id,'catalog\.read'::text\)/);
+ assert.doesNotMatch(migration,/DROP POLICY|DISABLE ROW LEVEL SECURITY|GRANT|REVOKE/);
+});

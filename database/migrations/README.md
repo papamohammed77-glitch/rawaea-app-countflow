@@ -464,3 +464,13 @@ Live version `20261130231345` (`countflow_item_barcode_guard_skip_empty_uom_gin_
 - Alternate-unit barcode collision checks remain mandatory when at least one alternate barcode is supplied.
 - This preserves collision semantics while avoiding redundant GIN probes for an empty/no-barcode unit array. SECURITY DEFINER and empty search_path remain unchanged.
 - First resumed 1,000-row chunk after the migration completed successfully. No table, row, ACL or RLS changes were made by this function replacement.
+
+
+## 2026-11-30 — Item read-policy owner-gate InitPlan optimization
+
+Applied live as `20261130232211_countflow_item_read_policy_owner_initplan_v1`; exact source: `20261130232211_countflow_item_read_policy_owner_initplan_v1.sql`.
+
+- The SELECT policies on `count_products`, `count_catalog_products`, `count_catalog_product_identifiers`, and `count_client_products` now evaluate uncorrelated platform-owner/catalog-browse gates through scalar subqueries (InitPlans).
+- Row-scoped project membership, client catalog permission and project catalog permission predicates remain unchanged.
+- No policy was dropped, no role was added, no GRANT/REVOKE was issued, and RLS remains enabled.
+- Rollback-only EXPLAIN ANALYZE showed the owner catalog first-page query fall from 10.68 seconds to 41 ms, and the project final-page query from 1.62 seconds to about 215 ms. A non-owner probe still returned zero rows from all four tables.

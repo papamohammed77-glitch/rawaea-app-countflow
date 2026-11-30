@@ -1,3 +1,39 @@
+## LVE-2026-12-01-ITEMS-CAPACITY-AND-RLS-READ-PERFORMANCE
+
+**Date:** 1 December 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Base HEAD:** `126f053d7a8cedd495af7cd4396e5fa5a0873695`.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### Phase 5 — unified editor save contract and 90,001 proof
+
+- **COMPLETED:** fixed the unified editor to send editable UOM rows only. The server RPC now remains the sole source for reserved `__countflow_unit_meta`, preventing duplicate metadata.
+- Added a regression test preventing the editor from calling `withProductUnitMeta` in the `count_upsert_item_unified` payload.
+- First attempted save exposed `DUPLICATE_PRODUCT_UNIT_METADATA` and rolled back without side effects. After correction, the same owner-authenticated RPC returned `SAVED`.
+- Project QA product count is **90,001**; catalog master count is **49,001**; 49,001 identity-registry rows. The 90,000 imported project rows remain unlinked legacy project items; the separately saved 90,001st item is linked to its canonical master.
+- The 90,001st product has barcode `QA90KB-090001`, SKU `QA90K-90001`, and normalized `count` metadata. No client mapping, image, count entry, or expected-balance row was created.
+
+### Phase 6 — read-policy query optimization
+
+- **COMPLETED:** applied migration `20261130232211`, preserving the authorization logic while evaluating uncorrelated platform-owner/catalog-browse predicates once per statement.
+- Rollback-only EXPLAIN ANALYZE: catalog first 50 rows improved from 10.68s to 41ms; project last page improved from 1.62s to 215ms.
+- Non-owner denial probe returned zero rows for project products, global master, catalog identifiers and client mappings.
+- No RLS policy was removed, no roles/grants were changed, and no table/index was added.
+
+### Remaining stages
+
+1. Complete the user-facing error/copy review and run CI on the resulting source and migration regression tests.
+2. Verify authenticated owner search by barcode/name, pages 1 and 901, export behavior and row-click/edit event wiring at 90,001.
+3. Perform a dependency-aware cleanup of only the QA project/session/batch/import rows/products and the identified QA Storage image. Preserve the owner and platform configuration.
+4. Re-query all relevant tables after cleanup. Final status must not claim 90,001 live records after cleanup; report the measured pre-cleanup capacity result separately.
+5. Authenticated Owner visual acceptance of desktop/mobile, including camera hardware, remains separate and must be marked UNKNOWN if no real authenticated browser session is available.
+
+**Status:** IN PROGRESS.  
+**Last verified point:** 90,001 project rows verified before QA cleanup; RLS policy optimization applied; source checkpoint being committed.
+**No branches created. No QA cleanup performed.**
+
+---
+
 ## LVE-2026-12-01-ITEMS-QA90K-GUARD-EMPTY-UOM
 
 **Date:** 1 December 2026 — Africa/Cairo.  
