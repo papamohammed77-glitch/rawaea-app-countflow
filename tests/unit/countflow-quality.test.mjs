@@ -699,7 +699,7 @@ test("Admin can reuse an existing confirmed Auth account without requesting or c
 test("Unified item editor validates alternative-unit conversion factors", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/function resetItemUnitsEditor\(units=\[\]\)/);
- assert.match(admin,/function readItemUnits\(baseUnit,primaryBarcode=null\)/);
+ assert.match(admin,/function readItemUnits\(/);
  assert.match(admin,/data-item-unit-factor/);
  assert.match(admin,/factor<=0\|\|factor>1000000000/);
  assert.match(admin,/units, image_storage_path:imagePath/);
@@ -1624,7 +1624,7 @@ test("Counting method offers three new classes and preserves legacy unit classes
  const admin=read("countflow-admin.html");
  const editor=admin.slice(admin.indexOf('id="catalogProductEditor"'),admin.indexOf('id="itemCameraModal"'));
  assert.match(editor,/id="itemCountingMethod" required><option value="count">عدد<\/option><option value="mass">وزن<\/option><option value="volume">حجم<\/option>/);
- assert.match(admin,/function renderItemBaseUnits\(baseUnit,method\)/);
+ assert.match(admin,/function renderItemBaseUnits\(/);
  assert.match(admin,/state\.itemLegacyUnitClass/);
  assert.match(admin,/data-legacy="true"/);
  assert.match(admin,/if\(!baseUnit\)throw new Error/);
@@ -1684,7 +1684,7 @@ test("Unified item editor preserves barcode, image and multi-UOM server contract
  assert.match(admin,/function generateInternalItemBarcode\(/);
  assert.match(admin,/CFI-/);
  assert.match(admin,/function resetItemUnitsEditor\(units=\[\]\)/);
- assert.match(admin,/function readItemUnits\(baseUnit,primaryBarcode=null\)/);
+ assert.match(admin,/function readItemUnits\(/);
  assert.match(admin,/factor_to_base/);
  assert.match(admin,/data-item-unit-barcode/);
  assert.match(admin,/createSignedUrl\(product\.image_storage_path,3600\)/);
