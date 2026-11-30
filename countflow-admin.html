@@ -854,7 +854,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
  }
  async function loadProductsPage(page=1,query=state.productQuery){
   if(!state.project)return;
-  return withTableSkeletons([['itemsTable',6,6]],async()=>{
+  return withTableSkeletons([['itemsTable',7,7]],async()=>{
    const pid=state.project.id,requestToken=++state.productImageToken,limit=100,q=String(query||'').trim().replace(/[(),]/g,' ').replace(/[%_]/g,' ').slice(0,100);
    let request=db.from('count_products').select('*',{count:'exact'}).eq('project_id',pid);
    if(q)request=request.or(['name','barcode'].map(k=>k+'.ilike.%'+q+'%').join(','));const category=$('catalogCategoryFilter')?.value.trim();if(category)request=request.ilike('category','%'+category+'%');const status=$('catalogStatusFilter')?.value||'active';if(status==='active')request=request.eq('is_active',true);else if(status==='inactive')request=request.eq('is_active',false);
@@ -912,7 +912,8 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   const units=productUnitRows(Array.isArray(x.units)?x.units:[]),unitSummary=units.length?units.length+' وحدات بديلة':'';
   const image=imageUrl?'<a class="product-image-link" href="'+esc(imageUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="فتح صورة '+esc(x.name||'الصنف')+'"><img class="product-thumb" data-product-image="1" src="'+esc(imageUrl)+'" alt="'+esc(x.name||'صورة الصنف')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>':'<span class="product-image-placeholder">'+(hasImageReference?'الصورة غير متاحة':'بدون صورة')+'</span>';
   const actions='<button class="soft" data-edit-product="'+esc(x.id)+'" type="button">تعديل</button> <button class="'+(x.is_active?'danger':'soft')+'" data-toggle-product="'+esc(x.id)+'" type="button">'+(x.is_active?'إيقاف':'تفعيل')+'</button>';
-  return '<tr><td>'+image+'</td><td><b>'+esc(x.name||'اسم غير متوفر')+'</b></td><td><span dir="ltr">'+esc(x.barcode||'—')+'</span></td><td>'+esc(x.base_unit||'—')+(unitSummary?'<span class="sub">'+esc(unitSummary)+'</span>':'')+'</td><td>'+esc(x.category||'—')+'</td><td>'+statusPill(x.is_active?'active':'paused')+'<div class="cf-inline-actions">'+actions+'</div></td></tr>';
+  const linkStatus=x.catalog_product_id?'مرتبط':'سجل قديم — غير مربوط';
+  return '<tr><td>'+image+'</td><td><b>'+esc(x.name||'اسم غير متوفر')+'</b></td><td><span dir="ltr">'+esc(x.barcode||'—')+'</span></td><td>'+esc(x.base_unit||'—')+(unitSummary?'<span class="sub">'+unitSummary+'</span>':'')+'</td><td>'+esc(x.category||'—')+'</td><td>'+esc(linkStatus)+'</td><td>'+statusPill(x.is_active?'active':'paused')+'<div class="cf-inline-actions">'+actions+'</div></td></tr>';
  };
  const top=first*rowHeight,bottom=Math.max(0,(rows.length-first-visible.length)*rowHeight);
  $('productCount').textContent=state.productTotal.toLocaleString('ar-EG')+' صنف';
@@ -1407,7 +1408,6 @@ function reserveCatalogImportIdentities(row,seen){
  {key:'client_barcode',label:'باركود المؤسسة (اختياري)',aliases:['client_barcode','tenant_barcode','organization_barcode','باركود المؤسسة']},
  {key:'client_name_override',label:'اسم المؤسسة (اختياري)',aliases:['client_name','client_name_override','tenant_name','اسم المؤسسة']}
 ];
-function clientCatalogImportValue];
 function clientCatalogImportValue(row,key,mapping=state.clientCatalogImport.mapping){
  const header=mapping?.[key];return header&&Object.prototype.hasOwnProperty.call(row,header)?row[header]:'';
 }
@@ -1447,43 +1447,29 @@ function updateClientCatalogImportProgress(){
 function normalizeClientCatalogImportRow(row,index,sourceRowNumber,checksum,mapping){
  const value=key=>String(importRowValue(row,key,mapping)??'').trim();
  const source=normalizeGlobalCatalogImportRow(row,index,sourceRowNumber,checksum,mapping,false);
- // Global-import normalizer generates a deterministic CFI SKU when its SKU column is blank.
- // Client import must not mistake that internal fallback for an institution SKU when a
- // matching global product is resolved by barcode or by an existing client identifier.
- if(!value('sku'))source.canonical_sku=null;
- if(!value('barcode')){if(unitClass==='mass'){const token=String(checksum||'WEIGHT').replace(/[^A-F0-9]/gi,'').slice(-12).toUpperCase().padStart(12,'0');source.barcode='CFI-'+token+'-'+String(sourceRowNumber||index+2).padStart(7,'0');source.units=withProductUnitMeta(source.units,'mass',3,{item_kind:'WEIGHED',barcode_type:'INTERNAL'});}else throw new Error('الباركود مطلوب؛ التوليد التلقائي متاح للأصناف الوزنية فقط.');}
- if(!source.base_unit&&value('units'))throw new Error('وحدة الأساس مطلوبة للتحقق من معاملات الوحدات البديلة.');
- const unitMeta=(source.units||[]).find(x=>x?.__countflow_unit_meta===true),unitClass=unitMeta?.unit_class||inferProductUnitClass(source.base_unit);
- source.unit_class=unitClass;
- const localSku=value('client_sku')||null,localBarcode=value('client_barcode')||null;
+ const meta=(source.units||[]).find(x=>x&&x[CF_UNIT_META_FLAG]===true);
+ const unitClass=meta?.unit_class||inferProductUnitClass(source.base_unit);
  if(!source.base_unit)throw new Error('وحدة الأساس مطلوبة لكل صنف.');
- const localName=value('client_name_override')||null;
+ if(!['count','mass','volume'].includes(unitClass))throw new Error('طريقة العد يجب أن تكون عدد أو وزن أو حجم.');
+ if(!value('sku'))source.canonical_sku=null;
+ const localSku=value('client_sku')||null,localBarcode=value('client_barcode')||null,localName=value('client_name_override')||null;
+ const incomingBarcode=value('barcode')||null;
+ let primaryBarcode=incomingBarcode||localBarcode;
+ if(!primaryBarcode){
+  if(unitClass!=='mass')throw new Error('الباركود مطلوب؛ التوليد التلقائي متاح للأصناف الوزنية فقط.');
+  const token=String(checksum||'WEIGHT').replace(/[^A-F0-9]/gi,'').slice(-12).toUpperCase().padStart(12,'0');
+  primaryBarcode='CFI-'+token+'-'+String(sourceRowNumber||index+2).padStart(7,'0');
+ }
+ const primaryType=cfResolveBarcodeType(primaryBarcode,'AUTO');
+ source.barcode=primaryBarcode;source.unit_class=unitClass;
+ if(!incomingBarcode||primaryType==='INTERNAL'){
+  const kind=unitClass==='mass'?'WEIGHED':(primaryType==='INTERNAL'?'NO_BARCODE':'BARCODED');
+  source.units=withProductUnitMeta(productUnitRows(source.units),unitClass,unitClass==='count'?0:3,{item_kind:kind,barcode_type:primaryType});
+ }
  if(localSku&&localSku.length>100)throw new Error('SKU المؤسسة يتجاوز 100 حرف.');
  if(localBarcode){if(localBarcode.length>120)throw new Error('باركود المؤسسة يتجاوز 120 حرفاً.');cfResolveBarcodeType(localBarcode,'AUTO');}
  if(localName&&localName.length>240)throw new Error('اسم المؤسسة يتجاوز 240 حرفاً.');
- if(localCategory&&localCategory.length>120)throw new Error('تصنيف المؤسسة يتجاوز 120 حرفاً.');
- if(localBase&&localBase.length>40)throw new Error('وحدة الأساس المحلية تتجاوز 40 حرفاً.');
- const output={...source,client_sku:localSku,client_barcode:localBarcode,client_name_override:localName};
- const localUnitsText='';
- if(localUnitsText){
-  const rows=cfParseUnitRows(localUnitsText);
-  if(!Array.isArray(rows)||rows.length>50)throw new Error('عدد وحدات المؤسسة البديلة يجب ألا يتجاوز 50 وحدة.');
-  const base=localBase||source.base_unit,unitClass=inferProductUnitClass(base),meta=readProductUnitMeta(source.units,source.base_unit);
-  const seenNames=new Set(),seenCodes=new Set();if(localBarcode)seenCodes.add(localBarcode.toLocaleLowerCase());
-  const normalized=rows.map(entry=>{
-   if(!entry||typeof entry!=='object'||Array.isArray(entry))throw new Error('صيغة إحدى وحدات المؤسسة غير صحيحة.');
-   const name=String(entry.name??'').trim(),factor=Number(entry.factor_to_base??entry.conversion_factor??entry.factor);
-   if(!name||name.length>40)throw new Error('اسم وحدة المؤسسة مطلوب ولا يتجاوز 40 حرفاً.');
-   const key=normalizeUnitName(name);
-   if(key===normalizeUnitName(base)||seenNames.has(key))throw new Error('وحدة المؤسسة مكررة أو تطابق وحدة الأساس.');
-   if(!Number.isFinite(factor)||factor<=0||factor>1000000000)throw new Error('معامل تحويل وحدة المؤسسة غير صالح.');
-   const unit={name,factor_to_base:factor},barcode=String(entry.barcode??'').trim();
-   if(barcode){if(barcode.length>120)throw new Error('باركود وحدة المؤسسة أطول من الحد.');const code=barcode.toLocaleLowerCase();if(seenCodes.has(code))throw new Error('باركود الصنف أو وحداته المحلية مكرر.');seenCodes.add(code);unit.barcode=barcode;unit.barcode_type=cfResolveBarcodeType(barcode,entry.barcode_type||'AUTO');}
-   seenNames.add(key);return unit;
-  });
-  output.client_units_override=withProductUnitMeta(normalized,unitClass,meta.decimal_precision??defaultProductUnitPrecision(unitClass),{item_kind:localBarcode?'BARCODED':meta.item_kind||'NO_BARCODE',barcode_type:localBarcode?cfResolveBarcodeType(localBarcode,'AUTO'):meta.barcode_type||'INTERNAL'});
- }else if(localBase)output.client_units_override=[];
- return output;
+ return {...source,client_sku:localSku,client_barcode:localBarcode,client_name_override:localName};
 }
 async function commitClientCatalogChunk(rows,clientId){
  if(!rows.length)return;
@@ -1534,7 +1520,7 @@ async function previewClientCatalogImport(){
   resetClientCatalogImport();$('clientCatalogImportProgress').textContent='تعذرت معاينة الملف: '+friendlyErrorMessage(error);fail('تعذرت معاينة ملف المؤسسة',error);
  }finally{
   preview.disabled=false;reset.disabled=false;
-  commit.disabled=!state.clientCatalogImport.count||!state.clientCatalogImport.mapping?.name||(!state.clientCatalogImport.mapping?.sku&&!state.clientCatalogImport.mapping?.barcode&&!state.clientCatalogImport.mapping?.client_sku&&!state.clientCatalogImport.mapping?.client_barcode);
+  commit.disabled=!state.clientCatalogImport.count||!state.clientCatalogImport.mapping?.name||!state.clientCatalogImport.mapping?.base_unit;
  }
 }
 async function commitClientCatalogImport(){
@@ -1605,7 +1591,7 @@ async function commitClientCatalogImport(){
   fail('تعذر استكمال استيراد الأصناف',error);
  }finally{
   g.busy=false;$('clientCatalogImportFile').disabled=false;controls.forEach(id=>$(id).disabled=false);
-  $('clientCatalogImportCommit').disabled=!g.count||!g.mapping?.name||(!g.mapping?.sku&&!g.mapping?.barcode&&!g.mapping?.client_sku&&!g.mapping?.client_barcode);
+  $('clientCatalogImportCommit').disabled=!g.count||!g.mapping?.name||!g.mapping?.base_unit;
  }
 }
  function resetProductImport(){
@@ -1650,6 +1636,7 @@ async function commitClientCatalogImport(){
   let units=cfParseUnitRows(productImportValue(row,'units'));
   const baseUnit=value('base_unit'),rawClass=value('unit_class'),rawPrecision=value('decimal_precision');
   const unitClass=CF_UNIT_CLASSES.some(x=>x.value===rawClass)?rawClass:inferProductUnitClass(baseUnit),decimalPrecision=rawPrecision===''?defaultProductUnitPrecision(unitClass):Number(rawPrecision);
+  if(!['count','mass','volume'].includes(unitClass))throw new Error('طريقة العد يجب أن تكون عدد أو وزن أو حجم.');
   let barcode=value('barcode')||'',sku=value('sku')||'',itemKind=value('item_kind').toUpperCase(),requestedType=value('barcode_type')||'AUTO';
   const deterministic='CFI-'+String(state.productImportChecksum||'IMPORT').replace(/[^A-F0-9]/gi,'').slice(-12).toUpperCase().padStart(12,'0')+'-'+String(rowNumber).padStart(7,'0');
   if(!barcode){if(unitClass!=='mass')throw new Error('الباركود مطلوب؛ التوليد التلقائي متاح للأصناف الوزنية فقط.');barcode=deterministic;if(!itemKind)itemKind='WEIGHED';requestedType='INTERNAL';}
@@ -2690,7 +2677,7 @@ function defaultProductUnitPrecision(unitClass){
 function deriveItemMetadata(barcode,unitClass='count'){
  const selected=CF_UNIT_CLASSES.some(item=>item.value===unitClass)?unitClass:'other';
  const code=String(barcode??'').trim(),barcodeType=code?cfResolveBarcodeType(code,'AUTO'):'INTERNAL';
- return {unit_class:selected,decimal_precision:defaultProductUnitPrecision(selected),item_kind:selected==='mass'?'WEIGHED':(code?'BARCODED':'NO_BARCODE'),barcode_type:barcodeType};
+ return {unit_class:selected,decimal_precision:defaultProductUnitPrecision(selected),item_kind:selected==='mass'?'WEIGHED':(code?(barcodeType==='INTERNAL'?'NO_BARCODE':'BARCODED'):'NO_BARCODE'),barcode_type:barcodeType};
 }
 function applyDerivedItemMetadata(prefix='global'){
  const barcodeInput=$(prefix==='global'?'globalBarcode':prefix==='unit'?'barcode':'clientProductBarcode');
@@ -2990,7 +2977,7 @@ function renderItemBaseUnits(current='',method=null){
 }
 function renderItemCategories(current=''){
  const select=$('itemCategory');if(!select)return;
- const values=[...new Set([...(state.catalogProducts||[]).map(x=>x?.category).filter(Boolean),current].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+ const values=[...new Set([...(CF_PRODUCT_CATEGORY_SUGGESTIONS||[]),...(state.catalogProducts||[]).map(x=>x?.category).filter(Boolean),current].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
  select.innerHTML='<option value="">بدون تصنيف</option>'+values.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');select.value=current||'';
 }
 function generateInternalItemBarcode(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return 'CFI-'+Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();}
@@ -3131,6 +3118,8 @@ function bindItemEditorEvents(){
  $('itemBarcode').addEventListener('input',setItemBarcodeStatus);
  $('itemCameraOpen').onclick=startItemBarcodeCamera;$('itemCameraClose').onclick=stopItemBarcodeCamera;
  $('itemCameraModal').addEventListener('click',e=>{if(e.target===$('itemCameraModal'))stopItemBarcodeCamera();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopItemBarcodeCamera();});
+ window.addEventListener('pagehide',stopItemBarcodeCamera);
  $('itemAddUnit').onclick=()=>{const host=$('itemUnitsEditor'),row=document.createElement('div');row.className='product-unit-row';row.dataset.itemUnitRow='';row.innerHTML='<div class="field"><label>اسم الوحدة</label><input data-item-unit-name maxlength="40"></div><div class="field"><label>معامل التحويل</label><input data-item-unit-factor type="number" min="0.000001" step="0.000001"></div><div class="field"><label>باركود الوحدة (اختياري)</label><input data-item-unit-barcode maxlength="120"></div><button type="button" class="danger" data-item-unit-remove>إزالة</button>';host.appendChild(row);row.querySelector('[data-item-unit-remove]').onclick=()=>{row.remove();if(!host.querySelector('[data-item-unit-row]'))resetItemUnitsEditor([]);};};
  $('itemImageFile').addEventListener('change',()=>{const file=$('itemImageFile').files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<=0||file.size>5*1024*1024){$('itemImageFile').value='';notify('اختر JPEG أو PNG أو WEBP حتى 5MB.',true);return;}if(state.itemImagePreviewUrl)URL.revokeObjectURL(state.itemImagePreviewUrl);state.itemImagePreviewUrl=URL.createObjectURL(file);state.itemImageCleared=false;showItemImagePreview(state.itemImagePreviewUrl,file.name,'سترفع الصورة عند حفظ الصنف.');});
  $('itemImageClear').onclick=()=>{state.itemImageCleared=true;$('itemImagePath').value='';resetItemImagePreview();};
