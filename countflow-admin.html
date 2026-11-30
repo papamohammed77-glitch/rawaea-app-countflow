@@ -3101,8 +3101,8 @@ async function saveItemFromEditor(event){
   if(resolution.status==='CONFLICT'){await showItemIdentityConflict(resolution);return;}
   const candidateId=resolution.catalog_product_id||catalogId||crypto.randomUUID();
   const rawUnits=readItemUnits(baseUnit,barcode);
-  const derived=deriveItemMetadata(barcode,method);
-  const units=withProductUnitMeta(rawUnits,method,method==='count'?0:3,{item_kind:derived.item_kind,barcode_type:derived.barcode_type});
+  // The unified RPC owns derived unit metadata; send only editable alternate-UoM rows.
+  const units=rawUnits;
   const file=$('itemImageFile').files?.[0]||null;let imagePath=$('itemImagePath').value||null;
   if(file){
    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<=0||file.size>5*1024*1024)throw new Error('الصورة يجب أن تكون JPEG/PNG/WEBP وبحد أقصى 5MB.');

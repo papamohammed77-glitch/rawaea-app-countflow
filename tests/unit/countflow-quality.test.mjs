@@ -2074,3 +2074,15 @@ test("Items main screen prioritizes search and hides secondary filters until req
  assert.match(admin,/كود الصنف لدى المؤسسة/);
  assert.doesNotMatch(workspace,/SKU المؤسسة/);
 });
+
+test("Unified item editor delegates reserved unit metadata to the server normalizer", async () => {
+ const { readFile } = await import("node:fs/promises");
+ const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
+ const start = source.indexOf("const rawUnits=readItemUnits(baseUnit,barcode);");
+ const end = source.indexOf("const file=$('itemImageFile')", start);
+ assert.ok(start>=0 && end>start, "unified item payload block");
+ const payloadUnits = source.slice(start,end);
+ assert.match(payloadUnits,/const units=rawUnits;/);
+ assert.doesNotMatch(payloadUnits,/withProductUnitMeta|__countflow_unit_meta/);
+ assert.match(source,/count_upsert_item_unified/);
+});
