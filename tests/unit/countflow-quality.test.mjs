@@ -702,7 +702,7 @@ test("Unified item editor validates alternative-unit conversion factors", () => 
  assert.match(admin,/function readItemUnits\(/);
  assert.match(admin,/data-item-unit-factor/);
  assert.match(admin,/factor<=0\|\|factor>1000000000/);
- assert.match(admin,/units, image_storage_path:imagePath/);
+ assert.match(admin,/base_unit:baseUnit,category:\$\('itemCategory'\)\.value\|\|null,units,image_storage_path:imagePath/);
  assert.match(admin,/readItemUnits\(baseUnit,barcode\)/);
 });
 
