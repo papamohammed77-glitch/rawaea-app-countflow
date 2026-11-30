@@ -2122,3 +2122,31 @@ test("Items import keeps institution and project processors while excluding glob
     if (!source.includes(rpc)) throw new Error("Missing existing import API " + rpc);
   }
 });
+
+
+test("Items workspace opens project items by row click and keyboard without hijacking row actions", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
+  assert.match(source, /data-open-project-product=/);
+  assert.match(source, /querySelectorAll\('\[data-open-project-product\]'\)/);
+  assert.match(source, /e\.key==='Enter'\|\|e\.key===' '/);
+  assert.match(source, /e\.target\.closest\('button,a,input,select'\)/);
+  assert.match(source, /data-open-catalog-item=/);
+});
+
+test("Unified item editor has a valid required barcode field and generates weighted identifiers", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
+  assert.match(source, /<input id="itemBarcode" required inputmode="text" maxlength="120" autocomplete="off"/);
+  assert.doesNotMatch(source, /maxlength="120 autocomplete=/);
+  assert.match(source, /if\(!barcode&&method==='mass'\)/);
+  assert.match(source, /if\(!barcode\)throw new Error\('الباركود مطلوب/);
+});
+
+test("Items toolbar copy hides implementation capacity and uses user-facing scope labels", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
+  assert.match(source, /<label for="catalogMode">عرض الأصناف<\/label>/);
+  assert.match(source, /<option value="global">كل الأصناف<\/option>/);
+  assert.doesNotMatch(source, /يدعم الدليل حتى 250,000 صنف/);
+});
