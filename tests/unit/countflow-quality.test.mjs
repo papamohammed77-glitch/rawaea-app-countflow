@@ -2063,3 +2063,14 @@ test("Items toolbar copy hides implementation capacity and uses user-facing scop
   assert.match(source, /<option value="global">كل الأصناف<\/option>/);
   assert.doesNotMatch(source, /يدعم الدليل حتى 250,000 صنف/);
 });
+
+test("Items main screen prioritizes search and hides secondary filters until requested", () => {
+ const admin=read("countflow-admin.html");
+ const workspace=admin.slice(admin.indexOf('id="catalogWorkspaceSelector"'),admin.indexOf('id="itemsTable"'));
+ assert.match(workspace,/<label for="catalogSearch">بحث بالباركود أو الاسم<\/label>/);
+ assert.match(workspace,/<details class="cf-catalog-tools" style="margin-top:8px">\s*<summary>تصفية إضافية<\/summary>/);
+ assert.match(workspace,/id="catalogCategoryFilter"/);
+ assert.match(workspace,/id="catalogStatusFilter"/);
+ assert.match(admin,/كود الصنف لدى المؤسسة/);
+ assert.doesNotMatch(workspace,/SKU المؤسسة/);
+});
