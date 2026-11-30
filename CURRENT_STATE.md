@@ -1,3 +1,28 @@
+## LVE-2026-11-30-ITEMS-QA90K-INDEX-RESUME
+
+**Date:** 30 November 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Base HEAD:** `197891437f348f9ec11ae2e07458e66e4d9cc8c9`.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### Phase 2 — index-backed identity probes
+
+- **COMPLETED:** the first QA90K resume attempt exposed two pre-existing resolver/trigger probes that did not state the predicates of their already-existing partial indexes and consequently chose sequential scans.
+- Applied and ledger-recorded exactly two additive function replacements: `20261130213858` barcode guard and `20261130214400` scoped identity resolver.
+- Query plans now use `count_products_project_barcode_ci_idx` for project barcode checks and `count_products_project_sku_ci_uq` for legacy project SKU resolution.
+- Verified SECURITY DEFINER/empty search_path and unchanged ACL boundaries; authenticated public resolver remains allowed, anon denied, private implementation direct execution denied.
+- Both timed-out attempts rolled back completely. Current QA state remains 41,000 committed + 49,000 staged + 0 rejected. No product or import row was added or deleted by the failed attempts.
+- GitHub migration source files and README now record the exact live ledger versions. No branch created.
+
+### Next point
+
+Phase 3: resume the same QA90K import batch in bounded 1,000-row commits, verify 90,000 committed rows and 90,001 unified-save capacity, then execute query/UI checks and dependency-aware QA cleanup. Owner-authenticated visual acceptance remains a separate gate.
+
+**Status:** IN PROGRESS.  
+**Last verified point:** Phase 2 completed; Phase 3 chunked QA resume not yet started.
+
+---
+
 ## LVE-2026-11-30-ITEMS-MIGRATION-SOURCE-RECOVERY
 
 **Date:** 30 November 2026 — Africa/Cairo.  

@@ -424,3 +424,15 @@ A read-only reconciliation against `rawaea-staging` confirmed that the ten versi
 | `20261130203620` | `countflow_master_identifier_index_probe_fix_v1` | `20261130203620_countflow_master_identifier_index_probe_fix_v1.sql` |
 
 **Important:** these are archival copies of migrations already applied to the live database. This commit does not execute or reapply them. Do not replay them or create replacements by inference. The live ledger contains zero rollback statements for all ten; rollback SQL must not be improvised. Always reconcile the live ledger before any future schema action.
+
+
+## 2026-11-30 — QA90K import-resume performance corrections
+
+Two additional migrations were applied through the Supabase migration API after a failed QA90K chunk was confirmed fully rolled back:
+
+| Live version | Migration | Source |
+|---|---|---|
+| `20261130213858` | `countflow_item_barcode_guard_partial_index_predicates_v1` | `20261130213858_countflow_item_barcode_guard_partial_index_predicates_v1.sql` |
+| `20261130214400` | `countflow_identity_resolver_partial_index_predicates_v1` | `20261130214400_countflow_identity_resolver_partial_index_predicates_v1.sql` |
+
+Both changes add explicit non-null/nonblank predicates already implied by identity normalization, so PostgreSQL can use existing scoped partial indexes in the barcode uniqueness guard and legacy/master identity resolver. They do not change identity scope, matching precedence, row values, ACLs, or table structure. The guard remains SECURITY DEFINER with an empty search_path; the public resolver remains executable by authenticated and not anon, while its private implementation is not directly executable by authenticated. EXPLAIN verified index scans for project barcode and SKU probes. Neither migration was replayed; exact live versions are recorded above.
