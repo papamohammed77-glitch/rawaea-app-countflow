@@ -1,3 +1,35 @@
+## LVE-2026-12-01-ITEMS-QA90K-COMMIT-PERFORMANCE
+
+**Date:** 1 December 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Base HEAD:** `0744ded435829079f534225be02cf861aa187779`.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### Phase 3 — import and identity query performance
+
+- **COMPLETED:** three migrations are applied and their exact source SQL is committed:
+  - `20261130220850` — indexed state counts for 1,000-row import chunks.
+  - `20261130221143` — linked-project item resolver uses SKU/barcode identifier indexes.
+  - `20261130222059` — import commit resolves SKU and barcode independently, then de-duplicates matched IDs.
+- EXPLAIN ANALYZE confirmed index use for staged/committed row counts, project SKU/barcode lookups and linked-project lookups. ACLs remain unchanged.
+- The existing QA90K batch is being resumed safely in separate committed chunks. Verified current state at this checkpoint: 53,000 committed; 37,000 staged; 0 rejected; 53,000 project products.
+- Earlier failed chunk attempts were rolled back and re-queried; there are no duplicate inserted rows from those attempts.
+- No QA cleanup has started.
+
+### Next stages
+
+1. Finish the same QA90K batch and verify 90,000 committed, zero staged, zero rejected.
+2. Add exactly one unique QA item via `count_upsert_item_unified` and verify 90,001 without altering count entries or expected balances.
+3. Verify catalog paging/search/export and item click/edit via DB + source tests; inspect user-facing errors and labels for leaked implementation limits.
+4. Clean only the QA project/session/import batch/rows/products and the identified QA image object after dependency analysis. Preserve owner/Auth and platform configuration.
+5. Report authenticated Owner desktop/mobile visual acceptance separately; do not label it complete without a real authenticated UI session.
+
+**Status:** IN PROGRESS.  
+**Last verified point:** 53,000 items committed; next chunk starts from the remaining staged rows.  
+**No branches created. No data cleanup performed.**
+
+---
+
 ## LVE-2026-11-30-ITEMS-QA90K-INDEX-RESUME
 
 **Date:** 30 November 2026 — Africa/Cairo.  

@@ -436,3 +436,20 @@ Two additional migrations were applied through the Supabase migration API after 
 | `20261130214400` | `countflow_identity_resolver_partial_index_predicates_v1` | `20261130214400_countflow_identity_resolver_partial_index_predicates_v1.sql` |
 
 Both changes add explicit non-null/nonblank predicates already implied by identity normalization, so PostgreSQL can use existing scoped partial indexes in the barcode uniqueness guard and legacy/master identity resolver. They do not change identity scope, matching precedence, row values, ACLs, or table structure. The guard remains SECURITY DEFINER with an empty search_path; the public resolver remains executable by authenticated and not anon, while its private implementation is not directly executable by authenticated. EXPLAIN verified index scans for project barcode and SKU probes. Neither migration was replayed; exact live versions are recorded above.
+
+
+## 2026-11-30 — QA90K commit-path performance corrections
+
+The following three additive function replacements were applied using the Supabase migration API and exact source SQL restored in Git:
+
+| Live version | Name | Source file |
+|---|---|---|
+| `20261130220850` | `countflow_import_commit_indexed_state_counts_v1` | `20261130220850_countflow_import_commit_indexed_state_counts_v1.sql` |
+| `20261130221143` | `countflow_identity_linked_project_lookup_index_plan_v1` | `20261130221143_countflow_identity_linked_project_lookup_index_plan_v1.sql` |
+| `20261130222059` | `countflow_import_commit_separate_indexed_identity_probes_v1` | `20261130222059_countflow_import_commit_separate_indexed_identity_probes_v1.sql` |
+
+- The 1,000-row commit path counts `staged`, `committed` and `rejected` independently through the existing covering `(batch_id,row_status,row_number)` index rather than aggregating the entire batch heap after each chunk.
+- The linked project SKU/barcode identity resolver uses selective identifier indexes by filtering the aggregate to non-null catalog links, instead of forcing a low-selectivity catalog-link index scan.
+- The import commit's SKU and barcode lookups are separate indexed probes, followed by de-duplication of matching product IDs. This preserves the original conflict semantics.
+- These changes do not weaken identity uniqueness, alter project/client scopes, change row status semantics, or modify permissions. All three changes were tested in rollback-only DDL transactions before applying; query plans were checked with EXPLAIN ANALYZE.
+- The first failed commit attempts were atomic rollbacks. The live QA batch remains resumable and is being continued in 1,000-row transactions.
