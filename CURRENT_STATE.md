@@ -1,3 +1,55 @@
+## LVE-2026-11-30-ITEMS-UX-AND-CAPACITY-CONTINUATION
+
+**Last Verified Event:** 30 November 2026 — Africa/Cairo.  
+**Repository / branch:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Verified source + tests SHA:** `2b24140fe44b3efab3b0f011c91796a7e8655d5b`.  
+**Final documentation commit:** `953b7c9a2f5bfd603c6ea48fd46ebab1f6261d75`.  
+**Source blob / line count:** `bc30825e4e19d8e37f827c89a9b899972eec6036` / 4,008 lines.  
+**Tests blob:** `5e817dd36cab25fa2b1faa7e5b5a25689b139c35`.  
+**CI:** [run 46510355723 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/46510355723) — 125/125 tests, Deno, Pages build, Playwright 3/3, Production/Main SHA parity PASS.  
+**Report:** `Reports/ITEMS_TAB_UX_AND_ARCHITECTURE_REVIEW_2026-11-30.md`.  
+**Status:** UX continuation completed at source/CI level. Authenticated Owner acceptance, 90,001-item capacity proof, and test-data cleanup remain OPEN.
+
+### Confirmed UX changes in this continuation
+- Continued from the existing unified item editor; did not recreate the tab or start a parallel implementation.
+- Project-item table rows now open the same item editor on click, and on Enter/Space when focused. Nested buttons and image links are excluded from row activation.
+- Fixed the malformed barcode input attribute; browser field is required. Weight items receive an internal barcode when empty.
+- Simplified the main scope label and institution SKU wording.
+- Removed the 250,000 capacity implementation detail from normal toolbar copy.
+- Moved category/status controls behind the collapsed `تصفية إضافية` disclosure; primary screen prioritizes search and actions.
+- Existing all-items row click behavior is retained.
+- Camera API and alternative-unit UI remain in the unified editor.
+
+### Live database audit — QA90K (read-only)
+- Project: `QA 90K Import Verification`, status `draft`; session: `QA 90K Product Catalogue`, status `planned`.
+- `count_import_rows`: 90,000 rows in one QA batch.
+- Import batch status: `committing`; 41,000 rows committed, 49,000 still staged.
+- `count_products`: 41,000; all 41,000 are legacy/unlinked from `count_catalog_products`.
+- `count_catalog_products`: 0; `count_catalog_product_identifiers`: 0; `count_client_products`: 0.
+- `count_entries`: 0; `count_expected_balances`: 0.
+- `auth.users`: 1,872. One CountFlow image object exists in the audited image buckets.
+- This proves a 90,000-row staging workload exists, not 90,000 committed products and not 90,001-item end-to-end capacity.
+- No database writes or deletions were made in this continuation.
+
+### Architecture and safety findings
+- The visible Global Catalog concept is removed, but `count_catalog_products` remains the internal canonical identity layer. Do not drop it without an approved identity-model migration.
+- The resolver checks master identifiers globally, but client-local barcode/SKU within the selected institution and legacy project identifiers within the selected project. Strict universal barcode semantics therefore remain partially unresolved.
+- The UI requires barcode, but the live unified RPC still permits SKU-only identity in some cases. Enforce the rule server-side before declaring the barcode invariant closed.
+- Live database migration ledger contains 30-Nov unified identity migrations `20261130191219`, `20261130191438`, `20261130192046`; matching SQL files were not found in the inspected repository migration tree. Reconcile migration source/README before future schema work.
+- Supabase lint reports 65 public tables with RLS disabled. CountFlow item tables inspected have RLS enabled and scoped policies. Do not bulk-enable RLS without table-specific policies.
+- 90K QA data remains because the batch is only partially committed. Do not delete it before completing the >90,000 test and auditing Auth/Storage dependencies. Preserve the platform owner and required system settings/roles during cleanup.
+
+### Next verified action — resume, do not restart
+1. Resume the existing QA90K batch in its existing 1,000-row commit chunks until 90,000 rows are fully committed; inspect rejections and uniqueness.
+2. Add one uniquely identified QA item through the unified save path to verify 90,001.
+3. Verify list pagination, search, row click/edit, export, and query behavior at that scale.
+4. Perform a dependency-aware cleanup of QA project/session/batch/import rows/project products and test Auth/Storage objects. Preserve owner and platform configuration. Re-query all relevant tables after cleanup.
+5. Complete authenticated Owner desktop/mobile acceptance, including camera hardware.
+
+**No branch was created. No database writes or test-data cleanup were performed in this UX continuation.**
+
+---
+
 ## LVE-2026-11-29-ITEMS-SIMPLIFY — تبسيط نهائي لمساحة الأصناف بعد تعديل المالك
 
 **Last Verified Event:** 29 نوفمبر 2026 — Africa/Cairo.  
