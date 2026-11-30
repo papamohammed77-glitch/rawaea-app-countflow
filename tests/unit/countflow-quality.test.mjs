@@ -1627,7 +1627,7 @@ test("Counting method offers three new classes and preserves legacy unit classes
  assert.match(admin,/function renderItemBaseUnits\(/);
  assert.match(admin,/state\.itemLegacyUnitClass/);
  assert.match(admin,/data-legacy="true"/);
- assert.match(admin,/if\(!baseUnit\)throw new Error/);
+ assert.match(admin,/if\(!name\|\|!baseUnit\)throw new Error/);
 });
 
 test("Unified item category picker preserves existing categories without adding a taxonomy table", () => {
