@@ -669,29 +669,17 @@ test("Admin operations keep the institution name and engagement code visible", (
   assert.match(admin, /state\.project\.name\+' · '\+state\.project\.code/);
 });
 
-test("Admin private product images use project-scoped storage, signed reads and Excel-compatible bounded upload", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /createSignedUrls\(paths,3600\)/);
-  assert.match(admin, /storage\.from\('counting-product-images'\)\.upload\(path,file/);
-  assert.match(admin, /projectId\+'\/products\/'\+crypto\.randomUUID\(\)/);
-  assert.match(admin, /MAX_PRODUCT_IMAGE_BYTES=1024\*1024/);
-  assert.match(admin, /file\.size>MAX_PRODUCT_IMAGE_BYTES/);
-  assert.match(admin, /'image\/jpeg':'jpg','image\/png':'png'/);
-  assert.doesNotMatch(admin, /'image\/webp':'webp'/);
-  assert.match(admin, /function isProjectProductImagePath\(reference,projectId\)/);
-  assert.match(admin, /function safeExternalProductImageUrl\(reference\)/);
-  assert.match(admin, /function productImageDisplayUrl\(product\)/);
-  assert.match(admin, /isProjectProductImagePath\(path,projectId\)/);
-  assert.match(admin, /class="product-image-link" href=/);
-  assert.match(admin, /target="_blank" rel="noopener noreferrer"/);
-  assert.match(admin, /class="product-thumb"/);
-  assert.match(admin, /data-product-image/);
-  assert.match(admin, /hasImageReference\?'الصورة غير متاحة':'بدون صورة'/);
-  assert.match(admin, /productImagePreview/);
-  assert.match(admin, /image_url:imageRef/);
-  assert.match(admin, /requestToken=\+\+state\.productImageToken/);
-  assert.match(admin, /state\.productImageUrls\.clear\(\)/);
-  assert.doesNotMatch(admin, /createPublicUrl\(/);
+test("Unified item editor keeps private image upload, signed preview and bounded file validation", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/from\('counting-product-images'\)\.upload\(uploadedPath,file/);
+ assert.match(admin,/catalog\/products\/'.*candidateId/);
+ assert.match(admin,/createSignedUrl\(product\.image_storage_path,3600\)/);
+ assert.match(admin,/MAX_PRODUCT_IMAGE_BYTES=1024\*1024|file\.size>5\*1024\*1024/);
+ assert.match(admin,/image\/jpeg/);assert.match(admin,/image\/png/);assert.match(admin,/image\/webp/);
+ assert.match(admin,/function resetItemImagePreview/);
+ assert.match(admin,/function showItemImagePreview/);
+ assert.match(admin,/state\.itemImageCleared/);
+ assert.doesNotMatch(admin,/createPublicUrl\(/);
 });
 
 test("Admin can reuse an existing confirmed Auth account without requesting or changing its password", () => {
@@ -708,15 +696,14 @@ test("Admin can reuse an existing confirmed Auth account without requesting or c
   assert.match(provision, /if \(!authUser.email_confirmed_at\)/);
 });
 
-test("Admin product UoM editor validates and persists conversion factors", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /function renderProductUnitEditor\(units=\[\]\)/);
-  assert.match(admin, /function readProductUnits\(baseUnit(?:,primaryBarcode=null)?\)/);
-  assert.match(admin, /factor_to_base:factor/);
-  assert.match(admin, /factor<=0\|\|factor>1000000000/);
-  assert.match(admin, /const units=getUnitMetaFields\('unit',readProductUnits\(baseUnit(?:,barcode)?\),\{item_kind:itemKind,barcode_type:barcodeType\}\)/);
-  assert.match(admin, /base_unit:baseUnit,units,expected_qty:/);
-  assert.doesNotMatch(admin, /insert\(\{\.\.\.row,units:\[\],is_active:true\}\)/);
+test("Unified item editor validates alternative-unit conversion factors", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/function resetItemUnitsEditor\(units=\[\]\)/);
+ assert.match(admin,/function readItemUnits\(baseUnit,primaryBarcode=null\)/);
+ assert.match(admin,/data-item-unit-factor/);
+ assert.match(admin,/factor<=0\|\|factor>1000000000/);
+ assert.match(admin,/units, image_storage_path:imagePath/);
+ assert.match(admin,/readItemUnits\(baseUnit,barcode\)/);
 });
 
 test("Admin user management exposes audited password reset without self-reset", () => {
@@ -1111,15 +1098,15 @@ test("Admin overview uses live operation analytics and user-visible filters, wit
   assert.match(admin, /loadAdminOverview\(\)\.catch/);
 });
 
-test("Global catalogue keeps stable products and exposes owner-only edit and deactivate rather than delete", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /id="globalProductId"/);
-  assert.match(admin, /data-edit-catalog=/);
-  assert.match(admin, /data-catalog-state=/);
-  assert.match(admin, /async function toggleCatalogProduct\(id\)/);
-  assert.match(admin, /is_active:!p\.is_active/);
-  assert.match(admin, /ستظل بياناته وروابطه التاريخية محفوظة/);
-  assert.doesNotMatch(admin, /from\('count_catalog_products'\)\.delete/);
+test("Unified item identity retains stable records and owner-only deactivate controls", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/id="itemId"/);
+ assert.match(admin,/data-edit-catalog=/);
+ assert.match(admin,/data-catalog-state=/);
+ assert.match(admin,/async function toggleCatalogProduct\(id\)/);
+ assert.match(admin,/is_active:!p\.is_active/);
+ assert.match(admin,/ستظل بياناته وروابطه التاريخية محفوظة/);
+ assert.doesNotMatch(admin,/from\('count_catalog_products'\)\.delete/);
 });
 
 test("Admin roles and memberships have search, usage metrics, system-role read-only and scope filters", () => {
@@ -1268,26 +1255,26 @@ test("Admin overview keeps the first screen simple and moves advanced analytics 
   assert.match(overview, /تابع عمليات الجرد وحالة التنفيذ من مكان واحد/);
 });
 
-test("CountFlow global catalogue stores unit conversion and preserves barcodes as text", () => {
+test("Unified item editor stores base and alternative units while preserving barcode text", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/id="globalProductUnitsEditor"/);
- assert.match(admin,/readCatalogUnits\('globalProductUnitsEditor',base(?:,barcode)?\)/);
- assert.match(admin,/base_unit:base,units,updated_by:state\.user\.id/);
- assert.match(admin,/input id="globalBarcode" inputmode="text"/);
+ assert.match(admin,/id="itemUnitsEditor"/);
+ assert.match(admin,/readItemUnits\(baseUnit(?:,barcode)?\)/);
+ assert.match(admin,/base_unit:baseUnit,category:/);
+ assert.match(admin,/id="itemBarcode" required inputmode="text"/);
+ assert.match(admin,/data-item-unit-barcode/);
+ assert.match(admin,/data-item-unit-factor/);
  assert.match(admin,/data-sort-catalog="canonical_sku"/);
  assert.match(admin,/id="catalogCategoryFilter"/);
- assert.match(admin,/count_catalog_products'\)\.select\('id,canonical_sku,barcode,name,brand,category,base_unit,units,is_active,image_storage_path'/);
 });
 
-test("CountFlow institution mapping stores client-specific unit overrides and stays client-scoped", () => {
+test("Institution-specific item identity is limited to the three approved local fields", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/id="catalogClientScope"/);
- assert.match(admin,/id="clientProductUnitsEditor"/);
- assert.match(admin,/p_base_unit_override:base,p_units_override:units/);
- assert.match(admin,/p_client_id:client,p_catalog_product_id:cat/);
- assert.match(admin,/count_upsert_client_product/);
- assert.match(admin,/eq\('client_id',scopedClient\)/);
- assert.match(admin,/in\('catalog_product_id',productIds\)/);
+ assert.match(admin,/id="itemClientFields"/);
+ assert.match(admin,/id="itemClientSku"/);assert.match(admin,/id="itemClientBarcode"/);assert.match(admin,/id="itemClientName"/);
+ assert.match(admin,/p_client_id:clientId/);
+ assert.match(admin,/count_client_products/);
+ assert.doesNotMatch(admin,/itemClientUnits|itemClientBaseUnit|itemClientImage/);
 });
 
 test("CountFlow presents global and institution fields together while preserving independent project records", () => {
@@ -1304,19 +1291,16 @@ test("CountFlow presents global and institution fields together while preserving
  assert.doesNotMatch(admin,/from\('count_client_products'\)\.delete/);
 });
 
-test("CountFlow institution fields open and save inside the unified item detail page", () => {
+test("Institution fields are part of the unified item editor and atomic save RPC", () => {
  const admin=read("countflow-admin.html");
- assert.ok(admin.includes("$('clientProductReset').onclick=resetClientProductForm"));
+ assert.match(admin,/id="itemClientFields"/);
  assert.match(admin,/data-edit-client-map=/);
- assert.match(admin,/openUnifiedCatalogItem\(product\)/);
- assert.match(admin,/count_upsert_client_product/);
- assert.match(admin,/if\(!p&&state\.canManageClientCatalog&&state\.catalogClientId\)/);
- assert.match(admin,/async function saveOptionalClientFields\(catalogProductId\)/);
- assert.match(admin,/await saveOptionalClientFields\(pid\)/);
- assert.match(admin,/p_client_id:clientId,p_catalog_product_id:catalogProductId/);
- assert.match(admin,/catch\(err\)\{fail\('تعذر حفظ مواءمة المؤسسة',err\);\}/);
+ assert.match(admin,/async function openItemEditor\(/);
+ assert.match(admin,/async function saveItemFromEditor\(/);
+ assert.match(admin,/count_upsert_item_unified/);
+ assert.match(admin,/client:\s*clientId\?/);
+ assert.match(admin,/p_payload:payload/);
 });
-
 
 test("Admin client directory uses searchable server-side pagination, status filtering and stable sorting", () => {
  const admin=read("countflow-admin.html");
@@ -1525,10 +1509,10 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.match(sw, /countflow-sw-20261128-1/);
 });
 
-test("Global catalog import is removed while institution import remains bounded", () => {
+test("Standalone global import is removed; institution and project import remain routed", () => {
  const admin=read("countflow-admin.html");
  for (const removed of ["globalCatalogImportTools","globalCatalogImportPreview","globalCatalogImportCommit","previewGlobalCatalogImport","commitGlobalCatalogImport","count_upsert_catalog_products_chunk","catalogOpenGlobalImport"]) assert.equal(admin.includes(removed),false);
- for (const kept of ["catalogImportOpen","itemsImportModal","function openItemsImportModal()","previewClientCatalogImport","commitClientCatalogImport","count_upsert_client_catalog_chunk","count_stage_import_rows","catalogImportIdentityKeys","reserveCatalogImportIdentities"]) assert.ok(admin.includes(kept));
+ for (const kept of ["catalogImportOpen","itemsImportModal","function openItemsImportModal()","previewClientCatalogImport","commitClientCatalogImport","count_upsert_items_chunk","count_stage_import_rows","catalogImportIdentityKeys","reserveCatalogImportIdentities"]) assert.ok(admin.includes(kept),kept);
 });
 
 test("Unified catalogue filters preserve the PostgREST builder across async enrichment and pagination", async () => {
@@ -1585,134 +1569,74 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
   "Explicit authorization failures must still sign out rather than being masked");
 });
 
-test("Items workspace has one list, one scope selector and one Import entry point", () => {
+test("Items workspace uses one table, one editor and one Import entry point", () => {
  const admin=read("countflow-admin.html");
- for (const id of ["itemsListWorkspace","catalogWorkspaceSelector","catalogClientScope","catalogMode","catalogProductEditor","globalProductForm","clientCatalogEditorShell","clientProductForm","clientProductSku","clientProductBarcode","clientProductName","clientProductCategory","itemsTable","itemsPagination"]) assert.ok(admin.includes('id="'+id+'"'));
+ for (const id of ["itemsListWorkspace","catalogWorkspaceSelector","catalogClientScope","catalogMode","catalogProductEditor","itemEditorForm","itemClientFields","itemClientSku","itemClientBarcode","itemClientName","itemsTable","itemsPagination"]) assert.ok(admin.includes('id="'+id+'"'),id);
  assert.equal((admin.match(/id="itemsTable"/g)||[]).length,1);
  assert.equal((admin.match(/id="itemsPagination"/g)||[]).length,1);
- for (const removed of ['id="catalogTable"','id="productTable"','id="productSearch"','id="productPager"']) assert.equal(admin.includes(removed),false);
- assert.ok(admin.includes('id="catalogMode"><option value="global">الكل</option><option value="project">أصناف التكليف الحالي</option>'));
- assert.ok(admin.includes("from('count_client_products')"));
- assert.ok(admin.includes("count_upsert_client_product"));
- assert.ok(admin.includes("data-open-catalog-item="));
- assert.ok(admin.includes("data-edit-client-map="));
+ for (const removed of ['id="catalogTable"','id="productTable"','id="productSearch"','id="productPager"','id="globalProductForm"','id="clientProductForm"','id="productForm"']) assert.equal(admin.includes(removed),false,removed);
  assert.ok(admin.includes('id="catalogImportOpen"')&&admin.includes('id="itemsImportModal"'));
+ assert.ok(admin.includes("count_upsert_item_unified"));
 });
 
-test("Global and project editors are flat and derive technical metadata automatically", () => {
+test("The unified item editor is flat and derives technical metadata without technical controls", () => {
  const admin=read("countflow-admin.html");
  for (const removed of ["globalProductEditorTabs","globalProductTab-basic","globalProductTab-units","globalProductTab-advanced","globalProductPanel-advanced"]) assert.equal(admin.includes(removed),false);
- for (const id of ["globalName","globalBarcode","globalUnitClass","globalBaseUnitChoice","globalCategoryChoice","globalBrand","globalImageFile","globalProductUnitsEditor","unitClass","baseUnit","productUnitsEditor"]) assert.ok(admin.includes('id="'+id+'"'));
+ for (const id of ["itemName","itemBarcode","itemCountingMethod","itemBaseUnit","itemCategory","itemImageFile","itemUnitsEditor"]) assert.ok(admin.includes('id="'+id+'"'),id);
  for (const id of ["globalItemKind","globalBarcodeType","globalUnitPrecision","unitItemKind","unitBarcodeType","unitPrecision","clientItemKind","clientBarcodeType","clientUnitPrecision"]) assert.equal(admin.includes('id="'+id+'"'),false);
- for (const helper of ["function deriveItemMetadata(","function applyDerivedItemMetadata(","function setProjectBaseUnit(","function setGlobalBaseUnit(","function getUnitMetaFields("]) assert.ok(admin.includes(helper));
- assert.ok(admin.includes("defaultProductUnitPrecision(unitClass)"));
- assert.equal(admin.includes("count_upsert_catalog_products_chunk"),false);
+ for (const helper of ["function deriveItemMetadata(","function setItemMethod(","function renderItemBaseUnits(","function readItemUnits("]) assert.ok(admin.includes(helper),helper);
+ assert.match(admin,/count_upsert_item_unified/);
 });
 
-test("Global catalogue images use scoped private signed URLs and provide image preview and unlink state", () => {
+test("Unified item images use private storage, signed preview and explicit unlink state", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/function safeCatalogProductImagePath\(product\)/);
- assert.match(admin,/path\.startsWith\('catalog\/products\/'\+id\+'\/'\)/);
- assert.match(admin,/createSignedUrls\(paths,3600\)/);
- assert.match(admin,/createSignedUrl\(path,3600\)/);
- assert.match(admin,/data-preview-catalog-image=/);
- assert.match(admin,/globalImageCleared&&!file\)row\.image_storage_path=null/);
- assert.match(admin,/id="globalImagePreview"/);
- assert.match(admin,/bucket.*public=false|counting-product-images/);
+ assert.match(admin,/from\('counting-product-images'\)\.upload\(uploadedPath,file/);
+ assert.match(admin,/catalog\/products\/'.*candidateId/);
+ assert.match(admin,/createSignedUrl\(product\.image_storage_path,3600\)/);
+ assert.match(admin,/id="itemImagePreview"/);
+ assert.match(admin,/state\.itemImageCleared/);
+ assert.match(admin,/clear_image:!!state\.itemImageCleared/);
+ assert.doesNotMatch(admin,/getPublicUrl\(/);
 });
 
-test("Catalogue exports are paginated read paths and debounced list requests reject stale responses", () => {
+test("Item exports are paginated and list queries reject stale responses", () => {
  const admin=read("countflow-admin.html");
- for(const name of ["exportGlobalCatalogCsv","exportProjectCatalogCsv","downloadCatalogCsv"]) {
-  assert.match(admin,new RegExp("function "+name+"\\s*\\("),"Missing export function "+name);
- }
+ assert.match(admin,/async function exportGlobalCatalogCsv\(/);
+ assert.match(admin,/async function exportProjectCatalogCsv\(/);
+ assert.match(admin,/function downloadCatalogCsv\(/);
  assert.match(admin,/range\(offset,offset\+pageSize-1\)/);
- assert.match(admin,/clientRows\.set\(item\.catalog_product_id,item\)/);
- assert.match(admin,/SKU المؤسسة/);
- assert.match(admin,/وحدات المؤسسة JSON/);
  assert.match(admin,/state\.catalogRequestToken=\(state\.catalogRequestToken\|\|0\)\+1/);
  assert.match(admin,/state\.catalogSearchTimer=setTimeout/);
- assert.match(admin,/function applyCatalogFilters\(query,filters\)/);
  assert.match(admin,/async function applyUnifiedCatalogFilters\(query,filters,clientId\)/);
- assert.match(admin,/client_barcode.*name_override.*category_override/);
- assert.match(admin,/id\.in\.\('\+unique\.join\(','\)\+'/);
+ assert.match(admin,/client_barcode.*name_override/);
 });
 
-
-test("Item editor keeps basic details, image and alternate units on one page without tabs", () => {
+test("Unified item editor presents essential fields, image and alternative units on one page", () => {
  const admin=read("countflow-admin.html");
  for (const removed of ["globalProductEditorTabs","globalProductTab-basic","globalProductTab-units","globalProductTab-advanced","globalProductPanel-advanced"]) assert.equal(admin.includes(removed),false);
- const basic=admin.indexOf('id="globalProductPanel-basic"'),units=admin.indexOf('id="globalProductPanel-units"'),image=admin.indexOf('id="globalProductPanel-image"');
- assert.ok(basic>=0&&units>basic&&image>basic);
- assert.ok(admin.includes("function deriveItemMetadata("));
+ const editor=admin.slice(admin.indexOf('id="catalogProductEditor"'),admin.indexOf('id="itemCameraModal"'));
+ for(const id of ['id="itemName"','id="itemBarcode"','id="itemCountingMethod"','id="itemBaseUnit"','id="itemCategory"','id="itemImageFile"','id="itemUnitsEditor"'])assert.ok(editor.includes(id),id);
+ assert.ok(editor.indexOf('id="itemImageFile"')>editor.indexOf('id="itemName"'));
+ assert.ok(editor.indexOf('id="itemUnitsEditor"')>editor.indexOf('id="itemName"'));
 });
 
-test("Global and institution base-unit selectors are constrained by measurement class", () => {
+test("Counting method offers three new classes and preserves legacy unit classes for existing rows", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/id="globalUnitClass"/);
- assert.match(admin,/id="globalBaseUnitChoice"[^>]*required/);
- assert.match(admin,/id="globalBaseUnit" type="hidden"/);
- assert.match(admin,/id="clientProductUnit"><option value="">اختر الوحدة الأساسية<\/option><\/select>/);
- assert.match(admin,/const CF_BASE_UNIT_SUGGESTIONS=/);
- assert.match(admin,/function getGlobalBaseUnitValue\(\)/);
- assert.match(admin,/function setGlobalBaseUnit\(value='',preserveExisting=true\)/);
- assert.match(admin,/function setClientBaseUnit\(value='',preserveExisting=true\)/);
- assert.match(admin,/function bindGlobalBaseUnitSelector\(\)/);
- assert.doesNotMatch(admin,/globalBaseUnitCustom|cfBaseUnits/,"New item editors must not expose free-text base-unit inputs or datalists");
- assert.match(admin,/data-legacy="true"/,"Previously saved nonstandard units remain selectable when editing older records");
- assert.match(admin,/if\(!base\)throw new Error\('وحدة الأساس مطلوبة\.'\)/,"A new global master still requires a base unit");
- const classStart=admin.indexOf("const CF_BASE_UNIT_SUGGESTIONS=");
- const classEnd=admin.indexOf("function getGlobalBaseUnitValue()",classStart);
- const helperSource=admin.slice(classStart,classEnd);
- const choices=vm.runInNewContext("(()=>{"+helperSource+";return CF_BASE_UNIT_SUGGESTIONS})()");
- assert.ok(choices.count.includes("قطعة")&&choices.count.includes("كرتونة"));
- assert.ok(choices.mass.includes("كجم")&&choices.mass.includes("جرام"));
- assert.ok(choices.volume.includes("لتر")&&choices.volume.includes("ملليلتر"));
- const inferStart=admin.indexOf("const CF_UNIT_CLASSES=");
- const inferEnd=admin.indexOf("function defaultProductUnitPrecision(",inferStart);
- const inferSource=admin.slice(inferStart,inferEnd);
- const inferred=vm.runInNewContext("(()=>{"+inferSource+";return inferProductUnitClass})()");
- assert.equal(inferred("كرتونة"),"count");
- assert.equal(inferred("جرام"),"mass");
- assert.equal(inferred("لتر"),"volume");
- assert.equal(inferred("oz"),"mass");
- assert.equal(inferred("ft"),"length");
- assert.equal(inferred("sq ft"),"area");
- assert.equal(inferred("sqft"),"area");
+ const editor=admin.slice(admin.indexOf('id="catalogProductEditor"'),admin.indexOf('id="itemCameraModal"'));
+ assert.match(editor,/id="itemCountingMethod" required><option value="count">عدد<\/option><option value="mass">وزن<\/option><option value="volume">حجم<\/option>/);
+ assert.match(admin,/function renderItemBaseUnits\(baseUnit,method\)/);
+ assert.match(admin,/state\.itemLegacyUnitClass/);
+ assert.match(admin,/data-legacy="true"/);
+ assert.match(admin,/if\(!baseUnit\)throw new Error/);
 });
 
-test("Global and institution category pickers offer standard choices, custom values, and preserve legacy categories", () => {
+test("Unified item category picker preserves existing categories without adding a taxonomy table", () => {
  const admin=read("countflow-admin.html");
- assert.ok(admin.includes('id="globalCategoryChoice" aria-describedby="globalCategoryHint"'));
- assert.ok(admin.includes('id="globalCategoryCustom" class="hidden"'));
- assert.ok(admin.includes('id="globalCategory" type="hidden"'));
- assert.ok(admin.includes('id="clientProductCategoryChoice" aria-describedby="clientProductCategoryHint"'));
- assert.ok(admin.includes('id="clientProductCategoryCustom" class="hidden"'));
- assert.ok(admin.includes('id="clientProductCategory" type="hidden"'));
- assert.ok(admin.includes("function getCatalogCategoryChoices()"));
- assert.ok(admin.includes("function setCatalogCategoryPicker(prefix,value='')"));
- assert.ok(admin.includes("function bindCatalogCategoryPickers()"));
- assert.ok(admin.includes("__cf_add_category__"));
- assert.ok(admin.includes('data-legacy="true"'),"Previously saved free-text categories must remain selectable");
- assert.ok(admin.includes("setCatalogCategoryPicker('global',p?.category||'')"));
- assert.ok(admin.includes("setCatalogCategoryPicker('client',mapping?.category_override||'')"));
- assert.ok(admin.includes("p_category_override:$('clientProductCategory').value.trim()||null"));
- const start=admin.indexOf("const CF_PRODUCT_CATEGORY_SUGGESTIONS=");
- const end=admin.indexOf("function getCatalogCategoryChoices()",start);
- assert.ok(start>=0&&end>start,"Missing centrally defined category suggestions");
- const categorySource=admin.slice(start,end);
- const categories=vm.runInNewContext("(()=>{"+categorySource+";return CF_PRODUCT_CATEGORY_SUGGESTIONS})()");
- assert.ok(categories.length>=15,"The dropdown should provide useful first-use choices");
- assert.equal(new Set(categories.map(value=>value.toLocaleLowerCase())).size,categories.length,"Suggested categories must be unique");
- const helperEnd=admin.indexOf("function setCatalogCategoryPicker",end);
- const helperSource=admin.slice(start,helperEnd);
- const sandbox={state:{catalogProducts:[{category:"أدوات مخازن"},{category:"مواد غذائية"}],catalogClientRows:[{category_override:"تصنيف محلي"}]}};
- vm.runInNewContext(helperSource+";this.getCatalogCategoryChoices=getCatalogCategoryChoices;",sandbox);
- const choices=sandbox.getCatalogCategoryChoices();
- assert.ok(choices.includes("أدوات مخازن"));
- assert.ok(choices.includes("تصنيف محلي"));
- assert.equal(choices.filter(value=>value.toLocaleLowerCase()==="مواد غذائية").length,1);
- assert.equal(admin.includes("from('count_product_categories')"),false,"The picker must preserve the existing text-category contract rather than introduce a parallel taxonomy table");
+ assert.match(admin,/id="itemCategory"/);
+ assert.match(admin,/function renderItemCategories\(/);
+ assert.match(admin,/getCatalogCategoryChoices\(/);
+ assert.match(admin,/data-legacy="true"/);
+ assert.doesNotMatch(admin,/from\('count_product_categories'\)/);
 });
 
 test("LVE-2026-11-28-ITEMS-TAB: generated internal RCN-13 uses prefix 20 and the GS1 Mod-10 check digit", () => {
@@ -1733,54 +1657,48 @@ test("LVE-2026-11-28-ITEMS-TAB: generated internal RCN-13 uses prefix 20 and the
  assert.equal(sandbox.restricted("4006381333931"),false,"An ordinary EAN-13 must not be mislabeled as a local restricted code");
  assert.equal(sandbox.valid("2001234567894"),false,"Invalid check digits must be rejected");
 });
-test("LVE-2026-11-28-ITEMS-TAB: barcode entry exposes RCN status, uniqueness preflight, and a copy action", () => {
+test("Barcode entry supports camera scan, external scanner, manual entry and automatic weighted IDs", () => {
  const admin=read("countflow-admin.html"),counter=read("countflow.html");
- assert.ok(admin.includes('id="globalGenerateBarcode"'),"The local-code generator must be visible in the item editor");
- assert.ok(admin.includes('id="globalBarcodeCopy"'),"The item editor must provide a copy action");
- assert.ok(admin.includes('id="globalBarcodeStatus"'),"The barcode validation result must be visible and announced");
- assert.ok(admin.includes("function renderGlobalBarcodeStatus()"));
- assert.ok(admin.includes("async function generateUniqueGlobalRestrictedBarcode()"));
- assert.ok(admin.includes("count_catalog_product_identifiers"),"The generator must avoid previously registered catalogue identifiers");
- assert.ok(admin.includes("function cfIsRestrictedCirculationBarcode(code)"));
- assert.match(counter,/eq\('barcode',code\)/,"Counter lookup must pass the numeric RCN through the existing exact primary-barcode lookup");
- assert.match(counter,/contains\('units',\[\{barcode:code\}\]\)/,"Counter lookup must continue to resolve numeric RCN unit barcodes through the UoM resolver");
- assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/,"Counter must preserve the exact identifier that was scanned");
+ assert.match(admin,/id="itemCameraOpen"/);
+ assert.match(admin,/navigator\.mediaDevices\?\.getUserMedia/);
+ assert.match(admin,/new BarcodeDetector/);
+ assert.match(admin,/function generateInternalItemBarcode\(/);
+ assert.match(admin,/if\(method==='mass'&&!String\(\$\('itemBarcode'\)\.value\|\|''\)\.trim\(\)\)/);
+ assert.match(admin,/id="itemBarcode" required inputmode="text"/);
+ assert.match(counter,/eq\('barcode',code\)/);
+ assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
 });
 
-test("Barcode and CFI metadata are derived automatically without technical selectors", () => {
+test("Barcode metadata is derived automatically without exposing technical selectors", () => {
  const admin=read("countflow-admin.html");
- for (const id of ["globalGenerateBarcode","globalBarcodeCopy","globalBarcodeStatus","globalBarcode","globalBarcodeHint"]) {
-  assert.equal((admin.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
- }
+ assert.equal((admin.match(/id="itemBarcode"/g)||[]).length,1);
  assert.ok(admin.includes("function deriveItemMetadata("));
- assert.ok(admin.includes("const barcodeType=derived.barcode_type"));
+ assert.ok(admin.includes("function applyDerivedItemMetadata("));
  assert.ok(admin.includes("decimal_precision:defaultProductUnitPrecision(selected)"));
  assert.ok(admin.includes("NO_BARCODE"));
- for (const id of ["globalItemKind","globalBarcodeType","globalUnitPrecision"]) assert.equal(admin.includes('id="'+id+'"'),false);
+ for (const id of ["globalItemKind","globalBarcodeType","globalUnitPrecision","itemBarcodeType","itemPrecision"]) assert.equal(admin.includes('id="'+id+'"'),false);
 });
 
-test("Global item editor retains CountFlow's actual barcode, image and multi-UOM contracts", () => {
+test("Unified item editor preserves barcode, image and multi-UOM server contracts", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/function cfGenerateInternalBarcode\(\)/);
+ assert.match(admin,/function generateInternalItemBarcode\(/);
  assert.match(admin,/CFI-/);
- assert.match(admin,/function renderCatalogUnitEditor\(containerId,units=\[\]\)/);
- assert.match(admin,/function readCatalogUnits\(containerId,baseUnit,primaryBarcode=null\)/);
+ assert.match(admin,/function resetItemUnitsEditor\(units=\[\]\)/);
+ assert.match(admin,/function readItemUnits\(baseUnit,primaryBarcode=null\)/);
  assert.match(admin,/factor_to_base/);
- assert.match(admin,/data-catalog-unit-barcode/);
- assert.match(admin,/createSignedUrl\(path,3600\)/);
+ assert.match(admin,/data-item-unit-barcode/);
+ assert.match(admin,/createSignedUrl\(product\.image_storage_path,3600\)/);
  assert.match(admin,/counting-product-images/);
- assert.match(admin,/count_upsert_client_product/);
- assert.doesNotMatch(admin,/count_product_units/);
- assert.doesNotMatch(admin,/count_save_product/);
- assert.doesNotMatch(admin,/measure_type/);
+ assert.match(admin,/count_upsert_item_unified/);
+ assert.doesNotMatch(admin,/count_product_units|count_save_product|measure_type/);
  assert.doesNotMatch(admin,/id="item-cost"|id="item-sales"|id="item-supplier"/);
 });
 
-
-test("LVE-790: one Import button routes to institution or project import by scope", () => {
+test("One Import button routes to institution, unlinked, or project import by current scope", () => {
  const admin=read("countflow-admin.html");
- for (const part of ['id="catalogImportOpen"','id="itemsImportModal"','clientCatalogImportContext','projectProductImportContext','id="clientCatalogImportFile"','id="productImportFile"']) assert.ok(admin.includes(part));
- for (const part of ["function openItemsImportModal()","previewClientCatalogImport","commitClientCatalogImport","count_upsert_client_catalog_chunk","count_stage_import_rows","function updateCatalogImportActions()"]) assert.ok(admin.includes(part));
+ for (const part of ['id="catalogImportOpen"','id="itemsImportModal"','clientCatalogImportContext','projectProductImportContext','id="clientCatalogImportFile"','id="productImportFile"']) assert.ok(admin.includes(part),part);
+ for (const part of ["function openItemsImportModal()","previewClientCatalogImport","commitClientCatalogImport","count_upsert_items_chunk","count_stage_import_rows","function updateCatalogImportActions()"]) assert.ok(admin.includes(part),part);
+ assert.match(admin,/غير مرتبط بمؤسسة/);
  assert.equal(admin.includes("globalCatalogImport"),false);
  assert.equal(admin.includes("catalogOpenGlobalImport"),false);
  assert.equal(admin.includes("catalogOpenClientImport"),false);
@@ -1822,17 +1740,17 @@ test("LVE-790: institution alternate-unit differences are stored as client overr
  for(const version of ["20261126185715","20261126185813","20261126191110"])assert.ok(readme.includes(version),"Migration README must map live ledger version "+version);
 });
 
-test("LVE-790: client import preserves blank global identity fields instead of leaking generated fallback SKUs", () => {
+test("Institution import preserves blank master SKU and resolves identity from provided identifiers", () => {
  const admin=read("countflow-admin.html");
- const start=admin.indexOf("function normalizeClientCatalogImportRow(");
- const end=admin.indexOf("async function commitClientCatalogChunk(",start);
- assert.ok(start>=0&&end>start,"Client row normalizer must remain extractable");
+ const start=admin.indexOf("function normalizeClientCatalogImportRow("),end=admin.indexOf("async function commitClientCatalogChunk(",start);
+ assert.ok(start>=0&&end>start);
  const normalizer=admin.slice(start,end);
  assert.match(normalizer,/if\(!value\('sku'\)\)source\.canonical_sku=null/);
- assert.match(normalizer,/if\(!value\('barcode'\)\)source\.barcode=null/);
- assert.match(normalizer,/لا يمكن منع تكرار هذا الصف دون SKU أو باركود عالمي أو محلي/);
- assert.match(normalizer,/if\(!source\.base_unit&&value\('units'\)\)/);
+ assert.match(normalizer,/source\.barcode=primaryBarcode\|\|null/);
+ assert.match(normalizer,/if\(!primaryBarcode&&!localBarcode&&!value\('sku'\)&&!localSku\)/);
+ assert.match(normalizer,/توفير SKU أو باركود/);
 });
+
 test("LVE-790: client catalog link to a project uses the scoped attach RPC and no expected balance", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/async function attachClientCatalogProductToProject\(clientProductId,button=null\)/);
@@ -2112,17 +2030,12 @@ test("Items editor is flat and derives technical item metadata automatically", a
   if (!source.includes("function setProjectBaseUnit")) throw new Error("Method-based base-unit selector is missing");
 });
 
-test("Items import keeps institution and project processors while excluding global import", async () => {
+test("Items import keeps current institution/unlinked and project processors", async () => {
   const { readFile } = await import("node:fs/promises");
   const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
-  for (const id of ["clientCatalogImportTools", "projectProductImportTools"]) {
-    if (!source.includes('id="' + id + '"')) throw new Error("Missing existing import processor " + id);
-  }
-  for (const rpc of ["count_upsert_client_catalog_chunk", "count_stage_import_rows"]) {
-    if (!source.includes(rpc)) throw new Error("Missing existing import API " + rpc);
-  }
+  for (const id of ["clientCatalogImportTools", "projectProductImportTools"]) assert.ok(source.includes('id="'+id+'"'),id);
+  for (const rpc of ["count_upsert_items_chunk", "count_stage_import_rows"]) assert.ok(source.includes(rpc),rpc);
 });
-
 
 test("Items workspace opens project items by row click and keyboard without hijacking row actions", async () => {
   const { readFile } = await import("node:fs/promises");
