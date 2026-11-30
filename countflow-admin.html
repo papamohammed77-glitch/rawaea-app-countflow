@@ -481,9 +481,9 @@
      </form></div><div class="panel"><h3>ملفات التكليف</h3><div id="projectList" class="empty">جار التحميل…</div></div></div></section>
     <section id="tab-products" class="section"><div class="headrow"><div><h2>دليل الأصناف</h2><p class="hint">قائمة واحدة للصنف ومواءمات المؤسسة وأصناف التكليف؛ البيانات تظل محفوظة في نطاقها الصحيح.</p></div></div><div id="itemsListWorkspace"><div id="catalogWorkspaceSelector" class="panel cf-catalog-unified-toolbar"><div class="cf-catalog-search-row">
  <div class="field"><label for="catalogClientScope">المؤسسة</label><select id="catalogClientScope"><option value="">غير مرتبط بمؤسسة</option></select></div>
- <div class="field"><label for="catalogMode">سجل العرض</label><select id="catalogMode"><option value="global">الكل</option><option value="project">أصناف التكليف الحالي</option></select></div>
+ <div class="field"><label for="catalogMode">عرض الأصناف</label><select id="catalogMode"><option value="global">كل الأصناف</option><option value="project">أصناف التكليف الحالي</option></select></div>
 </div><div id="catalogClientScopeLabel" class="hint" style="margin-top:8px">تظهر الحقول المحلية للمؤسسة المختارة في السطر نفسه عند توفرها.</div></div><div class="panel cf-catalog-toolbar">
- <div class="cf-catalog-primary-actions"><div><b>إدارة الأصناف</b><small>أضف صنفاً أو استورد ملفاً للنطاق المحدد. يدعم الدليل حتى 250,000 صنف مع صفحات وتحميل متدفق.</small></div>
+ <div class="cf-catalog-primary-actions"><div><b>إدارة الأصناف</b><small>ابحث عن صنف، أو أضف صنفاً جديداً، أو استورد قائمة أصناف.</small></div>
  <div class="actions"><button id="catalogImportOpen" type="button" class="primary">استيراد</button><button id="catalogAddProduct" class="soft" type="button">إضافة صنف</button></div></div>
  <div class="cf-catalog-search-row">
   <div class="field"><label for="catalogSearch">بحث بالباركود أو الاسم</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="100" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
@@ -503,7 +503,7 @@
   <input id="itemId" type="hidden"><input id="itemProjectProductId" type="hidden"><input id="itemSku" type="hidden"><input id="itemImagePath" type="hidden">
   <div class="panel cf-catalog-editor-panel"><div class="fields">
    <div class="field full"><label for="itemName">اسم الصنف *</label><input id="itemName" required maxlength="240" autocomplete="off"></div>
-   <div class="field full cf-catalog-barcode-field"><label for="itemBarcode">الباركود الأساسي (اختياري عند وجود معرّف آخر)</label><div class="cf-catalog-barcode-entry"><input id="itemBarcode" inputmode="text" maxlength="120 autocomplete="off" placeholder="امسح بالماسح الخارجي أو اكتب الباركود"><div class="cf-catalog-barcode-actions"><button id="itemCameraOpen" type="button" class="soft">فتح الكاميرا</button></div></div><small class="hint">الحقل نفسه يدعم الماسح الخارجي والإدخال اليدوي. عند اختيار الوزن يولّد النظام معرفاً داخلياً عند تركه فارغاً.</small><div id="itemBarcodeStatus" class="cf-catalog-barcode-status" data-state="empty" role="status" aria-live="polite">أدخل باركوداً أو امسحه.</div></div>
+   <div class="field full cf-catalog-barcode-field"><label for="itemBarcode">الباركود *</label><div class="cf-catalog-barcode-entry"><input id="itemBarcode" required inputmode="text" maxlength="120" autocomplete="off" placeholder="امسح بالماسح الخارجي أو اكتب الباركود"><div class="cf-catalog-barcode-actions"><button id="itemCameraOpen" type="button" class="soft">فتح الكاميرا</button></div></div><small class="hint">الحقل نفسه يدعم الماسح الخارجي والإدخال اليدوي. عند اختيار الوزن يولّد النظام معرفاً داخلياً عند تركه فارغاً.</small><div id="itemBarcodeStatus" class="cf-catalog-barcode-status" data-state="empty" role="status" aria-live="polite">أدخل باركوداً أو امسحه.</div></div>
    <div class="field"><label for="itemCountingMethod">طريقة العد *</label><select id="itemCountingMethod" required><option value="count">عدد</option><option value="mass">وزن</option><option value="volume">حجم</option></select></div>
    <div class="field"><label for="itemBaseUnit">وحدة الأساس *</label><select id="itemBaseUnit" required><option value="">اختر وحدة الأساس</option></select></div>
    <div class="field full"><label for="itemCategory">التصنيف</label><select id="itemCategory"><option value="">بدون تصنيف</option></select></div>
@@ -912,8 +912,8 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   const units=productUnitRows(Array.isArray(x.units)?x.units:[]),unitSummary=units.length?units.length+' وحدات بديلة':'';
   const image=imageUrl?'<a class="product-image-link" href="'+esc(imageUrl)+'" target="_blank" rel="noopener noreferrer" aria-label="فتح صورة '+esc(x.name||'الصنف')+'"><img class="product-thumb" data-product-image="1" src="'+esc(imageUrl)+'" alt="'+esc(x.name||'صورة الصنف')+'" loading="lazy" decoding="async" referrerpolicy="no-referrer"></a>':'<span class="product-image-placeholder">'+(hasImageReference?'الصورة غير متاحة':'بدون صورة')+'</span>';
   const actions='<button class="soft" data-edit-product="'+esc(x.id)+'" type="button">تعديل</button> <button class="'+(x.is_active?'danger':'soft')+'" data-toggle-product="'+esc(x.id)+'" type="button">'+(x.is_active?'إيقاف':'تفعيل')+'</button>';
-  const linkStatus=x.catalog_product_id?'مرتبط':'سجل قديم — غير مربوط';
-  return '<tr><td>'+image+'</td><td><b>'+esc(x.name||'اسم غير متوفر')+'</b></td><td><span dir="ltr">'+esc(x.barcode||'—')+'</span></td><td>'+esc(x.base_unit||'—')+(unitSummary?'<span class="sub">'+unitSummary+'</span>':'')+'</td><td>'+esc(x.category||'—')+'</td><td>'+esc(linkStatus)+'</td><td>'+statusPill(x.is_active?'active':'paused')+'<div class="cf-inline-actions">'+actions+'</div></td></tr>';
+  const linkStatus=x.catalog_product_id?'مرتبط':'غير مرتبط';
+  return '<tr tabindex="0" role="button" data-open-project-product="'+esc(x.id)+'" aria-label="فتح الصنف '+esc(x.name||'')+'"><td>'+image+'</td><td><b>'+esc(x.name||'اسم غير متوفر')+'</b></td><td><span dir="ltr">'+esc(x.barcode||'—')+'</span></td><td>'+esc(x.base_unit||'—')+(unitSummary?'<span class="sub">'+unitSummary+'</span>':'')+'</td><td>'+esc(x.category||'—')+'</td><td>'+esc(linkStatus)+'</td><td>'+statusPill(x.is_active?'active':'paused')+'<div class="cf-inline-actions">'+actions+'</div></td></tr>';
  };
  const top=first*rowHeight,bottom=Math.max(0,(rows.length-first-visible.length)*rowHeight);
  $('productCount').textContent=state.productTotal.toLocaleString('ar-EG')+' صنف';
@@ -921,8 +921,9 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
  $('itemsTable').querySelectorAll('[data-product-image]').forEach(img=>img.addEventListener('error',()=>{const fallback=document.createElement('span');fallback.className='product-image-placeholder';fallback.textContent='الصورة غير متاحة';(img.closest('.product-image-link')||img).replaceWith(fallback);},{once:true}));
  $('itemsPagination').innerHTML=state.productTotal>pageSize?'<span class="hint">إجمالي '+state.productTotal.toLocaleString('ar-EG')+' صنف</span><button type="button" class="soft" data-product-page="'+Math.max(1,state.productPage-1)+'" '+(state.productPage===1?'disabled':'')+'>السابق</button><button type="button" class="soft" data-product-page="'+Math.min(totalPages,state.productPage+1)+'" '+(state.productPage===totalPages?'disabled':'')+'>التالي</button>':'';
  const scroller=$('productVirtualScroller');if(scroller){scroller.scrollTop=state.productScrollTop||0;scroller.onscroll=()=>{state.productScrollTop=scroller.scrollTop;renderProducts();};}
- $('itemsTable').querySelectorAll('[data-edit-product]').forEach(b=>b.onclick=()=>editProduct(b.dataset.editProduct));
- $('itemsTable').querySelectorAll('[data-toggle-product]').forEach(b=>b.onclick=()=>toggleProduct(b.dataset.toggleProduct));
+ $('itemsTable').querySelectorAll('[data-open-project-product]').forEach(row=>{const open=()=>editProduct(row.dataset.openProjectProduct).catch(e=>fail('تعذر فتح الصنف',e));row.addEventListener('click',e=>{if(e.target.closest('button,a,input,select'))return;open();});row.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}});});
+ $('itemsTable').querySelectorAll('[data-edit-product]').forEach(b=>b.onclick=e=>{e.stopPropagation();editProduct(b.dataset.editProduct).catch(err=>fail('تعذر فتح الصنف',err));});
+ $('itemsTable').querySelectorAll('[data-toggle-product]').forEach(b=>b.onclick=e=>{e.stopPropagation();toggleProduct(b.dataset.toggleProduct).catch(err=>fail('تعذر تحديث حالة الصنف',err));});
  $('itemsPagination').querySelectorAll('[data-product-page]').forEach(b=>b.onclick=()=>loadProductsPage(Number(b.dataset.productPage),state.productQuery).catch(e=>fail('تعذر تحميل صفحة الأصناف',e)));
 }
 
@@ -3082,10 +3083,10 @@ async function saveItemFromEditor(event){
   const sku=$('itemSku').value.trim()||null;
   const clientSku=clientId?String($('itemClientSku').value||'').trim()||null:null;
   const clientBarcode=clientId?String($('itemClientBarcode').value||'').trim()||null:null;
-  if(!barcode&&!clientBarcode&&!sku&&!clientSku&&method==='mass'){
+  if(!barcode&&method==='mass'){
    barcode=generateInternalItemBarcode();$('itemBarcode').value=barcode;
   }
-  if(!barcode&&!clientBarcode&&!sku&&!clientSku)throw new Error('أدخل الباركود الأساسي أو SKU، أو بيانات المؤسسة عند تحديدها. يمكن توليد معرّف داخلي تلقائياً للصنف الوزني.');
+  if(!barcode)throw new Error('الباركود مطلوب. اختر طريقة العد «وزن» لتوليد باركود داخلي تلقائياً.');
   if(!name||!baseUnit)throw new Error('اسم الصنف ووحدة الأساس مطلوبان.');
 
   const resolution=await resolveItemIdentity(barcode||clientBarcode,name,clientId,projectId,projectProductId,catalogId,sku,clientSku);
