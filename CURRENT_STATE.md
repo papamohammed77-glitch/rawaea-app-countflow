@@ -1,3 +1,27 @@
+## LVE-2026-12-01-ITEMS-QA90K-GUARD-EMPTY-UOM
+
+**Date:** 1 December 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Base HEAD:** `b2ad88645c04272778852bbe5d4edb31beb577b5`.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### Phase 4 — avoid no-op alternative-UoM lookups
+
+- **COMPLETED:** applied live migration `20261130231345` and preserved its exact source SQL in the migration folder.
+- The uniqueness guard checks incoming UOM rows once and executes project/client GIN containment checks only when at least one nonblank alternate-unit barcode exists.
+- Primary barcode checks remain mandatory for every barcode. Alternate-UoM barcode checks remain mandatory when applicable. Function retains SECURITY DEFINER and empty search_path.
+- The first QA90K 1,000-row chunk after the change completed. Batch is now 75,000 committed, 15,000 staged, zero rejected, and 75,000 project products.
+- All earlier failed attempts were verified rolled back. No cleanup has started.
+
+### Next
+Finish the existing QA90K batch; run the unified save path for item 90,001; validate query, pagination, click-to-edit, export and identity behavior; then dependency-aware QA cleanup and Owner acceptance.
+
+**Status:** IN PROGRESS.  
+**Last verified point:** 75,000 committed; next chunk resumes from staged rows.  
+**No branches created. No data cleanup performed.**
+
+---
+
 ## LVE-2026-12-01-ITEMS-QA90K-COMMIT-PERFORMANCE
 
 **Date:** 1 December 2026 — Africa/Cairo.  

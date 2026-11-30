@@ -453,3 +453,14 @@ The following three additive function replacements were applied using the Supaba
 - The import commit's SKU and barcode lookups are separate indexed probes, followed by de-duplication of matching product IDs. This preserves the original conflict semantics.
 - These changes do not weaken identity uniqueness, alter project/client scopes, change row status semantics, or modify permissions. All three changes were tested in rollback-only DDL transactions before applying; query plans were checked with EXPLAIN ANALYZE.
 - The first failed commit attempts were atomic rollbacks. The live QA batch remains resumable and is being continued in 1,000-row transactions.
+
+
+## 2026-11-30 — Skip unnecessary alternate-UoM GIN probes
+
+Live version `20261130231345` (`countflow_item_barcode_guard_skip_empty_uom_gin_v1`) was applied after repeated QA90K chunk attempts showed that the project uniqueness guard always queried the alternate-unit GIN index—even when the incoming item had no alternate-unit barcodes. The exact source is archived as `20261130231345_countflow_item_barcode_guard_skip_empty_uom_gin_v1.sql`.
+
+- The guard now determines once whether the incoming unit array contains any nonblank unit barcode.
+- Primary barcode checks remain unconditional.
+- Alternate-unit barcode collision checks remain mandatory when at least one alternate barcode is supplied.
+- This preserves collision semantics while avoiding redundant GIN probes for an empty/no-barcode unit array. SECURITY DEFINER and empty search_path remain unchanged.
+- First resumed 1,000-row chunk after the migration completed successfully. No table, row, ACL or RLS changes were made by this function replacement.
