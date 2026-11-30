@@ -489,7 +489,7 @@
  <div class="cf-catalog-primary-actions"><div><b>إدارة الأصناف</b><small>ابحث عن صنف، أو أضف صنفاً جديداً، أو استورد قائمة أصناف.</small></div>
  <div class="actions"><button id="catalogImportOpen" type="button" class="primary">استيراد</button><button id="catalogAddProduct" class="soft" type="button">إضافة صنف</button></div></div>
  <div class="cf-catalog-search-row">
-  <div class="field full"><label for="catalogSearch">بحث بالباركود أو الاسم</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="100" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
+  <div class="field full"><label for="catalogSearch">بحث بالاسم أو كود الصنف أو الباركود</label><input id="catalogSearch" type="search" autocomplete="off" maxlength="100" placeholder="اكتب اسم الصنف أو كوده أو امسح الباركود…"></div>
  </div>
  <details class="cf-catalog-tools" style="margin-top:8px">
   <summary>تصفية إضافية</summary>
@@ -858,14 +858,14 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   $('productCount').textContent=state.productTotal+' صنف';renderProductImportSessions();renderProducts();renderMembers();renderRoles();renderLocations();renderSessions();renderRecent();
  }
  function loadProjectRows(table,columns,projectId,orderColumn,pageSize=500){
-  return (async()=>{const all=[];let offset=0;while(true){const {data,error}=await db.from(table).select(columns).eq('project_id',projectId).order(orderColumn,{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];all.push(...page);if(all.length>200000)throw new Error('تجاوز عدد سجلات '+table+' الحد التشغيلي الآمن 200,000 صف.');if(page.length<pageSize)break;offset+=pageSize;}return all;})();
+  return (async()=>{const all=[];let offset=0;while(true){const {data,error}=await db.from(table).select(columns).eq('project_id',projectId).order(orderColumn,{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];all.push(...page);if(all.length>200000)throw new Error('تعذر تحميل جميع بيانات التكليف المطلوبة. أعد المحاولة أو تواصل مع الدعم.');if(page.length<pageSize)break;offset+=pageSize;}return all;})();
  }
  async function loadProductsPage(page=1,query=state.productQuery){
   if(!state.project)return;
   return withTableSkeletons([['itemsTable',7,7]],async()=>{
    const pid=state.project.id,requestToken=++state.productImageToken,limit=100,q=String(query||'').trim().replace(/[(),]/g,' ').replace(/[%_]/g,' ').slice(0,100);
    let request=db.from('count_products').select('*',{count:'exact'}).eq('project_id',pid);
-   if(q)request=request.or(['name','barcode'].map(k=>k+'.ilike.%'+q+'%').join(','));const category=$('catalogCategoryFilter')?.value.trim();if(category)request=request.ilike('category','%'+category+'%');const status=$('catalogStatusFilter')?.value||'active';if(status==='active')request=request.eq('is_active',true);else if(status==='inactive')request=request.eq('is_active',false);
+   if(q)request=request.or(['name','sku','barcode'].map(k=>k+'.ilike.%'+q+'%').join(','));const category=$('catalogCategoryFilter')?.value.trim();if(category)request=request.ilike('category','%'+category+'%');const status=$('catalogStatusFilter')?.value||'active';if(status==='active')request=request.eq('is_active',true);else if(status==='inactive')request=request.eq('is_active',false);
    const {data,error,count}=await request.order('name',{ascending:true}).order('id',{ascending:true}).range((Math.max(1,page)-1)*limit,Math.max(1,page)*limit-1);
    if(error)throw error;
    if(state.project?.id!==pid||state.productImageToken!==requestToken)return;
@@ -1518,7 +1518,7 @@ async function previewClientCatalogImport(){
  try{
   const parsed=await parseProductImportFile(file),ext=(file.name.split('.').pop()||'').toLowerCase();
   if(!parsed.count)throw new Error('لا توجد صفوف بيانات قابلة للقراءة.');
-  if(parsed.count>CF_MAX_ITEM_ROWS)throw new Error('الحد الأقصى لملف المؤسسة 250,000 صف.');
+  if(parsed.count>CF_MAX_ITEM_ROWS)throw new Error('ملف الأصناف كبير جداً لمعالجته دفعة واحدة. قسّمه إلى ملفات أصغر ثم أعد المحاولة.');
   if(!['csv','xlsx'].includes(ext))throw new Error('يدعم الاستيراد CSV وXLSX فقط.');
   state.clientCatalogImport={file,clientId:client?.id||null,count:parsed.count,headers:parsed.headers||Object.keys((parsed.sample||parsed.rows||[])[0]||{}),sample:parsed.sample||parsed.rows||[],mapping:{},busy:false,checksum:'',sourceFormat:ext,stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}};
   renderClientCatalogImportMapping();renderClientCatalogImportPreview();
@@ -1537,7 +1537,7 @@ async function commitClientCatalogImport(){
  if((g.clientId||null)!==(client?.id||null)||(state.catalogClientId&&!client))return notify('تغير نطاق الاستيراد. أعد معاينة الملف قبل التنفيذ.',true);
  if(!g.file||!file||file!==g.file)return notify('الملف الحالي تغير؛ أعد معاينته قبل الاستيراد.',true);
  if(!g.mapping?.name)return notify('اربط عمود اسم الصنف أولاً.',true);if(!g.mapping.base_unit)return notify('اربط عمود وحدة الأساس أولاً.',true);
- if(g.count<1||g.count>CF_MAX_ITEM_ROWS)return notify('عدد الصفوف خارج الحد التشغيلي 1–250,000.',true);
+ if(g.count<1||g.count>CF_MAX_ITEM_ROWS)return notify('حجم ملف الاستيراد غير مناسب. اختر ملفاً أصغر أو قسّمه إلى دفعات.',true);
  g.busy=true;g.stats={processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]};
  const controls=['clientCatalogImportPreview','clientCatalogImportCommit','clientCatalogImportReset'];controls.forEach(id=>$(id).disabled=true);
  $('clientCatalogImportFile').disabled=true;$('clientCatalogImportErrors').innerHTML='';
@@ -1667,7 +1667,7 @@ async function commitClientCatalogImport(){
   try{
    const parsed=await parseProductImportFile(file);
    if(!parsed.count)throw new Error('لا توجد صفوف بيانات قابلة للقراءة.');
-   if(parsed.count>CF_MAX_ITEM_ROWS)throw new Error('الحد التشغيلي المعتمد لهذه الدفعة هو 250,000 صف. قسّم الملف إلى دفعات أصغر');
+   if(parsed.count>CF_MAX_ITEM_ROWS)throw new Error('ملف الأصناف كبير جداً لمعالجته دفعة واحدة. قسّمه إلى ملفات أصغر ثم أعد المحاولة.');
    state.productImportRows=parsed.rows||parsed.sample||[];state.productImportRowCount=parsed.count;state.productImportHeaders=parsed.headers||Object.keys(state.productImportRows[0]||{});state.productImportFileName=file.name;
    const ext=(file.name.split('.').pop()||'').toLowerCase();state.productImportSourceFormat=ext==='xls'||ext==='xlsx'?'xlsx':'csv';
    await renderProductImportMapping();renderProductImportPreview();
@@ -2344,7 +2344,7 @@ async function commitClientCatalogImport(){
    const page=data||[];all.push(...page);if(page.length<pageSize)return all;offset+=pageSize;
   }
   const {count,error}=await db.from(table).select('id',{count:'exact',head:true}).eq(filterColumn,filterValue);
-  if(error)throw error;if((count||0)>maxRows)throw new Error('FETCH_LIMIT_EXCEEDED:'+table+':'+maxRows);
+  if(error)throw error;if((count||0)>maxRows)throw new Error('تعذر تحميل جميع بيانات العملية المطلوبة دفعة واحدة. ضيّق نطاق العرض ثم أعد المحاولة.');
   return all;
  }
 
@@ -2550,7 +2550,7 @@ async function commitClientCatalogImport(){
     const parsed=await parseProductImportFile(file);
     const rows=(parsed.rows||parsed.sample||[]),headers=parsed.headers||Object.keys(rows[0]||[]);
     if(!parsed.count)throw new Error('الملف لا يحتوي على صفوف بيانات.');
-    if(parsed.count>CF_MAX_ITEM_ROWS)throw new Error('الحد التشغيلي المعتمد لهذه الدفعة هو 250,000 صف. قسّم الملف إلى دفعات أصغر.');
+    if(parsed.count>CF_MAX_ITEM_ROWS)throw new Error('ملف الأصناف كبير جداً لمعالجته دفعة واحدة. قسّمه إلى ملفات أصغر ثم أعد المحاولة.');
     const identifierAliases=['sku','item_code','code','كود الصنف','barcode','bar_code','ean','upc','باركود'];
     if(!headers.some(h=>identifierAliases.includes(String(h).trim().toLowerCase())))throw new Error('يلزم وجود عمود SKU أو باركود؛ تُرفض الصفوف التي لا تحتوي معرفاً على حدة دون إيقاف الدفعة.');
     state.operationImportRows=rows.slice(0,20);state.operationImportRowCount=parsed.count;
@@ -3648,7 +3648,7 @@ async function applyUnifiedCatalogFilters(query,filters,clientId){
    if(result.error)throw result.error;
    const page=result.data||[];ids.push(...page.map(x=>x.catalog_product_id).filter(Boolean));
    if(page.length<pageSize)break;offset+=pageSize;
-   if(ids.length>CF_MAX_ITEM_ROWS)throw new Error('تجاوز بحث المؤسسة 250,000 نتيجة؛ استخدم كلمة بحث أكثر تحديداً.');
+   if(ids.length>CF_MAX_ITEM_ROWS)throw new Error('نتائج البحث كثيرة. أضف كلمة أكثر تحديداً ثم أعد المحاولة.');
   }
   const unique=[...new Set(ids)];
   if(unique.length)conditions.push('id.in.('+unique.join(',')+')');
@@ -3671,7 +3671,7 @@ async function exportGlobalCatalogCsv(){
     for(const item of local.data||[])clientRows.set(item.catalog_product_id,item);
    }
    rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;
-   if(rows.length>CF_MAX_ITEM_ROWS)throw new Error('تجاوزت النتائج 250,000 سجل؛ ضيّق البحث أو صدّر على دفعات أصغر.');
+   if(rows.length>CF_MAX_ITEM_ROWS)throw new Error('نتائج التصدير كثيرة. حدّد نطاقاً أصغر أو استخدم بحثاً أكثر تحديداً.');
   }
   downloadCatalogCsv('CountFlow-unified-catalog-'+new Date().toISOString().slice(0,10)+'.csv',
    ['كود الصنف','الباركود','اسم الصنف','التصنيف','وحدة الأساس','الوحدات البديلة JSON','SKU المؤسسة','باركود المؤسسة','اسم المؤسسة','حالة الصنف','حالة الارتباط','مسار الصورة'],
@@ -3687,7 +3687,7 @@ async function exportProjectCatalogCsv(){
   while(true){
    const result=await db.from('count_products').select('sku,barcode,name,category,base_unit,units,expected_qty,image_url,is_active').eq('project_id',project.id).order('name',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
    if(result.error)throw result.error;const page=result.data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;
-   if(rows.length>=200000)throw new Error('تجاوزت أصناف التكليف 200,000 سجل؛ يرجى تقسيم التصدير.');
+   if(rows.length>=200000)throw new Error('ملف التصدير كبير جداً. ضيّق نطاق الأصناف ثم أعد المحاولة.');
   }
   downloadCatalogCsv('CountFlow-project-products-'+String(project.project_code||project.id).replace(/[^A-Za-z0-9_-]/g,'-')+'-'+new Date().toISOString().slice(0,10)+'.csv',
    ['SKU','الباركود','اسم الصنف','التصنيف','وحدة الأساس','الوحدات JSON','الكمية المرجعية','مرجع الصورة','الحالة'],

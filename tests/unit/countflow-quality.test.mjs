@@ -2096,3 +2096,25 @@ test("CountFlow item read policies cache uncorrelated owner/catalog gates withou
  assert.match(migration,/has_project_permission\(p\.id,'catalog\.read'::text\)/);
  assert.doesNotMatch(migration,/DROP POLICY|DISABLE ROW LEVEL SECURITY|GRANT|REVOKE/);
 });
+
+test("Project item search covers name, project SKU and barcode in one field", async () => {
+ const { readFile } = await import("node:fs/promises");
+ const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
+ const start=source.indexOf("async function loadProductsPage(");
+ const end=source.indexOf("function isProjectProductImagePath",start);
+ assert.ok(start>=0&&end>start);
+ const loader=source.slice(start,end);
+ assert.match(loader,/request\.or\(\['name','sku','barcode'\]/);
+ assert.match(source,/<label for="catalogSearch">بحث بالاسم أو كود الصنف أو الباركود<\/label>/);
+});
+
+test("User-facing item/import messages hide implementation row limits and raw table identifiers", async () => {
+ const { readFile } = await import("node:fs/promises");
+ const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
+ const userCopy = source
+  .split("\n")
+  .filter(line => /throw new Error\(|return notify\(|\.textContent\s*=/.test(line))
+  .join("\n");
+ assert.doesNotMatch(userCopy,/250,000|200,000|FETCH_LIMIT_EXCEEDED/);
+ assert.doesNotMatch(userCopy,/تجاوز عدد سجلات '\+table/);
+});
