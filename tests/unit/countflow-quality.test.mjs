@@ -2638,3 +2638,40 @@ test("50k client import E2E contract validates chunking, existing-identity reuse
     "client_products_already_linked",
   ]) assert.ok(sql.includes(contract), "50k SQL E2E contract missing: " + contract);
 });
+
+
+
+test("50k live catalog E2E fixture isolates every identity and records rollback evidence", () => {
+  const sql = read("tests/client-catalog-import-50k-rollback.sql");
+  assert.match(sql, /SET LOCAL statement_timeout='600s'/);
+  assert.match(sql, /v_sku_prefix:='QA50K-SKU-'/);
+  assert.match(sql, /v_client_sku_prefix:='CAR-50K-'/);
+  assert.match(sql, /v_barcode_prefix:=lpad\(mod\(abs\(hashtextextended\(gen_random_uuid\(\)::text,0\)\),10000000\)/);
+  assert.match(sql, /'canonical_sku',v_sku_prefix\|\|lpad\(row_num::text,6,'0'\)/);
+  assert.match(sql, /'client_sku',v_client_sku_prefix\|\|lpad\(row_num::text,6,'0'\)/);
+  assert.match(sql, /'QA50K_FINAL_RESULT/);
+  assert.doesNotMatch(sql, /200000000000|QA50K-SKU-000002|CAR-50K-000002/);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+});
+
+test("Client Balance export is limited to counted rows from the latest approved run in the current task", () => {
+  const source = read("functions/counting-export-session/index.ts");
+  const start = source.indexOf('if (scope === "client_balance")');
+  const end = source.indexOf("// Count the large relations before allocating their result arrays.", start);
+  assert.ok(start >= 0 && end > start, "Client Balance path must be isolated before the full operational export");
+  const client = source.slice(start, end);
+  assert.match(client, /session\.status !== "completed"/);
+  assert.match(client, /latestRun\.status !== "approved"/);
+  assert.match(client, /count_reconciliation_lines/);
+  assert.match(client, /\[\["run_id","eq",latestRun\.id\]\]/);
+  assert.match(client, /line\.counted_quantity!==null/);
+  assert.match(client, /line\.counted_quantity!==undefined/);
+  assert.match(client, /line\.result_status!=="not_counted"/);
+  assert.match(client, /CLIENT_BALANCE_NO_COUNTED_RESULTS/);
+  assert.match(client, /countedProductIds/);
+  assert.match(client, /\["id","in",countedProductIds\]/);
+  assert.match(client, /prior_session_balances_included:false/);
+  assert.match(client, /expected_balances_exported:false/);
+  assert.match(client, /مواضع الجرد التي لها كمية معدودة/);
+  assert.doesNotMatch(client, /from\("count_expected_balances"\)/);
+});
