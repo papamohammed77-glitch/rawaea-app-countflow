@@ -176,3 +176,82 @@ Acknowledgement: I acknowledge reading this Constitution in full. I will adhere 
 7. عند تعذر إجراء خطوة بسبب حدود الأداة أو غياب وصول مصادق، اذكر ذلك مع المسار الدقيق والطريقة المطلوبة لإغلاقها، وصنفها OPEN أو UNKNOWN؛ لا تعلن المهمة مكتملة.
 
 شرط استلام الشعلة: على المساعد التالي قراءة القسم الأخير من أحدث تقرير أولاً، ثم التحقق بنفسه من SHA على main. تقرير التسليم نقطة انطلاق منظمة وليس بديلاً عن المصدر الحي أو دليلاً مستقلاً على حالته.
+
+
+تحديث البرومبت . هو مصمم ليكون شاملاً، ويلزم المساعد بقراءة كل شيء أولاً، ثم إكمال ما تبقى، مع توثيق أي عقبات.
+
+# TASK: Complete the Operations Task Workflow — E2E & Gap Analysis
+
+## ROLE
+You are a Senior ERP Architect and QA Engineer. You are taking over a project mid-stream. You MUST read the project's governing documents before touching any code. You do NOT start from scratch. You continue from the last verified point.
+
+## MANDATORY READING (Read ALL of these fully, in order)
+1. **Constitution:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/CONSTITUTION.md`
+2. **Current State:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/CURRENT_STATE.md`
+3. **Final Execution Report (Operations Workflow):** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-TASK-WORKFLOW.md`
+4. **Source Code (Admin):** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/countflow-admin.html`
+
+**DO NOT skim.** Read every line. If a URL fails, use the `raw.githubusercontent.com` variant.
+
+## CONTEXT (What was already done)
+- Operations Tab consolidated into ONE entry: "إدارة العمليات".
+- New Task form simplified to 5 essential fields + collapsible advanced options.
+- Atomic RPC `count_create_task_for_client` exists and is tested.
+- Client Balance export is implemented (requires completed task + approved settlement).
+- **BUT:** E2E interactive test is OPEN. The database is empty (0 clients, 0 tasks, 0 products). No real XLSX was generated/verified.
+
+## YOUR MISSION
+
+### Phase 1: Diagnosis (No Code Changes Yet)
+1. Read the four documents above.
+2. Query the database (`rawaea-staging`) to confirm current state (0 business data).
+3. Inspect `countflow-admin.html` to verify:
+   - The "Operations" tab is the single entry point.
+   - The "New Task" form matches the described 5-field design.
+   - Hidden legacy tabs (Projects/Sessions) are truly hidden and not accessible.
+   - Any buttons or fields that are incomplete or broken.
+4. Produce a **Gap Analysis Report** (write to `Reports/GAP_ANALYSIS_OPERATIONS.md`) listing:
+   - What is implemented vs. what is missing.
+   - Any UI/UX inconsistencies (e.g., hidden tabs, dead buttons).
+   - Any data integrity risks.
+
+### Phase 2: E2E Interactive Test (If Environment Allows)
+**If you have a browser with authentication and test credentials:**
+1. Create a QA client (tagged `QA_`).
+2. Create a QA task via the UI (or via RPC if UI is not interactive).
+3. Assign a QA team (create test users if needed, tagged `QA_`).
+4. Simulate a counting session (insert test counts).
+5. Complete the task, approve settlement, export XLSX.
+6. Inspect the XLSX (open it, verify sheets, barcodes, quantities, images).
+
+**If you do NOT have interactive browser/credentials:**
+- State this explicitly in the report.
+- Instead, simulate the flow via SQL/RPC to the extent possible.
+- Document every step you could not perform and why.
+
+### Phase 3: Cleanup & Documentation
+1. **Delete ALL QA data** you created (clients, tasks, sessions, locations, members, products). Verify with a post-cleanup query that counts are 0.
+2. Update `CURRENT_STATE.md` with a new LVE entry:
+   - What you did.
+   - What passed.
+   - What remains open (if anything).
+   - "I left no branches, no test data, no temporary files."
+3. Write the final report to `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-E2E.md`.
+4. Commit directly to `main` (no branches).
+
+## STRICT RULES (from the Constitution)
+- **DO NOT create branches.** Only `main`.
+- **DO NOT leave QA data.** Tag everything `QA_` and delete after.
+- **DO NOT start from scratch.** Read `CURRENT_STATE.md` first.
+- **DO NOT guess.** If something is unclear, ask the Owner.
+- **If connection is about to drop:** Stop immediately. Write "Last verified point: [Phase X completed, Y not started]" in `CURRENT_STATE.md`.
+- **No explanations in chat.** 3 lines max after completion.
+
+## DELIVERABLES
+1. `Reports/GAP_ANALYSIS_OPERATIONS.md` (Phase 1).
+2. `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-E2E.md` (Phase 3).
+3. Updated `CURRENT_STATE.md`.
+4. A 3-line summary in chat: "Gap analysis done. E2E status: [PASS/OPEN]. Next step: [one sentence]."
+
+## ACKNOWLEDGMENT
+Reply: "Acknowledged. Reading Constitution, State, and Reports now. Will diagnose gaps before any code change." Then execute.
