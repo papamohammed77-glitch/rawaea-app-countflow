@@ -114,6 +114,11 @@ async function installMockOwnerImportSession(page: Page) {
         count_sessions: [],
         count_assignments: [],
       },
+      // Indexed identity lookups keep the 50k-row browser E2E representative of
+      // the indexed database path rather than turning the mock into O(n²) work.
+      catalogBySku: new Map([[existing.canonical_sku.toLowerCase(), existing]]),
+      catalogByBarcode: new Map([[existing.barcode.toLowerCase(), existing]]),
+      clientMappingKeys: new Set<string>(),
       rpcCalls: [],
       catalogInserted: 0,
       catalogMatched: 0,
@@ -236,10 +241,9 @@ async function installMockOwnerImportSession(page: Page) {
           for (const row of args.p_rows || []) {
             const sku = String(row.canonical_sku || row.sku || "").trim().toLowerCase();
             const barcode = String(row.barcode || "").trim().toLowerCase();
-            let product = state.tables.count_catalog_products.find((item: any) =>
-              (sku && String(item.canonical_sku || "").toLowerCase() === sku) ||
-              (barcode && String(item.barcode || "").toLowerCase() === barcode)
-            );
+            let product =
+              (sku ? state.catalogBySku.get(sku) : undefined) ||
+              (barcode ? state.catalogByBarcode.get(barcode) : undefined);
             if (product) catalogMatched++;
             else {
               product = {
@@ -254,14 +258,15 @@ async function installMockOwnerImportSession(page: Page) {
                 image_storage_path: null,
               };
               state.tables.count_catalog_products.push(product);
+              if (product.canonical_sku) state.catalogBySku.set(String(product.canonical_sku).toLowerCase(), product);
+              if (product.barcode) state.catalogByBarcode.set(String(product.barcode).toLowerCase(), product);
               catalogInserted++;
             }
             if (args.p_client_id) {
-              const mapping = state.tables.count_client_products.find((item: any) =>
-                item.client_id === args.p_client_id && item.catalog_product_id === product.id
-              );
-              if (mapping) clientUpdated++;
+              const mappingKey = args.p_client_id + "|" + product.id;
+              if (state.clientMappingKeys.has(mappingKey)) clientUpdated++;
               else {
+                state.clientMappingKeys.add(mappingKey);
                 state.tables.count_client_products.push({
                   id: "mock-client-map-" + (state.tables.count_client_products.length + 1),
                   client_id: args.p_client_id,
