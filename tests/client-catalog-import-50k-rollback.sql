@@ -14,6 +14,9 @@ DECLARE
   v_owner uuid;
   v_client uuid;
   v_seed jsonb;
+  v_sku_prefix text;
+  v_client_sku_prefix text;
+  v_barcode_prefix text;
   v_seed_sku text;
   v_seed_base text;
   v_seed_barcode text;
@@ -70,8 +73,11 @@ BEGIN
 
   -- A run-unique identity avoids collisions with concurrent operator imports or other QA runs.
   -- The same barcode is placed on the first source row, proving a true catalog match.
-  v_seed_sku:='QA50K-SKU-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
-  v_seed_base:=lpad((extract(epoch from clock_timestamp())::bigint % 1000000000000)::text,12,'0');
+  v_sku_prefix:='QA50K-SKU-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8))||'-';
+  v_client_sku_prefix:='CAR-50K-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8))||'-';
+  v_barcode_prefix:=lpad((extract(epoch from clock_timestamp())::bigint % 10000000)::text,7,'0');
+  v_seed_sku:=v_sku_prefix||lpad('1',6,'0');
+  v_seed_base:=v_barcode_prefix||lpad('1',5,'0');
   SELECT sum(substr(v_seed_base,pos,1)::integer * CASE WHEN mod(pos,2)=1 THEN 1 ELSE 3 END)::integer
   INTO v_seed_sum FROM generate_series(1,12) AS digits(pos);
   v_seed_barcode:=v_seed_base||(((10-mod(v_seed_sum,10))%10)::text);
@@ -100,13 +106,13 @@ BEGIN
   FOR v_offset IN 0..49500 BY 500 LOOP
     SELECT jsonb_agg(jsonb_build_object(
       '_row_number',row_num+1,
-      'canonical_sku',CASE WHEN row_num=1 THEN v_seed_sku ELSE 'QA50K-SKU-'||lpad(row_num::text,6,'0') END,
+      'canonical_sku',v_sku_prefix||lpad(row_num::text,6,'0'),
       'barcode',
         CASE WHEN row_num=1 THEN v_seed_barcode
         ELSE (
           SELECT base_code || (((10-mod(weighted_sum,10))%10)::text)
           FROM (
-            SELECT lpad((200000000000::bigint+row_num)::text,12,'0') AS base_code
+            SELECT v_barcode_prefix||lpad(row_num::text,5,'0') AS base_code
           ) barcode_base
           CROSS JOIN LATERAL (
             SELECT sum(
@@ -122,7 +128,7 @@ BEGIN
       'base_unit','قطعة',
       'unit_class','count',
       'units','[]'::jsonb,
-      'client_sku','CAR-50K-'||lpad(row_num::text,6,'0'),
+      'client_sku',v_client_sku_prefix||lpad(row_num::text,6,'0'),
       'client_name_override',CASE WHEN row_num=1 THEN 'QA Carrefour Existing Name' ELSE NULL END
     ) ORDER BY row_num)
     INTO v_rows
@@ -148,13 +154,13 @@ BEGIN
 
   SELECT count(*)::integer INTO v_catalog_count
   FROM public.count_catalog_products
-  WHERE canonical_sku LIKE 'QA50K-SKU-%';
+  WHERE canonical_sku LIKE v_sku_prefix||'%';
 
   SELECT count(*)::integer INTO v_mapping_count
   FROM public.count_client_products cp
   JOIN public.count_catalog_products c ON c.id=cp.catalog_product_id
   WHERE cp.client_id=v_client
-    AND c.canonical_sku LIKE 'QA50K-SKU-%';
+    AND c.canonical_sku LIKE v_sku_prefix||'%';
 
   IF v_total_processed<>50000
      OR v_catalog_inserted<>49999
@@ -190,14 +196,14 @@ BEGIN
   JOIN public.count_client_products cp ON cp.id=p.client_product_id
   WHERE p.project_id=v_project_one
     AND cp.client_id=v_client
-    AND cp.client_sku LIKE 'CAR-50K-%';
+    AND cp.client_sku LIKE v_client_sku_prefix||'%' ;
 
   SELECT count(*)::integer INTO v_project_null_balances
   FROM public.count_products p
   JOIN public.count_client_products cp ON cp.id=p.client_product_id
   WHERE p.project_id=v_project_one
     AND cp.client_id=v_client
-    AND cp.client_sku LIKE 'CAR-50K-%'
+    AND cp.client_sku LIKE v_client_sku_prefix||'%' 
     AND p.expected_qty IS NULL;
 
   IF v_project_products<>50000 OR v_project_null_balances<>50000 THEN
@@ -222,7 +228,7 @@ BEGIN
   JOIN public.count_client_products cp ON cp.id=p.client_product_id
   WHERE p.project_id=v_project_one
     AND cp.client_id=v_client
-    AND cp.client_sku LIKE 'CAR-50K-%';
+    AND cp.client_sku LIKE v_client_sku_prefix||'%' ;
 
   IF v_project_two IS DISTINCT FROM v_project_one
      OR coalesce((v_task_two->>'client_products_already_linked')::integer,0)<>50000
