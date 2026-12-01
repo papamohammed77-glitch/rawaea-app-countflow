@@ -1184,6 +1184,21 @@ test("Items editor removes the duplicate existing-item lookup while preserving s
   assert.match(admin, /بحث بالاسم أو كود الصنف أو الباركود/);
 });
 
+
+test("Items identity conflicts show operator guidance without internal record IDs or technical match types", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("async function showItemIdentityConflict()");
+ const end=admin.indexOf("async function openItemEditor(",start);
+ assert.ok(start>=0&&end>start,"identity conflict guidance function");
+ const conflict=admin.slice(start,end);
+ assert.match(conflict,/لم يتم الحفظ لتجنب إنشاء نسخة أو تعديل سجل غير محدد/);
+ assert.match(conflict,/ارجع إلى قائمة الأصناف وابحث بالباركود أو كود الصنف/);
+ assert.match(conflict,/Swal\.fire\(\{icon:'warning',[\s\S]*?text:message/);
+ for(const technical of ["row.catalog_product_id","row.project_product_id","row.kind","<code>","catalog_product_id||"]) {
+  assert.ok(!conflict.includes(technical),"Technical identity detail is exposed to the user: "+technical);
+ }
+});
+
 test("Admin script declarations remain syntactically unique after UI refactors", () => {
   const admin = read("countflow-admin.html");
   assert.doesNotMatch(admin, /function\s+([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*function\s+\1/);

@@ -3039,11 +3039,10 @@ async function resolveItemIdentity(barcode,name,clientId,projectId,projectProduc
  });
  if(error)throw error;return data||{status:'NOT_FOUND',matches:[]};
 }
-async function showItemIdentityConflict(result){
- const rows=Array.isArray(result?.matches)?result.matches:[];
- const html=rows.map(row=>'<li><code>'+esc(row.catalog_product_id||row.project_product_id||'سجل غير معروف')+'</code> · '+esc(row.kind||'مطابقة')+'</li>').join('');
- if(window.Swal?.fire)await Swal.fire({icon:'error',title:'تعارض في هوية الصنف',html:'<p>الباركود يطابق أكثر من سجل أو يحتاج مراجعة.</p><ul style="text-align:right">'+html+'</ul>',confirmButtonText:'حسناً'});
- else notify('تعارض في هوية الصنف؛ راجع السجلات المتطابقة قبل الحفظ.',true);
+async function showItemIdentityConflict(){
+ const message='تعذر تحديد سجل واحد مطابق لهذا الصنف. لم يتم الحفظ لتجنب إنشاء نسخة أو تعديل سجل غير محدد. ارجع إلى قائمة الأصناف وابحث بالباركود أو كود الصنف، ثم افتح السجل الموجود للتعديل. إذا استمر التعارض، اطلب مراجعة مسؤول النظام.';
+ if(window.Swal?.fire)await Swal.fire({icon:'warning',title:'تعذر تحديد الصنف',text:message,confirmButtonText:'حسناً'});
+ else notify(message,true);
 }
 async function openItemEditor(product=null,projectProduct=null){
  if(projectProduct&&projectProduct.catalog_product_id&&!product){
@@ -3102,7 +3101,7 @@ async function saveItemFromEditor(event){
   if(!name||!baseUnit)throw new Error('اسم الصنف ووحدة الأساس مطلوبان.');
 
   const resolution=await resolveItemIdentity(barcode||clientBarcode,name,clientId,projectId,projectProductId,catalogId,sku,clientSku);
-  if(resolution.status==='CONFLICT'){await showItemIdentityConflict(resolution);return;}
+  if(resolution.status==='CONFLICT'){await showItemIdentityConflict();return;}
   const candidateId=resolution.catalog_product_id||catalogId||crypto.randomUUID();
   const rawUnits=readItemUnits(baseUnit,barcode);
   // The unified RPC owns derived unit metadata; send only editable alternate-UoM rows.
@@ -3124,7 +3123,7 @@ async function saveItemFromEditor(event){
   };
   const {data,error}=await db.rpc('count_upsert_item_unified',{p_payload:payload});
   if(error)throw error;
-  if(data?.status==='CONFLICT'){await showItemIdentityConflict(data);return;}
+  if(data?.status==='CONFLICT'){await showItemIdentityConflict();return;}
   if(data?.status!=='SAVED')throw new Error('استجابة حفظ الصنف غير متوقعة.');
   if(uploadedPath&&data.catalog_product_id!==candidateId){
    await db.storage.from('counting-product-images').remove([uploadedPath]);uploadedPath=null;
