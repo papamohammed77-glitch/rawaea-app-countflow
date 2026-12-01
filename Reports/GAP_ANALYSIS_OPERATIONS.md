@@ -5,6 +5,7 @@
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow / `main` فقط  
 **قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
 **Base HEAD:** `85ebe69f9b54ac0a80163b084ca5c8bbf9bdbe97`  
+**آخر تحديث:** LVE-796 — إصلاح HTML على `b7781a9115b5530ecae6b6da1df7d742b26027a6`، CI 145/145 وPlaywright 3/3 PASS.  
 **مصدر الإدارة:** `countflow-admin.html` — `f0af2b479bd33f99f462f30132ce3ff940a63fa9`
 
 ## 1. الحكم التنفيذي
@@ -101,7 +102,7 @@
 
 | الأولوية | الفجوة | الحالة | دليل القبول/الإغلاق |
 |---|---|---|---|
-| P1 | HTML غير متوازن في لوحة العمليات | CONFIRMED / الإصلاح يبدأ في المرحلة التالية | جذر section واحد، divs متوازنة، اختبار Node مضاف وCI أخضر |
+| P1 | HTML غير متوازن في لوحة العمليات | **CLOSED — LVE-796** | جذر section واحد، divs متوازنة 61/61، اختبار Node regression، وCI أخضر 145/145 |
 | P1 | دخول المالك وإنشاء مهمة عبر UI ثم فتحها | OPEN | Playwright owner auth على متصفح حقيقي/سر CI، نجاح إنشاء وفتح المهمة مع تنظيف QA |
 | P1 | تعيين فريق/أفراد من الواجهة ومراجعة snapshot | OPEN | حسابات مشرف/مندوب معتمدة، إسناد وعرض snapshot وتحقق DB ثم ROLLBACK |
 | P1 | مهمة مكتملة + تسوية معتمدة + XLSX حقيقي | OPEN | Edge response 200، تنزيل ملف فعلي، ZIP integrity، 3 sheets/حقول/صور، ثم rollback وحذف Storage عبر API |
@@ -124,11 +125,12 @@
 
 **COMPLETED:** قراءة الوثائق المطلوبة، مطابقة main والمصدر الحي، تحليل المجالات الخمسة، مراجعة عقد RPC، إعادة اختبار SQL للإنشاء والتراجع، تأكيد عدم بقاء QA rows.
 
-**OPEN:** إصلاح HTML واختبارات الانحدار، تجربة UI المصادقة، إسناد فرق فعلي، تصدير XLSX من مهمة مكتملة، حذف Storage orphan، دمج التبويبات المساندة ضمن المجالات الخمسة، ومعالجة تحذير RLS legacy في نطاق مالكيه.
+**CLOSED:** إصلاح HTML واختبار الانحدار في LVE-796؛ الجذر واحد وdivs=61/61 وCI 145/145 + Playwright 3/3.  
+**OPEN:** تجربة UI المصادقة، إسناد فريق فعلي من الواجهة، تصدير وفحص XLSX حقيقي، حذف Storage orphan، تحويل التنقل إلى خمسة مجالات دون حذف الوظائف، ومعالجة تحذير RLS legacy في نطاق مالكيه.
 
 ### توصيات المرحلة التالية وتسليم الاستمرارية
 
-1. **P1 — إصلاح HTML الآن:** `countflow-admin.html` مقطع `tab-operations`؛ إزالة جذر section الزائد وغلافي panel/row الزائدين، ثم إضافة regression test إلى `tests/unit/countflow-quality.test.mjs`. القبول: section واحد، div count متوازن، وتوافق Node/CI.
+1. **CLOSED — إصلاح HTML:** `countflow-admin.html` و`tests/unit/countflow-quality.test.mjs` في commit `b7781a9115b5530ecae6b6da1df7d742b26027a6`. القبول تحقق: section واحد، div count 61/61، Node 145/145، Deno PASS، Pages PASS، Playwright 3/3.
 2. **P1 — لا تغير RPC/DB:** عقد `count_create_task_for_client` حي مطابق؛ لا migration جديدة ما لم يظهر regression جديد بدليل.
 3. **P1 — Owner E2E:** يلزم حساب Owner فعال وBrowser/Playwright يتحكم بالمتصفح؛ إنشاء عميل/مهمة QA، فتح المهمة، إسناد فرق/أفراد، ثم rollback أو إزالة QA بعد الاختبار.
 4. **P1 — XLSX:** يتطلب جلسة completed وتسوية approved ومصدر صور صالح. نفّذها داخل معاملة/بيانات مؤقتة، ثم نزّل المصنف وافحصه قبل cleanup.
@@ -136,9 +138,9 @@
 6. **P2 — five-tab UX:** صمم تنقلًا رئيسيًا بخمسة مجالات مع subviews ضمنية للمواقع والفرق والأدوار والتراخيص والتدقيق؛ لا تحذف المحتوى أو RPC.
 7. **P1 — Legacy RLS:** خارج CountFlow؛ راجع مالك ERP وجميع سياساته وواجهاته قبل التفعيل. لا تطبق سلسلة enable-only على الجداول الـ65.
 
-**نقطة الاستئناف:** اقرأ هذا التقرير ثم قارن HEAD الحالي على main قبل أي كتابة؛ لا تعِد SQL rollback الناجح دون regression جديد. **المرحلة 1 اكتملت. المرحلة 2 (HTML fix + regression CI) لم تبدأ.**  
-**آخر commit:** `85ebe69f9b54ac0a80163b084ca5c8bbf9bdbe97` على `main`.  
-**CI:** run 46694002707 — SUCCESS.  
+**نقطة الاستئناف:** اقرأ هذا التقرير ثم قارن HEAD الحالي على main قبل أي كتابة؛ لا تعِد SQL rollback الناجح دون regression جديد. **المرحلة 1 اكتملت. المرحلة 2 اكتملت في LVE-796. المرحلة 3 المصادقة/التصدير الحقيقي ما زالت OPEN.**  
+**آخر main قبل LVE-797:** `c135fe6c3ddded51e8c1abff323ebe99d2c3e872`; آخر commit مصدري `b7781a9115b5530ecae6b6da1df7d742b26027a6`.  
+**CI المصدري:** run 46698649161 — SUCCESS (145/145 + Deno + Pages + Playwright 3/3).  
 **الملفات التي تغيرت في المرحلة الحالية:** `CURRENT_STATE.md`، `Reports/GAP_ANALYSIS_OPERATIONS.md`، `Reports/FINAL_EXECUTION_REPORT_LVE-795-OPERATIONS-GAP-ANALYSIS.md`.  
 **المخلفات المفتوحة:** Storage image واحدة قديمة؛ لا QA business rows؛ لا فروع إضافية.  
 **ابدأ من هنا:** [تقرير تحليل الفجوات](./GAP_ANALYSIS_OPERATIONS.md) ثم المصدر الحي على `main`.

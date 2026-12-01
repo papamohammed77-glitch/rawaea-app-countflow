@@ -1,3 +1,42 @@
+## LVE-797-OPERATIONS-E2E — FINAL HANDOVER
+
+**التاريخ:** 1 ديسمبر 2026 — Africa/Cairo  
+**الحالة:** PARTIALLY_COMPLETED — لا يُعلن COMPLETED؛ الاختبار التفاعلي المصادق وXLSX الحقيقي ما زالا OPEN.  
+**المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
+**آخر HEAD قبل هذا التوثيق:** c135fe6c3ddded51e8c1abff323ebe99d2c3e872.  
+**آخر commit مصدر:** b7781a9115b5530ecae6b6da1df7d742b26027a6.  
+**CI المصدر:** run 46698649161 — SUCCESS: Node 145/145، Deno PASS، Pages PASS، Playwright 3/3.  
+**قاعدة البيانات:** rawaea-staging / hfzznsiprnwkpayskzhu.
+
+### المراحل
+- **Phase 1 — COMPLETED:** قراءة الدستور والحالة والتقارير، تثبيت SHA الصحيح، تحليل المجالات الخمسة، اكتشاف HTML الخاطئ، مطابقة عقد RPC، وتنفيذ tests/operations-task-create-rollback.sql داخل معاملة انتهت بـROLLBACK.
+- **Phase 2 — COMPLETED:** إصلاح section/panel markup في countflow-admin.html وإضافة regression test إلى tests/unit/countflow-quality.test.mjs. جذر section=1، div=61/61. Quality Gate 46698649161 أخضر.
+- **Phase 3 — OPEN:** Owner/Supervisor/Counter authenticated UI E2E، إسناد فريق فعلي من الواجهة، إكمال مهمة وتسوية واعتمادها، وتنزيل وفحص XLSX حقيقي. أدوات Browser الحالية read-only ولا توجد أسرار حسابات اختبار متاحة؛ لا توجد بيانات أعمال في Supabase. لم يتم اصطناع نتائج.
+
+### نتائج قاعدة البيانات
+- داخل الاختبار فقط ظهر QA client واحد، وتم اختبار مساحة عميل واحدة ومهمتين وفرع مشترك وانتقالات الحالة ورفض فرع فارغ.
+- ROLLBACK أعاد الوضع العلائقي بعد الاختبار إلى صفر في CountFlow business tables المقاسة؛ لا صفوف QA_OPS_TASK_ باقية.
+- حُفظت إعدادات المنصة والأدوار والصلاحيات و1,872 حساب Auth دون تعديل.
+- لا تغييرات DDL/ACL/RLS أو migrations.
+- **مخلف قديم OPEN:** كائن Storage واحد في counting-product-images, object id f8ef7b0c-fc0f-4fad-a849-880b1e9dab41, key 10ade334-e211-4a32-a0bd-41f7bf41eb1d/products/lve764-test-image.jpg, 2,283 bytes. لا يتوفر Storage delete action؛ لا تحذف metadata عبر SQL.
+
+### الفجوات العامة
+- تنقل Admin يعرض عشرة مداخل بدل خمسة مجالات دستورية؛ يلزم Change Set UX واختبار Owner/Client Manager/Supervisor.
+- Supabase Advisor يسجل 65 جدول ERP قديم في public بلا RLS خارج CountFlow؛ لا تفعّل RLS بلا سياسات لكل جدول.
+- لا Authenticated UI acceptance أو تصدير XLSX واقعي حتى الآن.
+- لم تُترك فروع إضافية أو ملفات مؤقتة. لم تبق بيانات QA علائقية، لكن كائن Storage القديم أعلاه لم يُنظف.
+
+### الملفات
+- كود: countflow-admin.html, tests/unit/countflow-quality.test.mjs.
+- تحليل الفجوات: Reports/GAP_ANALYSIS_OPERATIONS.md (محدّث مع إغلاق إصلاح HTML).
+- التقرير النهائي: Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-E2E.md.
+- سجل الحالة: هذا الملف.
+
+**المرحلة 1 اكتملت. المرحلة 2 اكتملت. المرحلة 3 لم تبدأ/لم يمكن تنفيذها في هذه الجلسة.**  
+**ابدأ من التقرير النهائي LVE-797 ثم تحقق من HEAD على main قبل أي كتابة. لا تكرر SQL rollback أو إصلاح HTML؛ كلاهما مغلق.**
+
+---
+
 ## LVE-796-OPERATIONS-HTML-INTEGRITY
 
 **التاريخ:** 1 ديسمبر 2026 — Africa/Cairo  
