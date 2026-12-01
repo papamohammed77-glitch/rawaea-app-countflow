@@ -2468,7 +2468,7 @@ async function commitClientCatalogImport(){
 
  async function selectOperation(sessionId){
   const s=state.allSessions.find(x=>x.id===sessionId)||state.sessions.find(x=>x.id===sessionId);if(!s)return notify('العملية غير موجودة',true);
-  state.selectedSession=s;state.project=state.projects.find(p=>p.id===s.project_id)||null;
+  state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;closeOperationTeamKpiModal();state.selectedSession=s;state.project=state.projects.find(p=>p.id===s.project_id)||null;
   if(!state.project)return notify('تعذر تحديد ملف التكليف',true);
   $('projectPicker').value=state.project.id;
   try{await loadProjectData();}catch(e){fail('تعذر تحميل ملف التكليف',e);return;}
@@ -2480,12 +2480,13 @@ async function commitClientCatalogImport(){
   const branch=state.operationBranches?.get(s.branch_location_id)||{};
   const site=state.operationSites?.get(s.site_location_id)||state.locations.find(x=>x.id===s.site_location_id)||{};
   $('operationDetailMeta').textContent=[client.name||state.project.name,branch.name||'فرع غير محدد',site.name||'كامل الفرع',state.project.code,operationTypeLabel,statusName(s.status)].filter(Boolean).join(' · ')+' · أنشئت '+date(s.created_at);
+  $('operationTeamKpiOpen').hidden=!Boolean(state.memberManageProjects?.has(s.project_id));
   const editable=['planned','active','paused','review'].includes(s.status);
   ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam','operationCreateMember','operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{$(id).disabled=!editable;});
   $('exportClientBalance').disabled=s.status!=='completed';
   $('exportClientBalance').title=s.status==='completed'?'متاح بعد اعتماد التسوية النهائية':'يتاح بعد إغلاق المهمة واعتماد التسوية';
   $('operationDetail').scrollIntoView({behavior:'smooth',block:'start'});
-  await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),loadSessionWorkflow(s.id)]);
+  await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationRecentEntries(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),loadSessionWorkflow(s.id)]);
  }
  async function loadScopedOperationRows(table,columns,filterColumn,filterValue,orderColumn='id'){
   const pageSize=1000,maxRows=200000;let all=[],offset=0;
@@ -4215,7 +4216,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  $('resetOperationFilters').onclick=()=>{['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).value='');state.operationPage=1;renderGlobalOperations();};
  $('operationSearch').addEventListener('input',()=>{state.operationPage=1;renderGlobalOperations();});
  $('operationStatus').addEventListener('change',()=>{state.operationPage=1;renderGlobalOperations();});
- $('operationDetailClose').onclick=()=>{state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;$('operationDetail').classList.add('hidden');$('sessionWorkflowPanel').classList.add('hidden');};
+ $('operationDetailClose').onclick=()=>{state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;closeOperationTeamKpiModal();state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;$('operationDetail').classList.add('hidden');$('sessionWorkflowPanel').classList.add('hidden');};
  $('operationAssignMember').onclick=operationAssignMember;
  $('operationAssignTeam').onclick=operationAssignTeam;
  $('operationCreateMember').onclick=operationCreateMember;
