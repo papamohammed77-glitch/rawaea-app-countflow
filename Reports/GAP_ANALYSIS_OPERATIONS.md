@@ -5,7 +5,7 @@
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow / `main` فقط  
 **قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
 **Base HEAD:** `85ebe69f9b54ac0a80163b084ca5c8bbf9bdbe97`  
-**آخر تحديث:** LVE-798 — تحقق read-only للبيانات والتنقل؛ المصادقة وXLSX الحقيقي ما زالا OPEN.  
+**آخر تحديث:** LVE-799 — تطبيق خمسة مجالات رئيسية وخمسة روابط فرعية؛ navigation Playwright/CI PASS؛ المصادقة الحقيقية وXLSX وStorage orphan ما زالت OPEN.  
 **مصدر الإدارة:** `countflow-admin.html` — `f0af2b479bd33f99f462f30132ce3ff940a63fa9`
 
 ## 1. الحكم التنفيذي
@@ -108,7 +108,7 @@
 | P1 | مهمة مكتملة + تسوية معتمدة + XLSX حقيقي | OPEN | Edge response 200، تنزيل ملف فعلي، ZIP integrity، 3 sheets/حقول/صور، ثم rollback وحذف Storage عبر API |
 | P1 | orphan Storage image سابق | OPEN | حذف الكائن باستخدام Storage API وإعادة استعلام object key=0 |
 | P1 | 65 جدول ERP عام بلا RLS | CONFIRMED خارج CountFlow | خطة سياسات لكل جدول واعتماد التطبيقات المالكة ثم اختبار صلاحيات قبل/بعد؛ لا تفعيل RLS منفردًا |
-| P2 | عشرة أزرار تنقل بدل خمسة مجالات رئيسية | CONFIRMED | خريطة five-primary + supporting views دون فقد الوظائف، E2E للأدوار الثلاثة |
+| P2 | عشرة أزرار تنقل بدل خمسة مجالات رئيسية | **CLOSED — LVE-799** | خمسة data-tab وخمسة data-subtab؛ اختبار Node وPlaywright للمجالات والروابط والقائمة المطوية؛ حفظ IDs/sections/permissions |
 | P2 | قبول بصري Owner Desktop/Mobile | OPEN | Playwright authenticated + مراجعة عرض فعلية |
 | P2 | اختبار supervisor/counter offline/camera/realtime | OPEN | أسرار حسابات معتمدة + أجهزة/شبكة حقيقية |
 
@@ -217,3 +217,61 @@
 5. **P2 — Five-domain navigation:** نفذ الخريطة في القسم 9.5 كـChange Set مستقل؛ خمسة data-tab، subviews، اختبارات الأدوار وRTL/mobile/keyboard، دون حذف وظائف أو تغيير DB/ACL/RLS.
 6. **P3 — زر الفلاتر المخفي:** أزل `applyOperationFilters` أو اجعله مرئياً ومقصوداً؛ الفلاتر تلقائية حالياً.
 7. **ابدأ من هنا:** اقرأ هذا التقرير وCURRENT_STATE، تحقق من HEAD على main، أعد قراءة المصدر الحي وEdge Function وRPC، ثم ابدأ P1 Auth عند توافر الأدوات. لا تكرر HTML fix أو SQL rollback المغلقين.
+
+
+---
+
+## LVE-799 — تنفيذ المجالات الخمسة وإغلاق فجوة التنقل
+
+**HEAD:** `de3c0c488d89a1a5e1e7b5b4ddcdac11875b41b0` — `main` فقط.  
+**Commits:** `2b33a4bd0f268740ac4bf32a4ed26d20f00209f4` و`de3c0c488d89a1a5e1e7b5b4ddcdac11875b41b0`.  
+**CI:** [run 46714174613 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/46714174613).
+
+### 10.1 التنفيذ — P2 CLOSED
+أصبحت أزرار `data-tab` خمسة بالضبط:
+| المجال | data-tab |
+|---|---|
+| نظرة عامة | overview |
+| العملاء | clients |
+| إدارة العمليات | operations |
+| الأصناف | products |
+| المستخدمون والصلاحيات | members |
+
+الوجهات المساندة روابط `data-subtab`: audit وlicense ضمن Overview (Owner-only)، locations ضمن Clients، وteams وroles ضمن Users & Permissions. لم تتغير معرفات الأقسام أو النماذج أو RPC والجداول. بقي tab-projects وtab-sessions مخفيين للتوافق. حُذف زر applyOperationFilters المخفي فقط؛ الفلاتر ما زالت تعمل تلقائياً.
+
+**إصلاح UX أثناء التنفيذ:** الروابط الفرعية ظلت قابلة للوصول عند طي القائمة باختصارات مرئية وعناوين/أسماء وصول، وتم اختبارها في وضعي الطي والتوسيع.
+
+### 10.2 مرجعية الأنظمة العالمية
+- **SAP Fiori:** Spaces مرتبطة بأدوار الأعمال، وتحتوي صفحات، والصفحات تجمع التطبيقات/الروابط في أقسام. [SAP Help — Spaces and Pages](https://help.sap.com/docs/SAP_S4HANA_CLOUD/4fc8d03390c342da8a60f8ee387bca1a/f78a65b96121447e8b276c6dec94d637.html)؛ [SAP Fiori Design — Spaces](https://www.sap.com/design-system/fiori-design-web/v1-148/foundations/integration-and-services/sap-fiori-launchpad/sap-fiori-launchpad-spaces).
+- **Microsoft Dynamics 365 / Power Apps:** التنقل يستخدم Areas ثم Groups ثم Pages؛ الصفحات تظهر داخل المجموعات. [Microsoft Learn — App navigation](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/app-navigation).
+- **Odoo:** حقوق الوصول ترتبط بالمستخدمين والمجموعات، والمجموعات تحدد قوائم/تطبيقات الوصول؛ إخفاء الرابط لا يعادل تفويض البيانات. [Odoo — Access rights](https://www.odoo.com/documentation/master/applications/general/users/access_rights.html).
+
+**قرار CountFlow:** خمسة مجالات رئيسية مبنية على عمل المستخدم، وروابط فرعية سياقية، مع إبقاء التفويض الحقيقي في RLS/RPC/Edge authorization. لم يُنقل أو يُوسّع أي صلاحية نتيجة إعادة الترتيب.
+
+### 10.3 الاختبارات
+- Node: 147/147 PASS؛ Deno PASS؛ Pages build PASS.
+- Playwright: 4 PASS / 4 SKIPPED من 8.
+- PASS: Admin navigation E2E بجلسة Owner محاكية، المجالات والوجهات الفرعية، sidebar collapsed/expanded؛ Production build-info parity؛ RTL/mobile login shells؛ unauthenticated Admin shell.
+- SKIPPED: Owner login الحقيقي، Supervisor login، Counter login، barcode scan؛ أسرار الحسابات وبيانات الموقع/الباركود غير مهيأة. لا يُسجل هذا كنجاح صلاحيات فعلية.
+
+### 10.4 قاعدة البيانات والمخلفات
+إعادة الاستعلام أكدت صفر بيانات أعمال في الجداول المقاسة؛ Auth users=1,872 والمالك المؤكد=1. لم تُنشأ QA data ولم يحدث DML/DDL أو تغيير صلاحيات.
+كائن Storage اليتيم السابق ما زال موجوداً رغم صفر مراجع حالية؛ لا توجد أداة حذف Storage، وممنوع حذف metadata عبر SQL.
+
+### 10.5 ما بقي OPEN
+- P1: Owner/Supervisor/Counter authenticated UI E2E (حالات CI الأربع المتخطاة).
+- P1: Client Balance XLSX حقيقي (قاعدة فارغة ولا جلسة JWT أو أداة invoke/download).
+- P1: حذف Storage orphan عبر Storage API.
+- P1: اختبار تعطل assignment RPC بعد provisioning وإثبات recovery/idempotency من واجهة مصادقة.
+
+**الحكم:** Navigation P2 CLOSED؛ navigation E2E/CI PASS؛ المصادقة الحقيقية وXLSX وStorage cleanup ما زالت OPEN.
+
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. **P1 — إعداد أسرار الاختبار:** COUNTFLOW_OWNER_*, COUNTFLOW_SUPERVISOR_*, COUNTFLOW_COUNTER_* وبيانات fixture كـGitHub Actions Secrets، ثم تحويل الحالات المتخطاة إلى PASS.
+2. **P1 — XLSX:** إنشاء سيناريو QA لمهمة completed وآخر reconciliation approved، استدعاء counting-export-session بمالك مصادق، تنزيل XLSX وفحص ZIP والأوراق والباركود والوحدات والكميات والصور وصفر مقابل null، ثم تنظيفه عبر Storage API.
+3. **P1 — Storage orphan:** حذف object ID `f8ef7b0c-fc0f-4fad-a849-880b1e9dab41` عبر Storage API فقط وإعادة التحقق من اختفاء key.
+4. **P1 — Provisioning/assignment:** حقن فشل RPC الثاني بعد provisioning والتحقق من retry idempotent دون حسابات/عضويات مكررة.
+5. **P2 — Navigation:** CLOSED في LVE-799؛ لا تعِد فتحه دون regression جديد.
+6. **ابدأ من هنا:** تحقق من HEAD `de3c0c488d89a1a5e1e7b5b4ddcdac11875b41b0` على main؛ استكمل فقط فجوات المصادقة والتصدير والتخزين.

@@ -1,3 +1,49 @@
+## LVE-799 — تنفيذ المجالات الخمسة واختبارات التنقل E2E
+
+**التاريخ:** 1 ديسمبر 2026 — Africa/Cairo (اسم التقرير حسب دورة 2026-12-02).  
+**الحالة:** PARTIALLY_COMPLETED — فجوة التنقل P2 مغلقة ومختبرة؛ مصادقة Owner/Supervisor/Counter الحقيقية، XLSX الفعلي، وحذف Storage orphan السابق ما زالت OPEN.  
+**المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
+**نقطة الاستلام:** b3adf4dfaafc78bafc879054d5b5d922c233b81b.  
+**HEAD النهائي:** de3c0c488d89a1a5e1e7b5b4ddcdac11875b41b0.  
+**قاعدة البيانات:** rawaea-staging / hfzznsiprnwkpayskzhu.
+
+### ما نُفذ وأُغلق
+- استبدال 10 وجهات data-tab بخمسة مجالات رئيسية بالضبط: overview، clients، operations، products، members.
+- تحويل audit/license/locations/teams/roles إلى خمسة روابط data-subtab داخل المجال المناسب، مع الحفاظ على sections وIDs وRPC والجداول والصلاحيات.
+- تحديث activateTab لربط كل وجهة فرعية بأصلها، مع active وaria-current=page.
+- إبقاء tab-projects وtab-sessions مخفيين للتوافق؛ لا data-tab ولا رابط تنقل مباشر.
+- حذف زر «تطبيق» المخفي غير العامل من مرشحات العمليات؛ الفلاتر التلقائية وزر مسح المرشحات باقيان.
+- إصلاح الروابط الفرعية في وضع القائمة المطوية عبر اختصارات مرئية وtitle/aria-label، واختبار Playwright للطي والتوسيع وفتح الوجهات الخمس.
+
+### Quality Gate / E2E
+- CI run 46714174613 على HEAD النهائي: SUCCESS.
+- Node: 147/147 PASS، 0 فشل، 0 تخطٍ.
+- Deno type-check لمصدري Edge Functions: PASS.
+- Cloudflare Pages build: PASS.
+- Playwright: 4 PASS / 4 SKIPPED من 8.
+  - PASS: تنقل المجالات الخمسة والروابط الفرعية الخمس في Admin بجلسة Owner محاكية معزولة، تشمل القائمة المطوية والموسعة.
+  - PASS: تطابق Production build-info مع commit de3c0c4.
+  - PASS: RTL/mobile لواجهات الدخول.
+  - PASS: Admin login shell دون جلسة مصادقة.
+  - SKIPPED: Supervisor login، Counter login، barcode/location scan، وOwner login الحقيقي بسبب غياب أسرار الحسابات وبيانات fixture اللازمة. الاختبار المحاكي ليس مصادقة حقيقية.
+
+### قاعدة البيانات والتنظيف — DATABASE VERIFIED
+- clients/projects/sessions/locations/members/products/catalog_products/client_products/teams/team_members/session_teams/session_team_members/assignments/entries/import_batches/import_rows/expected_balances/reconciliations/exports = 0.
+- auth.users=1,872؛ confirmed owner=1.
+- لم تنشأ صفوف QA في LVE-799، ولم يحدث DML/DDL أو تعديل ACL/RLS.
+- كائن Storage قديم واحد ما زال موجوداً: bucket counting-product-images، ID f8ef7b0c-fc0f-4fad-a849-880b1e9dab41، key 10ade334-e211-4a32-a0bd-41f7bf41eb1d/products/lve764-test-image.jpg. المراجع في count_products/count_catalog_products/count_client_products/count_entry_images = 0، لكن الكائن الثنائي لم يُحذف؛ لا توجد أداة Storage delete، ولم نستخدم SQL لحذف metadata.
+
+### P1 ما زال OPEN
+- Authenticated role E2E: حالات الدخول الحقيقية للأدوار الثلاثة skipped بسبب missing secrets/fixtures.
+- Client Balance XLSX: لا توجد مهام أو تسويات أو تصديرات بالقاعدة؛ لم يمكن استدعاء Edge Function أو تنزيل مصنف حقيقي. يتطلب export Owner JWT ومهمة completed وآخر reconciliation approved ونتائج معدودة صريحة.
+- Storage orphan: يحتاج حذفاً عبر Storage API/Dashboard بعد فحص المراجع.
+- Provisioning ثم assignment: العملية تنفذ provisioning ثم إسناد المهمة بطلب منفصل؛ عند فشل الإسناد تعرض الواجهة partial-success، وتعيد تحميل العضوية والفريق وتتيح إعادة الإسناد من قائمة الفريق. لم تُختبر هذه الحالة بفشل/انقطاع حقيقي على حساب مصادق.
+
+**I left no branches, no test data, no temporary files.**  
+**Last verified point:** five-domain navigation + collapsed-sidebar E2E + production parity completed; authenticated role flows/XLSX/Storage deletion remain OPEN.
+
+---
+
 ## LVE-798-OPERATIONS-E2E-PHASE2 — READ-ONLY VERIFICATION & UX ARCHITECTURE
 
 **التاريخ:** 1 ديسمبر 2026 — Africa/Cairo (اسم التقرير التنفيذي: 2026-12-02).  
