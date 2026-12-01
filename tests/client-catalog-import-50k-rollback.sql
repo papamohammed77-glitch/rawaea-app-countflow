@@ -174,15 +174,19 @@ BEGIN
   END IF;
 
   SELECT count(*)::integer INTO v_project_products
-  FROM public.count_products
-  WHERE project_id=v_project_one
-    AND sku LIKE 'QA50K-SKU-%';
+  FROM public.count_products p
+  JOIN public.count_client_products cp ON cp.id=p.client_product_id
+  WHERE p.project_id=v_project_one
+    AND cp.client_id=v_client
+    AND cp.client_sku LIKE 'CAR-50K-%';
 
   SELECT count(*)::integer INTO v_project_null_balances
-  FROM public.count_products
-  WHERE project_id=v_project_one
-    AND sku LIKE 'QA50K-SKU-%'
-    AND expected_qty IS NULL;
+  FROM public.count_products p
+  JOIN public.count_client_products cp ON cp.id=p.client_product_id
+  WHERE p.project_id=v_project_one
+    AND cp.client_id=v_client
+    AND cp.client_sku LIKE 'CAR-50K-%'
+    AND p.expected_qty IS NULL;
 
   IF v_project_products<>50000 OR v_project_null_balances<>50000 THEN
     RAISE EXCEPTION 'ASSERTION_FAILED: first task product materialization or NULL balances differ: %, %',
@@ -202,9 +206,11 @@ BEGIN
   WHERE project_id=v_project_one;
 
   SELECT count(*)::integer INTO v_project_products
-  FROM public.count_products
-  WHERE project_id=v_project_one
-    AND sku LIKE 'QA50K-SKU-%';
+  FROM public.count_products p
+  JOIN public.count_client_products cp ON cp.id=p.client_product_id
+  WHERE p.project_id=v_project_one
+    AND cp.client_id=v_client
+    AND cp.client_sku LIKE 'CAR-50K-%';
 
   IF v_project_two IS DISTINCT FROM v_project_one
      OR coalesce((v_task_two->>'client_products_already_linked')::integer,0)<>50000
