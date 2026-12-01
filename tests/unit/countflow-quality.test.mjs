@@ -2324,7 +2324,7 @@ test("Admin operations present one unified task navigation and a client/branch-f
 test("Admin operations register scopes its searchable rows to client, branch and task and opens the in-context workflow", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /state\.operationBranches=new Map\(\)/);
-  assert.match(admin, /branch_location_id,planned_start_at/);
+  assert.match(admin, /branch_location_id,site_location_id,planned_start_at/);
   assert.match(admin, /state\.operationBranches\?\.get\(x\.branch_location_id\)/);
   assert.match(admin, /data-open-operation=/);
   assert.match(admin, /loadSessionWorkflow\(s\.id\)/);
@@ -2379,7 +2379,7 @@ test("Task creator keeps the first screen minimal and collapses secondary settin
   const modal = admin.slice(modalStart, modalEnd);
   assert.match(modal, /id="taskClient" required/);
   assert.match(modal, /id="sessionName" required/);
-  assert.match(modal, /id="taskBranchName" required/);
+  assert.match(modal, /id="taskBranchName"[^>]*required/);
   assert.match(modal, /id="sessionOperationType"/);
   assert.match(modal, /id="sessionStart" type="datetime-local" required/);
   const advancedStart = modal.indexOf('<details class="cf-operation-extra" id="operationCreateAdvanced">');
