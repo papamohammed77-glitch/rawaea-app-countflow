@@ -1,3 +1,25 @@
+## LVE-2026-12-01-ITEMS-IMPORT-IMAGE-E2E
+
+**الحالة:** PARTIALLY_COMPLETED — قاعدة البيانات وCI والمصدر ونشر Edge Function ناجحة؛ قبول الواجهة المصادق وصورة Storage الفعلية وExcel الفعلي ما زالت UNKNOWN، وكائن Storage قديم OPEN.  
+**المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
+**آخر SHA:** defcb925e27090c6325ceed0a13fff88c070dacc.  
+**CI:** 46560923178 — SUCCESS؛ 137/137 Node tests، Deno PASS، Pages build PASS، Playwright production shell 3/3 PASS، Production/Main SHA parity PASS.  
+**Supabase:** rawaea-staging / hfzznsiprnwkpayskzhu; migration 20261201030000_countflow_item_image_identity_e2e_v1 applied. Edge counting-export-session الإصدار 17 ACTIVE مع verify_jwt=true.  
+**المرحلة المكتملة:** إصلاح تعارض الهوية وعقد الصور، تحديث مسارات Admin/Counter/Supervisor/Control/Export، واختبار قواعد البيانات E2E بتراجع كامل.  
+**المرحلة غير المكتملة:** قبول مالك مصادق عليه ورفع/عرض صورة فعلية/تسليم XLSX فعلي، حذف كائن Storage اليتيم، واختبارات الحمل 5K/90K الحالية.
+
+### آخر تغييرات ونتائج
+- 224f18a99cd263ef4183457b94125b33d538545a — migration image/identity guards.
+- 86486768dd9467a1e6455a75833aefc41c631473 — إصلاح التطبيقات/التصدير وإضافة SQL E2E.
+- defcb925e27090c6325ceed0a13fff88c070dacc — مواءمة اختبارات الانحدار؛ 137/137 ناجحة.
+- SQL rollback E2E اجتاز إدخال الدليل والمواءمات والتكليف واستيراد الأرصدة وقراءات المندوب ومؤشرات المشرف وخطوط التسوية؛ جميع صفوف/حسابات QA صفر بعد التراجع.
+- Storage orphan واحد بلا مراجع: counting-product-images/10ade334-e211-4a32-a0bd-41f7bf41eb1d/products/lve764-test-image.jpg (2,283 bytes). لم يُحذف لأن أداة Storage delete غير متاحة؛ لا تحذفه عبر SQL.
+- Playwright لا يثبت واجهة Items المصادق عليها؛ الاختبارات الثلاثة هي صفحات الإنتاج العامة والتحقق من SHA المنشور.
+
+**ابدأ من هنا:** اقرأ القسم الأخير في Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-ITEMS-IMPORT-IMAGE-E2E.md، تحقق من main HEAD، ولا تكرر إصلاحات الصورة والهوية المغلقة.
+
+---
+
 
 ## LVE-2026-12-01-ITEMS-UX-FILTERS
 
