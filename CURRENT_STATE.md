@@ -1,3 +1,41 @@
+## LVE-796-OPERATIONS-HTML-INTEGRITY
+
+**التاريخ:** 1 ديسمبر 2026 — Africa/Cairo  
+**الحالة:** COMPLETED — إصلاح بنية HTML لتبويب العمليات واختبار الانحدار وCI على Production مكتملة.  
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**Base HEAD:** `ed43f6df1ea589e074add3ec2f8c05e6aad299a2`.  
+**Code commit:** `b7781a9115b5530ecae6b6da1df7d742b26027a6`.  
+**بوابة CI:** [run 46698649161 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/46698649161).  
+**مصدر Admin بعد الإصلاح:** `countflow-admin.html` blob `32180f62861b8534a57761936ec6376745f884e0`.  
+**اختبار الجودة بعد التعديل:** `tests/unit/countflow-quality.test.mjs` blob `6a63aa2cc8789488acf3e36ab4cb4effe188a1b2`.
+
+### الإصلاح
+- إزالة افتتاح `<section id="tab-operations"` المكرر والإبقاء على جذر وحيد صالح.
+- إزالة غلافي `panel/row` الزائدين وعنوان «المهام» المكرر قبل لوحة سجل المهام الفعلية.
+- لم يتغير أي حقل أو معالج أو RPC أو SQL أو ACL أو RLS أو نموذج بيانات أو تدفق تشغيل.
+- أُضيف اختبار Node انحداري يؤكد جذرًا واحدًا، توازن حاويات `div`، ووجود لوحة سجل واحدة دون الغلاف المكرر.
+
+### تحقق المصدر وCI
+- تحقق بنيوي قبل commit: جذر العمليات = 1؛ عناصر div المفتوحة/المغلقة = 61/61؛ لوحة سجل المهام الواحدة موجودة؛ الغلاف المكرر غير موجود.
+- GitHub Actions run `46698649161` على SHA `b7781a9115b5530ecae6b6da1df7d742b26027a6`: **SUCCESS**.
+- Node: **145/145 PASS، صفر فشل، صفر تخطٍ**.
+- Deno check لمصدري Edge Functions: PASS.
+- Cloudflare Pages allowlisted build: PASS.
+- Playwright Production shell: **3/3 PASS**؛ مطابقة SHA المنشور مع `main`، RTL/mobile shell، ومالك غير مصادق login shell.
+- لا تمثل Playwright هذه دخولًا مصادقًا أو اختبارًا حيًا لإنشاء مهمة أو تصدير XLSX. تلك الاختبارات ليست ضمن حالات الاختبار التي شغّلها CI.
+
+### نطاق البيانات
+- لم تُجر أي كتابة إلى Supabase في هذه المرحلة؛ لا QA rows أو مستخدمون أو كائنات Storage جديدة.
+- يظل إثبات DB E2E من LVE-795 صالحًا لأنه لا يوجد تغيير على عقد قاعدة البيانات.
+- كائن Storage اليتيم القديم، وغياب المتصفح المصادق، وتصدير XLSX الحقيقي، واختلاف قائمة التنقل عن التبويبات الخمسة، وتحذيرات جداول ERP القديمة، كلها تبقى مفتوحة كما وثقها LVE-795.
+
+**المرحلة 1 اكتملت. المرحلة 2 اكتملت. المرحلة 3 (القبول التفاعلي المصادق وتنزيل XLSX حقيقي) لم تكتمل بسبب عدم توافر متصفح قابل للتحكم واعتمادات اختبار وبيانات عمل صالحة؛ لا تُسجل PASS.**  
+**Files modified in code commit:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`.  
+**No branches created. No QA data created in this phase. No temporary files created.**  
+**Next:** توثيق نهائي للحالة الجزئية والحدود المفتوحة في LVE-797.
+
+---
+
 ## LVE-795-OPERATIONS-GAP-ANALYSIS
 
 **التاريخ:** 1 ديسمبر 2026 — Africa/Cairo  
