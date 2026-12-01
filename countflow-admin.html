@@ -1643,7 +1643,7 @@ async function commitClientCatalogImport(){
  const controls=['clientCatalogImportPreview','clientCatalogImportCommit','clientCatalogImportReset'];controls.forEach(id=>$(id).disabled=true);
  $('clientCatalogImportFile').disabled=true;$('clientCatalogImportErrors').innerHTML='';
  $('clientCatalogImportProgress').textContent='جار حساب بصمة الملف وتجهيز دفعات المؤسسة…';
- let pending=[],rowIndex=0,parseErrors=0;const seenIdentities=new Set();
+ let pending=[],rowIndex=0,parseErrors=0,importRowsCommitted=false;const seenIdentities=new Set();
  const recordError=(row,rowNumber,error)=>{
   const stats=state.clientCatalogImport.stats;stats.processed++;stats.rejected++;
   if(stats.errors.length<120)stats.errors.push({row_number:rowNumber,sku:String(importRowValue(row,'sku',g.mapping)||''),barcode:String(importRowValue(row,'barcode',g.mapping)||''),error:error?.message||String(error)});
@@ -1684,6 +1684,8 @@ async function commitClientCatalogImport(){
    if(parsed.count!==g.count)throw new Error('تغير عدد صفوف XLSX بعد المعاينة؛ أعد معاينة الملف.');await flush();
   }
   if(rowIndex>g.count)throw new Error('عدد صفوف الاستيراد تجاوز العدد الذي تمت معاينته.');
+  // From this point every valid chunk has a successful server response. A catalog refresh failure is not an import failure.
+  importRowsCommitted=true;
   const s=g.stats;
   $('clientCatalogImportProgressFill').style.width='100%';
   $('clientCatalogImportProgress').textContent='اكتمل الاستيراد بعد معالجة '+s.processed.toLocaleString('en-US')+' صف.';
@@ -1695,8 +1697,13 @@ async function commitClientCatalogImport(){
   renderClientCatalogImportErrors();notify(client?'اكتمل استيراد وربط أصناف مؤسسة '+client.name+'.':'اكتمل استيراد الأصناف غير المرتبطة بمؤسسة.');
   state.catalogPage=1;await loadCatalog();
  }catch(error){
-  $('clientCatalogImportProgress').textContent='توقف الاستيراد عند '+Number(g.stats.processed||0).toLocaleString('en-US')+' صف. الدفعات الناجحة محفوظة، ويمكن إعادة تشغيل الملف نفسه بصورة آمنة. '+friendlyErrorMessage(error);
-  fail('تعذر استكمال استيراد الأصناف',error);
+  if(importRowsCommitted){
+   $('clientCatalogImportProgress').textContent='اكتمل حفظ بيانات الاستيراد. تعذر تحديث عرض الدليل فقط؛ اضغط «تحديث» لقراءة النتيجة المحفوظة دون إعادة الاستيراد.';
+   fail('اكتمل الاستيراد لكن تعذر تحديث عرض الدليل',error);
+  }else{
+   $('clientCatalogImportProgress').textContent='توقف الاستيراد عند '+Number(g.stats.processed||0).toLocaleString('en-US')+' صف. الدفعات الناجحة محفوظة، ويمكن إعادة تشغيل الملف نفسه بصورة آمنة. '+friendlyErrorMessage(error);
+   fail('تعذر استكمال استيراد الأصناف',error);
+  }
  }finally{
   g.busy=false;$('clientCatalogImportFile').disabled=false;controls.forEach(id=>$(id).disabled=false);
   $('clientCatalogImportCommit').disabled=!g.count||!g.mapping?.name||!g.mapping?.base_unit;

@@ -64,6 +64,247 @@ async function installMockOwnerSession(page: Page) {
   });
 }
 
+
+function ean13(serial: number) {
+  const base = String(200000000000 + serial).padStart(12, "0");
+  const sum = [...base].reduce((total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
+  return base + String((10 - (sum % 10)) % 10);
+}
+
+async function installMockOwnerImportSession(page: Page) {
+  await page.route("**/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
+  }));
+  await page.addInitScript(() => {
+    const client = {
+      id: "00000000-0000-4000-8000-000000000011",
+      code: "QA-CARREFOUR",
+      name: "QA Carrefour",
+      industry: "retail",
+      status: "active",
+      default_timezone: "Africa/Cairo",
+      default_currency: "EGP",
+      created_at: "2026-12-01T00:00:00.000Z",
+    };
+    const existing = {
+      id: "mock-catalog-existing",
+      canonical_sku: "QA-EXISTING-0001",
+      barcode: "4006381333931",
+      name: "Existing Global Product",
+      category: "QA",
+      base_unit: "قطعة",
+      units: [],
+      is_active: true,
+      image_storage_path: null,
+    };
+    const state: any = {
+      tables: {
+        count_clients: [client],
+        count_projects: [],
+        count_client_members: [],
+        count_roles: [],
+        count_permissions: [],
+        count_role_permissions: [],
+        count_catalog_products: [existing],
+        count_client_products: [],
+        count_locations: [],
+        count_members: [],
+        count_sessions: [],
+        count_assignments: [],
+      },
+      rpcCalls: [],
+      catalogInserted: 0,
+      catalogMatched: 0,
+      clientInserted: 0,
+      clientUpdated: 0,
+      duplicates: 0,
+      rejected: 0,
+    };
+
+    const ilike = (value: unknown, pattern: unknown) => {
+      const needle = String(pattern ?? "").replace(/^%|%$/g, "").toLocaleLowerCase();
+      return String(value ?? "").toLocaleLowerCase().includes(needle);
+    };
+
+    function makeQuery(table: string) {
+      const filters: Array<(row: any) => boolean> = [];
+      const orders: Array<{ key: string; ascending: boolean }> = [];
+      let start = 0;
+      let end = Number.POSITIVE_INFINITY;
+      let head = false;
+      let wantsCount = false;
+      let operation: "select" | "insert" | "update" | "upsert" | "delete" = "select";
+      let payload: any = null;
+      const builder: any = {};
+      builder.select = (_columns?: string, options?: any) => {
+        if (options?.head) head = true;
+        if (options?.count) wantsCount = true;
+        return builder;
+      };
+      builder.insert = (value: any) => { operation = "insert"; payload = value; return builder; };
+      builder.upsert = (value: any) => { operation = "upsert"; payload = value; return builder; };
+      builder.update = (value: any) => { operation = "update"; payload = value; return builder; };
+      builder.delete = () => { operation = "delete"; return builder; };
+      builder.eq = (key: string, value: any) => { filters.push(row => row?.[key] === value); return builder; };
+      builder.neq = (key: string, value: any) => { filters.push(row => row?.[key] !== value); return builder; };
+      builder.gt = (key: string, value: any) => { filters.push(row => row?.[key] > value); return builder; };
+      builder.gte = (key: string, value: any) => { filters.push(row => row?.[key] >= value); return builder; };
+      builder.lt = (key: string, value: any) => { filters.push(row => row?.[key] < value); return builder; };
+      builder.lte = (key: string, value: any) => { filters.push(row => row?.[key] <= value); return builder; };
+      builder.is = (key: string, value: any) => { filters.push(row => row?.[key] === value); return builder; };
+      builder.in = (key: string, values: any[]) => { const set = new Set(values || []); filters.push(row => set.has(row?.[key])); return builder; };
+      builder.not = () => builder;
+      builder.filter = (key: string, op: string, value: any) => {
+        if (op === "eq") filters.push(row => row?.[key] === value);
+        return builder;
+      };
+      builder.or = (expression: string) => {
+        const tests = String(expression || "").split(",").map(part => {
+          const match = part.match(/^([a-z0-9_]+)\.ilike\.(.*)$/i);
+          return match ? (row: any) => ilike(row?.[match[1]], match[2]) : null;
+        }).filter(Boolean) as Array<(row: any) => boolean>;
+        if (tests.length) filters.push(row => tests.some(test => test(row)));
+        return builder;
+      };
+      builder.order = (key: string, options?: any) => { orders.push({ key, ascending: options?.ascending !== false }); return builder; };
+      builder.range = (from: number, to: number) => { start = from; end = to + 1; return builder; };
+      builder.limit = (count: number) => { end = Math.min(end, start + count); return builder; };
+      const execute = () => {
+        let rows = [...(state.tables[table] || [])];
+        rows = rows.filter(row => filters.every(filter => filter(row)));
+        for (const order of [...orders].reverse()) {
+          rows.sort((a, b) => {
+            const av = a?.[order.key] ?? "";
+            const bv = b?.[order.key] ?? "";
+            const cmp = String(av).localeCompare(String(bv), "en", { numeric: true });
+            return order.ascending ? cmp : -cmp;
+          });
+        }
+        const count = rows.length;
+        if (operation === "insert" || operation === "upsert") {
+          const values = Array.isArray(payload) ? payload : [payload];
+          for (const value of values) state.tables[table].push({ id: "mock-row-" + state.tables[table].length, ...value });
+          rows = values;
+        } else if (operation === "update") {
+          rows.forEach(row => Object.assign(row, payload));
+        } else if (operation === "delete") {
+          state.tables[table] = (state.tables[table] || []).filter(row => !rows.includes(row));
+          rows = [];
+        }
+        const data = head ? null : rows.slice(start, end);
+        return { data, error: null, count: wantsCount ? count : null };
+      };
+      builder.then = (resolve: any, reject: any) => Promise.resolve(execute()).then(resolve, reject);
+      builder.maybeSingle = async () => {
+        const result = execute();
+        return { data: result.data?.[0] || null, error: null };
+      };
+      builder.single = async () => {
+        const result = execute();
+        return { data: result.data?.[0] || null, error: null };
+      };
+      return builder;
+    }
+
+    const mockDb: any = {
+      auth: {
+        getSession: async () => ({ data: { session: { access_token: "mock-owner-import-session", user: {
+          id: "00000000-0000-4000-8000-000000000001",
+          email: "owner@rawaea.com",
+          email_confirmed_at: "2026-01-01T00:00:00.000Z",
+          app_metadata: {},
+          user_metadata: {},
+        } } }, error: null }),
+        getUser: async () => ({ data: { user: {
+          id: "00000000-0000-4000-8000-000000000001",
+          email: "owner@rawaea.com",
+          email_confirmed_at: "2026-01-01T00:00:00.000Z",
+          app_metadata: {},
+          user_metadata: {},
+        } }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signOut: async () => ({ error: null }),
+      },
+      from: (table: string) => makeQuery(table),
+      rpc: async (name: string, args: any) => {
+        state.rpcCalls.push({ name, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null });
+        if (name === "count_has_client_permission") return { data: true, error: null };
+        if (name === "count_upsert_items_chunk") {
+          let catalogInserted = 0, catalogMatched = 0, clientInserted = 0, clientUpdated = 0, duplicates = 0, rejected = 0;
+          for (const row of args.p_rows || []) {
+            const sku = String(row.canonical_sku || row.sku || "").trim().toLowerCase();
+            const barcode = String(row.barcode || "").trim().toLowerCase();
+            let product = state.tables.count_catalog_products.find((item: any) =>
+              (sku && String(item.canonical_sku || "").toLowerCase() === sku) ||
+              (barcode && String(item.barcode || "").toLowerCase() === barcode)
+            );
+            if (product) catalogMatched++;
+            else {
+              product = {
+                id: "mock-catalog-" + (state.tables.count_catalog_products.length + 1),
+                canonical_sku: row.canonical_sku || row.sku || null,
+                barcode: row.barcode || null,
+                name: row.name,
+                category: row.category || null,
+                base_unit: row.base_unit,
+                units: row.units || [],
+                is_active: true,
+                image_storage_path: null,
+              };
+              state.tables.count_catalog_products.push(product);
+              catalogInserted++;
+            }
+            if (args.p_client_id) {
+              const mapping = state.tables.count_client_products.find((item: any) =>
+                item.client_id === args.p_client_id && item.catalog_product_id === product.id
+              );
+              if (mapping) clientUpdated++;
+              else {
+                state.tables.count_client_products.push({
+                  id: "mock-client-map-" + (state.tables.count_client_products.length + 1),
+                  client_id: args.p_client_id,
+                  catalog_product_id: product.id,
+                  client_sku: row.client_sku || null,
+                  client_barcode: row.client_barcode || null,
+                  name_override: row.client_name_override || null,
+                  is_active: true,
+                });
+                clientInserted++;
+              }
+            }
+          }
+          state.catalogInserted += catalogInserted;
+          state.catalogMatched += catalogMatched;
+          state.clientInserted += clientInserted;
+          state.clientUpdated += clientUpdated;
+          state.duplicates += duplicates;
+          state.rejected += rejected;
+          return { data: {
+            processed: args.p_rows.length, catalog_inserted: catalogInserted, catalog_matched: catalogMatched,
+            client_inserted: clientInserted, client_updated: clientUpdated, duplicates, rejected, errors: [],
+          }, error: null };
+        }
+        return { data: [], error: null };
+      },
+      channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+      removeChannel: async () => ({}),
+      functions: { invoke: async () => ({ data: {}, error: null }) },
+      storage: {
+        from: () => ({
+          createSignedUrl: async () => ({ data: { signedUrl: "https://example.invalid/signed" }, error: null }),
+          createSignedUrls: async () => ({ data: [], error: null }),
+          upload: async () => ({ data: {}, error: null }),
+          remove: async () => ({ data: [], error: null }),
+        }),
+      },
+    };
+    (window as any).__countflowImportMock = state;
+    (window as any).__countflowMockDb = mockDb;
+  });
+}
+
 function requireEnv(...values: string[]) {
   if (values.some(value => !value)) test.skip(true, "CountFlow E2E environment is not configured.");
 }
@@ -250,4 +491,94 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await expect(page.locator("#taskSiteLocation")).toBeDisabled();
   await expect(page.locator("#operationDetail")).toBeHidden();
   await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
+});
+
+
+test("real Import button streams 50,000 CSV rows through 100 bounded RPC calls and safely replays the same file", async ({ page }) => {
+  test.setTimeout(240000);
+  await installMockOwnerImportSession(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="products"]').click();
+  await expect(page.locator("#catalogImportOpen")).toBeVisible();
+  await expect(page.locator("#catalogClientScope")).toHaveValue("00000000-0000-4000-8000-000000000011");
+  await page.locator("#catalogImportOpen").click();
+  await expect(page.locator("#clientCatalogImportTools")).toHaveJSProperty("open", true);
+
+  const lines = ["sku,barcode,name,base_unit,unit_class"];
+  lines.push("QA-EXISTING-0001,4006381333931,Existing Global Product,قطعة,count");
+  for (let i = 2; i <= 50000; i++) {
+    lines.push("QA-IMPORT-" + String(i).padStart(6, "0") + "," + ean13(i) +
+      ",QA Imported Product " + String(i).padStart(6, "0") + ",قطعة,count");
+  }
+  const csv = lines.join("\n");
+  await page.locator("#clientCatalogImportFile").setInputFiles({
+    name: "carrefour-50000.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from(csv, "utf8"),
+  });
+  await page.locator("#clientCatalogImportPreview").click();
+  await expect(page.locator("#clientCatalogImportCommit")).toBeEnabled({ timeout: 30000 });
+  await expect(page.locator("#clientCatalogImportPreviewText")).toContainText("50,000");
+
+  await page.locator("#clientCatalogImportCommit").click();
+  await expect(page.locator("#clientCatalogImportProgress")).toContainText("اكتمل الاستيراد", { timeout: 180000 });
+  await expect(page.locator("#clientCatalogImportSummary")).toContainText("49,999", { timeout: 30000 });
+
+  const firstRun = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const calls = state.rpcCalls.filter((x: any) => x.name === "count_upsert_items_chunk");
+    return {
+      calls: calls.length,
+      rows: calls.reduce((sum: number, call: any) => sum + call.rowCount, 0),
+      maxChunk: Math.max(0, ...calls.map((call: any) => call.rowCount)),
+      minChunk: Math.min(...calls.map((call: any) => call.rowCount)),
+      clients: [...new Set(calls.map((call: any) => call.clientId))],
+      catalog: state.tables.count_catalog_products.length,
+      mappings: state.tables.count_client_products.length,
+      inserted: state.catalogInserted,
+      matched: state.catalogMatched,
+      linked: state.clientInserted,
+      rejected: state.rejected,
+    };
+  });
+  expect(firstRun.calls).toBe(100);
+  expect(firstRun.rows).toBe(50000);
+  expect(firstRun.maxChunk).toBe(500);
+  expect(firstRun.minChunk).toBe(500);
+  expect(firstRun.clients).toEqual(["00000000-0000-4000-8000-000000000011"]);
+  expect(firstRun.catalog).toBe(50000);
+  expect(firstRun.mappings).toBe(50000);
+  expect(firstRun.inserted).toBe(49999);
+  expect(firstRun.matched).toBe(1);
+  expect(firstRun.linked).toBe(50000);
+  expect(firstRun.rejected).toBe(0);
+
+  // Replaying the same source file must reuse all existing catalogue identities and mappings.
+  await page.locator("#clientCatalogImportCommit").click();
+  await expect(page.locator("#clientCatalogImportProgress")).toContainText("اكتمل الاستيراد", { timeout: 180000 });
+  const secondRun = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const calls = state.rpcCalls.filter((x: any) => x.name === "count_upsert_items_chunk");
+    const replay = calls.slice(100);
+    return {
+      calls: replay.length,
+      rows: replay.reduce((sum: number, call: any) => sum + call.rowCount, 0),
+      catalog: state.tables.count_catalog_products.length,
+      mappings: state.tables.count_client_products.length,
+      inserted: state.catalogInserted - 49999,
+      matched: state.catalogMatched - 1,
+      linked: state.clientInserted - 50000,
+      updated: state.clientUpdated,
+    };
+  });
+  expect(secondRun.calls).toBe(100);
+  expect(secondRun.rows).toBe(50000);
+  expect(secondRun.catalog).toBe(50000);
+  expect(secondRun.mappings).toBe(50000);
+  expect(secondRun.inserted).toBe(0);
+  expect(secondRun.matched).toBe(50000);
+  expect(secondRun.linked).toBe(0);
+  expect(secondRun.updated).toBe(50000);
 });

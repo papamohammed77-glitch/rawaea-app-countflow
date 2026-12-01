@@ -2584,3 +2584,53 @@ test("client product import retains bounded chunking for 50k item files", () => 
   assert.match(migration, /count_client_products cp[\s\S]*?JOIN public\.count_catalog_products c/);
   assert.match(migration, /INSERT INTO public\.count_products/);
 });
+
+
+
+test("client catalog Import marks the committed data separately from a failed follow-up UI refresh", () => {
+  const admin = read("countflow-admin.html");
+  const start = admin.indexOf("async function commitClientCatalogImport()");
+  const end = admin.indexOf("function resetProductImport()", start);
+  assert.ok(start >= 0 && end > start);
+  const importer = admin.slice(start, end);
+  assert.match(importer, /importRowsCommitted=false/);
+  assert.match(importer, /importRowsCommitted=true/);
+  assert.match(importer, /if\\(importRowsCommitted\\)[\\s\\S]*?اكتمل حفظ بيانات الاستيراد[\\s\\S]*?تعذر تحديث عرض الدليل فقط/);
+  assert.match(importer, /تعذر استكمال استيراد الأصناف/);
+  assert.match(admin, /async function commitClientCatalogChunk\\(rows,clientId\\)[\\s\\S]*?db\\.rpc\\('count_upsert_items_chunk'/);
+  assert.match(importer, /pending\\.length>=500/);
+  assert.match(importer, /await commitClientCatalogChunk\\(chunk,client\\?\\.id\\|\\|null\\)/);
+});
+
+test("institution Import button routes the selected global-catalog scope to the client importer", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /id="catalogImportOpen"/);
+  assert.match(admin, /id="clientCatalogImportFile"/);
+  assert.match(admin, /id="clientCatalogImportPreview"/);
+  assert.match(admin, /id="clientCatalogImportCommit"/);
+  const start = admin.indexOf("function openItemsImportModal()");
+  const end = admin.indexOf("function closeItemsImportModal()", start);
+  assert.ok(start >= 0 && end > start);
+  const route = admin.slice(start, end);
+  assert.match(route, /state\\.catalogView==='project'/);
+  assert.match(route, /clientCatalogImportContext/);
+  assert.match(route, /state\\.catalogClientId/);
+  assert.match(admin, /$('catalogImportOpen')\\.onclick=openItemsImportModal/);
+});
+
+test("50k client import E2E contract validates chunking, existing-identity reuse and idempotent replay", () => {
+  const e2e = read("tests/e2e/smoke.spec.ts");
+  const sql = read("tests/client-catalog-import-50k-rollback.sql");
+  assert.match(e2e, /real Import button streams 50,000 CSV rows through 100 bounded RPC calls/);
+  assert.match(e2e, /clientCatalogImportPreview/);
+  assert.match(e2e, /clientCatalogImportCommit/);
+  assert.match(e2e, /firstRun\\.calls\\)\\.toBe\\(100\\)/);
+  assert.match(e2e, /secondRun\\.updated\\)\\.toBe\\(50000\\)/);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.match(sql, /count_upsert_items_chunk/);
+  assert.match(sql, /count_create_task_for_client_v2/);
+  assert.match(sql, /v_total_processed<>50000/);
+  assert.match(sql, /client_products_attached/);
+  assert.match(sql, /expected_qty IS NULL/);
+  assert.match(sql, /client_products_already_linked/);
+});
