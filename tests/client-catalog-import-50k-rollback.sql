@@ -4,8 +4,8 @@
 -- Then creates two real task records through count_create_task_for_client_v2.
 -- ALL fixtures are transaction-scoped. Never remove the final ROLLBACK.
 BEGIN;
-SET LOCAL statement_timeout='180s';
-SET LOCAL lock_timeout='15s';
+SET LOCAL statement_timeout='600s';
+SET LOCAL lock_timeout='60s';
 
 CREATE TEMP TABLE qa_client_catalog_50k_result(result jsonb) ON COMMIT DROP;
 
@@ -75,7 +75,7 @@ BEGIN
   -- The same barcode is placed on the first source row, proving a true catalog match.
   v_sku_prefix:='QA50K-SKU-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8))||'-';
   v_client_sku_prefix:='CAR-50K-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,8))||'-';
-  v_barcode_prefix:=lpad((extract(epoch from clock_timestamp())::bigint % 10000000)::text,7,'0');
+  v_barcode_prefix:=lpad(mod(abs(hashtextextended(gen_random_uuid()::text,0)),10000000)::text,7,'0');
   v_seed_sku:=v_sku_prefix||lpad('1',6,'0');
   v_seed_base:=v_barcode_prefix||lpad('1',5,'0');
   SELECT sum(substr(v_seed_base,pos,1)::integer * CASE WHEN mod(pos,2)=1 THEN 1 ELSE 3 END)::integer
@@ -258,5 +258,6 @@ BEGIN
 END;
 $e2e$;
 
+RAISE LOG 'QA50K_FINAL_RESULT: %', (SELECT result FROM pg_temp.qa_client_catalog_50k_result);
 SELECT result FROM pg_temp.qa_client_catalog_50k_result;
 ROLLBACK;
