@@ -493,7 +493,7 @@
  <details id="catalogWorkspaceSelector" class="cf-catalog-tools cf-catalog-search-manager" style="margin-top:8px">
   <summary><span>إدارة البحث والتصفية<small id="catalogFilterSummary" aria-live="polite">كل الأصناف · بيانات المؤسسة المحددة · الأصناف النشطة</small></span></summary>
   <div class="cf-catalog-tools-content cf-catalog-search-row">
-   <div class="field"><label for="catalogClientScope">المؤسسة</label><select id="catalogClientScope"><option value="">غير مرتبط بمؤسسة</option></select><small id="catalogClientScopeLabel" class="hint" style="margin-top:5px">تحدد المؤسسة التي تظهر بياناتها المحلية ومواءماتها، ولا تقصر الدليل على أصنافها فقط.</small></div>
+   <div class="field"><label for="catalogClientScope">المؤسسة</label><select id="catalogClientScope"><option value="">بدون تحديد مؤسسة</option></select><small id="catalogClientScopeLabel" class="hint" style="margin-top:5px">تحدد المؤسسة التي تظهر بياناتها المحلية ومواءماتها، ولا تقصر الدليل على أصنافها فقط.</small></div>
    <div class="field"><label for="catalogMode">عرض الأصناف</label><select id="catalogMode"><option value="global">كل الأصناف</option><option value="project">أصناف التكليف الحالي</option></select><small class="hint" style="margin-top:5px">يتغير مصدر القائمة بين الدليل العام وأصناف التكليف المحدد.</small></div>
    <div class="field"><label for="catalogCategoryFilter">التصنيف</label><input id="catalogCategoryFilter" placeholder="كل التصنيفات"></div>
    <div class="field"><label for="catalogStatusFilter">الحالة</label><select id="catalogStatusFilter"><option value="active">النشطة</option><option value="all">الكل</option><option value="inactive">الموقوفة</option></select></div>
@@ -3248,7 +3248,7 @@ async function toggleProduct(id){
   const activeClients=state.clients.filter(c=>c.status==='active');
   if($('projectClient'))$('projectClient').innerHTML='<option value="">اختر العميل</option>'+activeClients.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===state.clientId?'selected':'')+'>'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');
   if(!state.catalogClientId)state.catalogClientId=state.clientId||state.clients[0]?.id||null;
-  if($('catalogClientScope')){$('catalogClientScope').innerHTML='<option value="">غير مرتبط بمؤسسة</option>'+state.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');if(state.catalogClientId)$('catalogClientScope').value=state.catalogClientId;}
+  if($('catalogClientScope')){$('catalogClientScope').innerHTML='<option value="">بدون تحديد مؤسسة</option>'+state.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');if(state.catalogClientId)$('catalogClientScope').value=state.catalogClientId;}
   updateCatalogImportActions();
   if($('clientList')&&state.platformOwner){await loadClientDirectorySummary();await loadClientDirectory();}
  }

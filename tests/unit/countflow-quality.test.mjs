@@ -1156,6 +1156,8 @@ test("Admin keeps operation register and project-scoped product data distinct in
     assert.ok(searchManager.includes('id="'+filterId+'"'),"Filter is outside search management: "+filterId);
   }
   assert.match(searchManager,/إدارة البحث والتصفية/);
+  assert.match(searchManager,/<option value="">بدون تحديد مؤسسة<\/option>/);
+  assert.doesNotMatch(searchManager,/<option value="">غير مرتبط بمؤسسة<\/option>/);
   assert.match(admin,/function syncCatalogScopeControls\(\)/);
   assert.match(admin,/select\.disabled=projectMode/);
   assert.doesNotMatch(admin,/data-catalog-view=/);
