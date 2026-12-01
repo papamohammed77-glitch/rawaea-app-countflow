@@ -5,7 +5,7 @@
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow / `main` فقط  
 **قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
 **Base HEAD:** `85ebe69f9b54ac0a80163b084ca5c8bbf9bdbe97`  
-**آخر تحديث:** LVE-796 — إصلاح HTML على `b7781a9115b5530ecae6b6da1df7d742b26027a6`، CI 145/145 وPlaywright 3/3 PASS.  
+**آخر تحديث:** LVE-798 — تحقق read-only للبيانات والتنقل؛ المصادقة وXLSX الحقيقي ما زالا OPEN.  
 **مصدر الإدارة:** `countflow-admin.html` — `f0af2b479bd33f99f462f30132ce3ff940a63fa9`
 
 ## 1. الحكم التنفيذي
@@ -144,3 +144,76 @@
 **الملفات التي تغيرت في المرحلة الحالية:** `CURRENT_STATE.md`، `Reports/GAP_ANALYSIS_OPERATIONS.md`، `Reports/FINAL_EXECUTION_REPORT_LVE-795-OPERATIONS-GAP-ANALYSIS.md`.  
 **المخلفات المفتوحة:** Storage image واحدة قديمة؛ لا QA business rows؛ لا فروع إضافية.  
 **ابدأ من هنا:** [تقرير تحليل الفجوات](./GAP_ANALYSIS_OPERATIONS.md) ثم المصدر الحي على `main`.
+
+---
+
+## LVE-798 — إعادة تحقق Operations E2E وتحليل معمارية التنقل
+
+**HEAD المتحقق:** `7f8670d503369bf3d0e13e1746f1cae9d73a4e2d` على `main`؛ SHA `85ebe69f...` في الطلب نقطة تاريخية.  
+**مصدر Admin:** blob `32180f62861b8534a57761936ec6376745f884e0`.
+
+### 9.1 خط الأساس — DATABASE VERIFIED
+| الكيان | العدد |
+|---|---:|
+| العملاء / المساحات / المهام | 0 / 0 / 0 |
+| المواقع / الأعضاء / الفرق | 0 / 0 / 0 |
+| الأصناف / كتالوج الأصناف / أصناف العملاء | 0 / 0 / 0 |
+| أعضاء الفرق / فرق المهام / لقطات الأعضاء | 0 / 0 / 0 |
+| الإسنادات / أحداث العد | 0 / 0 |
+| دفعات الاستيراد / صفوفها | 0 / 0 |
+| الأرصدة المتوقعة / التسويات / التصديرات | 0 / 0 / 0 |
+| Auth users / المالك المؤكد | 1,872 / 1 |
+| إعدادات المنصة / الأدوار / الصلاحيات / ربط الأدوار | 1 / 4 / 28 / 52 |
+| كائن Storage السابق | 1 |
+
+### 9.2 المداخل العشرة — CODE VERIFIED
+| # | data-tab | التسمية | المجموعة | قيد الظهور |
+|---:|---|---|---|---|
+| 1 | overview | نظرة عامة | الرئيسية | عام |
+| 2 | clients | دليل العملاء | إدارة العملاء | Owner only |
+| 3 | operations | إدارة العمليات | العمليات والتكليفات | وفق صلاحية الحساب |
+| 4 | products | الأصناف | البيانات المرجعية | وفق صلاحية الحساب |
+| 5 | locations | المواقع | البيانات المرجعية | وفق صلاحية الحساب |
+| 6 | members | المستخدمون | الفريق والصلاحيات | وفق صلاحية الحساب |
+| 7 | teams | فرق العمل | الفريق والصلاحيات | وفق صلاحية الحساب |
+| 8 | roles | إدارة أدوار المستخدمين | الفريق والصلاحيات | وفق صلاحية الحساب |
+| 9 | license | إدارة التراخيص | الحوكمة والرقابة | Owner only |
+| 10 | audit | سجل التدقيق | الحوكمة والرقابة | Owner only |
+
+### 9.3 مراجعة عناصر Operations — CODE VERIFIED
+- مدخل واحد ظاهر؛ نموذج إنشاء المهمة خمسة حقول أساسية، والباقي خيارات مطوية.
+- `tab-projects` و`tab-sessions` يحملان `hidden` و`aria-hidden=true)، بلا data-tab أو activateTab call أو رابط تنقل. الزر القديم لإنشاء جلسة داخل القسم المخفي فقط.
+- لا أزرار ظاهرة بلا handlers. `applyOperationFilters` مخفي وزائد لأن الفلاتر تلقائية؛ P3.
+- **مخاطرة تحتاج اختباراً:** `operationCreateMember` ينفذ provisioning ثم assignment في طلبين منفصلين؛ فشل الطلب الثاني قد يترك عضوية بلا إسناد. لم يرصد فشل أو بيانات يتيمة الآن.
+
+### 9.4 P1 blockers
+- **UNKNOWN/OPEN:** Browser المتاح للقراءة فقط؛ محاولة قراءة صفحة Admin فشلت بسبب إذن المضيف. لا بيانات اعتماد أو JWT متاحة، ولا توجد بيانات أعمال. لم يتم إنشاء QA.
+- **DATABASE VERIFIED:** عقد RPC مطابق؛ اختبار rollback السابق LVE-795 ناجح ولم يُكرر دون regression.
+- **CODE VERIFIED:** Edge Function `counting-export-session` v18 و`verify_jwt=true)، تشترط Bearer JWT ومالكاً مؤكداً ومهمة completed وآخر تسوية approved ونتائج معدودة.
+- **CODE VERIFIED:** Client Balance يبني ثلاث أوراق: «ملخص المهمة»، «نتائج الأصناف»، «مواضع الجرد». **OPEN:** لا استدعاء أو تنزيل أو فحص XLSX حقيقي بسبب انعدام المهام والتسويات وغياب JWT وأداة invoke/download.
+- لم تُنشأ بيانات QA؛ كائن Storage اليتيم السابق لم يُحذف لغياب Storage API action، وحذف metadata عبر SQL ممنوع.
+
+### 9.5 خريطة التجميع المقترحة
+| المجال الدستوري | الوجهات الحالية |
+|---|---|
+| نظرة عامة | overview + audit كعرض نشاط/تدقيق للمالك |
+| العملاء | clients + locations داخل تفاصيل العميل/مساحة بياناته |
+| إدارة العمليات | operations + تفاصيل المهمة/الفريق/الاستيراد/التسوية/التصدير |
+| الأصناف | products |
+| المستخدمون والصلاحيات | members + teams + roles |
+| إعدادات المنصة | license كصفحة فرعية ضمن إعدادات المالك في Overview |
+
+**المخاطر:** تداخل data-tab وactivateTab وevent handlers، شروط owner-only، تحميل البيانات المشروط باسم الوجهة، projectPicker، واعتماديات Supervisor/Counter أو deep links. لا تخلط إخفاء الواجهة بالتفويض الخادمي.
+
+**التوصية:** خمسة أزرار رئيسية فقط مع subnavigation سياقي، مع الإبقاء على IDs وRPC والجداول والأقسام القديمة أولاً. القبول: خمسة data-tab بالضبط، جميع الوظائف قابلة للوصول، اختبارات Owner/Client Manager/Supervisor، RTL/mobile/keyboard، دون تغيير DB أو ACL/RLS بلا دليل.
+
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. **P1 — Authenticated E2E:** يلزم Browser تفاعلي بصلاحية المضيف أو Playwright runner، مع أسرار Owner/Supervisor/Counter مخزنة في GitHub Actions Secrets. معيار القبول: دخول فعلي، إنشاء QA client/task/team، إسناد، دورة الحالة، اختبار Supervisor/Counter، ثم cleanup والتحقق.
+2. **P1 — Client Balance XLSX:** يلزم task مكتمل وآخر reconciliation معتمد ونتائج معدودة وOwner JWT. معيار القبول: Edge 200، ملف XLSX قابل للفتح، الأوراق الثلاث، مطابقة barcode/UOM/quantity/images، اختبار zero مقابل null، عدم تسرب بيانات مهام أخرى، ثم حذف export object/row عبر Storage API وإعادة الاستعلام.
+3. **P1 — Storage orphan:** احذف object ID `f8ef7b0c-fc0f-4fad-a849-880b1e9dab41` عبر Storage API/Dashboard بعد فحص المراجع؛ تحقق من اختفاء key. ممنوع حذف metadata عبر SQL.
+4. **P1 — partial assignment:** اختبر فشل `count_assign_member_to_session` بعد نجاح `counting-provision-member`؛ الحل المقبول مسار ذري أو retry/compensation idempotent يمنع عضوية بلا إسناد أو حسابات مكررة.
+5. **P2 — Five-domain navigation:** نفذ الخريطة في القسم 9.5 كـChange Set مستقل؛ خمسة data-tab، subviews، اختبارات الأدوار وRTL/mobile/keyboard، دون حذف وظائف أو تغيير DB/ACL/RLS.
+6. **P3 — زر الفلاتر المخفي:** أزل `applyOperationFilters` أو اجعله مرئياً ومقصوداً؛ الفلاتر تلقائية حالياً.
+7. **ابدأ من هنا:** اقرأ هذا التقرير وCURRENT_STATE، تحقق من HEAD على main، أعد قراءة المصدر الحي وEdge Function وRPC، ثم ابدأ P1 Auth عند توافر الأدوات. لا تكرر HTML fix أو SQL rollback المغلقين.

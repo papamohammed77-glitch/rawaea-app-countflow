@@ -1,3 +1,80 @@
+## LVE-798-OPERATIONS-E2E-PHASE2 — READ-ONLY VERIFICATION & UX ARCHITECTURE
+
+**التاريخ:** 1 ديسمبر 2026 — Africa/Cairo (اسم التقرير التنفيذي: 2026-12-02).  
+**الحالة:** PARTIALLY_COMPLETED — التشخيص والتحليل اكتملَا؛ Authenticated E2E وXLSX الحقيقي ما زالا OPEN.  
+**المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
+**HEAD عند الاستلام:** 7f8670d503369bf3d0e13e1746f1cae9d73a4e2d؛ SHA 85ebe69f... الوارد في التكليف قديم وليس HEAD الحالي.  
+**قاعدة البيانات:** rawaea-staging / hfzznsiprnwkpayskzhu.  
+**مصدر Admin:** countflow-admin.html blob 32180f62861b8534a57761936ec6376745f884e0.
+
+### Phase 1 — القراءة والتحقق (COMPLETED)
+- تمت مراجعة الدستور العربي 2.0، CURRENT_STATE، GAP_ANALYSIS_OPERATIONS، تقرير LVE-797، ومصدر Admin الحي؛ كما روجع تقرير سير عمل العمليات السابق.
+- GitHub يؤكد أن الفرع الوحيد main، والرأس الفعلي 7f8670d503369bf3d0e13e1746f1cae9d73a4e2d.
+- استعلامات القراءة فقط على rawaea-staging: clients=0، projects=0، sessions/tasks=0، products=0، locations=0، members=0، teams=0، team_members=0، session_teams=0، assignments=0، entries=0، import_batches=0، import_rows=0، expected_balances=0، reconciliation_runs=0، exports=0.
+- Auth users=1,872، مالك مؤكد واحد؛ platform_settings=1، roles=4، permissions=28، role_permissions=52.
+- كائن Storage قديم واحد ما زال موجوداً: counting-product-images/10ade334-e211-4a32-a0bd-41f7bf41eb1d/products/lve764-test-image.jpg، ID f8ef7b0c-fc0f-4fad-a849-880b1e9dab41، 2,283 bytes. لم ينشأ في هذه المرحلة.
+
+### مراجعة Operations — CODE VERIFIED
+- مدخل data-tab واحد ظاهر للعمليات: «إدارة العمليات».
+- نموذج المهمة يعرض خمسة حقول أساسية: العميل، اسم المهمة، الفرع، نوع الجرد، موعد البداية. العميل والاسم والفرع والبداية required؛ نوع الجرد له اختيار افتراضي.
+- كود المهمة والمنطقة الزمنية والنهاية والأولوية وطريقة العد والتعليمات ضمن خيارات مطوية؛ إسناد الفرق والأفراد وإعدادات العد مجموعات مطوية.
+- tab-projects وtab-sessions يحملان section hidden وaria-hidden=true؛ لا data-tab لهما، ولا استدعاء activateTab('projects'/'sessions')، ولا رابط تنقل مباشر. زر openSessionCreateFromTab موجود داخل القسم المخفي فقط.
+- لا زر ظاهر في Operations بلا handler مثبت. يوجد زر «تطبيق» مخفي للمرشحات، بينما الفلاتر تطبق تلقائياً عبر input/change؛ عنصر زائد P3 وليس عطلاً مرئياً.
+- مخاطرة سلامة تستحق اختباراً: operationCreateMember ينشئ/يعيد استخدام الحساب والعضوية عبر counting-provision-member ثم ينفذ count_assign_member_to_session بطلب منفصل. إذا فشل الطلب الثاني قد تبقى العضوية دون إسناد المهمة؛ يعرض المصدر تحذيراً لهذا partial-success. لم يُرصد فشل أو صف يتيم في قاعدة الأعمال الفارغة.
+- عقد count_create_task_for_client مطابق: SECURITY DEFINER، search_path فارغ، anon EXECUTE=false، authenticated EXECUTE=true. لم يظهر خلل RPC جديد.
+
+### Phase 2A — Authenticated E2E (OPEN)
+- أدوات Browser المتاحة list_tabs وget_tab_context فقط ولا تدعم النقر/الكتابة. محاولة قراءة صفحة Admin فشلت لأن امتداد المتصفح لا يملك إذن الوصول إلى المضيف.
+- لا توجد بيانات اعتماد أو JWT متاحة في سياق الأدوات، ولا أداة مصرح بها لقراءة قيم GitHub Actions Secrets. وجود حساب مالك مؤكد في Auth لا يوفر كلمة المرور أو جلسة مصادقة.
+- لا توجد بيانات عميل/مهمة/منتجات/فرق/عضويات/مواقع. لذلك لم يمكن تنفيذ Owner/Supervisor/Counter login أو إنشاء QA client/task/team أو دورة الحالة من الواجهة.
+- SQL rollback في LVE-795 سبق نجاحه وأغلق؛ لم يُكرر دون regression. تحققنا الآن من عقد RPC قراءةً فقط.
+
+### Phase 2B — XLSX (OPEN)
+- counting-export-session نشطة v18 مع verify_jwt=true، وتتطلب Bearer JWT وهوية مالك المنصة المؤكدة.
+- client_balance يشترط مهمة completed وآخر reconciliation approved ونتائج معدودة صريحة غير فارغة.
+- CODE VERIFIED: مصنف Client Balance يحتوي ثلاث أوراق: «ملخص المهمة»، «نتائج الأصناف»، «مواضع الجرد».
+- لم يُستدعَ التصدير أو يُنزّل ملف؛ الجلسات والتسويات والتصديرات صفر، ولا يوجد JWT أو أداة invoke/download. لا يمكن اعتبار فحص المصدر بديلاً عن XLSX حقيقي.
+
+### Phase 3 — تحليل معمارية التنقل (ANALYSIS ONLY — COMPLETED)
+الأزرار العشرة في المصدر:
+1. overview — «نظرة عامة» — «الرئيسية».
+2. clients — «دليل العملاء» — «إدارة العملاء» — Owner only.
+3. operations — «إدارة العمليات» — «العمليات والتكليفات».
+4. products — «الأصناف» — «البيانات المرجعية».
+5. locations — «المواقع» — «البيانات المرجعية».
+6. members — «المستخدمون» — «الفريق والصلاحيات».
+7. teams — «فرق العمل» — «الفريق والصلاحيات».
+8. roles — «إدارة أدوار المستخدمين» — «الفريق والصلاحيات».
+9. license — «إدارة التراخيص» — «الحوكمة والرقابة» — Owner only.
+10. audit — «سجل التدقيق» — «الحوكمة والرقابة» — Owner only.
+
+**خريطة التجميع المقترحة:**
+- نظرة عامة: overview + audit كواجهة نشاط/تدقيق للمالك.
+- العملاء: clients + locations كإدارة الفروع والمواقع داخل تفاصيل العميل.
+- إدارة العمليات: operations + تفاصيل المهمة والفريق والاستيراد والتسوية والتصدير.
+- الأصناف: products.
+- المستخدمون والصلاحيات: members + teams + roles.
+- license تصبح صفحة فرعية لإعدادات المنصة/المالك ضمن Overview، لا تبويباً سادساً.
+
+**المخاطر:** data-tab وactivateTab وIDs مرتبطة؛ تحميل البيانات يحدث عبر handlers تعتمد على اسم الوجهة؛ data-owner-only إخفاء واجهة وليس تفويضاً خادمياً؛ projectPicker وصفحات Supervisor/Counter قد تعتمد على الأقسام القديمة؛ حذف tab-projects/tab-sessions أو تغيير IDs قد يكسر التوافق.
+
+**النهج الموصى به:** Change Set منفصل، خمسة أزرار رئيسية فقط مع subnavigation سياقي، والإبقاء أولاً على IDs وRPC والجداول والأقسام القديمة. معيار القبول: خمسة data-tab بالضبط، كل الوظائف قابلة للوصول، Owner/Client Manager/Supervisor E2E، RTL/mobile/keyboard، دون تعديل DB/ACL/RLS بلا دليل.
+
+### Phase 4 — التنظيف والتوثيق
+- لم تُنشأ بيانات QA أو ملفات مؤقتة أو فروع في LVE-798؛ لذلك لم توجد بيانات جديدة للحذف.
+- إعادة التحقق بعد المحاولة: جميع CountFlow business tables المقاسة = 0؛ الإعدادات والأدوار والحسابات المرجعية محفوظة.
+- Storage orphan القديم = 1 وما زال OPEN؛ لا توجد أداة Storage delete، ولم يُستخدم SQL لحذف metadata.
+- CI على HEAD المستلم: run 46699721212 SUCCESS؛ Node 145/145، Deno PASS، Cloudflare Pages PASS، Playwright public shell 3/3 PASS. لا يغطي ذلك المصادقة التفاعلية.
+- لا تغيير في source code أو schema أو ACL/RLS أو Edge Function.
+
+**I left no branches, no test data created by this phase, no temporary files.** كائن Storage الموروث أعلاه مخلف سابق وليس من إنشاء هذه المرحلة.
+
+**Last verified point:** Phase 1 completed; Phase 2A/2B attempted but OPEN; Phase 3 analysis completed; Phase 4 documentation completed. No source-code or database change.
+**Next:** توفير Browser تفاعلي واعتمادات اختبار آمنة، ثم تنفيذ E2E للمالك/المشرف/المندوب وتصدير XLSX حقيقي وتنظيف Storage عبر API.
+
+
+---
+
 ## LVE-797-OPERATIONS-E2E — FINAL HANDOVER
 
 **التاريخ:** 1 ديسمبر 2026 — Africa/Cairo  
