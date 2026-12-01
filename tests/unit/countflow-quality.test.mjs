@@ -2534,3 +2534,16 @@ test("operation detail scopes latest scan and team KPI queries to the selected o
   assert.match(admin, /state\.operationMemberKpisRequestToken/);
   assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.memberManageProjects/);
 });
+
+test("operation results keep the last-ten live monitor separate from a paged complete ledger", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /id="operationRecentEntries"/);
+  assert.match(admin, /id="operationEntryLedger"/);
+  assert.match(admin, /id="operationEntryTable"/);
+  assert.match(admin, /operationEntryPageSize:50/);
+  assert.match(admin, /select\(columns,\{count:'exact'\}\)[\s\S]*?\.range\(offset,offset\+state\.operationEntryPageSize-1\)/);
+  assert.match(admin, /operationEntriesPrev/);
+  assert.match(admin, /operationEntriesNext/);
+  assert.match(admin, /\.limit\(10\)/);
+  assert.match(admin, /loadOperationRecentEntries\(\),loadOperationImportHistory/);
+});

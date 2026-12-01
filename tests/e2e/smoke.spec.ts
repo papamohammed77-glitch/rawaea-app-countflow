@@ -242,7 +242,7 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await expect(page.locator("#tab-operations")).toBeVisible();
   for (const id of [
     "taskClient", "taskBranchName", "taskBranchOptions", "taskSiteLocation",
-    "operationProgressBar", "operationRecentEntries", "operationTeamKpiModal",
+    "operationProgressBar", "operationRecentEntries", "operationEntryLedger", "operationEntryTable", "operationEntriesPrev", "operationEntriesNext", "operationTeamKpiModal",
     "operationTeamKpiTable",
   ]) {
     await expect(page.locator("#" + id)).toHaveCount(1);
