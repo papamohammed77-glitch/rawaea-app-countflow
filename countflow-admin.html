@@ -304,7 +304,11 @@
 .nav-sub:hover{background:#f8fafc;color:var(--ink)}
 .nav-sub.active{background:#f1f5f9;color:var(--teal);box-shadow:inset -2px 0 0 var(--teal)}
 .nav-sub.has-icon{justify-content:flex-start}
-.layout.cf-sidebar-collapsed .side .nav-subnav{display:none}
+.nav-sub .cf-button-icon{display:none}
+.layout.cf-sidebar-collapsed .side .nav-subnav{display:grid;gap:2px;padding:3px 0 6px}
+.layout.cf-sidebar-collapsed .side .nav-sub{font-size:0;justify-content:center;padding:6px 0;min-height:30px}
+.layout.cf-sidebar-collapsed .side .nav-sub::after{content:attr(data-short);font-size:11px;font-weight:850;color:var(--muted)}
+.layout.cf-sidebar-collapsed .side .nav-sub.active::after{color:var(--teal)}
 @media(max-width:680px){.nav-subnav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 4px 5px}.nav-sub{width:auto;min-height:30px;padding:5px 7px;font-size:10px;white-space:nowrap}}
 </style>
 </head>
@@ -335,15 +339,15 @@
      <div class="nav-group-title">نظرة عامة</div>
      <button class="nav active" data-tab="overview" data-short="نظ" data-icon="gauge-high" type="button">نظرة عامة</button>
      <div class="nav-subnav" aria-label="حوكمة المنصة">
-      <button class="nav-sub" data-subtab="audit" data-owner-only type="button">سجل التدقيق</button>
-      <button class="nav-sub" data-subtab="license" data-owner-only type="button">إدارة التراخيص</button>
+      <button class="nav-sub" data-subtab="audit" data-short="تد" title="سجل التدقيق" aria-label="سجل التدقيق" data-owner-only type="button">سجل التدقيق</button>
+      <button class="nav-sub" data-subtab="license" data-short="تر" title="إدارة التراخيص" aria-label="إدارة التراخيص" data-owner-only type="button">إدارة التراخيص</button>
      </div>
     </div>
     <div class="nav-group" aria-label="العملاء">
      <div class="nav-group-title">العملاء</div>
      <button class="nav" data-tab="clients" data-short="عم" data-icon="building" data-owner-only type="button">دليل العملاء</button>
      <div class="nav-subnav" aria-label="إدارة المواقع">
-      <button class="nav-sub" data-subtab="locations" type="button">الفروع والمواقع</button>
+      <button class="nav-sub" data-subtab="locations" data-short="مو" title="الفروع والمواقع" aria-label="الفروع والمواقع" type="button">الفروع والمواقع</button>
      </div>
     </div>
     <div class="nav-group" aria-label="إدارة العمليات">
@@ -358,8 +362,8 @@
      <div class="nav-group-title">المستخدمون والصلاحيات</div>
      <button class="nav" data-tab="members" data-short="م" data-icon="users" type="button">المستخدمون والصلاحيات</button>
      <div class="nav-subnav" aria-label="إدارة الفريق">
-      <button class="nav-sub" data-subtab="teams" type="button">فرق العمل</button>
-      <button class="nav-sub" data-subtab="roles" type="button">الأدوار والصلاحيات</button>
+      <button class="nav-sub" data-subtab="teams" data-short="فر" title="فرق العمل" aria-label="فرق العمل" type="button">فرق العمل</button>
+      <button class="nav-sub" data-subtab="roles" data-short="أذ" title="الأدوار والصلاحيات" aria-label="الأدوار والصلاحيات" type="button">الأدوار والصلاحيات</button>
      </div>
     </div>
     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px">

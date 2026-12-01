@@ -148,6 +148,16 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav-sub[data-subtab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
+  await page.locator("#sideToggle").click();
+  await expect(page.locator(".layout")).toHaveClass(/cf-sidebar-collapsed/);
+  for (const tab of ["locations", "teams", "roles", "audit", "license"]) {
+    const item = page.locator('.side .nav-sub[data-subtab="' + tab + '"]');
+    await expect(item).toBeVisible();
+    await expect(item).toHaveAttribute("data-short");
+    await item.click();
+    await expect(page.locator("#tab-" + tab)).toBeVisible();
+  }
+  await page.locator("#sideToggle").click();
   await expect(page.locator("#tab-projects")).toBeHidden();
   await expect(page.locator("#tab-sessions")).toBeHidden();
   await expect(page.locator('.side [data-tab="projects"],.side [data-tab="sessions"]')).toHaveCount(0);
