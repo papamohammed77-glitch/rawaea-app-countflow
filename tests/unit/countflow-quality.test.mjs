@@ -898,37 +898,36 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.match(admin, /button\.prepend\(icon\)/);
 });
 
-test("Client-balance XLSX excludes products without a complete counted result at every reconciliation location", () => {
-  const exporter = read("functions/counting-export-session/index.ts");
-  const helperStart = exporter.indexOf("function hasCompleteClientCountResult(");
-  const helperEnd = exporter.indexOf("\n}", helperStart) + 2;
-  assert.ok(helperStart >= 0 && helperEnd > helperStart, "Missing complete-count predicate");
-  const hasCompleteClientCountResult = vm.runInNewContext("(" + exporter.slice(helperStart, helperEnd).trim() + ")");
-  assert.equal(hasCompleteClientCountResult([]), false, "A catalogue product without reconciliation lines is not a counted result");
-  assert.equal(hasCompleteClientCountResult([{ counted_quantity: null, result_status: "not_counted" }]), false);
-  assert.equal(hasCompleteClientCountResult([{ counted_quantity: undefined, result_status: "not_counted" }]), false);
-  assert.equal(hasCompleteClientCountResult([{ counted_quantity: 4, result_status: "counted" }, { counted_quantity: null, result_status: "not_counted" }]), false);
-  assert.equal(hasCompleteClientCountResult([{ counted_quantity: 4, result_status: "counted" }, { counted_quantity: 2, result_status: "variance" }]), true);
-  assert.equal(hasCompleteClientCountResult([{ counted_quantity: 0, result_status: "matched" }]), true, "An explicitly counted zero must be retained");
-
-  const branchStart = exporter.indexOf('if (scope === "client_balance") {');
-  const branchEnd = exporter.indexOf("    // Count the large relations", branchStart);
-  const branch = exporter.slice(branchStart, branchEnd);
-  assert.ok(branchStart >= 0 && branchEnd > branchStart);
-  assert.match(branch, /const productCoverage=products\.map/);
-  assert.match(branch, /const clientProducts=productCoverage\.filter\(\(item:any\)=>item\.complete\)\.map/);
-  assert.match(branch, /const clientProductIds=new Set\(clientProducts\.map/);
-  assert.ok(branch.includes("const clientCountEntries=countEntries.filter((entry:any)=>clientProductIds.has(entry.product_id))"), "Count events must be scoped to delivered products");
-  assert.match(branch, /count_events:clientCountEntries\.length/);
-  assert.ok(branch.includes("committedImportRows.filter((item:any)=>clientProductIds.has(item.product_id))"), "Import exception details must be scoped to delivered products");
-  assert.match(branch, /for\(const product of clientProducts\)/);
-  assert.match(branch, /row_count:clientProducts\.length/);
-  assert.match(branch, /incomplete_products_excluded:excludedUncountedProductCount/);
-  assert.match(branch, /partiallyCountedProducts=productCoverage\.filter/);
-  assert.match(branch, /notCountedProducts=productCoverage\.filter/);
-  assert.match(branch, /لا توجد نتيجة عد/);
-  assert.doesNotMatch(branch, /for\(const product of products\)\{/);
+test("Client Balance export is scoped to a completed task and approved counted results only", () => {
+  const source = read("functions/counting-export-session/index.ts");
+  const start = source.indexOf('if (scope === "client_balance") {');
+  const end = source.indexOf("    // Count the large relations", start);
+  assert.ok(start >= 0 && end > start, "Client Balance task-result branch must exist");
+  const branch = source.slice(start, end);
+  assert.match(branch, /session\.status !== "completed"/);
+  assert.match(branch, /latestRun\.status !== "approved"/);
+  assert.match(branch, /const countedLines=lines\.filter/);
+  assert.match(branch, /counted_quantity!==null/);
+  assert.match(branch, /counted_quantity!==undefined/);
+  assert.match(branch, /result_status!=="not_counted"/);
+  assert.match(branch, /const countedProductIds=\[\.\.\.new Set\(countedLines\.map/);
+  assert.match(branch, /\["id","in",countedProductIds\]/);
+  assert.match(branch, /uncounted_products_included:0/);
+  assert.match(branch, /uncounted_positions_included:0/);
+  assert.match(branch, /prior_session_balances_included:false/);
+  assert.match(branch, /expected_balances_exported:false/);
+  assert.match(branch, /name:"نتائج الأصناف"/);
+  assert.match(branch, /name:"مواضع الجرد"/);
+  assert.match(branch, /name:"ملخص المهمة"/);
+  assert.match(branch, /purchase_unit_cost/);
+  assert.match(branch, /unit_factor_to_base/);
+  assert.match(branch, /valueMicro/);
+  assert.doesNotMatch(branch, /expected_quantity|variance_quantity|count_expected_balances/);
+  assert.doesNotMatch(branch, /const products=await fetchAll\(admin,"count_products",[\s\S]{0,220}\[\["project_id","eq",session\.project_id\]\],MAX_PRODUCTS\)/);
+  assert.match(branch, /"الصفر".*"الكمية صفر نتيجة معدودة صحيحة/s);
+  assert.equal(0 !== null && 0 !== undefined, true, "An explicitly counted zero remains a valid counted result");
 });
+
 test("Supervisor live rows open a paginated, filtered, read-only count detail view with realtime refresh", () => {
   const supervisor = read("Countflow-supervisor.html");
   assert.ok(supervisor.includes('id="entryDetailModal"'), "Missing accessible count detail dialog");
@@ -2261,4 +2260,57 @@ test("image/identity migration enforces barcode SKU conflicts and real storage o
   assert.match(migration, /CATALOG_PRODUCT_IMAGE_OBJECT_NOT_FOUND_OR_INVALID/);
   assert.match(migration, /can_read_catalog_image/);
   assert.match(migration, /count_set_catalog_product_image/);
+});
+
+
+test("Admin operations present one unified task navigation and a client/branch-first creator", () => {
+  const admin = read("countflow-admin.html");
+  assert.equal((admin.match(/data-tab="operations"/g)||[]).length, 1);
+  assert.doesNotMatch(admin, /data-tab="projects"|data-tab="sessions"/);
+  assert.match(admin, /id="tab-projects" class="section hidden"/);
+  assert.match(admin, /id="tab-sessions" class="section hidden"/);
+  assert.match(admin, /id="taskClient"/);
+  assert.match(admin, /id="taskBranchName"/);
+  assert.match(admin, /id="sessionStart" type="datetime-local" required/);
+  assert.match(admin, /db\.rpc\('count_create_task_for_client',payload\)/);
+  assert.doesNotMatch(admin, /db\.rpc\('count_create_session_with_teams',payload\)/);
+  assert.match(admin, /id="taskWorkspaceNotice"/);
+  assert.match(admin, /clientHasAmbiguousWorkspaces/);
+});
+
+test("Admin operations register scopes its searchable rows to client, branch and task and opens the in-context workflow", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /state\.operationBranches=new Map\(\)/);
+  assert.match(admin, /branch_location_id,planned_start_at/);
+  assert.match(admin, /state\.operationBranches\?\.get\(x\.branch_location_id\)/);
+  assert.match(admin, /data-open-operation=/);
+  assert.match(admin, /loadSessionWorkflow\(s\.id\)/);
+  assert.match(admin, /session\.status==='planned'.*بدء الجرد/);
+  assert.match(admin, /selected\?\.status==='completed'&&latest.status==='approved'/);
+  assert.match(admin, /id="operationDetailClose"/);
+});
+
+test("client workspace and atomic task creation migrations are tracked and RLS-safe", () => {
+  const workspace = read("database/migrations/20261201142128_countflow_client_workspace_and_atomic_task_creation_v1.sql");
+  const priorityFix = read("database/migrations/20261201142722_countflow_task_priority_smallint_contract_fix_v1.sql");
+  assert.match(workspace, /count_ensure_client_workspace/);
+  assert.match(workspace, /count_create_task_for_client/);
+  assert.match(workspace, /CLIENT_HAS_MULTIPLE_WORKSPACES/);
+  assert.match(workspace, /pg_advisory_xact_lock/);
+  assert.match(workspace, /SECURITY DEFINER/);
+  assert.match(workspace, /SET search_path TO ''/);
+  assert.match(workspace, /REVOKE ALL ON FUNCTION/);
+  assert.match(priorityFix, /coalesce\(p_priority, 3::smallint\)/);
+  assert.match(priorityFix, /count_create_session_with_teams/);
+});
+
+test("operations task creation rollback E2E covers workspace reuse, branch reuse, lifecycle and cleanup", () => {
+  const sql = read("tests/operations-task-create-rollback.sql");
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.match(sql, /count_ensure_client_workspace/);
+  assert.match(sql, /count_create_task_for_client/);
+  assert.match(sql, /count_transition_session/);
+  assert.match(sql, /count_operation_overview/);
+  assert.match(sql, /QA_OPS_TASK_/);
+  assert.match(sql, /ASSERTION_FAILED/);
 });

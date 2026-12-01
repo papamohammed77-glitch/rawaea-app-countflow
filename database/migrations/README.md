@@ -474,3 +474,21 @@ Applied live as `20261130232211_countflow_item_read_policy_owner_initplan_v1`; e
 - Row-scoped project membership, client catalog permission and project catalog permission predicates remain unchanged.
 - No policy was dropped, no role was added, no GRANT/REVOKE was issued, and RLS remains enabled.
 - Rollback-only EXPLAIN ANALYZE showed the owner catalog first-page query fall from 10.68 seconds to 41 ms, and the project final-page query from 1.62 seconds to about 215 ms. A non-owner probe still returned zero rows from all four tables.
+
+
+## 2026-12-01 — Unified client task creation
+
+The following live migrations were applied to rawaea-staging (hfzznsiprnwkpayskzhu) and their source is tracked here:
+
+| Live version | Name | Source file |
+|---|---|---|
+| 20261201142128 | countflow_client_workspace_and_atomic_task_creation_v1 | 20261201142128_countflow_client_workspace_and_atomic_task_creation_v1.sql |
+| 20261201142722 | countflow_task_priority_smallint_contract_fix_v1 | 20261201142722_countflow_task_priority_smallint_contract_fix_v1.sql |
+
+- count_ensure_client_workspace returns the existing canonical client workspace, reuses a sole legacy workspace, creates one when none exists, and refuses to silently merge multiple historical workspaces.
+- count_create_task_for_client validates the task, creates/reuses its branch under the client workspace with a transaction advisory lock, then delegates task/team/member snapshot creation to the existing session RPC in the same database transaction.
+- Both functions are SECURITY DEFINER, use an empty search_path, require an authenticated caller and the existing client/project permissions, and are executable by authenticated only (no anon/PUBLIC execute grant).
+- The second migration fixes the explicit smallint priority argument required by the existing session-creation routine. The initial migration is retained unchanged in history; the corrective migration records the final live routine.
+- No CountFlow tables or duplicate stats views were created; existing count_projects, count_sessions, count_locations, team snapshots and count_operation_overview remain the source of truth.
+- The owner-authenticated rollback E2E script is tests/operations-task-create-rollback.sql; it creates only transaction-local QA rows and ends with ROLLBACK.
+

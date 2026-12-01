@@ -331,7 +331,7 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
     const { data: session, error: sessionError } = await admin.from("count_sessions")
-      .select("id,project_id,name,status,started_at,closed_at")
+      .select("id,project_id,name,status,started_at,closed_at,branch_location_id,planned_start_at,schedule_timezone")
       .eq("id", sessionId).maybeSingle();
     if (sessionError || !session) return json({ error: "SESSION_NOT_FOUND" }, 404);
 
@@ -349,11 +349,11 @@ Deno.serve(async (req: Request) => {
       status: "processing",
       metadata: { requested_at: new Date().toISOString(), engine: "counting-export-session-v1" },
     }).select("id").single();
-    if (createError || !exportRow) throw new Error("EXPORT_RECORD_CREATE_FAILED: " + (createError?.message || "unknown"));
-    exportId = exportRow.id;
+    if (createError || !exportRow) throw new Error("EXPORT_RECORD_CREATE_FAILED: " + (createError?.m    if (scope === "client_balance") {
+      if (session.status !== "completed") {
+        throw new Error("CLIENT_BALANCE_REQUIRES_COMPLETED_TASK");
+      }
 
-
-    if (scope === "client_balance") {
       const runs = await fetchAll(admin,"count_reconciliation_runs",
         "id,run_number,status,expected_rows,counted_rows,matched_rows,variance_rows,uncounted_rows,created_at,computed_at,approved_at",
         [["session_id","eq",sessionId]],10000,"run_number");
@@ -361,139 +361,93 @@ Deno.serve(async (req: Request) => {
       if (!latestRun || latestRun.status !== "approved") {
         throw new Error("CLIENT_BALANCE_REQUIRES_APPROVED_RECONCILIATION");
       }
+
       const {data:engagement,error:engagementError}=await admin.from("count_projects")
-        .select("id,name,code").eq("id",session.project_id).maybeSingle();
+        .select("id,name,code,client_id").eq("id",session.project_id).maybeSingle();
       if(engagementError||!engagement)throw new Error("CLIENT_BALANCE_ENGAGEMENT_NOT_FOUND");
-      // Read only the small batch header set first. Exact row counts and accepted-count
-      // upper bounds let us reject oversized reports before allocating large data arrays.
+      if(!engagement.client_id)throw new Error("CLIENT_BALANCE_CLIENT_NOT_LINKED");
+
+      const {data:client,error:clientError}=await admin.from("count_clients")
+        .select("id,name,code").eq("id",engagement.client_id).maybeSingle();
+      if(clientError||!client)throw new Error("CLIENT_BALANCE_CLIENT_NOT_FOUND");
+
+      const {data:branch,error:branchError}=session.branch_location_id
+        ? await admin.from("count_locations").select("id,name,code")
+            .eq("id",session.branch_location_id).eq("project_id",session.project_id).maybeSingle()
+        : {data:null,error:null};
+      if(branchError)throw new Error("CLIENT_BALANCE_BRANCH_LOOKUP_FAILED");
+
       const importBatches = await fetchAll(admin,"count_import_batches",
-        "id,source_name,source_format,row_count,accepted_count,rejected_count,status,created_at,completed_at,error_report",
+        "id,source_name,source_format,row_count,accepted_count,rejected_count,status,created_at,completed_at",
         [["session_id","eq",sessionId]],50000);
       const unfinishedImports=importBatches.filter((b:any)=>["preview","committing"].includes(String(b.status||"")));
-      if(unfinishedImports.length){
-        throw new Error("CLIENT_BALANCE_IMPORTS_NOT_FINALIZED:"+unfinishedImports.length);
-      }
-      const committedRowsUpperBound = importBatches
-        .filter((b:any)=>b.status==="committed")
-        .reduce((sum:number,b:any)=>sum+Math.max(0,Number(b.accepted_count)||0),0);
-      if(committedRowsUpperBound>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
+      if(unfinishedImports.length)throw new Error("CLIENT_BALANCE_IMPORTS_NOT_FINALIZED:"+unfinishedImports.length);
 
-      const [lineCount,locationCount,costCount,entryCount,projectProductCount] = await Promise.all([
+      const [lineCount,locationCount,costCount,entryCount] = await Promise.all([
         countRows(admin,"count_reconciliation_lines",[["run_id","eq",latestRun.id]],MAX_LINES),
         countRows(admin,"count_locations",[["project_id","eq",session.project_id]],MAX_LOCATIONS),
         countRows(admin,"count_session_product_costs",[["session_id","eq",sessionId]],MAX_PRODUCTS),
         countRows(admin,"count_entries",[["session_id","eq",sessionId]],MAX_ENTRIES),
-        countRows(admin,"count_products",[["project_id","eq",session.project_id]],MAX_PRODUCTS),
       ]);
-      // The client deliverable covers the complete project catalogue, including
-      // products with no count event and products absent from the latest reconciliation.
-      // Use the exact project catalogue count, never an evidence-derived lower bound.
-      const productUpperBound=projectProductCount;
-      const preflightPeakBytes=productUpperBound*1500+entryCount*320+lineCount*420+
-        committedRowsUpperBound*240+costCount*180+locationCount*300+40*1024*1024;
+      const preflightPeakBytes=lineCount*1600+locationCount*260+costCount*220+entryCount*180+40*1024*1024;
       if(preflightPeakBytes>MAX_EXPORT_ESTIMATED_MEMORY){
         throw new Error("EXPORT_MEMORY_BUDGET_EXCEEDED:client_balance_preflight:estimated_bytes="+preflightPeakBytes);
       }
 
-      const [lines,locations,costs,countEntries] = await Promise.all([
+      const [lines,locations,costs] = await Promise.all([
         fetchAll(admin,"count_reconciliation_lines",
-          "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,expected_quantity,counted_quantity,variance_quantity,result_status,computed_at",
-          [["run_id","eq",latestRun.id]],MAX_LINES),
+          "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,counted_quantity,result_status,computed_at",
+          [["run_id","eq",latestRun.id]],MAX_LINES,"product_id"),
         fetchAll(admin,"count_locations",
           "id,code,name,location_type,parent_id,sort_order",
-          [["project_id","eq",session.project_id]],MAX_LOCATIONS),
+          [["project_id","eq",session.project_id]],MAX_LOCATIONS,"sort_order"),
         fetchAll(admin,"count_session_product_costs",
           "id,product_id,purchase_unit_cost,currency_code,purchase_unit,unit_factor_to_base,source_type,source_reference,source_date,warning_codes,source_batch_id,updated_at",
-          [["session_id","eq",sessionId]],MAX_PRODUCTS),
-        fetchAll(admin,"count_entries",
-          "id,product_id,location_id,quantity,unit,unit_factor_to_base,base_quantity,counted_at,count_round,revision,scan_code,recount_task_id,note",
-          [["session_id","eq",sessionId]],MAX_ENTRIES,"counted_at"),
+          [["session_id","eq",sessionId]],MAX_PRODUCTS,"product_id"),
       ]);
-      const importBatchIds=importBatches.map((b:any)=>b.id);
-      const committedImportRows:any[]=[];
-      for(let offset=0;offset<importBatchIds.length;offset+=500){
-        const chunk=importBatchIds.slice(offset,offset+500);
-        committedImportRows.push(...await fetchAll(admin,"count_import_rows",
-          "id,batch_id,product_id,sku,barcode,product_name,base_unit,row_number,warning_codes",
-          [["batch_id","in",chunk],["row_status","eq","committed"]],MAX_PRODUCTS));
-        if(committedImportRows.length>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
-      }
-      const productIds=new Set<string>();
-      for(const line of lines)productIds.add(line.product_id);
-      for(const row of committedImportRows)if(row.product_id)productIds.add(row.product_id);
-      for(const cost of costs)productIds.add(cost.product_id);
-      for(const entry of countEntries)productIds.add(entry.product_id);
-      if(productIds.size>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
-      const estimatedPeakBytes=productIds.size*1500+countEntries.length*320+lines.length*420+
-        committedImportRows.length*240+locations.length*300+40*1024*1024;
-      if(estimatedPeakBytes>MAX_EXPORT_ESTIMATED_MEMORY)throw new Error("EXPORT_MEMORY_BUDGET_EXCEEDED:client_balance:estimated_bytes="+estimatedPeakBytes);
 
-      // Read every project item, not only products referenced by count events,
-      // import rows, costs or the latest reconciliation. This is the denominator
-      // for client coverage and the basis for the excluded/not-counted register.
+      // Only explicit quantity results from this completed task and latest approved run are deliverable.
+      // An explicit zero is a counted quantity; null/undefined is never coerced to zero.
+      const countedLines=lines.filter((line:any)=>line.counted_quantity!==null&&
+        line.counted_quantity!==undefined&&line.result_status!=="not_counted");
+      if(!countedLines.length)throw new Error("CLIENT_BALANCE_NO_COUNTED_RESULTS");
+
+      const countedProductIds=[...new Set(countedLines.map((line:any)=>line.product_id).filter(Boolean))];
+      if(countedProductIds.length>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
+
       const products=await fetchAll(admin,"count_products",
-        "id,sku,barcode,name,category,base_unit,units,image_url,is_active,catalog_product_id",
-        [["project_id","eq",session.project_id]],MAX_PRODUCTS);
-      if(products.length!==projectProductCount){
-        throw new Error("CLIENT_BALANCE_CATALOG_SNAPSHOT_MISMATCH:"+products.length+"/"+projectProductCount);
+        "id,sku,barcode,name,category,base_unit,image_url,catalog_product_id",
+        [["project_id","eq",session.project_id],["id","in",countedProductIds]],MAX_PRODUCTS);
+      if(products.length!==countedProductIds.length){
+        throw new Error("CLIENT_BALANCE_COUNTED_PRODUCT_SNAPSHOT_MISMATCH:"+products.length+"/"+countedProductIds.length);
       }
+
       const productMap=new Map(products.map((p:any)=>[p.id,p]));
       const locationMap=new Map(locations.map((l:any)=>[l.id,l]));
       const costMap=new Map(costs.map((c:any)=>[c.product_id,c]));
+      const linesByProduct=new Map<string,any[]>();
+      for(const line of lines){
+        if(!linesByProduct.has(line.product_id))linesByProduct.set(line.product_id,[]);
+        linesByProduct.get(line.product_id)!.push(line);
+      }
+      const countedLinesByProduct=new Map<string,any[]>();
+      for(const line of countedLines){
+        if(!countedLinesByProduct.has(line.product_id))countedLinesByProduct.set(line.product_id,[]);
+        countedLinesByProduct.get(line.product_id)!.push(line);
+      }
+      const clientProducts=products.filter((product:any)=>countedLinesByProduct.has(product.id));
+      if(clientProducts.length!==countedProductIds.length)throw new Error("CLIENT_BALANCE_COUNTED_PRODUCT_MISMATCH");
+
       const locationPath=(locationId:string|null)=>{
         if(!locationId)return "موقع غير محدد";
         const chain:any[]=[];const seen=new Set<string>();let node:any=locationMap.get(locationId);
         while(node&&!seen.has(node.id)){seen.add(node.id);chain.unshift(node);node=node.parent_id?locationMap.get(node.parent_id):null;}
         return chain.map(x=>(x.code?x.code+" · ":"")+x.name).join(" / ")||"موقع غير معروف";
       };
-      const linesByProduct=new Map<string,any[]>();
-      for(const line of lines){if(!linesByProduct.has(line.product_id))linesByProduct.set(line.product_id,[]);linesByProduct.get(line.product_id)!.push(line);}
-      // Customer delivery is a results file, not a catalogue dump.
-      // Every expected reconciliation location must have a counted quantity.
-      // A quantity of zero is valid; null/undefined must never be coerced to zero.
-      const productCoverage=products.map((product:any)=>{
-        const productLines=linesByProduct.get(product.id)||[];
-        const countedLines=productLines.filter((line:any)=>line.counted_quantity!==null&&
-          line.counted_quantity!==undefined&&line.result_status!=="not_counted");
-        const uncountedLines=productLines.filter((line:any)=>line.counted_quantity===null||
-          line.counted_quantity===undefined||line.result_status==="not_counted");
-        const complete=hasCompleteClientCountResult(productLines);
-        return {
-          product,
-          productLines,
-          countedLines,
-          uncountedLines,
-          complete,
-          status:complete?"complete":countedLines.length>0?"partial":"not_counted",
-        };
-      });
-      const clientProducts=productCoverage.filter((item:any)=>item.complete).map((item:any)=>item.product);
-      const clientProductIds=new Set(clientProducts.map((product:any)=>product.id));
-      const clientCountEntries=countEntries.filter((entry:any)=>clientProductIds.has(entry.product_id));
-      const excludedUncountedProductCount=Math.max(0,products.length-clientProducts.length);
-      let partiallyCountedProducts=productCoverage.filter((item:any)=>item.status==="partial").length;
-      let notCountedProducts=productCoverage.filter((item:any)=>item.status==="not_counted").length;
-      const unitRows:any[][]=[[
-        "SKU","الباركود","الصنف","الفرع / المخزن / الموقع","الكمية التي أدخلها العداد",
-        "وحدة العد","معامل التحويل إلى الوحدة الأساسية","الكمية المحولة إلى الوحدة الأساسية",
-        "الوحدة الأساسية","جولة العد","رقم المراجعة","تاريخ/وقت التسجيل","كود المسح","مهمة إعادة العد","ملاحظات",
-      ]];
-      for(const entry of [...clientCountEntries].sort((a:any,b:any)=>String(a.counted_at||"").localeCompare(String(b.counted_at||"")))){
-        const product:any=productMap.get(entry.product_id)||{};
-        unitRows.push([
-          product.sku||"",product.barcode||"",product.name||"",
-          locationPath(entry.location_id),Number(entry.quantity),entry.unit||"",
-          Number(entry.unit_factor_to_base),entry.base_quantity===null?null:Number(entry.base_quantity),
-          product.base_unit||"",entry.count_round,entry.revision,entry.counted_at||"",
-          entry.scan_code||"",entry.recount_task_id||"",entry.note||"",
-        ]);
-      }
-      const importsByProduct=new Map<string,any[]>();
-      for(const row of committedImportRows){if(row.product_id){if(!importsByProduct.has(row.product_id))importsByProduct.set(row.product_id,[]);importsByProduct.get(row.product_id)!.push(row);}}
-      const importWarningCount=committedImportRows.filter((row:any)=>clientProductIds.has(row.product_id)).reduce((n:number,r:any)=>n+(Array.isArray(r.warning_codes)&&r.warning_codes.length?1:0),0);
+
       const imageByProduct=new Map<string,{status:string,extension?:string,bytes?:Uint8Array,reference:string}>();
       const embeddedImages:Array<{row:number,extension:string,bytes:Uint8Array}>=[];
-      let embeddedBytes=0;
+      let embeddedBytes=0,embeddedCandidates=0;
       for(const product of clientProducts){
         const reference=String(product.image_url||"");
         if(!reference){imageByProduct.set(product.id,{status:"لا توجد صورة",reference:""});continue;}
@@ -509,283 +463,189 @@ Deno.serve(async (req: Request) => {
         const validProjectImage=reference.startsWith(imagePrefix)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(imageFilename);
         const validCatalogImage=!!catalogImagePrefix&&reference.startsWith(catalogImagePrefix)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(imageFilename);
         if(!validProjectImage&&!validCatalogImage){
-          imageByProduct.set(product.id,{status:"مرجع تخزين غير صالح",reference});continue;
+          imageByProduct.set(product.id,{status:"مرجع صورة غير صالح",reference});continue;
         }
-        if(embeddedImages.length>=500){imageByProduct.set(product.id,{status:"تجاوز حد تضمين الصور",reference});continue;}
+        if(embeddedCandidates>=500){imageByProduct.set(product.id,{status:"تجاوز حد تضمين الصور",reference});continue;}
         try{
           const {data:signedData,error:signedError}=await admin.storage
             .from("counting-product-images").createSignedUrl(reference,60);
           if(signedError||!signedData?.signedUrl){
-            imageByProduct.set(product.id,{status:"تعذر إنشاء رابط تنزيل آمن",reference});
-            continue;
+            imageByProduct.set(product.id,{status:"تعذر إنشاء رابط صورة آمن",reference});continue;
           }
           const imageResponse=await fetch(signedData.signedUrl,{redirect:"error"});
           if(!imageResponse.ok){
-            imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});
-            continue;
+            imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});continue;
           }
           const mime=String(imageResponse.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
           const extension=mime==="image/png"?"png":mime==="image/jpeg"?"jpg":"";
           if(!extension){
             await imageResponse.body?.cancel();
-            imageByProduct.set(product.id,{status:"صيغة غير مدعومة للتضمين (PNG/JPEG فقط)",reference});
-            continue;
+            imageByProduct.set(product.id,{status:"صيغة غير مدعومة للتضمين",reference});continue;
           }
           const declaredBytes=Number(imageResponse.headers.get("content-length")||0);
-          if(declaredBytes>1024*1024){
+          if(declaredBytes>1024*1024||embeddedBytes+declaredBytes>MAX_CLIENT_BALANCE_IMAGE_BYTES){
             await imageResponse.body?.cancel();
-            imageByProduct.set(product.id,{status:"حجم الصورة أكبر من 1MB",reference});
-            continue;
-          }
-          if(embeddedBytes+declaredBytes>MAX_CLIENT_BALANCE_IMAGE_BYTES||
-             estimatedPeakBytes+(embeddedBytes+declaredBytes)*2>MAX_EXPORT_ESTIMATED_MEMORY){
-            await imageResponse.body?.cancel();
-            imageByProduct.set(product.id,{status:"تجاوز ميزانية الذاكرة/حجم الصور",reference});
-            continue;
+            imageByProduct.set(product.id,{status:"تجاوز حد حجم الصور",reference});continue;
           }
           const bytes=await readResponseBounded(imageResponse,1024*1024);
           if(embeddedBytes+bytes.byteLength>MAX_CLIENT_BALANCE_IMAGE_BYTES||
-             estimatedPeakBytes+(embeddedBytes+bytes.byteLength)*2>MAX_EXPORT_ESTIMATED_MEMORY){
-            imageByProduct.set(product.id,{status:"تجاوز ميزانية الذاكرة/حجم الصور",reference});
-            continue;
+             preflightPeakBytes+(embeddedBytes+bytes.byteLength)*2>MAX_EXPORT_ESTIMATED_MEMORY){
+            imageByProduct.set(product.id,{status:"تجاوز الحد الإجمالي للصور",reference});continue;
           }
-          embeddedBytes+=bytes.byteLength;
-          imageByProduct.set(product.id,{status:"مضمنة داخل Excel",extension,bytes,reference});
-        }catch(_){imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});}
+          embeddedBytes+=bytes.byteLength;embeddedCandidates++;
+          imageByProduct.set(product.id,{status:"مضمنة في Excel",extension,bytes,reference});
+        }catch(_){
+          imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});
+        }
       }
 
-      const clientRows:any[][]=[[
-        "الصورة","SKU","الباركود","اسم الصنف","التصنيف","الرصيد الفعلي النهائي",
-        "الوحدة الأساسية","حالة نتيجة العد","إجمالي الكمية بالوحدة الأساسية",
-        "سعر الشراء","وحدة الشراء","العملة","معامل التحويل إلى الوحدة الأساسية",
-        "تكلفة الوحدة الأساسية","قيمة الرصيد","نوع مصدر السعر","مرجع مصدر السعر",
-        "تاريخ السعر","حالة الصورة","مرجع الصورة","المواقع المعدودة","المواقع غير المعدودة",
+      const productRows:any[][]=[[
+        "الصورة","SKU","الباركود","اسم الصنف","التصنيف","الكمية الفعلية المعدودة",
+        "الوحدة الأساسية","حالة التغطية","عدد المواضع المعدودة","المواقع المعدودة",
+        "سعر الشراء","وحدة الشراء","العملة","معامل التحويل إلى الأساس",
+        "تكلفة الوحدة الأساسية","قيمة الكمية المعدودة","حالة الصورة","مرجع الصورة",
       ]];
       const locationRows:any[][]=[[
-        "SKU","الباركود","الصنف","الفرع / المخزن / الموقع","الوحدة الأساسية",
-        "الرصيد الدفتري المرجعي","الكمية المعدودة","الفرق","حالة الموقع",
+        "SKU","الباركود","اسم الصنف","الفرع / المخزن / الموقع","الكمية المعدودة","الوحدة","نتيجة التسوية",
       ]];
-      const gapRows:any[][]=[["SKU","الباركود","الصنف","الموقع","نوع الفجوة","التفاصيل","الإجراء المقترح"]];
-      // The delivery workbook is intentionally a complete-coverage register:
-      // products without a reconciliation line must be reported, not silently omitted.
-      for(const item of productCoverage){
-        if(item.complete)continue;
-        const product:any=item.product||{};
-        if(!item.productLines.length){
-          gapRows.push([
-            product.sku||"",product.barcode||"",product.name||"","",
-            "لا توجد نتيجة عد",
-            "الصنف موجود في دليل التكليف ولم يظهر له أي سطر في جولة التسوية المعتمدة",
-            "إسناد الصنف إلى المواقع المعنية وإتمام العد ثم إعادة التسوية"
-          ]);
-          continue;
-        }
-        for(const line of item.uncountedLines){
-          gapRows.push([
-            product.sku||"",product.barcode||"",product.name||"",
-            locationPath(line.location_id),
-            item.countedLines.length?"عد جزئي - موقع غير معدود":"الصنف غير معدود",
-            "نتيجة الموقع: "+String(line.result_status||"غير محددة")+" · لا توجد كمية معدودة صريحة",
-            "استكمال عد الموقع أو تنفيذ إعادة العد ثم إعادة التسوية"
-          ]);
-        }
-      }
-      const currencyTotals=new Map<string,{valueMicro:bigint,products:number}>();
-      let fullyCountedProducts=0;
-      let fullyPricedProducts=0,unpricedProducts=0,valueEligibleProducts=0;
-      let embeddedCount=0,notEmbeddedCount=0,completeQuantityProducts=0;
-      for(const product of clientProducts){
-        const productLines=(linesByProduct.get(product.id)||[]).sort((a:any,b:any)=>String(a.location_path||"").localeCompare(String(b.location_path||"")));
-        const countedLines=productLines.filter((l:any)=>l.counted_quantity!==null&&l.counted_quantity!==undefined);
-        const uncountedLines=productLines.filter((l:any)=>l.counted_quantity===null||l.counted_quantity===undefined||l.result_status==="not_counted");
-        const isCountComplete=productLines.length>0&&uncountedLines.length===0;
-        const partialQuantityScaled=countedLines.reduce((sum:bigint,l:any)=>sum+(decimalToScaled(l.counted_quantity,4)??0n),0n);
-        const partialQuantity=scaledToNumber(partialQuantityScaled,4);
-        const actualQuantityScaled=isCountComplete?partialQuantityScaled:null;
-        const actualQuantity=actualQuantityScaled===null?null:scaledToNumber(actualQuantityScaled,4);
+
+      for(const product of [...clientProducts].sort((a:any,b:any)=>
+        String(a.name||a.sku||"").localeCompare(String(b.name||b.sku||""),"ar",{numeric:true,sensitivity:"base"}))){
+        const productLines=linesByProduct.get(product.id)||[];
+        const countedProductLines=countedLinesByProduct.get(product.id)||[];
+        const complete=productLines.length>0&&countedProductLines.length===productLines.length;
+        const totalScaled=countedProductLines.reduce((sum:bigint,line:any)=>{
+          const value=decimalToScaled(line.counted_quantity,4);
+          return sum+(value??0n);
+        },0n);
+        const totalQuantity=scaledToNumber(totalScaled,4);
         const cost:any=costMap.get(product.id)||null;
-        const costFields={
-          price:cost?.purchase_unit_cost,
-          currency:cost?.currency_code,
-          purchaseUnit:cost?.purchase_unit,
-          factor:cost?.unit_factor_to_base,
-          sourceType:cost?.source_type,
-          sourceReference:cost?.source_reference,
-        };
-        const missingCostFields=Object.entries(costFields).filter(([_,v])=>v===null||v===undefined||v==="").map(([k])=>k);
         const costWarnings=Array.isArray(cost?.warning_codes)?cost.warning_codes:[];
         const blockingCostWarnings=costWarnings.filter((w:string)=>[
           "COST_DATA_INCOMPLETE","INVALID_PURCHASE_UNIT_COST","INVALID_CURRENCY_CODE",
-          "INVALID_UNIT_FACTOR","PURCHASE_UNIT_FACTOR_MISMATCH","COST_REQUIRES_OPERATION_SCOPE","CONFLICTING_COST_SNAPSHOT_IN_BATCH"
+          "INVALID_UNIT_FACTOR","PURCHASE_UNIT_FACTOR_MISMATCH","COST_REQUIRES_OPERATION_SCOPE",
+          "CONFLICTING_COST_SNAPSHOT_IN_BATCH"
         ].includes(w));
         const purchasePriceMicro=cost?decimalToScaled(cost.purchase_unit_cost,6):null;
-        const purchaseUnitFactorMicro=cost?decimalToScaled(cost.unit_factor_to_base,6):null;
-        const isCostComplete=!!cost&&missingCostFields.length===0
-          &&purchaseUnitFactorMicro!==null&&purchaseUnitFactorMicro>0n
-          &&purchasePriceMicro!==null&&purchasePriceMicro>=0n
-          &&blockingCostWarnings.length===0;
-        const baseUnitCostMicro=isCostComplete
-          ?roundDivide(purchasePriceMicro!*1000000n,purchaseUnitFactorMicro!)
-          :null;
+        const unitFactorMicro=cost?decimalToScaled(cost.unit_factor_to_base,6):null;
+        const validCost=!!cost&&cost.purchase_unit_cost!==null&&cost.purchase_unit_cost!==undefined&&
+          !!cost.currency_code&&!!cost.purchase_unit&&unitFactorMicro!==null&&unitFactorMicro>0n&&
+          purchasePriceMicro!==null&&purchasePriceMicro>=0n&&blockingCostWarnings.length===0;
+        const baseUnitCostMicro=validCost?roundDivide(purchasePriceMicro!*1000000n,unitFactorMicro!):null;
         const baseUnitCost=baseUnitCostMicro===null?null:scaledToNumber(baseUnitCostMicro,6);
-        const lineValueMicro=isCostComplete&&actualQuantityScaled!==null
-          ?roundDivide(actualQuantityScaled*baseUnitCostMicro!,10000n)
-          :null;
-        const lineValue=lineValueMicro===null?null:scaledToNumber(lineValueMicro,6);
+        const valueMicro=validCost?roundDivide(totalScaled*baseUnitCostMicro!,10000n):null;
+        const value=valueMicro===null?null:scaledToNumber(valueMicro,6);
         const photo=imageByProduct.get(product.id)||{status:"لا توجد صورة",reference:""};
-        if(photo.bytes&&photo.extension){embeddedImages.push({row:clientRows.length+1,extension:photo.extension,bytes:photo.bytes});embeddedCount++;}
-        else notEmbeddedCount++;
-        fullyCountedProducts++;completeQuantityProducts++;
-        if(isCostComplete)fullyPricedProducts++;else unpricedProducts++;
-        if(lineValueMicro!==null){
-          valueEligibleProducts++;
-          const currency=String(cost.currency_code);
-          const agg=currencyTotals.get(currency)||{valueMicro:0n,products:0};
-          agg.valueMicro+=lineValueMicro;agg.products++;currencyTotals.set(currency,agg);
-        }
-
-        if(!product.name)gapRows.push([product.sku||"",product.barcode||"","", "", "اسم الصنف غير مكتمل","لا يوجد اسم وصفي محفوظ للصنف","استكمال الاسم من مصدر العميل"]);
-        if(!photo.bytes)gapRows.push([product.sku||"",product.barcode||"",product.name||"","", "الصورة غير مضمنة",photo.status+" · "+photo.reference,"رفع صورة واضحة بصيغة PNG/JPEG"]);
-        if(!cost){
-          gapRows.push([product.sku||"",product.barcode||"",product.name||"","", "بيانات التكلفة غير متوفرة","لا توجد لقطة تكلفة لهذه العملية","استيراد/توثيق سعر الشراء ومصدره ووحدته وعملته ومعامل تحويله"]);
-        }else if(!isCostComplete){
-          gapRows.push([product.sku||"",product.barcode||"",product.name||"","", "بيانات التكلفة غير مكتملة","الحقول الناقصة: "+missingCostFields.join("، ")+" · تنبيهات: "+costWarnings.join("، "),"استكمال الحقول الناقصة أو حل تعارض مصادر السعر قبل احتساب قيمة الرصيد"]);
-        }else if(costWarnings.length){
-          gapRows.push([product.sku||"",product.barcode||"",product.name||"","", "تنبيهات مصدر التكلفة",costWarnings.join("، "),"مراجعة التنبيهات المرجعية وتحديث بيانات السعر عند الحاجة"]);
-        }
-        if(!product.base_unit)gapRows.push([product.sku||"",product.barcode||"",product.name||"","", "وحدة أساسية غير متاحة","تعذر تحديد الوحدة الأساسية للصنف","استكمال الوحدة والتحقق من تحويلات الوحدات"]);
-
-        clientRows.push([
+        const rowIndex=productRows.length+1;
+        if(photo.bytes&&photo.extension)embeddedImages.push({row:rowIndex,extension:photo.extension,bytes:photo.bytes});
+        const orderedLines=[...countedProductLines].sort((a:any,b:any)=>
+          String(a.location_path||locationPath(a.location_id)).localeCompare(
+            String(b.location_path||locationPath(b.location_id)),"ar",{numeric:true,sensitivity:"base"}));
+        productRows.push([
           "",product.sku||"",product.barcode||"",product.name||"",product.category||"",
-          actualQuantity,product.base_unit||"","مكتمل",
-          countedLines.length?partialQuantity:null,
-          isCostComplete?Number(cost.purchase_unit_cost):null,cost?.purchase_unit||"",
-          cost?.currency_code||"",isCostComplete?Number(cost.unit_factor_to_base):null,
-          baseUnitCost,lineValue,cost?.source_type||"",cost?.source_reference||"",
-          cost?.source_date||"",photo.status,photo.reference,
-          countedLines.map((l:any)=>locationPath(l.location_id)).join(" | "),
-          uncountedLines.map((l:any)=>locationPath(l.location_id)).join(" | "),
+          totalQuantity,product.base_unit||orderedLines[0]?.unit||"",
+          complete?"مكتمل في المواضع المسجلة":"عدّ جزئي",
+          orderedLines.length,
+          orderedLines.map((line:any)=>line.location_path||locationPath(line.location_id)).join(" | "),
+          validCost?Number(cost.purchase_unit_cost):null,cost?.purchase_unit||"",
+          cost?.currency_code||"",validCost?Number(cost.unit_factor_to_base):null,
+          baseUnitCost,value,photo.status,photo.reference,
         ]);
-        if(productLines.length){
-          for(const l of productLines){
-            locationRows.push([
-              product.sku||"",product.barcode||"",product.name||"",locationPath(l.location_id),
-              product.base_unit||l.unit||"",l.expected_quantity===null?null:Number(l.expected_quantity),
-              l.counted_quantity===null?null:Number(l.counted_quantity),
-              l.variance_quantity===null?null:Number(l.variance_quantity),
-              l.counted_quantity===null||l.counted_quantity===undefined?"غير معدود":l.result_status,
-            ]);
-          }
+        for(const line of orderedLines){
+          const resultLabel=String(line.result_status||"");
+          locationRows.push([
+            product.sku||"",product.barcode||"",product.name||"",
+            line.location_path||locationPath(line.location_id),
+            Number(line.counted_quantity),line.unit||product.base_unit||"",
+            ({matched:"متطابق",variance:"يوجد فرق",counted:"تم العد",unexpected:"صنف غير متوقع"})[resultLabel]||"تم العد",
+          ]);
         }
       }
-      for(const row of committedImportRows.filter((item:any)=>clientProductIds.has(item.product_id))){
-        const warnings=Array.isArray(row.warning_codes)?row.warning_codes:[];
-        if(!warnings.length)continue;
-        const p:any=productMap.get(row.product_id)||{};
-        const batch:any=importBatches.find((x:any)=>x.id===row.batch_id)||{};
-        gapRows.push([
-          p.sku||row.sku||"",p.barcode||row.barcode||"",p.name||row.product_name||"",
-          row.location_id?locationPath(row.location_id):"",
-          "تنبيهات بيانات الاستيراد",
-          (batch.source_name||"ملف غير محدد")+" · الصف "+row.row_number+" · "+warnings.join("، "),
-          warnings.includes("CONFLICTING_COST_SNAPSHOT_IN_BATCH")
-            ?"تحديد مصدر تكلفة واحد لكل نطاق صنف/موقع أو توثيق التكلفة الصحيحة يدوياً قبل التقييم"
-            :"استكمال الحقول الناقصة أو تصحيحها ثم إعادة استيراد البيانات"
-        ]);
-      }
-      for(const batch of importBatches){
-        if((batch.rejected_count||0)>0)gapRows.push(["","","","", "صفوف مرفوضة في الاستيراد",batch.source_name+" · عدد الصفوف المرفوضة: "+batch.rejected_count,"مراجعة أخطاء الاستيراد وإعادة إدخال الصفوف الصحيحة"]);
-      }
+
       const summaryRows:any[][]=[
-        ["مؤشر التقرير","القيمة","العملة","إجمالي القيمة المشتقة"],
-        ["اسم الجهة/التكليف",engagement.name,"",""],
-        ["رقم التكليف",engagement.code||"","", ""],
-        ["اسم العملية",session.name,"",""],
-        ["حالة العملية",session.status,"",""],
-        ["رقم جولة التسوية المعتمدة",latestRun.run_number,"",""],
-        ["تاريخ اعتماد التسوية",latestRun.approved_at||"",""],
-        ["عدد الأصناف ضمن نطاق التكليف",products.length,"",""],
-        ["عدد الأصناف التي اكتمل عد جميع مواقعها",clientProducts.length,"",""],
-        ["عدد الأصناف المستبعدة لعدم اكتمال العد",excludedUncountedProductCount,"",""],
-        ["سياسة التسليم","لا تظهر في النتائج إلا الأصناف التي اكتمل عد جميع مواقعها؛ الصفر كمية معدودة صحيحة","",""],
-        ["أصناف اكتمل عد جميع مواقعها",fullyCountedProducts,"",""],
-        ["أصناف بعدّ جزئي/مواقع ناقصة",partiallyCountedProducts,"",""],
-        ["أصناف لم يسجل لها عد",notCountedProducts,"",""],
-        ["أصناف لها تكلفة مكتملة المصدر",fullyPricedProducts,"",""],
-        ["أصناف بلا/بتكلفة غير مكتملة",unpricedProducts,"",""],
-        ["أصناف أمكن احتساب قيمة لها",valueEligibleProducts,"",""],
-        ["عدد أحداث العد المسجلة",clientCountEntries.length,"",""],
-        ["تفاصيل الوحدات", "تتضمن جميع أحداث التسجيل وجولات العد؛ الرصيد النهائي المعتمد في ورقة الرصيد الفعلي","",""],
-        ["صور مضمنة داخل المصنف",embeddedCount,"",""],
-        ["صور غير مضمنة/مفقودة",notEmbeddedCount,"",""],
-        ["صفوف استيراد تحمل تنبيهات",importWarningCount,"",""],
-        ["سياسة التسعير المعتمدة","UNKNOWN - لم تُعتمد بعد","",""],
-        ["أساس السعر","تكلفة وحدة الشراء ÷ معامل التحويل إلى الوحدة الأساسية؛ القيم مشتقة وليست تقييماً محاسبياً","",""],
-        ["تحويل العملات","لا يوجد تحويل FX؛ تُجمع القيم منفصلة لكل عملة محفوظة","",""],
-        ["منهج القيمة","قيمة مشتقة من سعر الشراء المقدم ÷ معامل التحويل؛ ليست قيداً أو تقييماً محاسبياً معتمداً","",""],
-        ["قاعدة النقص في العد","الموقع غير المعدود لا يُسجل صفراً؛ الرصيد الإجمالي يبقى فارغاً عند نقص أي موقع ضمن نطاق الصنف","",""],
+        ["البيان","القيمة"],
+        ["العميل",client.name],
+        ["كود العميل",client.code||""],
+        ["المهمة",session.name],
+        ["حالة المهمة",session.status],
+        ["ملف بيانات العميل",engagement.name],
+        ["كود مساحة البيانات",engagement.code||""],
+        ["الفرع",branch?.name||"—"],
+        ["بداية المهمة المخططة",session.planned_start_at||""],
+        ["تاريخ إغلاق المهمة",session.closed_at||""],
+        ["رقم جولة التسوية المعتمدة",latestRun.run_number],
+        ["تاريخ اعتماد التسوية",latestRun.approved_at||""],
+        ["الأصناف التي لها نتائج معدودة",clientProducts.length],
+        ["مواضع الجرد التي لها كمية معدودة",countedLines.length],
+        ["الصور المضمنة",embeddedImages.length],
+        ["نطاق التقرير","المهمة الحالية وجولة التسوية المعتمدة لهذه المهمة فقط"],
+        ["استبعاد البيانات","لا يتضمن أصنافاً أو مواضع بلا كمية معدودة، ولا يتضمن بيانات مهام سابقة"],
+        ["الصفر","الكمية صفر نتيجة معدودة صحيحة وليست قيمة مفقودة"],
+        ["القيمة","قيمة مشتقة من تكلفة الشراء المحفوظة لهذه المهمة؛ ليست تقييماً محاسبياً معتمداً"],
       ];
-      for(const [currency,total] of [...currencyTotals.entries()].sort((a,b)=>a[0].localeCompare(b[0]))){
-        summaryRows.push(["قيمة الأصناف المكتملة التسعير",total.products,currency,scaledToNumber(total.valueMicro,6)]);
-      }
       const workbookBytes=buildClientBalanceXlsx([
-        {name:"ملخص العميل",rows:summaryRows,widths:[38,58,14,24]},
-        {name:"الرصيد الفعلي",rows:clientRows,widths:[12,18,20,32,20,22,18,24,24,18,18,12,24,22,22,22,28,16,25,24,48,48]},
-        {name:"تفاصيل وحدات العد",rows:unitRows,widths:[18,20,32,58,22,18,26,28,18,14,14,24,20,24,40]},
-        {name:"تفصيل المواقع",rows:locationRows,widths:[18,20,32,58,18,22,22,18,22]},
-        {name:"استكمالات البيانات",rows:gapRows,widths:[18,20,32,58,28,72,70]},
+        {name:"ملخص المهمة",rows:summaryRows,widths:[38,72]},
+        {name:"نتائج الأصناف",rows:productRows,widths:[12,18,20,32,22,24,18,28,20,58,18,18,14,22,22,24,26,38]},
+        {name:"مواضع الجرد",rows:locationRows,widths:[18,20,32,58,22,18,24]},
       ],embeddedImages);
       if(workbookBytes.byteLength>50*1024*1024)throw new Error("CLIENT_BALANCE_EXPORT_EXCEEDS_50MB");
+
       const bytes=workbookBytes instanceof Uint8Array?workbookBytes:new Uint8Array(workbookBytes);
       const digest=await crypto.subtle.digest("SHA-256",bytes);
       const sha256=toHex(digest);
-      const extension="xlsx";
-      const fileName="CountFlow_ClientBalance_"+session.id+"_"+new Date().toISOString().slice(0,10)+".xlsx";
+      const fileName="CountFlow_CountResults_"+session.id+"_"+new Date().toISOString().slice(0,10)+".xlsx";
       storagePath=session.project_id+"/"+session.id+"/"+exportId+"-"+fileName;
       const contentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
       const {error:uploadError}=await admin.storage.from("counting-exports").upload(storagePath,bytes,{
         contentType,upsert:false,cacheControl:"3600",
       });
       if(uploadError)throw new Error("CLIENT_BALANCE_UPLOAD_FAILED: "+uploadError.message);
+
       const expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
       const metadata={
-        engine:"counting-client-balance-ooxml-v1",format:"xlsx",scope:"client_balance",
+        engine:"counting-task-results-ooxml-v2",format:"xlsx",scope:"client_balance",
         reconciliation_run_id:latestRun.id,reconciliation_run_number:latestRun.run_number,
-        products:clientProducts.length,catalog_products_in_scope:products.length,incomplete_products_excluded:excludedUncountedProductCount,unit_count_rows:unitRows.length-1,location_rows:locationRows.length-1,gap_rows:gapRows.length-1,
-        count_events:clientCountEntries.length,images_embedded:embeddedCount,images_not_embedded:notEmbeddedCount,embedded_image_bytes:embeddedBytes,
-        complete_quantity_products:fullyCountedProducts,partial_quantity_products:partiallyCountedProducts,
-        not_counted_products:notCountedProducts,fully_priced_products:fullyPricedProducts,
-        unpriced_products:unpricedProducts,value_eligible_products:valueEligibleProducts,
-        currency_totals:[...currencyTotals.entries()].map(([currency,v])=>({
-          currency,products:v.products,value:scaledToNumber(v.valueMicro,6),
-          value_scaled_micro:v.valueMicro.toString(),scale:6
-        })),
+        products:clientProducts.length,counted_positions:countedLines.length,
+        entry_events:entryCount,images_embedded:embeddedImages.length,
+        embedded_image_bytes:embeddedBytes,
+        scope_policy:"completed_task_and_latest_approved_reconciliation_only",
+        uncounted_products_included:0,uncounted_positions_included:0,
+        prior_session_balances_included:false,expected_balances_exported:false,
+        value_eligible_products:clientProducts.filter((product:any)=>{
+          const c:any=costMap.get(product.id)||{},warnings=Array.isArray(c.warning_codes)?c.warning_codes:[];
+          const factor=c.unit_factor_to_base==null?null:decimalToScaled(c.unit_factor_to_base,6);
+          const price=c.purchase_unit_cost==null?null:decimalToScaled(c.purchase_unit_cost,6);
+          return !!c.currency_code&&!!c.purchase_unit&&factor!==null&&factor>0n&&price!==null&&price>=0n&&
+            !warnings.some((w:string)=>["COST_DATA_INCOMPLETE","INVALID_PURCHASE_UNIT_COST","INVALID_CURRENCY_CODE","INVALID_UNIT_FACTOR","PURCHASE_UNIT_FACTOR_MISMATCH","COST_REQUIRES_OPERATION_SCOPE","CONFLICTING_COST_SNAPSHOT_IN_BATCH"].includes(w));
+        }).length,
         pricing_policy:"UNKNOWN",
-        pricing_basis:{status:"NOT_OWNER_APPROVED",base_unit_cost:"purchase_unit_cost / unit_factor_to_base",value:"complete_counted_base_quantity * derived_base_unit_cost",currency_handling:"Separate totals by stored currency; no FX conversion",accounting_valuation:false},
-        estimated_peak_bytes:estimatedPeakBytes,
+        pricing_basis:{status:"NOT_OWNER_APPROVED",base_unit_cost:"purchase_unit_cost / unit_factor_to_base",value:"counted_base_quantity * derived_base_unit_cost",currency_handling:"Separate per stored currency; no FX conversion",accounting_valuation:false},
+        estimated_peak_bytes:preflightPeakBytes+embeddedBytes*2,
       };
       const {error:updateError}=await admin.from("count_exports").update({
-        status:"ready",storage_path:storagePath,row_count:clientProducts.length,file_size_bytes:bytes.byteLength,
+        status:"ready",storage_path:storagePath,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
         sha256,completed_at:new Date().toISOString(),expires_at:expiresAt,metadata,
       }).eq("id",exportId);
       if(updateError)throw new Error("CLIENT_BALANCE_RECORD_UPDATE_FAILED: "+updateError.message);
-      const {data:signed,error:signedError}=await admin.storage.from("counting-exports").createSignedUrl(storagePath,7*24*60*60);
+      const {data:signed,error:signedError}=await admin.storage.from("counting-exports")
+        .createSignedUrl(storagePath,7*24*60*60);
       if(signedError||!signed?.signedUrl)throw new Error("CLIENT_BALANCE_SIGNED_URL_FAILED: "+(signedError?.message||"no url"));
       const {error:auditError}=await admin.from("count_audit_log").insert({
         project_id:session.project_id,actor_id:user.id,action:"export.client_balance.ready",
         entity_type:"count_export",entity_id:exportId,
         details:{session_id:session.id,scope:"client_balance",reconciliation_run_id:latestRun.id,
-          products:clientProducts.length,catalog_products_in_scope:products.length,incomplete_products_excluded:excludedUncountedProductCount,count_events:clientCountEntries.length,images_embedded:embeddedCount,images_not_embedded:notEmbeddedCount,
-          value_eligible_products:valueEligibleProducts,sha256}
+          products:clientProducts.length,counted_positions:countedLines.length,images_embedded:embeddedImages.length,sha256},
       });
       if(auditError)throw new Error("CLIENT_BALANCE_AUDIT_WRITE_FAILED: "+auditError.message);
       return json({
         export_id:exportId,status:"ready",scope:"client_balance",file_name:fileName,
-        signed_url:signed.signedUrl,row_count:clientProducts.length,file_size_bytes:bytes.byteLength,
-        sha256,expires_at:expiresAt,images_embedded:embeddedCount,images_not_embedded:notEmbeddedCount,
-        count_events:clientCountEntries.length,products_fully_counted:fullyCountedProducts,products_with_incomplete_cost:unpricedProducts,
-        pricing_policy:"UNKNOWN",
-        pricing_basis:{status:"NOT_OWNER_APPROVED",base_unit_cost:"purchase_unit_cost / unit_factor_to_base",value:"complete_counted_base_quantity * derived_base_unit_cost",currency_handling:"Separate totals by stored currency; no FX conversion",accounting_valuation:false}
+        signed_url:signed.signedUrl,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
+        sha256,expires_at:expiresAt,products:clientProducts.length,
+        counted_positions:countedLines.length,images_embedded:embeddedImages.length,
+      });
+    }
+
+version",accounting_valuation:false}
       });
     }
 
@@ -1069,8 +929,8 @@ Deno.serve(async (req: Request) => {
       await admin.from("count_exports").update({status:"failed",error_message:message,completed_at:new Date().toISOString()}).eq("id",exportId);
     }
     const status = /SUPERVISOR_ACCESS_REQUIRED/.test(message) ? 403 :
-      /CLIENT_BALANCE_REQUIRES_APPROVED_RECONCILIATION/.test(message) ? 409 :
-      /EXPORT_LIMIT|EXPORT_COMBINED_ROW_LIMIT|CLIENT_BALANCE_PRODUCT_LIMIT|CLIENT_BALANCE_IMPORTS_NOT_FINALIZED|CLIENT_BALANCE_CATALOG_SNAPSHOT_MISMATCH|CLIENT_BALANCE_EXPORT_EXCEEDS_50MB|EXPORT_MEMORY_BUDGET_EXCEEDED/.test(message) ? 413 : 500;
+      /CLIENT_BALANCE_REQUIRES_APPROVED_RECONCILIATION|CLIENT_BALANCE_REQUIRES_COMPLETED_TASK|CLIENT_BALANCE_NO_COUNTED_RESULTS/.test(message) ? 409 :
+      /EXPORT_LIMIT|EXPORT_COMBINED_ROW_LIMIT|CLIENT_BALANCE_PRODUCT_LIMIT|CLIENT_BALANCE_IMPORTS_NOT_FINALIZED|CLIENT_BALANCE_COUNTED_PRODUCT_SNAPSHOT_MISMATCH|CLIENT_BALANCE_EXPORT_EXCEEDS_50MB|EXPORT_MEMORY_BUDGET_EXCEEDED/.test(message) ? 413 : 500;
     return json({error:message},status);
   }
 });
