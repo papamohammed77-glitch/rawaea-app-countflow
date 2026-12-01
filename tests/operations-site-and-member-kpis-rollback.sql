@@ -17,6 +17,8 @@ DECLARE
   v_site_saved uuid;
   v_kpi_rows integer;
   v_session_rows integer;
+  v_status text;
+  v_started timestamptz;
   v_message text;
 BEGIN
   SELECT id INTO v_owner
@@ -62,7 +64,7 @@ BEGIN
   RETURNING id INTO v_branch_a;
 
   INSERT INTO public.count_locations(project_id,parent_id,location_type,code,name,sort_order)
-  VALUES(v_project,v_branch_a,'store','QA-SITE-A','QA Store A',1)
+  VALUES(v_project,v_branch_a,'site','QA-SITE-A','QA Site A',1)
   RETURNING id INTO v_site_a;
 
   INSERT INTO public.count_locations(project_id,parent_id,location_type,code,name,sort_order)
@@ -123,6 +125,42 @@ BEGIN
     RAISE EXCEPTION 'ASSERTION_FAILED: invalid-site task was not rolled back atomically';
   END IF;
 
+  PERFORM public.count_transition_session(v_session,'active');
+  SELECT status,started_at INTO v_status,v_started
+  FROM public.count_sessions WHERE id=v_session;
+  IF v_status<>'active' OR v_started IS NULL THEN
+    RAISE EXCEPTION 'ASSERTION_FAILED: planned -> active failed';
+  END IF;
+
+  PERFORM public.count_transition_session(v_session,'paused');
+  IF (SELECT status FROM public.count_sessions WHERE id=v_session)<>'paused' THEN
+    RAISE EXCEPTION 'ASSERTION_FAILED: active -> paused failed';
+  END IF;
+  IF (SELECT started_at FROM public.count_sessions WHERE id=v_session) IS DISTINCT FROM v_started THEN
+    RAISE EXCEPTION 'ASSERTION_FAILED: pause changed the original start timestamp';
+  END IF;
+
+  PERFORM public.count_transition_session(v_session,'active');
+  IF (SELECT status FROM public.count_sessions WHERE id=v_session)<>'active' THEN
+    RAISE EXCEPTION 'ASSERTION_FAILED: paused -> active failed';
+  END IF;
+  IF (SELECT started_at FROM public.count_sessions WHERE id=v_session) IS DISTINCT FROM v_started THEN
+    RAISE EXCEPTION 'ASSERTION_FAILED: resume reset the original start timestamp';
+  END IF;
+
+  BEGIN
+    PERFORM public.count_transition_session(v_session,'completed');
+    RAISE EXCEPTION 'ASSERTION_FAILED: premature close bypassed reconciliation gate';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
+    IF v_message NOT LIKE '%SESSION_CLOSE_REQUIRES_LATEST_APPROVED_RECONCILIATION%' THEN
+      RAISE;
+    END IF;
+  END;
+  IF (SELECT status FROM public.count_sessions WHERE id=v_session)<>'active' THEN
+    RAISE EXCEPTION 'ASSERTION_FAILED: rejected close changed operation status';
+  END IF;
+
   PERFORM set_config('request.jwt.claim.sub',v_other::text,true);
   PERFORM set_config('request.jwt.claim.role','authenticated',true);
   PERFORM set_config(
@@ -137,12 +175,22 @@ BEGIN
   EXCEPTION WHEN SQLSTATE '42501' THEN
     NULL;
   END;
+
+  BEGIN
+    PERFORM public.count_transition_session(v_session,'paused');
+    RAISE EXCEPTION 'ASSERTION_FAILED: unrelated Auth user changed operation state';
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message = MESSAGE_TEXT;
+    IF v_message NOT LIKE '%SESSION_NOT_FOUND_OR_FORBIDDEN%' THEN
+      RAISE;
+    END IF;
+  END;
 END;
 $e2e$;
 
 SELECT
   'PASS' AS result,
-  'site persisted; cross-branch site rejected atomically; KPI RPC denies unrelated user' AS assertions,
+  'site persisted; cross-branch site rejected atomically; start/pause/resume preserved timestamps; premature close blocked; unrelated user denied KPI and lifecycle mutation' AS assertions,
   (SELECT count(*) FROM public.count_clients WHERE code LIKE 'QA_OP_SITE_%') AS qa_clients_inside_transaction;
 
 ROLLBACK;

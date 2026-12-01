@@ -2524,6 +2524,9 @@ test("operation monitoring exposes bounded last-ten scans and per-member unique 
   assert.ok(sqlTest.trimEnd().endsWith("ROLLBACK;"));
   assert.match(sqlTest, /SITE_NOT_IN_SELECTED_BRANCH/);
   assert.match(sqlTest, /42501/);
+  assert.match(sqlTest, /count_transition_session\(v_session,'active'\)/);
+  assert.match(sqlTest, /count_transition_session\(v_session,'paused'\)/);
+  assert.match(sqlTest, /SESSION_CLOSE_REQUIRES_LATEST_APPROVED_RECONCILIATION/);
 });
 
 test("operation detail scopes latest scan and team KPI queries to the selected operation", () => {
@@ -2532,7 +2535,7 @@ test("operation detail scopes latest scan and team KPI queries to the selected o
   assert.match(admin, /async function loadOperationMemberKpis\(\)[\s\S]*?count_operation_member_kpis[\s\S]*?p_session_id:s\.id/);
   assert.match(admin, /state\.operationRecentRequestToken/);
   assert.match(admin, /state\.operationMemberKpisRequestToken/);
-  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.memberManageProjects/);
+  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.platformOwner\|\|state\.memberManageProjects/);
 });
 
 test("operation results keep the last-ten live monitor separate from a paged complete ledger", () => {

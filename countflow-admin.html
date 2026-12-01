@@ -2481,7 +2481,7 @@ async function commitClientCatalogImport(){
   const branch=state.operationBranches?.get(s.branch_location_id)||{};
   const site=state.operationSites?.get(s.site_location_id)||state.locations.find(x=>x.id===s.site_location_id)||{};
   $('operationDetailMeta').textContent=[client.name||state.project.name,branch.name||'فرع غير محدد',site.name||'كامل الفرع',state.project.code,operationTypeLabel,statusName(s.status)].filter(Boolean).join(' · ')+' · أنشئت '+date(s.created_at);
-  $('operationTeamKpiOpen').hidden=!Boolean(state.memberManageProjects?.has(s.project_id));
+  $('operationTeamKpiOpen').hidden=!Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id));
   const editable=['planned','active','paused','review'].includes(s.status);
   ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam','operationCreateMember','operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{$(id).disabled=!editable;});
   $('exportClientBalance').disabled=s.status!=='completed';
@@ -2598,7 +2598,7 @@ async function commitClientCatalogImport(){
  }
  async function openOperationTeamKpiModal(){
   const s=state.selectedSession;
-  if(!s||!state.memberManageProjects?.has(s.project_id))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
+  if(!s||!(state.platformOwner||state.memberManageProjects?.has(s.project_id)))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
   $('operationTeamKpiModal').classList.remove('hidden');
   await loadOperationMemberKpis();
  }
