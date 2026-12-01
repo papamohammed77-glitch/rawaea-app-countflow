@@ -993,7 +993,7 @@ test("Admin exposes one unified operations entry and distinct client/task scopes
   assert.match(admin, /id="taskClient"/);
   assert.match(admin, /id="taskBranchName"/);
   assert.match(admin, /id="sessionTeam"[^>]*multiple/);
-  assert.match(admin, /db\.rpc\('count_create_task_for_client',payload\)/);
+  assert.match(admin, /db\.rpc\('count_create_task_for_client_v2',payload\)/);
   assert.ok(admin.includes("أصناف ملف التكليف") && admin.includes("دليل الأصناف"));
   assert.ok(admin.includes("لا تُحذف أصنافه عند إغلاق أي جلسة جرد"));
   assert.ok(admin.includes("ملف التكليف المحدد"));
@@ -1129,7 +1129,7 @@ test("Admin task creation is a dedicated client/branch-first modal with team ass
   assert.match(admin, /id="sessionTeam"[^>]*multiple/);
   assert.match(admin, /async function openOperationCreateModal\(\)/);
   assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{activateTab\('operations'\);openOperationCreateModal\(\);\}/);
-  assert.match(admin, /db\.rpc\('count_create_task_for_client',payload\)/);
+  assert.match(admin, /db\.rpc\('count_create_task_for_client_v2',payload\)/);
   assert.match(admin, /id="sessionTeams"/);
   assert.match(admin, /count_assign_member_to_session/);
   assert.doesNotMatch(admin, /from\('count_assignments'\)\.upsert\(assignmentRows/);
@@ -2315,7 +2315,7 @@ test("Admin operations present one unified task navigation and a client/branch-f
   assert.match(admin, /id="taskClient"/);
   assert.match(admin, /id="taskBranchName"/);
   assert.match(admin, /id="sessionStart" type="datetime-local" required/);
-  assert.match(admin, /db\.rpc\('count_create_task_for_client',payload\)/);
+  assert.match(admin, /db\.rpc\('count_create_task_for_client_v2',payload\)/);
   assert.doesNotMatch(admin, /db\.rpc\('count_create_session_with_teams',payload\)/);
   assert.match(admin, /id="taskWorkspaceNotice"/);
   assert.match(admin, /clientHasAmbiguousWorkspaces/);
@@ -2487,3 +2487,50 @@ test("opening the audit contextual destination refreshes the current project aud
   assert.match(admin, /async function loadAudit\(\)[\s\S]*?from\('count_audit_log'\)[\s\S]*?eq\('project_id',state\.project\.id\)/);
 });
 
+
+
+test("operation task creator binds an optional site to the selected existing branch", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261202100000_countflow_operation_site_and_member_kpis_v1.sql");
+  const creatorStart = admin.indexOf("function renderTaskLocationOptions()");
+  const creatorEnd = admin.indexOf("function renderOperationCreateOptions()", creatorStart);
+  assert.ok(creatorStart >= 0 && creatorEnd > creatorStart);
+  const resolver = admin.slice(creatorStart, creatorEnd);
+  assert.match(admin, /id="taskBranchName" list="taskBranchOptions"/);
+  assert.match(admin, /id="taskSiteLocation"/);
+  assert.match(resolver, /x\.parent_id===branch\.id/);
+  assert.match(resolver, /\['site','store','warehouse'\]/);
+  assert.match(resolver, /matches\.length!==1/);
+  assert.match(admin, /p_site_location_id:\$\('taskSiteLocation'\)\.value\|\|null/);
+  assert.match(admin, /db\.rpc\('count_create_task_for_client_v2',payload\)/);
+  assert.match(migration, /FOREIGN KEY \(site_location_id, project_id\)/);
+  assert.match(migration, /SITE_NOT_IN_SELECTED_BRANCH/);
+  assert.match(migration, /count_sessions_site_project_fk_idx/);
+});
+
+test("operation monitoring exposes bounded last-ten scans and per-member unique product KPIs", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261202100000_countflow_operation_site_and_member_kpis_v1.sql");
+  const sqlTest = read("tests/operations-site-and-member-kpis-rollback.sql");
+  assert.match(admin, /id="operationProgressBar"/);
+  assert.match(admin, /id="operationRecentEntries"/);
+  assert.match(admin, /\.eq\('session_id',s\.id\)\.order\('counted_at',\{ascending:false\}\)\.limit\(10\)/);
+  assert.match(admin, /db\.rpc\('count_operation_member_kpis',\{p_session_id:s\.id\}\)/);
+  assert.match(admin, /id="operationTeamKpiModal"/);
+  assert.match(admin, /counted_products/);
+  assert.match(migration, /count\(DISTINCT e\.product_id\)::bigint AS counted_products/);
+  assert.match(migration, /SECURITY INVOKER/);
+  assert.match(migration, /SESSION_NOT_FOUND_OR_FORBIDDEN/);
+  assert.ok(sqlTest.trimEnd().endsWith("ROLLBACK;"));
+  assert.match(sqlTest, /SITE_NOT_IN_SELECTED_BRANCH/);
+  assert.match(sqlTest, /42501/);
+});
+
+test("operation detail scopes latest scan and team KPI queries to the selected operation", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /async function loadOperationRecentEntries\(\)[\s\S]*?\.eq\('session_id',s\.id\)[\s\S]*?\.limit\(10\)/);
+  assert.match(admin, /async function loadOperationMemberKpis\(\)[\s\S]*?count_operation_member_kpis[\s\S]*?p_session_id:s\.id/);
+  assert.match(admin, /state\.operationRecentRequestToken/);
+  assert.match(admin, /state\.operationMemberKpisRequestToken/);
+  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.memberManageProjects/);
+});

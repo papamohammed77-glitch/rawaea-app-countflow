@@ -231,3 +231,23 @@ test("production login shell renders without an authenticated session", async ({
   await expect(page.locator("#password")).toBeVisible();
   await expect(page.locator("#loginForm button[type=submit]")).toContainText("دخول آمن");
 });
+
+
+test("admin operation workspace renders site selection, progress, recent scans, and team KPI surfaces", async ({ page }) => {
+  await installMockOwnerSession(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  for (const id of [
+    "taskClient", "taskBranchName", "taskBranchOptions", "taskSiteLocation",
+    "operationProgressBar", "operationRecentEntries", "operationTeamKpiModal",
+    "operationTeamKpiTable",
+  ]) {
+    await expect(page.locator("#" + id)).toHaveCount(1);
+  }
+  await expect(page.locator("#taskSiteLocation")).toBeDisabled();
+  await expect(page.locator("#operationDetail")).toBeHidden();
+  await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
+});
