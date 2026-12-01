@@ -2343,3 +2343,15 @@ test("operations task creation rollback E2E covers workspace reuse, branch reuse
   assert.match(sql, /QA_OPS_TASK_/);
   assert.match(sql, /ASSERTION_FAILED/);
 });
+
+
+test("Admin hides Edge-function export actions from client administrators when the export endpoint is platform-owner-only", () => {
+  const admin = read("countflow-admin.html");
+  const exporter = read("functions/counting-export-session/index.ts");
+  for (const id of ["exportOperationXlsx","exportClientBalance","exportOperationCsv"]) {
+    assert.match(admin, new RegExp('id="' + id + '" data-owner-only'));
+  }
+  assert.match(admin, /<div class="panel" data-owner-only><h3>ملفات التصدير السابقة/);
+  assert.match(exporter, /if \(!isPlatformOwner\) return json\(\{ error: "PLATFORM_OWNER_REQUIRED" \}, 403\)/);
+  assert.match(admin, /document\.querySelectorAll\('\[data-owner-only\]'\)/);
+});
