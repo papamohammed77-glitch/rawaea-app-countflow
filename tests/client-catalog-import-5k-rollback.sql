@@ -111,9 +111,14 @@ BEGIN
   v_project:=(v_task->>'project_id')::uuid;
 
   SELECT count(*)::integer INTO v_project_count
-  FROM public.count_products WHERE project_id=v_project AND sku LIKE 'QA5K-SKU-%';
+  FROM public.count_products p
+  JOIN public.count_client_products cp ON cp.id=p.client_product_id
+  WHERE p.project_id=v_project AND cp.client_id=v_client AND cp.client_sku LIKE 'CAR-5K-%';
   SELECT count(*)::integer INTO v_null_balance_count
-  FROM public.count_products WHERE project_id=v_project AND sku LIKE 'QA5K-SKU-%' AND expected_qty IS NULL;
+  FROM public.count_products p
+  JOIN public.count_client_products cp ON cp.id=p.client_product_id
+  WHERE p.project_id=v_project AND cp.client_id=v_client
+    AND cp.client_sku LIKE 'CAR-5K-%' AND p.expected_qty IS NULL;
 
   IF coalesce((v_task->>'client_products_available')::integer,0)<>5000
      OR coalesce((v_task->>'client_products_attached')::integer,0)<>5000
