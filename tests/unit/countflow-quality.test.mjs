@@ -2371,8 +2371,8 @@ test("Task creator keeps the first screen minimal and collapses secondary settin
   const advancedStart = modal.indexOf('<details class="cf-operation-extra" id="operationCreateAdvanced">');
   const advancedEnd = modal.indexOf('</details>', advancedStart);
   assert.ok(advancedStart > 0 && advancedEnd > advancedStart);
-  const primaryEnd = modal.indexOf('<details class="cf-operation-extra"', modalStart);
-  const primary = modal.slice(modalStart, primaryEnd);
+  const primaryEnd = modal.indexOf('<details class="cf-operation-extra"');
+  const primary = modal.slice(0, primaryEnd);
   for (const id of ["taskClient", "sessionName", "taskBranchName", "sessionOperationType", "sessionStart"]) {
     assert.ok(primary.includes('id="' + id + '"'), "Essential field missing from first view: " + id);
   }

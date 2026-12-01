@@ -304,7 +304,7 @@
  <div class="auth-card">
   <div class="brand"><div class="mark">CF</div><div><h1>CountFlow</h1><p>النظام الأم · إدارة منظومة الجرد المستقلة</p></div></div>
   <h2 style="margin-top:24px">دخول مالك CountFlow</h2>
-  <p>ادخل بحساب مالك CountFlow لإدارة جميع ملفات التكليف وعمليات الجرد التي تملكها. حسابات مشرفي التكليفات تبقى محصورة في التكليفات المسندة إليها.</p>
+  <p>ادخل بحساب مالك CountFlow لإدارة جميع العملاء ومهام الجرد التابعة لهم. حسابات مشرفي التكليفات تبقى محصورة في التكليفات المسندة إليها.</p>
   <form id="loginForm">
    <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" value="owner@rawaea.com" required></div>
    <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required></div>
@@ -317,7 +317,7 @@
 <div id="appView" class="hidden">
  <div class="wrap">
   <header class="top">
-   <div class="brand"><div class="mark">CF</div><div><h1>CountFlow · النظام الأم</h1><p>إدارة تكليفات الجرد والبيانات المرجعية والفرق والجلسات</p></div></div>
+   <div class="brand"><div class="mark">CF</div><div><h1>CountFlow · النظام الأم</h1><p>إدارة مهام الجرد والبيانات المرجعية وفرق العمل</p></div></div>
    <div class="top-actions"><span id="identity" class="statusline"></span><button id="refreshBtn" class="soft">تحديث البيانات</button><button id="logoutBtn" class="dark">خروج</button></div>
   </header>
   <div class="layout">
@@ -382,7 +382,7 @@
       <details class="cf-overview-advanced" id="overviewAdvancedFilters">
        <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> تصفية متقدمة <span>اختياري</span></summary>
        <div class="cf-overview-advanced-fields">
-        <div class="field"><label for="overviewStatusFilter">حالة العملية</label><select id="overviewStatusFilter"><option value="">جميع الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div>
+        <div class="field"><label for="overviewStatusFilter">حالة المهمة</label><select id="overviewStatusFilter"><option value="">جميع الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div>
         <div class="field"><label for="overviewFrom">من تاريخ البداية</label><input id="overviewFrom" type="date"></div>
         <div class="field"><label for="overviewTo">إلى تاريخ البداية</label><input id="overviewTo" type="date"></div>
        </div>
@@ -423,7 +423,7 @@
         <article><span class="cf-secondary-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><div><small>آخر نشاط عدّ</small><strong id="overviewLastActivity">—</strong></div></article>
        </div>
 
-       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>ملف التكليف المحدد</h3></div></div>
+       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>مساحة بيانات العميل المحددة</h3></div></div>
        <div class="cf-overview-project-kpis">
         <article><small>مساحات العملاء</small><strong id="kProjects">0</strong></article>
         <article><small>الأصناف</small><strong id="kProducts">0</strong></article>
@@ -432,7 +432,7 @@
        </div>
 
        <section class="panel cf-overview-performance-panel">
-        <div class="cf-overview-panel-heading"><div><h3>أداء العمليات وتغطية الأصناف</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span></div>
+        <div class="cf-overview-panel-heading"><div><h3>أداء المهام وتغطية الأصناف</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span></div>
         <div id="overviewPerformanceChart" class="cf-overview-performance-table" aria-live="polite"><div class="empty">جارٍ تحميل بيانات الأداء…</div></div>
        </section>
 
@@ -673,7 +673,7 @@
     </div>
     <section id="tab-operations"    <section id="tab-operations" class="section">
      <div class="headrow"><div><h2>إدارة العمليات</h2><p class="hint">كل صف يمثل مهمة جرد مرتبطة بعميل وفرع. افتح المهمة لمتابعة التنفيذ والفريق والنتائج.</p></div><div class="actions"><button id="newOperationButton" class="primary" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> مهمة جديدة</button><button id="refreshOperations" class="soft" type="button">تحديث</button></div></div>
-     <div class="grid"><div class="stat"><small>قيد التنفيذ</small><strong id="kActiveOperations">0</strong></div><div class="stat"><small>مخططة / متوقفة</small><strong id="kPendingOperations">0</strong></div><div class="stat"><small>قيد المراجعة</small><strong id="kReviewOperations">0</strong></div><div class="stat"><small>إجمالي العمليات</small><strong id="kAllOperations">0</strong></div></div>
+     <div class="grid"><div class="stat"><small>قيد التنفيذ</small><strong id="kActiveOperations">0</strong></div><div class="stat"><small>مخططة / متوقفة</small><strong id="kPendingOperations">0</strong></div><div class="stat"><small>قيد المراجعة</small><strong id="kReviewOperations">0</strong></div><div class="stat"><small>إجمالي المهام</small><strong id="kAllOperations">0</strong></div></div>
      <div class="panel cf-operation-filters">
       <div class="fields cf-operation-primary-filters">
        <div class="field"><label for="operationSearch">بحث بالعميل أو الفرع أو اسم المهمة أو الكود</label><input id="operationSearch" type="search" autocomplete="off" placeholder="اكتب اسم العميل أو المهمة أو الفرع…"></div>
@@ -687,7 +687,7 @@
        </div><div class="actions"><button id="resetOperationFilters" type="button" class="soft">مسح المرشحات</button><button id="applyOperationFilters" type="button" hidden>تطبيق</button></div>
       </details>
      </div>
-     <div class="panel"><div class="row"><h3 class="grow">المهام</h3>     <div class="panel"><div class="row"><h3 class="grow">سجل جميع العمليات</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
+     <div class="panel"><div class="row"><h3 class="grow">المهام</h3>     <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetail" class="hidden">
       <div class="panel">
        <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel + صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
@@ -847,7 +847,7 @@
    while(true){const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
    state.projects=rows;
    if($('memberProjectFilter')){const keepProjectFilter=$('memberProjectFilter').value;$('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepProjectFilter))$('memberProjectFilter').value=keepProjectFilter;}
-   if($('overviewProjectFilter')){const keepOverviewFilter=$('overviewProjectFilter').value;$('overviewProjectFilter').innerHTML='<option value="">جميع ملفات التكليف المتاحة</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepOverviewFilter))$('overviewProjectFilter').value=keepOverviewFilter;}
+   if($('overviewProjectFilter')){const keepOverviewFilter=$('overviewProjectFilter').value;$('overviewProjectFilter').innerHTML='<option value="">جميع مساحات العملاء</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepOverviewFilter))$('overviewProjectFilter').value=keepOverviewFilter;}
    $('projectPicker').innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
    $('projectList').innerHTML=state.projects.length?'<div class="tablewrap"><table><thead><tr><th>التكليف</th><th>الكود</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>'+state.projects.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+statusPill(p.status)+'</td><td>'+date(p.created_at)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تكليفات مرتبطة بهذا الحساب. سجّل تكليفاً من النموذج.</div>';
    $('kProjects').textContent=state.projects.length;
