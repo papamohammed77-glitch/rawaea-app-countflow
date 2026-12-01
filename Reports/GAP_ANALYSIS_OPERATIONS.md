@@ -5,7 +5,7 @@
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow / `main` فقط  
 **قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
 **Base HEAD:** `85ebe69f9b54ac0a80163b084ca5c8bbf9bdbe97`  
-**آخر تحديث:** LVE-799 — تطبيق خمسة مجالات رئيسية وخمسة روابط فرعية؛ navigation Playwright/CI PASS؛ المصادقة الحقيقية وXLSX وStorage orphan ما زالت OPEN.  
+**آخر تحديث:** LVE-800 — خمسة مجالات رئيسية، 5 روابط فرعية، فتح سجل التدقيق يعيد تحميل البيانات؛ Node 148/148 وPlaywright 4/4 المنفذة PASS؛ المصادقة الحقيقية وXLSX وStorage orphan ما زالت OPEN.  
 **مصدر الإدارة:** `countflow-admin.html` — `f0af2b479bd33f99f462f30132ce3ff940a63fa9`
 
 ## 1. الحكم التنفيذي
@@ -275,3 +275,24 @@
 4. **P1 — Provisioning/assignment:** حقن فشل RPC الثاني بعد provisioning والتحقق من retry idempotent دون حسابات/عضويات مكررة.
 5. **P2 — Navigation:** CLOSED في LVE-799؛ لا تعِد فتحه دون regression جديد.
 6. **ابدأ من هنا:** تحقق من HEAD `de3c0c488d89a1a5e1e7b5b4ddcdac11875b41b0` على main؛ استكمل فقط فجوات المصادقة والتصدير والتخزين.
+
+
+---
+
+## LVE-800 — تحديث سجل التدقيق
+**CLOSED — CODE VERIFIED / NODE VERIFIED.**  
+فتح الرابط الفرعي `audit` يستدعي الآن `loadAudit()` للـproject الحالي، مع رسالة خطأ صريحة عند الفشل. أصلح ذلك stale-view UX حيث كان السجل يُحمّل عند اختيار مساحة العميل فقط. لم يتغير نطاق الاستعلام أو صلاحياته.
+
+**الاختبارات:** GitHub Actions run 46716616407 SUCCESS؛ Node 148/148، Deno PASS، Pages PASS، Playwright 4 PASS / 4 SKIPPED. الحالات المتخطاة تتطلب أسرار Owner/Supervisor/Counter وبيانات barcode/location.  
+**HEAD:** `b2df33d2f5a1243b11c99ed28a0abb971af79b81`.  
+**قاعدة البيانات:** لا تغييرات؛ جداول الأعمال ما زالت صفراً؛ Storage orphan القديم باقٍ.
+
+
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. **P1 — Auth E2E:** إعداد أسرار Owner/Supervisor/Counter وبيانات الموقع/الباركود في Actions Secrets؛ تشغيل الحالات المتخطاة حتى PASS بحسابات اختبار معتمدة.
+2. **P1 — XLSX:** توفير سيناريو QA لمهمة completed وآخر reconciliation approved مع نتائج معدودة، ثم استدعاء counting-export-session بجلسة Owner JWT وتنزيل وفحص XLSX، ثم cleanup كامل.
+3. **P1 — Storage:** حذف object ID `f8ef7b0c-fc0f-4fad-a849-880b1e9dab41` عبر Storage API/Dashboard فقط بعد فحص المراجع.
+4. **P1 — Provisioning/assignment:** اختبار فشل RPC الإسناد بعد provisioning وتأكيد recovery/idempotency من واجهة مصادقة.
+5. **ابدأ من HEAD `b2df33d2f5a1243b11c99ed28a0abb971af79b81`؛ P2 navigation وعمليات refresh لسجل التدقيق مغلقة. لا تكرر إصلاحها دون regression جديد.**

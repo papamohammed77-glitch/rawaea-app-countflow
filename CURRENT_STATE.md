@@ -1,3 +1,31 @@
+## LVE-800 — تحديث سجل التدقيق وإعادة تحقق بوابة الجودة
+
+**التاريخ:** 1 ديسمبر 2026 — Africa/Cairo (مرحلة التقرير ضمن دورة 2026-12-02).  
+**الحالة:** PARTIALLY_COMPLETED — التنقل بخمسة مجالات وتحديث سجل التدقيق عند فتحه مغلقان؛ المصادقة الحقيقية للأدوار وClient Balance XLSX وحذف Storage orphan ما زالت OPEN.  
+**المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
+**HEAD:** b2df33d2f5a1243b11c99ed28a0abb971af79b81.  
+**CI:** run 46716616407 — SUCCESS.
+
+### التعديل الإضافي
+- عند اختيار `data-subtab="audit"` ينفذ Admin الآن `loadAudit()` للـproject الحالي ويعرض خطأ واضحاً عند الفشل.
+- السبب: تحميل سجل التدقيق كان يحدث عند تحميل مساحة العميل، لكن إعادة فتح صفحة التدقيق لم تكن تعيد جلب الأحداث؛ قد يرى المستخدم snapshot قديمة.
+- أضيف اختبار Node regression يثبت أن فتح صفحة التدقيق يستدعي loader ويقيده بـproject الحالي.
+- لم تتغير RLS أو صلاحيات القراءة أو query scope أو DB.
+
+### النتائج
+- Node: 148/148 PASS، 0 fail، 0 skipped.
+- Deno type-check: PASS.
+- Cloudflare Pages build: PASS.
+- Playwright: 4 PASS / 4 SKIPPED؛ navigation mock E2E، Production parity، mobile RTL، unauthenticated shell نجحت؛ Owner/Supervisor/Counter الحقيقي وbarcode scan تخطت لغياب الأسرار/البيانات اللازمة.
+- Branches: main فقط.
+- قاعدة البيانات بعد التعديل: clients/projects/sessions/locations/members/products/teams/entries/reconciliations/exports كلها صفر؛ auth users=1,872 والمالك المؤكد=1.
+- Storage orphan القديم ما زال object واحداً؛ لم ينشأ في هذه المرحلة ولا توجد أداة حذف Storage.
+
+**I left no branches, no test data, no temporary files.**  
+**Last verified point:** navigation and audit refresh code/tests/CI completed at b2df33d2f5a1243b11c99ed28a0abb971af79b81; true role E2E, real XLSX and Storage deletion remain OPEN.
+
+---
+
 ## LVE-799 — تنفيذ المجالات الخمسة واختبارات التنقل E2E
 
 **التاريخ:** 1 ديسمبر 2026 — Africa/Cairo (اسم التقرير حسب دورة 2026-12-02).  
