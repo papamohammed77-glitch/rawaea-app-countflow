@@ -17,9 +17,6 @@ DECLARE
   v_rows jsonb;
   v_batch jsonb;
   v_offset integer;
-  v_row integer;
-  v_base text;
-  v_sum integer;
   v_digit integer;
   v_barcode text;
   v_total_processed integer:=0;
@@ -90,37 +87,34 @@ BEGIN
   -- This is the same batch size accepted and emitted by the browser importer.
   FOR v_offset IN 0..49500 BY 500 LOOP
     SELECT jsonb_agg(jsonb_build_object(
-      '_row_number',v_row+1,
-      'canonical_sku','QA50K-SKU-'||lpad(v_row::text,6,'0'),
+      '_row_number',row_num+1,
+      'canonical_sku','QA50K-SKU-'||lpad(row_num::text,6,'0'),
       'barcode',
-        CASE WHEN v_row=1 THEN '4006381333931'
-        ELSE
-          (
-            SELECT v_base ||
-              (((10-mod(v_sum,10))%10)::text)
-            FROM (
-              SELECT
-                lpad((200000000000::bigint+v_row)::text,12,'0') AS v_base,
-                (
-                  SELECT sum(
-                    substr(lpad((200000000000::bigint+v_row)::text,12,'0'),pos,1)::integer *
-                    CASE WHEN mod(pos,2)=0 THEN 3 ELSE 1 END
-                  )::integer
-                  FROM generate_series(1,12) AS digit(pos)
-                ) AS v_sum
-            ) ean
-          )
+        CASE WHEN row_num=1 THEN '4006381333931'
+        ELSE (
+          SELECT base_code || (((10-mod(weighted_sum,10))%10)::text)
+          FROM (
+            SELECT lpad((200000000000::bigint+row_num)::text,12,'0') AS base_code
+          ) barcode_base
+          CROSS JOIN LATERAL (
+            SELECT sum(
+              substr(barcode_base.base_code,pos,1)::integer *
+              CASE WHEN mod(pos,2)=1 THEN 1 ELSE 3 END
+            )::integer AS weighted_sum
+            FROM generate_series(1,12) AS digit(pos)
+          ) barcode_sum
+        )
         END,
-      'name','QA 50K Imported Item '||lpad(v_row::text,6,'0'),
+      'name','QA 50K Imported Item '||lpad(row_num::text,6,'0'),
       'category','QA 50K',
       'base_unit','قطعة',
       'unit_class','count',
       'units','[]'::jsonb,
-      'client_sku','CAR-50K-'||lpad(v_row::text,6,'0'),
-      'client_name_override',CASE WHEN v_row=1 THEN 'QA Carrefour Existing Name' ELSE NULL END
-    ) ORDER BY v_row)
+      'client_sku','CAR-50K-'||lpad(row_num::text,6,'0'),
+      'client_name_override',CASE WHEN row_num=1 THEN 'QA Carrefour Existing Name' ELSE NULL END
+    ) ORDER BY row_num)
     INTO v_rows
-    FROM generate_series(v_offset+1,v_offset+500) AS rows(v_row);
+    FROM generate_series(v_offset+1,v_offset+500) AS rows(row_num);
 
     v_batch:=public.count_upsert_items_chunk(v_client,v_rows);
 
