@@ -1,4 +1,39 @@
 
+## LVE-2026-12-01-ITEMS-UX-FILTERS
+
+**الحالة:** PARTIALLY_COMPLETED — SOURCE + REGRESSION + CI + PRODUCTION/MAIN PARITY PASS؛ قبول المالك التفاعلي وتنظيف Storage ما زالا OPEN.  
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**رأس المصدر المثبت:** `7f6ee38ad108bfb457ffc14f6c3af95ce2a55683`.  
+**CI النهائي:** [run 46545204083 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/46545204083)؛ 131/131 Node tests، Deno type-check، streamed XLSX/application validation، allowlisted Pages build، Playwright 3/3، وProduction/Main parity على نفس SHA.  
+**قائمة الفروع:** branch inventory أعاد `main` فقط.
+
+### ما تم تنفيذه
+- نقل المؤسسة وطريقة عرض الأصناف إلى لوحة «إدارة البحث والتصفية» مع التصنيف والحالة؛ البحث الأساسي يظل ظاهراً.
+- مزامنة المؤسسة مع التكليف وتعطيل اختيار مؤسسة مختلفة في عرض أصناف التكليف.
+- حذف لوحة «بحث في الأصناف الموجودة» ومسارها البرمجي وCSS وروابط أحداثها من نموذج الإضافة؛ البحث من قائمة الأصناف هو المسار الموحد.
+- الإبقاء على `resolveItemIdentity` و`count_resolve_item_identity_scoped` و`count_upsert_item_unified` وحواجز CONFLICT دون تغيير.
+- إزالة UUID وأنواع المطابقة الداخلية من رسالة تعارض الهوية وتحويلها إلى توجيه تشغيلي واضح للمستخدم.
+- تغيير خيار المؤسسة الفارغ إلى «بدون تحديد مؤسسة» لإزالة الالتباس.
+- إضافة اختبارات لتجميع الفلاتر، إزالة البحث المكرر، بقاء حواجز الهوية، ومنع كشف UUID/أنواع السجل.
+
+### سلسلة التغييرات المصدرية
+- `7885c2103ceda7a906340577c413961c60dbe881` — تنظيم الفلاتر والحوكمة وإزالة lookup المكرر.
+- `26f5d22eafe0a142cec3e42d21c71f1dd8053e51` — تحديث اختبار عقد الواجهة القديم.
+- `f1270b76ae4e1c6e1b38c9900e85510bd3900543` — تسمية خيار المؤسسة غير المحددة.
+- `7f6ee38ad108bfb457ffc14f6c3af95ce2a55683` — إخفاء UUID من رسالة التعارض.
+
+### حالة Supabase — قراءة فقط
+`projects=0, sessions=0, project_products=0, import_batches=0, import_rows=0, catalog_masters=0, catalog_identifiers=0, client_mappings=0, count_entries=0, expected_balances=0, auth.users=1872`. لم تنشأ بيانات QA جديدة ولم تُجرَ كتابات DB أو migrations في هذه المرحلة.
+
+### الفجوات المفتوحة
+- **OPEN / UNKNOWN:** قبول تفاعلي مصادق لتبويب الأصناف على Desktop وMobile؛ اختبارات Playwright كانت 3/3 لصفحات الدخول/تطابق النشر، وليست قبولاً كاملاً لتبويب Items بعد تسجيل المالك.
+- **OPEN / DATABASE VERIFIED:** كائن Storage اليتيم `counting-product-images/10ade334-e211-4a32-a0bd-41f7bf41eb1d/products/lve764-test-image.jpg`، نوع JPEG وحجم 2,283 bytes. يجب حذفه عبر Storage UI/API وليس SQL.
+- **UNKNOWN:** اختبار الكاميرا الفعلي على جهاز يدعم BarcodeDetector.
+
+### نقطة الاستئناف
+اقرأ `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-ITEMS-UX-FILTERS.md` من قسم التوصيات الأخير، ثم تحقق من HEAD الحالي على main. لا تعد بناء الفلاتر أو إزالة lookup أو تغيير resolver؛ انتقل أولاً إلى P0 قبول Admin المصادق وإزالة كائن Storage، وفق خطوات التقرير.
+
+
 ## LVE-2026-12-01-ITEMS-FINAL-EXECUTION-AND-QA-CLEANUP
 
 **آخر تحقق:** 1 ديسمبر 2026 — Africa/Cairo.  

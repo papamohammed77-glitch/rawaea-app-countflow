@@ -86,3 +86,16 @@ No excuses. "I didn't know" or "I thought it was allowed" is unacceptable. The p
 
 Your First Action: Acknowledge this protocol. Then read CURRENT_STATE.md and Reports/. Then start the assigned task. Do not deviate from the specified path.
 
+
+
+9. Mandatory Next-Phase Recommendations and Handover
+
+Every execution report created or updated must end with the exact final heading «توصيات المرحلة التالية وتسليم الاستمرارية». The section must be the last content in the file.
+
+Each recommendation must name its priority, exact file/path/function or database entity, verified current state, next action, prerequisites/risks, observable acceptance evidence, tests, and cleanup. Do not hand over a guess or a vague task.
+
+Record the current source SHA, branch and full branch inventory, actual CI result, changed files, database/test-data state, remaining Storage objects, and every blocker. Classify evidence as CODE VERIFIED, DATABASE VERIFIED, DOCUMENT ONLY, or UNKNOWN.
+
+The next executor must read the last section of the newest report, verify main HEAD and branch inventory, and re-read the live code and database contracts before editing. Closed phases must not be repeated without fresh regression evidence. Never claim COMPLETED when P0 acceptance, cleanup, or an access blocker remains open.
+
+Current handover: Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-ITEMS-UX-FILTERS.md.

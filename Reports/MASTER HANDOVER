@@ -82,3 +82,16 @@ Your First Action: Acknowledge these rules. Read CURRENT_STATE.md and the Consti
 - `writing-block-8888-10.md` is a methodology reference borrowed from another project, not the CountFlow constitution.
 - The entire CountFlow environment and its current rows are experimental/incomplete. Verify current GitHub, live Supabase, deployed artifacts and runtime separately every turn; never elevate old reports to source of truth.
 - The only permitted Git branch is `main`. Do not create task branches or repositories. Remove all existing non-main branches when an explicit branch-deletion capability is available; never claim the cleanup finished unless a fresh branch listing contains only `main`.
+
+
+SECTION 8 — MANDATORY NEXT-PHASE RECOMMENDATIONS & CONTINUITY
+
+Every execution report created or updated after this rule MUST end with the exact final heading: «توصيات المرحلة التالية وتسليم الاستمرارية». Nothing may follow that final section.
+
+Each recommendation must be actionable and evidence-based: priority; exact file/path/function/entity; verified current state; next action; prerequisites and risks; observable acceptance criteria; tests; cleanup. Generic advice and assumptions are not handover instructions.
+
+The final section must identify completed phases, phases not started, exact source SHA, main branch state, actual CI run and result, changed files, remaining data/storage artifacts, and access/tool blockers. Use CODE VERIFIED, DATABASE VERIFIED, DOCUMENT ONLY, and UNKNOWN consistently.
+
+The next assistant MUST read the last section of the newest report, then verify live main HEAD and branch inventory, and re-read the relevant code/database contract before writing. Do not repeat a closed phase without new regression evidence. Report limitations explicitly; never turn UNKNOWN into a success claim.
+
+The latest Items UX handover is Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-ITEMS-UX-FILTERS.md. It identifies the current source SHA, tests, and open P0 items. This document is a navigation aid, not a substitute for live verification.
