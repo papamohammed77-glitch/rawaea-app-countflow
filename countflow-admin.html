@@ -672,7 +672,8 @@
        <div class="fields">
         <div class="field"><label for="taskClient">العميل</label><select id="taskClient" required></select></div>
         <div class="field"><label for="sessionName">اسم المهمة</label><input id="sessionName" required maxlength="160" placeholder="مثال: جرد يناير 2027 - فرع المعادي"></div>
-        <div class="field"><label for="taskBranchName">الفرع</label><input id="taskBranchName" required maxlength="150" placeholder="مثال: فرع المعادي"></div>
+        <div class="field"><label for="taskBranchName">الفرع</label><input id="taskBranchName" list="taskBranchOptions" required maxlength="150" autocomplete="off" placeholder="اختر فرعاً قائماً أو اكتب اسماً جديداً"><datalist id="taskBranchOptions"></datalist></div>
+        <div class="field"><label for="taskSiteLocation">الموقع داخل الفرع (اختياري)</label><select id="taskSiteLocation" disabled><option value="">بدون تحديد — كامل الفرع</option></select><small class="hint" id="taskSiteHint">اختر فرعاً قائماً أولاً لعرض المواقع التابعة له.</small></div>
         <div class="field"><label for="sessionOperationType">نوع الجرد</label><select id="sessionOperationType"><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي / مفاجئ</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق ومراجعة</option><option value="other">أخرى</option></select></div>
         <div class="field"><label for="sessionStart">موعد البداية</label><input id="sessionStart" type="datetime-local" required></div>
        </div>
@@ -805,7 +806,7 @@
  const SUPABASE_PUBLISHABLE_KEY=window.CF_Core.PUBLISHABLE_KEY;
  const db=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const $=id=>document.getElementById(id);
- const state={user:null,platformOwner:false,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allSessions:[],operationBranches:new Map(),assignmentCounts:{},productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
+ const state={user:null,platformOwner:false,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
  const IMPORT_DETAIL_PAGE_SIZE=500,MAX_PRODUCT_IMAGE_BYTES=1024*1024;let importDetailBatchId=null,importDetailTargetId='productImportDetails',importDetailOffsets={errors:0,warnings:0},importDetailTotals={errors:0,warnings:0};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const notify=(msg,bad=false)=>{const el=$('toast');el.textContent=msg;el.style.background=bad?'#8f2630':'var(--navy)';el.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.add('hidden'),3600)};
@@ -911,7 +912,7 @@
 
  function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['kProducts','kMembers','kSessions'].forEach(id=>$(id).textContent='0');['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>');$('projectSummary').textContent='لا يوجد تكليف محدد.';}
 function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'قيد التنفيذ',ready:'جاهز',completed:'مكتمل',paused:'متوقف مؤقتاً',review:'قيد المراجعة',planned:'مخطط',draft:'مسودة',closed:'مغلق',archived:'مؤرشف',cancelled:'ملغى',removed:'موقوف',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',dismissed:'مستبعد',committed:'تم الاعتماد',committing:'قيد الاعتماد',failed:'لم يكتمل',processing:'جارٍ الفحص',staged:'قيد الفحص',pending:'بانتظار الاعتماد',assigned:'مسند',in_progress:'قيد التنفيذ',online:'متصل',idle:'غير نشط',offline:'غير متصل',revoked:'موقوف',waived:'تم التجاوز بتوثيق',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',info:'معلومات',computed:'تم الاحتساب',approved:'معتمد',matched:'متطابق',variance:'يوجد فرق',uncounted:'غير معدود',unexpected:'غير متوقع','نشط':'نشط','موقوف':'موقوف'};return labels[key]||'غير محدد';}
-  function locationTypeName(s){return ({store:'متجر',warehouse:'مستودع',department:'قسم',zone:'منطقة',aisle:'ممر',shelf:'رف',bin:'خانة',role:'موقع مخصص',branch:'فرع',other:'موقع آخر'})[String(s||'').toLowerCase()]||'موقع مخصص';}
+  function locationTypeName(s){return ({site:'موقع',store:'متجر',warehouse:'مستودع',department:'قسم',zone:'منطقة',aisle:'ممر',shelf:'رف',bin:'خانة',role:'موقع مخصص',branch:'فرع',other:'موقع آخر'})[String(s||'').toLowerCase()]||'موقع مخصص';}
   function statusPill(s){const key=String(s||'').toLowerCase(),cls=['active','ready','completed','committed','resolved','online','approved','matched','نشط'].includes(key)?'ok':['paused','review','planned','draft','pending','committing','open','processing','staged','assigned','in_progress','idle','critical','high','medium','computed','variance'].includes(key)?'warn':['closed','archived','cancelled','removed','failed','dismissed','revoked','offline','low','uncounted','unexpected','موقوف'].includes(key)?'off':'';return '<span class="pill '+cls+'">'+esc(statusName(key))+'</span>';}
   function alertTypeLabel(s){return ({quantity_spike:'ارتفاع غير معتاد في الكمية',duplicate_scan:'تكرار المسح',recount_variance:'فرق في إعادة العد',coverage_gap:'موقع لم يكتمل عده',unknown_product:'صنف غير معروف',duplicate_count:'تكرار العد',unexpected_product:'صنف غير متوقع',missed_location:'موقع لم تتم تغطيته',device_queue_pending:'عمليات تنتظر المزامنة',excessive_quantity:'كمية غير معتادة',variance:'فرق في الجرد',critical_variance:'فرق كبير في الجرد'})[String(s||'').toLowerCase()]||'تنبيه تشغيلي';}
   function exportScopeLabel(s){return s==='client_balance'?'تسليم رصيد العميل':'تقرير نتائج الجرد';}
@@ -2184,24 +2185,25 @@ async function commitClientCatalogImport(){
   return withTableSkeletons([['memberTable',5,6],['roleTable',5,6],['operationsTable',6,9]],async()=>{
    const ids=state.projects.map(p=>p.id);
    if(!ids.length){
-    state.allMembers=[];state.allSessions=[];state.operationBranches=new Map();state.assignmentCounts={};state.memberManageProjects=new Set();
+    state.allMembers=[];state.allSessions=[];state.operationBranches=new Map();state.operationSites=new Map();state.assignmentCounts={};state.memberManageProjects=new Set();
     renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
     await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard refresh failed',e));
     return;
    }
    const [members,sessions]=await Promise.all([
     loadGlobalRows('count_members','id,project_id,user_id,display_name,username,role,role_id,status,last_seen_at,created_at',ids,'created_at'),
-    loadGlobalRows('count_sessions','id,project_id,name,status,operation_type,operation_code,branch_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at')
+    loadGlobalRows('count_sessions','id,project_id,name,status,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at')
    ]);
    state.allMembers=members;state.allSessions=sessions;state.assignmentCounts={};
    const branchIds=[...new Set(sessions.map(x=>x.branch_location_id).filter(Boolean))];
-   const branchRows=[];
-   for(let i=0;i<branchIds.length;i+=100){
-    const {data,error}=await db.from('count_locations').select('id,project_id,name,code').in('id',branchIds.slice(i,i+100));
-    if(error)throw error;
-    branchRows.push(...(data||[]));
+   const siteIds=[...new Set(sessions.map(x=>x.site_location_id).filter(Boolean))];
+   const locationIds=[...new Set([...branchIds,...siteIds])],locationRows=[];
+   for(let i=0;i<locationIds.length;i+=100){
+    const {data,error}=await db.from('count_locations').select('id,project_id,parent_id,location_type,name,code').in('id',locationIds.slice(i,i+100));
+    if(error)throw error;locationRows.push(...(data||[]));
    }
-   state.operationBranches=new Map(branchRows.map(x=>[x.id,x]));
+   state.operationBranches=new Map(locationRows.filter(x=>branchIds.includes(x.id)).map(x=>[x.id,x]));
+   state.operationSites=new Map(locationRows.filter(x=>siteIds.includes(x.id)).map(x=>[x.id,x]));
    const permissionChecks=await Promise.all(state.projects.map(async project=>{const check=await db.rpc('count_can_manage_project_members',{p_project_id:project.id});if(check.error){console.warn('[CountFlow Admin] team-management permission check failed',project.id,check.error);return [project.id,false];}return [project.id,check.data===true];}));
    state.memberManageProjects=new Set(permissionChecks.filter(([,allowed])=>allowed).map(([projectId])=>projectId));
    const sessionIds=sessions.map(x=>x.id);
@@ -2219,7 +2221,10 @@ async function commitClientCatalogImport(){
    $('kSessions').textContent=sessions.length;
    renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
    if($('tab-teams')?.classList.contains('active'))await loadTeams().catch(e=>console.warn('[CountFlow Admin] team list refresh failed',e));
-   if(state.selectedSession&&$('operationDetail')&&!$('operationDetail').classList.contains('hidden'))await loadOperationTeam().catch(e=>console.warn('[CountFlow Admin] operation team refresh failed',e));
+   if(state.selectedSession&&$('operationDetail')&&!$('operationDetail').classList.contains('hidden')){
+    await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationRecentEntries()].map(p=>p.catch(e=>console.warn('[CountFlow Admin] operation detail refresh failed',e))));
+    if(!$('operationTeamKpiModal').classList.contains('hidden'))await loadOperationMemberKpis().catch(e=>console.warn('[CountFlow Admin] member KPI refresh failed',e));
+   }
    await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard query failed',e));
   });
  }
@@ -2355,8 +2360,8 @@ async function commitClientCatalogImport(){
   const rows=all.filter(x=>{
    const p=state.projects.find(v=>v.id===x.project_id)||{};
    const client=state.clients.find(c=>c.id===p.client_id)||{};
-   const branch=state.operationBranches?.get(x.branch_location_id)||{};
-   const hay=[client.name,client.code,p.name,p.code,x.name,x.operation_code,branch.name,branch.code].join(' ').toLowerCase();
+   const branch=state.operationBranches?.get(x.branch_location_id)||{},site=state.operationSites?.get(x.site_location_id)||{};
+   const hay=[client.name,client.code,p.name,p.code,x.name,x.operation_code,branch.name,branch.code,site.name,site.code].join(' ').toLowerCase();
    const day=String(x.created_at||'').slice(0,10);
    return (!q||hay.includes(q))&&(!status||x.status===status)&&(!typeFilter||x.operation_type===typeFilter)&&(!from||day>=from)&&(!to||day<=to);
   });
@@ -2366,6 +2371,7 @@ async function commitClientCatalogImport(){
    const branch=state.operationBranches?.get(x.branch_location_id)||{};
    if(key==='client')return client.name||p.name||'';
    if(key==='branch')return branch.name||'';
+   if(key==='site')return state.operationSites?.get(x.site_location_id)?.name||'';
    if(key==='team')return Number(state.assignmentCounts[x.id]||0);
    return x[key]??'';
   };
@@ -2381,14 +2387,14 @@ async function commitClientCatalogImport(){
   const pageSize=50,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   state.operationPage=Math.min(state.operationPage,totalPages);
   const page=rows.slice((state.operationPage-1)*pageSize,state.operationPage*pageSize);
-  const cols=[['client','العميل'],['branch','الفرع'],['name','المهمة'],['status','الحالة'],['operation_type','نوع الجرد'],['team','الأفراد المسندون'],['created_at','تاريخ الإنشاء']];
+  const cols=[['client','العميل'],['branch','الفرع'],['site','الموقع'],['name','المهمة'],['status','الحالة'],['operation_type','نوع الجرد'],['team','الأفراد المسندون'],['created_at','تاريخ الإنشاء']];
   const head='<thead><tr>'+cols.map(([k,label])=>'<th><button type="button" class="link" data-sort-operation="'+k+'">'+label+(state.operationSort===k?(state.operationSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>إجراء</th></tr></thead>';
   const body=page.map(x=>{
    const p=state.projects.find(v=>v.id===x.project_id)||{};
    const client=state.clients.find(c=>c.id===p.client_id)||{};
-   const branch=state.operationBranches?.get(x.branch_location_id)||{};
+   const branch=state.operationBranches?.get(x.branch_location_id)||{},site=state.operationSites?.get(x.site_location_id)||{};
    const type=({full_inventory:'جرد شامل',cycle_count:'جرد دوري',spot_check:'جرد جزئي',recount:'إعادة جرد',audit:'تدقيق',other:'أخرى'})[x.operation_type]||'غير مصنف';
-   return '<tr><td><b>'+esc(client.name||p.name||'—')+'</b><span class="sub">'+esc(client.code||'')+'</span></td><td>'+esc(branch.name||'—')+(branch.code?'<span class="sub">'+esc(branch.code)+'</span>':'')+'</td><td><b>'+esc(x.name)+'</b><span class="sub">'+esc(x.operation_code||'')+'</span></td><td>'+statusPill(x.status)+'</td><td>'+type+'</td><td>'+Number(state.assignmentCounts[x.id]||0).toLocaleString('ar-EG')+'</td><td>'+date(x.created_at)+'</td><td><button type="button" class="soft" data-open-operation="'+x.id+'">فتح المهمة</button></td></tr>';
+   return '<tr><td><b>'+esc(client.name||p.name||'—')+'</b><span class="sub">'+esc(client.code||'')+'</span></td><td>'+esc(branch.name||'—')+(branch.code?'<span class="sub">'+esc(branch.code)+'</span>':'')+'</td><td>'+esc(site.name||'—')+(site.code?'<span class="sub">'+esc(site.code)+'</span>':'')+'</td><td><b>'+esc(x.name)+'</b><span class="sub">'+esc(x.operation_code||'')+'</span></td><td>'+statusPill(x.status)+'</td><td>'+type+'</td><td>'+Number(state.assignmentCounts[x.id]||0).toLocaleString('ar-EG')+'</td><td>'+date(x.created_at)+'</td><td><button type="button" class="soft" data-open-operation="'+x.id+'">فتح المهمة</button></td></tr>';
   }).join('');
   $('operationsTable').innerHTML=rows.length?'<table>'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد مهام تطابق البحث أو المرشحات. أنشئ مهمة جديدة أو امسح المرشحات.</div>';
   $('operationsPager').innerHTML='<span class="hint">صفحة '+state.operationPage+' من '+totalPages+' · '+rows.length.toLocaleString('ar-EG')+' مهمة</span><button class="soft" type="button" id="operationPrev" '+(state.operationPage<=1?'disabled':'')+'>السابق</button><button class="soft" type="button" id="operationNext" '+(state.operationPage>=totalPages?'disabled':'')+'>التالي</button>';
@@ -2472,7 +2478,8 @@ async function commitClientCatalogImport(){
   $('operationDetailMeta').textContent=state.project.name+' · '+state.project.code+' · '+operationTypeLabel+' · '+statusName(s.status)+' · أنشئت '+date(s.created_at);
   const client=state.clients.find(c=>c.id===state.project.client_id)||{};
   const branch=state.operationBranches?.get(s.branch_location_id)||{};
-  $('operationDetailMeta').textContent=[client.name||state.project.name,branch.name||'فرع غير محدد',state.project.code,operationTypeLabel,statusName(s.status)].filter(Boolean).join(' · ')+' · أنشئت '+date(s.created_at);
+  const site=state.operationSites?.get(s.site_location_id)||state.locations.find(x=>x.id===s.site_location_id)||{};
+  $('operationDetailMeta').textContent=[client.name||state.project.name,branch.name||'فرع غير محدد',site.name||'كامل الفرع',state.project.code,operationTypeLabel,statusName(s.status)].filter(Boolean).join(' · ')+' · أنشئت '+date(s.created_at);
   const editable=['planned','active','paused','review'].includes(s.status);
   ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam','operationCreateMember','operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{$(id).disabled=!editable;});
   $('exportClientBalance').disabled=s.status!=='completed';
@@ -4115,10 +4122,24 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   const canonical=('CF-CLIENT-'+String(client?.code||'CLIENT').replace(/[^A-Za-z0-9_-]/g,'').toUpperCase()).slice(0,40);
   return !workspaces.some(p=>p.code===canonical);
  }
+ function renderTaskLocationOptions(){
+  const branchInput=$('taskBranchName'),branchList=$('taskBranchOptions'),siteSelect=$('taskSiteLocation'),hint=$('taskSiteHint');
+  if(!branchInput||!branchList||!siteSelect||!hint)return;
+  const locations=state.locations||[],branches=locations.filter(x=>x.location_type==='branch');
+  branchList.innerHTML=branches.map(x=>'<option value="'+esc(x.name)+'"></option>').join('');
+  const branchName=branchInput.value.trim().toLocaleLowerCase(),matches=branchName?branches.filter(x=>String(x.name||'').trim().toLocaleLowerCase()===branchName):[];
+  const previous=siteSelect.value;siteSelect.innerHTML='<option value="">بدون تحديد — كامل الفرع</option>';
+  if(matches.length!==1){siteSelect.disabled=true;hint.textContent=matches.length>1?'يوجد أكثر من فرع بالاسم نفسه؛ عالج تكرار الاسم قبل اختيار موقع فرعي.':'يمكنك كتابة اسم فرع جديد. سيُنشأ الفرع عند حفظ المهمة، ويمكن إضافة المواقع لاحقاً.';return;}
+  const branch=matches[0],children=locations.filter(x=>x.parent_id===branch.id&&['site','store','warehouse'].includes(x.location_type));
+  siteSelect.innerHTML='<option value="">بدون تحديد — كامل الفرع</option>'+children.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(locationTypeName(x.location_type))+(x.code?' · '+esc(x.code):'')+'</option>').join('');
+  siteSelect.disabled=!children.length;if(children.some(x=>x.id===previous))siteSelect.value=previous;
+  hint.textContent=children.length?'اختر موقعاً مباشراً داخل هذا الفرع. يمكن تركه فارغاً للجرد على مستوى الفرع كله.':'لا توجد مواقع فرعية معرفة لهذا الفرع؛ يمكنك إنشاء المهمة على مستوى الفرع أو إضافة موقع لاحقاً.';
+ }
  function renderOperationCreateOptions(){
   const clientId=$('taskClient')?.value||state.clientId;
   const workspace=resolveClientWorkspace(clientId);
   if(workspace){state.project=workspace;$('projectPicker').value=workspace.id;}
+  renderTaskLocationOptions();
   const members=(state.members||[]).filter(m=>memberCanCount(m));
   const keepMembers=[...($('sessionTeam').selectedOptions||[])].map(x=>x.value);
   $('sessionTeam').innerHTML=members.length?members.map(m=>'<option value="'+esc(m.id)+'" '+(keepMembers.includes(m.id)?'selected':'')+'>'+esc(m.display_name)+' · '+esc(m.username)+' · '+esc(roleName(m.role,m.role_id))+'</option>').join():'<option value="" disabled>لا يوجد أفراد جاهزون بعد</option>';
@@ -4172,6 +4193,7 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('closeOperationCreateModal').onclick=closeOperationCreateModal;
  $('openSessionCreateFromTab').onclick=openOperationCreateModal;
  $('operationCreateModal').addEventListener('click',e=>{if(e.target===$('operationCreateModal'))closeOperationCreateModal();});
+ $('taskBranchName').addEventListener('input',renderTaskLocationOptions);
  $('taskClient').addEventListener('change',async()=>{
   const workspace=resolveClientWorkspace($('taskClient').value);
   state.project=workspace||null;
@@ -4239,7 +4261,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
   try{
    const toIso=id=>$(id).value?new Date($(id).value).toISOString():null;
    const payload={
-    p_client_id:clientId,p_name:$('sessionName').value.trim(),p_branch_name:$('taskBranchName').value.trim(),
+    p_client_id:clientId,p_name:$('sessionName').value.trim(),p_branch_name:$('taskBranchName').value.trim(),p_site_location_id:$('taskSiteLocation').value||null,
     p_planned_start_at:toIso('sessionStart'),p_team_ids:selectedTeamIds,p_member_ids:selectedMemberIds,
     p_operation_code:$('sessionOperationCode').value.trim().toUpperCase()||null,p_operation_type:$('sessionOperationType').value,
     p_planned_end_at:toIso('sessionEnd'),p_timezone:$('sessionTimezone').value,p_priority:Number($('sessionPriority').value),
@@ -4247,7 +4269,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
     p_capture_images:$('sessionCaptureImages').checked,p_require_images:$('sessionRequireImages').checked,
     p_allow_unknown_products:$('sessionAllowUnknown').checked,p_instructions:$('sessionInstructions').value.trim()||null
    };
-   const {data,error}=await db.rpc('count_create_task_for_client',payload);
+   const {data,error}=await db.rpc('count_create_task_for_client_v2',payload);
    if(error)throw error;
    const created=Array.isArray(data)?(data[0]||{}):(data||{});
    const sessionId=created.session_id,projectId=created.project_id;
