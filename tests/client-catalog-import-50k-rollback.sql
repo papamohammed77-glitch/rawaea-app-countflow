@@ -258,6 +258,10 @@ BEGIN
 END;
 $e2e$;
 
-RAISE LOG 'QA50K_FINAL_RESULT: %', (SELECT result FROM pg_temp.qa_client_catalog_50k_result);
+DO $evidence$
+BEGIN
+  RAISE LOG 'QA50K_FINAL_RESULT: %', (SELECT result FROM pg_temp.qa_client_catalog_50k_result);
+END;
+$evidence$;
 SELECT result FROM pg_temp.qa_client_catalog_50k_result;
 ROLLBACK;
