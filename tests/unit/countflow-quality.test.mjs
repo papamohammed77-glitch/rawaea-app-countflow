@@ -334,26 +334,31 @@ test("admin UI hides raw database errors and serialized audit payloads", () => {
 
 
 
-test("export preflight counts rows and enforces memory before loading large relations", () => {
+test("export preflight counts task-scoped rows and enforces memory before loading large relations", () => {
   const source = read("functions/counting-export-session/index.ts");
   const countRows = source.indexOf("async function countRows(");
-  const clientPreflight = source.indexOf("const [lineCount,locationCount,costCount,entryCount,projectProductCount]");
-  const clientBulkReads = source.indexOf("const [lines,locations,costs,countEntries]");
+  const clientPreflight = source.indexOf("const [lineCount,locationCount,costCount,entryCount]");
+  const clientBulkReads = source.indexOf("const [lines,locations,costs]");
   const fullPreflight = source.indexOf("const [runs,imports,entryCount,productCount,locationCount,memberCount,alertCount,recountCount]");
   const fullBulkReads = source.indexOf("const [entries,products,locations,members,alerts,recounts]");
   assert.ok(countRows >= 0 && clientPreflight > countRows && clientBulkReads > clientPreflight);
   assert.ok(fullPreflight > clientBulkReads && fullBulkReads > fullPreflight);
-  assert.match(source.slice(clientPreflight, clientBulkReads), /countRows\(admin,/);
-  assert.match(source.slice(clientPreflight, clientBulkReads), /EXPORT_MEMORY_BUDGET_EXCEEDED:client_balance_preflight/);
-  assert.match(source.slice(fullPreflight, fullBulkReads), /countRows\(admin,/);
-  assert.match(source.slice(fullPreflight, fullBulkReads), /EXPORT_COMBINED_ROW_LIMIT:250000/);
-  assert.match(source.slice(fullPreflight, fullBulkReads), /EXPORT_MEMORY_BUDGET_EXCEEDED:full_preflight/);
+  const clientPreflightBlock = source.slice(clientPreflight, clientBulkReads);
+  const fullPreflightBlock = source.slice(fullPreflight, fullBulkReads);
+  assert.match(clientPreflightBlock, /countRows\(admin,/);
+  assert.match(clientPreflightBlock, /EXPORT_MEMORY_BUDGET_EXCEEDED:client_balance_preflight/);
+  assert.match(clientPreflightBlock, /count_reconciliation_lines/);
+  assert.match(clientPreflightBlock, /count_session_product_costs/);
+  assert.match(fullPreflightBlock, /countRows\(admin,/);
+  assert.match(fullPreflightBlock, /EXPORT_COMBINED_ROW_LIMIT:250000/);
+  assert.match(fullPreflightBlock, /EXPORT_MEMORY_BUDGET_EXCEEDED:full_preflight/);
 });
+
 
 test("Client Balance product images are streamed with a strict per-image byte ceiling", () => {
   const source = read("functions/counting-export-session/index.ts");
   const start = source.indexOf("const imageByProduct=new Map");
-  const end = source.indexOf("const clientRows:any[][]", start);
+  const end = source.indexOf("const productRows:any[][]", start);
   assert.ok(start >= 0 && end > start, "Client Balance image stage must exist");
   const imageStage = source.slice(start, end);
   assert.match(source, /async function readResponseBounded\(response: Response, maxBytes: number\)/);
@@ -370,8 +375,9 @@ test("Client Balance product images are streamed with a strict per-image byte ce
   assert.match(imageStage, /readResponseBounded\(imageResponse,1024\*1024\)/);
   assert.doesNotMatch(imageStage, /storage\.from\("counting-product-images"\)\.download\(reference\)/);
   assert.match(imageStage, /MAX_CLIENT_BALANCE_IMAGE_BYTES/);
-  assert.match(imageStage, /embeddedImages\.length>=500/);
+  assert.match(imageStage, /embeddedCandidates>=500/);
 });
+
 
 test("Counter evidence upload failure branch remains valid and reports a safe warning", () => {
   const counter = read("countflow.html");
@@ -636,8 +642,8 @@ test("Client Balance workbook image anchors and right-to-left layout reference t
   assert.ok(source.includes("<xdr:col>1</xdr:col>"));
   assert.match(source, /<a:blip r:embed="rId/);
   assert.match(source, /imageByProduct\.set\(product\.id,\{status:"مضمنة داخل Excel"/);
-  assert.match(source, /images_embedded:embeddedCount/);
-  assert.match(source, /images_not_embedded:notEmbeddedCount/);
+  assert.match(source, /images_embedded:embeddedImages\.length/);
+  assert.match(source, /embeddedCandidates/);
 });
 
 
@@ -660,18 +666,21 @@ test("Admin bootstrap isolates the confirmed platform owner from scoped client a
   assert.doesNotMatch(bootstrap, /platform\.license\.manage/);
 });
 
-test("Admin operations keep the institution name and engagement code visible", () => {
+test("Admin operations keep client, branch and task identity visible", () => {
   const admin = read("countflow-admin.html");
   const start = admin.indexOf("function renderGlobalOperations()");
   const end = admin.indexOf("function stopGlobalRealtime()", start);
   assert.ok(start >= 0 && end > start);
   const render = admin.slice(start, end);
-  assert.match(render, /\['client','الجهة المتعاقدة'\]/);
-  assert.match(render, /\['code','رقم التكليف'\]/);
-  assert.match(render, /p\.name\|\|'—'/);
-  assert.match(render, /p\.code\|\|'—'/);
-  assert.match(admin, /state\.project\.name\+' · '\+state\.project\.code/);
+  assert.match(render, /\['client','العميل'\]/);
+  assert.match(render, /\['branch','الفرع'\]/);
+  assert.match(render, /\['name','المهمة'\]/);
+  assert.match(render, /client\.name\|\|p\.name/);
+  assert.match(render, /branch\.name/);
+  assert.match(render, /client\.code/);
+  assert.match(admin, /state\.project\.code/);
 });
+
 
 test("Unified item editor keeps private storage upload after catalogue creation, signed preview and strict image validation", () => {
  const admin=read("countflow-admin.html");
@@ -873,8 +882,10 @@ test("Database image hardening keeps private Storage and rejects cross-project, 
 test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky table headers", () => {
   const admin = read("countflow-admin.html");
   const navTabs = [...admin.matchAll(/data-tab="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(navTabs.length, 12);
-  assert.equal(new Set(navTabs).size, 12);
+  assert.equal(navTabs.length, 10);
+  assert.equal(new Set(navTabs).size, 10);
+  assert.ok(navTabs.includes("operations"));
+  assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
   assert.match(admin, /class="nav-group"/);
   assert.match(admin, /class="nav-group-title"/);
   assert.match(admin, /data-icon="gauge-high"/);
@@ -897,6 +908,7 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.match(admin, /new MutationObserver\(/);
   assert.match(admin, /button\.prepend\(icon\)/);
 });
+
 
 test("Client Balance export is scoped to a completed task and approved counted results only", () => {
   const source = read("functions/counting-export-session/index.ts");
@@ -953,20 +965,27 @@ test("Supervisor live rows open a paginated, filtered, read-only count detail vi
   assert.doesNotMatch(supervisor, /confirm\(/, "Read-only drilldown must not trigger native mutation confirmations");
 });
 
-test("Admin exposes a modal operation creator, stable catalogue and distinct engagement/session/operation scopes", () => {
+test("Admin exposes one unified operations entry and distinct client/task scopes", () => {
   const admin = read("countflow-admin.html");
   const navTabs = [...admin.matchAll(/data-tab="([^"]+)"/g)].map((match) => match[1]);
-  assert.ok(navTabs.includes("projects") && navTabs.includes("sessions") && navTabs.includes("operations"));
+  assert.ok(navTabs.includes("operations"));
+  assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
+  assert.match(admin, /id="tab-projects" class="section hidden"/);
+  assert.match(admin, /id="tab-sessions" class="section hidden"/);
   assert.ok(navTabs.includes("clients") && navTabs.includes("products"));
-  assert.ok(admin.includes('id="newOperationButton"'), "Missing dedicated create-operation action");
+  assert.ok(admin.includes('id="newOperationButton"'), "Missing dedicated create-task action");
   assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{activateTab\('operations'\);openOperationCreateModal\(\);\}/);
   assert.match(admin, /id="operationCreateModal"/);
+  assert.match(admin, /id="taskClient"/);
+  assert.match(admin, /id="taskBranchName"/);
   assert.match(admin, /id="sessionTeam"[^>]*multiple/);
-  assert.ok(admin.includes("أصناف ملف التكليف") && admin.includes("دليل الأصناف"), "The client/engagement catalogue must persist across sessions");
-  assert.ok(admin.includes("لا تُحذف أصنافه عند إغلاق أي جلسة جرد"), "Catalogue persistence rule must be explicit");
-  assert.ok(admin.includes("ملف التكليف المحدد"), "Sessions must be scoped to the selected engagement");
-  assert.ok(admin.includes("سجل عمليات الجرد — جميع ملفات التكليف"), "Operations register must cover all visible engagements");
+  assert.match(admin, /db\.rpc\('count_create_task_for_client',payload\)/);
+  assert.ok(admin.includes("أصناف ملف التكليف") && admin.includes("دليل الأصناف"));
+  assert.ok(admin.includes("لا تُحذف أصنافه عند إغلاق أي جلسة جرد"));
+  assert.ok(admin.includes("ملف التكليف المحدد"));
+  assert.ok(admin.includes("إدارة العمليات"));
 });
+
 
 test("Control requires an active auditor membership and is strictly read-only", () => {
   const control = read("countflow-control.html");
@@ -1087,22 +1106,25 @@ test("other owner actor columns remain inaccessible while operational columns st
 });
 
 
-test("Admin operation creation is a dedicated modal with project scope and team assignment", () => {
+test("Admin task creation is a dedicated client/branch-first modal with team assignment", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /id="operationCreateModal"/);
-  assert.match(admin, /id="sessionProject"/);
+  assert.match(admin, /id="taskClient"/);
+  assert.match(admin, /id="taskBranchName"/);
+  assert.match(admin, /id="sessionStart" type="datetime-local" required/);
   assert.match(admin, /id="sessionTeam"[^>]*multiple/);
   assert.match(admin, /async function openOperationCreateModal\(\)/);
   assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{activateTab\('operations'\);openOperationCreateModal\(\);\}/);
-  assert.match(admin, /db\.rpc\('count_create_session_with_teams',payload\)/);
+  assert.match(admin, /db\.rpc\('count_create_task_for_client',payload\)/);
   assert.match(admin, /id="sessionTeams"/);
   assert.match(admin, /count_assign_member_to_session/);
   assert.doesNotMatch(admin, /from\('count_assignments'\)\.upsert\(assignmentRows/);
-  assert.match(admin, /branch_location_id:\$\('sessionBranch'\)\.value\|\|null/);
+  assert.match(admin, /p_branch_name:\$\('taskBranchName'\)\.value\.trim\(\)/);
   assert.doesNotMatch(admin, /newOperationButton'\)\.onclick=\(\)=>\{[\s\S]{0,300}sessionForm'\)\.scrollIntoView/);
   assert.equal((admin.match(/id="sessionForm"/g) || []).length, 1);
   assert.equal((admin.match(/id="sessionTable"/g) || []).length, 1);
 });
+
 
 test("Admin overview uses live operation analytics and user-visible filters, without sample KPI data", () => {
   const admin = read("countflow-admin.html");
@@ -1150,9 +1172,9 @@ test("Platform owner-only client administration, licensing and audit remain hidd
   assert.match(admin, /قائمة البريد أدناه مخصصة للإشعارات فقط/);
 });
 
-test("Admin keeps operation register and project-scoped product data distinct inside one unified product navigation", () => {
+test("Admin keeps the task register and project-scoped product data distinct inside one unified product navigation", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /سجل عمليات الجرد — جميع ملفات التكليف/);
+  assert.match(admin, /إدارة العمليات/);
   assert.match(admin, /جلسات الجرد داخل ملف التكليف المحدد/);
   assert.match(admin, /دليل الأصناف/);
   assert.match(admin, /أصناف ملف التكليف/);
@@ -1312,8 +1334,9 @@ test("Admin overview keeps the first screen simple and moves advanced analytics 
     assert.ok(overview.includes('id="' + id + '"'), "Missing essential dashboard element: " + id);
   }
   assert.doesNotMatch(overview, /COUNTING OPERATIONS INTELLIGENCE|صورة تشغيلية موحّدة/);
-  assert.match(overview, /تابع عمليات الجرد وحالة التنفيذ من مكان واحد/);
+  assert.match(overview, /تابع المهام والفروع وحالة التنفيذ من مكان واحد/);
 });
+
 
 test("Unified item editor stores base and alternative units while preserving barcode text", () => {
  const admin=read("countflow-admin.html");
@@ -1912,24 +1935,30 @@ test("LVE-790: counter resolves alternate-unit barcodes and sends raw quantity p
 });
 
 
-test("LVE-791: client balance export covers the complete project catalogue and reports omitted items", () => {
+test("LVE-791: client balance export is restricted to completed task counted results", () => {
   const source=read("functions/counting-export-session/index.ts");
   const start=source.indexOf('if (scope === "client_balance") {');
   const end=source.indexOf("    // Count the large relations",start);
-  assert.ok(start>=0&&end>start,"Client balance branch must exist");
+  assert.ok(start>=0&&end>start,"Client Balance task results branch must exist");
   const branch=source.slice(start,end);
-  assert.match(branch,/const productUpperBound=projectProductCount/);
-  assert.match(branch,/countRows\(admin,"count_products",\[\["project_id","eq",session\.project_id\]\],MAX_PRODUCTS\)/);
-  assert.match(branch,/fetchAll\(admin,"count_products",[\s\S]{0,220}\[\["project_id","eq",session\.project_id\]\]/);
-  assert.match(branch,/const productCoverage=products\.map/);
-  assert.match(branch,/status:complete\?"complete":countedLines\.length>0\?"partial":"not_counted"/);
-  assert.match(branch,/let partiallyCountedProducts=productCoverage\.filter/);
-  assert.match(branch,/let notCountedProducts=productCoverage\.filter/);
-  assert.match(branch,/if\(!item\.productLines\.length\)/);
-  assert.match(branch,/عد جزئي - موقع غير معدود/);
-  assert.match(branch,/CLIENT_BALANCE_CATALOG_SNAPSHOT_MISMATCH/);
+  assert.match(branch,/session\.status !== "completed"/);
+  assert.match(branch,/latestRun\.status !== "approved"/);
+  assert.match(branch,/const countedLines=lines\.filter/);
+  assert.match(branch,/counted_quantity!==null/);
+  assert.match(branch,/counted_quantity!==undefined/);
+  assert.match(branch,/result_status!=="not_counted"/);
+  assert.match(branch,/\["id","in",countedProductIds\]/);
+  assert.match(branch,/countRows\(admin,"count_reconciliation_lines"/);
   assert.match(branch,/CLIENT_BALANCE_IMPORTS_NOT_FINALIZED/);
+  assert.match(branch,/uncounted_products_included:0/);
+  assert.match(branch,/uncounted_positions_included:0/);
+  assert.match(branch,/prior_session_balances_included:false/);
+  assert.match(branch,/expected_balances_exported:false/);
+  assert.match(branch,/counting-task-results-ooxml-v2/);
+  assert.doesNotMatch(branch,/expected_quantity|variance_quantity|count_expected_balances/);
+  assert.doesNotMatch(branch,/const products=await fetchAll\(admin,"count_products",[\s\S]{0,220}\[\["project_id","eq",session\.project_id\]\],MAX_PRODUCTS\)/);
 });
+
 
 test("LVE-791: purchase value is blocked when purchase UoM factor mismatches product configuration", () => {
   const source=read("functions/counting-export-session/index.ts");
@@ -1998,7 +2027,7 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(admin, /count_team_set_status/);
   assert.match(admin, /id="sessionOperationType"/);
   assert.match(admin, /id="sessionTeams"/);
-  assert.match(admin, /count_create_session_with_teams/);
+  assert.match(admin, /count_create_task_for_client/);
   assert.match(admin, /count_create_operation_with_teams/);
   assert.match(admin, /count_team_assign_to_session/);
   assert.match(admin, /count_team_unassign_from_session/);

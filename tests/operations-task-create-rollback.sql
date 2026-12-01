@@ -123,4 +123,7 @@ BEGIN
 END;
 $e2e$;
 
+SELECT 'PASS' AS result,
+ (SELECT count(*) FROM public.count_clients WHERE code LIKE 'QA_OPS_TASK_%') AS qa_clients_inside_transaction;
+
 ROLLBACK;

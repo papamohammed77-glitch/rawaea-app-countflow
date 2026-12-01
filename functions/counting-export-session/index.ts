@@ -489,7 +489,7 @@ Deno.serve(async (req: Request) => {
             imageByProduct.set(product.id,{status:"تجاوز الحد الإجمالي للصور",reference});continue;
           }
           embeddedBytes+=bytes.byteLength;embeddedCandidates++;
-          imageByProduct.set(product.id,{status:"مضمنة في Excel",extension,bytes,reference});
+          imageByProduct.set(product.id,{status:"مضمنة داخل Excel",extension,bytes,reference});
         }catch(_){
           imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});
         }
