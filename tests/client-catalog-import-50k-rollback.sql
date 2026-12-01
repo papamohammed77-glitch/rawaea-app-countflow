@@ -14,6 +14,10 @@ DECLARE
   v_owner uuid;
   v_client uuid;
   v_seed jsonb;
+  v_seed_sku text;
+  v_seed_base text;
+  v_seed_barcode text;
+  v_seed_sum integer;
   v_rows jsonb;
   v_batch jsonb;
   v_offset integer;
@@ -64,13 +68,21 @@ BEGIN
   )
   RETURNING id INTO v_client;
 
+  -- A run-unique identity avoids collisions with concurrent operator imports or other QA runs.
+  -- The same barcode is placed on the first source row, proving a true catalog match.
+  v_seed_sku:='QA50K-SKU-'||upper(substr(replace(gen_random_uuid()::text,'-',''),1,12));
+  v_seed_base:=lpad((extract(epoch from clock_timestamp())::bigint % 1000000000000)::text,12,'0');
+  SELECT sum(substr(v_seed_base,pos,1)::integer * CASE WHEN mod(pos,2)=1 THEN 1 ELSE 3 END)::integer
+  INTO v_seed_sum FROM generate_series(1,12) AS digits(pos);
+  v_seed_barcode:=v_seed_base||(((10-mod(v_seed_sum,10))%10)::text);
+
   -- One known catalogue identity proves "match and link" rather than creating a duplicate.
   v_seed:=public.count_upsert_items_chunk(
     NULL,
     jsonb_build_array(jsonb_build_object(
       '_row_number',2,
-      'canonical_sku','QA50K-SKU-000001',
-      'barcode','4006381333931',
+      'canonical_sku',v_seed_sku,
+      'barcode',v_seed_barcode,
       'name','QA 50K Existing Global Item',
       'category','QA 50K',
       'base_unit','قطعة',
@@ -88,9 +100,9 @@ BEGIN
   FOR v_offset IN 0..49500 BY 500 LOOP
     SELECT jsonb_agg(jsonb_build_object(
       '_row_number',row_num+1,
-      'canonical_sku','QA50K-SKU-'||lpad(row_num::text,6,'0'),
+      'canonical_sku',CASE WHEN row_num=1 THEN v_seed_sku ELSE 'QA50K-SKU-'||lpad(row_num::text,6,'0') END,
       'barcode',
-        CASE WHEN row_num=1 THEN '4006381333931'
+        CASE WHEN row_num=1 THEN v_seed_barcode
         ELSE (
           SELECT base_code || (((10-mod(weighted_sum,10))%10)::text)
           FROM (
