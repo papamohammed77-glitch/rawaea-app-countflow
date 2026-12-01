@@ -349,41 +349,39 @@ Deno.serve(async (req: Request) => {
       status: "processing",
       metadata: { requested_at: new Date().toISOString(), engine: "counting-export-session-v1" },
     }).select("id").single();
-    if (createError || !exportRow) throw new Error("EXPORT_RECORD_CREATE_FAILED: " + (createError?.m    if (scope === "client_balance") {
-      if (session.status !== "completed") {
-        throw new Error("CLIENT_BALANCE_REQUIRES_COMPLETED_TASK");
-      }
+    if (createError || !exportRow) throw new Error("EXPORT_RECORD_CREATE_FAILED: " + (createError?.message || "unknown"));
+    exportId = exportRow.id;
+
+
+    if (scope === "client_balance") {
+      if (session.status !== "completed") throw new Error("CLIENT_BALANCE_REQUIRES_COMPLETED_TASK");
 
       const runs = await fetchAll(admin,"count_reconciliation_runs",
         "id,run_number,status,expected_rows,counted_rows,matched_rows,variance_rows,uncounted_rows,created_at,computed_at,approved_at",
         [["session_id","eq",sessionId]],10000,"run_number");
       const latestRun = [...runs].sort((a:any,b:any)=>Number(b.run_number)-Number(a.run_number))[0] || null;
-      if (!latestRun || latestRun.status !== "approved") {
-        throw new Error("CLIENT_BALANCE_REQUIRES_APPROVED_RECONCILIATION");
-      }
+      if (!latestRun || latestRun.status !== "approved") throw new Error("CLIENT_BALANCE_REQUIRES_APPROVED_RECONCILIATION");
 
       const {data:engagement,error:engagementError}=await admin.from("count_projects")
         .select("id,name,code,client_id").eq("id",session.project_id).maybeSingle();
       if(engagementError||!engagement)throw new Error("CLIENT_BALANCE_ENGAGEMENT_NOT_FOUND");
       if(!engagement.client_id)throw new Error("CLIENT_BALANCE_CLIENT_NOT_LINKED");
-
       const {data:client,error:clientError}=await admin.from("count_clients")
         .select("id,name,code").eq("id",engagement.client_id).maybeSingle();
       if(clientError||!client)throw new Error("CLIENT_BALANCE_CLIENT_NOT_FOUND");
-
       const {data:branch,error:branchError}=session.branch_location_id
         ? await admin.from("count_locations").select("id,name,code")
             .eq("id",session.branch_location_id).eq("project_id",session.project_id).maybeSingle()
         : {data:null,error:null};
       if(branchError)throw new Error("CLIENT_BALANCE_BRANCH_LOOKUP_FAILED");
 
-      const importBatches = await fetchAll(admin,"count_import_batches",
+      const importBatches=await fetchAll(admin,"count_import_batches",
         "id,source_name,source_format,row_count,accepted_count,rejected_count,status,created_at,completed_at",
         [["session_id","eq",sessionId]],50000);
       const unfinishedImports=importBatches.filter((b:any)=>["preview","committing"].includes(String(b.status||"")));
       if(unfinishedImports.length)throw new Error("CLIENT_BALANCE_IMPORTS_NOT_FINALIZED:"+unfinishedImports.length);
 
-      const [lineCount,locationCount,costCount,entryCount] = await Promise.all([
+      const [lineCount,locationCount,costCount,entryCount]=await Promise.all([
         countRows(admin,"count_reconciliation_lines",[["run_id","eq",latestRun.id]],MAX_LINES),
         countRows(admin,"count_locations",[["project_id","eq",session.project_id]],MAX_LOCATIONS),
         countRows(admin,"count_session_product_costs",[["session_id","eq",sessionId]],MAX_PRODUCTS),
@@ -394,7 +392,7 @@ Deno.serve(async (req: Request) => {
         throw new Error("EXPORT_MEMORY_BUDGET_EXCEEDED:client_balance_preflight:estimated_bytes="+preflightPeakBytes);
       }
 
-      const [lines,locations,costs] = await Promise.all([
+      const [lines,locations,costs]=await Promise.all([
         fetchAll(admin,"count_reconciliation_lines",
           "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,counted_quantity,result_status,computed_at",
           [["run_id","eq",latestRun.id]],MAX_LINES,"product_id"),
@@ -406,12 +404,11 @@ Deno.serve(async (req: Request) => {
           [["session_id","eq",sessionId]],MAX_PRODUCTS,"product_id"),
       ]);
 
-      // Only explicit quantity results from this completed task and latest approved run are deliverable.
-      // An explicit zero is a counted quantity; null/undefined is never coerced to zero.
+      // Use only explicit counted quantities from this task's latest approved run.
+      // A numeric zero is a valid result; null/undefined is missing evidence, never zero.
       const countedLines=lines.filter((line:any)=>line.counted_quantity!==null&&
         line.counted_quantity!==undefined&&line.result_status!=="not_counted");
       if(!countedLines.length)throw new Error("CLIENT_BALANCE_NO_COUNTED_RESULTS");
-
       const countedProductIds=[...new Set(countedLines.map((line:any)=>line.product_id).filter(Boolean))];
       if(countedProductIds.length>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
 
@@ -426,11 +423,11 @@ Deno.serve(async (req: Request) => {
       const locationMap=new Map(locations.map((l:any)=>[l.id,l]));
       const costMap=new Map(costs.map((c:any)=>[c.product_id,c]));
       const linesByProduct=new Map<string,any[]>();
+      const countedLinesByProduct=new Map<string,any[]>();
       for(const line of lines){
         if(!linesByProduct.has(line.product_id))linesByProduct.set(line.product_id,[]);
         linesByProduct.get(line.product_id)!.push(line);
       }
-      const countedLinesByProduct=new Map<string,any[]>();
       for(const line of countedLines){
         if(!countedLinesByProduct.has(line.product_id))countedLinesByProduct.set(line.product_id,[]);
         countedLinesByProduct.get(line.product_id)!.push(line);
@@ -467,8 +464,7 @@ Deno.serve(async (req: Request) => {
         }
         if(embeddedCandidates>=500){imageByProduct.set(product.id,{status:"تجاوز حد تضمين الصور",reference});continue;}
         try{
-          const {data:signedData,error:signedError}=await admin.storage
-            .from("counting-product-images").createSignedUrl(reference,60);
+          const {data:signedData,error:signedError}=await admin.storage.from("counting-product-images").createSignedUrl(reference,60);
           if(signedError||!signedData?.signedUrl){
             imageByProduct.set(product.id,{status:"تعذر إنشاء رابط صورة آمن",reference});continue;
           }
@@ -545,8 +541,7 @@ Deno.serve(async (req: Request) => {
           "",product.sku||"",product.barcode||"",product.name||"",product.category||"",
           totalQuantity,product.base_unit||orderedLines[0]?.unit||"",
           complete?"مكتمل في المواضع المسجلة":"عدّ جزئي",
-          orderedLines.length,
-          orderedLines.map((line:any)=>line.location_path||locationPath(line.location_id)).join(" | "),
+          orderedLines.length,orderedLines.map((line:any)=>line.location_path||locationPath(line.location_id)).join(" | "),
           validCost?Number(cost.purchase_unit_cost):null,cost?.purchase_unit||"",
           cost?.currency_code||"",validCost?Number(cost.unit_factor_to_base):null,
           baseUnitCost,value,photo.status,photo.reference,
@@ -563,20 +558,13 @@ Deno.serve(async (req: Request) => {
       }
 
       const summaryRows:any[][]=[
-        ["البيان","القيمة"],
-        ["العميل",client.name],
-        ["كود العميل",client.code||""],
-        ["المهمة",session.name],
-        ["حالة المهمة",session.status],
-        ["ملف بيانات العميل",engagement.name],
-        ["كود مساحة البيانات",engagement.code||""],
-        ["الفرع",branch?.name||"—"],
-        ["بداية المهمة المخططة",session.planned_start_at||""],
-        ["تاريخ إغلاق المهمة",session.closed_at||""],
-        ["رقم جولة التسوية المعتمدة",latestRun.run_number],
+        ["البيان","القيمة"],["العميل",client.name],["كود العميل",client.code||""],
+        ["المهمة",session.name],["حالة المهمة",session.status],
+        ["ملف بيانات العميل",engagement.name],["كود مساحة البيانات",engagement.code||""],
+        ["الفرع",branch?.name||"—"],["بداية المهمة المخططة",session.planned_start_at||""],
+        ["تاريخ إغلاق المهمة",session.closed_at||""],["رقم جولة التسوية المعتمدة",latestRun.run_number],
         ["تاريخ اعتماد التسوية",latestRun.approved_at||""],
-        ["الأصناف التي لها نتائج معدودة",clientProducts.length],
-        ["مواضع الجرد التي لها كمية معدودة",countedLines.length],
+        ["الأصناف التي لها نتائج معدودة",clientProducts.length],["مواضع الجرد التي لها كمية معدودة",countedLines.length],
         ["الصور المضمنة",embeddedImages.length],
         ["نطاق التقرير","المهمة الحالية وجولة التسوية المعتمدة لهذه المهمة فقط"],
         ["استبعاد البيانات","لا يتضمن أصنافاً أو مواضع بلا كمية معدودة، ولا يتضمن بيانات مهام سابقة"],
@@ -591,8 +579,7 @@ Deno.serve(async (req: Request) => {
       if(workbookBytes.byteLength>50*1024*1024)throw new Error("CLIENT_BALANCE_EXPORT_EXCEEDS_50MB");
 
       const bytes=workbookBytes instanceof Uint8Array?workbookBytes:new Uint8Array(workbookBytes);
-      const digest=await crypto.subtle.digest("SHA-256",bytes);
-      const sha256=toHex(digest);
+      const sha256=toHex(await crypto.subtle.digest("SHA-256",bytes));
       const fileName="CountFlow_CountResults_"+session.id+"_"+new Date().toISOString().slice(0,10)+".xlsx";
       storagePath=session.project_id+"/"+session.id+"/"+exportId+"-"+fileName;
       const contentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -606,8 +593,7 @@ Deno.serve(async (req: Request) => {
         engine:"counting-task-results-ooxml-v2",format:"xlsx",scope:"client_balance",
         reconciliation_run_id:latestRun.id,reconciliation_run_number:latestRun.run_number,
         products:clientProducts.length,counted_positions:countedLines.length,
-        entry_events:entryCount,images_embedded:embeddedImages.length,
-        embedded_image_bytes:embeddedBytes,
+        entry_events:entryCount,images_embedded:embeddedImages.length,embedded_image_bytes:embeddedBytes,
         scope_policy:"completed_task_and_latest_approved_reconciliation_only",
         uncounted_products_included:0,uncounted_positions_included:0,
         prior_session_balances_included:false,expected_balances_exported:false,
@@ -642,10 +628,6 @@ Deno.serve(async (req: Request) => {
         signed_url:signed.signedUrl,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
         sha256,expires_at:expiresAt,products:clientProducts.length,
         counted_positions:countedLines.length,images_embedded:embeddedImages.length,
-      });
-    }
-
-version",accounting_valuation:false}
       });
     }
 
