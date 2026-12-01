@@ -2394,3 +2394,24 @@ test("Admin overview and operations register use consistent client-workspace and
   assert.match(admin, /<h3>آخر المهام<\/h3>/);
   assert.match(admin, /id="operationResultCount">0 مهمة</);
 });
+
+
+test("Admin operations section has one root and balanced list-panel markup", () => {
+  const admin = read("countflow-admin.html");
+  const start = admin.indexOf('<section id="tab-operations"');
+  const end = admin.indexOf('<section id="tab-license"', start);
+  assert.ok(start >= 0 && end > start, "Operations section must be bounded before owner governance sections");
+  const operations = admin.slice(start, end);
+  assert.equal((admin.match(/<section id="tab-operations"/g) || []).length, 1, "Operations must have exactly one section root");
+  assert.ok(operations.startsWith('<section id="tab-operations" class="section">'), "Operations root must be valid and unique");
+  assert.equal(
+    (operations.match(/<div/g) || []).length,
+    operations.split("</div>").length - 1,
+    "Operations section div containers must be balanced"
+  );
+  assert.ok(
+    operations.includes('<div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">'),
+    "The task register must be one panel with one heading"
+  );
+  assert.ok(!operations.includes('المهام</h3>     <div class="panel">'), "Duplicate nested task panel must not return");
+});
