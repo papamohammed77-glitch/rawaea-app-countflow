@@ -4186,6 +4186,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
   document.querySelectorAll('.nav[data-tab],.nav-sub[data-subtab]').forEach(button=>button.addEventListener('click',()=>{
    const tab=button.dataset.tab||button.dataset.subtab;
    activateTab(tab);
+   if(tab==='audit')loadAudit().catch(e=>fail('تعذر تحديث سجل التدقيق',e));
    if(tab==='license'&&state.platformOwner)loadLicenseSettings();
    if(tab==='clients'&&state.platformOwner)loadClients();
    if(tab==='roles'){renderRoles();loadRoleCatalog();}

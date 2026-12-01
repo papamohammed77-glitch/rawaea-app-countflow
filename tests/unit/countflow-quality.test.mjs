@@ -2481,3 +2481,9 @@ test("Operations filter controls contain no hidden inert Apply action", () => {
   assert.match(admin, /operationSearch'\)\.addEventListener\('input'/);
   assert.match(admin, /operationStatus'\)\.addEventListener\('change'/);
 });
+test("opening the audit contextual destination refreshes the current project audit log", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /if\(tab==='audit'\)loadAudit\(\)\.catch\(e=>fail\('تعذر تحديث سجل التدقيق',e\)\)/);
+  assert.match(admin, /async function loadAudit\(\)[\s\S]*?from\('count_audit_log'\)[\s\S]*?eq\('project_id',state\.project\.id\)/);
+});
+
