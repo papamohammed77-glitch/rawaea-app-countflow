@@ -2170,3 +2170,71 @@ test("User-facing item/import messages hide implementation row limits and raw ta
  assert.doesNotMatch(userCopy,/250,000|200,000|FETCH_LIMIT_EXCEEDED/);
  assert.doesNotMatch(userCopy,/تجاوز عدد سجلات '\+table/);
 });
+
+test("new item image upload follows catalogue creation and uses the secured catalogue image setter", () => {
+  const admin = read("countflow-admin.html");
+  const start = admin.indexOf("async function saveItemFromEditor(event)");
+  const end = admin.indexOf("function setItemMethod(method)", start);
+  assert.ok(start >= 0 && end > start);
+  const save = admin.slice(start, end);
+  assert.ok(save.indexOf("db.rpc('count_upsert_item_unified'") < save.indexOf(".storage.from('counting-product-images').upload(uploadedPath"));
+  assert.ok(save.includes("catalog/products/'+data.catalog_product_id"));
+  assert.match(save, /db\.rpc\('count_set_catalog_product_image'/);
+  assert.match(save, /removeUnusedCatalogImageObject/);
+  assert.match(save, /file\.size>1024\*1024/);
+  assert.match(save, /\['image\/jpeg','image\/png'\]/);
+});
+
+test("all item consumers resolve only project-owned or matching catalogue image paths", () => {
+  const admin = read("countflow-admin.html");
+  const counter = read("countflow.html");
+  const supervisor = read("Countflow-supervisor.html");
+  const control = read("countflow-control.html");
+  assert.match(admin, /isCatalogProductImagePath\(reference,catalogProductId\)/);
+  assert.match(admin, /isProjectProductImagePath\(p\.image_url,projectId,p\.catalog_product_id\)/);
+  assert.match(counter, /resolveProductImageUrl\(reference,projectId,catalogProductId=null\)/);
+  assert.match(counter, /catalog_product_id/);
+  assert.match(supervisor, /catalog_product_id/);
+  assert.match(supervisor, /catalogPrefix=x\.catalog_product_id\?/);
+  assert.match(control, /isControlProjectImagePath/);
+  assert.match(control, /catalog_product_id/);
+});
+
+test("client balance export accepts matching global catalogue image references within the actual image budget", () => {
+  const exporter = read("functions/counting-export-session/index.ts");
+  assert.match(exporter, /catalog_product_id/);
+  assert.match(exporter, /catalogImagePrefix/);
+  assert.match(exporter, /validCatalogImage/);
+  assert.match(exporter, /1024\*1024/);
+});
+
+test("operation item import uses streaming, staging batches and resumable server commits", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /count_create_import_batch/);
+  assert.match(admin, /count_stage_import_rows/);
+  assert.match(admin, /count_commit_import_batch/);
+  assert.match(admin, /streamOperationImportChunks/);
+  assert.match(admin, /pending\.length>=1000/);
+  assert.match(admin, /commitImportBatchInChunks/);
+});
+
+test("items import/image rollback E2E script is transaction-scoped and asserts downstream report contracts", () => {
+  const sql = read("tests/items-import-image-e2e-rollback.sql");
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+  assert.match(sql, /count_upsert_items_chunk/);
+  assert.match(sql, /count_create_import_batch/);
+  assert.match(sql, /count_stage_import_rows/);
+  assert.match(sql, /count_commit_import_batch/);
+  assert.match(sql, /count_session_kpis/);
+  assert.match(sql, /count_session_heatmap/);
+  assert.match(sql, /count_reconcile_session/);
+  assert.match(sql, /CATALOG_PRODUCT_IMAGE_OBJECT_NOT_FOUND_OR_INVALID/);
+});
+
+test("image/identity migration enforces barcode SKU conflicts and real storage objects", () => {
+  const migration = read("database/migrations/20261201030000_countflow_item_image_identity_e2e_v1.sql");
+  assert.match(migration, /barcode_sku_mismatch/);
+  assert.match(migration, /CATALOG_PRODUCT_IMAGE_OBJECT_NOT_FOUND_OR_INVALID/);
+  assert.match(migration, /can_read_catalog_image/);
+  assert.match(migration, /count_set_catalog_product_image/);
+});

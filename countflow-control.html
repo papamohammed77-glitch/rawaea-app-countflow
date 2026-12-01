@@ -173,7 +173,18 @@
    if(state.project?.id!==projectId||state.session?.id!==sessionId)return;
   }catch(e){console.warn('Control monitor refresh failed',e);if(!quiet)toast(friendly(e),true)}finally{state.detailLoading=false}
  }
- async function loadEntryPage(token){
+ function isControlProjectImagePath(reference,projectId,catalogProductId){
+  const value=String(reference||''),projectPrefix=String(projectId||'')+'/products/';
+  if(projectId&&value.startsWith(projectPrefix)){
+   const filename=value.slice(projectPrefix.length);
+   return /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(filename)&&/\.(jpg|jpeg|png)$/i.test(filename);
+  }
+  const catalogPrefix=catalogProductId?'catalog/products/'+catalogProductId+'/':'';
+  if(!catalogPrefix||!value.startsWith(catalogPrefix))return false;
+  const filename=value.slice(catalogPrefix.length);
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(filename)&&/\.(jpg|jpeg|png)$/i.test(filename);
+}
+async function loadEntryPage(token){
   const sessionId=state.session.id,projectId=state.project.id,from=state.entryPage*state.pageSize,term=String($('productSearch').value||'').trim();
   let ids=null;if(term){ids=await findProductIds(term);if(!ids.length){state.totalEntries=0;$('entryRows').innerHTML='<tr><td colspan="11" class="empty">لا توجد أصناف تطابق البحث.</td></tr>';$('entryPageInfo').textContent='0 نتيجة';$('entryPrev').disabled=true;$('entryNext').disabled=true;return}}
   let q=sb.from('count_entries').select('id,product_id,member_id,location_id,quantity,unit,unit_factor_to_base,base_quantity,counted_at,scan_code,note,count_round,revision',{count:'exact'}).eq('session_id',sessionId).eq('project_id',projectId).order('counted_at',{ascending:false});
@@ -181,7 +192,7 @@
   const {data,error,count}=await q.range(from,from+state.pageSize-1);if(error)throw error;if(token!==state.requestToken||state.session?.id!==sessionId)return;
   const entries=data||[];state.totalEntries=Number(count||0);const productIds=[...new Set(entries.map(x=>x.product_id))],locationIds=[...new Set(entries.map(x=>x.location_id).filter(Boolean))];
   const [products,locations]=await Promise.all([
-   productIds.length?sb.from('count_products').select('id,sku,barcode,name,category,base_unit,image_url').eq('project_id',projectId).in('id',productIds):Promise.resolve({data:[],error:null}),
+   productIds.length?sb.from('count_products').select('id,sku,barcode,name,category,base_unit,image_url,catalog_product_id').eq('project_id',projectId).in('id',productIds):Promise.resolve({data:[],error:null}),
    locationIds.length?sb.from('count_locations').select('id,code,name,location_type,parent_id').eq('project_id',projectId).in('id',locationIds):Promise.resolve({data:[],error:null})
   ]);
   if(products.error)throw products.error;if(locations.error)throw locations.error;if(token!==state.requestToken||state.session?.id!==sessionId)return;
@@ -192,7 +203,7 @@
    if(imageError)console.warn('Control evidence metadata unavailable',imageError);evidence=images||[];
    const paths=[...new Set(evidence.map(x=>x.storage_path).filter(Boolean))];
    if(paths.length){const {data:urls,error:urlError}=await sb.storage.from('counting-evidence').createSignedUrls(paths,3600);if(urlError)console.warn('Evidence signing failed',urlError);for(const x of urls||[])if(x.path&&x.signedUrl)signedEvidence[x.path]=x.signedUrl}
-   const productPaths=[...new Set((products.data||[]).map(x=>x.image_url).filter(x=>x&&x.startsWith(projectId+'/products/')))];
+   const productPaths=[...new Set((products.data||[]).filter(x=>isControlProjectImagePath(x.image_url,projectId,x.catalog_product_id)).map(x=>x.image_url))];
    if(productPaths.length){const {data:urls,error:urlError}=await sb.storage.from('counting-product-images').createSignedUrls(productPaths,3600);if(urlError)console.warn('Product image signing failed',urlError);for(const x of urls||[])if(x.path&&x.signedUrl)signedProduct[x.path]=x.signedUrl}
   }
   if(token!==state.requestToken||state.session?.id!==sessionId)return;

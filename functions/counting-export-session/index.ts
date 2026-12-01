@@ -432,7 +432,7 @@ Deno.serve(async (req: Request) => {
       // import rows, costs or the latest reconciliation. This is the denominator
       // for client coverage and the basis for the excluded/not-counted register.
       const products=await fetchAll(admin,"count_products",
-        "id,sku,barcode,name,category,base_unit,units,image_url,is_active",
+        "id,sku,barcode,name,category,base_unit,units,image_url,is_active,catalog_product_id",
         [["project_id","eq",session.project_id]],MAX_PRODUCTS);
       if(products.length!==projectProductCount){
         throw new Error("CLIENT_BALANCE_CATALOG_SNAPSHOT_MISMATCH:"+products.length+"/"+projectProductCount);
@@ -501,8 +501,14 @@ Deno.serve(async (req: Request) => {
           imageByProduct.set(product.id,{status:"رابط خارجي - لم يتم تضمينه",reference});continue;
         }
         const imagePrefix=session.project_id+"/products/";
-        const imageFilename=reference.startsWith(imagePrefix)?reference.slice(imagePrefix.length):"";
-        if(!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(imageFilename)){
+        const catalogImagePrefix=product.catalog_product_id?"catalog/products/"+product.catalog_product_id+"/":"";
+        const imageFilename=reference.startsWith(imagePrefix)
+          ?reference.slice(imagePrefix.length)
+          :catalogImagePrefix&&reference.startsWith(catalogImagePrefix)
+            ?reference.slice(catalogImagePrefix.length):"";
+        const validProjectImage=reference.startsWith(imagePrefix)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(imageFilename);
+        const validCatalogImage=!!catalogImagePrefix&&reference.startsWith(catalogImagePrefix)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(imageFilename);
+        if(!validProjectImage&&!validCatalogImage){
           imageByProduct.set(product.id,{status:"مرجع تخزين غير صالح",reference});continue;
         }
         if(embeddedImages.length>=500){imageByProduct.set(product.id,{status:"تجاوز حد تضمين الصور",reference});continue;}
