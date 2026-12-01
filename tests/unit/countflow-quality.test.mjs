@@ -1145,8 +1145,19 @@ test("Admin keeps operation register and project-scoped product data distinct in
   assert.doesNotMatch(admin,/<section id="tab-catalog"/);
   assert.equal((admin.match(/<section id="tab-products"/g)||[]).length,1);
   assert.match(admin,/id="catalogWorkspaceSelector"/);
+  assert.match(admin,/<details id="catalogWorkspaceSelector" class="cf-catalog-tools cf-catalog-search-manager"/);
   assert.match(admin,/id="catalogClientScope"/);
   assert.match(admin,/id="catalogMode"/);
+  const searchManagerStart=admin.indexOf('<details id="catalogWorkspaceSelector"');
+  const searchManagerEnd=admin.indexOf('</details>',searchManagerStart);
+  assert.ok(searchManagerStart>=0&&searchManagerEnd>searchManagerStart,"Search controls must share one disclosure panel");
+  const searchManager=admin.slice(searchManagerStart,searchManagerEnd);
+  for(const filterId of ["catalogClientScope","catalogMode","catalogCategoryFilter","catalogStatusFilter"]) {
+    assert.ok(searchManager.includes('id="'+filterId+'"'),"Filter is outside search management: "+filterId);
+  }
+  assert.match(searchManager,/إدارة البحث والتصفية/);
+  assert.match(admin,/function syncCatalogScopeControls\(\)/);
+  assert.match(admin,/select\.disabled=projectMode/);
   assert.doesNotMatch(admin,/data-catalog-view=/);
   assert.doesNotMatch(admin,/id="catalogClientView"/);
   assert.match(admin,/id="projectProductsView"/);
@@ -1154,6 +1165,21 @@ test("Admin keeps operation register and project-scoped product data distinct in
   assert.match(admin,/function switchCatalogView\(view\)/);
   assert.match(admin,/openUnifiedCatalogItem\(product\)/);
   assert.match(admin,/in\('catalog_product_id',productIds\)/);
+});
+
+
+test("Items editor removes the duplicate existing-item lookup while preserving server-side identity resolution", () => {
+  const admin = read("countflow-admin.html");
+  for (const obsolete of ['itemLookupInput', 'itemLookupButton', 'itemLookupResults', 'cf-catalog-lookup', 'searchExistingItems', 'searchGlobalCatalogBeforeManualAdd']) {
+    assert.ok(!admin.includes(obsolete), "Obsolete editor lookup remains: " + obsolete);
+  }
+  assert.match(admin, /async function resolveItemIdentity\(/);
+  assert.match(admin, /resolveItemIdentity\(barcode\|\|clientBarcode/);
+  assert.match(admin, /rpc\('count_upsert_item_unified'/);
+  assert.match(admin, /if\(resolution\.status==='CONFLICT'\)/);
+  assert.match(admin, /data\?\.status==='CONFLICT'/);
+  assert.match(admin, /data\?\.status!=='SAVED'/);
+  assert.match(admin, /بحث بالاسم أو كود الصنف أو الباركود/);
 });
 
 test("Admin script declarations remain syntactically unique after UI refactors", () => {
