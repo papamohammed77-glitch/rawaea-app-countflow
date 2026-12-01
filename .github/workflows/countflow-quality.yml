@@ -37,6 +37,14 @@ jobs:
         working-directory: tests/e2e
         env:
           COUNTFLOW_BASE_URL: https://rawaea-app-countflow.pages.dev
+          COUNTFLOW_OWNER_EMAIL: ${{ secrets.COUNTFLOW_OWNER_EMAIL }}
+          COUNTFLOW_OWNER_PASSWORD: ${{ secrets.COUNTFLOW_OWNER_PASSWORD }}
+          COUNTFLOW_SUPERVISOR_EMAIL: ${{ secrets.COUNTFLOW_SUPERVISOR_EMAIL }}
+          COUNTFLOW_SUPERVISOR_PASSWORD: ${{ secrets.COUNTFLOW_SUPERVISOR_PASSWORD }}
+          COUNTFLOW_COUNTER_EMAIL: ${{ secrets.COUNTFLOW_COUNTER_EMAIL }}
+          COUNTFLOW_COUNTER_PASSWORD: ${{ secrets.COUNTFLOW_COUNTER_PASSWORD }}
+          COUNTFLOW_TEST_LOCATION_CODE: ${{ secrets.COUNTFLOW_TEST_LOCATION_CODE }}
+          COUNTFLOW_TEST_PRODUCT_BARCODE: ${{ secrets.COUNTFLOW_TEST_PRODUCT_BARCODE }}
         run: |
           npm install --ignore-scripts --no-package-lock --no-audit --no-fund
           npm run test:e2e -- --list
@@ -50,4 +58,5 @@ jobs:
             export COUNTFLOW_EXPECTED_COMMIT="$LATEST_MAIN_SHA"
             echo "Verifying Pages Production against latest main: $LATEST_MAIN_SHA"
           fi
-          npm run test:e2e -- --grep "production login shell"
+          # Run every browser flow. Authenticated role suites self-skip only when protected secrets are absent.
+          npm run test:e2e

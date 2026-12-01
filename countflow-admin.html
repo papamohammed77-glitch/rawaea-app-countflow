@@ -297,6 +297,15 @@
 .cf-catalog-search-manager #catalogClientScope:disabled{background:#f8fafc;color:#64748b;cursor:not-allowed}
 @media(max-width:900px){.cf-catalog-search-manager .cf-catalog-search-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:540px){.cf-catalog-search-manager .cf-catalog-search-row{grid-template-columns:minmax(0,1fr)}}
+
+/* Five constitutional domains with contextual secondary destinations. */
+.nav-subnav{display:grid;gap:3px;padding:2px 6px 5px}
+.nav-sub{width:100%;display:flex;align-items:center;justify-content:flex-start;gap:8px;min-height:34px;padding:7px 10px;margin:0;border-radius:9px;background:transparent;color:var(--muted);font-size:11px;font-weight:700;text-align:right}
+.nav-sub:hover{background:#f8fafc;color:var(--ink)}
+.nav-sub.active{background:#f1f5f9;color:var(--teal);box-shadow:inset -2px 0 0 var(--teal)}
+.nav-sub.has-icon{justify-content:flex-start}
+.layout.cf-sidebar-collapsed .side .nav-subnav{display:none}
+@media(max-width:680px){.nav-subnav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 4px 5px}.nav-sub{width:auto;min-height:30px;padding:5px 7px;font-size:10px;white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -322,29 +331,36 @@
   </header>
   <div class="layout">
    <aside class="side" aria-label="التنقل الرئيسي"><button id="sideToggle" type="button" aria-expanded="true">طي القائمة الجانبية ◂</button>
-    <div class="nav-group">
-     <div class="nav-group-title">الرئيسية</div>
-     <button class="nav active" data-tab="overview" data-icon="gauge-high">نظرة عامة</button>
+    <div class="nav-group" aria-label="نظرة عامة">
+     <div class="nav-group-title">نظرة عامة</div>
+     <button class="nav active" data-tab="overview" data-short="نظ" data-icon="gauge-high" type="button">نظرة عامة</button>
+     <div class="nav-subnav" aria-label="حوكمة المنصة">
+      <button class="nav-sub" data-subtab="audit" data-owner-only type="button">سجل التدقيق</button>
+      <button class="nav-sub" data-subtab="license" data-owner-only type="button">إدارة التراخيص</button>
+     </div>
     </div>
-    <div class="nav-group" data-owner-only><div class="nav-group-title">إدارة العملاء</div><button class="nav" data-tab="clients" data-icon="building">دليل العملاء</button></div>
-    <div class="nav-group"><div class="nav-group-title">العمليات والتكليفات</div>
-     <button class="nav" data-tab="operations" data-icon="clipboard-list">إدارة العمليات</button>
+    <div class="nav-group" aria-label="العملاء">
+     <div class="nav-group-title">العملاء</div>
+     <button class="nav" data-tab="clients" data-short="عم" data-icon="building" data-owner-only type="button">دليل العملاء</button>
+     <div class="nav-subnav" aria-label="إدارة المواقع">
+      <button class="nav-sub" data-subtab="locations" type="button">الفروع والمواقع</button>
+     </div>
     </div>
-    <div class="nav-group">
-     <div class="nav-group-title">البيانات المرجعية</div>
-     <button class="nav" data-tab="products" data-icon="boxes-stacked">الأصناف</button>
-     <button class="nav" data-tab="locations" data-icon="location-dot">المواقع</button>
+    <div class="nav-group" aria-label="إدارة العمليات">
+     <div class="nav-group-title">إدارة العمليات</div>
+     <button class="nav" data-tab="operations" data-short="عم" data-icon="clipboard-list" type="button">إدارة العمليات</button>
     </div>
-    <div class="nav-group">
-     <div class="nav-group-title">الفريق والصلاحيات</div>
-     <button class="nav" data-tab="members" data-icon="users">المستخدمون</button>
-     <button class="nav" data-tab="teams" data-icon="people-group">فرق العمل</button>
-     <button class="nav" data-tab="roles" data-icon="user-shield">إدارة أدوار المستخدمين</button>
+    <div class="nav-group" aria-label="الأصناف">
+     <div class="nav-group-title">الأصناف</div>
+     <button class="nav" data-tab="products" data-short="صن" data-icon="boxes-stacked" type="button">الأصناف</button>
     </div>
-    <div class="nav-group">
-     <div class="nav-group-title">الحوكمة والرقابة</div>
-     <button class="nav" data-tab="license" data-icon="id-card" data-owner-only>إدارة التراخيص</button>
-     <button class="nav" data-tab="audit" data-icon="shield-halved" data-owner-only>سجل التدقيق</button>
+    <div class="nav-group" aria-label="المستخدمون والصلاحيات">
+     <div class="nav-group-title">المستخدمون والصلاحيات</div>
+     <button class="nav" data-tab="members" data-short="م" data-icon="users" type="button">المستخدمون والصلاحيات</button>
+     <div class="nav-subnav" aria-label="إدارة الفريق">
+      <button class="nav-sub" data-subtab="teams" type="button">فرق العمل</button>
+      <button class="nav-sub" data-subtab="roles" type="button">الأدوار والصلاحيات</button>
+     </div>
     </div>
     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px">
      <div class="field"><label for="projectPicker">مساحة بيانات العميل</label><select id="projectPicker"></select></div>
@@ -684,7 +700,7 @@
         <div class="field"><label for="operationTypeFilter">نوع الجرد</label><select id="operationTypeFilter"><option value="">كل الأنواع</option><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق</option><option value="other">أخرى</option></select></div>
         <div class="field"><label for="operationFrom">من تاريخ الإنشاء</label><input id="operationFrom" type="date"></div>
         <div class="field"><label for="operationTo">إلى تاريخ الإنشاء</label><input id="operationTo" type="date"></div>
-       </div><div class="actions"><button id="resetOperationFilters" type="button" class="soft">مسح المرشحات</button><button id="applyOperationFilters" type="button" hidden>تطبيق</button></div>
+       </div><div class="actions"><button id="resetOperationFilters" type="button" class="soft">مسح المرشحات</button></div>
       </details>
      </div>
      <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
@@ -840,7 +856,27 @@
  }
  function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('identity').textContent=(state.user?.email||'حساب CountFlow')+(state.platformOwner?' · مالك المنصة':' · مدير العميل');document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.toggle('hidden',!state.platformOwner));$('projectClient').closest('.field').classList.toggle('hidden',!state.platformOwner); }
  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginError').textContent=message; }
- function activateTab(tab){document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));document.querySelectorAll('.section').forEach(s=>s.classList.toggle('active',s.id==='tab-'+tab));}
+  const TAB_PRIMARY_FOR_VIEW=Object.freeze({
+   overview:'overview',audit:'overview',license:'overview',
+   clients:'clients',locations:'clients',
+   operations:'operations',
+   products:'products',
+   members:'members',teams:'members',roles:'members'
+  });
+  function activateTab(tab){
+   const view=String(tab||'overview'),primary=TAB_PRIMARY_FOR_VIEW[view]||view;
+   document.querySelectorAll('.nav[data-tab]').forEach(button=>{
+    const active=button.dataset.tab===primary;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+   });
+   document.querySelectorAll('.nav-sub[data-subtab]').forEach(button=>{
+    const active=button.dataset.subtab===view;
+    button.classList.toggle('active',active);
+    if(active)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+   });
+   document.querySelectorAll('.section').forEach(section=>section.classList.toggle('active',section.id==='tab-'+view));
+  }
  async function loadProjects(){
   return withTableSkeletons([['projectList',4,4]],async()=>{
    const rows=[];let offset=0,pageSize=500;
@@ -4067,7 +4103,6 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  ['overviewStatusFilter','overviewFrom','overviewTo'].forEach(id=>$(id).addEventListener('change',renderAdminOverview));
  $('overviewReset').onclick=()=>{['overviewProjectFilter','overviewStatusFilter','overviewFrom','overviewTo'].forEach(id=>$(id).value='');loadAdminOverview().catch(e=>fail('تعذر تحديث لوحة المؤشرات',e));};
  $('refreshOperations').onclick=()=>loadGlobalOperations().then(()=>notify('تم تحديث جميع عمليات الجرد والمستخدمين')).catch(e=>fail('تعذر التحديث',e));
- $('applyOperationFilters').onclick=()=>{state.operationPage=1;renderGlobalOperations();};
  ['operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).addEventListener('change',()=>{state.operationPage=1;renderGlobalOperations();}));
  $('resetOperationFilters').onclick=()=>{['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).value='');state.operationPage=1;renderGlobalOperations();};
  $('operationSearch').addEventListener('input',()=>{state.operationPage=1;renderGlobalOperations();});
@@ -4144,7 +4179,16 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  });
  
   
- document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>{activateTab(b.dataset.tab);if(b.dataset.tab==='license'&&state.platformOwner)loadLicenseSettings();if(b.dataset.tab==='clients'&&state.platformOwner)loadClients();if(b.dataset.tab==='roles'){renderRoles();loadRoleCatalog();}if(b.dataset.tab==='members')renderMembers();if(b.dataset.tab==='teams')loadTeams().catch(e=>fail('تعذر تحميل فرق العمل',e));if(b.dataset.tab==='products')switchCatalogView(state.catalogView||'global');}));
+  document.querySelectorAll('.nav[data-tab],.nav-sub[data-subtab]').forEach(button=>button.addEventListener('click',()=>{
+   const tab=button.dataset.tab||button.dataset.subtab;
+   activateTab(tab);
+   if(tab==='license'&&state.platformOwner)loadLicenseSettings();
+   if(tab==='clients'&&state.platformOwner)loadClients();
+   if(tab==='roles'){renderRoles();loadRoleCatalog();}
+   if(tab==='members')renderMembers();
+   if(tab==='teams')loadTeams().catch(e=>fail('تعذر تحميل فرق العمل',e));
+   if(tab==='products')switchCatalogView(state.catalogView||'global');
+  }));
  $('refreshBtn').onclick=async()=>{try{await loadProjects();notify('تم تحديث البيانات من قاعدة CountFlow');}catch(e){fail('تعذر التحديث',e);}};
  $('logoutBtn').onclick=async()=>{stopGlobalRealtime();await db.auth.signOut();state.user=null;state.project=null;showLogin();};
 

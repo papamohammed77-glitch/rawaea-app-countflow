@@ -1,10 +1,68 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
+const ownerEmail = process.env.COUNTFLOW_OWNER_EMAIL || "";
+const ownerPassword = process.env.COUNTFLOW_OWNER_PASSWORD || "";
 const supervisorEmail = process.env.COUNTFLOW_SUPERVISOR_EMAIL || "";
 const supervisorPassword = process.env.COUNTFLOW_SUPERVISOR_PASSWORD || "";
 const counterEmail = process.env.COUNTFLOW_COUNTER_EMAIL || "";
 const counterPassword = process.env.COUNTFLOW_COUNTER_PASSWORD || "";
 const baseUrl = process.env.COUNTFLOW_BASE_URL || "";
+
+
+async function installMockOwnerSession(page: Page) {
+  await page.route("**/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
+  }));
+  await page.addInitScript(() => {
+    const user = {
+      id: "00000000-0000-4000-8000-000000000001",
+      email: "owner@rawaea.com",
+      email_confirmed_at: "2026-01-01T00:00:00.000Z",
+      app_metadata: {},
+      user_metadata: {},
+    };
+    const result = { data: [], error: null, count: 0 };
+    const query = () => {
+      const builder: any = {};
+      for (const method of [
+        "select", "insert", "upsert", "update", "delete", "eq", "neq", "gt", "gte",
+        "lt", "lte", "is", "in", "not", "or", "filter", "order", "range", "limit",
+        "match", "contains", "overlaps", "textSearch",
+      ]) builder[method] = () => builder;
+      builder.maybeSingle = async () => ({ data: null, error: null });
+      builder.single = async () => ({ data: null, error: null });
+      builder.then = (resolve: any, reject: any) => Promise.resolve(result).then(resolve, reject);
+      return builder;
+    };
+    const mockDb: any = {
+      auth: {
+        getSession: async () => ({ data: { session: { access_token: "mock-owner-session", user } }, error: null }),
+        getUser: async () => ({ data: { user }, error: null }),
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signOut: async () => ({ error: null }),
+      },
+      from: () => query(),
+      rpc: async () => ({ data: [], error: null }),
+      channel: () => ({
+        on() { return this; },
+        subscribe() { return this; },
+      }),
+      removeChannel: async () => ({}),
+      functions: { invoke: async () => ({ data: {}, error: null }) },
+      storage: {
+        from: () => ({
+          createSignedUrl: async () => ({ data: { signedUrl: "https://example.invalid/signed" }, error: null }),
+          createSignedUrls: async () => ({ data: [], error: null }),
+          upload: async () => ({ data: {}, error: null }),
+          remove: async () => ({ data: [], error: null }),
+        }),
+      },
+    };
+    (window as any).__countflowMockDb = mockDb;
+  });
+}
 
 function requireEnv(...values: string[]) {
   if (values.some(value => !value)) test.skip(true, "CountFlow E2E environment is not configured.");
@@ -69,6 +127,46 @@ test.describe("CountFlow counter", () => {
   });
 });
 
+
+
+test("admin five-domain navigation works end to end with an isolated Owner session", async ({ page }) => {
+  test.setTimeout(60000);
+  await installMockOwnerSession(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
+  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(5);
+  for (const tab of ["overview", "clients", "operations", "products", "members"]) {
+    await page.locator('.side .nav[data-tab="' + tab + '"]').click();
+    await expect(page.locator("#tab-" + tab)).toBeVisible();
+    await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
+  }
+  for (const tab of ["locations", "teams", "roles", "audit", "license"]) {
+    await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
+    await expect(page.locator("#tab-" + tab)).toBeVisible();
+    await expect(page.locator('.side .nav-sub[data-subtab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
+  }
+  await expect(page.locator("#tab-projects")).toBeHidden();
+  await expect(page.locator("#tab-sessions")).toBeHidden();
+  await expect(page.locator('.side [data-tab="projects"],.side [data-tab="sessions"]')).toHaveCount(0);
+});
+
+test("authenticated Owner sees exactly five primary domains and contextual destinations", async ({ page }) => {
+  test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html");
+  await page.locator("#email").fill(ownerEmail);
+  await page.locator("#password").fill(ownerPassword);
+  await page.locator("#loginForm button[type=submit]").click();
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
+  for (const tab of ["locations", "teams", "roles", "audit", "license"]) {
+    await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
+    await expect(page.locator("#tab-" + tab)).toBeVisible();
+  }
+});
 
 test("production login shell deployment matches the latest main source commit", async ({ request }) => {
   test.setTimeout(210000);

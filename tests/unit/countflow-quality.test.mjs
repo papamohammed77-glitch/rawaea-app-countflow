@@ -9,6 +9,18 @@ import path from "node:path";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const read = (p) => fs.readFileSync(path.join(root, p), "utf8");
 
+function createClassList() {
+  const values = new Set();
+  return {
+    toggle(name, force) {
+      if (force === undefined) force = !values.has(name);
+      if (force) values.add(name); else values.delete(name);
+      return force;
+    },
+    contains(name) { return values.has(name); },
+  };
+}
+
 function inlineScripts(html) {
   const scripts = [];
   let cursor = 0;
@@ -881,11 +893,13 @@ test("Database image hardening keeps private Storage and rejects cross-project, 
 
 test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky table headers", () => {
   const admin = read("countflow-admin.html");
-  const navTabs = [...admin.matchAll(/data-tab="([^"]+)"/g)].map((match) => match[1]);
-  assert.equal(navTabs.length, 10);
-  assert.equal(new Set(navTabs).size, 10);
+  const navTabs = [...admin.matchAll(/class="nav(?: active)?" data-tab="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(navTabs, ["overview", "clients", "operations", "products", "members"]);
+  assert.equal(new Set(navTabs).size, 5);
   assert.ok(navTabs.includes("operations"));
   assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
+  const subTabs = [...admin.matchAll(/data-subtab="([^"]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(subTabs, ["audit", "license", "locations", "teams", "roles"]);
   assert.match(admin, /class="nav-group"/);
   assert.match(admin, /class="nav-group-title"/);
   assert.match(admin, /data-icon="gauge-high"/);
@@ -1167,8 +1181,8 @@ test("Platform owner-only client administration, licensing and audit remain hidd
   const admin = read("countflow-admin.html");
   assert.match(admin, /<section id="tab-clients" class="section" data-owner-only>/);
   assert.match(admin, /<section id="tab-license" class="section" data-owner-only>/);
-  assert.match(admin, /<div class="nav-group" data-owner-only>/);
-  assert.match(admin, /data-tab="license"[^>]*data-owner-only/);
+  assert.match(admin, /data-tab="clients"[^>]*data-owner-only/);
+  assert.match(admin, /data-subtab="license"[^>]*data-owner-only/);
   assert.match(admin, /قائمة البريد أدناه مخصصة للإشعارات فقط/);
 });
 
@@ -2016,7 +2030,7 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(overviewSecurity, /REVOKE ALL ON public\.count_operation_overview FROM anon/);
   assert.match(overviewSecurity, /GRANT SELECT ON public\.count_projects TO authenticated/);
 
-  assert.match(admin, /data-tab="teams"/);
+  assert.match(admin, /data-subtab="teams"/);
   assert.match(admin, /id="tab-teams"/);
   assert.match(admin, /async function loadTeams\(/);
   assert.match(admin, /async function loadTeamDetail\(/);
@@ -2414,4 +2428,56 @@ test("Admin operations section has one root and balanced list-panel markup", () 
     "The task register must be one panel with one heading"
   );
   assert.ok(!operations.includes('المهام</h3>     <div class="panel">'), "Duplicate nested task panel must not return");
+});
+
+
+test("Admin five-domain navigation activates the correct contextual parent and child section", () => {
+  const admin = read("countflow-admin.html");
+  const script = inlineScripts(admin).find(source => source.includes("const TAB_PRIMARY_FOR_VIEW=Object.freeze") && source.includes("function activateTab(tab)"));
+  assert.ok(script, "Missing domain-aware navigation activation");
+  const start = script.indexOf("const TAB_PRIMARY_FOR_VIEW=Object.freeze");
+  const end = script.indexOf("async function loadProjects()", start);
+  assert.ok(start >= 0 && end > start, "Could not isolate navigation state resolver");
+  const primary = ["overview", "clients", "operations", "products", "members"].map(tab => ({
+    dataset: { tab }, classList: createClassList(), attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    removeAttribute(name) { delete this.attributes[name]; },
+  }));
+  const secondary = ["audit", "license", "locations", "teams", "roles"].map(subtab => ({
+    dataset: { subtab }, classList: createClassList(), attributes: {},
+    setAttribute(name, value) { this.attributes[name] = value; },
+    removeAttribute(name) { delete this.attributes[name]; },
+  }));
+  const sections = [...primary.map(x => x.dataset.tab), ...secondary.map(x => x.dataset.subtab)].map(tab => ({
+    id: "tab-" + tab, classList: createClassList(),
+  }));
+  const document = {
+    querySelectorAll(selector) {
+      if (selector === ".nav[data-tab]") return primary;
+      if (selector === ".nav-sub[data-subtab]") return secondary;
+      if (selector === ".section") return sections;
+      throw new Error("Unexpected selector: " + selector);
+    },
+  };
+  const source = script.slice(start, end) + "\nglobalThis.__activateTab = activateTab;";
+  const context = vm.createContext({ document, Object, String });
+  vm.runInContext(source, context, { timeout: 10000 });
+  for (const [view, expectedPrimary] of [
+    ["locations", "clients"], ["teams", "members"], ["roles", "members"],
+    ["audit", "overview"], ["license", "overview"],
+  ]) {
+    context.__activateTab(view);
+    assert.equal(primary.find(x => x.classList.contains("active"))?.dataset.tab, expectedPrimary);
+    assert.equal(secondary.find(x => x.classList.contains("active"))?.dataset.subtab, view);
+    assert.equal(sections.find(x => x.classList.contains("active"))?.id, "tab-" + view);
+    assert.equal(secondary.find(x => x.dataset.subtab === view)?.attributes["aria-current"], "page");
+  }
+});
+
+test("Operations filter controls contain no hidden inert Apply action", () => {
+  const admin = read("countflow-admin.html");
+  assert.doesNotMatch(admin, /id="applyOperationFilters"/);
+  assert.match(admin, /\$\('resetOperationFilters'\)\.onclick=/);
+  assert.match(admin, /operationSearch'\)\.addEventListener\('input'/);
+  assert.match(admin, /operationStatus'\)\.addEventListener\('change'/);
 });
