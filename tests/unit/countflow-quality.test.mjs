@@ -2550,3 +2550,37 @@ test("operation results keep the last-ten live monitor separate from a paged com
   assert.match(admin, /\.limit\(10\)/);
   assert.match(admin, /loadOperationRecentEntries\(\),loadOperationImportHistory/);
 });
+
+
+test("first task creation atomically materializes every active client item mapping in its workspace", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261202120000_countflow_sync_client_catalog_on_task_create_v1.sql");
+  const sqlTest = read("tests/client-catalog-auto-sync-rollback.sql");
+  assert.match(migration, /FUNCTION counting_private\.sync_client_catalog_to_project/);
+  assert.match(migration, /CLIENT_CATALOG_HAS_DUPLICATE_IDENTITIES/);
+  assert.match(migration, /PROJECT_PRODUCT_IDENTITY_CONFLICT/);
+  assert.match(migration, /PROJECT_CATALOG_ATTACHMENT_BLOCKED_DURING_OPEN_SESSION/);
+  assert.match(migration, /pg_advisory_xact_lock/);
+  assert.match(migration, /expected_qty,[\s\S]*?NULL/);
+  assert.match(migration, /counting_private\.sync_client_catalog_to_project\(p_client_id,v_project_id\)/);
+  assert.match(migration, /client_products_attached/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION counting_private\.sync_client_catalog_to_project/);
+  assert.match(admin, /client_products_available/);
+  assert.match(admin, /client_products_attached/);
+  assert.match(admin, /client_products_already_linked/);
+  assert.match(admin, /تم تجهيز '\+available\.toLocaleString/);
+  assert.match(sqlTest, /count_upsert_items_chunk/);
+  assert.match(sqlTest, /count_create_task_for_client_v2/);
+  assert.match(sqlTest, /expected_qty IS NULL/);
+  assert.match(sqlTest, /ROLLBACK;/);
+  assert.ok(sqlTest.trimEnd().endsWith("ROLLBACK;"));
+});
+
+test("client product import retains bounded chunking for 50k item files", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261202120000_countflow_sync_client_catalog_on_task_create_v1.sql");
+  assert.match(admin, /const CF_MAX_ITEM_ROWS=250000/);
+  assert.match(admin, /pending\.length>=500/);
+  assert.match(migration, /count_client_products cp[\s\S]*?JOIN public\.count_catalog_products c/);
+  assert.match(migration, /INSERT INTO public\.count_products/);
+});

@@ -4304,7 +4304,11 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
    state.project=state.projects.find(p=>p.id===projectId)||null;
    if(state.project){$('projectPicker').value=projectId;await loadProjectData();await loadTeams(projectId);}
    await loadGlobalOperations();await selectOperation(sessionId);
-   notify('تم إنشاء المهمة والفرع وإسناد الفريق داخل معاملة واحدة. لم تُسجل أي كميات أو حركة مخزون.');
+   const available=Number(created.client_products_available||0),attached=Number(created.client_products_attached||0),backfilled=Number(created.client_products_backfilled||0),already=Number(created.client_products_already_linked||0);
+   const catalogSummary=available
+    ? ' تم تجهيز '+available.toLocaleString('ar-EG')+' صنف من دليل العميل ('+(attached+backfilled).toLocaleString('ar-EG')+' ربط جديد، '+already.toLocaleString('ar-EG')+' موجود مسبقاً).'
+    : ' لا توجد أصناف نشطة مرتبطة بالعميل بعد؛ يمكن استيرادها من تبويب الأصناف.';
+   notify('تم إنشاء المهمة والفرع وإسناد الفريق داخل معاملة واحدة.'+catalogSummary+' لم تُسجل أي كميات أو حركة مخزون.');
   }catch(err){fail('تعذر إنشاء المهمة',err);}
   finally{setBusy(form,false);}
  });
