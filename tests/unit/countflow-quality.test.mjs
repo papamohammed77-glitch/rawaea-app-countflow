@@ -359,7 +359,11 @@ test("Client Balance product images are streamed with a strict per-image byte ce
   assert.match(source, /async function readResponseBounded\(response: Response, maxBytes: number\)/);
   assert.match(imageStage, /createSignedUrl\(reference,60\)/);
   assert.match(imageStage, /const imagePrefix=session\.project_id\+"\/products\/"/);
-  assert.match(imageStage, /const imageFilename=reference\.startsWith\(imagePrefix\)\?reference\.slice\(imagePrefix\.length\):""/);
+  assert.match(imageStage, /const catalogImagePrefix=product\.catalog_product_id\?/);
+  assert.match(imageStage, /const imageFilename=reference\.startsWith\(imagePrefix\)/);
+  assert.match(imageStage, /const validProjectImage=reference\.startsWith\(imagePrefix\)/);
+  assert.match(imageStage, /const validCatalogImage=!!catalogImagePrefix&&reference\.startsWith\(catalogImagePrefix\)/);
+  assert.match(imageStage, /if\(!validProjectImage&&!validCatalogImage\)/);
   assert.doesNotMatch(imageStage, /reference\.startsWith\(session\.project_id\+"\/"\)/);
   assert.match(imageStage, /fetch\(signedData\.signedUrl,\{redirect:"error"\}\)/);
   assert.match(imageStage, /content-length/);
@@ -669,13 +673,19 @@ test("Admin operations keep the institution name and engagement code visible", (
   assert.match(admin, /state\.project\.name\+' · '\+state\.project\.code/);
 });
 
-test("Unified item editor keeps private image upload, signed preview and bounded file validation", () => {
+test("Unified item editor keeps private storage upload after catalogue creation, signed preview and strict image validation", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/from\('counting-product-images'\)\.upload\(uploadedPath,file/);
- assert.match(admin,/catalog\/products\/'.*candidateId/);
- assert.match(admin,/createSignedUrl\(product\.image_storage_path,3600\)/);
- assert.match(admin,/MAX_PRODUCT_IMAGE_BYTES=1024\*1024|file\.size>5\*1024\*1024/);
- assert.match(admin,/image\/jpeg/);assert.match(admin,/image\/png/);assert.match(admin,/image\/webp/);
+ const start=admin.indexOf("async function saveItemFromEditor(event)");
+ const end=admin.indexOf("function setItemMethod(method)",start);
+ assert.ok(start>=0&&end>start);
+ const save=admin.slice(start,end);
+ assert.match(save,/from\('counting-product-images'\)\.upload\(uploadedPath,file/);
+ assert.ok(save.indexOf("count_upsert_item_unified")<save.indexOf(".upload(uploadedPath,file"));
+ assert.match(save,/catalog\/products\/.*data\.catalog_product_id/);
+ assert.match(save,/count_set_catalog_product_image/);
+ assert.match(admin,/createSignedUrl\(path,3600\)/);
+ assert.match(save,/file\.size>1024\*1024/);
+ assert.match(save,/image\/jpeg/);assert.match(save,/image\/png/);
  assert.match(admin,/function resetItemImagePreview/);
  assert.match(admin,/function showItemImagePreview/);
  assert.match(admin,/state\.itemImageCleared/);
@@ -702,7 +712,9 @@ test("Unified item editor validates alternative-unit conversion factors", () => 
  assert.match(admin,/function readItemUnits\(/);
  assert.match(admin,/data-item-unit-factor/);
  assert.match(admin,/factor<=0\|\|factor>1000000000/);
- assert.match(admin,/base_unit:baseUnit,category:\$\('itemCategory'\)\.value\|\|null,units,image_storage_path:imagePath/);
+ assert.match(admin,/base_unit:baseUnit,category:\$\('itemCategory'\)\.value\|\|null,units,/);
+ assert.match(admin,/image_storage_path:\(file\|\|clearImage\)\?null:currentImagePath/);
+ assert.match(admin,/count_set_catalog_product_image/);
  assert.match(admin,/readItemUnits\(baseUnit,barcode\)/);
 });
 
@@ -803,35 +815,41 @@ test("Gamification snapshot rejects counters who are not assigned to an explicit
   assert.match(guard, /REVOKE ALL ON FUNCTION counting_private\.assert_gamification_session_participation\(uuid\) FROM anon/);
   assert.match(guard, /GRANT EXECUTE ON FUNCTION counting_private\.assert_gamification_session_participation\(uuid\) TO authenticated/);
 });
-test("Product image reference helpers allow only stable HTTPS URLs or a single same-project products object", () => {
+test("Product image reference helpers allow scoped project and linked catalogue objects plus stable HTTPS URLs", () => {
   const admin = read("countflow-admin.html");
-  const start = admin.indexOf("function isProjectProductImagePath(reference,projectId)");
-  const urlStart = admin.indexOf("function safeExternalProductImageUrl(reference)", start);
+  const catalogStart = admin.indexOf("function isCatalogProductImagePath(reference,catalogProductId)");
+  const urlStart = admin.indexOf("function safeExternalProductImageUrl(reference)", catalogStart);
   const loadStart = admin.indexOf("async function loadProductImageUrls", urlStart);
-  assert.ok(start >= 0 && urlStart > start && loadStart > urlStart);
-  const isPath = vm.runInNewContext("(" + admin.slice(start,urlStart).trim() + ")");
+  assert.ok(catalogStart >= 0 && urlStart > catalogStart && loadStart > urlStart);
+  const helpers = admin.slice(catalogStart,urlStart);
+  const isPath = vm.runInNewContext("(()=>{" + helpers + ";return isProjectProductImagePath;})()");
   const externalUrl = vm.runInNewContext("(" + admin.slice(urlStart,loadStart).trim() + ")", { URL });
   const projectId = "10ade334-e211-4a32-a0bd-41f7bf41eb1d";
-  assert.equal(isPath(projectId + "/products/550e8400-e29b-41d4-a716-446655440000.png", projectId), true);
-  assert.equal(isPath(projectId + "/products/nested/image.png", projectId), false);
-  assert.equal(isPath(projectId + "/evidence/image.png", projectId), false);
-  assert.equal(isPath("00000000-0000-0000-0000-000000000000/products/image.png", projectId), false);
-  assert.equal(isPath(projectId + "/products/../image.png", projectId), false);
-  assert.equal(isPath(projectId + "/products/%2e%2e.png", projectId), false);
+  const catalogId = "550e8400-e29b-41d4-a716-446655440000";
+  assert.equal(isPath(projectId + "/products/project-image.png", projectId, catalogId), true);
+  assert.equal(isPath(projectId + "/products/nested/image.png", projectId, catalogId), false);
+  assert.equal(isPath(projectId + "/evidence/image.png", projectId, catalogId), false);
+  assert.equal(isPath("00000000-0000-0000-0000-000000000000/products/image.png", projectId, catalogId), false);
+  assert.equal(isPath(projectId + "/products/../image.png", projectId, catalogId), false);
+  assert.equal(isPath(projectId + "/products/%2e%2e.png", projectId, catalogId), false);
+  assert.equal(isPath("catalog/products/"+catalogId+"/image.png", projectId, catalogId), true);
+  assert.equal(isPath("catalog/products/"+catalogId+"/nested/image.png", projectId, catalogId), false);
+  assert.equal(isPath("catalog/products/00000000-0000-0000-0000-000000000000/image.png", projectId, catalogId), false);
   assert.equal(externalUrl("https://cdn.example.com/products/item.png"), "https://cdn.example.com/products/item.png");
   assert.equal(externalUrl("http://cdn.example.com/products/item.png"), "");
   assert.equal(externalUrl("https://user:password@cdn.example.com/item.png"), "");
   assert.equal(externalUrl("https://project.supabase.co/storage/v1/object/sign/counting-product-images/path.png?token=temporary"), "");
 });
 
-test("Counter resolves product images through one scoped helper for both scan and recount with a safe fallback", () => {
+test("Counter resolves project and linked catalogue images through one helper for scan and recount", () => {
   const counter = read("countflow.html");
-  assert.match(counter, /async function resolveProductImageUrl\(reference,projectId\)/);
-  assert.match(counter, /async function showProductImage\(reference,productId,projectId\)/);
-  assert.match(counter, /await showProductImage\(product\.image_url,product\.id,project\.id\)/);
-  assert.match(counter, /await showProductImage\(item\.image_url,item\.id,project\.id\)/);
+  assert.match(counter, /async function resolveProductImageUrl\(reference,projectId,catalogProductId=null\)/);
+  assert.match(counter, /async function showProductImage\(reference,productId,projectId,catalogProductId=null\)/);
+  assert.match(counter, /await showProductImage\(product\.image_url,product\.id,project\.id,product\.catalog_product_id\)/);
+  assert.match(counter, /await showProductImage\(item\.image_url,item\.id,project\.id,item\.catalog_product_id\)/);
   assert.match(counter, /image\.onerror=\(\)=>\{image\.onerror=null;image\.src=PRODUCT_IMAGE_FALLBACK\}/);
   assert.match(counter, /project\?\.id!==projectId\|\|product\?\.id!==productId/);
+  assert.match(counter, /select\('id,sku,name,barcode,base_unit,units,image_url,catalog_product_id'\)/);
   assert.equal((counter.match(/createSignedUrl\(reference,3600\)/g) || []).length, 1);
   assert.doesNotMatch(counter, /storage\.from\('counting-product-images'\)\.createSignedUrl\(item\.image_url/);
 });
@@ -1633,12 +1651,18 @@ test("The unified item editor is flat and derives technical metadata without tec
 
 test("Unified item images use private storage, signed preview and explicit unlink state", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/from\('counting-product-images'\)\.upload\(uploadedPath,file/);
- assert.match(admin,/catalog\/products\/'.*candidateId/);
- assert.match(admin,/createSignedUrl\(product\.image_storage_path,3600\)/);
+ const start=admin.indexOf("async function saveItemFromEditor(event)");
+ const end=admin.indexOf("function setItemMethod(method)",start);
+ assert.ok(start>=0&&end>start);
+ const save=admin.slice(start,end);
+ assert.match(save,/from\('counting-product-images'\)\.upload\(uploadedPath,file/);
+ assert.match(save,/catalog\/products\/.*data\.catalog_product_id/);
+ assert.match(admin,/createSignedUrl\(path,3600\)/);
  assert.match(admin,/id="itemImagePreview"/);
- assert.match(admin,/state\.itemImageCleared/);
- assert.match(admin,/clear_image:!!state\.itemImageCleared/);
+ assert.match(save,/state\.itemImageCleared/);
+ assert.match(save,/clear_image:false/);
+ assert.match(save,/image_storage_path:\(file\|\|clearImage\)\?null:currentImagePath/);
+ assert.match(save,/count_set_catalog_product_image/);
  assert.doesNotMatch(admin,/getPublicUrl\(/);
 });
 
@@ -2130,11 +2154,11 @@ test("Items main screen keeps the primary search visible and groups secondary fi
 test("Unified item editor delegates reserved unit metadata to the server normalizer", async () => {
  const { readFile } = await import("node:fs/promises");
  const source = await readFile(new URL("../../countflow-admin.html", import.meta.url), "utf8");
- const start = source.indexOf("const rawUnits=readItemUnits(baseUnit,barcode);");
+ const start = source.indexOf("const units=readItemUnits(baseUnit,barcode);");
  const end = source.indexOf("const file=$('itemImageFile')", start);
  assert.ok(start>=0 && end>start, "unified item payload block");
  const payloadUnits = source.slice(start,end);
- assert.match(payloadUnits,/const units=rawUnits;/);
+ assert.match(payloadUnits,/const units=readItemUnits\(baseUnit,barcode\);/);
  assert.doesNotMatch(payloadUnits,/withProductUnitMeta|__countflow_unit_meta/);
  assert.match(source,/count_upsert_item_unified/);
 });
