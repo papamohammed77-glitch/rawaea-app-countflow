@@ -310,6 +310,15 @@
 .layout.cf-sidebar-collapsed .side .nav-sub::after{content:attr(data-short);font-size:11px;font-weight:850;color:var(--muted)}
 .layout.cf-sidebar-collapsed .side .nav-sub.active::after{color:var(--teal)}
 @media(max-width:680px){.nav-subnav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 4px 5px}.nav-sub{width:auto;min-height:30px;padding:5px 7px;font-size:10px;white-space:nowrap}}
+
+.cf-operation-progress{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfdff}
+.cf-operation-progress .headrow{margin-bottom:9px;align-items:center}
+.cf-operation-progress-track{height:10px;border-radius:999px;background:#e8edf3;overflow:hidden}
+.cf-operation-progress-track>span{display:block;height:100%;border-radius:inherit;background:var(--teal);transition:width .25s ease}
+.cf-operation-progress small{display:block;margin-top:8px;color:var(--muted)}
+.cf-operation-team-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.cf-operation-team-stats .stat{min-width:0}
+@media(max-width:760px){.cf-operation-team-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -710,10 +719,12 @@
      <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetail" class="hidden">
       <div class="panel">
-       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel + صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
-       <div class="grid"><div class="stat"><small>عمليات العد</small><strong id="operationEntryCount">0</strong></div><div class="stat"><small>أفراد المهمة</small><strong id="operationTeamCount">0</strong></div><div class="stat"><small>الأصناف النشطة</small><strong id="operationProductCount">0</strong></div><div class="stat"><small>التغطية</small><strong id="operationCoverage">—</strong></div></div>
+       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel + صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
+       <div class="grid"><div class="stat"><small>عمليات العد</small><strong id="operationEntryCount">0</strong></div><div class="stat"><small>أفراد المهمة</small><strong id="operationTeamCount">0</strong></div><div class="stat"><small>الأصناف النشطة</small><strong id="operationProductCount">0</strong></div><div class="stat"><small>تغطية الأصناف</small><strong id="operationCoverage">—</strong></div></div>
+       <div class="cf-operation-progress" aria-live="polite"><div class="headrow"><strong>تقدم الأصناف</strong><span id="operationProgressLabel">—</span></div><div class="cf-operation-progress-track"><span id="operationProgressBar" style="width:0%"></span></div><small id="operationProgressCaption">يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.</small></div>
       </div>
       <div class="panel hidden" id="sessionWorkflowPanel"><div id="sessionWorkflowContent"></div></div>
+      <div class="panel" id="operationRecentPanel"><div class="headrow"><div><h3>آخر 10 عمليات مسح</h3><p class="hint">أحدث سجلات العد المحفوظة لهذه المهمة فقط.</p></div><button id="refreshOperationRecent" type="button" class="soft">تحديث المسحات</button></div><div id="operationRecentEntries" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض أحدث المسحات.</div></div></div>
       <details class="cf-operation-detail-group"><summary>الفريق والاستيراد وإعدادات المهمة</summary>
        <div class="split">
        <div class="panel">
@@ -751,6 +762,7 @@
       <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div>
        </details>
      </div>
+     <div id="operationTeamKpiModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationTeamKpiTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="operationTeamKpiTitle">مؤشرات أداء فريق المهمة</h3><p class="hint">عدد الأصناف الفريدة التي سجلها كل عضو، وعدد أحداث المسح والمواقع وآخر نشاط.</p></div><button id="closeOperationTeamKpiModal" type="button" class="soft">إغلاق</button></div><div id="operationTeamKpiStats" class="cf-operation-team-stats"></div><div id="operationTeamKpiTable" class="tablewrap"><div class="empty">اختر مؤشرات الفريق لتحميل البيانات.</div></div></div></div>
     </section>
     <section id="tab-license" class="section" data-owner-only>
      <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div><p class="hint">هذه المساحة للمالك وحده. قائمة البريد أدناه مخصصة للإشعارات فقط؛ لا تنشئ حسابات ولا تمنح دوراً أو ترخيص دخول.</p>
@@ -2568,9 +2580,79 @@ async function commitClientCatalogImport(){
   ]);
   if(ec.error||pc.error||k.error)throw(ec.error||pc.error||k.error);
   $('operationEntryCount').textContent=ec.count||0;$('operationProductCount').textContent=pc.count||0;
-  const kpi=k.data||{},expected=Number(kpi.expected_positions||0),counted=Number(kpi.counted_positions||0),totalProducts=Number(kpi.total_products||pc.count||0),countedProducts=Number(kpi.counted_products||0);
-  const coverage=expected>0?counted/expected*100:(totalProducts>0?countedProducts/totalProducts*100:null);
+  const kpi=Array.isArray(k.data)?(k.data[0]||{}):(k.data||{}),expected=Number(kpi.expected_positions||0),counted=Number(kpi.counted_positions||0),totalProducts=Number(kpi.total_products||pc.count||0),countedProducts=Number(kpi.counted_products||0);
+  const coverage=totalProducts>0?Math.min(100,countedProducts/totalProducts*100):(expected>0?Math.min(100,counted/expected*100):null);
   $('operationCoverage').textContent=coverage==null?'—':coverage.toFixed(1)+'%';
+  $('operationProgressLabel').textContent=totalProducts>0?countedProducts.toLocaleString('ar-EG')+' من '+totalProducts.toLocaleString('ar-EG')+' صنف':(expected>0?counted.toLocaleString('ar-EG')+' من '+expected.toLocaleString('ar-EG')+' موضع':'لا توجد قاعدة أصناف/أرصدة مرجعية بعد');
+  $('operationProgressBar').style.width=(coverage==null?0:coverage)+'%';
+  $('operationProgressCaption').textContent=coverage==null?'يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.':(coverage.toFixed(1)+'% من أصناف المهمة لها نتائج عد مسجلة.');
+ }
+ async function openOperationTeamKpiModal(){
+  const s=state.selectedSession;
+  if(!s||!state.memberManageProjects?.has(s.project_id))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
+  $('operationTeamKpiModal').classList.remove('hidden');
+  await loadOperationMemberKpis();
+ }
+ function closeOperationTeamKpiModal(){
+  if(!$('operationTeamKpiModal'))return;
+  $('operationTeamKpiModal').classList.add('hidden');state.operationMemberKpisRequestToken++;
+ }
+ async function loadOperationMemberKpis(){
+  const s=state.selectedSession;if(!s)return;
+  const token=++state.operationMemberKpisRequestToken;
+  $('operationTeamKpiTable').innerHTML='<div class="empty">جار تحميل مؤشرات أعضاء الفريق…</div>';
+  const [members,kpi]=await Promise.all([
+   db.rpc('count_operation_member_kpis',{p_session_id:s.id}),
+   db.rpc('count_session_kpis',{p_session_id:s.id})
+  ]);
+  if(members.error||kpi.error)throw(members.error||kpi.error);
+  if(token!==state.operationMemberKpisRequestToken||state.selectedSession?.id!==s.id)return;
+  const rows=Array.isArray(members.data)?members.data:[],summary=Array.isArray(kpi.data)?(kpi.data[0]||{}):(kpi.data||{});
+  const events=rows.reduce((sum,x)=>sum+Number(x.count_events||0),0);
+  $('operationTeamKpiStats').innerHTML=[
+   ['أعضاء لهم إسناد أو نشاط',rows.length],
+   ['أحداث المسح',events.toLocaleString('ar-EG')],
+   ['أصناف معدودة فريدة للمهمة',Number(summary.counted_products||0).toLocaleString('ar-EG')],
+   ['أعضاء متصلون',Number(summary.online_members||0).toLocaleString('ar-EG')]
+  ].map(([label,value])=>'<article class="stat"><small>'+label+'</small><strong>'+value+'</strong></article>').join('');
+  $('operationTeamKpiTable').innerHTML=rows.length?'<table><thead><tr><th>عضو الفريق</th><th>الدور</th><th>حالة الإسناد</th><th>الأصناف الفريدة</th><th>عمليات المسح</th><th>المواقع</th><th>آخر نشاط</th></tr></thead><tbody>'+rows.map(x=>'<tr><td><b>'+esc(x.display_name)+'</b><span class="sub">'+esc(x.username||'')+'</span></td><td>'+esc(roleName(x.member_role))+'</td><td>'+statusPill(x.assignment_status)+'</td><td><strong>'+Number(x.counted_products||0).toLocaleString('ar-EG')+'</strong></td><td>'+Number(x.count_events||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.counted_locations||0).toLocaleString('ar-EG')+'</td><td>'+date(x.last_counted_at)+'</td></tr>').join('')+'</tbody></table>':'<div class="empty">لم يُسند أعضاء إلى هذه المهمة أو لم يبدأ أي عضو تسجيل العد بعد.</div>';
+ }
+ function operationLocationContext(locationId,locationMap){
+  const trail=[];let current=locationMap.get(locationId),guard=0;
+  while(current&&guard++<12){trail.push(current);current=current.parent_id?locationMap.get(current.parent_id):null;}
+  const department=trail.find(x=>x.location_type==='department');
+  const shelf=trail.find(x=>['shelf','aisle','bin','rack','zone'].includes(x.location_type));
+  return {department:department?.name||'—',shelf:shelf?.name||(trail[0]?.name||'—')};
+ }
+ async function loadOperationRecentEntries(){
+  const s=state.selectedSession;if(!s)return;
+  const token=++state.operationRecentRequestToken;
+  $('operationRecentEntries').innerHTML='<div class="empty">جار تحميل أحدث عمليات المسح…</div>';
+  const {data,error}=await db.from('count_entries').select('id,product_id,location_id,member_id,quantity,unit,scan_code,counted_at').eq('session_id',s.id).order('counted_at',{ascending:false}).limit(10);
+  if(error)throw error;
+  if(token!==state.operationRecentRequestToken||state.selectedSession?.id!==s.id)return;
+  const rows=data||[];
+  if(!rows.length){$('operationRecentEntries').innerHTML='<div class="empty">لم تُسجل عمليات مسح لهذه المهمة بعد. ستظهر هنا أحدث 10 عمليات تلقائياً.</div>';return;}
+  const productIds=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],memberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))],locationIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))];
+  const [products,members]=await Promise.all([
+   productIds.length?db.from('count_products').select('id,name,sku,barcode').eq('project_id',s.project_id).in('id',productIds):Promise.resolve({data:[],error:null}),
+   memberIds.length?db.from('count_members').select('id,display_name,username').eq('project_id',s.project_id).in('id',memberIds):Promise.resolve({data:[],error:null})
+  ]);
+  if(products.error||members.error)throw(products.error||members.error);
+  const locationMap=new Map((state.locations||[]).map(x=>[x.id,x]));
+  let pending=locationIds.filter(id=>!locationMap.has(id)),depth=0;
+  while(pending.length&&depth++<12){
+   const {data,error:locationError}=await db.from('count_locations').select('id,parent_id,location_type,name,code').eq('project_id',s.project_id).in('id',pending);
+   if(locationError)throw locationError;
+   const next=[];(data||[]).forEach(x=>{locationMap.set(x.id,x);if(x.parent_id&&!locationMap.has(x.parent_id))next.push(x.parent_id);});
+   pending=[...new Set(next)];
+  }
+  const productMap=new Map((products.data||[]).map(x=>[x.id,x])),memberMap=new Map((members.data||[]).map(x=>[x.id,x]));
+  if(token!==state.operationRecentRequestToken||state.selectedSession?.id!==s.id)return;
+  $('operationRecentEntries').innerHTML='<table><thead><tr><th>القسم</th><th>الرف / الموقع</th><th>الصنف</th><th>الباركود</th><th>الوحدة</th><th>الكمية</th><th>مسؤول الجرد</th><th>وقت المسح</th></tr></thead><tbody>'+rows.map(x=>{
+   const product=productMap.get(x.product_id)||{},member=memberMap.get(x.member_id)||{},loc=operationLocationContext(x.location_id,locationMap);
+   return '<tr><td>'+esc(loc.department)+'</td><td>'+esc(loc.shelf)+'</td><td><b>'+esc(product.name||product.sku||'صنف غير معروف')+'</b></td><td>'+esc(x.scan_code||product.barcode||product.sku||'—')+'</td><td>'+esc(x.unit||'—')+'</td><td><strong>'+esc(x.quantity)+'</strong></td><td>'+esc(member.display_name||member.username||'—')+'</td><td>'+date(x.counted_at)+'</td></tr>';
+  }).join('')+'</tbody></table>';
  }
  async function loadOperationImportHistory(){
   const s=state.selectedSession;if(!s)return;
