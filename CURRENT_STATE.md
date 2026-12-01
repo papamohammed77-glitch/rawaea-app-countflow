@@ -2,7 +2,7 @@
 
 **الحالة:** PARTIALLY_COMPLETED — قاعدة البيانات وCI والمصدر ونشر Edge Function ناجحة؛ قبول الواجهة المصادق وصورة Storage الفعلية وExcel الفعلي ما زالت UNKNOWN، وكائن Storage قديم OPEN.  
 **المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
-**آخر SHA:** defcb925e27090c6325ceed0a13fff88c070dacc.  
+**SHA الكود الذي اجتاز CI:** defcb925e27090c6325ceed0a13fff88c070dacc؛ قد توجد commits توثيقية أحدث على main، فتحقق من HEAD الحي قبل أي كتابة.  
 **CI:** 46560923178 — SUCCESS؛ 137/137 Node tests، Deno PASS، Pages build PASS، Playwright production shell 3/3 PASS، Production/Main SHA parity PASS.  
 **Supabase:** rawaea-staging / hfzznsiprnwkpayskzhu; migration 20261201030000_countflow_item_image_identity_e2e_v1 applied. Edge counting-export-session الإصدار 17 ACTIVE مع verify_jwt=true.  
 **المرحلة المكتملة:** إصلاح تعارض الهوية وعقد الصور، تحديث مسارات Admin/Counter/Supervisor/Control/Export، واختبار قواعد البيانات E2E بتراجع كامل.  
