@@ -2090,13 +2090,22 @@ test("Items toolbar copy hides implementation capacity and uses user-facing scop
   assert.doesNotMatch(source, /يدعم الدليل حتى 250,000 صنف/);
 });
 
-test("Items main screen prioritizes search and hides secondary filters until requested", () => {
+test("Items main screen keeps the primary search visible and groups secondary filters under search management", () => {
  const admin=read("countflow-admin.html");
- const workspace=admin.slice(admin.indexOf('id="catalogWorkspaceSelector"'),admin.indexOf('id="itemsTable"'));
- assert.match(workspace,/<label for="catalogSearch">بحث بالاسم أو كود الصنف أو الباركود<\/label>/);
- assert.match(workspace,/<details class="cf-catalog-tools" style="margin-top:8px">\s*<summary>تصفية إضافية<\/summary>/);
- assert.match(workspace,/id="catalogCategoryFilter"/);
- assert.match(workspace,/id="catalogStatusFilter"/);
+ const tabStart=admin.indexOf('<section id="tab-products"');
+ const tableStart=admin.indexOf('id="itemsTable"',tabStart);
+ const workspace=admin.slice(tabStart,tableStart);
+ const searchIndex=workspace.indexOf('<label for="catalogSearch">بحث بالاسم أو كود الصنف أو الباركود</label>');
+ const managerStart=workspace.indexOf('<details id="catalogWorkspaceSelector"');
+ const managerEnd=workspace.indexOf('</details>',managerStart);
+ assert.ok(searchIndex>=0&&managerStart>searchIndex,"Primary search must stay visible above the collapsed filter panel");
+ assert.ok(managerEnd>managerStart,"Search management disclosure must be closed correctly");
+ const manager=workspace.slice(managerStart,managerEnd);
+ assert.match(manager,/<summary><span>إدارة البحث والتصفية/);
+ for(const filterId of ["catalogClientScope","catalogMode","catalogCategoryFilter","catalogStatusFilter"]) {
+  assert.ok(manager.includes('id="'+filterId+'"'),"Missing search filter: "+filterId);
+ }
+ assert.doesNotMatch(workspace,/تصفية إضافية/);
  assert.match(admin,/كود الصنف لدى المؤسسة/);
  assert.doesNotMatch(workspace,/SKU المؤسسة/);
 });
