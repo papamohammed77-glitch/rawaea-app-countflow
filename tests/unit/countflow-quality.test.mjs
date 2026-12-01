@@ -2355,3 +2355,42 @@ test("Admin hides Edge-function export actions from client administrators when t
   assert.match(exporter, /if \(!isPlatformOwner\) return json\(\{ error: "PLATFORM_OWNER_REQUIRED" \}, 403\)/);
   assert.match(admin, /document\.querySelectorAll\('\[data-owner-only\]'\)/);
 });
+
+
+test("Task creator keeps the first screen minimal and collapses secondary settings by default", () => {
+  const admin = read("countflow-admin.html");
+  const modalStart = admin.indexOf('<div id="operationCreateModal"');
+  const modalEnd = admin.indexOf('<section id="tab-operations"', modalStart);
+  assert.ok(modalStart >= 0 && modalEnd > modalStart);
+  const modal = admin.slice(modalStart, modalEnd);
+  assert.match(modal, /id="taskClient" required/);
+  assert.match(modal, /id="sessionName" required/);
+  assert.match(modal, /id="taskBranchName" required/);
+  assert.match(modal, /id="sessionOperationType"/);
+  assert.match(modal, /id="sessionStart" type="datetime-local" required/);
+  const advancedStart = modal.indexOf('<details class="cf-operation-extra" id="operationCreateAdvanced">');
+  const advancedEnd = modal.indexOf('</details>', advancedStart);
+  assert.ok(advancedStart > 0 && advancedEnd > advancedStart);
+  const primaryEnd = modal.indexOf('<details class="cf-operation-extra"', modalStart);
+  const primary = modal.slice(modalStart, primaryEnd);
+  for (const id of ["taskClient", "sessionName", "taskBranchName", "sessionOperationType", "sessionStart"]) {
+    assert.ok(primary.includes('id="' + id + '"'), "Essential field missing from first view: " + id);
+  }
+  for (const id of ["sessionOperationCode", "sessionTimezone", "sessionEnd", "sessionPriority", "sessionMode", "sessionInstructions"]) {
+    assert.ok(!primary.includes('id="' + id + '"'), "Optional field must be collapsed: " + id);
+    assert.ok(modal.slice(advancedStart, advancedEnd).includes('id="' + id + '"'), "Optional field must remain available: " + id);
+  }
+  assert.match(modal, /<summary>خيارات إضافية \(اختياري\)<\/summary>/);
+  assert.match(modal, /<details class="cf-operation-assignment">/);
+  assert.doesNotMatch(modal, /<details[^>]*\sopen(?:=|\s|>)/, "All optional task sections must start collapsed");
+  assert.match(admin, /بعد الحفظ يمكنك إنشاء الفرق وإسناد أعضائها للمهمة/);
+});
+
+test("Admin overview and operations register use consistent client-workspace and task terminology", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /<label for="overviewProjectFilter">مساحة بيانات العميل<\/label>/);
+  assert.match(admin, /<h3>ملخص المهام<\/h3>/);
+  assert.match(admin, /<h3>ملخص مساحة العميل<\/h3>/);
+  assert.match(admin, /<h3>آخر المهام<\/h3>/);
+  assert.match(admin, /id="operationResultCount">0 مهمة</);
+});

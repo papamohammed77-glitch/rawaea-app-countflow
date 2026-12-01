@@ -273,6 +273,9 @@
 @media(max-width:900px){.cf-team-kpis,.cf-team-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.cf-team-kpis,.cf-team-detail-grid{grid-template-columns:1fr 1fr}.cf-team-table-actions button{font-size:12px;padding:7px}}
 .cf-operation-detail-group,.cf-operation-assignment{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:14px;margin:14px 0}
+.cf-operation-extra{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px 14px;margin:12px 0}
+.cf-operation-extra>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 2px}
+.cf-operation-extra[open]>summary{margin-bottom:12px}
 .cf-operation-detail-group>summary,.cf-operation-assignment>summary,.cf-operation-advanced>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 2px}
 .cf-operation-detail-group[open]>summary,.cf-operation-assignment[open]>summary{margin-bottom:14px}
 .cf-operation-assignment{margin:12px 0}
@@ -371,7 +374,7 @@
      <div class="cf-overview-filter-panel">
       <div class="cf-overview-primary-filter">
        <div class="field">
-        <label for="overviewProjectFilter">ملف التكليف</label>
+        <label for="overviewProjectFilter">مساحة بيانات العميل</label>
         <select id="overviewProjectFilter"><option value="">جميع ملفات التكليف</option></select>
        </div>
        <button id="overviewReset" class="cf-overview-reset" type="button"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح التصفية</button>
@@ -386,20 +389,20 @@
       </details>
      </div>
 
-     <div class="cf-overview-section-heading"><div><h3>ملخص العمليات</h3></div></div>
+     <div class="cf-overview-section-heading"><div><h3>ملخص المهام</h3></div></div>
      <div class="cf-overview-kpis">
-      <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>إجمالي العمليات</span><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></div><strong id="overviewTotalOperations">0</strong></article>
+      <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>إجمالي المهام</span><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></div><strong id="overviewTotalOperations">0</strong></article>
       <article class="cf-overview-kpi tone-green"><div class="cf-kpi-top"><span>قيد التنفيذ</span><i class="fa-solid fa-play-circle" aria-hidden="true"></i></div><strong id="overviewActiveOperations">0</strong></article>
       <article class="cf-overview-kpi tone-violet"><div class="cf-kpi-top"><span>أحداث العد</span><i class="fa-solid fa-barcode" aria-hidden="true"></i></div><strong id="overviewEntryEvents">0</strong></article>
       <article class="cf-overview-kpi tone-teal"><div class="cf-kpi-top"><span>تغطية الأصناف</span><i class="fa-solid fa-bullseye" aria-hidden="true"></i></div><strong id="overviewCoverage">—</strong><small id="overviewCoverageCaption">نسبة الأصناف التي سُجل لها عدّ</small></article>
-      <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>عمليات هذا الشهر</span><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div><strong id="overviewOperationsThisMonth">0</strong><small>تاريخ الإنشاء حسب توقيت القاهرة</small></article>
+      <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>مهام هذا الشهر</span><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div><strong id="overviewOperationsThisMonth">0</strong><small>تاريخ الإنشاء حسب توقيت القاهرة</small></article>
       <article class="cf-overview-kpi tone-green"><div class="cf-kpi-top"><span>فرق نشطة</span><i class="fa-solid fa-people-group" aria-hidden="true"></i></div><strong id="overviewActiveTeams">0</strong></article>
       <article class="cf-overview-kpi tone-violet"><div class="cf-kpi-top"><span>أفراد الفرق النشطة</span><i class="fa-solid fa-users" aria-hidden="true"></i></div><strong id="overviewActiveTeamPeople">0</strong></article>
      </div>
 
      <div class="cf-overview-analytics-grid">
       <section class="panel cf-overview-chart-panel">
-       <div class="cf-overview-panel-heading"><div><h3>حالة العمليات</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span></div>
+       <div class="cf-overview-panel-heading"><div><h3>حالة المهام</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span></div>
        <div id="overviewStatusChart" class="cf-overview-status-chart" aria-live="polite"><div class="empty">جارٍ تحميل البيانات…</div></div>
       </section>
       <section class="panel cf-overview-chart-panel">
@@ -422,10 +425,10 @@
 
        <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>ملف التكليف المحدد</h3></div></div>
        <div class="cf-overview-project-kpis">
-        <article><small>ملفات التكليف</small><strong id="kProjects">0</strong></article>
+        <article><small>مساحات العملاء</small><strong id="kProjects">0</strong></article>
         <article><small>الأصناف</small><strong id="kProducts">0</strong></article>
         <article><small>أعضاء الفريق النشطون</small><strong id="kMembers">0</strong></article>
-        <article><small>الجلسات</small><strong id="kSessions">0</strong></article>
+        <article><small>المهام</small><strong id="kSessions">0</strong></article>
        </div>
 
        <section class="panel cf-overview-performance-panel">
@@ -434,8 +437,8 @@
        </section>
 
        <div class="cf-overview-project-details">
-        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>ملخص ملف التكليف</h3></div></div><div id="projectSummary" class="empty">اختر ملف تكليف لعرض ملخصه.</div></section>
-        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>آخر الجلسات</h3></div></div><div id="recentSessions" class="empty">لا توجد جلسات بعد.</div></section>
+        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>ملخص مساحة العميل</h3></div></div><div id="projectSummary" class="empty">اختر ملف تكليف لعرض ملخصه.</div></section>
+        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>آخر المهام</h3></div></div><div id="recentSessions" class="empty">لا توجد جلسات بعد.</div></section>
        </div>
 
        <section class="panel cf-overview-quicklinks">
@@ -641,16 +644,21 @@
         <div class="field"><label for="taskClient">العميل</label><select id="taskClient" required></select></div>
         <div class="field"><label for="sessionName">اسم المهمة</label><input id="sessionName" required maxlength="160" placeholder="مثال: جرد يناير 2027 - فرع المعادي"></div>
         <div class="field"><label for="taskBranchName">الفرع</label><input id="taskBranchName" required maxlength="150" placeholder="مثال: فرع المعادي"></div>
-        <div class="field"><label for="sessionOperationCode">كود المهمة (اختياري)</label><input id="sessionOperationCode" maxlength="40" pattern="[A-Za-z0-9_-]{2,40}"></div>
         <div class="field"><label for="sessionOperationType">نوع الجرد</label><select id="sessionOperationType"><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي / مفاجئ</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق ومراجعة</option><option value="other">أخرى</option></select></div>
-        <div class="field"><label for="sessionTimezone">المنطقة الزمنية</label><select id="sessionTimezone"><option value="Africa/Cairo">القاهرة</option><option value="Asia/Riyadh">الرياض</option><option value="Asia/Dubai">دبي</option><option value="UTC">UTC</option></select></div>
         <div class="field"><label for="sessionStart">موعد البداية</label><input id="sessionStart" type="datetime-local" required></div>
-        <div class="field"><label for="sessionEnd">موعد النهاية (اختياري)</label><input id="sessionEnd" type="datetime-local"></div>
-        <div class="field"><label for="sessionPriority">الأولوية</label><select id="sessionPriority"><option value="1">حرجة</option><option value="2">عالية</option><option value="3" selected>عادية</option><option value="4">منخفضة</option><option value="5">لاحقاً</option></select></div>
-        <div class="field"><label for="sessionMode">طريقة العد</label><select id="sessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
-        <div class="field full"><label for="sessionInstructions">تعليمات المهمة (اختياري)</label><input id="sessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
        </div>
        <p id="taskWorkspaceNotice" class="hint" role="status" aria-live="polite">ستُستخدم مساحة بيانات العميل عند حفظ المهمة الأولى.</p>
+       <details class="cf-operation-extra" id="operationCreateAdvanced">
+        <summary>خيارات إضافية (اختياري)</summary>
+        <div class="fields">
+         <div class="field"><label for="sessionOperationCode">كود المهمة</label><input id="sessionOperationCode" maxlength="40" pattern="[A-Za-z0-9_-]{2,40}"></div>
+         <div class="field"><label for="sessionTimezone">المنطقة الزمنية</label><select id="sessionTimezone"><option value="Africa/Cairo">القاهرة</option><option value="Asia/Riyadh">الرياض</option><option value="Asia/Dubai">دبي</option><option value="UTC">UTC</option></select></div>
+         <div class="field"><label for="sessionEnd">موعد النهاية (اختياري)</label><input id="sessionEnd" type="datetime-local"></div>
+         <div class="field"><label for="sessionPriority">الأولوية</label><select id="sessionPriority"><option value="1">حرجة</option><option value="2">عالية</option><option value="3" selected>عادية</option><option value="4">منخفضة</option><option value="5">لاحقاً</option></select></div>
+         <div class="field"><label for="sessionMode">طريقة العد</label><select id="sessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
+         <div class="field full"><label for="sessionInstructions">تعليمات المهمة</label><input id="sessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
+        </div>
+       </details>
        <details class="cf-operation-assignment"><summary>إسناد الفرق والأفراد (اختياري)</summary>
         <div class="field full"><label for="sessionTeams">الفرق الجاهزة</label><select id="sessionTeams" class="cf-team-select" multiple size="4"></select><p class="hint">يُحفظ لكل مهمة سجل مستقل بأعضاء الفريق وقت الإسناد.</p></div>
         <div class="field full"><label for="sessionTeam">أفراد إضافيون</label><select id="sessionTeam" class="cf-team-select" multiple size="4"></select><p class="hint">لا تتكرر إسنادات الفرد إذا كان ضمن فريق مختار.</p></div>
@@ -679,7 +687,7 @@
        </div><div class="actions"><button id="resetOperationFilters" type="button" class="soft">مسح المرشحات</button><button id="applyOperationFilters" type="button" hidden>تطبيق</button></div>
       </details>
      </div>
-     <div class="panel"><div class="row"><h3 class="grow">المهام</h3>     <div class="panel"><div class="row"><h3 class="grow">سجل جميع العمليات</h3><span class="pill" id="operationResultCount">0 عملية</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
+     <div class="panel"><div class="row"><h3 class="grow">المهام</h3>     <div class="panel"><div class="row"><h3 class="grow">سجل جميع العمليات</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetail" class="hidden">
       <div class="panel">
        <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel + صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
@@ -4002,10 +4010,10 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
    notice.textContent='لدى هذا العميل أكثر من مساحة بيانات تاريخية. لم ندمجها أو نغيّرها؛ يلزم تحديد المساحة الأساسية قبل إنشاء مهام جديدة.';
    notice.dataset.state='warning';
   }else if(workspace){
-   notice.textContent='ستُستخدم مساحة بيانات العميل الحالية وأصنافها ومواقعها؛ لن تُنشأ نسخة جديدة من الأصناف.';
+   notice.textContent='ستُستخدم مساحة بيانات العميل الحالية وأصنافها ومواقعها؛ لن تُنشأ نسخة جديدة من الأصناف، ويمكن إسناد الفرق الحالية.';
    notice.dataset.state='ready';
   }else{
-   notice.textContent='سيُنشئ النظام مساحة بيانات دائمة لهذا العميل عند حفظ المهمة الأولى فقط؛ لن تُنشأ بيانات عند إغلاق النافذة.';
+   notice.textContent='هذه أول مهمة للعميل؛ ستُنشأ مساحة بياناته معها. بعد الحفظ يمكنك إنشاء الفرق وإسناد أعضائها للمهمة. لا تُنشأ بيانات عند إغلاق النافذة.';
    notice.dataset.state='info';
   }
  }
