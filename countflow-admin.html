@@ -726,6 +726,7 @@
       </div>
       <div class="panel hidden" id="sessionWorkflowPanel"><div id="sessionWorkflowContent"></div></div>
       <div class="panel" id="operationRecentPanel"><div class="headrow"><div><h3>آخر 10 عمليات مسح</h3><p class="hint">أحدث سجلات العد المحفوظة لهذه المهمة فقط.</p></div><button id="refreshOperationRecent" type="button" class="soft">تحديث المسحات</button></div><div id="operationRecentEntries" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض أحدث المسحات.</div></div></div>
+      <div class="panel" id="operationEntryLedger"><div class="headrow"><div><h3>سجل الأصناف التي تم جردها</h3><p class="hint">جميع سجلات العد لهذه المهمة، مع عرض 50 سجلاً في الصفحة الواحدة.</p></div><span class="pill" id="operationEntryPageLabel">لا توجد سجلات</span></div><div id="operationEntryTable" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض الأصناف.</div></div><div class="actions"><button id="operationEntriesPrev" type="button" class="soft" disabled>السابق</button><button id="operationEntriesNext" type="button" class="soft" disabled>التالي</button></div></div>
       <details class="cf-operation-detail-group"><summary>الفريق والاستيراد وإعدادات المهمة</summary>
        <div class="split">
        <div class="panel">
@@ -806,7 +807,7 @@
  const SUPABASE_PUBLISHABLE_KEY=window.CF_Core.PUBLISHABLE_KEY;
  const db=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const $=id=>document.getElementById(id);
- const state={user:null,platformOwner:false,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
+ const state={user:null,platformOwner:false,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
  const IMPORT_DETAIL_PAGE_SIZE=500,MAX_PRODUCT_IMAGE_BYTES=1024*1024;let importDetailBatchId=null,importDetailTargetId='productImportDetails',importDetailOffsets={errors:0,warnings:0},importDetailTotals={errors:0,warnings:0};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const notify=(msg,bad=false)=>{const el=$('toast');el.textContent=msg;el.style.background=bad?'#8f2630':'var(--navy)';el.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.add('hidden'),3600)};
@@ -2468,7 +2469,7 @@ async function commitClientCatalogImport(){
 
  async function selectOperation(sessionId){
   const s=state.allSessions.find(x=>x.id===sessionId)||state.sessions.find(x=>x.id===sessionId);if(!s)return notify('العملية غير موجودة',true);
-  state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;closeOperationTeamKpiModal();state.selectedSession=s;state.project=state.projects.find(p=>p.id===s.project_id)||null;
+  state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;state.operationEntryPage=0;closeOperationTeamKpiModal();state.selectedSession=s;state.project=state.projects.find(p=>p.id===s.project_id)||null;
   if(!state.project)return notify('تعذر تحديد ملف التكليف',true);
   $('projectPicker').value=state.project.id;
   try{await loadProjectData();}catch(e){fail('تعذر تحميل ملف التكليف',e);return;}
@@ -2634,13 +2635,28 @@ async function commitClientCatalogImport(){
  }
  async function loadOperationRecentEntries(){
   const s=state.selectedSession;if(!s)return;
-  const token=++state.operationRecentRequestToken;
+  const token=++state.operationRecentRequestToken,columns='id,product_id,location_id,member_id,quantity,unit,scan_code,counted_at';
+  const offset=state.operationEntryPage*state.operationEntryPageSize;
   $('operationRecentEntries').innerHTML='<div class="empty">جار تحميل أحدث عمليات المسح…</div>';
-  const {data,error}=await db.from('count_entries').select('id,product_id,location_id,member_id,quantity,unit,scan_code,counted_at').eq('session_id',s.id).order('counted_at',{ascending:false}).limit(10);
-  if(error)throw error;
+  $('operationEntryTable').innerHTML='<div class="empty">جار تحميل سجل الأصناف…</div>';
+  const [recentResult,pageResult]=await Promise.all([
+   db.from('count_entries').select(columns).eq('session_id',s.id).order('counted_at',{ascending:false}).limit(10),
+   db.from('count_entries').select(columns,{count:'exact'}).eq('session_id',s.id).order('counted_at',{ascending:false}).range(offset,offset+state.operationEntryPageSize-1)
+  ]);
+  if(recentResult.error||pageResult.error)throw(recentResult.error||pageResult.error);
   if(token!==state.operationRecentRequestToken||state.selectedSession?.id!==s.id)return;
-  const rows=data||[];
-  if(!rows.length){$('operationRecentEntries').innerHTML='<div class="empty">لم تُسجل عمليات مسح لهذه المهمة بعد. ستظهر هنا أحدث 10 عمليات تلقائياً.</div>';return;}
+  const recentRows=recentResult.data||[],pageRows=pageResult.data||[],total=Number(pageResult.count||0);
+  const pageCount=Math.max(1,Math.ceil(total/state.operationEntryPageSize));
+  if(state.operationEntryPage>=pageCount&&state.operationEntryPage>0){state.operationEntryPage=pageCount-1;return loadOperationRecentEntries();}
+  $('operationEntryPageLabel').textContent=total?('صفحة '+(state.operationEntryPage+1).toLocaleString('ar-EG')+' من '+pageCount.toLocaleString('ar-EG')+' · '+total.toLocaleString('ar-EG')+' سجل'):'لا توجد سجلات';
+  $('operationEntriesPrev').disabled=state.operationEntryPage<=0;
+  $('operationEntriesNext').disabled=state.operationEntryPage>=pageCount-1||total===0;
+  const rows=[...new Map([...recentRows,...pageRows].map(x=>[x.id,x])).values()];
+  if(!rows.length){
+   $('operationRecentEntries').innerHTML='<div class="empty">لم تُسجل عمليات مسح لهذه المهمة بعد.</div>';
+   $('operationEntryTable').innerHTML='<div class="empty">ستظهر الأصناف هنا بعد أول عملية عد.</div>';
+   return;
+  }
   const productIds=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],memberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))],locationIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))];
   const [products,members]=await Promise.all([
    productIds.length?db.from('count_products').select('id,name,sku,barcode').eq('project_id',s.project_id).in('id',productIds):Promise.resolve({data:[],error:null}),
@@ -2657,10 +2673,13 @@ async function commitClientCatalogImport(){
   }
   const productMap=new Map((products.data||[]).map(x=>[x.id,x])),memberMap=new Map((members.data||[]).map(x=>[x.id,x]));
   if(token!==state.operationRecentRequestToken||state.selectedSession?.id!==s.id)return;
-  $('operationRecentEntries').innerHTML='<table><thead><tr><th>القسم</th><th>الرف / الموقع</th><th>الصنف</th><th>الباركود</th><th>الوحدة</th><th>الكمية</th><th>مسؤول الجرد</th><th>وقت المسح</th></tr></thead><tbody>'+rows.map(x=>{
+  const rowHtml=items=>items.map(x=>{
    const product=productMap.get(x.product_id)||{},member=memberMap.get(x.member_id)||{},loc=operationLocationContext(x.location_id,locationMap);
    return '<tr><td>'+esc(loc.department)+'</td><td>'+esc(loc.shelf)+'</td><td><b>'+esc(product.name||product.sku||'صنف غير معروف')+'</b></td><td>'+esc(x.scan_code||product.barcode||product.sku||'—')+'</td><td>'+esc(x.unit||'—')+'</td><td><strong>'+esc(x.quantity)+'</strong></td><td>'+esc(member.display_name||member.username||'—')+'</td><td>'+date(x.counted_at)+'</td></tr>';
-  }).join('')+'</tbody></table>';
+  }).join('');
+  const headers='<thead><tr><th>القسم</th><th>الرف / الموقع</th><th>الصنف</th><th>الباركود</th><th>الوحدة</th><th>الكمية</th><th>مسؤول الجرد</th><th>وقت المسح</th></tr></thead>';
+  $('operationRecentEntries').innerHTML=recentRows.length?'<table>'+headers+'<tbody>'+rowHtml(recentRows)+'</tbody></table>':'<div class="empty">لم تُسجل عمليات مسح لهذه المهمة بعد.</div>';
+  $('operationEntryTable').innerHTML=pageRows.length?'<table>'+headers+'<tbody>'+rowHtml(pageRows)+'</tbody></table>':'<div class="empty">لا توجد نتائج في هذه الصفحة.</div>';
  }
  async function loadOperationImportHistory(){
   const s=state.selectedSession;if(!s)return;
@@ -4217,6 +4236,9 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  $('operationSearch').addEventListener('input',()=>{state.operationPage=1;renderGlobalOperations();});
  $('operationStatus').addEventListener('change',()=>{state.operationPage=1;renderGlobalOperations();});
  $('operationDetailClose').onclick=()=>{state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;closeOperationTeamKpiModal();state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;$('operationDetail').classList.add('hidden');$('sessionWorkflowPanel').classList.add('hidden');};
+ $('refreshOperationRecent').onclick=()=>loadOperationRecentEntries().catch(e=>fail('تعذر تحديث سجل العد',e));
+ $('operationEntriesPrev').onclick=()=>{if(state.operationEntryPage>0){state.operationEntryPage--;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));}};
+ $('operationEntriesNext').onclick=()=>{state.operationEntryPage++;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));};
  $('operationAssignMember').onclick=operationAssignMember;
  $('operationAssignTeam').onclick=operationAssignTeam;
  $('operationCreateMember').onclick=operationCreateMember;
