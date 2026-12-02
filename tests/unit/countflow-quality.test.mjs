@@ -2687,6 +2687,8 @@ test("client branches and sites are managed inside the client directory and sele
   assert.match(admin, /async function openClientLocations\(clientId,options=\{\}\)[\s\S]*?count_ensure_client_workspace[\s\S]*?\.eq\('project_id',projectId\)/);
   assert.match(admin, /count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentId/);
   assert.match(admin, /count_locations'\)\.update\(\{name:title\}\)/);
+  assert.match(admin, /renderLocationRows=render/);
+  assert.match(admin, /id="cfClientLocationsClose"/);
   assert.match(admin, /id="taskBranchName" required><option value="">اختر الفرع/);
   assert.ok(admin.includes("branches.map(x=>'<option value=\"'+esc(x.id)"));
   assert.match(admin, /p_branch_name:\(state\.locations\|\|\[\]\)\.find\(x=>x\.id===\$\('taskBranchName'\)\.value\)\?\.name/);
