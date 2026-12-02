@@ -338,7 +338,7 @@
    <button class="primary" id="loginBtn" type="submit">دخول آمن</button>\n
   </form>
   <div id="loginError" class="hint" role="alert" aria-live="assertive" style="color:var(--red);margin-top:10px"></div>
-  <p class="hint">يُسمح بالدخول لحساب المالك بعد إنشاء حساب Auth وتأكيد البريد owner@rawaea.com. صلاحية المالك تُثبت من قاعدة البيانات عبر البريد المؤكد، ولا تعتمد على بيانات المتصفح.</p>
+  <p class="hint">سجّل الدخول باستخدام حساب مالك المنصة المعتمد.</p>
  </div>
 </section>
 <div id="appView" class="hidden">
@@ -505,7 +505,7 @@
    <div class="field"><label for="clientStatusFilter">حالة العميل</label><select id="clientStatusFilter"><option value="all">كل الحالات</option><option value="active">نشط</option><option value="suspended">موقوف</option><option value="archived">مؤرشف</option></select></div>
    <div class="cf-client-filter-actions"><button id="clientClearFilters" class="soft" type="button">مسح البحث والمرشحات</button></div>
   </div>
-  <div class="cf-client-list-meta"><span id="clientResultCount" class="hint" aria-live="polite">جار تحميل دليل العملاء…</span><span class="hint">النتائج محمّلة من قاعدة البيانات بصفحات، وليست قائمة محدودة داخل المتصفح.</span></div>
+  <div class="cf-client-list-meta"><span id="clientResultCount" class="hint" aria-live="polite">جار تحميل دليل العملاء…</span><span class="hint">استخدم البحث والفرز والتنقل بين الصفحات للوصول إلى العميل.</span></div>
   <div id="clientList" class="tablewrap" aria-live="polite" aria-busy="false"></div>
   <div id="clientPagination" class="cf-client-pagination"></div>
  </div>
@@ -567,9 +567,9 @@
 </div>
 <div id="itemCameraModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemCameraTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="itemCameraTitle">مسح الباركود بالكاميرا</h3><p id="itemCameraStatus" class="hint">وجّه الكاميرا إلى الباركود.</p></div><button id="itemCameraClose" class="soft" type="button">إغلاق</button></div><video id="itemCameraVideo" playsinline muted style="width:100%;max-height:60vh;background:#111;border-radius:12px"></video></div></div>
 </section>
-<div id="itemsImportModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemsImportTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="itemsImportTitle">استيراد الأصناف</h3><p id="itemsImportContext" class="hint">سيحدد النظام وجهة الاستيراد وفق سجل العرض المحدد.</p></div><button id="itemsImportClose" type="button" class="soft">إغلاق</button></div><div id="itemsImportModalContent"><div id="clientCatalogImportContext" class="hidden"><details class="cf-catalog-tools" id="clientCatalogImportTools" data-owner-only><summary><span>استيراد الأصناف <small>مطابقة الباركود وكود المؤسسة بقائمة الأصناف · إنشاء الناقص · حفظ الاختلافات محلياً</small></span></summary><div class="cf-catalog-tools-content"><div class="panel"><h3>استيراد الأصناف</h3><p id="clientCatalogImportTarget" class="hint">اختر المؤسسة من محدد المؤسسة أعلى الدليل. الأصناف المطابقة ستُربط دون تعديل بيانات الصنف؛ الناقص منها فقط يُنشأ في قائمة الأصناف ثم يُربط بالمؤسسة.</p><div class="fields"><div class="field"><label for="clientCatalogImportFile">ملف أصناف المؤسسة (CSV / XLSX)</label><input id="clientCatalogImportFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div></div><div class="actions"><button id="clientCatalogImportPreview" type="button" class="soft">قراءة الملف ومعاينة الأعمدة</button><button id="clientCatalogImportCommit" type="button" class="primary" disabled>استيراد وربط الأصناف</button><button id="clientCatalogImportReset" type="button" class="soft">إلغاء الملف</button></div><div id="clientCatalogImportMapping" class="hidden" style="margin-top:12px"></div><div id="clientCatalogImportPreviewText" class="hint" style="margin-top:10px"></div><div id="clientCatalogImportProgress" class="hint" style="margin-top:10px" aria-live="polite">لم يبدأ الاستيراد</div><div style="height:8px;background:#e8edf3;border-radius:99px;overflow:hidden;margin-top:6px"><div id="clientCatalogImportProgressFill" style="height:100%;width:0%;background:#2563eb;transition:width .15s"></div></div><div id="clientCatalogImportSummary" class="cf-catalog-import-summary"></div><div id="clientCatalogImportErrors" class="tablewrap" style="margin-top:10px"></div></div></div></details></div><div id="projectProductImportContext" class="hidden"><details class="cf-catalog-tools" id="projectProductImportTools"><summary><span>استيراد أصناف من ملف <small>CSV / XLSX / XLS · مطابقة الحقول ومعاينة النتائج وسجل الدفعات</small></span></summary><div class="cf-catalog-tools-content"><div class="panel">
+<div id="itemsImportModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemsImportTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="itemsImportTitle">استيراد الأصناف</h3><p id="itemsImportContext" class="hint">حدد العميل قبل بدء الاستيراد.</p></div><button id="itemsImportClose" type="button" class="soft">إغلاق</button></div><div id="itemsImportModalContent"><div id="clientCatalogImportContext" class="hidden"><details class="cf-catalog-tools" id="clientCatalogImportTools" data-owner-only><summary><span>استيراد الأصناف <small>مطابقة الباركود وكود المؤسسة بقائمة الأصناف · إنشاء الناقص · حفظ الاختلافات محلياً</small></span></summary><div class="cf-catalog-tools-content"><div class="panel"><h3>استيراد الأصناف</h3><p id="clientCatalogImportTarget" class="hint">اختر المؤسسة من محدد المؤسسة أعلى الدليل. الأصناف المطابقة ستُربط دون تعديل بيانات الصنف؛ الناقص منها فقط يُنشأ في قائمة الأصناف ثم يُربط بالمؤسسة.</p><div class="fields"><div class="field"><label for="clientCatalogImportFile">ملف أصناف المؤسسة (CSV / XLSX)</label><input id="clientCatalogImportFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div></div><div class="actions"><button id="clientCatalogImportPreview" type="button" class="soft">قراءة الملف ومعاينة الأعمدة</button><button id="clientCatalogImportCommit" type="button" class="primary" disabled>استيراد وربط الأصناف</button><button id="clientCatalogImportReset" type="button" class="soft">إلغاء الملف</button></div><div id="clientCatalogImportMapping" class="hidden" style="margin-top:12px"></div><div id="clientCatalogImportPreviewText" class="hint" style="margin-top:10px"></div><div id="clientCatalogImportProgress" class="hint" style="margin-top:10px" aria-live="polite">لم يبدأ الاستيراد</div><div style="height:8px;background:#e8edf3;border-radius:99px;overflow:hidden;margin-top:6px"><div id="clientCatalogImportProgressFill" style="height:100%;width:0%;background:#2563eb;transition:width .15s"></div></div><div id="clientCatalogImportSummary" class="cf-catalog-import-summary"></div><div id="clientCatalogImportErrors" class="tablewrap" style="margin-top:10px"></div></div></div></details></div><div id="projectProductImportContext" class="hidden"><details class="cf-catalog-tools" id="projectProductImportTools"><summary><span>استيراد أصناف من ملف <small>CSV / XLSX / XLS · مطابقة الحقول ومعاينة النتائج وسجل الدفعات</small></span></summary><div class="cf-catalog-tools-content"><div class="panel">
       <h3>استيراد الأصناف من Excel / CSV</h3>
-      <p class="hint">ارفع ملف XLSX أو CSV للاستيراد المتدفق، أو ملف XLS قديم لا يتجاوز 8MB. طابق الأعمدة وراجع العينة قبل الاعتماد. يُنفذ الاستيراد عبر دفعات CountFlow المعتمدة، ولا ينشئ حركة مخزون. اختر «بيانات الأصناف فقط» إذا لم يتضمن الملف أرصدة مرجعية.</p>
+      <p class="hint">ارفع ملف Excel أو CSV، وطابق الأعمدة وراجع العينة قبل الاعتماد. لا ينشئ استيراد الأصناف حركة مخزون. اختر «بيانات الأصناف فقط» إذا لم يتضمن الملف أرصدة مرجعية.</p>
       <div class="fields">
        <div class="field"><label for="productImportFile">ملف الأصناف</label><input id="productImportFile" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"></div>
        <div class="field"><label for="productImportSession">جلسة ربط الكميات والمواقع المرجعية (اختياري)</label><select id="productImportSession"><option value="">بيانات الأصناف فقط</option></select></div>
@@ -595,7 +595,7 @@
        <div class="field full"><label>الاسم الظاهر</label><input id="memberName" required maxlength="120"></div>
        <div class="field"><label>اسم المستخدم</label><input id="memberUsername" required maxlength="80"></div><div class="field"><label>البريد الإلكتروني (لتسجيل الدخول)</label><input id="memberEmail" type="email" required></div>
        <div class="field"><label>كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="memberPassword" type="password" minlength="10" autocomplete="new-password"></div><div class="field"><label>الدور</label><select id="memberRole"><option value="counter">مسؤول جرد / مندوب عدّ</option><option value="auditor">مراجع / مدقق</option><option value="supervisor">مشرف جرد</option></select></div>
-      </div><div class="actions"><button class="primary">إنشاء الحساب والعضوية</button></div><p class="hint">إذا كان البريد مرتبطاً بحساب Auth مؤكد، سيُعاد استخدامه دون تغيير كلمة مروره أو بيانات دخوله. اترك كلمة المرور فارغة لهذه الحالة. الحساب الجديد فقط يحتاج كلمة مرور أولية لا تقل عن 10 أحرف. لن يُعاد تفعيل عضوية موقوفة تلقائياً.</p></form></div>
+      </div><div class="actions"><button class="primary">إنشاء الحساب والعضوية</button></div><p class="hint">إذا كان البريد مرتبطاً بحساب دخول مؤكد، سيُعاد استخدامه دون تغيير كلمة مروره. اترك كلمة المرور فارغة لهذه الحالة. الحساب الجديد يحتاج كلمة مرور أولية لا تقل عن 10 أحرف.</p></form></div>
       <div class="panel"><h3>المستخدمون وعضويات ملفات التكليف</h3><div class="cf-filter-grid"><input id="memberSearch" placeholder="بحث بالاسم أو اسم المستخدم"><select id="memberProjectFilter"><option value="">كل ملفات التكليف</option></select><select id="memberStatusFilter"><option value="">كل الحالات</option><option value="active">نشط</option><option value="paused">متوقف</option><option value="removed">مسحوب</option></select></div><div id="memberTable" class="tablewrap"><div class="empty">لا يوجد أعضاء بعد.</div></div></div>
      </div>
     </section>
@@ -681,7 +681,7 @@
         <div class="field"><label for="sessionOperationType">نوع الجرد</label><select id="sessionOperationType"><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي / مفاجئ</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق ومراجعة</option><option value="other">أخرى</option></select></div>
         <div class="field"><label for="sessionStart">موعد البداية</label><input id="sessionStart" type="datetime-local" required></div>
        </div>
-       <p id="taskWorkspaceNotice" class="hint" role="status" aria-live="polite">ستُستخدم مساحة بيانات العميل عند حفظ المهمة الأولى.</p>
+       <p id="taskWorkspaceNotice" class="hint" role="status" aria-live="polite">اختر فرعاً مسجلاً للعميل قبل حفظ المهمة.</p>
        <details class="cf-operation-extra" id="operationCreateAdvanced">
         <summary>خيارات إضافية (اختياري)</summary>
         <div class="fields">
@@ -779,7 +779,7 @@
      </div>
      <div class="panel">
       <h3>عناوين البريد المرتبطة بالتراخيص والإشعارات</h3>
-      <p class="hint">أضف أي عدد من عناوين البريد، عنواناً في كل سطر. لا يوجد حد أقصى برمجي لعدد العناوين. تُحفظ هذه القائمة في إعدادات CountFlow ولا تُستخدم لمنح صلاحية دخول أو مالك.</p>
+      <p class="hint">أضف أي عدد من عناوين البريد، عنواناً في كل سطر.  تُحفظ هذه القائمة في إعدادات CountFlow ولا تُستخدم لمنح صلاحية دخول أو مالك.</p>
       <div class="field"><label for="licenseEmails">قائمة عناوين البريد</label><textarea id="licenseEmails" rows="9" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical" placeholder="owner@rawaea.com&#10;accounts@example.com"></textarea></div>
       <div class="actions"><button id="saveLicenseEmails" class="primary" type="button">حفظ قائمة البريد</button><button id="reloadLicenseEmails" class="soft" type="button">إعادة تحميل</button></div>
       <div id="licenseEmailStatus" class="hint" style="margin-top:10px"></div>
@@ -2595,7 +2595,7 @@ async function commitClientCatalogImport(){
    const {error:assignmentError}=await db.rpc('count_assign_member_to_session',{p_session_id:s.id,p_member_id:data.member_id});
    $('operationNewName').value='';$('operationNewUsername').value='';$('operationNewEmail').value='';$('operationNewPassword').value='';
    if(assignmentError)notify('أُنشئ الحساب وعضويته، لكن تعذر إسناده إلى العملية. أعد محاولة الإسناد من شاشة الفريق.',true);
-   else notify((data.account_reused?'تم ربط حساب Auth الموجود دون تغيير كلمة مروره':'تم إنشاء حساب Auth جديد')+'؛ '+(data.membership_reused?'العضوية النشطة كانت موجودة بالفعل.':'تم إنشاء عضوية التكليف.')+' تمت معالجة الإسناد للعملية.');
+   else notify((data.account_reused?'تم ربط الحساب الموجود دون تغيير كلمة مروره':'تم إنشاء حساب دخول جديد')+'؛ '+(data.membership_reused?'العضوية النشطة كانت موجودة بالفعل.':'تم إنشاء عضوية التكليف.')+' تمت معالجة الإسناد للعملية.');
    await loadProjectData();await loadOperationTeam();await loadGlobalOperations();
   }catch(e){fail('تعذر إنشاء الحساب وإسناده',e);}
   finally{b.disabled=false;}
@@ -3658,6 +3658,17 @@ function isClientCodeUniqueConflict(error){
   return detail.includes('count_clients_code_uq')||detail.includes('count_clients.code')||/key\s*\(code\)/.test(detail);
 }
 
+/* INTERNAL ENGINEERING CONTEXT — NEVER RENDER AS USER-FACING COPY.
+ * CountClient is the tenant boundary; its persistent workspace is count_projects.client_id.
+ * count_locations belongs to that workspace: branch is a root node; site/store/warehouse are
+ * direct branch children; departments/aisles/racks/shelves/bins remain deeper descendants.
+ * A task must bind to an existing branch identity and may bind only a direct child site.
+ * Never delete or reparent historical locations from this manager; rename only, preserving IDs.
+ * Branch names are unique per workspace because the compatible task RPC resolves by branch name.
+ * Client item import is a single client-scoped flow: file parse -> preview -> 500-row
+ * count_upsert_items_chunk calls -> persistent catalogue identity + client mapping. Replays
+ * must be idempotent. Do not expose internal RPC, Auth, database, or batch implementation notes.
+ */
 async function openClientLocations(clientId,options={}){
   if(!state.platformOwner)return notify('إدارة فروع العملاء متاحة لمالك المنصة فقط.',true);
   const client=clientById(clientId);if(!client)return notify('تعذر العثور على العميل.',true);
@@ -3793,9 +3804,9 @@ async function openClientLocations(clientId,options={}){
   const managers=state.clientDirectoryManagers.filter(m=>m.client_id===clientId);
   const rows=managers.length?managers.map(m=>'<tr><td><b>'+esc(m.display_name||'مدير دون اسم')+'</b><span class="sub" dir="auto">@'+esc(m.username||'—')+'</span></td><td>'+clientStatusPill(m.status)+'</td><td>'+date(m.created_at)+'</td><td><div class="cf-client-manager-actions"><button class="soft" type="button" data-client-manager-edit="'+esc(m.id)+'">تعديل الاسم</button>'+(m.status==='removed'?'':'<button class="soft" type="button" data-client-manager-toggle="'+esc(m.id)+'">'+(m.status==='active'?'إيقاف':'إعادة تفعيل')+'</button><button class="danger" type="button" data-client-manager-reset="'+esc(m.id)+'">كلمة المرور</button>')+'</div></td></tr>').join(''):'<tr><td colspan="4" class="empty">لم يُربط مدير لهذا العميل بعد.</td></tr>';
   const html='<div class="cf-client-modal"><div class="cf-client-modal-head"><div><b>مديرو العميل</b><small>'+esc(client.name)+' · '+esc(client.code)+'</small></div><span class="pill">'+managers.length+' مدير</span></div>'+
-   '<div class="cf-client-manager-add"><span class="hint">يمكن ربط حساب Auth مؤكد دون تغيير كلمة مروره، أو إنشاء حساب جديد.</span><button id="cfAddClientManager" class="primary" type="button">إضافة / ربط مدير</button></div>'+
+   '<div class="cf-client-manager-add"><span class="hint">يمكن ربط حساب دخول موجود أو إنشاء حساب جديد.</span><button id="cfAddClientManager" class="primary" type="button">إضافة / ربط مدير</button></div>'+
    '<div class="cf-client-manager-list"><table><thead><tr><th>المدير واسم المستخدم</th><th>الحالة</th><th>تاريخ الربط</th><th>الإجراءات</th></tr></thead><tbody>'+rows+'</tbody></table></div>'+
-   '<p class="hint">إيقاف العضوية يمنع هذا الحساب من دخول مساحة العميل، مع الاحتفاظ بالسجل والتاريخ. إعادة تعيين كلمة المرور تغيّر بيانات Auth للحساب المحدد.</p></div>';
+   '<p class="hint">إيقاف العضوية يمنع الدخول إلى مساحة العميل مع الاحتفاظ بالسجل. إعادة تعيين كلمة المرور تغيّر كلمة مرور الحساب المحدد.</p></div>';
   window.Swal.fire({html,width:850,showConfirmButton:false,showCancelButton:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didOpen:()=>{
    $('cfAddClientManager').onclick=()=>{window.Swal.close();openClientManagerForm(clientId,null);};
    document.querySelectorAll('[data-client-manager-edit]').forEach(b=>b.onclick=()=>{const m=managers.find(x=>x.id===b.dataset.clientManagerEdit);if(m){window.Swal.close();openClientManagerForm(clientId,m);}});
@@ -3811,7 +3822,7 @@ async function openClientLocations(clientId,options={}){
    '<div class="field full"><label for="cfManagerName">الاسم الظاهر *</label><input id="cfManagerName" required minlength="2" maxlength="120" value="'+esc(manager?.display_name||'')+'"></div>'+
    '<div class="field"><label for="cfManagerUsername">اسم المستخدم *</label><input id="cfManagerUsername" required minlength="2" maxlength="100" value="'+esc(manager?.username||'')+'"></div>'+
    (edit?'<div class="field"><label>حالة العضوية</label><input value="'+esc(clientStatusLabel(manager.status))+'" disabled></div>':'<div class="field"><label for="cfManagerEmail">البريد الإلكتروني *</label><input id="cfManagerEmail" required type="email" maxlength="254" autocomplete="off" placeholder="name@company.com"></div>'+
-    '<div class="field full"><label for="cfManagerPassword">كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="cfManagerPassword" type="password" minlength="10" autocomplete="new-password" placeholder="اتركها فارغة عند ربط حساب Auth موجود"><small class="hint">الحساب الموجود يجب أن يكون مؤكداً؛ لن تتغير كلمة مروره عند إعادة استخدامه.</small></div>')+
+    '<div class="field full"><label for="cfManagerPassword">كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="cfManagerPassword" type="password" minlength="10" autocomplete="new-password" placeholder="اتركها فارغة عند ربط حساب موجود"><small class="hint">الحساب الموجود يجب أن يكون مؤكداً؛ لن تتغير كلمة مروره.</small></div>')+
    '<div class="field full actions"><button id="cfManagerCancel" class="soft" type="button">إلغاء</button><button class="primary" type="submit">'+(edit?'حفظ بيانات المدير':'إنشاء / ربط المدير')+'</button></div></form></div>';
   window.Swal.fire({html,width:700,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didOpen:()=>{
    $('cfManagerCancel').onclick=()=>window.Swal.close();
@@ -3831,7 +3842,7 @@ async function openClientLocations(clientId,options={}){
       const {data,error}=await db.functions.invoke('counting-provision-member',{body:{action:'create_client_admin',client_id:clientId,email,password,display_name:displayName,username}});
       if(error)throw error;if(!data?.ok)throw new Error(data?.error||'تعذر إنشاء أو ربط مدير العميل.');
       window.Swal.close();await loadClients();
-      notify(data.membership_reused?'الحساب مرتبط بالفعل بهذا العميل.':data.account_reused?'تم ربط حساب Auth الموجود دون تغيير كلمة مروره.':'تم إنشاء حساب مدير العميل وربطه بنجاح.');
+      notify(data.membership_reused?'الحساب مرتبط بالفعل بهذا العميل.':data.account_reused?'تم ربط الحساب الموجود دون تغيير كلمة مروره.':'تم إنشاء حساب مدير العميل وربطه بنجاح.');
      }
      openClientManagers(clientId);
     }catch(error){fail(edit?'تعذر تحديث مدير العميل':'تعذر إنشاء / ربط مدير العميل',error);}
@@ -3851,7 +3862,7 @@ async function openClientLocations(clientId,options={}){
   openClientManagers(client.id);
  }
  async function resetClientManagerPassword(client,manager){
-  const result=await window.Swal.fire({title:'إعادة تعيين كلمة المرور',text:'سيتم تغيير كلمة مرور حساب Auth المرتبط بالمدير؛ لن يتغير البريد أو اسم المستخدم.',input:'password',inputLabel:'كلمة المرور الجديدة',inputAttributes:{autocomplete:'new-password',minlength:'10',maxlength:'128'},showCancelButton:true,confirmButtonText:'تغيير كلمة المرور',cancelButtonText:'إلغاء',reverseButtons:true,focusCancel:true,customClass:{popup:'cf-swal-popup'},inputValidator:value=>String(value||'').length<10?'كلمة المرور يجب ألا تقل عن 10 أحرف.':undefined});
+  const result=await window.Swal.fire({title:'إعادة تعيين كلمة المرور',text:'سيتم تغيير كلمة مرور حساب الدخول المرتبط بالمدير؛ لن يتغير البريد أو اسم المستخدم.',input:'password',inputLabel:'كلمة المرور الجديدة',inputAttributes:{autocomplete:'new-password',minlength:'10',maxlength:'128'},showCancelButton:true,confirmButtonText:'تغيير كلمة المرور',cancelButtonText:'إلغاء',reverseButtons:true,focusCancel:true,customClass:{popup:'cf-swal-popup'},inputValidator:value=>String(value||'').length<10?'كلمة المرور يجب ألا تقل عن 10 أحرف.':undefined});
   if(!result.isConfirmed)return;
   try{
    const {data,error}=await db.functions.invoke('counting-provision-member',{body:{action:'reset_password',member_type:'client',client_id:client.id,member_id:manager.id,new_password:String(result.value||'')}});
@@ -4350,7 +4361,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
   const {data,error}=await db.functions.invoke('counting-provision-member',{body});
   if(error){let serverMessage='';try{const payload=await error.context?.clone?.().json();serverMessage=payload?.error||payload?.message||'';}catch(_){}throw new Error(serverMessage||error.message||'تعذر إنشاء المستخدم.');}
   if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('استجابة إنشاء العضوية غير مكتملة');
-  const successMessage=data.membership_reused?'هذه العضوية موجودة بالفعل في التكليف المحدد ولم يتم تغييرها.':data.account_reused?'تم ربط حساب Auth المؤكد بالتكليف دون تغيير كلمة مروره.':'تم إنشاء حساب الدخول الجديد والعضوية بنجاح.';
+  const successMessage=data.membership_reused?'هذه العضوية موجودة بالفعل في التكليف المحدد ولم يتم تغييرها.':data.account_reused?'تم ربط حساب الدخول المؤكد بالتكليف دون تغيير كلمة مروره.':'تم إنشاء حساب الدخول الجديد والعضوية بنجاح.';
   notify(data.audit_warning?successMessage+' مع تحذير في تسجيل التدقيق؛ راجع سجل الأحداث.':successMessage);f.reset();await loadProjectData();
  }catch(err){fail('تعذر إنشاء المستخدم',err);}finally{setBusy(f,false);}});
  $('locationForm').addEventListener('submit',async e=>{e.preventDefault();if(!state.project)return notify('سجّل تكليفاً أولاً',true);const f=e.currentTarget;setBusy(f,true);try{

@@ -2702,6 +2702,15 @@ test("client branches and sites are managed inside the client directory and sele
 test("client UI does not expose internal implementation notes as user-facing helper text", () => {
   const admin = read("countflow-admin.html");
   assert.doesNotMatch(admin, /المستخدم الذي لا يحمل صلاحية count\.entry\.create/);
+  assert.match(admin, /INTERNAL ENGINEERING CONTEXT — NEVER RENDER AS USER-FACING COPY/);
+  for (const phrase of [
+    "صلاحية المالك تُثبت من قاعدة البيانات",
+    "النتائج محمّلة من قاعدة البيانات بصفحات",
+    "سيحدد النظام وجهة الاستيراد وفق سجل العرض المحدد",
+    "يُنفذ الاستيراد عبر دفعات CountFlow المعتمدة",
+    "ستُستخدم مساحة بيانات العميل عند حفظ المهمة الأولى",
+    "حساب Auth مؤكد",
+  ]) assert.ok(!admin.includes(phrase), "Internal implementation copy leaked into UI: " + phrase);
   assert.doesNotMatch(admin, /RPC\s+(?:معتمد|داخلي)/i);
   assert.doesNotMatch(admin, /إرشادات للمساعد|تعليمات للمبرمج|ملاحظات للمطور/i);
 });
