@@ -296,3 +296,64 @@
 3. **P1 — Storage:** حذف object ID `f8ef7b0c-fc0f-4fad-a849-880b1e9dab41` عبر Storage API/Dashboard فقط بعد فحص المراجع.
 4. **P1 — Provisioning/assignment:** اختبار فشل RPC الإسناد بعد provisioning وتأكيد recovery/idempotency من واجهة مصادقة.
 5. **ابدأ من HEAD `b2df33d2f5a1243b11c99ed28a0abb971af79b81`؛ P2 navigation وعمليات refresh لسجل التدقيق مغلقة. لا تكرر إصلاحها دون regression جديد.**
+
+
+---
+
+## LVE-801 — إغلاق فجوات إدارة العمليات والفروع/المواقع واستيراد 50K
+
+**التاريخ:** 2 ديسمبر 2026.  
+**Code HEAD:** 345237c634bb3671960fa2bbd23cbc4519307738.  
+**CI:** [46793920266 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/46793920266).
+
+### قرارات UX المستخلصة عكسياً من رحلة العميل إلى التسليم
+
+1. **الفروع والمواقع ليست مجالاً رئيسياً:** تُدار من تفاصيل العميل، ويختار المستخدم العميل ثم الفرع ثم الموقع الاختياري عند إنشاء المهمة. أُخفيت وجهة locations الجانبية مع الحفاظ على section القديم للتوافق.
+2. **الفرع هو هوية مرجعية لا نص حر:** المهمة تحمل branch_location_id، وليس مجرد اسم الفرع. الموقع site_location_id اختياري ومقيد بالمشروع والفرع معاً.
+3. **تفاصيل العملية هي مساحة تشغيل ومراقبة:** التقدم، آخر 10 مسحات، دفتر كامل بصفحات، وفريق/KPI لكل عضو.
+4. **الكتالوج مشترك، والربط بالعميل منفصل:** نفس الباركود/SKU يعيد استخدام Master item عبر عملاء مختلفين؛ بيانات مواءمة العميل تبقى منفصلة. لا حاجة إلى مسار «كتالوج عالمي» مستقل للمستخدم.
+
+### حالات الفجوات
+
+| الفجوة | الحالة | الدليل |
+|---|---|---|
+| إدارة الفروع/المواقع داخل العميل | CLOSED | Client modal + SQL rollback E2E |
+| اختيار فرع وموقع في المهمة | CLOSED | UUID branch RPC + FK/project + تحقق direct-child |
+| منع اختيار موقع من فرع/عميل آخر | CLOSED | SQL rollback PASS |
+| تقدم المهمة وآخر 10 مسحات ودفتر العد | CODE + UI E2E PASS | Playwright operation workspace + query scope session_id |
+| KPI الفريق لكل عضو | CODE + SQL E2E PASS | count_operation_member_kpis + صلاحية supervisor |
+| عدم ظهور إرشادات المطور في UI | CLOSED | static regression test |
+| Import 50K عبر زر الواجهة | UI E2E PASS (RPC mock) | 50,000 CSV rows / 100 × 500 / replay |
+| Import 50K إلى قاعدة البيانات الفعلية | DATABASE VERIFIED | 100 RPC transactions لكل سيناريو، عميلان وإعادة تشغيل |
+| Live browser JWT → Supabase E2E | OPEN P1 | لا أسرار/fixtures Owner حقيقية |
+| XLSX فعلي | OPEN P1 | لا مهمة مكتملة/تسوية معتمدة ونتائج عد |
+| Storage orphan | OPEN P1 | يتطلب Storage API |
+| Provisioning ثم assignment failure injection | OPEN P1 | يحتاج جلسة مصادقة وحقن فشل |
+
+### اختبار استيراد قاعدة البيانات الحقيقي
+
+- Client A: 50,000 صف؛ 49,999 Master جديد و1 مطابق؛ 50,000 client mapping.
+- Client B: نفس 50,000 SKU/Barcode؛ 50,000 Master match، 50,000 mapping جديد، ولا Master duplicates.
+- Replay Client B: 50,000 Master match و50,000 mapping update؛ لا إنشاء أو تكرار.
+- جميع الاستدعاءات 500 صف/دفعة، كل RPC في معاملة مستقلة.
+- اختبارات rollback الإضافية: 1,000 صف + مهمتان؛ الفروع والمواقع؛ دورة lifecycle؛ صلاحيات KPI؛ حذف workspace/audit.
+
+**ملاحظة هندسية:** تشغيل 50K/10K RPC calls داخل كتلة DO ومعاملة SQL واحدة استنفد shared lock memory في بيئة الاختبار. هذا لا يمثل مسار المتصفح الذي ينفذ كل RPC في معاملة مستقلة. لذلك تم إثبات السلوك الفعلي عبر 100 استدعاء مستقل لكل عملية، ولم أعتبر فشل harness أحادي المعاملة فشلاً في تدفق المتصفح. اختبار النقر المتصل بجلسة Owner حقيقية ما زال OPEN.
+
+### QA cleanup
+
+تم حذف العميلين والروابط الـ100,000 وMaster rows الـ50,000 ومساحة العمل/عضويتها وسجلات التدقيق التابعة. آخر استعلام أكد صفراً في clients/projects/locations/sessions/catalog_products/client_products/import_batches/import_rows/project_products. لا QA data متبقية.
+
+### Fix إضافي
+
+أضيف migration countflow_project_delete_audit_fk_guard_v1 بعد اكتشاف أن AFTER DELETE trigger يحاول كتابة سجل audit يشير إلى مشروع تم حذفه بالفعل، مع أن FK يتطلب مشروعاً موجوداً. تم تجاوز حدث حذف المشروع وحده لأن سجل التدقيق project-scoped يتبع cascade ولا يمكن الاحتفاظ به بعد حذف الأب. اختباره transaction rollback PASS.
+
+### Quality Gate
+
+- Node 163/163 PASS.
+- Deno type-check PASS.
+- Pages build PASS.
+- Playwright 7 PASS / 4 SKIPPED من 11؛ الحالات الأربع skipped هي Owner/Supervisor/Counter الحقيقية وbarcode/location scan.
+- main فقط.
+
+**النتيجة:** P2 الفروع والمواقع مغلق؛ Import 50K/replay/shared identity على قاعدة البيانات مثبت. لا تُغلق P1 live authenticated browser E2E أو XLSX أو Storage أو assignment recovery حتى اختبارها فعلياً.
