@@ -487,7 +487,7 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await page.locator('.side .nav[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
   for (const id of [
-    "taskClient", "taskBranchName", "taskSiteLocation",
+    "taskClient", "taskBranchLocation", "taskSiteLocation",
     "operationProgressBar", "operationRecentEntries", "operationEntryLedger", "operationEntryTable", "operationEntriesPrev", "operationEntriesNext", "operationTeamKpiModal",
     "operationTeamKpiTable",
   ]) {
@@ -599,8 +599,8 @@ test("client workspace exposes branches inside Clients and task creator requires
   await expect(page.locator('.nav-sub[data-subtab="locations"]')).toHaveCount(0);
   await expect(page.locator("#tab-locations")).toBeHidden();
   await page.locator('.side .nav[data-tab="operations"]').click();
-  await expect(page.locator("#taskBranchName")).toHaveAttribute("required", "");
-  await expect(page.locator("#taskBranchName")).toHaveJSProperty("tagName", "SELECT");
+  await expect(page.locator("#taskBranchLocation")).toHaveAttribute("required", "");
+  await expect(page.locator("#taskBranchLocation")).toHaveJSProperty("tagName", "SELECT");
   await expect(page.locator("#manageTaskClientLocations")).toHaveCount(1);
   await expect(page.locator("#taskSiteLocation")).toBeDisabled();
 });
