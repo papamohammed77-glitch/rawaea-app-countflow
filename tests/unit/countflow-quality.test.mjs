@@ -1133,7 +1133,7 @@ test("Admin task creation is a dedicated client/branch-first modal with team ass
   assert.match(admin, /id="sessionTeams"/);
   assert.match(admin, /count_assign_member_to_session/);
   assert.doesNotMatch(admin, /from\('count_assignments'\)\.upsert\(assignmentRows/);
-  assert.match(admin, /p_branch_name:\$\('taskBranchName'\)\.value\.trim\(\)/);
+  assert.match(admin, /p_branch_name:\(state\.locations\|\|\[\]\)\.find\(x=>x\.id===\$\(\'taskBranchName\'\)\.value\)\?\.name/);
   assert.doesNotMatch(admin, /newOperationButton'\)\.onclick=\(\)=>\{[\s\S]{0,300}sessionForm'\)\.scrollIntoView/);
   assert.equal((admin.match(/id="sessionForm"/g) || []).length, 1);
   assert.equal((admin.match(/id="sessionTable"/g) || []).length, 1);
@@ -2018,7 +2018,7 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(foundation, /CREATE OR REPLACE FUNCTION public\.count_create_session_with_teams/);
   assert.match(reactivation, /v_previous_origin/);
   assert.match(reactivation, /TEAM_MEMBER_ASSIGNMENT_PAUSED/);
-  assert.match(permissionGuard, /count\.entry\.create/);
+  assert.match(permissionGuard, /المستخدم الذي لا يحمل صلاحية count\.entry\.create/);
   assert.match(permissionRevocation, /LEFT JOIN public\.count_roles r/);
   assert.match(permissionRevocation, /r\.id IS NULL OR rp\.role_id IS NULL/);
   assert.match(individual, /count_assign_member_to_session/);
@@ -2496,11 +2496,11 @@ test("operation task creator binds an optional site to the selected existing bra
   const creatorEnd = admin.indexOf("function renderOperationCreateOptions()", creatorStart);
   assert.ok(creatorStart >= 0 && creatorEnd > creatorStart);
   const resolver = admin.slice(creatorStart, creatorEnd);
-  assert.match(admin, /id="taskBranchName" list="taskBranchOptions"/);
+  assert.match(admin, /id="taskBranchName" required><option value="">اختر الفرع/);
   assert.match(admin, /id="taskSiteLocation"/);
   assert.match(resolver, /x\.parent_id===branch\.id/);
   assert.match(resolver, /\['site','store','warehouse'\]/);
-  assert.match(resolver, /matches\.length!==1/);
+  assert.match(resolver, /branches\.find\(x=>x\.id===branchInput\.value\)/);
   assert.match(admin, /p_site_location_id:\$\('taskSiteLocation'\)\.value\|\|null/);
   assert.match(admin, /db\.rpc\('count_create_task_for_client_v2',payload\)/);
   assert.match(migration, /FOREIGN KEY \(site_location_id, project_id\)/);
@@ -2684,7 +2684,7 @@ test("client branches and sites are managed inside the client directory and sele
   assert.doesNotMatch(admin, /data-subtab="locations"/);
   assert.match(admin, /id="tab-locations" class="section hidden" aria-hidden="true"/);
   assert.match(admin, /data-client-locations=/);
-  assert.match(admin, /async function openClientLocations\(clientId\)[\s\S]*?count_ensure_client_workspace[\s\S]*?\.eq\('project_id',projectId\)/);
+  assert.match(admin, /async function openClientLocations\(clientId,options=\{\}\)[\s\S]*?count_ensure_client_workspace[\s\S]*?\.eq\('project_id',projectId\)/);
   assert.match(admin, /count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentId/);
   assert.match(admin, /count_locations'\)\.update\(\{name:title\}\)/);
   assert.match(admin, /id="taskBranchName" required><option value="">اختر الفرع/);
