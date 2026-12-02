@@ -2696,7 +2696,7 @@ test("client branches and sites are managed inside the client directory and sele
   assert.match(admin, /id="cfClientLocationsClose"/);
   assert.match(admin, /id="taskBranchLocation" required><option value="">اختر الفرع/);
   assert.ok(admin.includes("branches.map(x=>'<option value=\"'+esc(x.id)"));
-  assert.match(admin, /p_branch_name:\(state\.locations\|\|\[\]\)\.find\(x=>x\.id===\$\('taskBranchLocation'\)\.value\)\?\.name/);
+  assert.match(admin, /p_branch_location_id:\$\('taskBranchLocation'\)\.value/);
   assert.match(admin, /manageTaskClientLocations/);
   assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS count_locations_project_branch_name_uq/);
   assert.match(sql, /unique_violation/);
