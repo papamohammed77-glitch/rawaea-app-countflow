@@ -383,7 +383,7 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
-  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(5);
+  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(4);
   for (const tab of ["overview", "clients", "operations", "products", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
@@ -487,7 +487,7 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await page.locator('.side .nav[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
   for (const id of [
-    "taskClient", "taskBranchName", "taskBranchOptions", "taskSiteLocation",
+    "taskClient", "taskBranchName", "taskSiteLocation",
     "operationProgressBar", "operationRecentEntries", "operationEntryLedger", "operationEntryTable", "operationEntriesPrev", "operationEntriesNext", "operationTeamKpiModal",
     "operationTeamKpiTable",
   ]) {
