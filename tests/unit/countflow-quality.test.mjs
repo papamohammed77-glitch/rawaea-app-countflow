@@ -2705,3 +2705,14 @@ test("client UI does not expose internal implementation notes as user-facing hel
   assert.doesNotMatch(admin, /RPC\s+(?:معتمد|داخلي)/i);
   assert.doesNotMatch(admin, /إرشادات للمساعد|تعليمات للمبرمج|ملاحظات للمطور/i);
 });
+
+
+test("operation supervisor KPI visibility matches the database supervisor authorization boundary", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261202100000_countflow_operation_site_and_member_kpis_v1.sql");
+  assert.match(admin, /db\.rpc\('count_can_manage_operation',\{p_project_id:project\.id\}\)/);
+  assert.match(admin, /state\.operationManageProjects=new Set\(permissionChecks\.filter\(\(\[,teamAllowed,operationAllowed\]\)=>teamAllowed\|\|operationAllowed\)/);
+  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(s\.project_id\)\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
+  assert.match(admin, /async function openOperationTeamKpiModal\(\)[\s\S]*?state\.operationManageProjects\?\.has\(s\.project_id\)/);
+  assert.match(migration, /counting_private\.is_supervisor\(v_project_id\)/);
+});
