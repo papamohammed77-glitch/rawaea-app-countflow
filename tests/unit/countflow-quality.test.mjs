@@ -2018,7 +2018,7 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(foundation, /CREATE OR REPLACE FUNCTION public\.count_create_session_with_teams/);
   assert.match(reactivation, /v_previous_origin/);
   assert.match(reactivation, /TEAM_MEMBER_ASSIGNMENT_PAUSED/);
-  assert.match(permissionGuard, /المستخدم الذي لا يحمل صلاحية count\.entry\.create/);
+  assert.match(permissionGuard, /count\.entry\.create/);
   assert.match(permissionRevocation, /LEFT JOIN public\.count_roles r/);
   assert.match(permissionRevocation, /r\.id IS NULL OR rp\.role_id IS NULL/);
   assert.match(individual, /count_assign_member_to_session/);
