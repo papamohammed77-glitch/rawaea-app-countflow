@@ -899,7 +899,7 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.ok(navTabs.includes("operations"));
   assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
   const subTabs = [...admin.matchAll(/data-subtab="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(subTabs, ["audit", "license", "locations", "teams", "roles"]);
+  assert.deepEqual(subTabs, ["audit", "license", "teams", "roles"]);
   assert.match(admin, /class="nav-group"/);
   assert.match(admin, /class="nav-group-title"/);
   assert.match(admin, /data-icon="gauge-high"/);
@@ -2443,7 +2443,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
   }));
-  const secondary = ["audit", "license", "locations", "teams", "roles"].map(subtab => ({
+  const secondary = ["audit", "license", "teams", "roles"].map(subtab => ({
     dataset: { subtab }, classList: createClassList(), attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -2463,7 +2463,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
   const context = vm.createContext({ document, Object, String });
   vm.runInContext(source, context, { timeout: 10000 });
   for (const [view, expectedPrimary] of [
-    ["locations", "clients"], ["teams", "members"], ["roles", "members"],
+    ["teams", "members"], ["roles", "members"],
     ["audit", "overview"], ["license", "overview"],
   ]) {
     context.__activateTab(view);
@@ -2674,4 +2674,32 @@ test("Client Balance export is limited to counted rows from the latest approved 
   assert.match(client, /expected_balances_exported:false/);
   assert.match(client, /مواضع الجرد التي لها كمية معدودة/);
   assert.doesNotMatch(client, /from\("count_expected_balances"\)/);
+});
+
+
+test("client branches and sites are managed inside the client directory and selected by identity in task creation", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261202140000_countflow_client_branch_name_integrity_v1.sql");
+  const sql = read("tests/client-locations-and-task-branch-rollback.sql");
+  assert.doesNotMatch(admin, /data-subtab="locations"/);
+  assert.match(admin, /id="tab-locations" class="section hidden" aria-hidden="true"/);
+  assert.match(admin, /data-client-locations=/);
+  assert.match(admin, /async function openClientLocations\(clientId\)[\s\S]*?count_ensure_client_workspace[\s\S]*?\.eq\('project_id',projectId\)/);
+  assert.match(admin, /count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentId/);
+  assert.match(admin, /count_locations'\)\.update\(\{name:title\}\)/);
+  assert.match(admin, /id="taskBranchName" required><option value="">اختر الفرع/);
+  assert.ok(admin.includes("branches.map(x=>'<option value=\"'+esc(x.id)"));
+  assert.match(admin, /p_branch_name:\(state\.locations\|\|\[\]\)\.find\(x=>x\.id===\$\('taskBranchName'\)\.value\)\?\.name/);
+  assert.match(admin, /manageTaskClientLocations/);
+  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS count_locations_project_branch_name_uq/);
+  assert.match(sql, /unique_violation/);
+  assert.match(sql, /SITE_NOT_IN_SELECTED_BRANCH/);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+});
+
+test("client UI does not expose internal implementation notes as user-facing helper text", () => {
+  const admin = read("countflow-admin.html");
+  assert.doesNotMatch(admin, /count\.entry\.create/);
+  assert.doesNotMatch(admin, /RPC\s+(?:معتمد|داخلي)/i);
+  assert.doesNotMatch(admin, /إرشادات للمساعد|تعليمات للمبرمج|ملاحظات للمطور/i);
 });

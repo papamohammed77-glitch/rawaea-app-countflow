@@ -587,3 +587,20 @@ test("real Import button streams 50,000 CSV rows through 100 bounded RPC calls a
   expect(secondRun.linked).toBe(0);
   expect(secondRun.updated).toBe(50000);
 });
+
+
+test("client workspace exposes branches inside Clients and task creator requires a registered branch", async ({ page }) => {
+  await installMockOwnerSession(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="clients"]').click();
+  await expect(page.locator("#tab-clients")).toBeVisible();
+  await expect(page.locator('.nav-sub[data-subtab="locations"]')).toHaveCount(0);
+  await expect(page.locator("#tab-locations")).toBeHidden();
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#taskBranchName")).toHaveAttribute("required", "");
+  await expect(page.locator("#taskBranchName")).toHaveJSProperty("tagName", "SELECT");
+  await expect(page.locator("#manageTaskClientLocations")).toHaveCount(1);
+  await expect(page.locator("#taskSiteLocation")).toBeDisabled();
+});
