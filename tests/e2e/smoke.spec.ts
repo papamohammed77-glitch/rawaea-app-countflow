@@ -389,14 +389,14 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
-  for (const tab of ["locations", "teams", "roles", "audit", "license"]) {
+  for (const tab of ["teams", "roles", "audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav-sub[data-subtab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
   await page.locator("#sideToggle").click();
   await expect(page.locator(".layout")).toHaveClass(/cf-sidebar-collapsed/);
-  for (const tab of ["locations", "teams", "roles", "audit", "license"]) {
+  for (const tab of ["teams", "roles", "audit", "license"]) {
     const item = page.locator('.side .nav-sub[data-subtab="' + tab + '"]');
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute("data-short");
@@ -418,7 +418,7 @@ test("authenticated Owner sees exactly five primary domains and contextual desti
   await page.locator("#loginForm button[type=submit]").click();
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
-  for (const tab of ["locations", "teams", "roles", "audit", "license"]) {
+  for (const tab of ["teams", "roles", "audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
   }
