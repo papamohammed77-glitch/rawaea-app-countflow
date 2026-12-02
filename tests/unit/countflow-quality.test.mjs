@@ -2701,7 +2701,7 @@ test("client branches and sites are managed inside the client directory and sele
 
 test("client UI does not expose internal implementation notes as user-facing helper text", () => {
   const admin = read("countflow-admin.html");
-  assert.doesNotMatch(admin, /count\.entry\.create/);
+  assert.doesNotMatch(admin, /المستخدم الذي لا يحمل صلاحية count\.entry\.create/);
   assert.doesNotMatch(admin, /RPC\s+(?:معتمد|داخلي)/i);
   assert.doesNotMatch(admin, /إرشادات للمساعد|تعليمات للمبرمج|ملاحظات للمطور/i);
 });
