@@ -2731,3 +2731,15 @@ test("operation supervisor KPI visibility matches the database supervisor author
   assert.match(admin, /async function openOperationTeamKpiModal\(\)[\s\S]*?state\.operationManageProjects\?\.has\(s\.project_id\)/);
   assert.match(migration, /counting_private\.is_supervisor\(v_project_id\)/);
 });
+
+
+test("project delete audit trigger does not insert a child row after its parent is deleted", () => {
+  const migration = read("database/migrations/20261202180000_countflow_project_delete_audit_fk_guard_v1.sql");
+  const sql = read("tests/project-delete-audit-rollback.sql");
+  assert.match(migration, /TG_TABLE_NAME='count_projects' AND TG_OP='DELETE'/);
+  assert.match(migration, /RETURN OLD;/);
+  assert.match(migration, /count_audit_log\.project_id/);
+  assert.match(sql, /DELETE FROM public\.count_projects WHERE id=v_project AND client_id=v_client/);
+  assert.match(sql, /DELETE FROM public\.count_clients WHERE id=v_client/);
+  assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+});
