@@ -440,8 +440,8 @@ test.describe("CountFlow counter", () => {
     await page.locator("#loginBtn").click();
     await expect(page.locator("#login")).toBeHidden({ timeout: 20000 });
 
-    await page.locator("#barcode").fill(locationCode);
-    await page.locator("#barcode").press("Enter");
+    await page.locator("#locationBarcode").fill(locationCode);
+    await page.locator("#locationBarcode").press("Enter");
     await expect(page.locator("#location")).not.toHaveValue("");
 
     await page.locator("#barcode").fill(productBarcode);
@@ -450,6 +450,15 @@ test.describe("CountFlow counter", () => {
     await page.locator("#barcode").fill(productBarcode);
     await page.locator("#barcode").press("Enter");
     await expect(page.locator("#quantity")).toHaveValue("2");
+    await expect(page.locator("#counterCart")).toBeVisible();
+    await page.locator("#pauseCounterBtn").click();
+    await expect(page.locator("#counterPausedNote")).toBeVisible();
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await page.locator("#resumeCounterBtn").click();
+    await expect(page.locator("#counterPausedNote")).toBeHidden();
+    await expect(page.locator("#quantity")).toHaveValue("2");
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#clearCounterDraftBtn").click();
 
     // Deliberately do not click Save: this test is read-only against CountFlow data.
   });

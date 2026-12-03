@@ -3730,3 +3730,29 @@ LVE-747 records a conflict between the standing operational constitution's datab
 
 ### 5. Phase boundary
 **Phase 1 COMPLETED; Phase 2 has not started at this checkpoint.** Supabase access was read-only. No database/schema/policy/Storage/Auth changes, QA data, branch, or temporary file was created.
+
+---
+
+## LVE-2026-12-03-COUNTER-UPGRADE — Phase 2: core counter workspace implementation
+
+**Status:** IMPLEMENTED — code and regression coverage committed; CI execution and runtime validation pending.  
+**Parent diagnosis:** Phase 1 in commit `cde337a05a5f78aaa2864ae0969b9fcc293c086a`.  
+**Main HEAD before Phase 2 commit:** `cde337a05a5f78aaa2864ae0969b9fcc293c086a`.  
+**Files in this phase:** `countflow.html`, `tests/unit/countflow-quality.test.mjs`, `tests/e2e/smoke.spec.ts`, and this state record.
+
+### Implemented
+1. **Separate shelf/location scan:** new `#locationBarcode`, manual resolver and independent `#locationCameraBtn`. The resolver uses assigned `count_locations.code` rows; rejects unknown or duplicate codes; prevents changing to another location while an unsaved product is active. Item scanning no longer consumes location codes.
+2. **Unit barcode regression:** retained primary barcode and `count_products.units` JSONB alternative-unit resolution. The camera dispatches scans to the dedicated location or product field. No non-existent tables or columns were introduced.
+3. **Current-session side cart:** responsive panel distinguishes committed count entries, local pending queue events, and current unsaved product draft; shows unit-aware quantity summary, saved-entry total, pagination and full-history link. Committed entries are read-only; no update/delete path added.
+4. **Device-local pause/resume:** IndexedDB v1 upgraded to v2 without replacing/deleting existing `queue`; separate `counter_state` store persists by project/session/member/device composite key. Pause disables scanner/save inputs and stops camera. Resume restores product/unit/quantity/note/location. Clear draft affects only unsaved line; committed and queued events are preserved. Does not change global session status because server session transition is owner-only.
+5. **Existing counting flow:** retained save RPC, offline idempotent queue, device approval, location assignment, evidence upload, recount and append-only server history.
+
+### Regression / E2E coverage added
+- Unit tests assert separated input fields, retained alternate-unit resolution, camera target routing, append-only boundary, IndexedDB queue preservation, scoped draft identity and pause/resume.
+- Authenticated Playwright counter flow now scans location through `#locationBarcode`, scans product twice, checks cart, pauses/resumes and clears unsaved draft without saving a server record.
+- These are **tests added**, not passing test results. CI and runtime validation are pending.
+
+### Data and safety
+No Supabase schema/data/Storage/Auth write occurred in Phase 2. No QA records, users or temporary files were created. No branch was created. Existing count records remain append-only.
+
+**Phase boundary:** Phase 2 implementation is ready for CI validation. Phase 3 (fast mode and securely scoped expected-quantity enhancements) has not started at this checkpoint.

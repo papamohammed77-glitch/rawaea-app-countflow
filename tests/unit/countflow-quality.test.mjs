@@ -2916,3 +2916,34 @@ test("member directory reports main-system screen scopes separately from app lau
   assert.ok(admin.includes("screens.push('المراقبة')"));
   assert.ok(migration.includes("'operation.read','operation.manage','team.read','team.manage','control.read'"));
 });
+
+
+test("counter item and location barcode inputs are independent and the current-session cart is read-only for committed records", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes('id="locationBarcode"'));
+  assert.ok(source.includes('id="findLocationBtn"'));
+  assert.ok(source.includes('id="locationCameraBtn"'));
+  assert.ok(source.includes("async function findLocation()"));
+  assert.ok(source.includes("counterUnitByBarcode(matched,code)"));
+  assert.ok(!source.includes("const scannedLocation=(locations||[])"));
+  assert.ok(source.includes("cameraTarget==='location'"));
+  assert.ok(source.includes('id="counterCart"'));
+  assert.ok(source.includes("async function loadMoreCounterCart()"));
+  assert.ok(source.includes("from('count_entries').select('id,quantity,unit,scan_code,counted_at,product_id,location_id')"));
+  assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
+});
+
+test("counter pause and resume use a separate project-session-member-device IndexedDB snapshot", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes("indexedDB.open(DB,2)"));
+  assert.ok(source.includes("createObjectStore('queue',{keyPath:'client_event_id'})"));
+  assert.ok(source.includes("createObjectStore('counter_state',{keyPath:'key'})"));
+  assert.ok(source.includes("[project.id,session.id,member.id,deviceId].join(':')"));
+  assert.ok(source.includes("async function pauseCounter()"));
+  assert.ok(source.includes("async function resumeCounter()"));
+  assert.ok(source.includes("await restoreCounterDraft()"));
+  assert.ok(source.includes("async function clearCounterDraft()"));
+  assert.ok(source.includes("لن يتم حذف أي عملية محفوظة أو بانتظار المزامنة"));
+  assert.ok(source.includes("!localPaused"));
+  assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
+});
