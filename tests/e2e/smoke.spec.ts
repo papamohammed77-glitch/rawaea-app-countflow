@@ -659,6 +659,181 @@ test("Owner sees the new-user entry point with no project and is guided to creat
   await expect(page.locator("#operationCreateModal")).toBeVisible();
 });
 
+test("monitor-only project member sees the Admin monitoring screen and no session mutation controls", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const client = state.tables.count_clients[0];
+    const project = {
+      id: "00000000-0000-4000-8000-000000000031",
+      client_id: client.id,
+      name: "QA Monitor Read Only",
+      code: "QA-MON-01",
+      status: "active",
+      created_at: "2026-12-03T00:00:00.000Z",
+      updated_at: "2026-12-03T00:00:00.000Z",
+    };
+    const session = {
+      id: "00000000-0000-4000-8000-000000000041",
+      project_id: project.id,
+      name: "QA Monitor Session",
+      status: "paused",
+      operation_type: "full_inventory",
+      operation_code: "QA-MON-SESSION",
+      branch_location_id: null,
+      site_location_id: null,
+      planned_start_at: "2026-12-03T10:00:00.000Z",
+      planned_end_at: null,
+      schedule_timezone: "Africa/Cairo",
+      priority: 3,
+      counting_mode: "mixed",
+      created_at: "2026-12-03T09:00:00.000Z",
+      started_at: "2026-12-03T10:00:00.000Z",
+      closed_at: null,
+      sync_barrier_version: 2,
+    };
+    state.tables.count_projects.push(project);
+    state.tables.count_sessions = [session];
+    state.tables.count_reconciliation_runs = [{
+      id: "00000000-0000-4000-8000-000000000051",
+      project_id: project.id,
+      session_id: session.id,
+      run_number: 1,
+      status: "computed",
+      expected_rows: 10,
+      counted_rows: 10,
+      matched_rows: 8,
+      variance_rows: 1,
+      uncounted_rows: 0,
+      total_expected: 100,
+      total_counted: 101,
+      created_at: "2026-12-03T11:00:00.000Z",
+      computed_at: "2026-12-03T11:05:00.000Z",
+      approved_at: null,
+      entry_count_snapshot: 10,
+    }];
+    state.tables.count_recount_tasks = [{
+      id: "00000000-0000-4000-8000-000000000061",
+      project_id: project.id,
+      session_id: session.id,
+      product_id: null,
+      location_id: null,
+      assigned_member_id: null,
+      status: "pending",
+      reason: "QA variance",
+      first_count_quantity: 10,
+      second_count_quantity: null,
+      variance_percent: 5,
+      created_at: "2026-12-03T11:06:00.000Z",
+    }, {
+      id: "00000000-0000-4000-8000-000000000062",
+      project_id: project.id,
+      session_id: session.id,
+      product_id: null,
+      location_id: null,
+      assigned_member_id: null,
+      status: "completed",
+      reason: "QA completed recount",
+      first_count_quantity: 10,
+      second_count_quantity: 11,
+      variance_percent: 10,
+      created_at: "2026-12-03T11:07:00.000Z",
+    }];
+    state.tables.count_alerts = [{
+      id: "00000000-0000-4000-8000-000000000071",
+      project_id: project.id,
+      session_id: session.id,
+      alert_type: "qa",
+      severity: "critical",
+      status: "open",
+      title: "QA open alert",
+      details: {},
+      created_at: "2026-12-03T11:08:00.000Z",
+    }];
+    state.tables.count_presence = [{
+      session_id: session.id,
+      member_id: "00000000-0000-4000-8000-000000000081",
+      device_id: "QA-DEVICE",
+      presence_state: "online",
+      last_seen_at: "2026-12-03T11:09:00.000Z",
+      pending_queue_count: 3,
+      pending_queue_digest: "qa-digest",
+      queue_reported_at: "2026-12-03T11:09:00.000Z",
+      acknowledged_lifecycle_version: 1,
+      queue_resolution: null,
+      queue_resolution_reason: null,
+      queue_resolved_at: null,
+    }];
+    state.tables.count_devices = [{
+      project_id: project.id,
+      member_id: "00000000-0000-4000-8000-000000000081",
+      device_id: "QA-DEVICE",
+      device_label: "QA device",
+      platform: "android",
+      app_version: "qa",
+      status: "active",
+      last_seen_at: "2026-12-03T11:09:00.000Z",
+      revoked_at: null,
+    }];
+    const monitor = {
+      id: "00000000-0000-4000-8000-000000000091",
+      email: "sara.monitor@example.invalid",
+      email_confirmed_at: "2026-12-03T00:00:00.000Z",
+      app_metadata: {},
+      user_metadata: {},
+    };
+    db.auth.getUser = async () => ({ data: { user: monitor }, error: null });
+    db.auth.getSession = async () => ({ data: { session: { access_token: "qa-monitor-session", user: monitor } }, error: null });
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_my_project_admin_memberships") return { data: [{
+        project_id: project.id,
+        client_id: client.id,
+        project_name: project.name,
+        project_code: project.code,
+        operation_read: false,
+        operation_manage: false,
+        team_read: false,
+        team_manage: false,
+        location_read: false,
+        location_manage: false,
+        control_read: true,
+      }], error: null };
+      if (name === "count_my_project_app_memberships") return { data: [], error: null };
+      if (name === "count_can_manage_team" || name === "count_can_manage_operation") return { data: false, error: null };
+      return originalRpc(name, args);
+    };
+    (window as any).__countflowMonitorSessionId = session.id;
+  });
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.side .nav[data-tab="operations"]')).toBeVisible();
+  await expect(page.locator('.side .nav[data-tab="operations"]')).toContainText("المراقبة اللحظية");
+  for (const tab of ["overview", "clients", "products", "members"]) {
+    await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toBeHidden();
+  }
+  await expect(page.locator("#supervisorAppLink")).toBeHidden();
+  await expect(page.locator("#counterAppLink")).toBeHidden();
+  await expect(page.locator("#monitoringAppLink")).toBeHidden();
+  await expect(page.locator("#memberCreateOpen")).toBeHidden();
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  const sessionId = "00000000-0000-4000-8000-000000000041";
+  await page.locator('[data-open-operation="' + sessionId + '"]').click();
+  await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator("#sessionWorkflowContent")).toContainText("مراقبة دورة الجلسة");
+  await expect(page.locator("#sessionWorkflowContent")).toContainText("وضع القراءة فقط");
+  for (const selector of [
+    "[data-session-action]", "[data-task-assign]", "[data-task-review]",
+    "[data-alert-action]", "[data-device-waive]", "#workflowGenerateAssignee",
+    "#workflowMinVariance",
+  ]) {
+    await expect(page.locator("#sessionWorkflowContent " + selector)).toHaveCount(0);
+  }
+  await expect(page.locator("#refreshSessionWorkflow")).toBeVisible();
+});
+
 test("admin operation workspace renders site selection, progress, recent scans, and team KPI surfaces", async ({ page }) => {
   await installMockOwnerSession(page);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
