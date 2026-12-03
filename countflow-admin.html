@@ -2024,7 +2024,7 @@ async function commitClientCatalogImport(){
   if($('sessionProject'))renderOperationCreateOptions();
   $('locationTable').innerHTML=state.locations.length?'<table><thead><tr><th>الموقع</th><th>النوع</th><th>الكود</th><th>الموقع الأب</th></tr></thead><tbody>'+state.locations.map(x=>{const parent=state.locations.find(p=>p.id===x.parent_id);return '<tr><td>'+esc(x.name)+'</td><td>'+esc(locationTypeName(x.location_type))+'</td><td>'+esc(x.code)+'</td><td>'+esc(parent?.name||'جذر')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لم تُعرّف مواقع بعد.</div>';
  }
- function canManageSessionWorkflow(projectId){return Boolean(state.platformOwner||state.operationManageProjects?.has(projectId));}
+ function canManageSessionWorkflow(projectId){return Boolean(state.platformOwner);}
  function renderSessions(){
   $('sessionTable').innerHTML=state.sessions.length?'<table><thead><tr><th>الجلسة</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>بدء التنفيذ</th><th>الإغلاق</th><th>الإجراءات</th></tr></thead><tbody>'+state.sessions.map(x=>{
    const canManage=canManageSessionWorkflow(x.project_id);
