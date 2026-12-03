@@ -3684,3 +3684,49 @@ LVE-747 records a conflict between the standing operational constitution's datab
 - Do not add custom roles until the role model, all affected RLS policies and all three applications have been designed and validated together.
 - Once the owner resolves the governance hold, proceed with narrow authenticated browser E2E and a small synthetic workbook first; do not assume Cloudflare deployed automatically.
 - Use `FINAL_EXECUTION_REPORT_LVE-748.md` as the detailed evidence and handoff; preserve PASS / UNKNOWN / OPEN labels and do not mark deployment or 90k load verification as passed without evidence.
+
+---
+
+## LVE-2026-12-03-COUNTER-UPGRADE — Phase 1: source and schema diagnosis
+
+**Status:** COMPLETED — mandatory reading, reverse analysis, source-to-reference comparison, and read-only Supabase schema/policy verification. No Counter code or database objects changed in this phase.  
+**Repository / branch:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**HEAD at diagnosis:** `4ea2354f08e9b6fa6cd56e43116ea56fe0ece21e`; branch inventory was `main` only.  
+**Latest CI before implementation:** run `47153937007` for LVE-817 — SUCCESS; Node 176/176, Deno PASS, Pages PASS, Playwright 10 passed / 4 skipped. The newer workflow run 654 on its follow-up doc/admin HEAD also passed.  
+**Counter source:** `countflow.html` SHA `02d583891e0b22a2425fa308bda16406baefeeb3`, 764 lines.  
+**POS reference:** `companies/company-1/sales/pos.html` SHA `4b34e63747b4b533c663e488049e80a1b81dd537`, 2,305 lines.
+
+### 1. Required reading evidence
+- Read `Reports/CONSTITUTION.md` completely (226 lines) and `CURRENT_STATE.md` completely (3,687 lines before this LVE append).
+- Read the latest reports: `FINAL_EXECUTION_REPORT_LVE-817.md`, `FINAL_EXECUTION_REPORT_LVE-816.md`, and `FINAL_REPORT_USERS_PERMISSIONS_LVE-815.md`. Also read `IMPLEMENTATION_REPORT_USERS_PERMISSIONS_LVE-804.md` and `FINAL_EXECUTION_REPORT_LVE-2026-12-02-OPERATIONS-E2E-PHASE5.md` for history and operating constraints.
+- Read the complete current `countflow.html` and complete POS `pos.html`; no implementation change preceded the mandatory reading.
+- Supabase environment `rawaea-staging` / `hfzznsiprnwkpayskzhu` is the only CountFlow data target. No RAWAEA ERP / SMART ERP resources were touched.
+
+### 2. Gap analysis grounded in current code
+
+| Gap | Current source evidence | Finding / implementation decision |
+|---|---|---|
+| 1. Alternate-unit barcode | `countflow.html` lines 537–568 (`counterUnitRows`, `counterUnitByBarcode`, unit rendering); lines 571–623 (`findProduct`) | **PARTIALLY CLOSED ALREADY.** The primary item barcode queries `count_products.barcode`; alternate-unit barcode resolves against `count_products.units` JSONB with ambiguity rejection and preselects its unit. Preserve and regression-test this behavior; do not invent `count_product_units` or `count_products_master` tables. |
+| 1. Location detection | `countflow.html` lines 571–583 resolve `locations[].code` inside the same field before item lookup | The real schema exposes `count_locations.code`, not a `barcode` column. A dedicated location scanner must use this real code contract and reject ambiguous codes. |
+| 2. Separate location input | `countflow.html` lines 100–110: one camera and one unified input; line 136: location select only after product selection | **GAP CONFIRMED.** Add a dedicated location-code field and explicit camera target; product field must no longer consume location codes. |
+| 3. Persistent side cart | `countflow.html` lines 120–136 product form; line 624 save/reset; `loadHistory` renders only the history tab | **GAP CONFIRMED.** No current-session count list is visible during scanning. Build a persistent current-session panel using server entries and local pending/draft state. Committed entries are append-only; don't add destructive delete/edit of them. Authorized corrections remain a separate recount workflow. |
+| 4. Pause/resume | IndexedDB queue helpers at lines 224–240 store queued count events only; no local draft pause controls | **GAP CONFIRMED.** Add an IndexedDB device-local draft snapshot. Global `count_sessions.status` cannot be changed by the Counter: current `count_transition_session` is platform-owner-only (also documented in LVE-817). |
+| 5. Fast loop | `saveCount` line 624 resets product and returns focus to barcode after save; no quantity Enter/fast-mode handler | **GAP CONFIRMED.** Add an opt-in fast toggle; Enter in quantity uses the existing save and queue path, then returns focus to item barcode only after success. |
+| 6–7. Expected quantity / discrepancy | `count_expected_balances` exists, keyed by session/product/location; `count_sessions.show_expected_quantity` exists | A general `count_products.expected_qty` is not a safe shelf-level expected value. RLS currently lets only owner/supervisor read `count_expected_balances`, and the table has zero rows. A Counter-facing secure scoped read endpoint is required before display; do not bypass RLS or reveal expected values. |
+
+### 3. Verified database contracts and safety boundaries
+- `count_locations` has `code` and `name`; **no `barcode` column**. Neither `count_product_units` nor `count_products_master` exists in public schema.
+- Current product contract is `count_products.barcode` plus alternative units in `count_products.units` JSONB.
+- `count_entries` are server-created append-only records; idempotent inserts use `client_event_id`; corrections are independent recount tasks/rounds, not updates or deletes.
+- `count_expected_balances` read policy is platform owner or supervisor only. Current row count is zero. `count_sessions.show_expected_quantity` is the disclosure switch.
+- Counter RPC validates active membership/session/device, item/unit, project location, and assignment. The current offline queue/barrier behavior must be retained.
+- `count_transition_session` is owner-only. A device-local pause is the supported counter-safe behavior.
+- No authenticated Counter E2E data is present: no client/project/session/location/expected balance and no Counter credentials. No QA users or rows were created.
+
+### 4. POS interaction patterns adopted (not copied)
+- POS item/cart patterns: `addToCart` line 1122, `updateCartUI` line 1161, `clearCart` line 1176, `holdInvoice` line 1185, and `resumeInvoice` line 1193. These provide reference patterns only.
+- Price, discounts, sales, invoice payment, returns, treasury, and stock posting are expressly excluded.
+- CountFlow displays quantities and units only. Persisted entries are immutable; edit/remove applies only to an unsaved device draft, while saved corrections use recount.
+
+### 5. Phase boundary
+**Phase 1 COMPLETED; Phase 2 has not started at this checkpoint.** Supabase access was read-only. No database/schema/policy/Storage/Auth changes, QA data, branch, or temporary file was created.
