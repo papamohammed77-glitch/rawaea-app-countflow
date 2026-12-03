@@ -2805,7 +2805,8 @@ test("user and role editors are accessible, bounded modals with explicit client/
   assert.match(admin, /renderRolePermissions\(selectedPermissions\)/);
   assert.match(admin, /nextClientId!==state\.roleClientId\)resetCustomRole\(\)/);
   assert.match(admin, /اختر العميل أولاً لإدارة أدواره|لا يوجد عميل مسجل حتى الآن/);
-  assert.match(admin, /سيتم إنشاء العضوية داخل: '\+project\.name/);
+  assert.match(admin, /ستُنشأ العضوية داخل: '\+project\.name/);
+  assert.match(admin, /id="memberCreateProject"/);
   assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
   assert.match(admin, /memberCreateOpen/);
   assert.match(admin, /openWorkspaceDialog\('memberCreateModal','closeMemberCreateModal'\)/);
@@ -2833,7 +2834,12 @@ test("member creation selects a project in the modal and loads only server-assig
   assert.match(admin, /const targetProjectId=\$\('memberCreateProject'\)\.value/);
   assert.match(admin, /project_id:targetProject\.id/);
   assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
-  assert.doesNotMatch(admin, /if\(!state\.project\)return notify\('اختر تكليفاً أولاً\.'/);
+  const submitStart = admin.indexOf("$('memberForm').addEventListener('submit'");
+  const submitEnd = admin.indexOf("$('locationForm').addEventListener('submit'", submitStart);
+  assert.ok(submitStart >= 0 && submitEnd > submitStart);
+  const memberSubmit = admin.slice(submitStart, submitEnd);
+  assert.match(memberSubmit, /const targetProjectId=\$\('memberCreateProject'\)\.value/);
+  assert.doesNotMatch(memberSubmit, /state\.project/);
 });
 
 test("default system auditor receives only the Admin monitoring screen and no separate monitoring app", () => {
