@@ -1,3 +1,47 @@
+## LVE-817 — COMPLETED: إنشاء المستخدم من التبويب، اختيار التكليف داخل النافذة، وحماية المراقبة
+
+**التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** CODE + DATABASE + CI + MOCKED E2E PASS. Live authenticated user acceptance remains OPEN.  
+**المستودع:** papamohammed77-glitch/rawaea-app-countflow  
+**الفرع:** main فقط.  
+**آخر commit:** 983c08ae8fb05fe59ba227783217e226d39e3710  
+**CI:** [Run 47153937007 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47153937007) — Node 176/176، Deno PASS، Pages build PASS، Playwright 10 passed / 4 skipped، Production/Main SHA parity PASS.  
+**Supabase:** rawaea-staging / hfzznsiprnwkpayskzhu.  
+**Edge Function:** counting-provision-member v9 — ACTIVE — verify_jwt=true (unchanged).
+
+### إغلاق الفجوات
+- زر «مستخدم جديد» يظهر لمالك المنصة حتى دون مشروع محدد؛ اختيار العميل/ملف التكليف صار داخل النافذة.
+- قائمة الأدوار تُجلب عبر count_project_assignable_roles للملف المختار، ولا يُسمح بإنشاء Auth user بلا عضوية project-scoped ودور قابل للإسناد.
+- عند عدم وجود ملف تكليف تظهر خطوات إعداد العميل/أول مهمة ويظل الحفظ معطلاً.
+- بقي جدول المستخدمين/العضويات واحداً يعرض الاسم والبريد والدور والتطبيقات المسموحة والحالة وإجراءات الإدارة.
+- تعديل الاسم واسم الدخول الداخلي، تغيير الدور بحفظ صريح، تغيير حالة العضوية وإعادة تعيين كلمة المرور تبقى ضمن المسارات القائمة. البريد للقراءة فقط لأنه معرّف Auth ويتطلب تحققاً مستقلاً.
+- migration 20261203162731 قصرت الدور النظامي Auditor الافتراضي على دخول النظام الأم + control.read؛ أزيلت operation.read وteam.read وapp.monitoring.access.
+- دورة الجلسة وقرارات إعادة العد والتنبيهات وتجاوز طابور الجهاز لا تظهر إلا لمالك المنصة، وفق تعريفات RPC الحية التي تشترط platform owner. مراقب control.read يرى تفاصيل الجلسة للقراءة فقط.
+- اختبار Playwright جديد يثبت أن مراقباً لا يملك إلا control.read يرى شاشة «المراقبة اللحظية» فقط، ولا يحصل على أزرار تغيير الجلسة أو التسوية أو مراجعة إعادة العد أو التنبيهات أو تجاوز الجهاز.
+
+### التحقق
+- **CODE VERIFIED:** countflow-admin.html، countflow-sw.js، اختبارات Node وPlaywright.
+- **DATABASE VERIFIED:** clients=0, projects=0, members=0, client_members=0, roles=4, custom_roles=0, role_permissions=54. صلاحيات Auditor = app.admin.access + control.read + صلاحيات القراءة المساندة فقط.
+- **MIGRATION VERIFIED:** 20261203162731_countflow_system_auditor_admin_monitoring_only_v1 مطبقة وموجودة في repository.
+- **EDGE VERIFIED:** counting-provision-member v9 ACTIVE / verify_jwt=true؛ لم تتغير.
+- **E2E VERIFIED:** إنشاء مستخدم من النافذة بملف تكليف مختار، حالة زر الإنشاء دون مشروع، ومراقب فقط read-only؛ بيانات Playwright في ذاكرة المتصفح لا في Supabase.
+- **CI VERIFIED:** Run 47153937007 SUCCESS — Node 176/176، Deno PASS، Pages PASS، Playwright 10/14 passed (4 skipped)، build-info parity مع main PASS.
+- **OPEN:** اختبارات الدخول الحقيقية للمشرف والعداد والمالك ومسح باركود بموقع/صنف اختبار؛ لا توجد عضويات أو بيانات اعتماد اختبار في staging.
+
+### آخر نقطة مثبتة
+LVE-817 مكتمل على main. لا تكرر تغيير زر الإنشاء أو حارس المراقب. الخطوة التالية هي اختبار Auth حقيقي بعد توفير عميل/تكليف وحسابات اختبار معتمدة، ثم اختبار تغيير البريد عبر Auth verification فقط.
+
+**الملفات:** countflow-admin.html، countflow-sw.js، tests/unit/countflow-quality.test.mjs، tests/e2e/smoke.spec.ts، database/migrations/20261203162731_countflow_system_auditor_admin_monitoring_only_v1.sql.
+
+**توصيات المرحلة التالية وتسليم الاستمرارية**
+1. إنشاء عميل وملف تكليف حقيقيين بالبيانات المعتمدة؛ بعد ذلك إنشاء حسابات Supervisor/Counter/Auditor لاختبار Auth.
+2. اختبار كل تطبيق بجلسة دخول منفصلة، والتحقق من أن الصلاحيات تُطبق من قاعدة البيانات لا من النصوص في الجدول.
+3. اختبار العضويات المتعددة للمستخدم نفسه؛ تبقى صفوف الجدول لكل عضوية وتكليف.
+4. تغيير البريد يبقى خارج تعديل الملف إلى أن يُنفذ تدفق Auth مستقل مع تحقق.
+5. لا تُنشأ أي بيانات QA دائمة في staging دون موافقة تشغيلية منفصلة وخطة تنظيف موثقة.
+
+---
+
 ## LVE-816 — COMPLETED: نوافذ إدارة الأدوار والمستخدمين وحماية النطاق
 
 **التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
