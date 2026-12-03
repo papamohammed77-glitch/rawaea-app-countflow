@@ -465,7 +465,13 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
   }
   await page.locator('.side .nav[data-tab="members"]').click();
   await expect(page.locator("#tab-members")).toBeVisible();
+  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
+  await page.locator("#openRoleManagementModal").click();
   await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#roleManagementPanel")).toHaveAttribute("aria-hidden", "false");
+  await page.locator("#closeRoleManagementModal").click();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
   await expect(page.locator("#memberTable")).toBeVisible();
   await expect(page.locator("#tab-teams")).toBeHidden();
   await expect(page.locator("#tab-roles")).toHaveCount(0);
@@ -498,7 +504,12 @@ test("authenticated Owner sees exactly five primary domains and contextual desti
     await expect(page.locator("#tab-" + tab)).toBeVisible();
   }
   await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
+  await page.locator("#openRoleManagementModal").click();
   await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await page.locator("#closeRoleManagementModal").click();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
   await expect(page.locator("#tab-teams")).toBeHidden();
   await expect(page.locator("#tab-roles")).toHaveCount(0);
 });
@@ -571,10 +582,12 @@ test("users and permissions E2E creates a scoped custom role and provisions a me
   await expect(page.locator("#roleManagementPanel")).toBeVisible();
   await expect(page.locator("#roleManagementPanel")).toHaveAttribute("aria-hidden", "false");
   await page.locator("#roleClientScope").selectOption("00000000-0000-4000-8000-000000000011");
+  await expect(page.locator('#rolePermissionOptions input[value="app.admin.access"]')).toBeAttached();
 
+  await page.waitForFunction(() => Boolean((window as any).Swal?.fire));
   await page.evaluate(() => {
     const swal = (window as any).Swal;
-    if (swal) swal.fire = async () => ({ isConfirmed: true, value: true });
+    swal.fire = async () => ({ isConfirmed: true, value: true });
   });
   await page.locator("#customRoleName").fill("مشرف جرد");
   await page.locator("#customRoleDescription").fill("إدارة العمليات والفريق واستخدام تطبيق المشرف.");

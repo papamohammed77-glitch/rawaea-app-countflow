@@ -2795,6 +2795,8 @@ test("user and role editors are accessible, bounded modals with explicit client/
   assert.match(admin, /event\.key==='Escape'/);
   assert.match(admin, /event\.key!=='Tab'/);
   assert.match(admin, /function syncRoleScopeGuidance\(/);
+  assert.match(admin, /renderRolePermissions\(selectedPermissions\)/);
+  assert.match(admin, /nextClientId!==state\.roleClientId\)resetCustomRole\(\)/);
   assert.match(admin, /اختر العميل أولاً لإدارة أدواره|لا يوجد عميل مسجل حتى الآن/);
   assert.match(admin, /سيتم إنشاء العضوية داخل: '\+project\.name/);
   assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
