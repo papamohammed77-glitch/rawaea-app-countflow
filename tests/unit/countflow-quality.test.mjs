@@ -2313,7 +2313,7 @@ test("image/identity migration enforces barcode SKU conflicts and real storage o
 
 test("Admin operations present one unified task navigation and a client/branch-first creator", () => {
   const admin = read("countflow-admin.html");
-  assert.equal((admin.match(/data-tab="operations"/g)||[]).length, 1);
+  assert.equal((admin.match(/<button[^>]*\\bdata-tab="operations"/g)||[]).length, 1);
   assert.doesNotMatch(admin, /data-tab="projects"|data-tab="sessions"/);
   assert.match(admin, /id="tab-projects" class="section hidden"/);
   assert.match(admin, /id="tab-sessions" class="section hidden"/);
