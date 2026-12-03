@@ -2766,6 +2766,13 @@ test("application access is permission-driven rather than hard-coded to role enu
   assert.doesNotMatch(monitoring, /\.eq\('role','auditor'\)/);
 });
 
+test("monitor-only project roles see the live-monitoring label rather than an administration label", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /monitorOnly=a\.some\(x=>x\.controlRead\)&&!hasOperationScope/);
+  assert.match(admin, /operationsLabel=monitorOnly\?'المراقبة اللحظية':'إدارة العمليات'/);
+  assert.match(admin, /لا تتضمن هذه الشاشة إدارة الفريق أو تعديل العمليات/);
+});
+
 test("admin user and role management share one permission-aware workspace", () => {
   const admin = read("countflow-admin.html");
   assert.ok(admin.includes('id="roleManagementPanel"'));

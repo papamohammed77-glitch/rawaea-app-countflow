@@ -953,7 +953,21 @@
  }
  function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('identity').textContent=(state.user?.email||'حساب CountFlow')+(state.platformOwner?' · مالك المنصة':state.projectRoleMode?' · صلاحيات المشروع':' · مدير العميل');document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.toggle('hidden',!state.platformOwner));$('projectClient').closest('.field').classList.toggle('hidden',!state.platformOwner);$('openRoleManagementModal')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles)||Boolean(state.projectRoleMode)); }
  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginError').textContent=message; }
- function applyProjectRoleNavigation(){if(!state.projectRoleMode)return;const a=[...(state.projectModeAccess?.values?.()||[])],ops=a.some(x=>x.operationRead||x.operationManage||x.controlRead),team=a.some(x=>x.teamRead||x.teamManage);document.querySelectorAll('.nav[data-tab]').forEach(b=>{const ok=b.dataset.tab==='operations'?ops:b.dataset.tab==='members'?team:false;b.classList.toggle('hidden',!ok);b.disabled=!ok;});$('openRoleManagementModal')?.classList.add('hidden');$('supervisorAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.supervisor.access'));$('counterAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.counter.access'));$('monitoringAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.monitoring.access'));if(ops)activateTab('operations');else if(team)activateTab('members');}
+ function applyProjectRoleNavigation(){
+  if(!state.projectRoleMode)return;
+  const a=[...(state.projectModeAccess?.values?.()||[])],hasOperationScope=a.some(x=>x.operationRead||x.operationManage),monitorOnly=a.some(x=>x.controlRead)&&!hasOperationScope,ops=hasOperationScope||monitorOnly,team=a.some(x=>x.teamRead||x.teamManage);
+  document.querySelectorAll('.nav[data-tab]').forEach(b=>{const ok=b.dataset.tab==='operations'?ops:b.dataset.tab==='members'?team:false;b.classList.toggle('hidden',!ok);b.disabled=!ok;});
+  const operationsNav=document.querySelector('.nav[data-tab="operations"]'),operationsLabel=monitorOnly?'المراقبة اللحظية':'إدارة العمليات';
+  if(operationsNav){const labelNode=[...operationsNav.childNodes].reverse().find(node=>node.nodeType===3&&String(node.textContent||'').trim());if(labelNode)labelNode.textContent=operationsLabel;else operationsNav.append(document.createTextNode(operationsLabel));operationsNav.setAttribute('aria-label',operationsLabel);}
+  const operationsSection=$('tab-operations'),operationsHeading=operationsSection?.querySelector('.headrow h2'),operationsDescription=operationsSection?.querySelector('.headrow .hint');
+  if(operationsHeading)operationsHeading.textContent=operationsLabel;
+  if(operationsDescription)operationsDescription.textContent=monitorOnly?'عرض المهام وحالة الجرد ونتائج المتابعة للقراءة فقط. لا تتضمن هذه الشاشة إدارة الفريق أو تعديل العمليات.':'كل صف يمثل مهمة جرد مرتبطة بعميل وفرع. افتح المهمة لمتابعة التنفيذ والفريق والنتائج.';
+  $('openRoleManagementModal')?.classList.add('hidden');
+  $('supervisorAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.supervisor.access'));
+  $('counterAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.counter.access'));
+  $('monitoringAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.monitoring.access'));
+  if(ops)activateTab('operations');else if(team)activateTab('members');
+ }
  function applyPermissionVisibility(){const id=state.project?.id,canManageTeam=Boolean(id&&state.memberManageProjects?.has(id));$('memberCreateOpen')?.classList.toggle('hidden',!canManageTeam);if(state.projectRoleMode){$('newOperationButton')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('overviewNewOperation')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('openRoleManagementModal')?.classList.add('hidden');}else $('openRoleManagementModal')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles));}
   const TAB_PRIMARY_FOR_VIEW=Object.freeze({
    overview:'overview',audit:'overview',license:'overview',
