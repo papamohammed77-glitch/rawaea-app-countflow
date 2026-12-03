@@ -97,7 +97,7 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
     ];
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
-      if (name === "count_can_manage_team" || name === "count_can_manage_operation") return { data: true, error: null };
+      if (name === "count_can_manage_project_members" || name === "count_can_manage_operation") return { data: true, error: null };
       if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
         ...member, email: member.email || "qa.user@example.invalid", role_name: state.tables.count_roles.find((role: any) => role.id === member.role_id)?.name || member.role,
         application_permissions: state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code),
