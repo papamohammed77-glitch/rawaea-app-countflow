@@ -1,3 +1,45 @@
+## LVE-816 — COMPLETED: نوافذ إدارة الأدوار والمستخدمين وحماية النطاق
+
+**التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** COMPLETED — code, source tests, mocked Playwright E2E, Pages build and Production/Main SHA parity PASS. Live authenticated account E2E remains OPEN.  
+**المستودع:** papamohammed77-glitch/rawaea-app-countflow  
+**الفرع:** main فقط.  
+**آخر commit للكود والاختبارات:** e189ced85d1f587227ee064e5e8fb5fe4a3e710b  
+**CI:** [Run 47147380077 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47147380077) — Node 172/172، Deno PASS، Pages PASS، Playwright 8 passed / 4 skipped، Production/Main SHA parity PASS.  
+**Supabase:** rawaea-staging / hfzznsiprnwkpayskzhu.  
+**Edge Function:** counting-provision-member v9 — ACTIVE — verify_jwt=true (unchanged).
+
+### التنفيذ
+
+- نقل محرر الأدوار من قسم inline إلى Modal بمدخل زر داخل تبويب المستخدمين؛ لا يوجد تبويب أدوار منفصل.
+- نقل إنشاء المستخدم إلى Modal منفصل يفتح بزر «مستخدم جديد».
+- إبقاء جدول عضويات واحد يعرض الاسم والبريد والدور والتطبيقات أو الشاشات المسموحة والحالة.
+- ضبط Modal للوصول بلوحة المفاتيح: Escape، إغلاق الخلفية، focus trap، استعادة focus، scroll lock، وARIA dialog attributes.
+- تهيئة قائمة صلاحيات الدور عند فتح دور جديد، ومسح مسودة الدور عند تغيير العميل.
+- عرض العميل وملف التكليف المستهدف قبل إنشاء العضوية، وتصفية الأدوار إلى أدوار العميل نفسه والتحقق من تطابق العميل قبل الإرسال.
+- استمرار حفظ الدور عبر count_update_role_permissions، وإسناد الدور عبر count_update_project_member_role، وإنشاء الحساب والعضوية عبر counting-provision-member الحالية.
+- عند منح control.read دون operation.read/manage، تظهر الشاشة باسم «المراقبة اللحظية» وبوصف القراءة فقط.
+- تحديث Service Worker إلى countflow-sw-20261203-1 لإعادة precache لواجهات CountFlow.
+
+### الأدلة والتحقق
+
+- **CODE VERIFIED:** countflow-admin.html يحوي زري إدارة الأدوار ومستخدم جديد ونافذتين مستقلتين وجدول عضويات موحداً، مع guard لنطاق العميل والتكليف.
+- **DATABASE VERIFIED:** count_update_role_permissions(uuid,text[]) هي SECURITY INVOKER؛ anon EXECUTE=false؛ authenticated EXECUTE=true؛ وتفرض اعتماد تطبيقات العد والمشرف والمراقبة والنظام الأم خادمياً.
+- **DATABASE VERIFIED:** clients=0، projects=0، members=0، roles=4 (system legacy)، role_permissions=57؛ qa_clients=0 وqa_projects=0. لا تغييرات بيانات أو Schema أو ACL أو RLS في هذه المهمة.
+- **EDGE VERIFIED:** counting-provision-member v9 ACTIVE / verify_jwt=true؛ لم يُنشر أو يعدّل.
+- **CI VERIFIED:** Run 47147380077 SUCCESS — 172 Node PASS، Deno PASS، allowlisted Pages build PASS، Playwright 8 PASS / 4 SKIPPED، Production/Main SHA parity PASS.
+- **E2E VERIFIED:** Playwright في mock معزول أنشأ «مشرف جرد»، تحقق من رموز الصلاحيات ونطاق العميل، أغلق Modal الأدوار، فتح Modal المستخدم، وتحقق من payload provisioning لأحمد إلى project المستهدف. لا توجد كتابة إلى Supabase.
+- **OPEN:** 4 اختبارات تحتاج أسرار وعضويات واقعية: supervisor login، counter login، barcode/location scan، owner authenticated login. لا يمكن إثباتها من mock.
+
+**المرحلة 1 اكتملت. المرحلة 2 اكتملت. المرحلة 3 (المصادقة الواقعية بحسابات فعلية) لم تبدأ لغياب بيانات الاختبار المعتمدة.**
+
+**الملفات الوظيفية المعدلة:** countflow-admin.html، countflow-sw.js، tests/unit/countflow-quality.test.mjs، tests/e2e/smoke.spec.ts.  
+**لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.**
+
+**آخر نقطة مثبتة:** التنفيذ والاختبارات الآلية وE2E المحاكى ومطابقة نشر Pages مكتملة على main؛ بقيت مصادقة الحسابات الحقيقية مفتوحة. لا تكرر LVE-816؛ ابدأ من قسم توصيات المرحلة التالية في Reports/FINAL_EXECUTION_REPORT_LVE-816.md.
+
+---
+
 ## LVE-815 — COMPLETED: إدارة المستخدمين والصلاحيات الديناميكية
 
 **التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
