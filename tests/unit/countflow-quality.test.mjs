@@ -2743,3 +2743,39 @@ test("project delete audit trigger does not insert a child row after its parent 
   assert.match(sql, /DELETE FROM public\.count_clients WHERE id=v_client/);
   assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
 });
+
+
+test("application access is permission-driven rather than hard-coded to role enum values", () => {
+  const counter = read("countflow.html");
+  const supervisor = read("Countflow-supervisor.html");
+  const monitoring = read("countflow-control.html");
+  assert.ok(counter.includes("count_my_project_app_memberships',{p_permission_code:'app.counter.access'"));
+  assert.ok(supervisor.includes("count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'"));
+  assert.ok(supervisor.includes("count_project_count_capable_members"));
+  assert.ok(monitoring.includes("count_my_project_app_memberships',{p_permission_code:'app.monitoring.access'"));
+  assert.doesNotMatch(counter, /\.eq\('role','counter'\)/);
+  assert.doesNotMatch(supervisor, /x\.role==='supervisor'/);
+  assert.doesNotMatch(monitoring, /\.eq\('role','auditor'\)/);
+});
+
+test("admin user and role management share one permission-aware workspace", () => {
+  const admin = read("countflow-admin.html");
+  assert.ok(admin.includes('id="roleManagementPanel"'));
+  assert.ok(admin.includes('id="memberTable"'));
+  assert.ok(admin.includes("count_my_project_admin_memberships"));
+  assert.ok(admin.includes("count_project_member_directory_v2"));
+  assert.ok(admin.includes("application_permissions"));
+  assert.ok(admin.includes("count_update_project_member_role"));
+  assert.ok(admin.includes("count_project_assignable_roles"));
+  assert.doesNotMatch(admin, /id="tab-roles"/);
+  assert.doesNotMatch(admin, /data-subtab="teams"/);
+  assert.doesNotMatch(admin, /id="memberUsername"/);
+});
+
+test("provisioning validates role assignment and server-guards last administrator status", () => {
+  const source = read("functions/counting-provision-member/index.ts");
+  assert.ok(source.includes("count_can_assign_project_role"));
+  assert.ok(source.includes('action === "set_status"'));
+  assert.ok(source.includes("LAST_ACTIVE_PROJECT_SUPERVISOR"));
+  assert.ok(source.includes("member.status_changed"));
+});

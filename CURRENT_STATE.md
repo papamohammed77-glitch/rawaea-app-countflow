@@ -1,3 +1,32 @@
+## LVE-804 — تنفيذ المستخدمين والصلاحيات الديناميكية
+
+**التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** IMPLEMENTATION DRAFT STAGED — التحقق الآلي والنشر لم يكتمل بعد.  
+**الفرع:** main فقط؛ HEAD الأساس 1b960a54eadb816ffe74b69cebaa80769586ead9.  
+**نطاق التغيير:** countflow-admin.html، countflow.html، Countflow-supervisor.html، countflow-control.html، functions/counting-provision-member/index.ts، tests/unit/countflow-quality.test.mjs.
+
+### التنفيذ المضاف
+- دعم دخول أعضاء المشروع للنظام الأم عبر count_my_project_admin_memberships، وقصر المشاريع والوجهات على عضويات المستخدم وصلاحيات العمليات والفريق والمراقبة.
+- إخفاء جميع وجهات النظام الأم غير المصرح بها، وإظهار العمليات/الفريق وفق permission flags؛ إظهار روابط التطبيقات الأخرى فقط إذا كان لدى المستخدم app access.
+- استبدال role enum عند دخول تطبيق العد والمشرف والمراقبة بدوال count_my_project_app_memberships المناسبة.
+- استبدال تصفية أعضاء الإسناد في تطبيق المشرف بدالة count_project_count_capable_members.
+- توحيد الأدوار والمستخدمين داخل شاشة واحدة، وعرض البريد الإلكتروني والتطبيقات المسموحة من count_project_member_directory_v2.
+- تغيير الدور عبر count_update_project_member_role، وقائمة أدوار الإسناد عبر count_project_assignable_roles.
+- إضافة تعديل الاسم واسم الدخول، وتغيير الحالة عبر Edge Function مع حماية آخر مسؤول نشط وتسجيل التدقيق.
+- حماية إنشاء العضوية server-side عبر count_can_assign_project_role لمنع تصعيد الدور عبر service-role provisioning.
+- إظهار الصلاحيات الحساسة للمحرر مع تأكيد قبل الحفظ، وتوليد role_key تلقائياً.
+- إزالة مدخل تبويب فرق العمل وإخفاء قسمه دون حذف بيانات الفرق أو عقود إسناد الفرق المستخدمة في العمليات.
+
+### قيود الاختبار
+- لم تُنشأ بيانات QA أو حسابات تجريبية، ولم يحدث أي DML/DDL.
+- المشروع لا يحتوي على count_projects أو count_members؛ لا يمكن تنفيذ دخول مصادق end-to-end دون fixture مستخدم ومشروع.
+- أضيفت اختبارات regression ثابتة؛ CI وE2E المصادق قيد التحقق.
+- لا تُعلن COMPLETED قبل نجاح CI ومراجعة نشر Edge Function وCloudflare Pages.
+
+**آخر نقطة مثبتة:** التغييرات البرمجية أُعدت؛ فحص CI والنشر لم يبدآ.
+
+---
+
 ## LVE-803 — تشخيص المستخدمين والصلاحيات قبل التنفيذ
 
 **التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  

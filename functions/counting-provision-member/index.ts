@@ -108,6 +108,40 @@ Deno.serve(async (req) => {
       return reply({ error: "PLATFORM_OWNER_IDENTITY_CANNOT_BE_ADDED_AS_A_MEMBER" }, 409);
     }
 
+    if (action === "set_status") {
+      const memberId = String(body.member_id || "");
+      const projectId = String(body.project_id || "");
+      const nextStatus = String(body.status || "");
+      if (!memberId || !projectId || !["active", "paused"].includes(nextStatus)) return reply({ error: "INVALID_INPUT" }, 400);
+      if (!isPlatformOwner && !(await callerPermission(caller, "count_can_manage_project_members", { p_project_id: projectId }))) return reply({ error: "TEAM_MANAGE_PERMISSION_REQUIRED" }, 403);
+      const { data: target, error: targetError } = await admin.from("count_members").select("id,user_id,role_id,status").eq("project_id", projectId).eq("id", memberId).maybeSingle();
+      if (targetError || !target) return reply({ error: "MEMBER_NOT_FOUND" }, 404);
+      if (target.user_id === authData.user.id) return reply({ error: "CANNOT_CHANGE_OWN_MEMBERSHIP_STATUS" }, 409);
+      if (target.status === "removed") return reply({ error: "MEMBERSHIP_REMOVED" }, 409);
+      if (target.status === nextStatus) return reply({ ok: true, action, member_id: target.id, status: nextStatus, unchanged: true });
+      if (target.status === "active" && nextStatus === "paused") {
+        const supervisorCodes = ["app.admin.access", "app.supervisor.access", "team.manage", "operation.manage"];
+        const { data: targetGrants, error: targetGrantError } = await admin.from("count_role_permissions").select("permission_code").eq("role_id", target.role_id).in("permission_code", supervisorCodes);
+        if (targetGrantError) return reply({ error: "ROLE_PERMISSION_LOOKUP_FAILED" }, 500);
+        if ((targetGrants || []).length) {
+          const { data: others, error: othersError } = await admin.from("count_members").select("id,role_id").eq("project_id", projectId).eq("status", "active").neq("id", memberId);
+          if (othersError) return reply({ error: "SUPERVISOR_MEMBERSHIP_LOOKUP_FAILED" }, 500);
+          const roleIds = [...new Set((others || []).map((m: any) => m.role_id).filter(Boolean))];
+          let anotherAdmin = false;
+          for (let i = 0; i < roleIds.length; i += 100) {
+            const { data: grants, error: grantsError } = await admin.from("count_role_permissions").select("role_id").in("role_id", roleIds.slice(i, i + 100)).in("permission_code", supervisorCodes).limit(1);
+            if (grantsError) return reply({ error: "ROLE_PERMISSION_LOOKUP_FAILED" }, 500);
+            if ((grants || []).length) { anotherAdmin = true; break; }
+          }
+          if (!anotherAdmin) return reply({ error: "LAST_ACTIVE_PROJECT_SUPERVISOR" }, 409);
+        }
+      }
+      const { error: updateError } = await admin.from("count_members").update({ status: nextStatus }).eq("project_id", projectId).eq("id", memberId);
+      if (updateError) return reply({ error: updateError.message }, 400);
+      const { error: auditError } = await admin.from("count_audit_log").insert({project_id:projectId,actor_id:authData.user.id,action:"member.status_changed",entity_type:"member",entity_id:target.id,details:{previous_status:target.status,status:nextStatus,role_id:target.role_id}});
+      return reply({ ok: true, action, member_id: target.id, status: nextStatus, audit_warning: auditError?.message || null });
+    }
+
     if (action === "reset_password") {
       const memberId = String(body.member_id || "");
       const newPassword = String(body.new_password || "");
@@ -255,6 +289,9 @@ Deno.serve(async (req) => {
     if (role.role_key === "client_admin" || role.scope !== "project") {
       return reply({ error: "CLIENT_ADMIN_ROLE_CANNOT_BE_ASSIGNED_TO_PROJECT_TEAM" }, 400);
     }
+    if (!(await callerPermission(caller, "count_can_assign_project_role", { p_project_id: projectId, p_role_id: role.id }))) {
+      return reply({ error: "ROLE_ASSIGNMENT_PERMISSION_REQUIRED" }, 403);
+    }
 
     const { authUser, accountCreated, accountReused } =
       await ensureAuthIdentity(admin, email, password, displayName);
@@ -321,6 +358,7 @@ Deno.serve(async (req) => {
       PASSWORD_REQUIRED_FOR_NEW_ACCOUNT: 400,
       DUPLICATE_AUTH_EMAIL_IDENTITIES: 409,
       AUTH_USER_LOOKUP_LIMIT_REACHED: 503,
+      LAST_ACTIVE_PROJECT_SUPERVISOR: 409,
     };
     return reply({ error: message }, known[message] || 500);
   }

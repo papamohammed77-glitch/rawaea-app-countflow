@@ -56,19 +56,19 @@ async function confirmSupervisorAction(message){
 async function auth(){
  const {data:{session:s}}=await sb.auth.getSession();if(!s)return;
  user=s.user;
- const {data:all,error}=await sb.from('count_members').select('*').eq('user_id',user.id);
+ const {data:supervisors,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'});
  if(error){$('loginError').textContent=friendlyErrorMessage(error);return}
- const supervisors=(all||[]).filter(x=>x.role==='supervisor'&&x.status==='active');
- if(!supervisors.length){$('loginError').textContent='الحساب لا يحمل صلاحية مشرف نشط.';await sb.auth.signOut();return}
- supervisorMemberships=supervisors;
- const allowedProjectIds=[...new Set(supervisors.map(x=>x.project_id).filter(Boolean))];
+ const allowedSupervisors=(supervisors||[]).filter(x=>x.status==='active');
+ if(!allowedSupervisors.length){$('loginError').textContent='الحساب لا يحمل صلاحية دخول نشطة إلى تطبيق المشرف.';await sb.auth.signOut();return}
+ supervisorMemberships=allowedSupervisors;
+ const allowedProjectIds=[...new Set(allowedSupervisors.map(x=>x.project_id).filter(Boolean))];
  if(!allowedProjectIds.length){$('loginError').textContent='لا توجد جهات جرد مرتبطة بعضوية مشرف نشطة.';await sb.auth.signOut();return}
  member=supervisors[0];$('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('who').textContent=member.display_name||user.email;$('logout').style.display='inline-flex';
  await loadProjects();
 }
 async function loadProjects(){
- const allowedProjectIds=[...new Set((supervisorMemberships||[]).filter(x=>x.role==='supervisor'&&x.status==='active').map(x=>x.project_id).filter(Boolean))];
+ const allowedProjectIds=[...new Set((supervisorMemberships||[]).filter(x=>x.status==='active').map(x=>x.project_id).filter(Boolean))];
  if(!allowedProjectIds.length){projects=[];return toast('لا توجد جهات مرتبطة بعضوية مشرف نشطة.',true)}
  try{projects=await fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}]);projects.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));}
  catch(e){console.warn('Supervisor engagement load failed',e);toast('تعذر تحميل ملفات التكليف. حاول مرة أخرى.');return}
@@ -80,7 +80,7 @@ async function loadAll(){
  if(!project)return;
  $('projectTitle').textContent=project.name;$('projectCode').textContent=project.code+' · '+statusLabel(project.status);
  await Promise.all([loadMembers(),loadLocations(),loadProducts(),loadSessions()]);
- const team=await fetchAllRows('count_members','id,display_name',[{op:'eq',key:'project_id',value:project.id},{op:'eq',key:'role',value:'counter'},{op:'eq',key:'status',value:'active'}]);
+ const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
  $('assignMember').innerHTML='<option value="">اختر مندوباً</option>'+team.map(x=>'<option value="'+x.id+'">'+esc(x.display_name)+'</option>').join('');
  $('assignLocation').innerHTML='<option value="">كل المواقع</option>'+locationRows.map(x=>'<option value="'+x.id+'">'+esc(x.code)+' · '+esc(x.name)+'</option>').join('');
  await loadAssignments();await loadLive();await loadPresence();await loadAlerts();await subscribe();

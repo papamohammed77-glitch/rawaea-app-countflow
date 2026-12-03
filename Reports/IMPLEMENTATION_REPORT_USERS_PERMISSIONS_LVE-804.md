@@ -1,0 +1,33 @@
+# تقرير تنفيذ — المستخدمون والصلاحيات — LVE-804
+
+**الحالة:** IMPLEMENTATION STAGED — VALIDATION PENDING  
+**المستودع:** papamohammed77-glitch/rawaea-app-countflow — main فقط  
+**الأساس:** 1b960a54eadb816ffe74b69cebaa80769586ead9
+
+## التنفيذ
+- دعم دخول project-level admins إلى countflow-admin.html عبر count_my_project_admin_memberships مع قصر المشاريع وشاشات العمليات/الفريق على flags المسترجعة من قاعدة البيانات.
+- دخول التطبيقات أصبح permission-driven: app.counter.access لتطبيق العد، app.supervisor.access للمشرف، app.monitoring.access للمراقبة.
+- قائمة أعضاء الإسناد في تطبيق المشرف تعتمد count_project_count_capable_members، لا role='counter'.
+- واجهة المستخدمين والأدوار أصبحت ضمن شاشة واحدة؛ دليل العضويات يستخدم count_project_member_directory_v2 لعرض البريد وapplication_permissions.
+- تغيير الدور عبر count_update_project_member_role، وقائمة الإسناد عبر count_project_assignable_roles.
+- إنشاء العضوية يتحقق من count_can_assign_project_role داخل Edge Function قبل إنشاء Auth user أو membership، ما يغلق مسار privilege escalation عبر service role.
+- إضافة set_status في Edge Function: صلاحية team.manage، منع تعديل العضوية الذاتية، حماية آخر مسؤول نشط، وتسجيل member.status_changed.
+- تعديل الاسم واسم الدخول متاح؛ البريد يظهر للقراءة فقط لأن تغييره يتطلب تأكيد Auth مستقل.
+- إخفاء إدارة فرق العمل من التنقل دون حذف بنية الفرق أو إسنادها التشغيلي.
+- إضافة اختبارات regression لبوابات التطبيقات، شاشة الإدارة الموحدة، ومنع تصعيد الدور وحماية آخر مسؤول.
+
+## السلامة
+- لا DML/DDL ولا إنشاء مستخدمين أو مشاريع أو QA fixtures.
+- لا حذف سجلات أو فرق أو بيانات.
+- لا فروع جديدة.
+- التغيير يحدّث صلاحيات الواجهة فقط مع بقاء RLS/RPC حدود الأمان النهائية.
+
+## اختبارات لازمة قبل الإغلاق
+1. Node unit/source tests.
+2. Deno check لملف counting-provision-member.
+3. Pages allowlist build.
+4. Playwright E2E suite؛ الاختبارات المصادق عليها قد تتخطى التشغيل فقط إذا كانت أسرار الحسابات غير متاحة.
+5. نشر Edge Function والتحقق من deployed version.
+6. Cloudflare Pages commit parity.
+
+**مهم:** لا يوجد حالياً مشروع أو عضوية CountFlow في قاعدة البيانات، لذلك لا يمكن إثبات رحلة تسجيل دخول فعلية لكل دور دون بيانات اختبار مؤقتة معتمدة. لن تُنشأ fixtures دائمة أو مستخدمون تجريبيون.

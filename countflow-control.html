@@ -98,7 +98,7 @@
  async function signOut(){stopRealtime();await sb.auth.signOut();state.user=null;$('appPanel').classList.add('hidden');$('noAccessPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('logout').classList.add('hidden')}
  async function acceptUser(user){
   state.user=user;
-  const {data:members,error}=await sb.from('count_members').select('id,project_id,display_name,username,role,status').eq('user_id',user.id).eq('role','auditor').eq('status','active').order('created_at',{ascending:true});
+  const {data:members,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.monitoring.access'});
   if(error)throw error;
   state.memberships=members||[];
   if(!state.memberships.length){$('loginPanel').classList.add('hidden');$('appPanel').classList.add('hidden');$('noAccessPanel').classList.remove('hidden');return}
