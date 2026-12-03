@@ -2792,6 +2792,19 @@ test("admin user and role management share one permission-aware workspace", () =
   assert.doesNotMatch(admin, /id="memberUsername"/);
 });
 
+test("session workflow is read-only for monitoring-only roles and mutating handlers require operation management", () => {
+  const admin = read("countflow-admin.html");
+  assert.ok(admin.includes("function canManageSessionWorkflow(projectId){return Boolean(state.platformOwner||state.operationManageProjects?.has(projectId));}"));
+  assert.ok(admin.includes("if(canManageWorkflow){"));
+  assert.ok(admin.includes("if(!canManageWorkflow)action='<span class=\"hint\">عرض فقط</span>'"));
+  assert.ok(admin.includes("canManageWorkflow&&!ack&&!waived"));
+  assert.ok(admin.includes("workflowHeading=canManageWorkflow?'إدارة دورة الجلسة':'مراقبة دورة الجلسة'"));
+  assert.ok(admin.includes("if(!canManageSessionWorkflow(s.project_id))return notify"));
+  assert.ok(admin.includes("if(!canManageSessionWorkflow(state.workflowData?.session?.project_id))return notify"));
+  assert.ok(admin.includes("if(!session||!canManageSessionWorkflow(session.project_id))return notify"));
+  assert.ok(admin.includes("const canManage=canManageSessionWorkflow(x.project_id)"));
+});
+
 test("user and role editors are accessible, bounded modals with explicit client/project scope", () => {
   const admin = read("countflow-admin.html");
   for (const id of ["roleManagementPanel", "memberCreateModal"]) {
