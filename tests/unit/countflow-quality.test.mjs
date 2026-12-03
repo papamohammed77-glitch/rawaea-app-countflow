@@ -534,16 +534,17 @@ test("large import commit resumes in bounded server chunks for both catalog and 
   assert.doesNotMatch(withoutHelper, /db\.rpc\('count_commit_import_batch',\{p_batch_id:batchId\}\)/);
 });
 
-test("session workflow device acknowledgement row uses a parse-safe template literal", () => {
+test("session workflow device acknowledgement rows are safely escaped and device waiver is permission-gated", () => {
   const admin = read("countflow-admin.html");
-  const start = admin.indexOf("const deviceHtml=presence.length?");
+  const start = admin.indexOf("const deviceHtml=!canReadDevices?");
   const end = admin.indexOf("const generateControls=", start);
   assert.ok(start >= 0 && end > start);
   const deviceHtml = admin.slice(start, end);
-  assert.match(deviceHtml, /return \`<tr><td>\$\{esc\(workflowMemberName\(p\.member_id\)\)\}/);
-  assert.match(deviceHtml, /\$\{esc\(devicePlatformLabel\(d\.platform\)\)\}/);
-  assert.match(deviceHtml, /\$\{Number\(p\.pending_queue_count\|\|0\)\}/);
-  assert.match(deviceHtml, /\$\{action\}\$\{waived\?/);
+  assert.match(deviceHtml, /return '<tr><td>'\+esc\(workflowMemberName\(person\.member_id\)\)/);
+  assert.match(deviceHtml, /devicePlatformLabel\(device\.platform\)/);
+  assert.match(deviceHtml, /Number\(person\.pending_queue_count\|\|0\)/);
+  assert.match(deviceHtml, /canManageDevices&&!ack&&!waived/);
+  assert.match(deviceHtml, /\+action\+\(waived\?/);
 });
 
 test("resumable import SQL migration bounds each commit transaction and finalizes only after remaining rows reach zero", () => {
@@ -1265,8 +1266,9 @@ test("Admin script declarations remain syntactically unique after UI refactors",
 
 test("Admin member role reassignment requires the database team-management permission and protects the last supervisor", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /rpc\('count_can_manage_project_members'/);
-  assert.match(admin, /state\.memberManageProjects=new Set\(permissionChecks\.filter/);
+  assert.match(admin, /async function loadProjectWorkflowPermissions\(\)/);
+  assert.match(admin, /db\.rpc\('count_my_project_workflow_permissions'\)/);
+  assert.match(admin, /state\.memberManageProjects=new Set\(projects\.filter\(project=>hasProjectPermission\(project\.id,'team\.manage'\)\)/);
   assert.match(admin, /data-save-member-role=/);
   assert.match(admin, /async function saveMemberRole\(memberId\)/);
   assert.match(admin, /state\.memberManageProjects\?\.has\(member\.project_id\)/);
@@ -1276,6 +1278,7 @@ test("Admin member role reassignment requires the database team-management permi
   assert.match(provision, /LAST_ACTIVE_PROJECT_SUPERVISOR/);
   assert.match(admin, /لا يمكن تغيير دور حسابك الحالي/);
 });
+
 
 test("Platform owner custom-role scope is explicitly selected and client administrators remain client-bound", () => {
   const admin = read("countflow-admin.html");
@@ -1610,7 +1613,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261203-2/);
+ assert.match(sw, /countflow-sw-20261203-3/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2101,7 +2104,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261203-2/);
+  assert.match(serviceWorker, /countflow-sw-20261203-3/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -2736,8 +2739,8 @@ test("operation supervisor KPI visibility matches the database supervisor author
   const admin = read("countflow-admin.html");
   const migration = read("database/migrations/20261202100000_countflow_operation_site_and_member_kpis_v1.sql");
   const branchMigration = read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
-  assert.match(admin, /db\.rpc\('count_can_manage_operation',\{p_project_id:project\.id\}\)/);
-  assert.match(admin, /state\.operationManageProjects=new Set\(permissionChecks\.filter\(\(\[,teamAllowed,operationAllowed\]\)=>operationAllowed\)/);
+  assert.match(admin, /db\.rpc\('count_my_project_workflow_permissions'\)/);
+  assert.match(admin, /state\.operationManageProjects=new Set\(projects\.filter\(project=>hasProjectPermission\(project\.id,'operation\.manage'\)\)/);
   assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(s\.project_id\)\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
   assert.match(admin, /async function openOperationTeamKpiModal\(\)[\s\S]*?state\.operationManageProjects\?\.has\(s\.project_id\)/);
   assert.match(migration, /counting_private\.is_supervisor\(v_project_id\)/);
