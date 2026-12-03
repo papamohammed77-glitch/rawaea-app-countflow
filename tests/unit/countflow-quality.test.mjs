@@ -715,7 +715,7 @@ test("Unified item editor keeps private storage upload after catalogue creation,
 
 test("Admin can reuse an existing confirmed Auth account without requesting or changing its password", () => {
   const admin = read("countflow-admin.html");
-  const passwordField = admin.slice(admin.indexOf('id="memberPassword"') - 100, admin.indexOf('id="memberPassword"') + 180);
+  const passwordField = admin.match(/<input id="memberPassword"[^>]*>/)?.[0] || '';
   assert.match(passwordField, /minlength="10"/);
   assert.doesNotMatch(passwordField, /required/);
   assert.match(admin, /data\.account_reused\?/);
@@ -899,7 +899,7 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.ok(navTabs.includes("operations"));
   assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
   const subTabs = [...admin.matchAll(/data-subtab="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(subTabs, ["audit", "license", "teams", "roles"]);
+  assert.deepEqual(subTabs, ["audit", "license"]);
   assert.match(admin, /class="nav-group"/);
   assert.match(admin, /class="nav-group-title"/);
   assert.match(admin, /data-icon="gauge-high"/);
@@ -912,11 +912,11 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.doesNotMatch(admin, /\b(?:window\.)?confirm\s*\(/);
   assert.doesNotMatch(admin, /\b(?:window\.)?prompt\s*\(/);
   assert.match(admin, /\.tablewrap thead th\{position:sticky;top:0/);
-  assert.match(admin, /#memberTable thead th,#roleTable thead th/);
+  assert.match(admin, /#memberTable thead th/);
   assert.match(admin, /#operationsTable thead th,#auditTable thead th/);
   assert.match(admin, /#productVirtualScroller thead th/);
   assert.match(admin, /async function withTableSkeletons\(/);
-  for (const target of ["projectList", "memberTable", "roleTable", "locationTable", "sessionTable", "itemsTable", "operationsTable", "auditTable"]) {
+  for (const target of ["projectList", "memberTable", "locationTable", "sessionTable", "itemsTable", "operationsTable", "auditTable"]) {
     assert.ok(admin.includes("['" + target + "'"), "Missing skeleton loading target: " + target);
   }
   assert.match(admin, /new MutationObserver\(/);
@@ -1003,7 +1003,8 @@ test("Admin exposes one unified operations entry and distinct client/task scopes
 
 test("Control requires an active auditor membership and is strictly read-only", () => {
   const control = read("countflow-control.html");
-  assert.match(control, /eq\('role','auditor'\)\.eq\('status','active'\)/);
+  assert.match(control, /count_my_project_app_memberships',\{p_permission_code:'app\.monitoring\.access'\}/);
+  assert.doesNotMatch(control, /eq\('role','auditor'\)/);
   assert.match(control, /async function acceptUser\(user\)/);
   assert.ok(control.includes("countflow:project:"+ "'+project.id"), "Control must subscribe only to its authorized project topic");
   assert.ok(control.includes("countflow:session:"+ "'+id"), "Control must subscribe to the selected session topic");
@@ -1093,8 +1094,9 @@ test("authenticated clients cannot select platform-owner identity columns from p
 
 test("Supervisor lists only active supervisor project scopes and deletes one assignment row by ID", () => {
   const supervisor = read("Countflow-supervisor.html");
-  assert.ok(supervisor.includes("supervisorMemberships=supervisors"), "Active supervisor memberships must be retained as the authorization scope");
-  assert.ok(supervisor.includes(".filter(x=>x.role==='supervisor'&&x.status==='active').map(x=>x.project_id)"), "Only active supervisor project IDs may be loaded");
+  assert.ok(supervisor.includes("supervisorMemberships=allowedSupervisors"), "Permission-authorized supervisor memberships must be retained as the authorization scope");
+  assert.ok(supervisor.includes("count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'"), "Supervisor app entry must use its application permission");
+  assert.ok(supervisor.includes("count_project_count_capable_members"), "Supervisor roster must use count-capable membership projection");
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}])"), "Project visibility in the UI must match supervisor memberships");
   assert.ok(supervisor.includes("data-remove-assignment=\"'+x.id+'\""), "The action must carry one assignment primary key");
   assert.ok(supervisor.includes(".delete().eq('id',b.dataset.removeAssignment).eq('session_id',session.id)"), "The delete must target one assignment row and stay session-scoped");
@@ -1265,8 +1267,10 @@ test("Admin member role reassignment requires the database team-management permi
   assert.match(admin, /data-save-member-role=/);
   assert.match(admin, /async function saveMemberRole\(memberId\)/);
   assert.match(admin, /state\.memberManageProjects\?\.has\(member\.project_id\)/);
-  assert.match(admin, /count_members'\)\.update\(\{role:role\.role_key,role_id:role\.id\}\)/);
-  assert.match(admin, /لا يمكن تغيير دور آخر مشرف نشط/);
+  assert.match(admin, /rpc\('count_update_project_member_role'/);
+  assert.doesNotMatch(admin, /role==='supervisor'/);
+  const provision = read("functions/counting-provision-member/index.ts");
+  assert.match(provision, /LAST_ACTIVE_PROJECT_SUPERVISOR/);
   assert.match(admin, /لا يمكن تغيير دور حسابك الحالي/);
 });
 
@@ -1519,11 +1523,11 @@ test("Client and manager status labels use customer lifecycle language instead o
 
 test("Client lifecycle labels remain isolated from project-member status rendering", () => {
  const admin=read("countflow-admin.html");
- const roleStart=admin.indexOf("function renderRoles()");
- const roleEnd=admin.indexOf("async function reloadMemberViews",roleStart);
- assert.ok(roleStart>=0&&roleEnd>roleStart);
- assert.match(admin.slice(roleStart,roleEnd),/statusPill\(m\.status\)/);
- assert.doesNotMatch(admin.slice(roleStart,roleEnd),/clientStatusPill/);
+ const memberStart=admin.indexOf("function renderMembers()");
+ const memberEnd=admin.indexOf("function roleName(",memberStart);
+ assert.ok(memberStart>=0&&memberEnd>memberStart);
+ assert.match(admin.slice(memberStart,memberEnd),/statusPill\(x\.status\)/);
+ assert.doesNotMatch(admin.slice(memberStart,memberEnd),/clientStatusPill/);
  const clientStart=admin.indexOf("async function loadClientDirectory()");
  const clientEnd=admin.indexOf("function openClientModal",clientStart);
  assert.ok(clientStart>=0&&clientEnd>clientStart);
@@ -1662,7 +1666,7 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
  assert.ok(admin.includes('id="catalogRefresh"'),"The catalogue retry action must remain available");
  assert.match(admin,/showLogin\(friendlyErrorMessage\(e\)\)/,
   "Only a bootstrap failure without an authenticated user should return to login");
- assert.match(admin,/if\(!membership\)\{await db\.auth\.signOut\(\);state\.user=null;showLogin/,
+ assert.match(admin,/if\(!projectMemberships\?\.length\)\{await db\.auth\.signOut\(\);state\.user=null;showLogin/,
   "Explicit authorization failures must still sign out rather than being masked");
 });
 
@@ -2030,7 +2034,8 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(overviewSecurity, /REVOKE ALL ON public\.count_operation_overview FROM anon/);
   assert.match(overviewSecurity, /GRANT SELECT ON public\.count_projects TO authenticated/);
 
-  assert.match(admin, /data-subtab="teams"/);
+  assert.match(admin, /id="tab-teams" class="section hidden" hidden/);
+  assert.doesNotMatch(admin, /data-subtab="teams"/);
   assert.match(admin, /id="tab-teams"/);
   assert.match(admin, /async function loadTeams\(/);
   assert.match(admin, /async function loadTeamDetail\(/);
@@ -2080,7 +2085,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /image\/jpeg/);
   assert.match(shelfCode, /image\/png/);
   assert.match(shelfCode, /image\/webp/);
-  assert.match(shelfCode, /member\.role!=='counter'/);
+  assert.match(shelfCode, /member\.app_permission!=='app\.counter\.access'/);
   assert.match(shelfCode, /member\.status!=='active'/);
   assert.match(shelfCode, /session\.status!=='active'/);
   assert.match(shelfCode, /!navigator\.onLine/);
@@ -2443,7 +2448,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
   }));
-  const secondary = ["audit", "license", "teams", "roles"].map(subtab => ({
+  const secondary = ["audit", "license"].map(subtab => ({
     dataset: { subtab }, classList: createClassList(), attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -2462,15 +2467,18 @@ test("Admin five-domain navigation activates the correct contextual parent and c
   const source = script.slice(start, end) + "\nglobalThis.__activateTab = activateTab;";
   const context = vm.createContext({ document, Object, String });
   vm.runInContext(source, context, { timeout: 10000 });
-  for (const [view, expectedPrimary] of [
-    ["teams", "members"], ["roles", "members"],
-    ["audit", "overview"], ["license", "overview"],
+  for (const [view, expectedPrimary, expectedSection] of [
+    ["teams", "members", "members"], ["roles", "members", "members"],
+    ["audit", "overview", "audit"], ["license", "overview", "license"],
   ]) {
     context.__activateTab(view);
     assert.equal(primary.find(x => x.classList.contains("active"))?.dataset.tab, expectedPrimary);
-    assert.equal(secondary.find(x => x.classList.contains("active"))?.dataset.subtab, view);
-    assert.equal(sections.find(x => x.classList.contains("active"))?.id, "tab-" + view);
-    assert.equal(secondary.find(x => x.dataset.subtab === view)?.attributes["aria-current"], "page");
+    assert.equal(sections.find(x => x.classList.contains("active"))?.id, "tab-" + expectedSection);
+    const activeSecondary=secondary.find(x => x.classList.contains("active"));
+    if (view === "audit" || view === "license") {
+      assert.equal(activeSecondary?.dataset.subtab, view);
+      assert.equal(secondary.find(x => x.dataset.subtab === view)?.attributes["aria-current"], "page");
+    } else assert.equal(activeSecondary, undefined);
   }
 });
 
@@ -2726,7 +2734,7 @@ test("operation supervisor KPI visibility matches the database supervisor author
   const migration = read("database/migrations/20261202100000_countflow_operation_site_and_member_kpis_v1.sql");
   const branchMigration = read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
   assert.match(admin, /db\.rpc\('count_can_manage_operation',\{p_project_id:project\.id\}\)/);
-  assert.match(admin, /state\.operationManageProjects=new Set\(permissionChecks\.filter\(\(\[,teamAllowed,operationAllowed\]\)=>teamAllowed\|\|operationAllowed\)/);
+  assert.match(admin, /state\.operationManageProjects=new Set\(permissionChecks\.filter\(\(\[,teamAllowed,operationAllowed\]\)=>operationAllowed\)/);
   assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(s\.project_id\)\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
   assert.match(admin, /async function openOperationTeamKpiModal\(\)[\s\S]*?state\.operationManageProjects\?\.has\(s\.project_id\)/);
   assert.match(migration, /counting_private\.is_supervisor\(v_project_id\)/);
