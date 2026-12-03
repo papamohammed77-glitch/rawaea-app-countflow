@@ -234,13 +234,16 @@ test("Counter cannot save after membership, device or session approval is lost",
   const counter = read("countflow.html");
   assert.match(counter, /deviceReady=false/);
   assert.match(counter, /session\.status!=='active'\|\|member\?\.status!=='active'\|\|!deviceReady/);
-  assert.match(counter, /finally\{\$\('saveBtn'\)\.disabled=session\?\.status!=='active'\|\|member\?\.status!=='active'\|\|!deviceReady\}/);
+  assert.match(counter, /finally\{\$\('saveBtn'\)\.disabled=session\?\.status!=='active'\|\|member\?\.status!=='active'\|\|!deviceReady\|\|localPaused\}/);
+  assert.match(counter, /function updateCounterSaveState\(\)\{const paused=!!localPaused,allowed=session\?\.status==='active'&&member\?\.status==='active'&&deviceReady&&!paused/);
+  assert.match(counter, /async function pauseCounter\(\)[\s\S]*?await persistCounterDraft\(true\)/);
+  assert.match(counter, /async function resumeCounter\(\)[\s\S]*?await persistCounterDraft\(false\)/);
   assert.match(counter, /touchPresence\(document\.hidden\?'idle':'online'\);if\(ok\)await queueCount\(\)/);
   assert.match(counter, /async function reportDeviceQueue\(\)/);
   assert.match(counter, /count_report_device_queue/);
 });
 
-test("Owner Master has workflow controls while Supervisor remains monitor and assignment only", () => {
+test("separate Supervisor app remains live-monitoring and team-assignment only", () => {
   const admin = read("countflow-admin.html");
   const supervisor = read("Countflow-supervisor.html");
   assert.match(admin, /sessionWorkflowPanel/);
@@ -2792,20 +2795,45 @@ test("admin user and role management share one permission-aware workspace", () =
   assert.doesNotMatch(admin, /id="memberUsername"/);
 });
 
-test("session workflow is read-only for monitoring-only roles and mutating handlers require operation management", () => {
+test("platform owner bypasses all Admin workflow permission gates; scoped users receive independent action controls", () => {
   const admin = read("countflow-admin.html");
-  assert.ok(admin.includes("function canManageSessionWorkflow(projectId){return Boolean(state.platformOwner);}"));
-  assert.ok(admin.includes("if(canManageWorkflow){"));
-  assert.ok(admin.includes("if(!canManageWorkflow)action='<span class=\"hint\">عرض فقط</span>'"));
-  assert.ok(admin.includes("canManageWorkflow&&!ack&&!waived"));
-  assert.ok(admin.includes("workflowHeading=canManageWorkflow?'إدارة دورة الجلسة':'مراقبة دورة الجلسة'"));
-  assert.ok(admin.includes("if(!canManageSessionWorkflow(s.project_id))return notify"));
-  assert.ok(admin.includes("if(!canManageSessionWorkflow(state.workflowData?.session?.project_id))return notify"));
-  assert.ok(admin.includes("if(!session||!canManageSessionWorkflow(session.project_id))return notify"));
-  assert.ok(admin.includes("const canManage=canManageSessionWorkflow(x.project_id)"));
-  assert.ok(admin.includes("if(!canManageSessionWorkflow(s.project_id))return notify"));
-  assert.ok(admin.includes("if(!canManageSessionWorkflow(state.workflowData?.session?.project_id))return notify"));
-  assert.ok(admin.includes("if(!session||!canManageSessionWorkflow(session.project_id))return notify"));
+  assert.ok(admin.includes("if(state.platformOwner)return true;"));
+  assert.ok(admin.includes("function hasProjectPermission(projectId,permissionCode)"));
+  assert.ok(admin.includes("function canManageSessionAction(projectId,action)"));
+  assert.ok(admin.includes("start:'operation.manage'"));
+  assert.ok(admin.includes("approve:'reconciliation.approve'"));
+  assert.ok(admin.includes("'generate-recounts':'reconciliation.approve'"));
+  assert.ok(admin.includes("hasProjectPermission(session.project_id,'team.manage')"));
+  assert.ok(admin.includes("hasProjectPermission(session.project_id,'reconciliation.approve')"));
+  assert.ok(admin.includes("hasProjectPermission(session.project_id,'alerts.manage')"));
+  assert.ok(admin.includes("hasProjectPermission(session.project_id,'device.manage')"));
+  assert.ok(admin.includes("if(!canManageSessionAction(s.project_id,action))return notify"));
+  assert.ok(admin.includes("if(!hasProjectPermission(state.workflowData?.session?.project_id,'team.manage'))return notify"));
+  assert.ok(admin.includes("if(!hasProjectPermission(state.workflowData?.session?.project_id,'reconciliation.approve'))return notify"));
+  assert.ok(admin.includes("if(!hasProjectPermission(state.workflowData?.session?.project_id,'alerts.manage'))return notify"));
+  assert.ok(admin.includes("if(!session||!hasProjectPermission(session.project_id,'device.manage'))return notify"));
+  assert.ok(admin.includes("async function loadProjectWorkflowPermissions()"));
+  assert.ok(admin.includes("count_my_project_workflow_permissions"));
+});
+
+test("workflow data reads are permission-scoped and expose unavailable sections instead of falsely empty data", () => {
+  const admin = read("countflow-admin.html");
+  assert.ok(admin.includes("const canReadReconciliation=Boolean(state.platformOwner||flags.operationManage||flags.reconciliationRead||flags.reconciliationApprove||flags.controlRead)"));
+  assert.ok(admin.includes("const canReadTasks=Boolean(state.platformOwner||flags.reconciliationRead||flags.reconciliationApprove||flags.teamManage||flags.controlRead)"));
+  assert.ok(admin.includes("const canReadAlerts=Boolean(state.platformOwner||flags.alertsManage||flags.controlRead)"));
+  assert.ok(admin.includes("const canReadDevices=Boolean(state.platformOwner||flags.deviceManage||flags.teamRead||flags.teamManage||flags.controlRead)"));
+  assert.ok(admin.includes("لا تتضمن صلاحيات هذا المستخدم عرض التنبيهات"));
+});
+
+test("permission-driven session RPC and RLS migrations preserve owner bypass and distinct workflow scopes", () => {
+  const workflow = read("database/migrations/20261203170437_countflow_permission_driven_session_workflow_v1.sql");
+  const readScope = read("database/migrations/20261203171108_countflow_permission_workflow_reconciliation_read_v2.sql");
+  for (const code of ["operation.manage","reconciliation.approve","team.manage","alerts.manage","device.manage"]) assert.ok(workflow.includes(code));
+  assert.ok(workflow.includes("REVOKE ALL ON FUNCTION public.count_my_project_workflow_permissions() FROM PUBLIC, anon"));
+  assert.ok(workflow.includes("TO authenticated, service_role"));
+  assert.ok(workflow.includes("count_recount_tasks_read"));
+  assert.ok(workflow.includes("count_alerts_read"));
+  assert.ok(readScope.includes("counting_private.has_project_permission(project_id,'operation.manage')"));
 });
 
 test("user and role editors are accessible, bounded modals with explicit client/project scope", () => {

@@ -809,6 +809,12 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
         location_manage: false,
         control_read: true,
       }], error: null };
+      if (name === "count_my_project_workflow_permissions") return { data: [{
+        project_id: project.id,
+        operation_read: false, operation_manage: false, team_read: false, team_manage: false,
+        location_read: false, location_manage: false, control_read: true,
+        reconciliation_read: true, reconciliation_approve: false, alerts_manage: false, device_manage: false,
+      }], error: null };
       if (name === "count_my_project_app_memberships") return { data: [], error: null };
       if (name === "count_can_manage_team" || name === "count_can_manage_operation") return { data: false, error: null };
       return originalRpc(name, args);
@@ -841,6 +847,118 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
     await expect(page.locator("#sessionWorkflowContent " + selector)).toHaveCount(0);
   }
   await expect(page.locator("#refreshSessionWorkflow")).toBeVisible();
+});
+
+test("supervisor permissions expose lifecycle, settlement, team, alerts, and device actions independently", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const client = state.tables.count_clients[0];
+    const project = {
+      id: "00000000-0000-4000-8000-000000000131",
+      client_id: client.id, name: "QA Supervisor Workflow", code: "QA-SUP-01",
+      status: "active", created_at: "2026-12-03T00:00:00.000Z", updated_at: "2026-12-03T00:00:00.000Z",
+    };
+    const session = {
+      id: "00000000-0000-4000-8000-000000000141", project_id: project.id,
+      name: "QA Supervisor Session", status: "paused", operation_type: "full_inventory",
+      operation_code: "QA-SUP-SESSION", branch_location_id: null, site_location_id: null,
+      planned_start_at: "2026-12-03T10:00:00.000Z", planned_end_at: null,
+      schedule_timezone: "Africa/Cairo", priority: 3, counting_mode: "mixed",
+      created_at: "2026-12-03T09:00:00.000Z", started_at: "2026-12-03T10:00:00.000Z",
+      closed_at: null, sync_barrier_version: 2,
+    };
+    const supervisor = {
+      id: "00000000-0000-4000-8000-000000000191",
+      email: "ahmed.supervisor@example.invalid",
+      email_confirmed_at: "2026-12-03T00:00:00.000Z", app_metadata: {}, user_metadata: {},
+    };
+    state.tables.count_projects.push(project);
+    state.tables.count_sessions = [session];
+    state.tables.count_members = [{
+      id: "00000000-0000-4000-8000-000000000192",
+      user_id: "00000000-0000-4000-8000-000000000193",
+      project_id: project.id, display_name: "علي العداد", username: "ali.counter",
+      role: "counter", role_id: "mock-counter-role", status: "active",
+    }];
+    state.tables.count_reconciliation_runs = [{
+      id: "00000000-0000-4000-8000-000000000151",
+      project_id: project.id, session_id: session.id, run_number: 1, status: "computed",
+      expected_rows: 10, counted_rows: 10, matched_rows: 8, variance_rows: 1, uncounted_rows: 0,
+      total_expected: 100, total_counted: 101,
+      created_at: "2026-12-03T11:00:00.000Z", computed_at: "2026-12-03T11:05:00.000Z",
+      approved_at: null, entry_count_snapshot: 10,
+    }];
+    state.tables.count_recount_tasks = [{
+      id: "00000000-0000-4000-8000-000000000161",
+      project_id: project.id, session_id: session.id, product_id: null, location_id: null,
+      assigned_member_id: null, status: "pending", reason: "QA variance", first_count_quantity: 10,
+      second_count_quantity: null, variance_percent: 5, created_at: "2026-12-03T11:06:00.000Z",
+    }, {
+      id: "00000000-0000-4000-8000-000000000162",
+      project_id: project.id, session_id: session.id, product_id: null, location_id: null,
+      assigned_member_id: "00000000-0000-4000-8000-000000000192", status: "completed",
+      reason: "QA completed recount", first_count_quantity: 10, second_count_quantity: 11,
+      variance_percent: 10, created_at: "2026-12-03T11:07:00.000Z",
+    }];
+    state.tables.count_alerts = [{
+      id: "00000000-0000-4000-8000-000000000171", project_id: project.id, session_id: session.id,
+      alert_type: "qa", severity: "critical", status: "open", title: "QA open alert",
+      details: {}, created_at: "2026-12-03T11:08:00.000Z",
+    }];
+    state.tables.count_presence = [{
+      session_id: session.id, member_id: "00000000-0000-4000-8000-000000000192", device_id: "QA-SUP-DEVICE",
+      presence_state: "online", last_seen_at: "2026-12-03T11:09:00.000Z",
+      pending_queue_count: 3, pending_queue_digest: "qa-digest", queue_reported_at: "2026-12-03T11:09:00.000Z",
+      acknowledged_lifecycle_version: 1, queue_resolution: null, queue_resolution_reason: null, queue_resolved_at: null,
+    }];
+    state.tables.count_devices = [{
+      project_id: project.id, member_id: "00000000-0000-4000-8000-000000000192",
+      device_id: "QA-SUP-DEVICE", device_label: "QA supervisor device", platform: "android",
+      app_version: "qa", status: "active", last_seen_at: "2026-12-03T11:09:00.000Z", revoked_at: null,
+    }];
+    db.auth.getUser = async () => ({ data: { user: supervisor }, error: null });
+    db.auth.getSession = async () => ({ data: { session: { access_token: "qa-supervisor-session", user: supervisor } }, error: null });
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_my_project_admin_memberships") return { data: [{
+        project_id: project.id, client_id: client.id, project_name: project.name, project_code: project.code,
+        operation_read: true, operation_manage: true, team_read: true, team_manage: true,
+        location_read: true, location_manage: true, control_read: false,
+      }], error: null };
+      if (name === "count_my_project_workflow_permissions") return { data: [{
+        project_id: project.id,
+        operation_read: true, operation_manage: true, team_read: true, team_manage: true,
+        location_read: true, location_manage: true, control_read: false,
+        reconciliation_read: true, reconciliation_approve: true, alerts_manage: true, device_manage: true,
+      }], error: null };
+      if (name === "count_my_project_app_memberships") return { data: [], error: null };
+      if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
+        ...member, email: "ali.counter@example.invalid", role_name: "مسؤول الجرد",
+        application_permissions: ["app.counter.access", "count.entry.create"],
+      })), error: null };
+      if (name === "count_can_manage_team" || name === "count_can_manage_operation") return { data: true, error: null };
+      return originalRpc(name, args);
+    };
+  });
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  const sessionId = "00000000-0000-4000-8000-000000000141";
+  await expect(page.locator('[data-open-operation="' + sessionId + '"]')).toBeVisible();
+  await page.locator('[data-open-operation="' + sessionId + '"]').click();
+  await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
+  await expect(page.locator("#sessionWorkflowContent")).toContainText("إدارة دورة الجلسة");
+  await expect(page.locator("#sessionWorkflowContent [data-session-action='resume']")).toBeVisible();
+  await expect(page.locator("#sessionWorkflowContent [data-session-action='reconcile']")).toBeVisible();
+  await expect(page.locator("#sessionWorkflowContent [data-session-action='approve']")).toBeVisible();
+  await expect(page.locator("#sessionWorkflowContent [data-session-action='generate-recounts']")).toBeVisible();
+  await expect(page.locator("#sessionWorkflowContent [data-task-assign]")).toBeVisible();
+  await expect(page.locator("#sessionWorkflowContent [data-task-review]")).toHaveCount(3);
+  await expect(page.locator("#sessionWorkflowContent [data-alert-action]")).toHaveCount(2);
+  await expect(page.locator("#sessionWorkflowContent [data-device-waive]")).toBeVisible();
 });
 
 test("admin operation workspace renders site selection, progress, recent scans, and team KPI surfaces", async ({ page }) => {

@@ -1004,9 +1004,50 @@
    });
    document.querySelectorAll('.section').forEach(section=>section.classList.toggle('active',section.id==='tab-'+view));
   }
+ function projectWorkflowFlags(projectId){
+  if(state.platformOwner)return {operationRead:true,operationManage:true,teamRead:true,teamManage:true,locationRead:true,locationManage:true,controlRead:true,reconciliationRead:true,reconciliationApprove:true,alertsManage:true,deviceManage:true};
+  return state.projectModeAccess?.get(projectId)||{};
+ }
+ function hasProjectPermission(projectId,permissionCode){
+  if(state.platformOwner)return true;
+  const flags=projectWorkflowFlags(projectId);
+  const key=({
+   'operation.read':'operationRead','operation.manage':'operationManage',
+   'team.read':'teamRead','team.manage':'teamManage',
+   'location.read':'locationRead','location.manage':'locationManage',
+   'control.read':'controlRead','reconciliation.read':'reconciliationRead',
+   'reconciliation.approve':'reconciliationApprove','alerts.manage':'alertsManage',
+   'device.manage':'deviceManage'
+  })[permissionCode];
+  return Boolean(key&&flags[key]===true);
+ }
+ async function loadProjectWorkflowPermissions(){
+  const projects=state.projects||[];
+  let rows=[];
+  if(state.platformOwner){
+   rows=projects.map(project=>({project_id:project.id,operation_read:true,operation_manage:true,team_read:true,team_manage:true,location_read:true,location_manage:true,control_read:true,reconciliation_read:true,reconciliation_approve:true,alerts_manage:true,device_manage:true}));
+  }else if(projects.length){
+   const {data,error}=await db.rpc('count_my_project_workflow_permissions');
+   if(error)throw error;
+   const allowedIds=new Set(projects.map(project=>project.id));
+   rows=(data||[]).filter(row=>allowedIds.has(row.project_id));
+  }
+  state.projectModeAccess=new Map(rows.map(row=>[row.project_id,{
+   operationRead:row.operation_read===true,operationManage:row.operation_manage===true,
+   teamRead:row.team_read===true,teamManage:row.team_manage===true,
+   locationRead:row.location_read===true,locationManage:row.location_manage===true,
+   controlRead:row.control_read===true,reconciliationRead:row.reconciliation_read===true,
+   reconciliationApprove:row.reconciliation_approve===true,alertsManage:row.alerts_manage===true,
+   deviceManage:row.device_manage===true
+  }]));
+  state.memberManageProjects=new Set(projects.filter(project=>hasProjectPermission(project.id,'team.manage')).map(project=>project.id));
+  state.operationManageProjects=new Set(projects.filter(project=>hasProjectPermission(project.id,'operation.manage')).map(project=>project.id));
+  applyProjectRoleNavigation();
+  applyPermissionVisibility();
+ }
  async function loadProjects(){
   return withTableSkeletons([['projectList',4,4]],async()=>{
-   let rows=[];if(state.projectRoleMode){rows=(state.projectAdminMemberships||[]).map(m=>({id:m.project_id,client_id:m.client_id,name:m.project_name,code:m.project_code,status:'active'}));}else{let offset=0,pageSize=500;while(true){const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;}}state.projects=rows;
+   let rows=[];if(state.projectRoleMode){rows=(state.projectAdminMemberships||[]).map(m=>({id:m.project_id,client_id:m.client_id,name:m.project_name,code:m.project_code,status:'active'}));}else{let offset=0,pageSize=500;while(true){const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;}}state.projects=rows;await loadProjectWorkflowPermissions();
    if($('memberProjectFilter')){const keepProjectFilter=$('memberProjectFilter').value;$('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepProjectFilter))$('memberProjectFilter').value=keepProjectFilter;}
    if($('overviewProjectFilter')){const keepOverviewFilter=$('overviewProjectFilter').value;$('overviewProjectFilter').innerHTML='<option value="">جميع مساحات العملاء</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepOverviewFilter))$('overviewProjectFilter').value=keepOverviewFilter;}
    $('projectPicker').innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
@@ -2024,37 +2065,60 @@ async function commitClientCatalogImport(){
   if($('sessionProject'))renderOperationCreateOptions();
   $('locationTable').innerHTML=state.locations.length?'<table><thead><tr><th>الموقع</th><th>النوع</th><th>الكود</th><th>الموقع الأب</th></tr></thead><tbody>'+state.locations.map(x=>{const parent=state.locations.find(p=>p.id===x.parent_id);return '<tr><td>'+esc(x.name)+'</td><td>'+esc(locationTypeName(x.location_type))+'</td><td>'+esc(x.code)+'</td><td>'+esc(parent?.name||'جذر')+'</td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لم تُعرّف مواقع بعد.</div>';
  }
- function canManageSessionWorkflow(projectId){return Boolean(state.platformOwner);}
+ function canViewSessionWorkflow(projectId){
+  return state.platformOwner||[
+   'operation.read','operation.manage','team.read','team.manage','control.read',
+   'reconciliation.read','reconciliation.approve','alerts.manage','device.manage'
+  ].some(code=>hasProjectPermission(projectId,code));
+ }
+ function canManageSessionAction(projectId,action){
+  if(state.platformOwner)return true;
+  const code=({
+   start:'operation.manage',pause:'operation.manage',resume:'operation.manage',complete:'operation.manage',reconcile:'operation.manage',
+   approve:'reconciliation.approve','generate-recounts':'reconciliation.approve'
+  })[action];
+  return Boolean(code&&hasProjectPermission(projectId,code));
+ }
  function renderSessions(){
-  $('sessionTable').innerHTML=state.sessions.length?'<table><thead><tr><th>الجلسة</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>بدء التنفيذ</th><th>الإغلاق</th><th>الإجراءات</th></tr></thead><tbody>'+state.sessions.map(x=>{
-   const canManage=canManageSessionWorkflow(x.project_id);
-   let actions='<button type="button" class="soft" data-session-action="view" data-session-id="'+x.id+'">فتح دورة الجلسة</button>';
-   if(canManage){
-    if(x.status==='planned')actions='<button type="button" class="primary" data-session-action="start" data-session-id="'+x.id+'">بدء</button> '+actions;
-    else if(x.status==='active')actions='<button type="button" class="soft" data-session-action="pause" data-session-id="'+x.id+'">إيقاف مؤقت</button> <button type="button" class="soft" data-session-action="reconcile" data-session-id="'+x.id+'">احتساب التسوية</button> '+actions;
-    else if(x.status==='paused')actions='<button type="button" class="primary" data-session-action="resume" data-session-id="'+x.id+'">استئناف</button> <button type="button" class="soft" data-session-action="reconcile" data-session-id="'+x.id+'">احتساب التسوية</button> '+actions;
-    else if(x.status==='review')actions='<button type="button" class="primary" data-session-action="view" data-session-id="'+x.id+'">مراجعة الإغلاق</button>';
+  $('sessionTable').innerHTML=state.sessions.length?'<table><thead><tr><th>الجلسة</th><th>الحالة</th><th>تاريخ الإنشاء</th><th>بدء التنفيذ</th><th>الإغلاق</th><th>الإجراءات المتاحة</th></tr></thead><tbody>'+state.sessions.map(session=>{
+   const canView=canViewSessionWorkflow(session.project_id),canOperate=hasProjectPermission(session.project_id,'operation.manage');
+   let actions=canView?'<button type="button" class="soft" data-session-action="view" data-session-id="'+session.id+'">فتح دورة الجلسة</button>':'—';
+   if(canOperate){
+    if(session.status==='planned')actions='<button type="button" class="primary" data-session-action="start" data-session-id="'+session.id+'">بدء</button> '+actions;
+    else if(session.status==='active')actions='<button type="button" class="soft" data-session-action="pause" data-session-id="'+session.id+'">إيقاف مؤقت</button> <button type="button" class="soft" data-session-action="reconcile" data-session-id="'+session.id+'">احتساب التسوية</button> '+actions;
+    else if(session.status==='paused')actions='<button type="button" class="primary" data-session-action="resume" data-session-id="'+session.id+'">استئناف</button> <button type="button" class="soft" data-session-action="reconcile" data-session-id="'+session.id+'">احتساب التسوية</button> '+actions;
+    else if(session.status==='review')actions='<button type="button" class="danger" data-session-action="complete" data-session-id="'+session.id+'">إغلاق الجلسة</button> '+actions;
    }
-   return '<tr><td>'+esc(x.name)+'</td><td>'+statusPill(x.status)+'</td><td>'+date(x.created_at)+'</td><td>'+date(x.started_at)+'</td><td>'+date(x.closed_at)+'</td><td><div class="actions">'+actions+'</div></td></tr>';
+   return '<tr><td>'+esc(session.name)+'</td><td>'+statusPill(session.status)+'</td><td>'+date(session.created_at)+'</td><td>'+date(session.started_at)+'</td><td>'+date(session.closed_at)+'</td><td><div class="actions">'+actions+'</div></td></tr>';
   }).join('')+'</tbody></table>':'<div class="empty">لا توجد جلسات جرد.</div>';
-  $('sessionTable').querySelectorAll('[data-session-action]').forEach(b=>b.onclick=()=>runSessionAction(b.dataset.sessionId,b.dataset.sessionAction).catch(e=>fail('تعذر تنفيذ دورة الجلسة',e)));
-  if(state.workflowSessionId&&state.sessions.some(x=>x.id===state.workflowSessionId))renderSessionWorkflow();
+  $('sessionTable').querySelectorAll('[data-session-action]').forEach(button=>button.onclick=()=>runSessionAction(button.dataset.sessionId,button.dataset.sessionAction).catch(error=>fail('تعذر تنفيذ دورة الجلسة',error)));
+  if(state.workflowSessionId&&state.sessions.some(session=>session.id===state.workflowSessionId))renderSessionWorkflow();
  }
  async function loadSessionWorkflow(sessionId){
-  const session=state.sessions.find(x=>x.id===sessionId);
+  const session=state.sessions.find(item=>item.id===sessionId);
   if(!session)return notify('جلسة الجرد لم تعد ضمن التكليف المحدد.',true);
+  if(!canViewSessionWorkflow(session.project_id))return notify('لا تملك صلاحية عرض هذه الجلسة.',true);
+  const flags=projectWorkflowFlags(session.project_id);
+  const canReadReconciliation=Boolean(state.platformOwner||flags.operationManage||flags.reconciliationRead||flags.reconciliationApprove||flags.controlRead);
+  const canReadTasks=Boolean(state.platformOwner||flags.reconciliationRead||flags.reconciliationApprove||flags.teamManage||flags.controlRead);
+  const canReadAlerts=Boolean(state.platformOwner||flags.alertsManage||flags.controlRead);
+  const canReadDevices=Boolean(state.platformOwner||flags.deviceManage||flags.teamRead||flags.teamManage||flags.controlRead);
   state.workflowSessionId=sessionId;
   $('sessionWorkflowPanel').classList.remove('hidden');
-  $('sessionWorkflowContent').innerHTML='<div class="empty">جار تحميل التسوية وإعادة العد والتنبيهات وحالة أجهزة المندوبين…</div>';
+  $('sessionWorkflowContent').innerHTML='<div class="empty">جار تحميل بيانات دورة الجلسة وفق صلاحيات الحساب…</div>';
+  const noRows={data:[],error:null},noRun={data:null,error:null};
   const [run,tasks,alerts,presence,devices]=await Promise.all([
-   db.from('count_reconciliation_runs').select('id,project_id,session_id,run_number,status,expected_rows,counted_rows,matched_rows,variance_rows,uncounted_rows,total_expected,total_counted,created_at,computed_at,approved_at,entry_count_snapshot').eq('session_id',sessionId).order('run_number',{ascending:false}).limit(1).maybeSingle(),
-   db.from('count_recount_tasks').select('id,product_id,location_id,assigned_member_id,status,reason,first_count_quantity,second_count_quantity,variance_percent,created_at,assigned_at,started_at,completed_at,reviewed_at,notes').eq('session_id',sessionId).order('created_at',{ascending:false}).limit(500),
-   db.from('count_alerts').select('id,alert_type,severity,status,title,details,created_at,acknowledged_at,resolved_at').eq('session_id',sessionId).order('created_at',{ascending:false}).limit(500),
-   db.from('count_presence').select('member_id,device_id,presence_state,last_seen_at,pending_queue_count,pending_queue_digest,queue_reported_at,acknowledged_lifecycle_version,queue_resolution,queue_resolution_reason,queue_resolved_at').eq('session_id',sessionId).order('last_seen_at',{ascending:false}).limit(500),
-   db.from('count_devices').select('member_id,device_id,device_label,platform,app_version,status,last_seen_at,revoked_at').eq('project_id',session.project_id).limit(1000)
+   canReadReconciliation?db.from('count_reconciliation_runs').select('id,project_id,session_id,run_number,status,expected_rows,counted_rows,matched_rows,variance_rows,uncounted_rows,total_expected,total_counted,created_at,computed_at,approved_at,entry_count_snapshot').eq('session_id',sessionId).order('run_number',{ascending:false}).limit(1).maybeSingle():Promise.resolve(noRun),
+   canReadTasks?db.from('count_recount_tasks').select('id,product_id,location_id,assigned_member_id,status,reason,first_count_quantity,second_count_quantity,variance_percent,created_at,assigned_at,started_at,completed_at,reviewed_at,notes').eq('session_id',sessionId).order('created_at',{ascending:false}).limit(500):Promise.resolve(noRows),
+   canReadAlerts?db.from('count_alerts').select('id,alert_type,severity,status,title,details,created_at,acknowledged_at,resolved_at').eq('session_id',sessionId).order('created_at',{ascending:false}).limit(500):Promise.resolve(noRows),
+   canReadDevices?db.from('count_presence').select('member_id,device_id,presence_state,last_seen_at,pending_queue_count,pending_queue_digest,queue_reported_at,acknowledged_lifecycle_version,queue_resolution,queue_resolution_reason,queue_resolved_at').eq('session_id',sessionId).order('last_seen_at',{ascending:false}).limit(500):Promise.resolve(noRows),
+   canReadDevices?db.from('count_devices').select('member_id,device_id,device_label,platform,app_version,status,last_seen_at,revoked_at').eq('project_id',session.project_id).limit(1000):Promise.resolve(noRows)
   ]);
-  for(const [label,res] of [['آخر تسوية',run],['مهام إعادة العد',tasks],['التنبيهات',alerts],['أجهزة الجلسة',presence],['سجل الأجهزة',devices]])if(res.error)throw new Error(label+': '+res.error.message);
-  state.workflowData={session,run:run.data||null,tasks:tasks.data||[],alerts:alerts.data||[],presence:presence.data||[],devices:devices.data||[]};
+  for(const [label,result] of [['آخر تسوية',run],['مهام إعادة العد',tasks],['التنبيهات',alerts],['حضور الأجهزة',presence],['سجل الأجهزة',devices]])if(result.error)throw new Error(label+': '+result.error.message);
+  state.workflowData={
+   session,run:run.data||null,tasks:tasks.data||[],alerts:alerts.data||[],presence:presence.data||[],devices:devices.data||[],
+   permissions:{canReadReconciliation,canReadTasks,canReadAlerts,canReadDevices}
+  };
   renderSessionWorkflow();
  }
  function alertDetailsSummary(alert){
@@ -2104,67 +2168,86 @@ async function commitClientCatalogImport(){
  function devicePlatformLabel(platform){if(platform==='android')return 'هاتف Android';if(platform==='ios')return 'هاتف iPhone';if(platform)return 'جهاز كمبيوتر';return 'جهاز غير محدد';}
  function workflowMemberName(id){const m=(state.members||[]).find(x=>x.id===id);return m?.display_name||'عضو غير موجود في القائمة الحالية';}
  function renderSessionWorkflow(){
-  const w=state.workflowData;
-  if(!w||!state.sessions.some(x=>x.id===w.session.id)){$('sessionWorkflowPanel').classList.add('hidden');return;}
+  const workflow=state.workflowData;
+  if(!workflow||!state.sessions.some(item=>item.id===workflow.session.id)){$('sessionWorkflowPanel').classList.add('hidden');return;}
   $('sessionWorkflowPanel').classList.remove('hidden');
-  const {session,run,tasks,alerts,presence,devices}=w;
-  const canManageWorkflow=canManageSessionWorkflow(session.project_id);
-  const activeCounters=state.members.filter(m=>memberCanCount(m));
-  const openTasks=tasks.filter(t=>!['reviewed','cancelled'].includes(t.status));
-  const criticalAlerts=alerts.filter(a=>a.severity==='critical'&&['open','acknowledged'].includes(a.status));
-  const deviceMap=new Map(devices.map(d=>[d.member_id+'|'+d.device_id,d]));
-  const runHtml=run?'<div class="grid"><div class="stat"><small>جولة التسوية</small><b>#'+Number(run.run_number)+'</b><small>'+statusPill(run.status)+'</small></div><div class="stat"><small>مواقع دفترية</small><b>'+Number(run.expected_rows||0).toLocaleString('en-US')+'</b></div><div class="stat"><small>معدود</small><b>'+Number(run.counted_rows||0).toLocaleString('en-US')+'</b></div><div class="stat"><small>فروقات / غير معدود</small><b>'+Number(run.variance_rows||0)+' / '+Number(run.uncounted_rows||0)+'</b></div></div><p class="hint">أُنشئت '+date(run.created_at)+' · آخر احتساب '+date(run.computed_at)+' · الاعتماد '+date(run.approved_at)+'</p>':'<div class="empty">لم تُحتسب تسوية لهذه الجلسة بعد.</div>';
+  const {session,run,tasks,alerts,presence,devices,permissions}=workflow;
+  const canManageOperation=hasProjectPermission(session.project_id,'operation.manage');
+  const canManageTeam=hasProjectPermission(session.project_id,'team.manage');
+  const canApprove=hasProjectPermission(session.project_id,'reconciliation.approve');
+  const canManageAlerts=hasProjectPermission(session.project_id,'alerts.manage');
+  const canManageDevices=hasProjectPermission(session.project_id,'device.manage');
+  const canReadReconciliation=permissions?.canReadReconciliation===true;
+  const canReadTasks=permissions?.canReadTasks===true;
+  const canReadAlerts=permissions?.canReadAlerts===true;
+  const canReadDevices=permissions?.canReadDevices===true;
+  const activeCounters=state.members.filter(member=>memberCanCount(member));
+  const openTasks=tasks.filter(task=>!['reviewed','cancelled'].includes(task.status));
+  const criticalAlerts=alerts.filter(alert=>alert.severity==='critical'&&['open','acknowledged'].includes(alert.status));
+  const deviceMap=new Map(devices.map(device=>[device.member_id+'|'+device.device_id,device]));
+  const runHtml=!canReadReconciliation?'<div class="empty">لا تتضمن صلاحيات هذا المستخدم عرض بيانات التسوية.</div>':run
+   ?'<div class="grid"><div class="stat"><small>جولة التسوية</small><b>#'+Number(run.run_number)+'</b><small>'+statusPill(run.status)+'</small></div><div class="stat"><small>مواقع دفترية</small><b>'+Number(run.expected_rows||0).toLocaleString('en-US')+'</b></div><div class="stat"><small>معدود</small><b>'+Number(run.counted_rows||0).toLocaleString('en-US')+'</b></div><div class="stat"><small>فروقات / غير معدود</small><b>'+Number(run.variance_rows||0)+' / '+Number(run.uncounted_rows||0)+'</b></div></div><p class="hint">أُنشئت '+date(run.created_at)+' · آخر احتساب '+date(run.computed_at)+' · الاعتماد '+date(run.approved_at)+'</p>'
+   :'<div class="empty">لم تُحتسب تسوية لهذه الجلسة بعد.</div>';
   const controls=[];
-  if(canManageWorkflow){
+  if(canManageOperation){
    if(session.status==='planned')controls.push('<button type="button" class="primary" data-session-action="start" data-session-id="'+session.id+'">بدء الجرد</button>');
-   if(session.status==='active')controls.push('<button type="button" class="soft" data-session-action="pause" data-session-id="'+session.id+'">إيقاف الجلسة مؤقتاً قبل الاعتماد</button>');
+   if(session.status==='active')controls.push('<button type="button" class="soft" data-session-action="pause" data-session-id="'+session.id+'">إيقاف الجلسة مؤقتاً</button>');
    else if(session.status==='paused')controls.push('<button type="button" class="soft" data-session-action="resume" data-session-id="'+session.id+'">استئناف الجلسة</button>');
-   if(session.status==='active'||session.status==='paused')controls.push('<button type="button" class="soft" data-session-action="reconcile" data-session-id="'+session.id+'">احتساب جولة تسوية جديدة</button>');
-   if(run?.status==='computed'&&session.status!=='completed')controls.push('<button type="button" class="primary" data-session-action="generate-recounts" data-session-id="'+session.id+'">إنشاء مهام إعادة العد للفروقات</button>');
-   if(run?.status==='computed'&&session.status==='paused')controls.push('<button type="button" class="primary" data-session-action="approve" data-session-id="'+session.id+'">اعتماد التسوية وتجميد العد بعد إقرار الأجهزة</button>');
-   else if(run?.status==='computed'&&session.status==='active')controls.push('<span class="hint">يجب إيقاف الجلسة مؤقتاً أولاً، ثم إقرار طوابير كل أجهزة المندوبين قبل اعتماد التسوية.</span>');
+   if(session.status==='active'||session.status==='paused')controls.push('<button type="button" class="soft" data-session-action="reconcile" data-session-id="'+session.id+'">احتساب جولة تسوية</button>');
    if(session.status==='review'&&run?.status==='approved')controls.push('<button type="button" class="danger" data-session-action="complete" data-session-id="'+session.id+'">إغلاق الجلسة نهائياً</button>');
   }
-  const taskHtml=tasks.length?'<div class="tablewrap"><table><thead><tr><th>الصنف / الموقع</th><th>الحالة</th><th>السبب</th><th>المندوب</th><th>الأعداد</th><th>الإجراء</th></tr></thead><tbody>'+tasks.map(t=>{
-   const assignOptions='<select id="workflowTaskAssignee-'+t.id+'"><option value="">اختر مندوباً</option>'+activeCounters.map(m=>'<option value="'+m.id+'" '+(m.id===t.assigned_member_id?'selected':'')+'>'+esc(m.display_name)+'</option>').join('')+'</select>';
+  if(canApprove&&run?.status==='computed'&&session.status!=='completed')controls.push('<button type="button" class="soft" data-session-action="generate-recounts" data-session-id="'+session.id+'">إنشاء مهام إعادة العد للفروقات</button>');
+  if(canApprove&&run?.status==='computed'&&session.status==='paused')controls.push('<button type="button" class="primary" data-session-action="approve" data-session-id="'+session.id+'">اعتماد التسوية وتجميد العد</button>');
+  else if(canApprove&&run?.status==='computed'&&session.status==='active')controls.push('<span class="hint">يجب إيقاف الجلسة مؤقتاً وإتمام إقرار طوابير الأجهزة قبل اعتماد التسوية.</span>');
+  const taskHtml=!canReadTasks?'<div class="empty">لا تتضمن صلاحيات هذا المستخدم عرض مهام إعادة العد.</div>':tasks.length?'<div class="tablewrap"><table><thead><tr><th>الصنف / الموقع</th><th>الحالة</th><th>السبب</th><th>المندوب</th><th>الأعداد</th><th>الإجراء</th></tr></thead><tbody>'+tasks.map(task=>{
+   const assignOptions=canManageTeam?'<select id="workflowTaskAssignee-'+task.id+'"><option value="">اختر مندوباً</option>'+activeCounters.map(member=>'<option value="'+member.id+'" '+(member.id===task.assigned_member_id?'selected':'')+'>'+esc(member.display_name)+'</option>').join('')+'</select>':'';
    let action='';
-   if(!canManageWorkflow)action='<span class="hint">عرض فقط</span>';
-   else if(['pending','assigned','escalated'].includes(t.status))action=assignOptions+' <button type="button" class="soft" data-task-assign="'+t.id+'">إسناد / تغيير المندوب</button>';
-   else if(t.status==='completed')action='<button type="button" class="soft" data-task-review="'+t.id+'" data-decision="accept">قبول</button> <button type="button" class="soft" data-task-review="'+t.id+'" data-decision="repeat">إعادة</button> <button type="button" class="danger" data-task-review="'+t.id+'" data-decision="cancel">إلغاء</button>';
-   else action='<span class="hint">لا يوجد إجراء</span>';
-   const loc=state.locations.find(l=>l.id===t.location_id);
-   return '<tr><td>'+esc(state.products.find(p=>p.id===t.product_id)?.name||state.products.find(p=>p.id===t.product_id)?.sku||'صنف')+'<span class="sub">'+esc((loc?.code||'')+' · '+(loc?.name||'موقع غير معروف'))+'</span></td><td>'+statusPill(t.status)+'</td><td>'+esc(t.reason)+'</td><td>'+esc(workflowMemberName(t.assigned_member_id))+'</td><td>'+esc(t.first_count_quantity??'—')+' / '+esc(t.second_count_quantity??'—')+'</td><td><div class="actions">'+action+'</div></td></tr>';
+   if(['pending','assigned','escalated'].includes(task.status)&&canManageTeam)action=assignOptions+' <button type="button" class="soft" data-task-assign="'+task.id+'">إسناد / تغيير المندوب</button>';
+   else if(task.status==='completed'&&canApprove)action='<button type="button" class="soft" data-task-review="'+task.id+'" data-decision="accept">قبول</button> <button type="button" class="soft" data-task-review="'+task.id+'" data-decision="repeat">إعادة</button> <button type="button" class="danger" data-task-review="'+task.id+'" data-decision="cancel">إلغاء</button>';
+   else action='<span class="hint">'+((canManageTeam||canApprove)?'لا يوجد إجراء متاح لهذه الحالة':'عرض فقط')+'</span>';
+   const product=state.products.find(item=>item.id===task.product_id);
+   const location=state.locations.find(item=>item.id===task.location_id);
+   return '<tr><td>'+esc(product?.name||product?.sku||'صنف')+'<span class="sub">'+esc((location?.code||'')+' · '+(location?.name||'موقع غير معروف'))+'</span></td><td>'+statusPill(task.status)+'</td><td>'+esc(task.reason)+'</td><td>'+esc(workflowMemberName(task.assigned_member_id))+'</td><td>'+esc(task.first_count_quantity??'—')+' / '+esc(task.second_count_quantity??'—')+'</td><td><div class="actions">'+action+'</div></td></tr>';
   }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد مهام إعادة عد بعد.</div>';
-  const alertHtml=alerts.length?'<div class="tablewrap"><table><thead><tr><th>التنبيه</th><th>الخطورة</th><th>الحالة</th><th>التوقيت</th><th>الإجراء</th></tr></thead><tbody>'+alerts.map(a=>{
+  const alertHtml=!canReadAlerts?'<div class="empty">لا تتضمن صلاحيات هذا المستخدم عرض التنبيهات.</div>':alerts.length?'<div class="tablewrap"><table><thead><tr><th>التنبيه</th><th>الخطورة</th><th>الحالة</th><th>التوقيت</th><th>الإجراء</th></tr></thead><tbody>'+alerts.map(alert=>{
    let action='';
-   if(!canManageWorkflow)action='<span class="hint">عرض فقط</span>';
-   else{
-    if(a.status==='open')action='<button type="button" class="soft" data-alert-action="'+a.id+'" data-target="acknowledged">إقرار بالاطلاع</button> ';
-    if(['open','acknowledged'].includes(a.status))action+='<button type="button" class="danger" data-alert-action="'+a.id+'" data-target="resolved">حل التنبيه</button>';
-   }
-   return '<tr><td>'+esc(a.title)+'<span class="sub">'+esc(alertTypeLabel(a.alert_type))+' · '+esc(alertDetailsSummary(a))+'</span></td><td>'+statusPill(a.severity)+'</td><td>'+statusPill(a.status)+'</td><td>'+date(a.created_at)+'</td><td>'+action+'</td></tr>';
+   if(alert.status==='open'&&canManageAlerts)action='<button type="button" class="soft" data-alert-action="'+alert.id+'" data-target="acknowledged">إقرار بالاطلاع</button> ';
+   if(['open','acknowledged'].includes(alert.status)&&canManageAlerts)action+='<button type="button" class="danger" data-alert-action="'+alert.id+'" data-target="resolved">حل التنبيه</button>';
+   if(!action)action='<span class="hint">'+(canManageAlerts?'لا يوجد إجراء':'عرض فقط')+'</span>';
+   return '<tr><td>'+esc(alert.title)+'<span class="sub">'+esc(alertTypeLabel(alert.alert_type))+' · '+esc(alertDetailsSummary(alert))+'</span></td><td>'+statusPill(alert.severity)+'</td><td>'+statusPill(alert.status)+'</td><td>'+date(alert.created_at)+'</td><td>'+action+'</td></tr>';
   }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد تنبيهات مسجلة.</div>';
-  const deviceHtml=presence.length?'<div class="tablewrap"><table><thead><tr><th>المندوب / الجهاز</th><th>الحضور</th><th>عمليات لم تتم مزامنتها</th><th>حالة المزامنة</th><th>قرار المالك</th></tr></thead><tbody>'+presence.map(p=>{
-   const d=deviceMap.get(p.member_id+'|'+p.device_id)||{},ack=Number(p.pending_queue_count)===0&&Number(p.acknowledged_lifecycle_version)===Number(session.sync_barrier_version),waived=p.queue_resolution==='waived';
+  const deviceHtml=!canReadDevices?'<div class="empty">لا تتضمن صلاحيات هذا المستخدم عرض حالة الأجهزة.</div>':presence.length?'<div class="tablewrap"><table><thead><tr><th>المندوب / الجهاز</th><th>الحضور</th><th>عمليات لم تتم مزامنتها</th><th>حالة المزامنة</th><th>قرار المعالجة</th></tr></thead><tbody>'+presence.map(person=>{
+   const device=deviceMap.get(person.member_id+'|'+person.device_id)||{};
+   const ack=Number(person.pending_queue_count)===0&&Number(person.acknowledged_lifecycle_version)===Number(session.sync_barrier_version);
+   const waived=person.queue_resolution==='waived';
    const stateLabel=waived?'تجاوز موثق':ack?'مؤكد وخالٍ':'ينتظر المزامنة / التأكيد';
-   const action=canManageWorkflow&&!ack&&!waived?'<button type="button" class="danger" data-device-waive="'+p.member_id+'" data-device-id="'+esc(p.device_id)+'">تجاوز موثق (قد تفقد عمليات)</button>':'';
-    return `<tr><td>${esc(workflowMemberName(p.member_id))}<span class="sub">${esc(d.device_label||'جهاز المندوب')} · ${esc(devicePlatformLabel(d.platform))} · ${esc(statusName(d.status))}</span></td><td>${esc(statusName(p.presence_state))}<span class="sub">${date(p.last_seen_at)}</span></td><td>${Number(p.pending_queue_count||0)} عملية<span class="sub">آخر تحديث ${date(p.queue_reported_at)}</span></td><td>${statusPill(stateLabel)}</td><td>${action}${waived?'<small class="sub">'+esc(p.queue_resolution_reason||'')+'</small>':''}</td></tr>`;
-  }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد أجهزة أبلغت عن حضور لهذه الجلسة. أي جهاز ظهر في عمليات العد يجب أن يقر بطابوره قبل الاعتماد والإغلاق.</div>';
-  const generateControls=canManageWorkflow&&run?.status==='computed'&&session.status!=='completed'?'<div class="fields"><div class="field"><label>إسناد المهام الجديدة إلى (اختياري)</label><select id="workflowGenerateAssignee"><option value="">تركها دون إسناد</option>'+activeCounters.map(m=>'<option value="'+m.id+'">'+esc(m.display_name)+'</option>').join('')+'</select></div><div class="field"><label>أقل نسبة فرق لإعادة العد (%)</label><input id="workflowMinVariance" type="number" min="0" step="0.01" value="0"></div></div>':'';
-  const workflowHeading=canManageWorkflow?'إدارة دورة الجلسة':'مراقبة دورة الجلسة';
-  const workflowPermission=canManageWorkflow?'إدارة الدورة متاحة وفق صلاحية إدارة العملية.':'وضع القراءة فقط · لا تتوفر صلاحيات بدء الجلسة أو تعديلها أو مراجعة نتائجها.';
-  $('sessionWorkflowContent').innerHTML='<div class="headrow"><div><h3>'+workflowHeading+': '+esc(session.name)+'</h3><p class="hint">'+workflowPermission+' · حالة الجلسة '+statusPill(session.status)+'</p></div><button type="button" class="soft" id="refreshSessionWorkflow">تحديث البيانات</button></div>'+runHtml+'<div class="actions">'+controls.join(' ')+'</div>'+generateControls+'<div class="divider"></div><div class="panel"><h3>مهام إعادة العد ('+openTasks.length+' مفتوحة)</h3>'+taskHtml+'</div><div class="panel"><h3>التنبيهات ('+criticalAlerts.length+' حرجة مفتوحة / مُقَر بها)</h3>'+alertHtml+'</div><div class="panel"><h3>مزامنة أجهزة المندوبين قبل اعتماد التسوية والإغلاق</h3><p class="hint">لا تُعتمد التسوية ولا تُغلق الجلسة حتى يؤكد كل جهاز إتمام مزامنة عملياته بعد آخر تحديث للجلسة. تجاوز جهاز لا يستجيب يتطلب سبباً موثقاً من المالك، وقد يؤدي إلى فقد عمليات لم تصل بعد؛ وتظل تلك العمليات محفوظة على الجهاز.</p>'+deviceHtml+'</div>';
-  $('refreshSessionWorkflow').onclick=()=>loadSessionWorkflow(session.id).catch(e=>fail('تعذر تحديث دورة الجلسة',e));
-  $('sessionWorkflowContent').querySelectorAll('[data-session-action]').forEach(b=>b.onclick=()=>runSessionAction(b.dataset.sessionId,b.dataset.sessionAction).catch(e=>fail('تعذر تنفيذ الإجراء',e)));
-  $('sessionWorkflowContent').querySelectorAll('[data-task-assign]').forEach(b=>b.onclick=()=>assignRecountTask(b.dataset.taskAssign).catch(e=>fail('تعذر إسناد إعادة العد',e)));
-  $('sessionWorkflowContent').querySelectorAll('[data-task-review]').forEach(b=>b.onclick=()=>reviewRecountTask(b.dataset.taskReview,b.dataset.decision).catch(e=>fail('تعذر مراجعة إعادة العد',e)));
-  $('sessionWorkflowContent').querySelectorAll('[data-alert-action]').forEach(b=>b.onclick=()=>setAlertStatus(b.dataset.alertAction,b.dataset.target).catch(e=>fail('تعذر تحديث التنبيه',e)));
-  $('sessionWorkflowContent').querySelectorAll('[data-device-waive]').forEach(b=>b.onclick=()=>waiveDeviceQueue(session.id,b.dataset.deviceWaive,b.dataset.deviceId).catch(e=>fail('تعذر تسجيل تجاوز طابور الجهاز',e)));
+   const action=canManageDevices&&!ack&&!waived?'<button type="button" class="danger" data-device-waive="'+person.member_id+'" data-device-id="'+esc(person.device_id)+'">تجاوز موثق (قد تفقد عمليات)</button>':'';
+   return '<tr><td>'+esc(workflowMemberName(person.member_id))+'<span class="sub">'+esc(device.device_label||'جهاز المندوب')+' · '+esc(devicePlatformLabel(device.platform))+' · '+esc(statusName(device.status))+'</span></td><td>'+esc(statusName(person.presence_state))+'<span class="sub">'+date(person.last_seen_at)+'</span></td><td>'+Number(person.pending_queue_count||0)+' عملية<span class="sub">آخر تحديث '+date(person.queue_reported_at)+'</span></td><td>'+statusPill(stateLabel)+'</td><td>'+action+(waived?'<small class="sub">'+esc(person.queue_resolution_reason||'')+'</small>':'')+'</td></tr>';
+  }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد أجهزة أبلغت عن حضور لهذه الجلسة. أي جهاز شارك في عمليات العد يجب أن يقر بطابوره قبل الإغلاق.</div>';
+  const generateControls=canApprove&&run?.status==='computed'&&session.status!=='completed'
+   ?'<div class="fields">'+(canManageTeam?'<div class="field"><label>إسناد المهام الجديدة إلى (اختياري)</label><select id="workflowGenerateAssignee"><option value="">تركها دون إسناد</option>'+activeCounters.map(member=>'<option value="'+member.id+'">'+esc(member.display_name)+'</option>').join('')+'</select></div>':'')+'<div class="field"><label>أقل نسبة فرق لإعادة العد (%)</label><input id="workflowMinVariance" type="number" min="0" step="0.01" value="0"></div></div>':'';
+  const writeScopes=[];
+  if(canManageOperation)writeScopes.push('إدارة العملية');
+  if(canManageTeam)writeScopes.push('إدارة الفريق');
+  if(canApprove)writeScopes.push('اعتماد المطابقة وإعادة العد');
+  if(canManageAlerts)writeScopes.push('إدارة التنبيهات');
+  if(canManageDevices)writeScopes.push('إدارة الأجهزة');
+  const hasAnyWrite=writeScopes.length>0;
+  const workflowHeading=hasAnyWrite?'إدارة دورة الجلسة':'مراقبة دورة الجلسة';
+  const workflowPermission=hasAnyWrite?'الصلاحيات المتاحة: '+writeScopes.join(' · ')+'.':'وضع القراءة فقط · لا توجد صلاحيات كتابة ممنوحة لهذا المستخدم في هذه المهمة.';
+  const deviceBarrierNote=canManageDevices?'تجاوز جهاز لا يستجيب يتطلب سبباً موثقاً وقد يؤدي إلى فقد عمليات لم تصل بعد.':'يجب إقرار طوابير جميع أجهزة العد قبل اعتماد التسوية وإغلاق الجلسة.';
+  $('sessionWorkflowContent').innerHTML='<div class="headrow"><div><h3>'+workflowHeading+': '+esc(session.name)+'</h3><p class="hint">'+workflowPermission+' · حالة الجلسة '+statusPill(session.status)+'</p></div><button type="button" class="soft" id="refreshSessionWorkflow">تحديث البيانات</button></div>'+runHtml+'<div class="actions">'+controls.join(' ')+'</div>'+generateControls+'<div class="divider"></div><div class="panel"><h3>مهام إعادة العد ('+(canReadTasks?openTasks.length:'—')+' مفتوحة)</h3>'+taskHtml+'</div><div class="panel"><h3>التنبيهات ('+(canReadAlerts?criticalAlerts.length:'—')+' حرجة مفتوحة / مُقَر بها)</h3>'+alertHtml+'</div><div class="panel"><h3>مزامنة أجهزة المندوبين قبل اعتماد التسوية والإغلاق</h3><p class="hint">لا تُعتمد التسوية ولا تُغلق الجلسة حتى يؤكد كل جهاز إتمام مزامنة عملياته بعد آخر تحديث للجلسة. '+deviceBarrierNote+'</p>'+deviceHtml+'</div>';
+  $('refreshSessionWorkflow').onclick=()=>loadSessionWorkflow(session.id).catch(error=>fail('تعذر تحديث دورة الجلسة',error));
+  $('sessionWorkflowContent').querySelectorAll('[data-session-action]').forEach(button=>button.onclick=()=>runSessionAction(button.dataset.sessionId,button.dataset.sessionAction).catch(error=>fail('تعذر تنفيذ الإجراء',error)));
+  $('sessionWorkflowContent').querySelectorAll('[data-task-assign]').forEach(button=>button.onclick=()=>assignRecountTask(button.dataset.taskAssign).catch(error=>fail('تعذر إسناد إعادة العد',error)));
+  $('sessionWorkflowContent').querySelectorAll('[data-task-review]').forEach(button=>button.onclick=()=>reviewRecountTask(button.dataset.taskReview,button.dataset.decision).catch(error=>fail('تعذر مراجعة إعادة العد',error)));
+  $('sessionWorkflowContent').querySelectorAll('[data-alert-action]').forEach(button=>button.onclick=()=>setAlertStatus(button.dataset.alertAction,button.dataset.target).catch(error=>fail('تعذر تحديث التنبيه',error)));
+  $('sessionWorkflowContent').querySelectorAll('[data-device-waive]').forEach(button=>button.onclick=()=>waiveDeviceQueue(session.id,button.dataset.deviceWaive,button.dataset.deviceId).catch(error=>fail('تعذر تسجيل تجاوز طابور الجهاز',error)));
  }
  async function runSessionAction(sessionId,action){
   const s=state.sessions.find(x=>x.id===sessionId);if(!s)return notify('جلسة الجرد غير موجودة.',true);
   if(action==='view')return loadSessionWorkflow(sessionId);
-  if(!canManageSessionWorkflow(s.project_id))return notify('هذه الجلسة للقراءة فقط. لا تملك صلاحية إدارة عملية الجرد.',true);
+  if(!canManageSessionAction(s.project_id,action))return notify('لا تملك الصلاحية اللازمة لتنفيذ هذا الإجراء.',true);
   if(action==='start'||action==='pause'||action==='resume'||action==='complete'){
    const target={start:'active',pause:'paused',resume:'active',complete:'completed'}[action];
    const messages={start:'بدء الجرد سيفتح التسجيل للمندوبين المصرح لهم. متابعة؟',pause:'إيقاف الجلسة سيمنع تسجيل العد الجديد مؤقتاً ويطلب تأكيد طوابير الأجهزة. متابعة؟',resume:'استئناف الجلسة سيفتح التسجيل مجدداً ويزيد إصدار حاجز المزامنة. متابعة؟',complete:'الإغلاق نهائي ويمنع إدخال أي عد جديد. لا يمكن التراجع عنه من التطبيق. هل تأكدت من التسوية وأجهزة المندوبين؟'};
@@ -2198,7 +2281,7 @@ async function commitClientCatalogImport(){
   if(state.allSessions.some(x=>x.id===sessionId))await selectOperation(sessionId);
  }
  async function assignRecountTask(taskId){
-  if(!canManageSessionWorkflow(state.workflowData?.session?.project_id))return notify('لا تملك صلاحية إسناد مهام إعادة العد.',true);
+  if(!hasProjectPermission(state.workflowData?.session?.project_id,'team.manage'))return notify('لا تملك صلاحية إسناد مهام إعادة العد.',true);
   const select=$('workflowTaskAssignee-'+taskId),memberId=select?.value;
   if(!memberId)return notify('اختر مندوباً نشطاً لإسناد إعادة العد.',true);
   const {error}=await db.rpc('count_assign_recount_task',{p_task_id:taskId,p_member_id:memberId});
@@ -2207,7 +2290,7 @@ async function commitClientCatalogImport(){
   await loadSessionWorkflow(state.workflowSessionId);
  }
  async function reviewRecountTask(taskId,decision){
-  if(!canManageSessionWorkflow(state.workflowData?.session?.project_id))return notify('لا تملك صلاحية مراجعة مهام إعادة العد.',true);
+  if(!hasProjectPermission(state.workflowData?.session?.project_id,'reconciliation.approve'))return notify('لا تملك صلاحية مراجعة مهام إعادة العد.',true);
   const notes=await promptReason('اكتب سبب قرار مراجعة إعادة العد (10 أحرف على الأقل):',{title:'سبب قرار مراجعة إعادة العد'});
   if(notes===null)return;
   if(notes.trim().length<10)return notify('سبب المراجعة يجب ألا يقل عن 10 أحرف.',true);
@@ -2219,7 +2302,7 @@ async function commitClientCatalogImport(){
   await loadSessionWorkflow(state.workflowSessionId);
  }
  async function setAlertStatus(alertId,target){
-  if(!canManageSessionWorkflow(state.workflowData?.session?.project_id))return notify('لا تملك صلاحية تحديث التنبيهات.',true);
+  if(!hasProjectPermission(state.workflowData?.session?.project_id,'alerts.manage'))return notify('لا تملك صلاحية تحديث التنبيهات.',true);
   let note=null;
   if(target==='resolved'){
    note=await promptReason('اكتب سبب حل التنبيه (10 أحرف على الأقل):',{title:'سبب حل التنبيه'});
@@ -2234,11 +2317,11 @@ async function commitClientCatalogImport(){
  }
  async function waiveDeviceQueue(sessionId,memberId,deviceId){
   const session=state.sessions.find(item=>item.id===sessionId);
-  if(!session||!canManageSessionWorkflow(session.project_id))return notify('لا تملك صلاحية تجاوز مزامنة أجهزة الجرد.',true);
+  if(!session||!hasProjectPermission(session.project_id,'device.manage'))return notify('لا تملك صلاحية تجاوز مزامنة أجهزة الجرد.',true);
   const reason=await promptReason('تجاوز طابور الجهاز قد يعني فقد عمليات عد لم تصل إلى الخادم. اكتب سبباً موثقاً (10 أحرف على الأقل):',{title:'سبب تجاوز طابور الجهاز'});
   if(reason===null)return;
   if(reason.trim().length<10)return notify('سبب التجاوز يجب ألا يقل عن 10 أحرف.',true);
-  if(!await confirmAction('تحذير: هذا لا يستعيد العمليات المحلية ولا يحذفها. إنه يسجل قبول المالك لخطر فقدها ويتيح المتابعة. تأكيد؟',{title:'تجاوز حاجز مزامنة الجهاز',confirmText:'تسجيل التجاوز'}))return;
+  if(!await confirmAction('تحذير: هذا لا يستعيد العمليات المحلية ولا يحذفها. إنه يسجل قرار المستخدم المخوّل بقبول خطر فقد عمليات لم تصل بعد. تأكيد؟',{title:'تجاوز حاجز مزامنة الجهاز',confirmText:'تسجيل التجاوز'}))return;
   const {data,error}=await db.rpc('count_waive_device_queue',{p_session_id:sessionId,p_member_id:memberId,p_device_id:deviceId,p_reason:reason.trim()});
   if(error)throw error;
   notify('تم تسجيل التجاوز في سجل التدقيق مع إبقاء عدد وبصمة الطابور.');
@@ -2276,17 +2359,9 @@ async function commitClientCatalogImport(){
    }
    state.operationBranches=new Map(locationRows.filter(x=>branchIds.includes(x.id)).map(x=>[x.id,x]));
    state.operationSites=new Map(locationRows.filter(x=>siteIds.includes(x.id)).map(x=>[x.id,x]));
-   const permissionChecks=await Promise.all(state.projects.map(async project=>{
-    const [teamCheck,operationCheck]=await Promise.all([
-     db.rpc('count_can_manage_project_members',{p_project_id:project.id}),
-     db.rpc('count_can_manage_operation',{p_project_id:project.id})
-    ]);
-    if(teamCheck.error)console.warn('[CountFlow Admin] team-management permission check failed',project.id,teamCheck.error);
-    if(operationCheck.error)console.warn('[CountFlow Admin] operation-management permission check failed',project.id,operationCheck.error);
-    return [project.id,teamCheck.data===true,operationCheck.data===true];
-   }));
-   state.memberManageProjects=new Set(permissionChecks.filter(([,teamAllowed])=>teamAllowed).map(([projectId])=>projectId));
-   state.operationManageProjects=new Set(permissionChecks.filter(([,teamAllowed,operationAllowed])=>operationAllowed).map(([projectId])=>projectId));applyPermissionVisibility();applyProjectRoleNavigation();
+   state.memberManageProjects=new Set(state.projects.filter(project=>hasProjectPermission(project.id,'team.manage')).map(project=>project.id));
+   state.operationManageProjects=new Set(state.projects.filter(project=>hasProjectPermission(project.id,'operation.manage')).map(project=>project.id));
+   applyPermissionVisibility();applyProjectRoleNavigation();
    const sessionIds=sessions.filter(x=>!state.projectRoleMode||state.projectModeAccess.get(x.project_id)?.teamRead||state.projectModeAccess.get(x.project_id)?.teamManage).map(x=>x.id);
    for(let i=0;i<sessionIds.length;i+=80){
     const chunk=sessionIds.slice(i,i+80);let offset=0;
