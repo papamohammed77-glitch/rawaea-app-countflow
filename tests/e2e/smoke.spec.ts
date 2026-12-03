@@ -80,7 +80,16 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
       created_at: "2026-12-03T00:00:00.000Z",
       updated_at: "2026-12-03T00:00:00.000Z",
     };
-    state.tables.count_projects.push(project);
+    const secondProject = {
+      id: "00000000-0000-4000-8000-000000000022",
+      client_id: client.id,
+      name: "QA Permission Workspace Second",
+      code: "QA-PERM-02",
+      status: "active",
+      created_at: "2026-12-03T00:00:00.000Z",
+      updated_at: "2026-12-03T00:00:00.000Z",
+    };
+    state.tables.count_projects.push(project, secondProject);
     state.tables.count_roles = [];
     state.tables.count_role_permissions = [];
     state.tables.count_members = [];
@@ -98,6 +107,10 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
       if (name === "count_can_manage_project_members" || name === "count_can_manage_operation") return { data: true, error: null };
+      if (name === "count_project_assignable_roles") {
+        const project = state.tables.count_projects.find((row: any) => row.id === args?.p_project_id);
+        return { data: state.tables.count_roles.filter((role: any) => role.scope === "project" && role.is_active !== false && (role.is_system || role.client_id === project?.client_id)), error: null };
+      }
       if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
         ...member, email: member.email || "qa.user@example.invalid", role_name: state.tables.count_roles.find((role: any) => role.id === member.role_id)?.name || member.role,
         application_permissions: state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code),
@@ -574,7 +587,6 @@ test("users and permissions E2E creates a scoped custom role and provisions a me
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await page.locator("#projectPicker").selectOption("00000000-0000-4000-8000-000000000021");
   await page.locator('.side .nav[data-tab="members"]').click();
 
   await expect(page.locator("#openRoleManagementModal")).toBeVisible();
@@ -609,7 +621,9 @@ test("users and permissions E2E creates a scoped custom role and provisions a me
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   await page.locator("#memberCreateOpen").click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
-  await expect(page.locator("#memberCreateProjectScope")).toContainText("QA Permission Workspace");
+  await page.locator("#memberCreateProject").selectOption("00000000-0000-4000-8000-000000000022");
+  await expect(page.locator("#memberCreateProjectScope")).toContainText("QA Permission Workspace Second");
+  await expect(page.locator('#memberRole option[value="' + savedRole.role.id + '"]')).toBeAttached();
   await page.locator("#memberName").fill("أحمد محمد");
   await page.locator("#memberEmail").fill("ahmed.qa@example.invalid");
   await page.locator("#memberPassword").fill("QA-Only-Password-123!");
@@ -618,11 +632,31 @@ test("users and permissions E2E creates a scoped custom role and provisions a me
   await expect(page.locator("#memberCreateModal")).toBeHidden();
   const provision = await page.evaluate(() => (window as any).__countflowImportMock.provisionCalls[0]);
   expect(provision.name).toBe("counting-provision-member");
-  expect(provision.body.project_id).toBe("00000000-0000-4000-8000-000000000021");
+  expect(provision.body.project_id).toBe("00000000-0000-4000-8000-000000000022");
   expect(provision.body.email).toBe("ahmed.qa@example.invalid");
   expect(provision.body.display_name).toBe("أحمد محمد");
   expect(provision.body.role_id).toBe(savedRole.role.id);
   expect(provision.body.role).toBe(savedRole.role.role_key);
+});
+
+test("Owner sees the new-user entry point with no project and is guided to create the first task", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator("#memberCreateOpen")).toBeVisible();
+  await page.locator("#memberCreateOpen").click();
+  await expect(page.locator("#memberCreateModal")).toBeVisible();
+  await expect(page.locator("#memberCreateProject")).toBeDisabled();
+  await expect(page.locator("#memberCreatePrerequisite")).toBeVisible();
+  await expect(page.locator("#memberCreatePrerequisiteText")).toContainText("أنشئ المهمة الأولى");
+  await expect(page.locator("#memberCreateFields")).toBeHidden();
+  await expect(page.locator("#memberCreateSubmit")).toBeDisabled();
+  await expect(page.locator("#memberCreateGoOperations")).toBeVisible();
+  await page.locator("#memberCreateGoOperations").click();
+  await expect(page.locator("#memberCreateModal")).toBeHidden();
+  await expect(page.locator("#operationCreateModal")).toBeVisible();
 });
 
 test("admin operation workspace renders site selection, progress, recent scans, and team KPI surfaces", async ({ page }) => {

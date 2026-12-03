@@ -1607,7 +1607,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261203-1/);
+ assert.match(sw, /countflow-sw-20261203-2/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2098,7 +2098,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261203-1/);
+  assert.match(serviceWorker, /countflow-sw-20261203-2/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -2811,6 +2811,38 @@ test("user and role editors are accessible, bounded modals with explicit client/
   assert.match(admin, /openWorkspaceDialog\('memberCreateModal','closeMemberCreateModal'\)/);
   assert.match(admin, /openWorkspaceDialog\('roleManagementPanel','customRoleName'\)/);
   assert.doesNotMatch(admin, /id="memberCreatePanel" class="panel"[^>]*>\s*<h3>مستخدم جديد/);
+});
+
+test("Owner can open member creation without a selected project and receives a safe prerequisite path", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /state\.platformOwner\|\|memberCreationProjects\(\)\.length>0/);
+  assert.match(admin, /id="memberCreateProject"/);
+  assert.match(admin, /id="memberCreatePrerequisite"/);
+  assert.match(admin, /id="memberCreateGoClients"/);
+  assert.match(admin, /id="memberCreateGoOperations"/);
+  assert.match(admin, /أنشئ المهمة الأولى من إدارة العمليات/);
+  assert.match(admin, /لن يُنشأ حساب دون ربطه بملف تكليف ودور محددين/);
+  assert.match(admin, /if\(!projects\.length\)[\s\S]*?openWorkspaceDialog\('memberCreateModal','closeMemberCreateModal'\)/);
+  assert.match(admin, /function memberCreationProjects\(\)/);
+});
+
+test("member creation selects a project in the modal and loads only server-assignable roles for that project", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /db\.rpc\('count_project_assignable_roles',\{p_project_id:project\.id\}\)/);
+  assert.match(admin, /memberCreateAssignableRoles\.find\(r=>r\.id===\$\('memberRole'\)\.value\)/);
+  assert.match(admin, /const targetProjectId=\$\('memberCreateProject'\)\.value/);
+  assert.match(admin, /project_id:targetProject\.id/);
+  assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
+  assert.doesNotMatch(admin, /if\(!state\.project\)return notify\('اختر تكليفاً أولاً\.'/);
+});
+
+test("default system auditor receives only the Admin monitoring screen and no separate monitoring app", () => {
+  const migration = read("database/migrations/20261203162731_countflow_system_auditor_admin_monitoring_only_v1.sql");
+  assert.match(migration, /role_key\s*=\s*'auditor'/);
+  assert.match(migration, /permission_code IN \('operation\.read', 'team\.read', 'app\.monitoring\.access'\)/);
+  assert.match(migration, /'app\.admin\.access'/);
+  assert.match(migration, /'control\.read'/);
+  assert.match(migration, /count_members/);
 });
 
 test("provisioning validates role assignment and server-guards last administrator status", () => {
