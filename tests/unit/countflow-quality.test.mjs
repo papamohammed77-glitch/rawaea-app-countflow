@@ -1170,7 +1170,7 @@ test("Admin roles and memberships have search, usage metrics, system-role read-o
   assert.match(admin, /id="customRoleSearch"/);
   assert.match(admin, /const roleClientId=state\.platformOwner\?state\.roleClientId:state\.clientId/);
   assert.match(admin, /eq\(\x27client_id\x27,roleClientId\)/);
-  assert.match(admin, /payload=\{client_id:\(state\.platformOwner\?state\.roleClientId:state\.clientId\)/);
+  assert.match(admin, /payload=\{client_id:roleClientId/);
   assert.match(admin, /data-clone-custom-role=/);
   assert.match(admin, /نظامي — للقراءة فقط/);
   assert.match(admin, /لا يمكن حذف الدور لأنه مرتبط بعضوية واحدة أو أكثر/);
