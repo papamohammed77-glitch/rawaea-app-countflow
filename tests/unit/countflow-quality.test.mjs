@@ -2820,3 +2820,13 @@ test("dynamic app roles enforce application and operational permission dependenc
   assert.doesNotMatch(migration, /m\.role\s*=\s*'(supervisor|counter|auditor)'/);
   assert.ok(migration.includes("has_project_permission(project_id,'control.read')"));
 });
+
+
+test("member directory reports main-system screen scopes separately from app launch permissions", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261203160000_countflow_member_directory_screen_access_v1.sql");
+  assert.ok(admin.includes("screens.push('العمليات')"));
+  assert.ok(admin.includes("screens.push('الفريق')"));
+  assert.ok(admin.includes("screens.push('المراقبة')"));
+  assert.ok(migration.includes("'operation.read','operation.manage','team.read','team.manage','control.read'"));
+});
