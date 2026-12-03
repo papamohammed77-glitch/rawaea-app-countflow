@@ -1,3 +1,15 @@
+## LVE-807 — مواءمة Playwright مع شاشة المستخدمين الموحدة
+
+**التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** E2E ASSERTIONS UPDATED — CI rerun pending.  
+**الأساس:** 889b460573758dd2715228ca7a4e39528062bad0.  
+**سبب التعديل:** 166 اختبار Node اجتازت وDeno check اجتاز؛ فشل Playwright الوحيد كان بسبب توقع قديم لأربع sub-tabs (teams/roles/audit/license) بعد إلغاء teams/roles.  
+**الإصلاح:** Playwright يتوقع audit/license فقط، ويتحقق من أن roleManagementPanel وmemberTable داخل شاشة members، وأن tab-teams مخفي وtab-roles غير موجود.
+
+**آخر نقطة مثبتة:** سبب فشل E2E محدد ومحصور في assertion قديم؛ التعديل جاهز لإعادة التشغيل.
+
+---
+
 ## LVE-806 — تحديث اختبارات التوافق مع نموذج الصلاحيات الجديد
 
 **التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  

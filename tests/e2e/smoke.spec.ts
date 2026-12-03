@@ -383,20 +383,26 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
-  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(4);
+  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(2);
   for (const tab of ["overview", "clients", "operations", "products", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
-  for (const tab of ["teams", "roles", "audit", "license"]) {
+  for (const tab of ["audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav-sub[data-subtab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator("#tab-members")).toBeVisible();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#memberTable")).toBeVisible();
+  await expect(page.locator("#tab-teams")).toBeHidden();
+  await expect(page.locator("#tab-roles")).toHaveCount(0);
   await page.locator("#sideToggle").click();
   await expect(page.locator(".layout")).toHaveClass(/cf-sidebar-collapsed/);
-  for (const tab of ["teams", "roles", "audit", "license"]) {
+  for (const tab of ["audit", "license"]) {
     const item = page.locator('.side .nav-sub[data-subtab="' + tab + '"]');
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute("data-short");
@@ -418,10 +424,14 @@ test("authenticated Owner sees exactly five primary domains and contextual desti
   await page.locator("#loginForm button[type=submit]").click();
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
-  for (const tab of ["teams", "roles", "audit", "license"]) {
+  for (const tab of ["audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
   }
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#tab-teams")).toBeHidden();
+  await expect(page.locator("#tab-roles")).toHaveCount(0);
 });
 
 test("production login shell deployment matches the latest main source commit", async ({ request }) => {
