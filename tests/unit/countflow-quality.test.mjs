@@ -2767,6 +2767,7 @@ test("admin user and role management share one permission-aware workspace", () =
   assert.ok(admin.includes("application_permissions"));
   assert.ok(admin.includes("count_update_project_member_role"));
   assert.ok(admin.includes("count_project_assignable_roles"));
+  assert.ok(admin.includes("id=\"roleSelect-'+x.id+'\""));
   assert.doesNotMatch(admin, /id="tab-roles"/);
   assert.doesNotMatch(admin, /data-subtab="teams"/);
   assert.doesNotMatch(admin, /id="memberUsername"/);
