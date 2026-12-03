@@ -2796,3 +2796,13 @@ test("admin uses one effective server-authorized role update handler", () => {
   assert.ok(admin.includes("rpc('count_update_project_member_role'"));
   assert.ok(admin.includes("CANNOT_REMOVE_LAST_ACTIVE_PROJECT_SUPERVISOR"));
 });
+
+
+test("operation details do not retain a second fixed-role user-creation path", () => {
+  const admin = read("countflow-admin.html");
+  assert.doesNotMatch(admin, /id="operationCreateMember"/);
+  assert.doesNotMatch(admin, /async function operationCreateMember\(/);
+  assert.match(admin, /canManageTeam=Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(s\.project_id\)\)/);
+  assert.match(admin, /canManageOperation=Boolean\(state\.platformOwner\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
+  assert.match(admin, /operationPreviewImport.*classList\.toggle\('hidden',!canManageOperation\)/);
+});

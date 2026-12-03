@@ -741,17 +741,6 @@
         <div class="field"><label>إضافة مستخدم مسجل في التكليف</label><select id="operationAddMember"><option value="">اختر المستخدم</option></select></div>
         <button id="operationAssignMember" type="button" class="soft">إضافة إلى العملية</button>
         <div id="operationTeamList" class="tablewrap" style="margin-top:12px"><div class="empty">لا يوجد فريق مسند بعد.</div></div>
-        <hr style="margin:16px 0;border-color:var(--line)">
-        <h3>إنشاء حساب وإسناده مباشرة</h3>
-        <div class="fields">
-         <div class="field"><label>الاسم الظاهر</label><input id="operationNewName" maxlength="120"></div>
-         <div class="field"><label>اسم المستخدم</label><input id="operationNewUsername" maxlength="80"></div>
-         <div class="field"><label>البريد الإلكتروني</label><input id="operationNewEmail" type="email"></div>
-         <div class="field"><label>كلمة مرور أولية للحساب الجديد (اختيارية للحساب الموجود)</label><input id="operationNewPassword" type="password" autocomplete="new-password" placeholder="اتركها فارغة لربط حساب مؤكد موجود"></div>
-         <div class="field full"><label>الدور</label><select id="operationNewRole"><option value="counter">مسؤول جرد / مندوب عدّ</option><option value="supervisor">مشرف جرد</option></select></div>
-        </div>
-        <button id="operationCreateMember" type="button" class="primary">إنشاء الحساب وإضافته للعملية</button>
-        <p class="hint">البريد المؤكد الموجود يُعاد استخدامه دون تغيير كلمة المرور. الحساب الجديد يحتاج كلمة مرور أولية لا تقل عن 10 أحرف؛ البريد غير المؤكد أو العضوية غير النشطة لا يتم تجاوزها تلقائياً. إخراج المستخدم من العملية يحذف الإسناد لهذه العملية فقط ولا يحذف حسابه أو بيانات العد.</p>
        </div>
        <div class="panel">
         <h3>استيراد جدول الأصناف</h3>
@@ -2439,7 +2428,11 @@ async function commitClientCatalogImport(){
   $('operationDetailMeta').textContent=[client.name||state.project.name,branch.name||'فرع غير محدد',site.name||'كامل الفرع',state.project.code,operationTypeLabel,statusName(s.status)].filter(Boolean).join(' · ')+' · أنشئت '+date(s.created_at);
   $('operationTeamKpiOpen').hidden=!Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id));
   const editable=['planned','active','paused','review'].includes(s.status);
-  ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam','operationCreateMember','operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{$(id).disabled=!editable;});
+  const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)),canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
+  ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam'].forEach(id=>{const el=$(id);if(!el)return;el.disabled=!editable||!canManageTeam;el.classList.toggle('hidden',!canManageTeam);});
+  $('operationAddMember')?.closest('.field')?.classList.toggle('hidden',!canManageTeam);$('operationAddTeam')?.closest('.field')?.classList.toggle('hidden',!canManageTeam);
+  ['operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{const el=$(id);if(!el)return;el.disabled=!editable||!canManageOperation;el.classList.toggle('hidden',!canManageOperation);});
+  $('operationPreviewImport')?.closest('.actions')?.classList.toggle('hidden',!canManageOperation);
   $('exportClientBalance').disabled=s.status!=='completed';
   $('exportClientBalance').title=s.status==='completed'?'متاح بعد اعتماد التسوية النهائية':'يتاح بعد إغلاق المهمة واعتماد التسوية';
   $('operationDetail').scrollIntoView({behavior:'smooth',block:'start'});
@@ -2515,26 +2508,11 @@ async function commitClientCatalogImport(){
  async function operationAssignMember(){
   const s=state.selectedSession,memberId=$('operationAddMember').value;
   if(!s||!memberId)return notify('اختر مستخدماً متاحاً أولاً.',true);
+  if(!state.memberManageProjects?.has(s.project_id))return notify('لا تملك صلاحية إدارة فريق هذا المشروع.',true);
   if(!['planned','active','paused','review'].includes(s.status))return notify('لا يمكن إضافة أعضاء إلى عملية مكتملة أو ملغاة.',true);
   const {error}=await db.rpc('count_assign_member_to_session',{p_session_id:s.id,p_member_id:memberId});
   if(error)return fail('تعذر إضافة المستخدم للعملية',error);
   notify('تمت إضافة المستخدم إلى العملية.');await loadOperationTeam();await loadGlobalOperations();
- }
- async function operationCreateMember(){
-  const s=state.selectedSession,p=state.project;if(!s||!p)return;
-  const payload={action:'create',project_id:p.id,email:$('operationNewEmail').value.trim(),password:$('operationNewPassword').value,display_name:$('operationNewName').value.trim(),username:$('operationNewUsername').value.trim(),role:$('operationNewRole').value};
-  if(!payload.email||!payload.display_name||!payload.username||(payload.password&&payload.password.length<10))return notify('أكمل البريد والاسم واسم المستخدم؛ كلمة المرور مطلوبة للحساب الجديد فقط (10 أحرف على الأقل).',true);
-  const b=$('operationCreateMember');b.disabled=true;
-  try{
-   const {data,error}=await db.functions.invoke('counting-provision-member',{body:payload});
-   if(error)throw error;if(data?.error)throw new Error(data.message||data.error);if(!data?.ok||!data.member_id)throw new Error('استجابة إنشاء الحساب غير مكتملة.');
-   const {error:assignmentError}=await db.rpc('count_assign_member_to_session',{p_session_id:s.id,p_member_id:data.member_id});
-   $('operationNewName').value='';$('operationNewUsername').value='';$('operationNewEmail').value='';$('operationNewPassword').value='';
-   if(assignmentError)notify('أُنشئ الحساب وعضويته، لكن تعذر إسناده إلى العملية. أعد محاولة الإسناد من شاشة الفريق.',true);
-   else notify((data.account_reused?'تم ربط الحساب الموجود دون تغيير كلمة مروره':'تم إنشاء حساب دخول جديد')+'؛ '+(data.membership_reused?'العضوية النشطة كانت موجودة بالفعل.':'تم إنشاء عضوية التكليف.')+' تمت معالجة الإسناد للعملية.');
-   await loadProjectData();await loadOperationTeam();await loadGlobalOperations();
-  }catch(e){fail('تعذر إنشاء الحساب وإسناده',e);}
-  finally{b.disabled=false;}
  }
  async function loadOperationMetrics(){
   const s=state.selectedSession;if(!s)return;
@@ -4279,7 +4257,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  $('operationEntriesNext').onclick=()=>{state.operationEntryPage++;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));};
  $('operationAssignMember').onclick=operationAssignMember;
  $('operationAssignTeam').onclick=operationAssignTeam;
- $('operationCreateMember').onclick=operationCreateMember;
+ 
  $('previewOperation').onclick=previewOperation;
  $('exportOperationXlsx').onclick=()=>downloadOperationExport('xlsx');
  $('exportClientBalance').onclick=()=>{if(!state.selectedSession||state.selectedSession.status!=='completed')return notify('تصدير نتائج العميل متاح بعد إغلاق المهمة واعتماد التسوية.',true);downloadOperationExport('xlsx','client_balance');};
