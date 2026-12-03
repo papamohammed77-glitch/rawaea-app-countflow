@@ -849,7 +849,7 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
   await expect(page.locator("#refreshSessionWorkflow")).toBeVisible();
 });
 
-test("supervisor permissions expose lifecycle, settlement, team, alerts, and device actions independently", async ({ page }) => {
+test("platform owner bypasses every Admin permission gate and retains all workflow actions", async ({ page }) => {
   await installMockOwnerImportSession(page);
   await page.addInitScript(() => {
     const state = (window as any).__countflowImportMock;
@@ -868,11 +868,6 @@ test("supervisor permissions expose lifecycle, settlement, team, alerts, and dev
       schedule_timezone: "Africa/Cairo", priority: 3, counting_mode: "mixed",
       created_at: "2026-12-03T09:00:00.000Z", started_at: "2026-12-03T10:00:00.000Z",
       closed_at: null, sync_barrier_version: 2,
-    };
-    const supervisor = {
-      id: "00000000-0000-4000-8000-000000000191",
-      email: "ahmed.supervisor@example.invalid",
-      email_confirmed_at: "2026-12-03T00:00:00.000Z", app_metadata: {}, user_metadata: {},
     };
     state.tables.count_projects.push(project);
     state.tables.count_sessions = [session];
@@ -918,8 +913,7 @@ test("supervisor permissions expose lifecycle, settlement, team, alerts, and dev
       device_id: "QA-SUP-DEVICE", device_label: "QA supervisor device", platform: "android",
       app_version: "qa", status: "active", last_seen_at: "2026-12-03T11:09:00.000Z", revoked_at: null,
     }];
-    db.auth.getUser = async () => ({ data: { user: supervisor }, error: null });
-    db.auth.getSession = async () => ({ data: { session: { access_token: "qa-supervisor-session", user: supervisor } }, error: null });
+    (window as any).__ownerWorkflowMatrixCalls = 0;
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
       if (name === "count_my_project_admin_memberships") return { data: [{
@@ -927,12 +921,15 @@ test("supervisor permissions expose lifecycle, settlement, team, alerts, and dev
         operation_read: true, operation_manage: true, team_read: true, team_manage: true,
         location_read: true, location_manage: true, control_read: false,
       }], error: null };
-      if (name === "count_my_project_workflow_permissions") return { data: [{
-        project_id: project.id,
-        operation_read: true, operation_manage: true, team_read: true, team_manage: true,
-        location_read: true, location_manage: true, control_read: false,
-        reconciliation_read: true, reconciliation_approve: true, alerts_manage: true, device_manage: true,
-      }], error: null };
+      if (name === "count_my_project_workflow_permissions") {
+        (window as any).__ownerWorkflowMatrixCalls++;
+        return { data: [{
+          project_id: project.id,
+          operation_read: false, operation_manage: false, team_read: false, team_manage: false,
+          location_read: false, location_manage: false, control_read: false,
+          reconciliation_read: false, reconciliation_approve: false, alerts_manage: false, device_manage: false,
+        }], error: null };
+      }
       if (name === "count_my_project_app_memberships") return { data: [], error: null };
       if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
         ...member, email: "ali.counter@example.invalid", role_name: "مسؤول الجرد",
@@ -945,6 +942,18 @@ test("supervisor permissions expose lifecycle, settlement, team, alerts, and dev
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  for (const tab of ["overview", "clients", "operations", "products", "members"]) {
+    await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toBeVisible();
+  }
+  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
+  await expect(page.locator("#memberCreateOpen")).toBeVisible();
+  await expect(page.evaluate(() => (window as any).__ownerWorkflowMatrixCalls)).resolves.toBe(0);
+  await page.locator("#openRoleManagementModal").click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await page.locator("#closeRoleManagementModal").click();
+  await page.locator("#memberCreateOpen").click();
+  await expect(page.locator("#memberCreateModal")).toBeVisible();
+  await page.locator("#closeMemberCreateModal").click();
   await page.locator('.side .nav[data-tab="operations"]').click();
   const sessionId = "00000000-0000-4000-8000-000000000141";
   await expect(page.locator('[data-open-operation="' + sessionId + '"]')).toBeVisible();
