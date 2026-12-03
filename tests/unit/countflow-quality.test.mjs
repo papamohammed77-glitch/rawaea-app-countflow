@@ -2806,3 +2806,17 @@ test("operation details do not retain a second fixed-role user-creation path", (
   assert.match(admin, /canManageOperation=Boolean\(state\.platformOwner\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
   assert.match(admin, /operationPreviewImport.*classList\.toggle\('hidden',!canManageOperation\)/);
 });
+
+
+test("dynamic app roles enforce application and operational permission dependencies", () => {
+  const admin = read("countflow-admin.html");
+  const migration = read("database/migrations/20261203153000_countflow_dynamic_app_permissions_and_rls_v1.sql");
+  assert.ok(admin.includes("APP_COUNTER_REQUIRES_COUNT_ENTRY_CREATE"));
+  assert.ok(admin.includes("APP_SUPERVISOR_REQUIRES_TEAM_AND_OPERATION_ACCESS"));
+  assert.ok(migration.includes("APP_COUNTER_REQUIRES_COUNT_ENTRY_CREATE"));
+  assert.ok(migration.includes("APP_SUPERVISOR_REQUIRES_TEAM_AND_OPERATION_ACCESS"));
+  assert.ok(migration.includes("APP_MONITORING_REQUIRES_CONTROL_READ"));
+  assert.ok(migration.includes("APP_ADMIN_REQUIRES_SCREEN_PERMISSION"));
+  assert.doesNotMatch(migration, /m\.role\s*=\s*'(supervisor|counter|auditor)'/);
+  assert.ok(migration.includes("has_project_permission(project_id,'control.read')"));
+});

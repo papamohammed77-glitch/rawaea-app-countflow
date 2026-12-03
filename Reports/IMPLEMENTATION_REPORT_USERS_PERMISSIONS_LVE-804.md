@@ -62,3 +62,15 @@
 - إخفاء عناصر إسناد الأفراد والفرق لغير team.manage، وإخفاء/تعطيل أدوات استيراد الأصناف لغير operation.manage.
 - إضافة فحص team.manage داخل operationAssignMember قبل RPC.
 - أضيف اختبار regression يمنع عودة مسار إنشاء المستخدم الثابت ويتحقق من فصل team.manage عن operation.manage.
+
+
+## LVE-811 — إغلاق RLS والصلاحيات الوظيفية
+- اكتُشف أن بعض سياسات RLS القديمة كانت لا تزال تعتمد role enum رغم تحويل دخول التطبيقات إلى permission codes.
+- أُزيلت role enum checks من `count_presence` و`count_shelf_images` و`can_access_recount_task` و`count_is_supervisor`.
+- تم توسيع read-only scopes إلى `team.manage` و`control.read` في سياسات أعضاء الفريق والإسنادات والفرق؛ لا يمنح control.read أي صلاحية كتابة أو ظهور شاشة إدارة الفريق.
+- أضيف control.read إلى قراءة صور الرفوف، وأصبح رفع صورة الرف يعتمد count.entry.create بدلاً من role='counter'.
+- تم جعل حضور العضوية self-write يعتمد count.entry.create أو team.manage أو control.read أو count.entry.read.
+- تم توحيد شروط صلاحيات التطبيقات على الخادم: counter = app.counter.access + count.entry.create؛ supervisor = app.supervisor.access + team.manage + operation.read/operation.manage؛ monitoring = app.monitoring.access + control.read؛ admin = app.admin.access + إحدى صلاحيات الشاشات.
+- أُعيد تعريف `count_update_role_permissions` و`count_can_assign_project_role` و`count_my_project_app_memberships` لرفض الأدوار غير المكتملة حتى عند تجاوز الواجهة.
+- تحقق SQL: لا سياسات أو دوال تحتوي role enum checks للـ supervisor/counter/auditor؛ ACL للدوال الحساسة لا يمنح anon؛ authenticated فقط.
+- لا تغييرات صفوف أو حسابات أو مشاريع، ولا QA fixtures.

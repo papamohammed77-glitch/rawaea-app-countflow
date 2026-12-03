@@ -1,3 +1,23 @@
+## LVE-811 — إغلاق فجوات RLS واعتماد الصلاحيات الوظيفية للتطبيقات
+
+**التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** DATABASE MIGRATION APPLIED — REPO COMMIT PENDING.  
+**الأساس:** 7d9161f32024054f61c056f305a64ca25b3ff51c.  
+**الاكتشاف:** واجهات التطبيقات أصبحت permission-driven، لكن بعض سياسات RLS القديمة ظلت تقيد أعضاء الفرق عبر role enum ثابت، خصوصاً قراءة الفريق والإسنادات، كتابة presence، ورفع صور الأرفف. كما كانت دوال الدخول تسمح بتعريف app permission دون تحقق كامل من الصلاحيات التشغيلية المطلوبة.
+
+**الإصلاح المطبق على rawaea-staging:**
+- تطبيق migration ديناميكي يزيل كل role enum checks المتبقية من سياسات RLS والدوال.
+- team.manage أصبح يتيح القراءة اللازمة لإدارة الفريق؛ control.read أصبح يتيح قراءة بيانات المراقبة فقط دون فتح تبويب إدارة الفريق.
+- count.entry.create أصبح شرطاً فعلياً لرفع صور الرفوف وكتابة presence للمندوب.
+- app.counter.access يتطلب count.entry.create؛ app.supervisor.access يتطلب team.manage مع operation.read أو operation.manage؛ app.monitoring.access يتطلب control.read؛ app.admin.access يتطلب صلاحية شاشة واحدة على الأقل.
+- القيود مطبقة في count_update_role_permissions وcount_can_assign_project_role وcount_my_project_app_memberships، وليست في الواجهة فقط.
+
+**التحقق:** لا توجد أي RLS policy أو public/counting_private function متبقية تحتوي role='supervisor'/'counter'/'auditor'. جميع RPCs الحساسة: anon EXECUTE=false وauthenticated EXECUTE=true. عدد المشاريع والأعضاء الحالي صفر، ولم تُنشأ بيانات QA.
+
+**آخر نقطة مثبتة:** migration مطبقة على Supabase؛ توثيقها في المستودع واختبار CI لم يكتمل بعد.
+
+---
+
 ## LVE-810 — إغلاق مسار إنشاء مستخدم مكرر وحماية أزرار تفاصيل العملية
 
 **التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
