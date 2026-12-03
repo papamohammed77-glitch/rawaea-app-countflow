@@ -1,3 +1,37 @@
+## LVE-803 — تشخيص المستخدمين والصلاحيات قبل التنفيذ
+
+**التاريخ:** 3 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** DIAGNOSIS COMPLETED — المرحلة الأولى انتهت؛ المرحلة الثانية لم تبدأ بعد.  
+**المستودع/الفرع:** papamohammed77-glitch/rawaea-app-countflow / main فقط.  
+**HEAD عند التشخيص:** 0fa1b7dbd5c144ab5f14a9a3d891008096c44c5c.  
+**مصدر Admin:** countflow-admin.html / c6052034ca5a45867b77d6b895810f54c4d02759.  
+**قاعدة البيانات:** rawaea-staging / hfzznsiprnwkpayskzhu — قراءة فقط.
+
+### ما تمت قراءته والتحقق منه
+- قراءة Reports/CONSTITUTION.md كاملاً، CURRENT_STATE.md كاملاً، والسجلات LVE-801 وLVE-800 وLVE-799، إضافة إلى تقرير Operations E2E LVE-797 وتحليل LVE-795.
+- فحص المصادر الحية: countflow-admin.html، countflow.html، Countflow-supervisor.html، countflow-control.html، countflow-core.js.
+- DATABASE VERIFIED: count_roles=4، count_permissions=32، count_role_permissions=57، count_projects=0، count_members=0؛ Auth users=1,872 ومالك مؤكد واحد.
+- توجد دوال server-side لدخول التطبيقات، ودليل أعضاء آمن يتضمن البريد والتطبيقات، وقائمة أدوار قابلة للإسناد، وRPC لتغيير الدور.
+- CODE VERIFIED: التطبيقات الحالية ما زالت تستخدم role enum في نقاط الدخول: counter/supervisor/auditor؛ Admin bootstrap لا يستهلك project-admin memberships.
+- CODE VERIFIED: إدارة الأدوار والمستخدمين منفصلة، جدول توزيع الأدوار يكرر جدول المستخدمين، وتبويب فرق العمل ما زال ظاهراً.
+- تم إعداد GAP_ANALYSIS_USERS_PERMISSIONS.md بتحديد الفجوات والأولوية وخطة الإغلاق ومعايير القبول.
+
+### القيود
+- لم تُنفذ أي كتابة في قاعدة البيانات أو Auth أو Storage.
+- لم تُنشأ بيانات QA أو مستخدمون تجريبيون؛ لا توجد مشاريع أو عضويات حالية لاختبار الدخول التفاعلي.
+- لم يُنشأ أي فرع أو ملف مؤقت.
+- لم تُنفذ تغييرات على التطبيقات في هذه المرحلة.
+
+### التسليم
+- المرحلة 1 اكتملت.
+- المرحلة 2 لم تبدأ.
+- الملفات المعدلة: CURRENT_STATE.md، Reports/GAP_ANALYSIS_USERS_PERMISSIONS.md.
+- الخطوة التالية: تنفيذ صلاحيات الدخول الديناميكية في التطبيقات الأربع ثم دمج واجهة المستخدمين والأدوار وإزالة مدخل فرق العمل، واختبار المصدر وCI قبل أي ادعاء E2E مصادق.
+
+**آخر نقطة مثبتة:** المرحلة 1 اكتملت، المرحلة 2 لم تبدأ.
+
+---
+
 ## LVE-801 — إكمال إدارة العمليات والفروع/المواقع والتحقق الحقيقي من استيراد 50K
 
 **التاريخ:** 2 ديسمبر 2026 — Africa/Cairo.  
