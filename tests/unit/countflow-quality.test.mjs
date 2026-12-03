@@ -2811,8 +2811,8 @@ test("operation details do not retain a second fixed-role user-creation path", (
 test("dynamic app roles enforce application and operational permission dependencies", () => {
   const admin = read("countflow-admin.html");
   const migration = read("database/migrations/20261203153000_countflow_dynamic_app_permissions_and_rls_v1.sql");
-  assert.ok(admin.includes("APP_COUNTER_REQUIRES_COUNT_ENTRY_CREATE"));
-  assert.ok(admin.includes("APP_SUPERVISOR_REQUIRES_TEAM_AND_OPERATION_ACCESS"));
+  assert.ok(admin.includes("تطبيق العد يتطلب أيضاً صلاحية تسجيل عمليات العد count.entry.create."));
+  assert.ok(admin.includes("تطبيق المشرف يتطلب إدارة الفريق team.manage وعرض العمليات أو إدارتها."));
   assert.ok(migration.includes("APP_COUNTER_REQUIRES_COUNT_ENTRY_CREATE"));
   assert.ok(migration.includes("APP_SUPERVISOR_REQUIRES_TEAM_AND_OPERATION_ACCESS"));
   assert.ok(migration.includes("APP_MONITORING_REQUIRES_CONTROL_READ"));

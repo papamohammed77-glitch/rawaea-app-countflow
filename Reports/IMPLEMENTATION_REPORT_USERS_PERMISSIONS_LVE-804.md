@@ -74,3 +74,7 @@
 - أُعيد تعريف `count_update_role_permissions` و`count_can_assign_project_role` و`count_my_project_app_memberships` لرفض الأدوار غير المكتملة حتى عند تجاوز الواجهة.
 - تحقق SQL: لا سياسات أو دوال تحتوي role enum checks للـ supervisor/counter/auditor؛ ACL للدوال الحساسة لا يمنح anon؛ authenticated فقط.
 - لا تغييرات صفوف أو حسابات أو مشاريع، ولا QA fixtures.
+
+
+## LVE-812 — تصحيح اختبار الواجهة
+- تم تعديل assertions لتطابق رسائل الاعتماد التشغيلية الظاهرة للمستخدم بدلاً من رموز أخطاء الخادم الداخلية.
