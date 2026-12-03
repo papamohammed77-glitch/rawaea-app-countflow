@@ -1164,21 +1164,6 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   if(state.project?.id===projectId)await loadProjectData();
  }
  async function saveMemberRole(memberId){
-  const m=(state.allMembers||[]).find(x=>x.id===memberId);if(!m)return notify('العضوية غير موجودة أو لم تعد ضمن نطاقك.',true);
-  if(m.user_id===state.user?.id)return notify('لا يمكن تغيير دور الحساب الحالي من هذه الشاشة.',true);
-  const select=$('roleSelect-'+memberId),next=select?.value;
-  if(!state.roles.some(r=>r.id===next&&r.scope==='project'&&r.is_active))return notify('الدور المطلوب غير متاح.',true);
-  if(next===m.role_id)return notify('لم يتغير الدور.');
-  const warning=state.roleMap.get(next)?.role_key==='supervisor'?'سيُمنح المستخدم صلاحيات إشراف الفريق والمواقع. تأكد من صحة الإسناد.':'سيتم تحديث دور المستخدم وصلاحياته. هل تريد المتابعة؟';
-  if(!await confirmAction(warning,{title:'تأكيد تعديل دور المستخدم',confirmText:'تأكيد التعديل'}))return;
-  try{
-   const {error}=await db.from('count_members').update({role_id:next}).eq('id',memberId).eq('project_id',m.project_id);
-   if(error)throw error;
-   notify('تم تحديث دور العضوية. سُجل التغيير في سجل التدقيق.');
-   await reloadMemberViews(m.project_id);
-  }catch(err){fail('تعذر تحديث الدور',err);}
- }
- async function saveMemberRole(memberId){
   const member=(state.allMembers||[]).find(x=>x.id===memberId),select=$('memberTable').querySelector('[data-member-role="'+memberId+'"]');
   if(!member||!select)return notify('تعذر العثور على العضوية أو قائمة الأدوار.',true);
   if(!state.memberManageProjects?.has(member.project_id))return notify('لا تملك صلاحية إدارة فريق هذا المشروع.',true);
@@ -1189,7 +1174,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   if(!await confirmAction('سيتم تغيير دور '+member.display_name+' إلى '+role.name+'؛ ستتغير صلاحياته التشغيلية وفق إعدادات الدور. هل تريد المتابعة؟',{title:'تغيير دور العضوية',confirmText:'حفظ الدور'}))return;
   try{
    const {data,error}=await db.rpc('count_update_project_member_role',{p_member_id:member.id,p_role_id:role.id});
-   if(error)throw error;
+   if(error){if(String(error.message||'').includes('CANNOT_REMOVE_LAST_ACTIVE_PROJECT_SUPERVISOR'))throw new Error('لا يمكن خفض دور آخر مشرف نشط في هذا التكليف.');throw error;}
    notify('تم تحديث دور العضوية.');await reloadMemberViews(member.project_id);
   }catch(err){fail('تعذر تغيير دور العضوية',err);}
  }
@@ -2148,7 +2133,7 @@ async function commitClientCatalogImport(){
    if(!ids.length){
     state.allMembers=[];state.allSessions=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.memberManageProjects=new Set();
     renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
-    await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard refresh failed',e));
+    if(!state.projectRoleMode)await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard refresh failed',e));
     return;
    }
    const [members,sessions]=await Promise.all([

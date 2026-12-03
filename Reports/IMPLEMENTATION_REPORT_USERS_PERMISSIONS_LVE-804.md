@@ -48,3 +48,10 @@
 - 166/166 اختبارات Node نجحت في CI، وDeno type-check نجح.
 - فشل Playwright الوحيد كان assertion قديم يتوقع 4 sub-tabs. عدّلنا smoke flow ليتحقق من sub-tabs audit/license فقط، ومن وجود roleManagementPanel وmemberTable داخل members، مع غياب tab-roles وإخفاء tab-teams.
 - أعيد تشغيل Playwright على main للتحقق من Pages parity والـ production shell.
+
+
+## LVE-808 — مراجعة handler وتسمية الدور
+- حذف handler قديم مكرر لتغيير الدور كان ينفذ update مباشراً، والإبقاء على RPC واحد محكوم بالخادم.
+- إضافة معالجة مفهومة لخطأ منع إزالة آخر مشرف.
+- تطبيق المراقبة لم يعد يصف كل دور مخصص بأنه «مراجع»؛ يعرض «دور مخصص» عند عدم وجود enum معروف.
+- أضيف اختبار يثبت وجود handler واحد فقط ويمنع العودة للتحديث المباشر.

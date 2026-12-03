@@ -2788,3 +2788,11 @@ test("provisioning validates role assignment and server-guards last administrato
   assert.ok(source.includes("LAST_ACTIVE_PROJECT_SUPERVISOR"));
   assert.ok(source.includes("member.status_changed"));
 });
+
+
+test("admin uses one effective server-authorized role update handler", () => {
+  const admin = read("countflow-admin.html");
+  assert.equal((admin.match(/async function saveMemberRole\(memberId\)\{/g) || []).length, 1);
+  assert.ok(admin.includes("rpc('count_update_project_member_role'"));
+  assert.ok(admin.includes("CANNOT_REMOVE_LAST_ACTIVE_PROJECT_SUPERVISOR"));
+});
