@@ -2209,7 +2209,9 @@ async function commitClientCatalogImport(){
    state.allMembers=members;state.allSessions=sessions;state.assignmentCounts={};
    const branchIds=[...new Set(sessions.map(x=>x.branch_location_id).filter(Boolean))];
    const siteIds=[...new Set(sessions.map(x=>x.site_location_id).filter(Boolean))];
-   const locationIds=[...new Set([...branchIds,...siteIds])],locationRows=[];
+   const permittedLocationProjects=state.projectRoleMode==='supervisor'?new Set(ids.filter(id=>{const access=state.projectModeAccess.get(id);return Boolean(access&&(access.locationRead||access.locationManage));})):new Set(ids);
+   const permittedLocationIds=new Set(sessions.filter(x=>permittedLocationProjects.has(x.project_id)).flatMap(x=>[x.branch_location_id,x.site_location_id]).filter(Boolean));
+   const locationIds=[...new Set([...branchIds,...siteIds])].filter(id=>permittedLocationIds.has(id)),locationRows=[];
    for(let i=0;i<locationIds.length;i+=100){
     const {data,error}=await db.from('count_locations').select('id,project_id,parent_id,location_type,name,code').in('id',locationIds.slice(i,i+100));
     if(error)throw error;locationRows.push(...(data||[]));
@@ -2226,8 +2228,8 @@ async function commitClientCatalogImport(){
     return [project.id,teamCheck.data===true,operationCheck.data===true];
    }));
    state.memberManageProjects=new Set(permissionChecks.filter(([,teamAllowed])=>teamAllowed).map(([projectId])=>projectId));
-   state.operationManageProjects=new Set(permissionChecks.filter(([,teamAllowed,operationAllowed])=>teamAllowed||operationAllowed).map(([projectId])=>projectId));
-   const sessionIds=sessions.map(x=>x.id);
+   state.operationManageProjects=new Set(permissionChecks.filter(([,teamAllowed,operationAllowed])=>operationAllowed).map(([projectId])=>projectId));
+   const sessionIds=sessions.filter(x=>!state.projectRoleMode||state.projectModeAccess.get(x.project_id)?.teamRead||state.projectModeAccess.get(x.project_id)?.teamManage).map(x=>x.id);
    for(let i=0;i<sessionIds.length;i+=80){
     const chunk=sessionIds.slice(i,i+80);let offset=0;
     while(true){
