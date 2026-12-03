@@ -605,6 +605,8 @@ test("users and permissions E2E creates a scoped custom role and provisions a me
   expect(savedRole.role?.client_id).toBe("00000000-0000-4000-8000-000000000011");
   expect(savedRole.codes).toEqual(["app.admin.access", "app.supervisor.access", "operation.read", "team.manage"].sort());
 
+  await page.locator("#closeRoleManagementModal").click();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
   await page.locator("#memberCreateOpen").click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
   await expect(page.locator("#memberCreateProjectScope")).toContainText("QA Permission Workspace");
