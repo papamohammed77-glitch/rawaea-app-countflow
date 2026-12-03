@@ -17,6 +17,17 @@
 .dialog-backdrop{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:18px;background:rgba(15,23,42,.48);backdrop-filter:blur(4px)}
 .dialog-card{width:min(480px,100%);padding:22px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 80px rgba(15,23,42,.2)}
 .dialog-card h3{margin:0;font-size:18px}
+.cf-role-dialog,.cf-member-dialog{width:min(1080px,100%);max-height:min(92vh,920px);overflow:auto;overscroll-behavior:contain}
+.cf-role-dialog .headrow,.cf-member-dialog .headrow{position:sticky;top:-22px;z-index:5;padding:10px 0;background:#fff;border-bottom:1px solid var(--line)}
+.cf-role-dialog .cf-role-management{display:grid;gap:14px}
+.cf-role-dialog .cf-role-management>.panel{margin:0}
+.cf-role-dialog .cf-role-permissions{max-height:300px;overflow:auto;padding:2px}
+.cf-role-dialog .cf-role-stat-grid{position:relative}
+.cf-member-dialog{width:min(680px,100%)}
+.cf-member-dialog form{padding-top:12px}
+.cf-member-dialog .fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cf-member-dialog .field.full{grid-column:1/-1}
+@media(max-width:680px){.dialog-backdrop{padding:8px}.cf-role-dialog,.cf-member-dialog{max-height:96vh;padding:16px}.cf-role-dialog .headrow,.cf-member-dialog .headrow{top:-16px}.cf-member-dialog .fields{grid-template-columns:1fr}.cf-member-dialog .field.full{grid-column:auto}}
 .dialog-card .field{margin:13px 0}
 .dialog-card input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px}
 .operation-client{display:grid;gap:2px;min-width:140px}
@@ -580,23 +591,71 @@
      </div>
      </div></details></div></div></div></div>
     <section id="tab-members" class="section">
-<details id="roleManagementPanel" class="panel" data-role-manager><summary>إدارة الأدوار والصلاحيات</summary><div class="cf-role-management"><div class="cf-role-stat-grid"><div class="stat"><small>الأدوار النظامية</small><strong id="roleSystemCount">0</strong></div><div class="stat"><small>الأدوار المخصصة</small><strong id="roleCustomCount">0</strong></div><div class="stat"><small>الأدوار المخصصة المسندة</small><strong id="roleUsedCount">0</strong></div><div class="stat"><small>الأدوار المخصصة غير المستخدمة</small><strong id="roleUnusedCount">0</strong></div></div><div class="panel" data-owner-only><h3>العميل المستهدف لإدارة الأدوار</h3><div class="field"><label for="roleClientScope">نطاق الأدوار المخصصة</label><select id="roleClientScope"><option value="">اختر العميل</option></select><p class="hint">مالك المنصة فقط: اختر العميل الذي تريد إدارة أدواره المخصصة. يتولى مدير العميل إدارة أدوار عميله فقط.</p></div></div><div class="panel"><h3>الأدوار النظامية — للقراءة فقط</h3><div id="systemRoleList" class="tablewrap"></div></div><div class="panel">
-     <h3>الدور المخصص</h3><p class="hint">أنشئ أدواراً تشغيلية ضمن العميل وصمّم صلاحياتها. لا يمكن منح صلاحيات المنصة أو إدارة مديري العملاء من هذه الشاشة.</p>
-     <form id="customRoleForm"><input id="customRoleId" type="hidden"><div class="fields"><input id="customRoleKey" type="hidden"><div class="field"><label for="customRoleName">اسم الدور</label><input id="customRoleName" required maxlength="80"></div><div class="field full"><label for="customRoleDescription">الوصف</label><input id="customRoleDescription" maxlength="500"></div></div>
-      <p class="hint">متطلبات تشغيلية قبل الحفظ: تطبيق العد يتطلب صلاحية تسجيل العد count.entry.create؛ تطبيق المشرف يتطلب إدارة الفريق team.manage وعرض العمليات operation.read أو إدارتها operation.manage؛ المراقبة تتطلب control.read؛ والنظام الأم يتطلب صلاحية شاشة واحدة على الأقل.</p><div id="rolePermissionOptions" class="cf-role-permissions"></div><div class="actions"><button class="primary">حفظ الدور والصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button></div></form>
-      <div class="toolbar"><input id="customRoleSearch" placeholder="بحث في الأدوار المخصصة بالاسم أو المفتاح"></div><div id="customRoleList" class="tablewrap" style="margin-top:14px"></div></div>
-     </div></div></details>
-     <div class="headrow"><div><h2>إدارة المستخدمين والعضويات</h2><p class="hint">قد يرتبط الحساب الواحد بأكثر من ملف تكليف؛ الإحصاءات تحصي العضويات التي يسمح لك النظام برؤيتها.</p></div></div>
-     <div class="cf-member-stat-grid"><div class="stat"><small>إجمالي العضويات الظاهرة</small><strong id="memberTotalCount">0</strong></div><div class="stat"><small>عضويات نشطة</small><strong id="memberActiveCount">0</strong></div><div class="stat"><small>عضويات متوقفة</small><strong id="memberPausedCount">0</strong></div><div class="stat"><small>عضويات بأدوار مخصصة</small><strong id="memberCustomCount">0</strong></div></div>
-     <div class="split">
-      <div id="memberCreatePanel" class="panel" data-team-manage><h3>مستخدم جديد</h3><form id="memberForm"><div class="fields">
-       <div class="field full"><label>الاسم الظاهر</label><input id="memberName" required maxlength="120"></div>
-       <div class="field"><label>البريد الإلكتروني (لتسجيل الدخول)</label><input id="memberEmail" type="email" required autocomplete="email"></div>
-       <div class="field"><label>كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="memberPassword" type="password" minlength="10" autocomplete="new-password"></div><div class="field"><label>الدور</label><select id="memberRole" required><option value="">اختر الدور</option></select></div>
-      </div><div class="actions"><button class="primary">إنشاء الحساب والعضوية</button></div><p class="hint">إذا كان البريد مرتبطاً بحساب دخول مؤكد، سيُعاد استخدامه دون تغيير كلمة مروره. اترك كلمة المرور فارغة لهذه الحالة. الحساب الجديد يحتاج كلمة مرور أولية لا تقل عن 10 أحرف.</p></form></div>
-      <div class="panel"><h3>المستخدمون وعضويات ملفات التكليف</h3><div class="cf-filter-grid"><input id="memberSearch" placeholder="بحث بالاسم أو اسم المستخدم"><select id="memberProjectFilter"><option value="">كل ملفات التكليف</option></select><select id="memberStatusFilter"><option value="">كل الحالات</option><option value="active">نشط</option><option value="paused">متوقف</option><option value="removed">مسحوب</option></select></div><div id="memberTable" class="tablewrap"><div class="empty">لا يوجد أعضاء بعد.</div></div></div>
+<div class="headrow">
+      <div><h2>المستخدمون والصلاحيات</h2><p class="hint">أنشئ المستخدمين، وأسند لكل عضوية دوراً، وراجع التطبيقات والشاشات المسموح بها وحالة الوصول.</p></div>
+      <div class="actions">
+       <button id="openRoleManagementModal" class="soft hidden" type="button" aria-haspopup="dialog" aria-controls="roleManagementPanel">إدارة الأدوار والصلاحيات</button>
+       <button id="memberCreateOpen" class="primary hidden" type="button" aria-haspopup="dialog" aria-controls="memberCreateModal"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> مستخدم جديد</button>
+      </div>
      </div>
-    </section>
+     <div class="cf-member-stat-grid"><div class="stat"><small>إجمالي العضويات الظاهرة</small><strong id="memberTotalCount">0</strong></div><div class="stat"><small>عضويات نشطة</small><strong id="memberActiveCount">0</strong></div><div class="stat"><small>عضويات متوقفة</small><strong id="memberPausedCount">0</strong></div><div class="stat"><small>عضويات بأدوار مخصصة</small><strong id="memberCustomCount">0</strong></div></div>
+<div class="panel cf-member-directory">
+      <div class="headrow"><div><h3>سجل المستخدمين والعضويات</h3><p class="hint">يعرض هذا الجدول الاسم والبريد والدور ونطاق التطبيقات والحالة في صف واحد لكل عضوية.</p></div></div>
+      <div class="cf-filter-grid"><input id="memberSearch" placeholder="بحث بالاسم أو البريد أو اسم المستخدم"><select id="memberProjectFilter"><option value="">كل ملفات التكليف</option></select><select id="memberStatusFilter"><option value="">كل الحالات</option><option value="active">نشط</option><option value="paused">متوقف</option><option value="removed">مسحوب</option></select></div>
+      <div id="memberTable" class="tablewrap"><div class="empty">لا يوجد أعضاء بعد.</div></div>
+     </div>
+        </section>
+
+    <div id="roleManagementPanel" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="roleManagementTitle" tabindex="-1">
+     <div class="dialog-card cf-role-dialog">
+      <div class="headrow"><div><h3 id="roleManagementTitle">إدارة الأدوار والصلاحيات</h3><p class="hint">أنشئ أدواراً مخصصة لكل عميل وحدد التطبيقات والشاشات والقدرات التي يحتاجها كل دور.</p></div><button id="closeRoleManagementModal" type="button" class="soft">إغلاق</button></div>
+      <div class="cf-role-management">
+       <div class="cf-role-stat-grid">
+        <div class="stat"><small>الأدوار النظامية</small><strong id="roleSystemCount">0</strong></div>
+        <div class="stat"><small>الأدوار المخصصة</small><strong id="roleCustomCount">0</strong></div>
+        <div class="stat"><small>الأدوار المخصصة المسندة</small><strong id="roleUsedCount">0</strong></div>
+        <div class="stat"><small>الأدوار المخصصة غير المستخدمة</small><strong id="roleUnusedCount">0</strong></div>
+       </div>
+       <div class="panel" data-owner-only>
+        <h3>العميل المستهدف لإدارة الأدوار</h3>
+        <div class="field"><label for="roleClientScope">نطاق الأدوار المخصصة</label><select id="roleClientScope"><option value="">اختر العميل</option></select><p id="roleScopeHint" class="hint" role="status" aria-live="polite">اختر العميل أولاً لإدارة أدواره.</p></div>
+       </div>
+       <div class="panel"><h3>الأدوار النظامية — للقراءة فقط</h3><div id="systemRoleList" class="tablewrap"></div></div>
+       <div class="panel">
+        <h3>الدور المخصص</h3>
+        <p id="customRoleEditorHint" class="hint">أنشئ أدواراً تشغيلية ضمن العميل وصمّم صلاحياتها. لا يمكن منح صلاحيات المنصة أو إدارة مديري العملاء من هذه الشاشة.</p>
+        <form id="customRoleForm">
+         <input id="customRoleId" type="hidden"><input id="customRoleKey" type="hidden">
+         <div class="fields">
+          <div class="field"><label for="customRoleName">اسم الدور</label><input id="customRoleName" required maxlength="80"></div>
+          <div class="field full"><label for="customRoleDescription">الوصف</label><input id="customRoleDescription" maxlength="500"></div>
+         </div>
+         <p class="hint">متطلبات تشغيلية قبل الحفظ: تطبيق العد يتطلب صلاحية تسجيل العد؛ وتطبيق المشرف يتطلب إدارة الفريق وعرض العمليات أو إدارتها؛ وتطبيق المراقبة يتطلب صلاحية المراقبة؛ ودخول النظام الأم يتطلب تحديد شاشة واحدة على الأقل.</p>
+         <div id="rolePermissionOptions" class="cf-role-permissions"></div>
+         <div class="actions"><button id="saveCustomRole" class="primary" type="submit">حفظ الدور والصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button></div>
+        </form>
+        <div class="toolbar"><input id="customRoleSearch" placeholder="بحث في الأدوار المخصصة بالاسم أو المفتاح"></div>
+        <div id="customRoleList" class="tablewrap" style="margin-top:14px"></div>
+       </div>
+      </div>
+     </div>
+    </div>
+    <div id="memberCreateModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="memberCreateTitle" tabindex="-1">
+     <div id="memberCreatePanel" class="dialog-card cf-member-dialog">
+      <div class="headrow"><div><h3 id="memberCreateTitle">مستخدم جديد</h3><p id="memberCreateProjectScope" class="hint">اختر ملف التكليف المستهدف قبل إنشاء العضوية.</p></div><button id="closeMemberCreateModal" type="button" class="soft">إغلاق</button></div>
+      <form id="memberForm">
+       <div class="fields">
+        <div class="field full"><label for="memberName">الاسم الظاهر</label><input id="memberName" required maxlength="120"></div>
+        <div class="field"><label for="memberEmail">البريد الإلكتروني (لتسجيل الدخول)</label><input id="memberEmail" type="email" required autocomplete="email"></div>
+        <div class="field"><label for="memberPassword">كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="memberPassword" type="password" minlength="10" autocomplete="new-password"></div>
+        <div class="field full"><label for="memberRole">الدور</label><select id="memberRole" required><option value="">اختر الدور</option></select><small id="memberRoleHelp" class="hint">اختر دوراً مخصصاً أو دوراً نظامياً متاحاً لهذا العميل.</small></div>
+       </div>
+       <div class="actions"><button id="memberCreateSubmit" class="primary" type="submit">إنشاء الحساب والعضوية</button></div>
+       <p class="hint">إذا كان البريد مرتبطاً بحساب دخول مؤكد، سيُعاد استخدامه دون تغيير كلمة مروره. اترك كلمة المرور فارغة لهذه الحالة. الحساب الجديد يحتاج كلمة مرور أولية لا تقل عن 10 أحرف.</p>
+      </form>
+     </div>
+    </div>
+
 
     <section id="tab-teams" class="section hidden" hidden aria-hidden="true">
      <div class="headrow">
@@ -860,13 +919,42 @@
  }
  const fail=(label,error)=>{console.error(label,error);notify(label+': '+friendlyErrorMessage(error),true)};
  const setBusy=(form,busy)=>{const b=form.querySelector('button[type="submit"],button:not([type])');if(b){b.disabled=busy;b.dataset.oldText??=b.textContent;b.textContent=busy?'جار التنفيذ…':b.dataset.oldText}};
+ let activeWorkspaceDialog=null,workspaceDialogPreviousFocus=null,workspaceDialogPreviousOverflow='';
+ function openWorkspaceDialog(id,focusId){
+  const modal=$(id);if(!modal)return false;
+  if(activeWorkspaceDialog&&activeWorkspaceDialog!==id)closeWorkspaceDialog(activeWorkspaceDialog,false);
+  if(activeWorkspaceDialog===id)return true;
+  workspaceDialogPreviousFocus=document.activeElement;workspaceDialogPreviousOverflow=document.body.style.overflow;
+  activeWorkspaceDialog=id;modal.classList.remove('hidden');modal.setAttribute('aria-hidden','false');document.body.style.overflow='hidden';
+  const target=focusId?$(focusId):modal.querySelector('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled])');
+  requestAnimationFrame(()=>{if(target&&!target.disabled)target.focus();else modal.focus();});
+  return true;
+ }
+ function closeWorkspaceDialog(id,restoreFocus=true){
+  if(activeWorkspaceDialog!==id)return;
+  const modal=$(id);if(modal){modal.classList.add('hidden');modal.setAttribute('aria-hidden','true');}
+  activeWorkspaceDialog=null;document.body.style.overflow=workspaceDialogPreviousOverflow;
+  const previous=workspaceDialogPreviousFocus;workspaceDialogPreviousFocus=null;
+  if(restoreFocus&&previous&&typeof previous.focus==='function')previous.focus();
+ }
+ document.addEventListener('keydown',event=>{
+  if(!activeWorkspaceDialog)return;
+  const modal=$(activeWorkspaceDialog);if(!modal)return;
+  if(event.key==='Escape'){event.preventDefault();closeWorkspaceDialog(activeWorkspaceDialog);return;}
+  if(event.key!=='Tab')return;
+  const candidates=[...modal.querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter(el=>!el.closest('.hidden')&&el.getAttribute('aria-hidden')!=='true'&&el.getClientRects().length);
+  if(!candidates.length){event.preventDefault();modal.focus();return;}
+  const first=candidates[0],last=candidates[candidates.length-1];
+  if(event.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){event.preventDefault();last.focus();}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
+ });
  function isPlatformOwner(user){
   return String(user?.email||'').trim().toLowerCase()==='owner@rawaea.com'&&Boolean(user?.email_confirmed_at);
  }
- function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('identity').textContent=(state.user?.email||'حساب CountFlow')+(state.platformOwner?' · مالك المنصة':state.projectRoleMode?' · صلاحيات المشروع':' · مدير العميل');document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.toggle('hidden',!state.platformOwner));$('projectClient').closest('.field').classList.toggle('hidden',!state.platformOwner);$('roleManagementPanel')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles)); }
+ function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('identity').textContent=(state.user?.email||'حساب CountFlow')+(state.platformOwner?' · مالك المنصة':state.projectRoleMode?' · صلاحيات المشروع':' · مدير العميل');document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.toggle('hidden',!state.platformOwner));$('projectClient').closest('.field').classList.toggle('hidden',!state.platformOwner);$('openRoleManagementModal')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles)||Boolean(state.projectRoleMode)); }
  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginError').textContent=message; }
- function applyProjectRoleNavigation(){if(!state.projectRoleMode)return;const a=[...(state.projectModeAccess?.values?.()||[])],ops=a.some(x=>x.operationRead||x.operationManage||x.controlRead),team=a.some(x=>x.teamRead||x.teamManage);document.querySelectorAll('.nav[data-tab]').forEach(b=>{const ok=b.dataset.tab==='operations'?ops:b.dataset.tab==='members'?team:false;b.classList.toggle('hidden',!ok);b.disabled=!ok;});$('roleManagementPanel')?.classList.add('hidden');$('supervisorAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.supervisor.access'));$('counterAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.counter.access'));$('monitoringAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.monitoring.access'));if(ops)activateTab('operations');else if(team)activateTab('members');}
- function applyPermissionVisibility(){const id=state.project?.id;$('memberCreatePanel')?.classList.toggle('hidden',!Boolean(id&&state.memberManageProjects?.has(id)));if(state.projectRoleMode){$('newOperationButton')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('overviewNewOperation')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('roleManagementPanel')?.classList.add('hidden');}else $('roleManagementPanel')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles));}
+ function applyProjectRoleNavigation(){if(!state.projectRoleMode)return;const a=[...(state.projectModeAccess?.values?.()||[])],ops=a.some(x=>x.operationRead||x.operationManage||x.controlRead),team=a.some(x=>x.teamRead||x.teamManage);document.querySelectorAll('.nav[data-tab]').forEach(b=>{const ok=b.dataset.tab==='operations'?ops:b.dataset.tab==='members'?team:false;b.classList.toggle('hidden',!ok);b.disabled=!ok;});$('openRoleManagementModal')?.classList.add('hidden');$('supervisorAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.supervisor.access'));$('counterAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.counter.access'));$('monitoringAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.monitoring.access'));if(ops)activateTab('operations');else if(team)activateTab('members');}
+ function applyPermissionVisibility(){const id=state.project?.id,canManageTeam=Boolean(id&&state.memberManageProjects?.has(id));$('memberCreateOpen')?.classList.toggle('hidden',!canManageTeam);if(state.projectRoleMode){$('newOperationButton')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('overviewNewOperation')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('openRoleManagementModal')?.classList.add('hidden');}else $('openRoleManagementModal')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles));}
   const TAB_PRIMARY_FOR_VIEW=Object.freeze({
    overview:'overview',audit:'overview',license:'overview',
    clients:'clients',
@@ -3793,6 +3881,37 @@ async function openClientLocations(clientId,options={}){
  }
  bindClientDirectoryEvents();
 
+ function syncRoleScopeGuidance(){
+  const roleClientId=state.platformOwner?state.roleClientId:(state.clientId||state.project?.client_id||null),available=Boolean(roleClientId);
+  const hint=$('roleScopeHint'),editorHint=$('customRoleEditorHint');
+  if(hint)hint.textContent=state.platformOwner?(state.clients?.length?(available?'سيتم حفظ الدور داخل العميل المحدد فقط. لا ينتقل الدور تلقائياً إلى عملاء آخرين.':'اختر العميل الذي ستنشئ الدور له.'):'لا يوجد عميل مسجل حتى الآن. أنشئ العميل أولاً من دليل العملاء، ثم عُد لإنشاء أدواره.'):'سيتم حفظ الدور ضمن العميل المرتبط بحسابك فقط.';
+  if(editorHint)editorHint.textContent=available?'أنشئ دوراً تشغيلياً ضمن نطاق العميل المحدد. يمكن تغيير صلاحياته لاحقاً، ولا يمكن منح صلاحيات المنصة أو إدارة مديري العملاء من هذه الشاشة.':'إنشاء الأدوار متاح بعد تحديد عميل صالح.';
+  if($('saveCustomRole'))$('saveCustomRole').disabled=!available;
+  if($('resetCustomRole'))$('resetCustomRole').disabled=!available;
+  if($('customRoleName'))$('customRoleName').disabled=!available;
+  if($('customRoleDescription'))$('customRoleDescription').disabled=!available;
+  $('rolePermissionOptions')?.querySelectorAll('input').forEach(input=>input.disabled=!available);
+ }
+ function openRoleManagementDialog(){
+  if(!(state.platformOwner||state.canManageRoles)||state.projectRoleMode)return notify('لا تملك صلاحية إدارة الأدوار.',true);
+  syncRoleScopeGuidance();openWorkspaceDialog('roleManagementPanel','closeRoleManagementModal');
+ }
+ async function openMemberCreateDialog(){
+  const project=state.project;
+  if(!project)return notify('اختر ملف التكليف المستهدف أولاً.',true);
+  if(!state.memberManageProjects?.has(project.id))return notify('لا تملك صلاحية إضافة مستخدمين إلى ملف التكليف المحدد.',true);
+  if(state.platformOwner&&state.roleClientId!==project.client_id){
+   state.roleClientId=project.client_id||null;
+   if($('roleClientScope'))$('roleClientScope').value=state.roleClientId||'';
+   try{await loadRoleCatalog();}catch(error){return fail('تعذر تحميل أدوار العميل المستهدف',error);}
+  }
+  $('memberForm').reset();
+  $('memberCreateProjectScope').textContent='سيتم إنشاء العضوية داخل: '+project.name+' · '+project.code+' — '+(state.clients.find(c=>c.id===project.client_id)?.name||'العميل المحدد');
+  const allowed=state.roles.filter(r=>r.scope==='project'&&r.is_active&&(r.is_system||r.client_id===project.client_id));
+  $('memberRole').innerHTML='<option value="">اختر الدور</option>'+allowed.map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');
+  $('memberRoleHelp').textContent=allowed.length?'اختر الدور الذي يحدد التطبيقات والشاشات المسموحة لهذا المستخدم.':'لا توجد أدوار قابلة للإسناد لهذا العميل بعد. أنشئ دوراً من زر إدارة الأدوار والصلاحيات أولاً.';
+  openWorkspaceDialog('memberCreateModal','closeMemberCreateModal');
+ }
  async function loadRoleCatalog(){
   if(!state.user)return;
   if(state.platformOwner&&$('roleClientScope')){$('roleClientScope').innerHTML='<option value="">اختر العميل لإدارة أدواره</option>'+(state.clients||[]).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');if(state.roleClientId&&state.clients.some(c=>c.id===state.roleClientId))$('roleClientScope').value=state.roleClientId;}
@@ -3801,8 +3920,8 @@ async function openClientLocations(clientId,options={}){
   const [systemResult,customResult,permissionResult]=await Promise.all([db.from('count_roles').select('id,client_id,role_key,name,description,scope,is_system,is_active').eq('is_system',true).order('name'),roleClientId?db.from('count_roles').select('id,client_id,role_key,name,description,scope,is_system,is_active').eq('client_id',roleClientId).eq('is_system',false).order('name'):Promise.resolve({data:[],error:null}),db.from('count_permissions').select('code,name,permission_group,scope,description,is_sensitive').eq('scope','project').order('permission_group').order('name')]);
   if(systemResult.error)throw systemResult.error;if(customResult.error)throw customResult.error;if(permissionResult.error)throw permissionResult.error;state.roles=[...(systemResult.data||[]),...(customResult.data||[])];state.permissions=permissionResult.data||[];state.roleMap=new Map(state.roles.map(x=>[x.id,x]));
   if($('memberRole'))$('memberRole').innerHTML='<option value="">اختر الدور</option>'+state.roles.filter(r=>r.scope==='project'&&r.is_active&&(r.is_system||r.client_id===roleClientId)).map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');
-  const ids=state.roles.map(x=>x.id);let grants=[];for(let i=0;i<ids.length;i+=100){const g=await db.from('count_role_permissions').select('role_id,permission_code').in('role_id',ids.slice(i,i+100));if(g.error)throw g.error;grants.push(...(g.data||[]));}state.rolePermissions=new Map();for(const g of grants){if(!state.rolePermissions.has(g.role_id))state.rolePermissions.set(g.role_id,new Set());state.rolePermissions.get(g.role_id).add(g.permission_code);}renderCustomRoles();renderMembers();
- } function renderRolePermissions(selected=[]){const set=new Set(selected);$('rolePermissionOptions').innerHTML=state.permissions.filter(p=>p.scope==='project'&&p.code!=='platform.license.manage'&&(state.platformOwner||!['role.manage','client.members.manage','client.manage'].includes(p.code))).map(p=>'<label><input type="checkbox" value="'+esc(p.code)+'" '+(set.has(p.code)?'checked':'')+'><span><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.permission_group)+(p.is_sensitive?' · صلاحية حساسة':'')+'</span></span></label>').join('');}
+  const ids=state.roles.map(x=>x.id);let grants=[];for(let i=0;i<ids.length;i+=100){const g=await db.from('count_role_permissions').select('role_id,permission_code').in('role_id',ids.slice(i,i+100));if(g.error)throw g.error;grants.push(...(g.data||[]));}state.rolePermissions=new Map();for(const g of grants){if(!state.rolePermissions.has(g.role_id))state.rolePermissions.set(g.role_id,new Set());state.rolePermissions.get(g.role_id).add(g.permission_code);}syncRoleScopeGuidance();renderCustomRoles();renderMembers();
+ } function renderRolePermissions(selected=[]){const set=new Set(selected),scopeAvailable=Boolean(state.platformOwner?state.roleClientId:(state.clientId||state.project?.client_id));$('rolePermissionOptions').innerHTML=state.permissions.filter(p=>p.scope==='project'&&p.code!=='platform.license.manage'&&(state.platformOwner||!['role.manage','client.members.manage','client.manage'].includes(p.code))).map(p=>'<label><input type="checkbox" value="'+esc(p.code)+'" '+(set.has(p.code)?'checked':'')+' '+(!scopeAvailable?'disabled':'')+'><span><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.permission_group)+(p.is_sensitive?' · صلاحية حساسة':'')+'</span></span></label>').join('');syncRoleScopeGuidance();}
  function renderCustomRoles(){
   const el=$('customRoleList');if(!el)return;
   const systemRoles=state.roles.filter(r=>r.is_system&&r.scope==='project');
@@ -3827,7 +3946,7 @@ async function openClientLocations(clientId,options={}){
    $('customRoleId').value=r.id;$('customRoleKey').value=r.role_key;$('customRoleKey').disabled=true;
    $('customRoleName').value=r.name;$('customRoleDescription').value=r.description||'';
    renderRolePermissions([...(state.rolePermissions.get(r.id)||[])]);
-   $('customRoleForm').scrollIntoView({behavior:'smooth',block:'center'});
+   openWorkspaceDialog('roleManagementPanel','customRoleName');
   });
   el.querySelectorAll('[data-clone-custom-role]').forEach(b=>b.onclick=()=>{
    const r=state.roles.find(x=>x.id===b.dataset.cloneCustomRole);if(!r)return;
@@ -3836,7 +3955,7 @@ async function openClientLocations(clientId,options={}){
    $('customRoleName').value=('نسخة من '+r.name).slice(0,80);
    $('customRoleDescription').value=r.description||'';
    renderRolePermissions([...(state.rolePermissions.get(r.id)||[])]);
-   $('customRoleForm').scrollIntoView({behavior:'smooth',block:'center'});
+   openWorkspaceDialog('roleManagementPanel','customRoleName');
    notify('تم تجهيز نسخة قابلة للتعديل؛ لن تُحفظ قبل الضغط على حفظ الدور.');
   });
   el.querySelectorAll('[data-delete-custom-role]').forEach(b=>b.onclick=async()=>{
@@ -3870,7 +3989,7 @@ async function openClientLocations(clientId,options={}){
    resetCustomRole();await loadRoleCatalog();notify('تم حفظ الدور وصلاحياته.');
   }catch(err){fail('تعذر حفظ الدور',err);}finally{setBusy(f,false);}
  });
- $('resetCustomRole').onclick=resetCustomRole;
+ $('resetCustomRole').onclick=()=>{resetCustomRole();$('customRoleName').focus();};
   
 function safeCatalogProductImagePath(product){
  const id=String(product?.id||''),path=String(product?.image_storage_path||'');
@@ -4119,6 +4238,11 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  }catch(err){fail('تعذر إنشاء المشروع والعملية',err);}finally{setBusy(f,false);}});
  $('projectPicker').addEventListener('change',async()=>{resetProductForm();resetProductImport();$('productImportDetails').innerHTML='';state.project=state.projects.find(p=>p.id===$('projectPicker').value)||null;if(state.platformOwner){state.roleClientId=state.project?.client_id||null;if(state.project?.client_id){state.catalogClientId=state.project.client_id;if($('catalogClientScope'))$('catalogClientScope').value=state.catalogClientId;}}syncCatalogScopeControls();try{await loadProjectData();await loadRoleCatalog();applyPermissionVisibility();}catch(e){fail('تعذر تحميل المشروع',e);}});
  $('roleClientScope')?.addEventListener('change',async()=>{state.roleClientId=$('roleClientScope').value||null;try{await loadRoleCatalog();}catch(e){fail('تعذر تحميل أدوار العميل المحدد',e);}});
+ $('openRoleManagementModal').addEventListener('click',openRoleManagementDialog);
+ $('closeRoleManagementModal').addEventListener('click',()=>closeWorkspaceDialog('roleManagementPanel'));
+ $('memberCreateOpen').addEventListener('click',()=>openMemberCreateDialog().catch(error=>fail('تعذر فتح نموذج المستخدم الجديد',error)));
+ $('closeMemberCreateModal').addEventListener('click',()=>closeWorkspaceDialog('memberCreateModal'));
+ ['roleManagementPanel','memberCreateModal'].forEach(id=>$(id).addEventListener('mousedown',event=>{if(event.target===event.currentTarget)closeWorkspaceDialog(id);}));
  $('productImportFile').addEventListener('change',()=>{state.productImportRows=[];state.productImportRowCount=0;state.productImportHeaders=[];state.productImportMapping={};state.productImportMappingId=null;$('productImportPreview').textContent='';$('productImportResult').textContent='';$('productImportMapping').classList.add('hidden');$('productImportCommitBtn').disabled=true;});
  $('productImportPreviewBtn').onclick=previewProductImport;$('productImportCommitBtn').onclick=commitProductImport;$('productImportResetBtn').onclick=resetProductImport;
  $('roleSearch')?.addEventListener('input',renderRoles);
@@ -4290,12 +4414,12 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  $('teamSearch').addEventListener('input',renderTeams);
  $('teamProject').addEventListener('change',()=>{const project=state.projects.find(p=>p.id===$('teamProject').value);if(project)state.project=project;});
  $('memberForm').addEventListener('submit',async e=>{e.preventDefault();if(!state.project)return notify('اختر تكليفاً أولاً.',true);if(!state.memberManageProjects?.has(state.project.id))return notify('لا تملك صلاحية إضافة مستخدمين.',true);const f=e.currentTarget;setBusy(f,true);try{
-  const selectedRole=state.roles.find(r=>r.id===$('memberRole').value);if(!selectedRole)throw new Error('اختر دوراً صالحاً ومفعلاً.');const email=$('memberEmail').value.trim().toLowerCase();const body={action:'create',project_id:state.project.id,email,password:$('memberPassword').value,display_name:$('memberName').value.trim(),username:email,role:selectedRole.role_key,role_id:selectedRole.id};
+  const selectedRole=state.roles.find(r=>r.id===$('memberRole').value),targetProject=state.project;if(!targetProject||!state.memberManageProjects?.has(targetProject.id))throw new Error('لا تملك صلاحية إضافة مستخدمين إلى ملف التكليف الحالي.');if(!selectedRole||selectedRole.scope!=='project'||!selectedRole.is_active||(!selectedRole.is_system&&selectedRole.client_id!==targetProject.client_id))throw new Error('اختر دوراً صالحاً ومفعلاً تابعاً للعميل المحدد.');const email=$('memberEmail').value.trim().toLowerCase();const body={action:'create',project_id:targetProject.id,email,password:$('memberPassword').value,display_name:$('memberName').value.trim(),username:email,role:selectedRole.role_key,role_id:selectedRole.id};
   const {data,error}=await db.functions.invoke('counting-provision-member',{body});
   if(error){let serverMessage='';try{const payload=await error.context?.clone?.().json();serverMessage=payload?.error||payload?.message||'';}catch(_){}throw new Error(serverMessage||error.message||'تعذر إنشاء المستخدم.');}
   if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('استجابة إنشاء العضوية غير مكتملة');
   const successMessage=data.membership_reused?'هذه العضوية موجودة بالفعل في التكليف المحدد ولم يتم تغييرها.':data.account_reused?'تم ربط حساب الدخول المؤكد بالتكليف دون تغيير كلمة مروره.':'تم إنشاء حساب الدخول الجديد والعضوية بنجاح.';
-  notify(data.audit_warning?successMessage+' مع تحذير في تسجيل التدقيق؛ راجع سجل الأحداث.':successMessage);f.reset();await reloadMemberViews(body.project_id);
+  notify(data.audit_warning?successMessage+' مع تحذير في تسجيل التدقيق؛ راجع سجل الأحداث.':successMessage);f.reset();closeWorkspaceDialog('memberCreateModal');await reloadMemberViews(body.project_id);
  }catch(err){fail('تعذر إنشاء المستخدم',err);}finally{setBusy(f,false);}});
  $('locationForm').addEventListener('submit',async e=>{e.preventDefault();if(!state.project)return notify('سجّل تكليفاً أولاً',true);const f=e.currentTarget;setBusy(f,true);try{
   const row={project_id:state.project.id,parent_id:$('locationParent').value||null,location_type:$('locationType').value,code:$('locationCode').value.trim(),name:$('locationName').value.trim(),sort_order:state.locations.length};

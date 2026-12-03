@@ -65,6 +65,75 @@ async function installMockOwnerSession(page: Page) {
 }
 
 
+async function installMockOwnerPermissionWorkspace(page: Page) {
+  await installMockOwnerImportSession(page);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const client = state.tables.count_clients[0];
+    const project = {
+      id: "00000000-0000-4000-8000-000000000021",
+      client_id: client.id,
+      name: "QA Permission Workspace",
+      code: "QA-PERM-01",
+      status: "active",
+      created_at: "2026-12-03T00:00:00.000Z",
+      updated_at: "2026-12-03T00:00:00.000Z",
+    };
+    state.tables.count_projects.push(project);
+    state.tables.count_roles = [];
+    state.tables.count_role_permissions = [];
+    state.tables.count_members = [];
+    state.tables.count_permissions = [
+      { code: "app.admin.access", name: "دخول النظام الأم", permission_group: "operations", scope: "project", is_sensitive: false },
+      { code: "operation.read", name: "عرض العمليات", permission_group: "operations", scope: "project", is_sensitive: false },
+      { code: "team.read", name: "عرض الفريق", permission_group: "team", scope: "project", is_sensitive: false },
+      { code: "team.manage", name: "إدارة الفريق", permission_group: "team", scope: "project", is_sensitive: true },
+      { code: "app.supervisor.access", name: "دخول تطبيق المشرف", permission_group: "operations", scope: "project", is_sensitive: false },
+      { code: "app.counter.access", name: "دخول تطبيق العد", permission_group: "counting", scope: "project", is_sensitive: false },
+      { code: "count.entry.create", name: "تسجيل كميات الجرد", permission_group: "counting", scope: "project", is_sensitive: false },
+      { code: "control.read", name: "المراقبة اللحظية", permission_group: "control", scope: "project", is_sensitive: false },
+      { code: "app.monitoring.access", name: "دخول تطبيق المراقبة", permission_group: "control", scope: "project", is_sensitive: false },
+    ];
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_can_manage_team" || name === "count_can_manage_operation") return { data: true, error: null };
+      if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
+        ...member, email: member.email || "qa.user@example.invalid", role_name: state.tables.count_roles.find((role: any) => role.id === member.role_id)?.name || member.role,
+        application_permissions: state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code),
+      })), error: null };
+      if (name === "count_update_role_permissions") {
+        state.tables.count_role_permissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id !== args.p_role_id);
+        for (const code of args.p_permission_codes || []) state.tables.count_role_permissions.push({ role_id: args.p_role_id, permission_code: code });
+        state.rpcCalls.push({ name, roleId: args.p_role_id, codes: args.p_permission_codes || [] });
+        return { data: { ok: true }, error: null };
+      }
+      return originalRpc(name, args);
+    };
+    const originalFrom = db.from.bind(db);
+    let roleSerial = 0;
+    db.from = (table: string) => {
+      const query = originalFrom(table);
+      if (table === "count_roles") {
+        let inserted: any = null;
+        query.insert = (value: any) => {
+          inserted = { id: "mock-role-" + (++roleSerial), ...value };
+          state.tables.count_roles.push(inserted);
+          return query;
+        };
+        query.single = async () => ({ data: inserted, error: null });
+      }
+      return query;
+    };
+    state.provisionCalls = [];
+    db.functions.invoke = async (name: string, options: any) => {
+      state.provisionCalls.push({ name, body: options?.body || {} });
+      return { data: { ok: true, membership_reused: false, account_reused: false, audit_warning: false }, error: null };
+    };
+    (window as any).__countflowPermissionProjectId = project.id;
+  });
+}
+
 function ean13(serial: number) {
   const base = String(200000000000 + serial).padStart(12, "0");
   const sum = [...base].reduce((total, digit, index) => total + Number(digit) * (index % 2 === 0 ? 1 : 3), 0);
@@ -488,6 +557,58 @@ test("production login shell renders without an authenticated session", async ({
   await expect(page.locator("#loginForm button[type=submit]")).toContainText("دخول آمن");
 });
 
+
+test("users and permissions E2E creates a scoped custom role and provisions a member through the unified dialogs", async ({ page }) => {
+  await installMockOwnerPermissionWorkspace(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator("#projectPicker").selectOption("00000000-0000-4000-8000-000000000021");
+  await page.locator('.side .nav[data-tab="members"]').click();
+
+  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
+  await page.locator("#openRoleManagementModal").click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#roleManagementPanel")).toHaveAttribute("aria-hidden", "false");
+  await page.locator("#roleClientScope").selectOption("00000000-0000-4000-8000-000000000011");
+
+  await page.evaluate(() => {
+    const swal = (window as any).Swal;
+    if (swal) swal.fire = async () => ({ isConfirmed: true, value: true });
+  });
+  await page.locator("#customRoleName").fill("مشرف جرد");
+  await page.locator("#customRoleDescription").fill("إدارة العمليات والفريق واستخدام تطبيق المشرف.");
+  for (const permission of ["app.admin.access", "operation.read", "team.manage", "app.supervisor.access"]) {
+    await page.locator('#rolePermissionOptions input[value="' + permission + '"]').check();
+  }
+  await page.locator("#saveCustomRole").click();
+  await expect(page.locator("#customRoleList")).toContainText("مشرف جرد");
+  const savedRole = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const role = state.tables.count_roles.find((item: any) => item.name === "مشرف جرد");
+    const codes = state.tables.count_role_permissions.filter((item: any) => item.role_id === role?.id).map((item: any) => item.permission_code).sort();
+    return { role, codes };
+  });
+  expect(savedRole.role?.client_id).toBe("00000000-0000-4000-8000-000000000011");
+  expect(savedRole.codes).toEqual(["app.admin.access", "app.supervisor.access", "operation.read", "team.manage"].sort());
+
+  await page.locator("#memberCreateOpen").click();
+  await expect(page.locator("#memberCreateModal")).toBeVisible();
+  await expect(page.locator("#memberCreateProjectScope")).toContainText("QA Permission Workspace");
+  await page.locator("#memberName").fill("أحمد محمد");
+  await page.locator("#memberEmail").fill("ahmed.qa@example.invalid");
+  await page.locator("#memberPassword").fill("QA-Only-Password-123!");
+  await page.locator("#memberRole").selectOption(String(savedRole.role.id));
+  await page.locator("#memberCreateSubmit").click();
+  await expect(page.locator("#memberCreateModal")).toBeHidden();
+  const provision = await page.evaluate(() => (window as any).__countflowImportMock.provisionCalls[0]);
+  expect(provision.name).toBe("counting-provision-member");
+  expect(provision.body.project_id).toBe("00000000-0000-4000-8000-000000000021");
+  expect(provision.body.email).toBe("ahmed.qa@example.invalid");
+  expect(provision.body.display_name).toBe("أحمد محمد");
+  expect(provision.body.role_id).toBe(savedRole.role.id);
+  expect(provision.body.role).toBe(savedRole.role.role_key);
+});
 
 test("admin operation workspace renders site selection, progress, recent scans, and team KPI surfaces", async ({ page }) => {
   await installMockOwnerSession(page);

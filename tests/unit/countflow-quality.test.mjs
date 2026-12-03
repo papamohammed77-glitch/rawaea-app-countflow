@@ -2769,6 +2769,9 @@ test("application access is permission-driven rather than hard-coded to role enu
 test("admin user and role management share one permission-aware workspace", () => {
   const admin = read("countflow-admin.html");
   assert.ok(admin.includes('id="roleManagementPanel"'));
+  assert.ok(admin.includes('id="openRoleManagementModal"'));
+  assert.ok(admin.includes('id="memberCreateOpen"'));
+  assert.ok(admin.includes('id="memberCreateModal"'));
   assert.ok(admin.includes('id="memberTable"'));
   assert.ok(admin.includes("count_my_project_admin_memberships"));
   assert.ok(admin.includes("count_project_member_directory_v2"));
@@ -2776,9 +2779,29 @@ test("admin user and role management share one permission-aware workspace", () =
   assert.ok(admin.includes("count_update_project_member_role"));
   assert.ok(admin.includes("count_project_assignable_roles"));
   assert.ok(admin.includes("id=\"roleSelect-'+x.id+'\""));
+  assert.doesNotMatch(admin, /<details id="roleManagementPanel"/);
   assert.doesNotMatch(admin, /id="tab-roles"/);
   assert.doesNotMatch(admin, /data-subtab="teams"/);
   assert.doesNotMatch(admin, /id="memberUsername"/);
+});
+
+test("user and role editors are accessible, bounded modals with explicit client/project scope", () => {
+  const admin = read("countflow-admin.html");
+  for (const id of ["roleManagementPanel", "memberCreateModal"]) {
+    assert.match(admin, new RegExp('id="' + id + '" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true"'));
+  }
+  assert.match(admin, /function openWorkspaceDialog\(/);
+  assert.match(admin, /function closeWorkspaceDialog\(/);
+  assert.match(admin, /event\.key==='Escape'/);
+  assert.match(admin, /event\.key!=='Tab'/);
+  assert.match(admin, /function syncRoleScopeGuidance\(/);
+  assert.match(admin, /اختر العميل أولاً لإدارة أدواره|لا يوجد عميل مسجل حتى الآن/);
+  assert.match(admin, /سيتم إنشاء العضوية داخل: '\+project\.name/);
+  assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
+  assert.match(admin, /memberCreateOpen/);
+  assert.match(admin, /openWorkspaceDialog\('memberCreateModal','closeMemberCreateModal'\)/);
+  assert.match(admin, /openWorkspaceDialog\('roleManagementPanel','customRoleName'\)/);
+  assert.doesNotMatch(admin, /id="memberCreatePanel" class="panel"[^>]*>\s*<h3>مستخدم جديد/);
 });
 
 test("provisioning validates role assignment and server-guards last administrator status", () => {
