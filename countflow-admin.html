@@ -4208,7 +4208,7 @@ async function openClientLocations(clientId,options={}){
   const isSystemRole=Boolean(currentRole?.is_system),available=Boolean(state.platformOwner||roleClientId);
   const hint=$('roleScopeHint'),notice=$('roleEditorModeNotice');
   if(hint)hint.textContent=state.platformOwner
-   ?(roleClientId?'تظهر هنا الأدوار المخصصة لهذا العميل فقط، إلى جانب الأدوار الوظيفية الأساسية.':'تظهر الأدوار الوظيفية الأساسية والأدوار المخصصة العامة القابلة لإعادة الاستخدام.')
+   ?(roleClientId?'تظهر هنا الأدوار المخصصة لهذا العميل فقط، إلى جانب الأدوار الوظيفية الأساسية.':'الدور عام ومستقل عن أي عميل أو تكليف؛ تظهر الأدوار الوظيفية الأساسية والأدوار المخصصة العامة القابلة لإعادة الاستخدام.')
    :'تظهر الأدوار المخصصة التابعة للعميل المرتبط بحسابك فقط.';
   if(notice)notice.textContent=isSystemRole
    ?'أنت تعدّل صلاحيات الدور الوظيفي «'+currentRole.name+'». اسم الدور ومفتاحه ثابتان؛ التغيير هنا يحدّث صلاحيات جميع المستخدمين المسند إليهم هذا الدور.'

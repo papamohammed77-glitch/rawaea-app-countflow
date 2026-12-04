@@ -1184,15 +1184,17 @@ test("Unified item identity retains stable records and owner-only deactivate con
  assert.doesNotMatch(admin,/from\('count_catalog_products'\)\.delete/);
 });
 
-test("Admin roles and memberships have search, usage metrics, system-role read-only and scope filters", () => {
+test("Admin roles and memberships have dedicated search, usage metrics, clickable system roles and scope filters", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /id="systemRoleList"/);
+  assert.match(admin, /id="tab-roles"/);
   assert.match(admin, /id="customRoleSearch"/);
   assert.match(admin, /const roleClientId=state\.platformOwner\?state\.roleClientId:\(state\.clientId\|\|state\.project\?\.client_id\|\|null\)/);
   assert.match(admin, /eq\(\x27client_id\x27,roleClientId\)/);
   assert.match(admin, /payload=\{client_id:roleClientId/);
   assert.match(admin, /data-clone-custom-role=/);
-  assert.match(admin, /نظامي — للقراءة فقط/);
+  assert.match(admin, /data-edit-system-role=/);
+  assert.match(admin, /openRoleEditor\(role,'system'\)/);
   assert.match(admin, /لا يمكن حذف الدور لأنه مسند إلى حساب أو عضوية/);
   assert.match(admin, /accountUsage/);
   assert.match(admin, /data-account-role/);
@@ -2497,7 +2499,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
   const start = script.indexOf("const TAB_PRIMARY_FOR_VIEW=Object.freeze");
   const end = script.indexOf("async function loadProjects()", start);
   assert.ok(start >= 0 && end > start, "Could not isolate navigation state resolver");
-  const primary = ["overview", "clients", "operations", "products", "members"].map(tab => ({
+  const primary = ["overview", "clients", "operations", "products", "members", "roles"].map(tab => ({
     dataset: { tab }, classList: createClassList(), attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -2522,7 +2524,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
   const context = vm.createContext({ document, Object, String });
   vm.runInContext(source, context, { timeout: 10000 });
   for (const [view, expectedPrimary, expectedSection] of [
-    ["teams", "members", "members"], ["roles", "members", "members"],
+    ["teams", "members", "members"], ["roles", "roles", "roles"],
     ["audit", "overview", "audit"], ["license", "overview", "license"],
   ]) {
     context.__activateTab(view);
@@ -2849,10 +2851,12 @@ test("monitor-only project roles see the live-monitoring label rather than an ad
   assert.match(admin, /لا تتضمن هذه الشاشة إدارة الفريق أو تعديل العمليات/);
 });
 
-test("admin user and role management share one permission-aware workspace", () => {
+test("admin role management is separated from user and membership management", () => {
   const admin = read("countflow-admin.html");
   assert.ok(admin.includes('id="roleManagementPanel"'));
-  assert.ok(admin.includes('id="openRoleManagementModal"'));
+  assert.ok(admin.includes('id="rolesNav"'));
+  assert.ok(admin.includes('id="tab-roles"'));
+  assert.doesNotMatch(admin, /id="openRoleManagementModal"/);
   assert.ok(admin.includes('id="memberCreateOpen"'));
   assert.ok(admin.includes('id="memberCreateModal"'));
   assert.ok(admin.includes('id="memberTable"'));
@@ -2863,7 +2867,6 @@ test("admin user and role management share one permission-aware workspace", () =
   assert.ok(admin.includes("count_project_assignable_roles"));
   assert.ok(admin.includes("id=\"roleSelect-'+x.id+'\""));
   assert.doesNotMatch(admin, /<details id="roleManagementPanel"/);
-  assert.doesNotMatch(admin, /id="tab-roles"/);
   assert.doesNotMatch(admin, /data-subtab="teams"/);
   assert.doesNotMatch(admin, /id="memberUsername"/);
 });
@@ -2928,7 +2931,7 @@ test("user and role editors provide account-first creation with optional project
   assert.match(admin, /function renderAccountDirectory\(/);
   assert.match(admin, /data-account-attach/);
   assert.match(admin, /openWorkspaceDialog\('memberCreateModal','memberName'\)/);
-  assert.match(admin, /openWorkspaceDialog\('roleManagementPanel','closeRoleManagementModal'\)/);
+  assert.match(admin, /openWorkspaceDialog\('roleManagementPanel',mode==='system'\?'rolePermissionOptions':'customRoleName'\)/);
 });
 
 test("Owner can create and manage a standalone account when there are no clients or projects", () => {
