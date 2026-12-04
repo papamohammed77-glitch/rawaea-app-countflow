@@ -1,3 +1,27 @@
+## LVE-826 — إعادة بناء مودال الأدوار بصناديق منفصلة للممنوح والمتاح
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** SOURCE + E2E + UNIT + CI + PRODUCTION DEPLOYMENT VERIFIED. Owner authenticated live mutation was not performed; no real permission values were changed.  
+**المطلوب:** الضغط على لاين الدور الوظيفي يفتح مودال يعرض التطبيقات والتبويبات، والصلاحيات الممنوحة، وصندوقاً آخر للصلاحيات المتاحة للإضافة.
+
+**Source SHA:** `95d8f7c21c2f0ef5cc69df0cd4db0a47c9c97856` — **Cloudflare Production:** `main`, deployment `91863887-8d98-4c9a-839d-df6b1b04915a`.  
+**CI:** Run #689 / `47443680890` — [SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47443680890).  
+**Results:** Node Unit `193 passed / 0 failed / 0 skipped`; Deno PASS; scripts/XLSX PASS; Pages build PASS; Playwright `13 passed / 4 skipped`; Production parity PASS.
+
+### Modal UI changes
+- التطبيق/التبويب المستهدف يظهر في قسم مستقل مع checkboxes وحالة محددة.
+- صندوق «الصلاحيات الممنوحة حالياً»: علامة الصح تعني أن الدور يملك الصلاحية؛ إلغاء العلامة يسحبها.
+- صندوق «صلاحيات متاحة للإضافة»: علامة الصح تمنح الصلاحية وتنقلها إلى صندوق الممنوح.
+- البحث والعدادات والجموعات العربية تعمل دون ضياع اختيارات مخفية بالفلترة.
+- أسماء/مفاتيح الأدوار الوظيفية ثابتة في وضع التحرير. حفظ النظامي ما زال عبر owner-only atomic RPC، وحفظ المخصص عبر RPC الذرية الموجودة.
+- E2E أكد فتح المودال من سطر الدور، حركة الصلاحيات بين الصندوقين، حفظها، واستمرار سير العمل المخصص/المستخدم منفصلاً.
+- لا migration أو تعديل DB في LVE-826. لا صلاحيات حقيقية أو بيانات QA دائمة تغيرت.
+
+**Report:** `Reports/FINAL_EXECUTION_REPORT_LVE-826.md`.  
+**Remaining:** التحقق التفاعلي اليدوي بحساب Owner حقيقي، دون تغيير صلاحيات تشغيلية حقيقية؛ الاختبارات المحاكية لا تستبدل هذا القبول اليدوي.
+
+---
+
 ## LVE-825 — فصل إدارة الأدوار وتمكين تحرير صلاحيات الدور الوظيفي من سطره
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
