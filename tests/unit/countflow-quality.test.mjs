@@ -1172,12 +1172,14 @@ test("Admin roles and memberships have search, usage metrics, system-role read-o
   const admin = read("countflow-admin.html");
   assert.match(admin, /id="systemRoleList"/);
   assert.match(admin, /id="customRoleSearch"/);
-  assert.match(admin, /const roleClientId=state\.platformOwner\?state\.roleClientId:state\.clientId/);
+  assert.match(admin, /const roleClientId=state\.platformOwner\?state\.roleClientId:\(state\.clientId\|\|state\.project\?\.client_id\|\|null\)/);
   assert.match(admin, /eq\(\x27client_id\x27,roleClientId\)/);
   assert.match(admin, /payload=\{client_id:roleClientId/);
   assert.match(admin, /data-clone-custom-role=/);
   assert.match(admin, /نظامي — للقراءة فقط/);
-  assert.match(admin, /لا يمكن حذف الدور لأنه مرتبط بعضوية واحدة أو أكثر/);
+  assert.match(admin, /لا يمكن حذف الدور لأنه مسند إلى حساب أو عضوية/);
+  assert.match(admin, /accountUsage/);
+  assert.match(admin, /data-account-role/);
   for (const id of ["memberTotalCount", "memberActiveCount", "memberPausedCount", "memberProjectFilter", "memberStatusFilter"]) {
     assert.ok(admin.includes('id="' + id + '"'), "Missing membership management element: " + id);
   }
@@ -1283,11 +1285,13 @@ test("Admin member role reassignment requires the database team-management permi
 test("Platform owner custom-role scope is explicitly selected and client administrators remain client-bound", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /id="roleClientScope"/);
-  assert.match(admin, /state\.platformOwner\?state\.roleClientId:state\.clientId/);
+  assert.match(admin, /state\.platformOwner\?state\.roleClientId:\(state\.clientId\|\|state\.project\?\.client_id\|\|null\)/);
   assert.match(admin, /roleClientScope'\)\?\.addEventListener\('change'/);
   assert.match(admin, /state\.roleClientId=clientId/);
   assert.match(admin, /if\(!client\)\{await loadRoleCatalog\(\);if\(\$\('roleClientScope'\)\)\$\('roleClientScope'\)\.value=clientId;await loadCatalog\(\);\}/);
-  assert.match(admin, /r\.client_id===\(state\.roleClientId\|\|state\.clientId\)/);
+  assert.match(admin, /client_id:roleClientId\|\|null/);
+  assert.match(admin, /roleClientScope.*عام — لجميع العملاء والتكليفات/s);
+  assert.match(admin, /الدور عام ومستقل عن أي عميل أو تكليف/);
 });
 
  
@@ -2886,6 +2890,14 @@ test("project association is optional at account creation and can be attached la
   assert.match(admin, /membership_reused/);
   assert.match(admin, /account_reused/);
   assert.doesNotMatch(admin.slice(admin.indexOf("async function openMemberCreateDialog"),admin.indexOf("async function loadRoleCatalog")), /if\(!projects\.length\)\s*\{/);
+});
+
+test("account table privilege hardening removes direct client writes while preserving read-only access", () => {
+  const migration = read("database/migrations/20261204101500_countflow_account_table_privilege_hardening_v1.sql");
+  assert.match(migration,/REVOKE ALL ON TABLE public\.count_user_accounts FROM PUBLIC, anon, authenticated/);
+  assert.match(migration,/REVOKE ALL ON TABLE public\.count_user_audit_log FROM PUBLIC, anon, authenticated/);
+  assert.match(migration,/GRANT SELECT ON TABLE public\.count_user_accounts TO authenticated/);
+  assert.match(migration,/GRANT SELECT ON TABLE public\.count_user_audit_log TO authenticated/);
 });
 
 test("account table privilege hardening removes direct client writes while preserving read-only access", () => {
