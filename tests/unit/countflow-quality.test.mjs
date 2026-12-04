@@ -3149,10 +3149,32 @@ test("counter pause and resume use a separate project-session-member-device Inde
 });
 
 
-test("custom role name is an accessible edit entry point and duplicate scope listener is absent", () => {
+test("custom roles edit from the dedicated roles catalogue and persist through the atomic RPC", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /class="soft cf-role-name-link" data-edit-custom-role=/);
-  assert.match(admin, /el\.querySelectorAll\('\[data-edit-custom-role\]'\)/);
+  assert.match(admin, /customList\.querySelectorAll\('\[data-edit-custom-role\]'\)/);
+  assert.match(admin, /db\.rpc\('count_update_custom_project_role'/);
   assert.equal((admin.match(/\$\('roleClientScope'\).*?addEventListener\('change'/g) || []).length, 1);
-  assert.match(admin, /فشل حفظ الصلاحيات، وفشل أيضاً التراجع عن بيانات الدور/);
+});
+
+test("functional project roles are editable from the independent roles tab and never from the users tab", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /id="rolesNav"[^>]*data-tab="roles"/);
+  assert.match(admin, /id="tab-roles"/);
+  assert.doesNotMatch(admin, /id="openRoleManagementModal"/);
+  assert.match(admin, /data-edit-system-role=/);
+  assert.match(admin, /db\.rpc\('count_update_system_role_permissions'/);
+  assert.match(admin, /currentRole\?\.is_system/);
+  assert.match(admin, /function renderRoles\(\)\{renderCustomRoles\(\);\}/);
+  assert.match(admin, /view=requested==='teams'\?'members':requested/);
+});
+
+test("system role permission RPC migration is owner-only, atomic and limited to project roles", () => {
+  const migration = read("database/migrations/20261204224121_countflow_owner_system_role_permissions_scalar_guard_v2.sql");
+  assert.match(migration, /SECURITY DEFINER/i);
+  assert.match(migration, /SET search_path = ''/i);
+  assert.match(migration, /counting_private\.is_platform_owner\(\)/);
+  assert.match(migration, /v_role_scope IS DISTINCT FROM 'project'/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION[\s\S]*TO authenticated, service_role/);
 });

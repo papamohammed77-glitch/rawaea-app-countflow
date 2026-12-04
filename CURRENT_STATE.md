@@ -1,3 +1,41 @@
+## LVE-825 — فصل إدارة الأدوار وتمكين تحرير صلاحيات الدور الوظيفي من سطره
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** DATABASE VERIFIED (RPC ACL + TRANSACTION ROLLBACK + CLIENT SCOPE REJECTION); SOURCE + UNIT + MOCKED PLAYWRIGHT E2E COMMITTED; CI PENDING.  
+**المهمة:** إدارة الأدوار في تبويب مستقل، والنقر على سطر الدور الوظيفي يفتح مربعات اختيار التبويبات والصلاحيات، مع الإضافة والإلغاء والحفظ.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Supabase:** `rawaea-staging`.
+
+### تصحيح الانحراف
+- LVE-824 لم تحقق الطلب: التعديل كان للأدوار المخصصة من نافذة في تبويب المستخدمين، والدور الوظيفي بقي للقراءة فقط. كما كانت `renderRoles()` no-op وكان `roles` يعاد توجيهه إلى `members`.
+- أصبح للأدوار قسم تنقل وشاشة مستقلة. أزيل محرر الأدوار من تبويب المستخدمين وأزيلت مراجع زر `openRoleManagementModal`.
+- صفوف الأدوار الوظيفية العامة ذات `scope='project'` قابلة للنقر ولوحة المفاتيح، وتستعيد الصلاحيات المحفوظة في مربعات الاختيار. اسم/مفتاح الدور ثابتان؛ الصلاحيات فقط تتغير.
+- دور `client_admin` ذو نطاق client لا يظهر ولا يمكن تمريره إلى RPC أدوار المشروع.
+- تحرير custom role القائم يستخدم `count_update_custom_project_role` الذرية القائمة، بينما إسناد الأدوار للمستخدمين بقي في تبويب المستخدمين.
+
+### قاعدة البيانات
+- أضيفت `count_update_system_role_permissions(uuid,text[])` كدالة SECURITY DEFINER، `search_path=''`، owner-only، وتتحقق من أن الدور عالمي ونظامي ونشط وscope=project، وتتحقق من صلاحيات المشروع واعتماديات التطبيقات، وتحفظ الصلاحيات ضمن معاملة واحدة.
+- ACL verified: authenticated=true; anon=false; public=false.
+- SQL smoke test: التنفيذ لدور counter داخل subtransaction مع rollback نجح؛ client_admin scope رفض؛ الصلاحيات الحية بعد rollback بقيت auditor=7, counter=6, supervisor=18.
+- migrations:
+  `20261204223929_countflow_owner_manage_system_role_permissions_v1`
+  `20261204224121_countflow_owner_system_role_permissions_scalar_guard_v2`.
+- لم يحدث أي تغيير دائم على بيانات الأدوار.
+
+### الاختبارات والحالة
+- أضيف Playwright E2E لتعديل الدور الوظيفي بالنقر على سطره، إلغاء وإضافة صلاحية والتحقق من RPC/النتيجة، ثم الفصل بين تبويب المستخدمين والأدوار وتعديل custom role ذرياً.
+- أضيف Unit contracts للفصل وحماية RPC.
+- **CODE/SOURCE:** committed; **CI:** pending؛ **Production deployment parity:** pending.
+- **Owner live interactive acceptance:** OPEN؛ لا جلسة Owner حقيقية مستخدمة.
+- لا بيانات QA دائمة، لا فرع جديد، لا ملفات مؤقتة.
+
+### الملفات
+`countflow-admin.html`; `tests/e2e/smoke.spec.ts`; `tests/unit/countflow-quality.test.mjs`; migration files `20261204223929_...` and `20261204224121_...`; `Reports/FINAL_EXECUTION_REPORT_LVE-825.md`; `CURRENT_STATE.md`.
+
+### نقطة الاستئناف
+ابدأ من SHA الجديد في رأس تقرير LVE-825. تحقق من CI (Node/Unit, Deno, Pages build, Playwright full run, production parity) ثم حدث حالة CI والنشر في التقرير وCURRENT_STATE. لا تعلن الإكمال قبل ذلك. أبقِ main فقط ولا تعدّل قيم صلاحيات production كاختبار؛ اختبار Owner البصري يلزم أن تكون له خطة rollback واستعادة للقيم الأصلية.
+
+---
+
 ## LVE-824 — تعديل الدور من اسمه ومعالجة فشل تحديث الصلاحيات
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  

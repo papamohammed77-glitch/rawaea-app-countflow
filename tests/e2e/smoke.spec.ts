@@ -126,11 +126,21 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
           project_assignments: account.project_assignments || [],
         };
       }), error: null };
-      if (name === "count_update_role_permissions") {
+      if (name === "count_update_role_permissions" || name === "count_update_system_role_permissions") {
         state.tables.count_role_permissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id !== args.p_role_id);
         for (const code of args.p_permission_codes || []) state.tables.count_role_permissions.push({ role_id: args.p_role_id, permission_code: code });
         state.rpcCalls.push({ name, roleId: args.p_role_id, codes: args.p_permission_codes || [] });
-        return { data: { ok: true }, error: null };
+        return { data: { ok: true, updated: true }, error: null };
+      }
+      if (name === "count_update_custom_project_role") {
+        const role = state.tables.count_roles.find((item: any) => item.id === args.p_role_id);
+        if (!role || role.is_system) return { data: null, error: { message: "CUSTOM_PROJECT_ROLE_NOT_FOUND" } };
+        role.name = args.p_name;
+        role.description = args.p_description;
+        state.tables.count_role_permissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id !== args.p_role_id);
+        for (const code of args.p_permission_codes || []) state.tables.count_role_permissions.push({ role_id: args.p_role_id, permission_code: code });
+        state.rpcCalls.push({ name, roleId: args.p_role_id, codes: args.p_permission_codes || [], roleName: role.name });
+        return { data: { ok: true, updated: true }, error: null };
       }
       return originalRpc(name, args);
     };
@@ -920,25 +930,64 @@ test("Admin Overview keeps platform KPIs and title stable across client workspac
   expect(rpcScopes.every((scope: any) => scope === null)).toBe(true);
 });
 
-test("users and permissions E2E creates a global role, a standalone account, then attaches the same account to a project", async ({ page }) => {
+test("roles and users E2E edits a functional role from its row, then manages custom roles and accounts separately", async ({ page }) => {
   await installMockOwnerPermissionWorkspace(page);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await page.locator('.side .nav[data-tab="members"]').click();
-
-  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
-  await page.locator("#openRoleManagementModal").click();
-  await expect(page.locator("#roleManagementPanel")).toBeVisible();
-  await expect(page.locator("#roleManagementPanel")).toHaveAttribute("aria-hidden", "false");
-  await expect(page.locator("#roleClientScope")).toHaveValue("");
-  await expect(page.locator('#rolePermissionOptions input[value="app.admin.access"]')).toBeAttached();
-
+  await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_roles.push(
+      { id: "mock-system-counter", client_id: null, role_key: "counter", name: "مسؤول الجرد", description: "دور العد الوظيفي", scope: "project", is_system: true, is_active: true },
+      { id: "mock-system-client-admin", client_id: null, role_key: "client_admin", name: "مدير العميل", description: "دور إدارة العميل", scope: "client", is_system: true, is_active: true }
+    );
+    state.tables.count_role_permissions.push(
+      { role_id: "mock-system-counter", permission_code: "app.counter.access" },
+      { role_id: "mock-system-counter", permission_code: "count.entry.create" },
+      { role_id: "mock-system-counter", permission_code: "operation.read" }
+    );
+  });
   await page.waitForFunction(() => Boolean((window as any).Swal?.fire));
   await page.evaluate(() => {
     const swal = (window as any).Swal;
     swal.fire = async () => ({ isConfirmed: true, value: true });
   });
+  await page.locator('.side .nav[data-tab="roles"]').click();
+  await expect(page.locator("#tab-roles")).toBeVisible();
+  await expect(page.locator("#systemRoleList")).toContainText("مسؤول الجرد");
+  await expect(page.locator("#systemRoleList")).not.toContainText("مدير العميل");
+  await page.locator('#systemRoleList tr[data-edit-system-role="mock-system-counter"]').click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#roleEditorModeNotice")).toContainText("مسؤول الجرد");
+  await expect(page.locator("#customRoleName")).toHaveValue("مسؤول الجرد");
+  await expect(page.locator("#customRoleName")).toBeDisabled();
+  await expect(page.locator('#rolePermissionOptions input[value="operation.read"]')).toBeChecked();
+  await page.locator('#rolePermissionOptions input[value="operation.read"]').uncheck();
+  await page.locator('#rolePermissionOptions input[value="team.read"]').check();
+  await page.locator("#saveCustomRole").click();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
+  const systemEdit = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return {
+      codes: state.tables.count_role_permissions.filter((item: any) => item.role_id === "mock-system-counter").map((item: any) => item.permission_code).sort(),
+      calls: state.rpcCalls.filter((call: any) => call.name === "count_update_system_role_permissions"),
+    };
+  });
+  expect(systemEdit.codes).toEqual(["app.counter.access", "count.entry.create", "team.read"].sort());
+  expect(systemEdit.calls).toHaveLength(1);
+
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator("#tab-members")).toBeVisible();
+  await expect(page.locator("#openRoleManagementModal")).toHaveCount(0);
+  await page.locator('.side .nav[data-tab="roles"]').click();
+  await expect(page.locator("#roleCreateOpen")).toBeVisible();
+  await page.locator("#roleCreateOpen").click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#roleManagementPanel")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#roleClientScope")).toHaveValue("");
+  await expect(page.locator('#rolePermissionOptions input[value="app.admin.access"]')).toBeAttached();
+
+
   await page.locator("#customRoleName").fill("مشرف جرد عام");
   await page.locator("#customRoleDescription").fill("إدارة العمليات والفريق واستخدام تطبيق المشرف.");
   for (const permission of ["app.admin.access", "operation.read", "team.manage", "app.supervisor.access"]) {
@@ -981,6 +1030,9 @@ test("users and permissions E2E creates a global role, a standalone account, the
 
   await page.locator("#closeRoleManagementModal").click();
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
+  const atomicRoleEdit = await page.evaluate(() => (window as any).__countflowImportMock.rpcCalls.filter((call: any) => call.name === "count_update_custom_project_role"));
+  expect(atomicRoleEdit).toHaveLength(1);
+  await page.locator('.side .nav[data-tab="members"]').click();
   await page.locator("#memberCreateOpen").click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
   await expect(page.locator("#memberCreateProject")).toHaveValue("");

@@ -38,7 +38,15 @@
 .operation-client{display:grid;gap:2px;min-width:140px}
 @media(max-width:950px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.split{grid-template-columns:1fr}}@media(max-width:680px){.wrap{padding:12px}.layout{grid-template-columns:1fr}.side{position:static;display:flex;align-items:stretch;overflow-x:auto;overflow-y:hidden;gap:10px;padding:9px;scroll-snap-type:x proximity}.nav-group{flex:0 0 auto;min-width:148px;padding:0 5px;border-inline-end:1px solid var(--line);scroll-snap-align:start}.nav-group-title{padding:5px 8px 2px}.nav{white-space:nowrap;width:100%;font-size:12px;min-height:38px;padding:8px 9px}.top{align-items:flex-start}.brand h1{font-size:17px}.grid{gap:8px}.stat{padding:13px}.stat strong{font-size:23px}.fields{grid-template-columns:1fr}.field.full{grid-column:auto}.headrow h2{font-size:18px}}
 
-.layout.cf-sidebar-collapsed .side{width:76px;min-width:76px;padding-inline:10px}.layout.cf-sidebar-collapsed .side .nav-group-title,.layout.cf-sidebar-collapsed .side .field,.layout.cf-sidebar-collapsed .side p,.layout.cf-sidebar-collapsed .side .link{display:none}.layout.cf-sidebar-collapsed .side .nav{font-size:0;justify-content:center;padding:12px 8px}.layout.cf-sidebar-collapsed .side .nav::after{content:attr(data-short);font-size:15px;font-weight:800}#sideToggle{width:100%;margin:0 0 10px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-weight:700}.cf-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cf-role-permissions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:10px}.cf-role-permissions label{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff}@media(max-width:760px){.cf-grid-2{grid-template-columns:1fr}.layout.cf-sidebar-collapsed .side{width:54px;min-width:54px}}
+.layout.cf-sidebar-collapsed .side{width:76px;min-width:76px;padding-inline:10px}.layout.cf-sidebar-collapsed .side .nav-group-title,.layout.cf-sidebar-collapsed .side .field,.layout.cf-sidebar-collapsed .side p,.layout.cf-sidebar-collapsed .side .link{display:none}.layout.cf-sidebar-collapsed .side .nav{font-size:0;justify-content:center;padding:12px 8px}.layout.cf-sidebar-collapsed .side .nav::after{content:attr(data-short);font-size:15px;font-weight:800}#sideToggle{width:100%;margin:0 0 10px;padding:9px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--navy);font-weight:700}.cf-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.cf-role-permissions{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:10px}.cf-role-permissions label{display:flex;gap:8px;align-items:flex-start;padding:9px;border:1px solid var(--line);border-radius:9px;background:#fff}
+#systemRoleList tr[data-edit-system-role]{cursor:pointer;transition:background .15s ease}
+#systemRoleList tr[data-edit-system-role]:hover{background:#eff6ff}
+#systemRoleList tr[data-edit-system-role]:focus-visible{outline:3px solid #93c5fd;outline-offset:-3px}
+.cf-role-catalog-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.cf-role-catalog-tools input{min-width:min(320px,100%);padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.cf-role-editor-notice{padding:11px 13px;border:1px solid #bfdbfe;border-radius:12px;background:#eff6ff;color:#1e40af;font-size:12px;line-height:1.7;margin-bottom:12px}
+.cf-role-dialog .cf-role-management{gap:12px}
+@media(max-width:680px){.cf-role-catalog-tools{align-items:stretch}.cf-role-catalog-tools input{width:100%;min-width:0}.cf-role-dialog .cf-role-permissions{grid-template-columns:1fr}}@media(max-width:760px){.cf-grid-2{grid-template-columns:1fr}.layout.cf-sidebar-collapsed .side{width:54px;min-width:54px}}
 
 .cf-hero{background:linear-gradient(120deg,#0f172a,#1d4ed8);color:#fff;border-radius:24px;padding:22px 24px;margin:4px 0 16px;box-shadow:0 18px 45px rgba(15,23,42,.13);display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .cf-hero h2{font-size:24px;line-height:1.4;margin:0 0 5px}.cf-hero p{margin:0;color:rgba(255,255,255,.78);font-size:13px}
@@ -387,10 +395,13 @@
      <div class="nav-group-title">الأصناف</div>
      <button class="nav" data-tab="products" data-short="صن" data-icon="boxes-stacked" type="button">الأصناف</button>
     </div>
-    <div class="nav-group" aria-label="المستخدمون والصلاحيات">
-     <div class="nav-group-title">المستخدمون والصلاحيات</div>
-     <button class="nav" data-tab="members" data-short="م" data-icon="users" type="button">المستخدمون والصلاحيات</button>
-     
+    <div class="nav-group" aria-label="الأدوار والصلاحيات">
+     <div class="nav-group-title">الأدوار والصلاحيات</div>
+     <button id="rolesNav" class="nav hidden" data-tab="roles" data-role-management data-short="أد" data-icon="user-shield" type="button">الأدوار والصلاحيات</button>
+    </div>
+    <div class="nav-group" aria-label="المستخدمون">
+     <div class="nav-group-title">إدارة المستخدمين</div>
+     <button class="nav" data-tab="members" data-short="م" data-icon="users" type="button">المستخدمون</button>
     </div>
     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px">
      <div class="field"><label for="projectPicker">مساحة بيانات العميل</label><select id="projectPicker"></select></div>
@@ -596,11 +607,36 @@
       <div id="productImportDetails" class="tablewrap" style="margin-top:10px"></div>
      </div>
      </div></details></div></div></div></div>
+    <section id="tab-roles" class="section">
+     <div class="headrow">
+      <div><h2>الأدوار والصلاحيات</h2><p class="hint">تحكم في الصلاحيات المرتبطة بكل دور وظيفي. اضغط على سطر الدور لمراجعة التبويبات والقدرات الممنوحة له وتعديلها.</p></div>
+      <div class="actions"><button id="roleCreateOpen" class="primary" type="button" aria-haspopup="dialog" aria-controls="roleManagementPanel">دور جديد</button></div>
+     </div>
+     <div class="panel" data-owner-only>
+      <h3>نطاق الأدوار المخصصة</h3>
+      <div class="field"><label for="roleClientScope">العميل</label><select id="roleClientScope"><option value="">عام — لجميع العملاء والتكليفات</option></select><p id="roleScopeHint" class="hint" role="status" aria-live="polite">اختر عميلاً لعرض أدواره المخصصة أو اتركه عاماً لإدارة الأدوار المشتركة.</p></div>
+     </div>
+     <div class="cf-role-stat-grid">
+      <div class="stat"><small>الأدوار الوظيفية</small><strong id="roleSystemCount">0</strong></div>
+      <div class="stat"><small>الأدوار المخصصة</small><strong id="roleCustomCount">0</strong></div>
+      <div class="stat"><small>الأدوار المخصصة المسندة</small><strong id="roleUsedCount">0</strong></div>
+      <div class="stat"><small>الأدوار المخصصة غير المستخدمة</small><strong id="roleUnusedCount">0</strong></div>
+     </div>
+     <div class="panel">
+      <div class="headrow"><div><h3>الأدوار الوظيفية</h3><p class="hint">هذه الأدوار هي القوالب الوظيفية الأساسية. تعديل صلاحيات الدور يؤثر في كل المستخدمين المسند إليهم هذا الدور.</p></div></div>
+      <div class="cf-role-catalog-tools"><span class="hint">اضغط على أي سطر لفتح محرر الصلاحيات.</span><input id="roleSearch" type="search" autocomplete="off" placeholder="بحث باسم الدور أو وصفه"></div>
+      <div id="systemRoleList" class="tablewrap"></div>
+     </div>
+     <div class="panel">
+      <div class="headrow"><div><h3>الأدوار المخصصة</h3><p class="hint">أدوار إضافية خاصة بالعميل المحدد أو عامة للمنصة. يمكن تعديلها أو نسخها أو حذفها وفق قواعد الإسناد.</p></div></div>
+      <div class="toolbar"><input id="customRoleSearch" placeholder="بحث في الأدوار المخصصة بالاسم أو المفتاح"></div>
+      <div id="customRoleList" class="tablewrap"></div>
+     </div>
+    </section>
     <section id="tab-members" class="section">
 <div class="headrow">
       <div><h2>المستخدمون والصلاحيات</h2><p class="hint">أنشئ المستخدمين، وأسند لكل عضوية دوراً، وراجع التطبيقات والشاشات المسموح بها وحالة الوصول.</p></div>
       <div class="actions">
-       <button id="openRoleManagementModal" class="soft hidden" type="button" aria-haspopup="dialog" aria-controls="roleManagementPanel">إدارة الأدوار والصلاحيات</button>
        <button id="memberCreateOpen" class="primary hidden" type="button" aria-haspopup="dialog" aria-controls="memberCreateModal"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> مستخدم جديد</button>
       </div>
      </div>
@@ -614,35 +650,19 @@
 
     <div id="roleManagementPanel" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="roleManagementTitle" tabindex="-1">
      <div class="dialog-card cf-role-dialog">
-      <div class="headrow"><div><h3 id="roleManagementTitle">إدارة الأدوار والصلاحيات</h3><p class="hint">أنشئ أدواراً مخصصة لكل عميل وحدد التطبيقات والشاشات والقدرات التي يحتاجها كل دور.</p></div><button id="closeRoleManagementModal" type="button" class="soft">إغلاق</button></div>
+      <div class="headrow"><div><h3 id="roleManagementTitle">محرر الدور والصلاحيات</h3><p class="hint">حدد التبويبات والقدرات التي يحق لهذا الدور استخدامها.</p></div><button id="closeRoleManagementModal" type="button" class="soft">إغلاق</button></div>
       <div class="cf-role-management">
-       <div class="cf-role-stat-grid">
-        <div class="stat"><small>الأدوار النظامية</small><strong id="roleSystemCount">0</strong></div>
-        <div class="stat"><small>الأدوار المخصصة</small><strong id="roleCustomCount">0</strong></div>
-        <div class="stat"><small>الأدوار المخصصة المسندة</small><strong id="roleUsedCount">0</strong></div>
-        <div class="stat"><small>الأدوار المخصصة غير المستخدمة</small><strong id="roleUnusedCount">0</strong></div>
-       </div>
-       <div class="panel" data-owner-only>
-        <h3>نطاق الدور</h3>
-        <div class="field"><label for="roleClientScope">إتاحة الدور</label><select id="roleClientScope"><option value="">عام — قابل لإعادة الاستخدام مع أي تكليف</option></select><p id="roleScopeHint" class="hint" role="status" aria-live="polite">الدور العام مستقل عن العملاء والتكليفات ويمكن إسناده للمستخدم قبل ربطه بأي عملية.</p></div>
-       </div>
-       <div class="panel"><h3>الأدوار النظامية — للقراءة فقط</h3><div id="systemRoleList" class="tablewrap"></div></div>
-       <div class="panel">
-        <h3>الدور المخصص</h3>
-        <p id="customRoleEditorHint" class="hint">أنشئ أدواراً تشغيلية ضمن العميل وصمّم صلاحياتها. لا يمكن منح صلاحيات المنصة أو إدارة مديري العملاء من هذه الشاشة.</p>
-        <form id="customRoleForm">
-         <input id="customRoleId" type="hidden"><input id="customRoleKey" type="hidden">
-         <div class="fields">
-          <div class="field"><label for="customRoleName">اسم الدور</label><input id="customRoleName" required maxlength="80"></div>
-          <div class="field full"><label for="customRoleDescription">الوصف</label><input id="customRoleDescription" maxlength="500"></div>
-         </div>
-         <p class="hint">متطلبات تشغيلية قبل الحفظ: تطبيق العد يتطلب صلاحية تسجيل العد؛ وتطبيق المشرف يتطلب إدارة الفريق وعرض العمليات أو إدارتها؛ وتطبيق المراقبة يتطلب صلاحية المراقبة؛ ودخول النظام الأم يتطلب تحديد شاشة واحدة على الأقل.</p>
-         <div id="rolePermissionOptions" class="cf-role-permissions"></div>
-         <div class="actions"><button id="saveCustomRole" class="primary" type="submit">حفظ الدور والصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button></div>
-        </form>
-        <div class="toolbar"><input id="customRoleSearch" placeholder="بحث في الأدوار المخصصة بالاسم أو المفتاح"></div>
-        <div id="customRoleList" class="tablewrap" style="margin-top:14px"></div>
-       </div>
+       <div id="roleEditorModeNotice" class="cf-role-editor-notice" role="status" aria-live="polite">اختر صلاحيات الدور ثم احفظ التغييرات.</div>
+       <form id="customRoleForm">
+        <input id="customRoleId" type="hidden"><input id="customRoleKey" type="hidden">
+        <div class="fields">
+         <div class="field"><label for="customRoleName">اسم الدور</label><input id="customRoleName" required maxlength="80"></div>
+         <div class="field full"><label for="customRoleDescription">الوصف</label><input id="customRoleDescription" maxlength="500"></div>
+        </div>
+        <p class="hint">تظهر التبويبات والتطبيقات والقدرات كمربعات اختيار. ألغِ علامة الصح لسحب الصلاحية أو أضفها لمنح صلاحية جديدة. يتحقق النظام من متطلبات تشغيل كل تطبيق قبل الحفظ.</p>
+        <div id="rolePermissionOptions" class="cf-role-permissions" tabindex="-1"></div>
+        <div class="actions"><button id="saveCustomRole" class="primary" type="submit">حفظ الصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button></div>
+       </form>
       </div>
      </div>
     </div>
@@ -961,7 +981,13 @@
  function isPlatformOwner(user){
   return String(user?.email||'').trim().toLowerCase()==='owner@rawaea.com'&&Boolean(user?.email_confirmed_at);
  }
- function showApp(){ $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');$('identity').textContent=(state.user?.email||'حساب CountFlow')+(state.platformOwner?' · مالك المنصة':state.projectRoleMode?' · صلاحيات المشروع':' · مدير العميل');document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.toggle('hidden',!state.platformOwner));$('projectClient').closest('.field').classList.toggle('hidden',!state.platformOwner);$('openRoleManagementModal')?.classList.toggle('hidden',!state.platformOwner&&(!(state.canManageRoles)||Boolean(state.projectRoleMode))); }
+ function showApp(){
+  $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
+  $('identity').textContent=(state.user?.email||'حساب CountFlow')+(state.platformOwner?' · مالك المنصة':state.projectRoleMode?' · صلاحيات المشروع':' · مدير العميل');
+  document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.toggle('hidden',!state.platformOwner));
+  $('projectClient').closest('.field').classList.toggle('hidden',!state.platformOwner);
+  applyPermissionVisibility();
+ }
  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginError').textContent=message; }
  function applyProjectRoleNavigation(){
   if(!state.projectRoleMode||state.platformOwner)return;
@@ -972,23 +998,33 @@
   const operationsSection=$('tab-operations'),operationsHeading=operationsSection?.querySelector('.headrow h2'),operationsDescription=operationsSection?.querySelector('.headrow .hint');
   if(operationsHeading)operationsHeading.textContent=operationsLabel;
   if(operationsDescription)operationsDescription.textContent=monitorOnly?'عرض المهام وحالة الجرد ونتائج المتابعة للقراءة فقط. لا تتضمن هذه الشاشة إدارة الفريق أو تعديل العمليات.':'كل صف يمثل مهمة جرد مرتبطة بعميل وفرع. افتح المهمة لمتابعة التنفيذ والفريق والنتائج.';
-  $('openRoleManagementModal')?.classList.add('hidden');
+  $('rolesNav')?.classList.add('hidden');
   $('supervisorAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.supervisor.access'));
   $('counterAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.counter.access'));
   $('monitoringAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.monitoring.access'));
   if(ops)activateTab('operations');else if(team)activateTab('members');
  }
  function memberCreationProjects(){const rows=state.projects||[];return state.platformOwner?rows:rows.filter(project=>state.memberManageProjects?.has(project.id));}
- function applyPermissionVisibility(){const id=state.project?.id,canManageAnyTeam=Boolean(state.platformOwner||memberCreationProjects().length>0);$('memberCreateOpen')?.classList.toggle('hidden',!canManageAnyTeam);if(state.projectRoleMode&&!state.platformOwner){$('newOperationButton')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('overviewNewOperation')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));$('openRoleManagementModal')?.classList.add('hidden');}else $('openRoleManagementModal')?.classList.toggle('hidden',!(state.platformOwner||state.canManageRoles));}
-  const TAB_PRIMARY_FOR_VIEW=Object.freeze({
+ function applyPermissionVisibility(){
+  const id=state.project?.id,canManageAnyTeam=Boolean(state.platformOwner||memberCreationProjects().length>0);
+  $('memberCreateOpen')?.classList.toggle('hidden',!canManageAnyTeam);
+  const canManageRoles=Boolean(state.platformOwner||(!state.projectRoleMode&&state.canManageRoles));
+  $('rolesNav')?.classList.toggle('hidden',!canManageRoles);
+  if(state.projectRoleMode&&!state.platformOwner){
+   $('newOperationButton')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));
+   $('overviewNewOperation')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));
+  }
+ }
+ const TAB_PRIMARY_FOR_VIEW=Object.freeze({
    overview:'overview',audit:'overview',license:'overview',
    clients:'clients',
    operations:'operations',
    products:'products',
-   members:'members'
+   members:'members',
+   roles:'roles'
   });
   function activateTab(tab){
-   const requested=String(tab||'overview'),view=['roles','teams'].includes(requested)?'members':requested,primary=TAB_PRIMARY_FOR_VIEW[view]||view;
+   const requested=String(tab||'overview'),view=requested==='teams'?'members':requested,primary=TAB_PRIMARY_FOR_VIEW[view]||view;
    document.querySelectorAll('.nav[data-tab]').forEach(button=>{
     const active=button.dataset.tab===primary;
     button.classList.toggle('active',active);
@@ -1399,7 +1435,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   $('memberPasswordModal').classList.remove('hidden');$('memberNewPassword').focus();
  }
  function roleName(r,id=null){return state.roleMap.get(id)?.name||(state.allMembers||[]).find(x=>x.role_id===id)?.role_name||({supervisor:'مشرف الجرد',counter:'مسؤول الجرد',auditor:'مراقب / مراجع',custom:'دور مخصص'})[r]||'عضو';}
- function renderRoles(){return;}
+ function renderRoles(){renderCustomRoles();}
  async function reloadMemberViews(projectId){
   await loadGlobalOperations();
   if(state.project?.id===projectId)await loadProjectData();
@@ -4168,25 +4204,45 @@ async function openClientLocations(clientId,options={}){
 
  function syncRoleScopeGuidance(){
   const roleClientId=state.platformOwner?state.roleClientId:(state.clientId||state.project?.client_id||null);
-  const available=Boolean(state.platformOwner||roleClientId);
-  const hint=$('roleScopeHint'),editorHint=$('customRoleEditorHint');
+  const roleId=$('customRoleId')?.value||'',currentRole=roleId?state.roleMap?.get(roleId):null;
+  const isSystemRole=Boolean(currentRole?.is_system),available=Boolean(state.platformOwner||roleClientId);
+  const hint=$('roleScopeHint'),notice=$('roleEditorModeNotice');
   if(hint)hint.textContent=state.platformOwner
-   ?(roleClientId?'سيُحفظ الدور داخل العميل المحدد فقط.':'الدور عام ومستقل عن أي عميل أو تكليف، ويمكن إعادة استخدامه مع أي عملية.')
-   :'سيتم حفظ الدور ضمن العميل المرتبط بحسابك فقط.';
-  if(editorHint)editorHint.textContent=roleClientId
-   ?'أنشئ دوراً مخصصاً لهذا العميل. لا يمكن منح صلاحيات المنصة أو إدارة مديري العملاء من هذه الشاشة.'
-   :'أنشئ دوراً عاماً قابلاً لإعادة الاستخدام مع أي تكليف. ربط المستخدم بالعملية يتم لاحقاً بصورة مستقلة.';
-  if($('saveCustomRole'))$('saveCustomRole').disabled=!available;
+   ?(roleClientId?'تظهر هنا الأدوار المخصصة لهذا العميل فقط، إلى جانب الأدوار الوظيفية الأساسية.':'تظهر الأدوار الوظيفية الأساسية والأدوار المخصصة العامة القابلة لإعادة الاستخدام.')
+   :'تظهر الأدوار المخصصة التابعة للعميل المرتبط بحسابك فقط.';
+  if(notice)notice.textContent=isSystemRole
+   ?'أنت تعدّل صلاحيات الدور الوظيفي «'+currentRole.name+'». اسم الدور ومفتاحه ثابتان؛ التغيير هنا يحدّث صلاحيات جميع المستخدمين المسند إليهم هذا الدور.'
+   :roleId
+    ?'أنت تعدّل دوراً مخصصاً محفوظاً. ستُحفظ بيانات الدور ومربعات الصلاحيات معاً في معاملة واحدة.'
+    :'أنشئ دوراً مخصصاً ثم اختر التبويبات والصلاحيات التي يحتاجها.';
+  if($('roleManagementTitle'))$('roleManagementTitle').textContent=isSystemRole?'صلاحيات الدور الوظيفي: '+currentRole.name:roleId?'تعديل الدور المخصص':'إنشاء دور مخصص';
+  if($('customRoleName'))$('customRoleName').disabled=!available||isSystemRole;
+  if($('customRoleDescription'))$('customRoleDescription').disabled=!available||isSystemRole;
+  if($('customRoleKey'))$('customRoleKey').disabled=Boolean(roleId);
+  if($('saveCustomRole')){$('saveCustomRole').disabled=!available||Boolean(isSystemRole&&!state.platformOwner);$('saveCustomRole').textContent=isSystemRole?'حفظ صلاحيات الدور الوظيفي':roleId?'حفظ تعديلات الدور':'إنشاء الدور والصلاحيات';}
   if($('resetCustomRole'))$('resetCustomRole').disabled=!available;
-  if($('customRoleName'))$('customRoleName').disabled=!available;
-  if($('customRoleDescription'))$('customRoleDescription').disabled=!available;
-  $('rolePermissionOptions')?.querySelectorAll('input').forEach(input=>input.disabled=!available);
- }
- function openRoleManagementDialog(){
+  $('rolePermissionOptions')?.querySelectorAll('input').forEach(input=>input.disabled=!available||Boolean(isSystemRole&&!state.platformOwner));
+}
+function resetCustomRole(){
+  $('customRoleForm').reset();$('customRoleId').value='';$('customRoleKey').value='';
+  $('customRoleKey').disabled=false;$('customRoleName').disabled=false;$('customRoleDescription').disabled=false;
+  $('roleManagementTitle').textContent='إنشاء دور مخصص';
+  renderRolePermissions([]);syncRoleScopeGuidance();
+}
+function openRoleEditor(role,mode='custom',initialPermissions=null){
+  if(mode==='system'&&(!state.platformOwner||!role?.is_system||role.client_id!==null||role.scope!=='project'))return notify('هذا الدور الوظيفي غير متاح للتعديل.',true);
+  if(mode!=='system'&&!state.platformOwner&&(!state.canManageRoles||state.projectRoleMode))return notify('لا تملك صلاحية إدارة الأدوار.',true);
+  resetCustomRole();
+  if(role){$('customRoleId').value=role.id;$('customRoleKey').value=role.role_key||'';$('customRoleName').value=role.name||'';$('customRoleDescription').value=role.description||'';}
+  const selected=initialPermissions||[...(state.rolePermissions.get(role?.id)||[])];
+  renderRolePermissions(selected);syncRoleScopeGuidance();
+  openWorkspaceDialog('roleManagementPanel',mode==='system'?'rolePermissionOptions':'customRoleName');
+}
+function openRoleManagementDialog(){
   if(!state.platformOwner&&(!state.canManageRoles||state.projectRoleMode))return notify('لا تملك صلاحية إدارة الأدوار.',true);
-  syncRoleScopeGuidance();openWorkspaceDialog('roleManagementPanel','closeRoleManagementModal');
- }
- let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateExistingAccount=null;
+  openRoleEditor(null,'custom',[]);
+}
+let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateExistingAccount=null;
  function syncMemberCreateSubmit(){
   const projectId=$('memberCreateProject')?.value||'';
   const roleId=$('memberRole')?.value||'';
@@ -4286,47 +4342,46 @@ async function openClientLocations(clientId,options={}){
   renderRolePermissions(selectedPermissions);syncRoleScopeGuidance();renderCustomRoles();renderMembers();
  } function renderRolePermissions(selected=[]){const set=new Set(selected),scopeAvailable=Boolean(state.platformOwner||state.clientId||state.project?.client_id);$('rolePermissionOptions').innerHTML=state.permissions.filter(p=>p.scope==='project'&&p.code!=='platform.license.manage'&&(state.platformOwner||!['role.manage','client.members.manage','client.manage'].includes(p.code))).map(p=>'<label><input type="checkbox" value="'+esc(p.code)+'" '+(set.has(p.code)?'checked':'')+' '+(!scopeAvailable?'disabled':'')+'><span><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.permission_group)+(p.is_sensitive?' · صلاحية حساسة':'')+'</span></span></label>').join('');syncRoleScopeGuidance();}
  function renderCustomRoles(){
-  const el=$('customRoleList');if(!el)return;
-  const systemRoles=state.roles.filter(r=>r.is_system&&r.scope==='project');
+  const customList=$('customRoleList'),systemList=$('systemRoleList');
+  if(!customList||!systemList)return;
+  const systemRoles=state.roles.filter(r=>r.is_system&&r.client_id===null&&r.scope==='project');
   const custom=state.roles.filter(r=>r.scope==='project'&&!r.is_system&&r.client_id===(state.platformOwner?state.roleClientId:(state.clientId||state.project?.client_id||null)));
   const usedIds=new Set([...(state.allMembers||[]),...(state.allAccounts||[]).map(account=>({role_id:account.default_role_id}))].filter(row=>row.role_id).map(row=>row.role_id));
   const roleUsers=id=>new Set([
    ...(state.allMembers||[]).filter(m=>m.role_id===id).map(m=>m.user_id),
    ...(state.allAccounts||[]).filter(account=>account.default_role_id===id).map(account=>account.user_id)
   ]).size;
-  $('roleSystemCount').textContent=systemRoles.length;
-  $('roleCustomCount').textContent=custom.length;
-  $('roleUsedCount').textContent=custom.filter(r=>usedIds.has(r.id)).length;
-  $('roleUnusedCount').textContent=custom.filter(r=>!usedIds.has(r.id)).length;
-  $('systemRoleList').innerHTML=systemRoles.length?'<table><thead><tr><th>الدور النظامي</th><th>المفتاح</th><th>الصلاحيات</th><th>عضويات مسندة</th><th>الحالة</th><th>الإدارة</th></tr></thead><tbody>'+systemRoles.map(r=>{
-   const use=roleUsers(r.id);
-   return '<tr><td><b>'+esc(r.name)+'</b><span class="sub">'+esc(r.description||'دور أساسي للمنصة التشغيلية')+'</span></td><td>'+esc(r.role_key)+'</td><td>'+(state.rolePermissions.get(r.id)?.size||0)+'</td><td>'+use+'</td><td>'+statusPill(r.is_active?'active':'paused')+'</td><td><span class="pill">نظامي — للقراءة فقط</span></td></tr>';
-  }).join('')+'</tbody></table>':'<div class="empty">لا توجد أدوار نظامية للمشروع.</div>';
+  $('roleSystemCount').textContent=systemRoles.length;$('roleCustomCount').textContent=custom.length;
+  $('roleUsedCount').textContent=custom.filter(r=>usedIds.has(r.id)).length;$('roleUnusedCount').textContent=custom.filter(r=>!usedIds.has(r.id)).length;
+  const systemQuery=($('roleSearch')?.value||'').trim().toLowerCase();
+  const visibleSystemRoles=systemRoles.filter(r=>[r.name,r.role_key,r.description].some(v=>String(v||'').toLowerCase().includes(systemQuery)));
+  systemList.innerHTML=visibleSystemRoles.length?'<table><thead><tr><th>الدور الوظيفي</th><th>المفتاح</th><th>الصلاحيات</th><th>مستخدمون مسندون</th><th>الحالة</th><th>الإجراء</th></tr></thead><tbody>'+visibleSystemRoles.map(r=>{
+   const use=roleUsers(r.id),editable=Boolean(state.platformOwner);
+   return '<tr'+(editable?' data-edit-system-role="'+esc(r.id)+'" tabindex="0" aria-label="فتح صلاحيات الدور '+esc(r.name)+'"':'')+'><td><b>'+esc(r.name)+'</b><span class="sub">'+esc(r.description||'دور وظيفي أساسي')+'</span></td><td>'+esc(r.role_key)+'</td><td>'+(state.rolePermissions.get(r.id)?.size||0)+'</td><td>'+use+'</td><td>'+statusPill(r.is_active?'active':'paused')+'</td><td>'+(editable?'<span class="pill ok">اضغط لفتح الصلاحيات</span>':'<span class="pill">دور وظيفي محفوظ</span>')+'</td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">لا توجد أدوار وظيفية تطابق البحث.</div>';
+  systemList.querySelectorAll('[data-edit-system-role]').forEach(row=>{
+   const open=()=>{const role=state.roles.find(x=>x.id===row.dataset.editSystemRole);if(role)openRoleEditor(role,'system');};
+   row.addEventListener('click',open);
+   row.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
+  });
   const q=($('customRoleSearch')?.value||'').trim().toLowerCase();
   const rows=custom.filter(r=>[r.name,r.role_key,r.description].some(v=>String(v||'').toLowerCase().includes(q)));
-  el.innerHTML=rows.length?'<table><thead><tr><th>الدور المخصص</th><th>الصلاحيات</th><th>عضويات مسندة</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>'+rows.map(r=>{
+  customList.innerHTML=rows.length?'<table><thead><tr><th>الدور المخصص</th><th>الصلاحيات</th><th>مستخدمون مسندون</th><th>الحالة</th><th>الإدارة</th></tr></thead><tbody>'+rows.map(r=>{
    const use=roleUsers(r.id);
-   return '<tr><td><button type="button" class="soft cf-role-name-link" data-edit-custom-role="'+r.id+'" aria-label="تعديل الدور '+esc(r.name)+'">'+esc(r.name)+'</button><span class="sub">'+esc(r.role_key)+' · '+esc(r.description||'بدون وصف')+'</span></td><td>'+(state.rolePermissions.get(r.id)?.size||0)+'</td><td>'+use+'</td><td>'+statusPill(r.is_active?'active':'paused')+'</td><td><div class="cf-inline-actions"><button type="button" class="soft" data-edit-custom-role="'+r.id+'">تعديل</button><button type="button" class="soft" data-clone-custom-role="'+r.id+'">نسخ الدور</button><button type="button" class="danger" data-delete-custom-role="'+r.id+'">حذف</button></div></td></tr>';
-  }).join('')+'</tbody></table>':'<div class="empty">لا توجد أدوار مخصصة تطابق البحث في العميل الحالي.</div>';
-  el.querySelectorAll('[data-edit-custom-role]').forEach(b=>b.onclick=()=>{
-   const r=state.roles.find(x=>x.id===b.dataset.editCustomRole);if(!r)return;
-   $('customRoleId').value=r.id;$('customRoleKey').value=r.role_key;$('customRoleKey').disabled=true;
-   $('customRoleName').value=r.name;$('customRoleDescription').value=r.description||'';
-   renderRolePermissions([...(state.rolePermissions.get(r.id)||[])]);
-   openWorkspaceDialog('roleManagementPanel','customRoleName');
+   return '<tr><td><button type="button" class="soft cf-role-name-link" data-edit-custom-role="'+esc(r.id)+'" aria-label="تعديل الدور '+esc(r.name)+'">'+esc(r.name)+'</button><span class="sub">'+esc(r.role_key)+' · '+esc(r.description||'بدون وصف')+'</span></td><td>'+(state.rolePermissions.get(r.id)?.size||0)+'</td><td>'+use+'</td><td>'+statusPill(r.is_active?'active':'paused')+'</td><td><div class="cf-inline-actions"><button type="button" class="soft" data-edit-custom-role="'+esc(r.id)+'">تعديل</button><button type="button" class="soft" data-clone-custom-role="'+esc(r.id)+'">نسخ الدور</button><button type="button" class="danger" data-delete-custom-role="'+esc(r.id)+'">حذف</button></div></td></tr>';
+  }).join('')+'</tbody></table>':'<div class="empty">لا توجد أدوار مخصصة تطابق البحث في النطاق المحدد.</div>';
+  customList.querySelectorAll('[data-edit-custom-role]').forEach(button=>{
+   button.onclick=()=>{const role=state.roles.find(x=>x.id===button.dataset.editCustomRole);if(role)openRoleEditor(role,'custom');};
   });
-  el.querySelectorAll('[data-clone-custom-role]').forEach(b=>b.onclick=()=>{
-   const r=state.roles.find(x=>x.id===b.dataset.cloneCustomRole);if(!r)return;
-   $('customRoleId').value='';$('customRoleKey').disabled=false;
-   $('customRoleKey').value=(r.role_key.slice(0,49)+'_copy_'+Date.now().toString().slice(-6)).slice(0,64);
-   $('customRoleName').value=('نسخة من '+r.name).slice(0,80);
-   $('customRoleDescription').value=r.description||'';
-   renderRolePermissions([...(state.rolePermissions.get(r.id)||[])]);
-   openWorkspaceDialog('roleManagementPanel','customRoleName');
-   notify('تم تجهيز نسخة قابلة للتعديل؛ لن تُحفظ قبل الضغط على حفظ الدور.');
+  customList.querySelectorAll('[data-clone-custom-role]').forEach(button=>button.onclick=()=>{
+   const role=state.roles.find(x=>x.id===button.dataset.cloneCustomRole);if(!role)return;
+   const copyKey=(role.role_key.slice(0,49)+'_copy_'+Date.now().toString().slice(-6)).slice(0,64);
+   resetCustomRole();$('customRoleKey').value=copyKey;$('customRoleName').value=('نسخة من '+role.name).slice(0,80);$('customRoleDescription').value=role.description||'';
+   renderRolePermissions([...(state.rolePermissions.get(role.id)||[])]);syncRoleScopeGuidance();
+   openWorkspaceDialog('roleManagementPanel','customRoleName');notify('تم تجهيز نسخة قابلة للتعديل؛ لن تُحفظ قبل الضغط على إنشاء الدور والصلاحيات.');
   });
-  el.querySelectorAll('[data-delete-custom-role]').forEach(b=>b.onclick=async()=>{
-   const id=b.dataset.deleteCustomRole;
+  customList.querySelectorAll('[data-delete-custom-role]').forEach(button=>button.onclick=async()=>{
+   const id=button.dataset.deleteCustomRole;
    const [memberUsage,accountUsage]=await Promise.all([
     db.from('count_members').select('id',{count:'exact',head:true}).eq('role_id',id),
     db.from('count_user_accounts').select('user_id',{count:'exact',head:true}).eq('default_role_id',id)
@@ -4334,34 +4389,54 @@ async function openClientLocations(clientId,options={}){
    if(memberUsage.error)throw memberUsage.error;if(accountUsage.error)throw accountUsage.error;
    if(memberUsage.count||accountUsage.count)return notify('لا يمكن حذف الدور لأنه مسند إلى حساب أو عضوية. أعد إسناد المستخدمين أولاً.');
    if(!await confirmAction('حذف الدور وصلاحياته نهائياً؟',{title:'حذف الدور',confirmText:'حذف'}))return;
-   const x=await db.from('count_roles').delete().eq('id',id);if(x.error)throw x.error;
+   const result=await db.from('count_roles').delete().eq('id',id);if(result.error)throw result.error;
    await loadRoleCatalog();
   });
- }
- function resetCustomRole(){ $('customRoleForm').reset();$('customRoleId').value='';$('customRoleKey').disabled=false;renderRolePermissions([]); }
- $('customRoleForm').addEventListener('submit',async e=>{
-  e.preventDefault();const roleClientId=state.platformOwner?state.roleClientId:(state.clientId||state.project?.client_id||null);
-  if(!roleClientId&&!state.platformOwner)return notify('لا تملك صلاحية إنشاء دور عام.',true);
-  const f=e.currentTarget;setBusy(f,true);let createdRoleId=null;
+}
+$('customRoleForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const form=e.currentTarget,id=$('customRoleId').value.trim(),existingRole=id?state.roleMap.get(id):null,isSystemRole=Boolean(existingRole?.is_system);
+  const roleClientId=state.platformOwner?state.roleClientId:(state.clientId||state.project?.client_id||null);
+  if(!isSystemRole&&!roleClientId&&!state.platformOwner)return notify('لا تملك صلاحية إنشاء دور عام.',true);
+  if(id&&!existingRole)return notify('تعذر العثور على الدور الحالي؛ أعد تحميل قائمة الأدوار.',true);
+  if(isSystemRole&&(!state.platformOwner||existingRole.client_id!==null||existingRole.scope!=='project'))return notify('لا تملك صلاحية تعديل هذا الدور الوظيفي.',true);
+  setBusy(form,true);
   try{
-   const codes=[...$('rolePermissionOptions').querySelectorAll('input:checked')].map(x=>x.value),has=code=>codes.includes(code);
-   if(has('app.counter.access')&&!has('count.entry.create'))return notify('تطبيق العد يتطلب أيضاً صلاحية تسجيل عمليات العد count.entry.create.',true);
-   if(has('app.supervisor.access')&&(!has('team.manage')||!(has('operation.read')||has('operation.manage'))))return notify('تطبيق المشرف يتطلب إدارة الفريق team.manage وعرض العمليات أو إدارتها.',true);
-   if(has('app.monitoring.access')&&!has('control.read'))return notify('تطبيق المراقبة يتطلب صلاحية control.read.',true);
-   if(has('app.admin.access')&&!['operation.read','operation.manage','team.read','team.manage','control.read'].some(has))return notify('النظام الأم يتطلب صلاحية شاشة واحدة على الأقل.',true);
+   const codes=[...$('rolePermissionOptions').querySelectorAll('input:checked')].map(input=>input.value),has=code=>codes.includes(code);
+   if(has('app.counter.access')&&!has('count.entry.create'))throw new Error('تطبيق العد يتطلب أيضاً صلاحية تسجيل عمليات العد count.entry.create.');
+   if(has('app.supervisor.access')&&(!has('team.manage')||!(has('operation.read')||has('operation.manage'))))throw new Error('تطبيق المشرف يتطلب إدارة الفريق team.manage وعرض العمليات أو إدارتها.');
+   if(has('app.monitoring.access')&&!has('control.read'))throw new Error('تطبيق المراقبة يتطلب صلاحية control.read.');
+   if(has('app.admin.access')&&!['operation.read','operation.manage','team.read','team.manage','control.read'].some(has))throw new Error('النظام الأم يتطلب صلاحية شاشة واحدة على الأقل.');
    const sensitive=codes.filter(code=>state.permissions.find(p=>p.code===code)?.is_sensitive||code.startsWith('app.'));
    if(sensitive.length&&!await confirmAction('يتضمن الدور صلاحيات حساسة أو صلاحيات دخول إلى تطبيقات. راجع الاختيارات قبل الحفظ.',{title:'تأكيد الصلاحيات الحساسة',confirmText:'حفظ'}))return;
-   const id=$('customRoleId').value,payload={client_id:roleClientId||null,role_key:id?state.roleMap.get(id)?.role_key:('custom_'+crypto.randomUUID().replace(/-/g,'')),name:$('customRoleName').value.trim(),description:$('customRoleDescription').value.trim(),scope:'project',is_system:false,is_active:true,created_by:state.user.id};
-   let roleId=id;
-   if(id){const update=await db.from('count_roles').update({name:payload.name,description:payload.description,updated_by:state.user.id}).eq('id',id);if(update.error)throw update.error;}
-   else{const insert=await db.from('count_roles').insert(payload).select('id').single();if(insert.error)throw insert.error;roleId=insert.data.id;createdRoleId=roleId;}
-   const rpc=await db.rpc('count_update_role_permissions',{p_role_id:roleId,p_permission_codes:codes});
-   if(rpc.error){if(createdRoleId){const cleanup=await db.from('count_roles').delete().eq('id',createdRoleId);if(cleanup.error)console.error('New role cleanup failed after permission validation:',cleanup.error);}else{const previous=state.roles.find(role=>role.id===roleId);if(previous){const rollback=await db.from('count_roles').update({name:previous.name,description:previous.description||'',updated_by:state.user.id}).eq('id',roleId);if(rollback.error)throw new Error('فشل حفظ الصلاحيات، وفشل أيضاً التراجع عن بيانات الدور: '+rollback.error.message);}}throw rpc.error;}
-   resetCustomRole();await loadRoleCatalog();notify('تم حفظ الدور وصلاحياته.');
-  }catch(err){fail('تعذر حفظ الدور',err);}finally{setBusy(f,false);}
+   if(isSystemRole){
+    const rpc=await db.rpc('count_update_system_role_permissions',{p_role_id:id,p_permission_codes:codes});
+    if(rpc.error)throw rpc.error;
+    closeWorkspaceDialog('roleManagementPanel');resetCustomRole();await loadRoleCatalog();
+    notify('تم تحديث صلاحيات الدور الوظيفي؛ سيُطبق التغيير على جميع المستخدمين المسند إليهم هذا الدور.');
+    return;
+   }
+   if(id){
+    const rpc=await db.rpc('count_update_custom_project_role',{p_role_id:id,p_name:$('customRoleName').value.trim(),p_description:$('customRoleDescription').value.trim(),p_permission_codes:codes});
+    if(rpc.error)throw rpc.error;
+   }else{
+    const payload={client_id:roleClientId||null,role_key:$('customRoleKey').value.trim()||('custom_'+crypto.randomUUID().replace(/-/g,'')),name:$('customRoleName').value.trim(),description:$('customRoleDescription').value.trim(),scope:'project',is_system:false,is_active:true,created_by:state.user.id};
+    if(payload.name.length<2)throw new Error('اسم الدور يجب ألا يقل عن حرفين.');
+    const insert=await db.from('count_roles').insert(payload).select('id').single();if(insert.error)throw insert.error;
+    const createdRoleId=insert.data.id;
+    const permissionSave=await db.rpc('count_update_role_permissions',{p_role_id:createdRoleId,p_permission_codes:codes});
+    if(permissionSave.error){
+     const cleanup=await db.from('count_roles').delete().eq('id',createdRoleId);
+     if(cleanup.error)console.error('New role cleanup failed after permission validation:',cleanup.error);
+     throw permissionSave.error;
+    }
+   }
+   closeWorkspaceDialog('roleManagementPanel');resetCustomRole();await loadRoleCatalog();
+   notify(id?'تم حفظ بيانات الدور المخصص وصلاحياته في معاملة واحدة.':'تم إنشاء الدور المخصص وحفظ صلاحياته.');
+  }catch(err){fail(isSystemRole?'تعذر حفظ صلاحيات الدور الوظيفي':'تعذر حفظ الدور المخصص',err);}
+  finally{setBusy(form,false);}
  });
  $('resetCustomRole').onclick=()=>{resetCustomRole();$('customRoleName').focus();};
-  
 function safeCatalogProductImagePath(product){
  const id=String(product?.id||''),path=String(product?.image_storage_path||'');
  if(!id||!path.startsWith('catalog/products/'+id+'/'))return '';
@@ -4609,14 +4684,14 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  }catch(err){fail('تعذر إنشاء المشروع والعملية',err);}finally{setBusy(f,false);}});
  $('projectPicker').addEventListener('change',async()=>{resetProductForm();resetProductImport();$('productImportDetails').innerHTML='';state.project=state.projects.find(p=>p.id===$('projectPicker').value)||null;if(state.platformOwner){const previousRoleClientId=state.roleClientId;state.roleClientId=state.project?.client_id||null;if(previousRoleClientId!==state.roleClientId)resetCustomRole();if(state.project?.client_id){state.catalogClientId=state.project.client_id;if($('catalogClientScope'))$('catalogClientScope').value=state.catalogClientId;}}syncCatalogScopeControls();try{await loadProjectData();await loadRoleCatalog();applyPermissionVisibility();}catch(e){fail('تعذر تحميل المشروع',e);}});
  $('roleClientScope')?.addEventListener('change',async()=>{const nextClientId=$('roleClientScope').value||null;if(nextClientId!==state.roleClientId)resetCustomRole();state.roleClientId=nextClientId;try{await loadRoleCatalog();}catch(e){fail('تعذر تحميل أدوار العميل المحدد',e);}});
- $('openRoleManagementModal').addEventListener('click',openRoleManagementDialog);
- $('closeRoleManagementModal').addEventListener('click',()=>closeWorkspaceDialog('roleManagementPanel'));
+ $('roleCreateOpen').addEventListener('click',openRoleManagementDialog);
+ $('closeRoleManagementModal').addEventListener('click',()=>{closeWorkspaceDialog('roleManagementPanel');resetCustomRole();});
  $('memberCreateOpen').addEventListener('click',()=>openMemberCreateDialog().catch(error=>fail('تعذر فتح نموذج المستخدم الجديد',error)));
  $('memberCreateProject').addEventListener('change',()=>loadMemberCreateAssignableRoles().catch(error=>fail('تعذر تحميل الأدوار العامة',error)));
  $('memberRole').addEventListener('change',syncMemberCreateSubmit);
  ['memberName','memberEmail','memberPassword'].forEach(id=>$(id).addEventListener('input',syncMemberCreateSubmit));
  $('closeMemberCreateModal').addEventListener('click',()=>closeWorkspaceDialog('memberCreateModal'));
- ['roleManagementPanel','memberCreateModal'].forEach(id=>$(id).addEventListener('mousedown',event=>{if(event.target===event.currentTarget)closeWorkspaceDialog(id);}));
+ ['roleManagementPanel','memberCreateModal'].forEach(id=>$(id).addEventListener('mousedown',event=>{if(event.target===event.currentTarget){closeWorkspaceDialog(id);if(id==='roleManagementPanel')resetCustomRole();}}));
  $('productImportFile').addEventListener('change',()=>{state.productImportRows=[];state.productImportRowCount=0;state.productImportHeaders=[];state.productImportMapping={};state.productImportMappingId=null;$('productImportPreview').textContent='';$('productImportResult').textContent='';$('productImportMapping').classList.add('hidden');$('productImportCommitBtn').disabled=true;});
  $('productImportPreviewBtn').onclick=previewProductImport;$('productImportCommitBtn').onclick=commitProductImport;$('productImportResetBtn').onclick=resetProductImport;
  $('roleSearch')?.addEventListener('input',renderRoles);
@@ -4877,7 +4952,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
    if(tab==='audit')loadAudit().catch(e=>fail('تعذر تحديث سجل التدقيق',e));
    if(tab==='license'&&state.platformOwner)loadLicenseSettings();
    if(tab==='clients'&&state.platformOwner)loadClients();
-   if(tab==='roles'){renderRoles();loadRoleCatalog();}
+   if(tab==='roles'){renderRoles();loadRoleCatalog().catch(e=>fail('تعذر تحميل دليل الأدوار',e));}
    if(tab==='members')renderMembers();
    if(tab==='teams')loadTeams().catch(e=>fail('تعذر تحميل فرق العمل',e));
    if(tab==='products')switchCatalogView(state.catalogView||'global');
