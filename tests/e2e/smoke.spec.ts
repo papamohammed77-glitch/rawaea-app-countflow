@@ -1069,6 +1069,8 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   for (const tab of ["overview", "clients", "operations", "products", "members"]) {
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toBeVisible();
   }
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator("#tab-members")).toBeVisible();
   await expect(page.locator("#openRoleManagementModal")).toBeVisible();
   await expect(page.locator("#memberCreateOpen")).toBeVisible();
   await expect(page.evaluate(() => (window as any).__ownerWorkflowMatrixCalls)).resolves.toBe(0);
