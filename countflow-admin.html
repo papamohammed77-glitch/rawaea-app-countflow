@@ -4434,7 +4434,7 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
    if(memberUsage.error)throw memberUsage.error;
    if(accountUsage.error)throw accountUsage.error;
    if(clientUsage.error)throw clientUsage.error;
-   if(memberUsage.count||accountUsage.count||clientUsage.count)return notify('لا يمكن حذف الدور لأنه مرتبط بحساب دخول أو عضوية مشروع أو عضوية عميل. أعد إسناد المستخدمين أولاً.');
+   if(memberUsage.count||accountUsage.count||clientUsage.count)return notify('لا يمكن حذف الدور لأنه مسند إلى حساب أو عضوية (مشروع أو عميل). أعد إسناد المستخدمين أولاً.');
    if(!await confirmAction('سيُحذف الدور المخصص وصلاحياته نهائياً. لا يمكن التراجع عن الحذف.',{title:'حذف الدور المخصص',confirmText:'حذف الدور'}))return;
    const result=await db.from('count_roles').delete().eq('id',id);
    if(result.error)throw result.error;
