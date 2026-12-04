@@ -1,33 +1,60 @@
-## LVE-827 — تصحيح اختبار الحفظ مع البحث النشط وإعادة CI
+## LVE-827 — إدارة الأدوار: تحرير الصلاحيات والحفظ والحذف الآمن
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
-**الحالة:** SOURCE FIX COMMITTED; UNIT PASS; PLAYWRIGHT ASSERTION CORRECTED AFTER RUN #691; CI RETEST PENDING.  
-**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Source commit:** `3783ba27b9e12fcb26aea9772a656ed82a35a354`.  
-**Database:** `rawaea-staging` — read-only؛ لم تتغير أدوار أو عضويات حية.
+**الحالة:** **COMPLETED** (source, regression tests, CI and Production parity verified).  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Verified source SHA:** `b587eb2a204e74a03e83765142ec1c978b8fbc3d`.  
+**CI:** Run #694 / `47447236535` — **SUCCESS** على SHA نفسه.  
+**Database:** `rawaea-staging` / `hfzznsiprnwkpayskzhu` — read-only خلال المهمة.
 
-### Phase 1 — التشخيص
-- تمت قراءة الدستور وCURRENT_STATE وتقارير LVE-826/825/824 والتقرير التاريخي لتدفق العمليات.
-- ثبت أن submit كان يقرأ checkboxes الظاهرة فقط، بينما الاختيارات الكاملة محفوظة في `state.roleEditorPermissions`.
-- ثبت خادمياً أن دخول Admin/Counter/Supervisor/Monitoring يعتمد على RPCs وصلاحيات التطبيق واعتمادياتها.
-- **DATABASE VERIFIED:** الأدوار الأربعة الحالية موجودة ولا توجد أدوار QA. لا كتابة على قاعدة البيانات.
+### Phase 1 — قراءة الحوكمة والتحقيق الجنائي
+- تمت قراءة `Reports/CONSTITUTION.md` كاملاً، وقراءة `CURRENT_STATE.md` كاملاً، ومراجعة أحدث تقارير LVE-826 وLVE-825 وLVE-824، وتقرير فجوات إدارة الأدوار، والتقرير التشغيلي التاريخي المحدد في سياق المهمة.
+- تحققنا من HEAD والفرع قبل كل كتابة؛ لم ننشئ أي فرع. قائمة فروع المستودع بعد المهمة: `main` فقط.
+- **CODE VERIFIED:** تبويب الأدوار مستقل عن المستخدمين؛ صف الدور النظامي يفتح مودال التحرير، والاسم/المفتاح ثابتان، والصلاحيات والتطبيقات معروضة في مجموعات منفصلة. الأدوار المخصصة تفتح نفس المحرر بالضغط على اسمها أو زر تعديل.
+- **DATABASE VERIFIED:** الأدوار النظامية الحية هي auditor/counter/supervisor/client_admin؛ لا أدوار QA. `client_admin` بنطاق client ولا يظهر في محرر أدوار المشروع. توجد حسابات/عضويات مرتبطة بأدوار النظام؛ لم يتم تعديل أي دور أو إسناد حي.
 
-### Phase 2 — إصلاح المصدر وتغطية الانحدار
-- Submit أصبح يعتمد على `state.roleEditorPermissions` ويرتب الرموز.
-- أضيف E2E يحفظ والبحث نشط بعد إضافة `team.read` وسحب `operation.read`.
-- أضيف Unit regression لمنع الرجوع إلى DOM كمصدر للحقيقة.
-- CI Run #691: Deno PASS، Node Unit PASS، Pages build PASS؛ Playwright 12 PASS / 4 SKIPPED / 1 FAILED بسبب assertion يتوقع نصاً لا يطابق اسم الصلاحية الحقيقي.
-- تم تصحيح assertion إلى `عرض العمليات`. لا يوجد دليل أن الفشل سببه منطق التطبيق. إعادة CI لم تثبت بعد.
+### Phase 2 — إصلاح الحفظ واستكمال دورة الدور
+- أصلحنا Submit ليقرأ مجموعة الصلاحيات الكاملة من `state.roleEditorPermissions` ويرتبها، بدلاً من قراءة checkboxes الظاهرة في DOM المفلتر. البحث النشط لم يعد يحذف الصلاحيات المخفية عند الحفظ.
+- أضيف Unit contract يمنع رجوع DOM كمصدر الحقيقة، وPlaywright E2E يحوّل البحث بين الفريق والعمليات، يضيف `team.read` ويسحب `operation.read` ثم يحفظ والبحث ما زال فعالاً.
+- **ADDRESSED:** زر حذف داخل مودال تعديل الدور المخصص المحفوظ، ويظهر فقط لصاحب الصلاحية وعلى دور `scope=project` غير نظامي. الأدوار الوظيفية الأساسية قابلة لتعديل الصلاحيات لكنها محمية من الحذف.
+- الحذف من المودال ومن قائمة الأدوار يستخدم helper واحداً، ويتحقق من عدم وجود إسناد في `count_members` و`count_user_accounts` و`count_client_members`. إذا كان مستخدماً، يرفض الحذف ويطلب إعادة إسناد الحسابات/العضويات أولاً.
+- **DATABASE VERIFIED:** `count_role_permissions.role_id` يحذف grants التابعة عبر `ON DELETE CASCADE`، بينما مراجع الأدوار من عضويات المشروع، حسابات الدخول، وعضويات العميل محمية بقيود `ON DELETE RESTRICT`. لا حاجة إلى migration أو تغيير RLS/RPC/ACL.
+- تم الحفاظ على فصل تبويب المستخدمين؛ دوره إسناد الأدوار للحسابات/العضويات، وليس تحرير قالب الدور.
 
-### حالة التسليم
-- Phase 1: **COMPLETED**.
-- Phase 2: **SOURCE FIX COMPLETED; E2E EXPECTATION CORRECTED; RETEST PENDING**.
-- Phase 3: **NOT COMPLETED** حتى نجاح CI وتأكيد Production parity.
-- **Owner authenticated live acceptance:** OPEN؛ لا صلاحيات حية تم تغييرها.
-- لا migrations أو DML، لا QA data، لا branches إضافية، لا temporary files.
+### مصفوفة التطبيق والاعتماديات
+| التطبيق | مفتاح الدخول | المتطلبات المساندة التي يفرضها النظام |
+|---|---|---|
+| النظام الأم Admin | `app.admin.access` | صلاحية شاشة تشغيل واحدة على الأقل من العمليات أو الفريق أو المراقبة |
+| تطبيق العد | `app.counter.access` | `count.entry.create` |
+| تطبيق المشرف | `app.supervisor.access` | `team.manage` و`operation.read` أو `operation.manage` |
+| شاشة المراقبة | `app.monitoring.access` | `control.read` |
 
-**Next step:** راجع CI على commit تصحيح assertion؛ إذا نجح، تحقق من Production/Main SHA parity ثم أغلق LVE-827.
+**نتيجة السيناريو المطلوب:** يمكن إزالة `app.admin.access` من دور المشرف لمنعه من النظام الأم، مع منح `app.supervisor.access` و/أو `app.monitoring.access` بشرط منح التبعيات أعلاه. تحقق الوصول خادمي عبر RPC وليس بمجرد إخفاء روابط الواجهة. حفظ الدور يحدّث القالب ويؤثر في جميع الحسابات والعضويات المسندة إليه.
 
----
+### Phase 3 — التحقق والاختبارات
+- **CI Run #694:** `47447236535` — **SUCCESS** — SHA `b587eb2a204e74a03e83765142ec1c978b8fbc3d`.
+- Node Unit: **195/195 PASS**, 0 failed, 0 skipped.
+- Supabase Edge Functions Deno type-check: **PASS**.
+- Cloudflare Pages allowlisted build: **PASS**.
+- Playwright: **13 passed / 4 skipped / 0 failed**. اختبار الأدوار نجح شاملاً فتح دور النظام وتحريره، البحث النشط والحفظ، إنشاء/تعديل دور مخصص، الفصل بين تبويب الأدوار والمستخدمين، والحذف من داخل المودال.
+- اختبارات دخول المشرف/العداد/المالك التي تعتمد على أسرار حسابات حية بقيت متخطاة (4) لعدم توافر بيانات اعتمادها في بيئة CI؛ لم ندّعِ قبولاً بصرياً حياً بحساب Owner.
+- **PRODUCTION PARITY VERIFIED:** تحقق `production login shell deployment matches the latest main source commit` نجح، وفحص CI أكد مطابقة Production مع SHA `b587eb2a204e74a03e83765142ec1c978b8fbc3d`.
+- شغّلنا سابقاً CI #691 و#693 وكشفا على الترتيب اختلاف تسمية عربية في assertion، ثم رسالة منع حذف قديمة يعتمد عليها Unit test. صُححت توقعات/رسالة الاختبار، والـrun النهائي #694 اجتاز جميع الخطوات.
+
+### الأمان والبيانات والحدود
+- **DATABASE VERIFIED:** لم يحدث DDL أو DML أو تغيير أدوار/صلاحيات/عضويات حية. لم تُنشأ بيانات QA في Supabase.
+- حسابات وأدوار الاختبارات بيانات Mock داخل المتصفح فقط؛ تم التحقق من إزالة الدور المخصص والمنح التابعة داخل المحاكاة بعد الحذف.
+- لا migrations أو تغييرات RLS/GRANT/RPC/Edge؛ التغيير محصور في واجهة/منطق إدارة الأدوار واختباراتها.
+- **OPEN — Owner live acceptance:** لم تتوفر جلسة Owner حية؛ لذلك اختبارات الدخول الحقيقية الأربعة متخطاة. اختبارات الدور المنفذة تستخدم Mock owner session ولا تغير قاعدة البيانات الحقيقية.
+- **OPEN — open browser sessions:** لا يوجد في الصفحات الحالية بث realtime مثبت لتغييرات `count_role_permissions`. طلبات الدخول/التحقق التالية تعيد قراءة الصلاحيات خادمياً، لكن صفحة سبق فتحها قد تحتفظ بمحتوى معروض حتى إعادة التحقق/التحديث؛ لم ندّعِ إبطالاً فورياً لمحتوى DOM المفتوح.
+- **SYSTEM ROLE DELETE POLICY:** الأدوار النظامية الأربع لا تُحذف من الواجهة؛ تعديل الصلاحيات مسموح وفق Owner guard، أما حذف قالب نظامي فيحتاج مسار ترحيل/بديل مستقل لتفادي كسر مراجع النظام.
+
+### الملفات والـcommits
+- `countflow-admin.html` — إصلاح مصدر الحفظ، حذف الدور المخصص من المودال، والتحقق من ثلاث فئات إسناد.
+- `tests/e2e/smoke.spec.ts` — حفظ مع مرشح بحث نشط، إخفاء حذف الدور النظامي، وحذف دور مخصص غير مسند من المودال.
+- `tests/unit/countflow-quality.test.mjs` — contracts لمنع regression في الحفظ والحذف.
+- `CURRENT_STATE.md`, `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`.
+- Commits على `main`: `df6b4cd` (diagnosis), `3783ba2` (save-source fix), `bda2e8e` (E2E label correction), `bc3ee35` (editor delete action), `b587eb2` (usage-message compatibility).
+- لم ننشئ فروعاً؛ لم نترك ملفات مؤقتة أو بيانات QA دائمة.
 
 ## LVE-826 — إعادة بناء مودال الأدوار بصناديق منفصلة للممنوح والمتاح
 
