@@ -1341,8 +1341,8 @@ test("Admin overview does not report percentages when the measurement denominato
   const admin = read("countflow-admin.html");
   assert.match(admin, /activeProductTotal>0\?Math\.min\(100,countedProductTotal\/activeProductTotal\*100\):null/);
   assert.match(admin, /totalLocationPositions>0\?Math\.min\(100,countedLocationTotal\/totalLocationPositions\*100\):null/);
-  assert.match(admin, /overviewCoverage'\)\.textContent=percent\(productCoverage\)/);
-  assert.match(admin, /overviewLocationCoverage'\)\.textContent=percent\(locationCoverage\)/);
+  assert.ok(admin.includes("$('overviewCoverage').textContent=detailMetricsAvailable?percent(productCoverage):'—';"));
+  assert.ok(admin.includes("$('overviewLocationCoverage').textContent=detailMetricsAvailable?percent(locationCoverage):'—';"));
 });
 
 test("Admin overview keeps operational navigation and responsive executive dashboard surfaces", () => {
@@ -1378,7 +1378,7 @@ test("Admin overview keeps the first screen simple and moves advanced analytics 
     assert.ok(overview.includes('id="' + id + '"'), "Missing essential dashboard element: " + id);
   }
   assert.doesNotMatch(overview, /COUNTING OPERATIONS INTELLIGENCE|صورة تشغيلية موحّدة/);
-  assert.match(overview, /تابع المهام والفروع وحالة التنفيذ من مكان واحد/);
+  assert.match(overview, /مؤشرات CountFlow لجميع العملاء وملفات التكليف ضمن نطاق صلاحياتك/);
 });
 
 
