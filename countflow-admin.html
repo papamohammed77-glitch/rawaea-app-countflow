@@ -67,7 +67,7 @@
 .cf-overview-brand{min-width:260px;flex:1}.cf-overview-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#bfdbfe;font-size:10px;font-weight:900;letter-spacing:.12em}.cf-overview-hero h2{margin:9px 0 5px;font-size:clamp(20px,2.2vw,27px);font-weight:900;line-height:1.5}.cf-overview-hero p{max-width:740px;margin:0;color:#dbeafe;font-size:13px;line-height:1.9}
 .cf-overview-meta{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin-top:16px;color:#bfdbfe;font-size:11px}.cf-overview-live{display:inline-flex;gap:7px;align-items:center}.cf-live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.14)}
 .cf-overview-hero-actions{display:flex;gap:8px;flex-wrap:wrap}.cf-overview-hero-actions button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:10px 14px;border-radius:12px;font-size:12px}.cf-overview-hero-button{background:#fff;color:#1d4ed8}.cf-overview-hero-refresh{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.23)}
-.cf-overview-filter-panel{padding:13px 15px 10px;margin-bottom:16px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:var(--shadow)}.cf-overview-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.cf-overview-filter-heading b{display:block;font-size:13px}.cf-overview-filter-heading small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.cf-overview-reset{padding:7px 10px;background:#f1f5f9;color:#475569;font-size:11px;border-radius:9px}.cf-overview-filter-panel .cf-analytics-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;background:transparent;padding:10px 0 0;margin:0}.cf-overview-filter-panel .field{min-width:0;margin:0}.cf-overview-filter-panel .field label{font-size:11px}.cf-overview-filter-panel .field input,.cf-overview-filter-panel .field select{width:100%;padding:9px 10px;font-size:12px}
+.cf-overview-filter-note{margin:8px 3px 0;line-height:1.7}.cf-overview-filter-panel{padding:13px 15px 10px;margin-bottom:16px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:var(--shadow)}.cf-overview-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.cf-overview-filter-heading b{display:block;font-size:13px}.cf-overview-filter-heading small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.cf-overview-reset{padding:7px 10px;background:#f1f5f9;color:#475569;font-size:11px;border-radius:9px}.cf-overview-filter-panel .cf-analytics-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;background:transparent;padding:10px 0 0;margin:0}.cf-overview-filter-panel .field{min-width:0;margin:0}.cf-overview-filter-panel .field label{font-size:11px}.cf-overview-filter-panel .field input,.cf-overview-filter-panel .field select{width:100%;padding:9px 10px;font-size:12px}
 .cf-overview-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:18px 2px 10px}.cf-overview-section-heading h3{font-size:16px;margin:0;font-weight:900}.cf-overview-section-heading p{font-size:11px;color:var(--muted);margin:3px 0 0}.cf-overview-unit{font-size:10px;color:#475569;background:#f1f5f9;padding:6px 9px;border-radius:999px}
 .cf-overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cf-overview-kpi{min-width:0;position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 17px;box-shadow:var(--shadow)}.cf-overview-kpi:after{content:"";position:absolute;width:82px;height:82px;left:-22px;bottom:-40px;border-radius:50%;background:var(--tone,#2563eb);opacity:.07}.cf-overview-kpi .cf-kpi-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px;font-weight:800}.cf-overview-kpi .cf-kpi-top i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--tone-bg,#eff6ff);color:var(--tone,#2563eb);font-size:15px}.cf-overview-kpi strong{display:block;font-size:30px;line-height:1.3;margin:10px 0 3px;font-weight:950;font-variant-numeric:tabular-nums;color:#111827}.cf-overview-kpi small{font-size:10px;color:#64748b}.cf-overview-kpi.tone-blue{--tone:#2563eb;--tone-bg:#eff6ff}.cf-overview-kpi.tone-green{--tone:#059669;--tone-bg:#ecfdf5}.cf-overview-kpi.tone-violet{--tone:#7c3aed;--tone-bg:#f5f3ff}.cf-overview-kpi.tone-teal{--tone:#0f766e;--tone-bg:#f0fdfa}
 .cf-overview-secondary-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.cf-overview-secondary-kpis article{display:flex;align-items:center;gap:10px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px}.cf-secondary-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f1f5f9;color:#475569}.cf-overview-secondary-kpis small{display:block;font-size:10px;color:var(--muted)}.cf-overview-secondary-kpis strong{display:block;margin-top:3px;font-size:18px;font-weight:900;color:#172033;font-variant-numeric:tabular-nums}
@@ -404,8 +404,8 @@
      <div class="cf-overview-hero">
       <div class="cf-overview-brand">
        <span class="cf-overview-eyebrow"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> لوحة التحكم</span>
-       <h2 id="welcomeTitle">نظرة عامة</h2>
-       <p>تابع المهام والفروع وحالة التنفيذ من مكان واحد.</p>
+       <h2 id="welcomeTitle">نظرة عامة على المنصة</h2>
+       <p>مؤشرات CountFlow لجميع العملاء وملفات التكليف ضمن نطاق صلاحياتك، مع إمكانية تحليل التفاصيل حسب العميل والحالة والتاريخ.</p>
        <div class="cf-overview-meta">
         <span class="cf-overview-live"><i class="cf-live-dot" aria-hidden="true"></i><span id="overviewConnectionState">جارٍ تحديث البيانات</span></span>
         <span id="overviewLastUpdated">آخر تحديث —</span>
@@ -420,11 +420,12 @@
      <div class="cf-overview-filter-panel">
       <div class="cf-overview-primary-filter">
        <div class="field">
-        <label for="overviewProjectFilter">مساحة بيانات العميل</label>
-        <select id="overviewProjectFilter"><option value="">جميع ملفات التكليف</option></select>
+        <label for="overviewProjectFilter">تصفية التحليل حسب مساحة العميل</label>
+        <select id="overviewProjectFilter"><option value="">جميع العملاء وملفات التكليف</option></select>
        </div>
        <button id="overviewReset" class="cf-overview-reset" type="button"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح التصفية</button>
       </div>
+      <p class="hint cf-overview-filter-note">تؤثر هذه المرشحات على المخططات وقائمة الأداء فقط؛ لا تغيّر مؤشرات المنصة المعروضة أعلاه.</p>
       <details class="cf-overview-advanced" id="overviewAdvancedFilters">
        <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> تصفية متقدمة <span>اختياري</span></summary>
        <div class="cf-overview-advanced-fields">
@@ -435,7 +436,7 @@
       </details>
      </div>
 
-     <div class="cf-overview-section-heading"><div><h3>ملخص المهام</h3></div></div>
+     <div class="cf-overview-section-heading"><div><h3>مؤشرات المنصة</h3><p class="hint">جميع العملاء وملفات التكليف المتاحة ضمن صلاحيات حسابك</p></div><span class="cf-overview-unit">نطاق النظام</span></div>
      <div class="cf-overview-kpis">
       <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>إجمالي المهام</span><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></div><strong id="overviewTotalOperations">0</strong></article>
       <article class="cf-overview-kpi tone-green"><div class="cf-kpi-top"><span>قيد التنفيذ</span><i class="fa-solid fa-play-circle" aria-hidden="true"></i></div><strong id="overviewActiveOperations">0</strong></article>
@@ -448,11 +449,11 @@
 
      <div class="cf-overview-analytics-grid">
       <section class="panel cf-overview-chart-panel">
-       <div class="cf-overview-panel-heading"><div><h3>حالة المهام</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span></div>
+       <div class="cf-overview-panel-heading"><div><h3>تحليل حالة المهام حسب التصفية</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span></div>
        <div id="overviewStatusChart" class="cf-overview-status-chart" aria-live="polite"><div class="empty">جارٍ تحميل البيانات…</div></div>
       </section>
       <section class="panel cf-overview-chart-panel">
-       <div class="cf-overview-panel-heading"><div><h3>آخر نشاط</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></span></div>
+       <div class="cf-overview-panel-heading"><div><h3>آخر نشاط ضمن التصفية</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></span></div>
        <div id="overviewRecentActivity" class="cf-overview-activity-list" aria-live="polite"><div class="empty">جارٍ تحميل النشاط…</div></div>
       </section>
      </div>
@@ -460,7 +461,7 @@
      <details class="cf-overview-more" id="overviewMoreDetails">
       <summary><i class="fa-solid fa-chart-column" aria-hidden="true"></i> عرض تفاصيل إضافية</summary>
       <div class="cf-overview-more-content">
-       <div class="cf-overview-section-heading"><div><h3>مؤشرات إضافية</h3></div></div>
+       <div class="cf-overview-section-heading"><div><h3>مؤشرات إضافية للمنصة</h3></div></div>
        <div class="cf-overview-secondary-kpis">
         <article><span class="cf-secondary-icon"><i class="fa-solid fa-check-double" aria-hidden="true"></i></span><div><small>عمليات مكتملة</small><strong id="overviewCompletedTotal">0</strong></div></article>
         <article><span class="cf-secondary-icon"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span><div><small>إسنادات نشطة</small><strong id="overviewAssignmentsTotal">0</strong></div></article>
@@ -469,22 +470,22 @@
         <article><span class="cf-secondary-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><div><small>آخر نشاط عدّ</small><strong id="overviewLastActivity">—</strong></div></article>
        </div>
 
-       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>مساحة بيانات العميل المحددة</h3></div></div>
+       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>تفاصيل مساحة العمل النشطة</h3><p class="hint">تتبع الاختيار من القائمة الجانبية ولا تغيّر مؤشرات المنصة.</p></div></div>
        <div class="cf-overview-project-kpis">
-        <article><small>مساحات العملاء</small><strong id="kProjects">0</strong></article>
-        <article><small>الأصناف</small><strong id="kProducts">0</strong></article>
-        <article><small>أعضاء الفريق النشطون</small><strong id="kMembers">0</strong></article>
-        <article><small>المهام</small><strong id="kSessions">0</strong></article>
+        <article><small>ملفات التكليف ضمن نطاقك</small><strong id="kProjects">0</strong></article>
+        <article><small>أصناف مساحة العمل النشطة</small><strong id="kProducts">0</strong></article>
+        <article><small>أعضاء مساحة العمل النشطة</small><strong id="kMembers">0</strong></article>
+        <article><small>مهام مساحة العمل النشطة</small><strong id="kSessions">0</strong></article>
        </div>
 
        <section class="panel cf-overview-performance-panel">
-        <div class="cf-overview-panel-heading"><div><h3>أداء المهام وتغطية الأصناف</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span></div>
+        <div class="cf-overview-panel-heading"><div><h3>أداء المهام وتغطية الأصناف حسب التصفية</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span></div>
         <div id="overviewPerformanceChart" class="cf-overview-performance-table" aria-live="polite"><div class="empty">جارٍ تحميل بيانات الأداء…</div></div>
        </section>
 
        <div class="cf-overview-project-details">
-        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>ملخص مساحة العميل</h3></div></div><div id="projectSummary" class="empty">اختر ملف تكليف لعرض ملخصه.</div></section>
-        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>آخر المهام</h3></div></div><div id="recentSessions" class="empty">لا توجد جلسات بعد.</div></section>
+        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>ملخص مساحة العمل النشطة</h3></div></div><div id="projectSummary" class="empty">اختر ملف تكليف لعرض ملخصه.</div></section>
+        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>آخر المهام في مساحة العمل النشطة</h3></div></div><div id="recentSessions" class="empty">لا توجد جلسات بعد.</div></section>
        </div>
 
        <section class="panel cf-overview-quicklinks">
@@ -1045,7 +1046,7 @@
   return withTableSkeletons([['projectList',4,4]],async()=>{
    let rows=[];if(state.projectRoleMode){rows=(state.projectAdminMemberships||[]).map(m=>({id:m.project_id,client_id:m.client_id,name:m.project_name,code:m.project_code,status:'active'}));}else{let offset=0,pageSize=500;while(true){const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;}}state.projects=rows;await loadProjectWorkflowPermissions();
    if($('memberProjectFilter')){const keepProjectFilter=$('memberProjectFilter').value;$('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+(state.platformOwner?'<option value="__unlinked__">غير مرتبط بأي تكليف</option>':'')+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepProjectFilter)||keepProjectFilter==='__unlinked__')$('memberProjectFilter').value=keepProjectFilter;}
-   if($('overviewProjectFilter')){const keepOverviewFilter=$('overviewProjectFilter').value;$('overviewProjectFilter').innerHTML='<option value="">جميع مساحات العملاء</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepOverviewFilter))$('overviewProjectFilter').value=keepOverviewFilter;}
+   if($('overviewProjectFilter')){const keepOverviewFilter=$('overviewProjectFilter').value;$('overviewProjectFilter').innerHTML='<option value="">جميع العملاء وملفات التكليف</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepOverviewFilter))$('overviewProjectFilter').value=keepOverviewFilter;}
    $('projectPicker').innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
    $('projectList').innerHTML=state.projects.length?'<div class="tablewrap"><table><thead><tr><th>التكليف</th><th>الكود</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>'+state.projects.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+statusPill(p.status)+'</td><td>'+date(p.created_at)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تكليفات مرتبطة بهذا الحساب. سجّل تكليفاً من النموذج.</div>';
    $('kProjects').textContent=state.projects.length;
@@ -1102,7 +1103,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   if(eligible.some(s=>s.id===keep))select.value=keep;
  }
  function renderProject(){
-  const p=state.project;$('welcomeTitle').textContent=p.name;$('projectSummary').innerHTML='<b>'+esc(p.name)+'</b><p class="muted">الكود: '+esc(p.code)+'</p><p>الحالة: '+statusPill(p.status)+'</p><p class="hint">تم الإنشاء '+date(p.created_at)+'</p>';
+  const p=state.project;$('projectSummary').innerHTML='<b>'+esc(p.name)+'</b><p class="muted">الكود: '+esc(p.code)+'</p><p>الحالة: '+statusPill(p.status)+'</p><p class="hint">تم الإنشاء '+date(p.created_at)+'</p>';
   $('kProducts').textContent=state.productTotal;$('kMembers').textContent=state.members.filter(x=>x.status==='active').length;$('kSessions').textContent=state.sessions.length;
   $('productCount').textContent=state.productTotal+' صنف';renderProductImportSessions();renderProducts();renderMembers();renderRoles();renderLocations();renderSessions();renderRecent();
  }
@@ -2487,10 +2488,18 @@ async function commitClientCatalogImport(){
   const requestToken=(state.overviewRequestToken||0)+1;state.overviewRequestToken=requestToken;
   const projectIds=state.projects.map(p=>p.id).filter(Boolean);
   if(!projectIds.length){
-   state.overviewRows=[];state.platformKpis={};state.overviewLoadedAt=Date.now();state.overviewError=null;
+   state.overviewRows=[];state.platformKpis={total_operations:0,operations_this_month:0,active_operations:0,completed_operations:0,active_teams:0,active_team_people:0,active_assigned_people:0};state.overviewLoadedAt=Date.now();state.overviewError=null;
    renderAdminOverview();return;
   }
   try{
+   const [{data:kpiData,error:kpiError},{count:totalOperations,error:countError}]=await Promise.all([
+    db.rpc('count_admin_platform_kpis',{p_project_id:null}),
+    db.from('count_sessions').select('id',{count:'exact',head:true}).in('project_id',projectIds)
+   ]);
+   if(kpiError)throw kpiError;
+   if(countError)throw countError;
+   const platformKpis=Array.isArray(kpiData)?(kpiData[0]||{}):(kpiData||{});
+   platformKpis.total_operations=Number(totalOperations||0);
    const rows=[];let offset=0;const pageSize=500,maxRows=10000;
    while(true){
     const {data,error}=await db.from('count_operation_overview')
@@ -2498,15 +2507,12 @@ async function commitClientCatalogImport(){
      .in('project_id',projectIds).order('planned_start_at',{ascending:false}).range(offset,offset+pageSize-1);
     if(error)throw error;
     const page=data||[];rows.push(...page);
-    if(rows.length>maxRows)throw new Error('تجاوز عدد العمليات حد القراءة الآمن 10,000 صف؛ استخدم مرشح ملف التكليف لتضييق النطاق.');
+    if(rows.length>maxRows)throw new Error('تجاوز عدد العمليات حد القراءة الآمن 10,000 صف؛ لم تُعرض قراءة جزئية للمؤشرات. يلزم تحسين التجميع الخادمي قبل تجاوز هذا الحد.');
     if(page.length<pageSize)break;
     offset+=pageSize;
    }
-   const selectedProjectId=$('overviewProjectFilter')?.value||null;
-   const {data:kpiData,error:kpiError}=await db.rpc('count_admin_platform_kpis',{p_project_id:selectedProjectId});
-   if(kpiError)throw kpiError;
    if(requestToken!==state.overviewRequestToken)return;
-   state.platformKpis=Array.isArray(kpiData)?(kpiData[0]||{}):(kpiData||{});
+   state.platformKpis=platformKpis;
    state.overviewRows=rows;state.overviewLoadedAt=Date.now();state.overviewError=null;
    renderAdminOverview();
   }catch(error){
@@ -2519,7 +2525,8 @@ async function commitClientCatalogImport(){
   const statusColors={active:'#16a34a',planned:'#2563eb',paused:'#d97706',review:'#7c3aed',completed:'#0f766e',cancelled:'#dc2626',other:'#64748b'};
   const projectFilter=$('overviewProjectFilter')?.value||'',statusFilter=$('overviewStatusFilter')?.value||'';
   const from=$('overviewFrom')?.value||'',to=$('overviewTo')?.value||'';
-  const rows=(state.overviewRows||[]).filter(item=>{
+  const platformRows=state.overviewRows||[];
+  const rows=platformRows.filter(item=>{
    const plannedDay=String(item.planned_start_at||'').slice(0,10);
    return (!projectFilter||item.project_id===projectFilter)&&(!statusFilter||item.operation_status===statusFilter)&&(!from||(plannedDay&&plannedDay>=from))&&(!to||(plannedDay&&plannedDay<=to));
   });
@@ -2527,30 +2534,31 @@ async function commitClientCatalogImport(){
   const fmt=value=>number(value).toLocaleString('ar-EG');
   const percent=value=>value==null?'—':number(value).toFixed(1)+'%';
   const sum=(list,key)=>list.reduce((total,item)=>total+number(item[key]),0);
-  const countedProductTotal=sum(rows,'counted_products');
-  const activeProductTotal=sum(rows,'active_products');
-  const countedLocationTotal=sum(rows,'counted_locations');
-  const totalLocationPositions=sum(rows,'location_count');
+  const platformKpis=state.platformKpis||{};
+  const detailMetricsAvailable=!state.overviewError||platformRows.length>0;
+  const countedProductTotal=sum(platformRows,'counted_products');
+  const activeProductTotal=sum(platformRows,'active_products');
+  const countedLocationTotal=sum(platformRows,'counted_locations');
+  const totalLocationPositions=sum(platformRows,'location_count');
   const productCoverage=activeProductTotal>0?Math.min(100,countedProductTotal/activeProductTotal*100):null;
   const locationCoverage=totalLocationPositions>0?Math.min(100,countedLocationTotal/totalLocationPositions*100):null;
-  const totalEntries=sum(rows,'entry_events');
-  const activeOperations=rows.filter(x=>x.operation_status==='active').length;
-  const completedOperations=rows.filter(x=>x.operation_status==='completed').length;
-  const activeAssignments=sum(rows,'active_assignments');
-  const platformKpis=state.platformKpis||{};
+  const totalEntries=sum(platformRows,'entry_events');
+  const activeOperations=number(platformKpis.active_operations);
+  const completedOperations=number(platformKpis.completed_operations);
+  const activeAssignments=sum(platformRows,'active_assignments');
   $('overviewOperationsThisMonth').textContent=fmt(platformKpis.operations_this_month);
   $('overviewActiveTeams').textContent=fmt(platformKpis.active_teams);
   $('overviewActiveTeamPeople').textContent=fmt(platformKpis.active_team_people);
   $('overviewAssignedPeople').textContent=fmt(platformKpis.active_assigned_people);
-  $('overviewTotalOperations').textContent=fmt(rows.length);
+  $('overviewTotalOperations').textContent=fmt(platformKpis.total_operations);
   $('overviewActiveOperations').textContent=fmt(activeOperations);
-  $('overviewEntryEvents').textContent=fmt(totalEntries);
-  $('overviewCoverage').textContent=percent(productCoverage);
-  $('overviewCoverageCaption').textContent=activeProductTotal>0?fmt(countedProductTotal)+' من '+fmt(activeProductTotal)+' صنفاً عبر العمليات الظاهرة':'لا توجد قائمة أصناف نشطة تسمح بحساب التغطية';
+  $('overviewEntryEvents').textContent=detailMetricsAvailable?fmt(totalEntries):'—';
+  $('overviewCoverage').textContent=detailMetricsAvailable?percent(productCoverage):'—';
+  $('overviewCoverageCaption').textContent=!detailMetricsAvailable?'تعذر تحميل تفاصيل تغطية الأصناف.':activeProductTotal>0?fmt(countedProductTotal)+' من '+fmt(activeProductTotal)+' صنفاً عبر جميع العمليات ضمن نطاقك':'لا توجد قائمة أصناف نشطة تسمح بحساب التغطية';
   $('overviewCompletedTotal').textContent=fmt(completedOperations);
-  $('overviewAssignmentsTotal').textContent=fmt(activeAssignments);
-  $('overviewLocationCoverage').textContent=percent(locationCoverage);
-  const lastActivity=rows.map(x=>x.last_counted_at).filter(Boolean).sort((a,b)=>new Date(b)-new Date(a))[0]||null;
+  $('overviewAssignmentsTotal').textContent=detailMetricsAvailable?fmt(activeAssignments):'—';
+  $('overviewLocationCoverage').textContent=detailMetricsAvailable?percent(locationCoverage):'—';
+  const lastActivity=platformRows.map(x=>x.last_counted_at).filter(Boolean).sort((a,b)=>new Date(b)-new Date(a))[0]||null;
   $('overviewLastActivity').textContent=lastActivity?new Date(lastActivity).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'—';
   $('overviewLastActivity').title=lastActivity?new Date(lastActivity).toLocaleString('ar-EG'):'لا يوجد نشاط عدّ مسجل';
   $('overviewLastUpdated').textContent=state.overviewLoadedAt?'آخر تحديث: '+new Date(state.overviewLoadedAt).toLocaleString('ar-EG'):'لم يتم تحديث المؤشرات بعد';

@@ -825,6 +825,101 @@ test("Client Directory edits branch names, audits the change, and isolates branc
   expect(sitesForOtherClient).not.toContain(siteB);
 });
 
+test("Admin Overview keeps platform KPIs and title stable across client workspace and analysis filters", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const clientA = "00000000-0000-4000-8000-000000000011";
+  const clientB = "00000000-0000-4000-8000-000000000012";
+  const projectA = "00000000-0000-4000-8000-000000000021";
+  const projectB = "00000000-0000-4000-8000-000000000022";
+  const sessionA = "00000000-0000-4000-8000-000000000031";
+  const sessionB = "00000000-0000-4000-8000-000000000032";
+  await page.addInitScript(({ clientA, clientB, projectA, projectB, sessionA, sessionB }) => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_clients.push({
+      id: clientB, code: "QA-ZARA", name: "QA Zara", industry: "retail", status: "active",
+      default_timezone: "Africa/Cairo", default_currency: "EGP",
+      created_at: "2026-12-02T00:00:00.000Z",
+    });
+    state.tables.count_projects.push(
+      { id: projectA, client_id: clientA, name: "QA Carrefour Workspace", code: "QA-CF-01", status: "active", created_at: "2026-12-01T00:00:00.000Z" },
+      { id: projectB, client_id: clientB, name: "QA Zara Workspace", code: "QA-ZR-01", status: "active", created_at: "2026-12-02T00:00:00.000Z" },
+    );
+    state.tables.count_sessions.push(
+      { id: sessionA, project_id: projectA, name: "QA Carrefour Count", status: "active", operation_type: "full_inventory", operation_code: "QA-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
+      { id: sessionB, project_id: projectB, name: "QA Zara Count", status: "completed", operation_type: "full_inventory", operation_code: "QA-OP-B", created_at: "2026-12-03T01:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
+    );
+    state.tables.count_operation_overview = [
+      {
+        project_id: projectA, project_name: "QA Carrefour Workspace", project_code: "QA-CF-01", project_status: "active",
+        session_id: sessionA, operation_name: "QA Carrefour Count", operation_code: "QA-OP-A", operation_status: "active",
+        planned_start_at: "2026-12-05T08:00:00.000Z", planned_end_at: null, schedule_timezone: "Africa/Cairo",
+        priority: 3, counting_mode: "mixed", active_products: 20, entry_events: 5, counted_products: 5,
+        counted_locations: 1, active_counters: 1, assigned_members: 1, active_assignments: 2, location_count: 10,
+        last_counted_at: "2026-12-04T10:00:00.000Z", operation_created_at: "2026-12-03T00:00:00.000Z",
+        operation_type: "full_inventory", active_teams: 1, active_team_members: 2,
+      },
+      {
+        project_id: projectB, project_name: "QA Zara Workspace", project_code: "QA-ZR-01", project_status: "active",
+        session_id: sessionB, operation_name: "QA Zara Count", operation_code: "QA-OP-B", operation_status: "completed",
+        planned_start_at: "2026-12-05T09:00:00.000Z", planned_end_at: null, schedule_timezone: "Africa/Cairo",
+        priority: 3, counting_mode: "mixed", active_products: 10, entry_events: 30, counted_products: 10,
+        counted_locations: 2, active_counters: 1, assigned_members: 1, active_assignments: 1, location_count: 5,
+        last_counted_at: "2026-12-04T11:00:00.000Z", operation_created_at: "2026-12-03T01:00:00.000Z",
+        operation_type: "full_inventory", active_teams: 1, active_team_members: 1,
+      },
+    ];
+    state.platformKpiCalls = [];
+    const db = (window as any).__countflowMockDb;
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_admin_platform_kpis") {
+        state.platformKpiCalls.push({ name, args });
+        return {
+          data: [{
+            operations_this_month: 4, active_operations: 1, completed_operations: 1,
+            active_teams: 2, active_team_people: 3, active_assigned_people: 1,
+          }],
+          error: null,
+        };
+      }
+      return originalRpc(name, args);
+    };
+  }, { clientA, clientB, projectA, projectB, sessionA, sessionB });
+
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#welcomeTitle")).toHaveText("نظرة عامة على المنصة");
+  await expect(page.locator("#overviewTotalOperations")).toHaveText("٢");
+  await expect(page.locator("#overviewOperationsThisMonth")).toHaveText("٤");
+  await expect(page.locator("#overviewActiveOperations")).toHaveText("١");
+  await expect(page.locator("#overviewCompletedTotal")).toHaveText("١");
+  await expect(page.locator("#overviewAssignmentsTotal")).toHaveText("٣");
+  await expect(page.locator("#overviewEntryEvents")).toHaveText("٣٥");
+  await expect(page.locator("#overviewCoverage")).toHaveText("50.0%");
+  await expect(page.locator("#overviewActiveTeams")).toHaveText("٢");
+  await expect(page.locator("#overviewActiveTeamPeople")).toHaveText("٣");
+  await expect(page.locator("#overviewAssignedPeople")).toHaveText("١");
+
+  await page.locator("#projectPicker").selectOption(projectA);
+  await expect(page.locator("#projectSummary")).toContainText("QA Carrefour Workspace");
+  await expect(page.locator("#welcomeTitle")).toHaveText("نظرة عامة على المنصة");
+  await page.locator("#projectPicker").selectOption(projectB);
+  await expect(page.locator("#projectSummary")).toContainText("QA Zara Workspace");
+  await expect(page.locator("#welcomeTitle")).toHaveText("نظرة عامة على المنصة");
+  await expect(page.locator("#overviewTotalOperations")).toHaveText("٢");
+  await expect(page.locator("#overviewEntryEvents")).toHaveText("٣٥");
+  await page.locator("#overviewProjectFilter").selectOption(projectA);
+  await expect(page.locator("#overviewPerformanceChart")).toContainText("QA Carrefour Count");
+  await expect(page.locator("#overviewPerformanceChart")).not.toContainText("QA Zara Count");
+  await expect(page.locator("#overviewTotalOperations")).toHaveText("٢");
+  await expect(page.locator("#overviewEntryEvents")).toHaveText("٣٥");
+  await expect(page.locator("#overviewCoverage")).toHaveText("50.0%");
+  const rpcScopes = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls.map((call: any) => call.args?.p_project_id ?? null));
+  expect(rpcScopes.length).toBeGreaterThan(0);
+  expect(rpcScopes.every((scope: any) => scope === null)).toBe(true);
+});
+
 test("users and permissions E2E creates a global role, a standalone account, then attaches the same account to a project", async ({ page }) => {
   await installMockOwnerPermissionWorkspace(page);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";

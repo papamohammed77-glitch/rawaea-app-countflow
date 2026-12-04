@@ -2431,13 +2431,40 @@ test("Task creator keeps the first screen minimal and collapses secondary settin
   assert.match(admin, /بعد الحفظ يمكنك إنشاء الفرق وإسناد أعضائها للمهمة/);
 });
 
-test("Admin overview and operations register use consistent client-workspace and task terminology", () => {
+test("Admin Overview keeps a stable platform title separate from the active client workspace", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /<label for="overviewProjectFilter">مساحة بيانات العميل<\/label>/);
-  assert.match(admin, /<h3>ملخص المهام<\/h3>/);
-  assert.match(admin, /<h3>ملخص مساحة العميل<\/h3>/);
-  assert.match(admin, /<h3>آخر المهام<\/h3>/);
+  const start = admin.indexOf("function renderProject()");
+  const end = admin.indexOf("function loadProjectRows(", start);
+  assert.ok(start >= 0 && end > start, "Project renderer must be bounded");
+  const projectRenderer = admin.slice(start, end);
+  assert.ok(admin.includes('<h2 id="welcomeTitle">نظرة عامة على المنصة</h2>'));
+  assert.ok(!projectRenderer.includes("welcomeTitle"), "Project context must never replace the platform dashboard title");
+  assert.ok(admin.includes('<label for="overviewProjectFilter">تصفية التحليل حسب مساحة العميل</label>'));
+  assert.ok(admin.includes("<h3>مؤشرات المنصة</h3>"));
+  assert.ok(admin.includes("<h3>ملخص مساحة العمل النشطة</h3>"));
+  assert.ok(admin.includes("<h3>آخر المهام في مساحة العمل النشطة</h3>"));
   assert.match(admin, /id="operationResultCount">0 مهمة</);
+});
+
+test("Admin Overview platform KPIs are independent from client and date filters", () => {
+  const admin = read("countflow-admin.html");
+  const loadStart = admin.indexOf("async function loadAdminOverview()");
+  const loadEnd = admin.indexOf("function renderAdminOverview()", loadStart);
+  const renderEnd = admin.indexOf("function renderGlobalOperations()", loadEnd);
+  assert.ok(loadStart >= 0 && loadEnd > loadStart && renderEnd > loadEnd, "Overview functions must be bounded");
+  const load = admin.slice(loadStart, loadEnd);
+  const render = admin.slice(loadEnd, renderEnd);
+  assert.ok(load.includes("count_admin_platform_kpis',{p_project_id:null}"));
+  assert.ok(load.includes("count_sessions').select('id',{count:'exact',head:true}).in('project_id',projectIds)"));
+  assert.ok(render.includes("const platformRows=state.overviewRows||[];"));
+  assert.ok(render.includes("const rows=platformRows.filter(item=>"));
+  assert.ok(render.includes("sum(platformRows,'entry_events')"));
+  assert.ok(render.includes("sum(platformRows,'counted_products')"));
+  assert.ok(render.includes("overviewTotalOperations').textContent=fmt(platformKpis.total_operations)"));
+  assert.ok(render.includes("number(platformKpis.active_operations)"));
+  assert.ok(render.includes("number(platformKpis.completed_operations)"));
+  assert.ok(render.includes("detailMetricsAvailable?fmt(totalEntries):'—'"));
+  assert.ok(render.includes("statusOrder.map(key=>({key,label:statusNames[key],count:rows.filter"));
 });
 
 
