@@ -2456,6 +2456,7 @@ test("Admin Overview platform KPIs are independent from client and date filters"
   const render = admin.slice(loadEnd, renderEnd);
   assert.ok(load.includes("count_admin_platform_kpis',{p_project_id:null}"));
   assert.ok(load.includes("count_sessions').select('id',{count:'exact',head:true}).in('project_id',projectIds)"));
+  assert.ok(load.indexOf("state.platformKpis=platformKpis;")>0 && load.indexOf("state.platformKpis=platformKpis;")<load.indexOf("while(true)"), "Platform aggregates must be retained before bounded detail loading");
   assert.ok(render.includes("const platformRows=state.overviewRows||[];"));
   assert.ok(render.includes("const rows=platformRows.filter(item=>"));
   assert.ok(render.includes("sum(platformRows,'entry_events')"));
