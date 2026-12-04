@@ -3180,6 +3180,16 @@ test("functional project roles open a grouped modal with separate granted and av
   assert.match(admin, /view=requested==='teams'\?'members':requested/);
 });
 
+test("custom role editor exposes guarded deletion only for unused project-scoped custom roles", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /id="deleteCustomRoleFromEditor"[^>]*class="danger hidden"/);
+  assert.match(admin, /const deletable=Boolean\(currentRole&&!currentRole\.is_system&&currentRole\.scope==='project'&&\(state\.platformOwner\|\|\(!state\.projectRoleMode&&state\.canManageRoles&&currentRole\.client_id===roleClientId\)\)\)/);
+  assert.match(admin, /async function deleteCustomProjectRole\(id,\{fromEditor=false\}=\{\}\)/);
+  assert.match(admin, /db\.from\('count_members'\)[\s\S]*db\.from\('count_user_accounts'\)[\s\S]*db\.from\('count_client_members'/);
+  assert.match(admin, /role\.is_system\|\|role\.scope!=='project'/);
+  assert.match(admin, /deleteCustomRoleFromEditor'\)\.onclick/);
+});
+
 test("role permission submit preserves the full selection while search filters the rendered controls", () => {
   const admin = read("countflow-admin.html");
   const submitStart = admin.indexOf("$('customRoleForm').addEventListener('submit'");

@@ -150,11 +150,20 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
     db.from = (table: string) => {
       const query = originalFrom(table);
       if (table === "count_roles") {
-        let inserted: any = null;
+        let inserted: any = null, deleteRequested = false;
+        const originalEq = query.eq.bind(query);
         query.insert = (value: any) => {
           inserted = { id: "mock-role-" + (++roleSerial), ...value };
           state.tables.count_roles.push(inserted);
           return query;
+        };
+        query.delete = () => { deleteRequested = true; return query; };
+        query.eq = (column: string, value: any) => {
+          if (deleteRequested && column === "id") {
+            state.tables.count_roles = state.tables.count_roles.filter((role: any) => role.id !== value);
+            state.tables.count_role_permissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id !== value);
+          }
+          return originalEq(column, value);
         };
         query.single = async () => ({ data: inserted, error: null });
       }
@@ -959,6 +968,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await expect(page.locator("#roleEditorModeNotice")).toContainText("مسؤول الجرد");
   await expect(page.locator("#customRoleName")).toHaveValue("مسؤول الجرد");
   await expect(page.locator("#customRoleName")).toBeDisabled();
+  await expect(page.locator("#deleteCustomRoleFromEditor")).toBeHidden();
   await expect(page.locator("#rolePermissionApps")).toContainText("تطبيق العد");
   await expect(page.locator("#rolePermissionGranted")).toContainText("عرض العمليات");
   await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض الفريق");
@@ -1088,6 +1098,32 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   expect(await page.evaluate(() => (window as any).__countflowImportMock.tables.count_user_accounts[0].default_role_id)).toBe(savedRole.role.id);
   expect(await page.evaluate(() => (window as any).__countflowImportMock.tables.count_user_accounts.length)).toBe(1);
   expect(await page.evaluate(() => (window as any).__countflowImportMock.tables.count_members.length)).toBe(1);
+
+  // An unused custom role can be deleted directly from its editor; system roles stay protected.
+  await page.locator('.side .nav[data-tab="roles"]').click();
+  await page.locator("#roleCreateOpen").click();
+  await page.locator("#customRoleName").fill("دور قابل للحذف");
+  await page.locator("#customRoleDescription").fill("دور مخصص غير مسند لاختبار الحذف.");
+  await page.locator("#saveCustomRole").click();
+  const deletableRole = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return state.tables.count_roles.find((role: any) => role.name === "دور قابل للحذف");
+  });
+  expect(deletableRole?.id).toBeTruthy();
+  await page.locator('[data-edit-custom-role="' + deletableRole.id + '"]').first().click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#deleteCustomRoleFromEditor")).toBeVisible();
+  await page.locator("#deleteCustomRoleFromEditor").click();
+  await expect(page.locator("#roleManagementPanel")).toBeHidden();
+  const deletion = await page.evaluate((id: string) => {
+    const state = (window as any).__countflowImportMock;
+    return {
+      roleExists: state.tables.count_roles.some((role: any) => role.id === id),
+      grants: state.tables.count_role_permissions.filter((grant: any) => grant.role_id === id),
+    };
+  }, deletableRole.id);
+  expect(deletion.roleExists).toBe(false);
+  expect(deletion.grants).toHaveLength(0);
 });
 
 test("Owner creates users with no clients and no projects; the form never presents a setup prerequisite", async ({ page }) => {

@@ -683,7 +683,7 @@
          </div>
          <p class="cf-role-editor-footnote">سيؤثر الحفظ في جميع المستخدمين المسند إليهم هذا الدور. بعض التطبيقات تتطلب صلاحيات تشغيل مساندة؛ سيتحقق النظام من هذه المتطلبات قبل الحفظ. الصلاحيات الحساسة تتطلب تأكيداً إضافياً.</p>
         </div>
-        <div class="actions"><button id="saveCustomRole" class="primary" type="submit">حفظ الصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button></div>
+        <div class="actions"><button id="saveCustomRole" class="primary" type="submit">حفظ الصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button><button id="deleteCustomRoleFromEditor" class="danger hidden" type="button">حذف الدور المخصص</button></div>
        </form>
       </div>
      </div>
@@ -4243,6 +4243,11 @@ async function openClientLocations(clientId,options={}){
   if($('customRoleKey'))$('customRoleKey').disabled=Boolean(roleId);
   if($('saveCustomRole')){$('saveCustomRole').disabled=!available||Boolean(isSystemRole&&!state.platformOwner);$('saveCustomRole').textContent=isSystemRole?'حفظ صلاحيات الدور الوظيفي':roleId?'حفظ تعديلات الدور':'إنشاء الدور والصلاحيات';}
   if($('resetCustomRole'))$('resetCustomRole').disabled=!available;
+  if($('deleteCustomRoleFromEditor')){
+   const deletable=Boolean(currentRole&&!currentRole.is_system&&currentRole.scope==='project'&&(state.platformOwner||(!state.projectRoleMode&&state.canManageRoles&&currentRole.client_id===roleClientId)));
+   $('deleteCustomRoleFromEditor').classList.toggle('hidden',!deletable);
+   $('deleteCustomRoleFromEditor').disabled=!deletable;
+  }
   $('rolePermissionOptions')?.querySelectorAll('input').forEach(input=>input.disabled=!available||Boolean(isSystemRole&&!state.platformOwner));
 }
 function resetCustomRole(){
@@ -4416,6 +4421,28 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
    renderRolePermissionGroups('rolePermissionAvailable',operational.filter(permission=>!set.has(permission.code)),set,query,'لا توجد صلاحيات إضافية مطابقة للبحث.');
    syncRoleScopeGuidance();
   }
+ async function deleteCustomProjectRole(id,{fromEditor=false}={}){
+  const role=state.roleMap?.get(id),roleClientId=state.clientId||state.project?.client_id||null;
+  const canManageRole=Boolean(state.platformOwner||(!state.projectRoleMode&&state.canManageRoles&&role?.client_id===roleClientId));
+  if(!canManageRole||!role||role.is_system||role.scope!=='project')return notify('لا يمكن حذف هذا الدور؛ تحقق من النطاق والصلاحيات. الأدوار الوظيفية الأساسية محمية.',true);
+  try{
+   const [memberUsage,accountUsage,clientUsage]=await Promise.all([
+    db.from('count_members').select('id',{count:'exact',head:true}).eq('role_id',id),
+    db.from('count_user_accounts').select('user_id',{count:'exact',head:true}).eq('default_role_id',id),
+    db.from('count_client_members').select('id',{count:'exact',head:true}).eq('role_id',id)
+   ]);
+   if(memberUsage.error)throw memberUsage.error;
+   if(accountUsage.error)throw accountUsage.error;
+   if(clientUsage.error)throw clientUsage.error;
+   if(memberUsage.count||accountUsage.count||clientUsage.count)return notify('لا يمكن حذف الدور لأنه مرتبط بحساب دخول أو عضوية مشروع أو عضوية عميل. أعد إسناد المستخدمين أولاً.');
+   if(!await confirmAction('سيُحذف الدور المخصص وصلاحياته نهائياً. لا يمكن التراجع عن الحذف.',{title:'حذف الدور المخصص',confirmText:'حذف الدور'}))return;
+   const result=await db.from('count_roles').delete().eq('id',id);
+   if(result.error)throw result.error;
+   if(fromEditor){closeWorkspaceDialog('roleManagementPanel');resetCustomRole();}
+   await loadRoleCatalog();
+   notify('تم حذف الدور المخصص غير المستخدم وصلاحياته.');
+  }catch(error){fail('تعذر حذف الدور المخصص',error);}
+ }
  function renderCustomRoles(){
   const customList=$('customRoleList'),systemList=$('systemRoleList');
   if(!customList||!systemList)return;
@@ -4455,18 +4482,7 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
    renderRolePermissions([...(state.rolePermissions.get(role.id)||[])]);syncRoleScopeGuidance();
    openWorkspaceDialog('roleManagementPanel','customRoleName');notify('تم تجهيز نسخة قابلة للتعديل؛ لن تُحفظ قبل الضغط على إنشاء الدور والصلاحيات.');
   });
-  customList.querySelectorAll('[data-delete-custom-role]').forEach(button=>button.onclick=async()=>{
-   const id=button.dataset.deleteCustomRole;
-   const [memberUsage,accountUsage]=await Promise.all([
-    db.from('count_members').select('id',{count:'exact',head:true}).eq('role_id',id),
-    db.from('count_user_accounts').select('user_id',{count:'exact',head:true}).eq('default_role_id',id)
-   ]);
-   if(memberUsage.error)throw memberUsage.error;if(accountUsage.error)throw accountUsage.error;
-   if(memberUsage.count||accountUsage.count)return notify('لا يمكن حذف الدور لأنه مسند إلى حساب أو عضوية. أعد إسناد المستخدمين أولاً.');
-   if(!await confirmAction('حذف الدور وصلاحياته نهائياً؟',{title:'حذف الدور',confirmText:'حذف'}))return;
-   const result=await db.from('count_roles').delete().eq('id',id);if(result.error)throw result.error;
-   await loadRoleCatalog();
-  });
+  customList.querySelectorAll('[data-delete-custom-role]').forEach(button=>button.onclick=()=>deleteCustomProjectRole(button.dataset.deleteCustomRole));
 }
 $('customRoleForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -4512,6 +4528,7 @@ $('customRoleForm').addEventListener('submit',async e=>{
   finally{setBusy(form,false);}
  });
  $('resetCustomRole').onclick=()=>{resetCustomRole();$('customRoleName').focus();};
+ $('deleteCustomRoleFromEditor').onclick=()=>deleteCustomProjectRole($('customRoleId').value.trim(),{fromEditor:true});
 function safeCatalogProductImagePath(product){
  const id=String(product?.id||''),path=String(product?.image_storage_path||'');
  if(!id||!path.startsWith('catalog/products/'+id+'/'))return '';
