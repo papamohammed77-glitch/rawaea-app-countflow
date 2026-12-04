@@ -97,6 +97,7 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
     state.tables.count_permissions = [
       { code: "app.admin.access", name: "دخول النظام الأم", permission_group: "operations", scope: "project", is_sensitive: false },
       { code: "operation.read", name: "عرض العمليات", permission_group: "operations", scope: "project", is_sensitive: false },
+      { code: "operation.manage", name: "إدارة عملية الجرد", permission_group: "operations", scope: "project", is_sensitive: false },
       { code: "team.read", name: "عرض الفريق", permission_group: "team", scope: "project", is_sensitive: false },
       { code: "team.manage", name: "إدارة الفريق", permission_group: "team", scope: "project", is_sensitive: true },
       { code: "app.supervisor.access", name: "دخول تطبيق المشرف", permission_group: "operations", scope: "project", is_sensitive: false },
@@ -606,7 +607,7 @@ test.describe("CountFlow counter", () => {
 
 
 
-test("admin five-domain navigation works end to end with an isolated Owner session", async ({ page }) => {
+test("six-tab navigation keeps role management separate from users for an isolated Owner session", async ({ page }) => {
   test.setTimeout(60000);
   const uncaughtPageErrors: string[] = [];
   page.on("pageerror", error => uncaughtPageErrors.push(error.message));
@@ -615,9 +616,9 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
   await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(2);
-  for (const tab of ["overview", "clients", "operations", "products", "members"]) {
+  for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
@@ -629,16 +630,12 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
   }
   await page.locator('.side .nav[data-tab="members"]').click();
   await expect(page.locator("#tab-members")).toBeVisible();
-  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
-  await expect(page.locator("#roleManagementPanel")).toBeHidden();
-  await page.locator("#openRoleManagementModal").click();
-  await expect(page.locator("#roleManagementPanel")).toBeVisible();
-  await expect(page.locator("#roleManagementPanel")).toHaveAttribute("aria-hidden", "false");
-  await page.locator("#closeRoleManagementModal").click();
+  await expect(page.locator("#openRoleManagementModal")).toHaveCount(0);
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   await expect(page.locator("#memberTable")).toBeVisible();
   await expect(page.locator("#tab-teams")).toBeHidden();
-  await expect(page.locator("#tab-roles")).toHaveCount(0);
+  await expect(page.locator("#tab-roles")).toHaveCount(1);
+  await expect(page.locator("#tab-roles")).toBeHidden();
   await page.locator("#sideToggle").click();
   await expect(page.locator(".layout")).toHaveClass(/cf-sidebar-collapsed/);
   for (const tab of ["audit", "license"]) {
@@ -655,7 +652,7 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
   expect(uncaughtPageErrors).toEqual([]);
 });
 
-test("authenticated Owner sees exactly five primary domains and contextual destinations", async ({ page }) => {
+test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html");
@@ -663,20 +660,21 @@ test("authenticated Owner sees exactly five primary domains and contextual desti
   await page.locator("#password").fill(ownerPassword);
   await page.locator("#loginForm button[type=submit]").click();
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(5);
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
   for (const tab of ["audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
   }
+  await page.locator('.side .nav[data-tab="roles"]').click();
+  await expect(page.locator("#tab-roles")).toBeVisible();
+  await expect(page.locator("#roleCreateOpen")).toBeVisible();
   await page.locator('.side .nav[data-tab="members"]').click();
-  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
+  await expect(page.locator("#openRoleManagementModal")).toHaveCount(0);
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
-  await page.locator("#openRoleManagementModal").click();
-  await expect(page.locator("#roleManagementPanel")).toBeVisible();
-  await page.locator("#closeRoleManagementModal").click();
-  await expect(page.locator("#roleManagementPanel")).toBeHidden();
+  await expect(page.locator("#tab-members")).toBeVisible();
   await expect(page.locator("#tab-teams")).toBeHidden();
-  await expect(page.locator("#tab-roles")).toHaveCount(0);
+  await expect(page.locator("#tab-roles")).toHaveCount(1);
+  await expect(page.locator("#tab-roles")).toBeHidden();
 });
 
 test("production login shell deployment matches the latest main source commit", async ({ request }) => {
@@ -1337,17 +1335,20 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#identity")).toContainText("مالك المنصة");
-  for (const tab of ["overview", "clients", "operations", "products", "members"]) {
+  for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toBeVisible();
   }
   await page.locator('.side .nav[data-tab="members"]').click();
   await expect(page.locator("#tab-members")).toBeVisible();
-  await expect(page.locator("#openRoleManagementModal")).toBeVisible();
+  await expect(page.locator("#openRoleManagementModal")).toHaveCount(0);
   await expect(page.locator("#memberCreateOpen")).toBeVisible();
   await expect(page.evaluate(() => (window as any).__ownerWorkflowMatrixCalls)).resolves.toBe(0);
-  await page.locator("#openRoleManagementModal").click();
+  await page.locator('.side .nav[data-tab="roles"]').click();
+  await expect(page.locator("#tab-roles")).toBeVisible();
+  await page.locator("#roleCreateOpen").click();
   await expect(page.locator("#roleManagementPanel")).toBeVisible();
   await page.locator("#closeRoleManagementModal").click();
+  await page.locator('.side .nav[data-tab="members"]').click();
   await page.locator("#memberCreateOpen").click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
   await page.locator("#closeMemberCreateModal").click();
