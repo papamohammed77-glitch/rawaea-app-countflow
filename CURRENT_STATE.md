@@ -1,7 +1,7 @@
 ## LVE-821 — إصلاح دليل العملاء وإدارة الفروع والمواقع
 
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
-**الحالة عند هذا الالتزام:** CODE + UNIT + MOCKED E2E IMPLEMENTED — CI VALIDATION PENDING.  
+**الحالة عند هذا الالتزام:** CODE + E2E IMPLEMENTED — CI FIRST RUN FOUND A REGEX ASSERTION TYPO; CORRECTION COMMITTED, CI RERUN PENDING.  
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — الفرع `main` فقط.  
 **قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu` — فحص Read-only فقط؛ لا DDL/DML أو بيانات QA.  
 **الأساس:** `779c23df25ec0e97c75ea5c31579b44507ba4fa5`.

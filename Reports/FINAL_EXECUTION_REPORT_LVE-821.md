@@ -4,7 +4,7 @@
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo  
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط  
 **Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
-**الحالة الأولية:** CODE + UNIT + MOCKED E2E COMMITTED — CI PENDING.
+**الحالة الأولية:** CODE + MOCKED E2E COMMITTED — CI FIRST RUN FOUND A TEST ASSERTION REGEX TYPO (not an application failure); correction committed, rerun pending.
 
 ## 1. الهدف والنموذج الصحيح
 العميل يملك مساحة بياناته الدائمة. الفروع والمواقع سجلات داخل تلك المساحة: الفرع جذر من نوع `branch`، والموقع/المتجر/المستودع ابن مباشر للفرع، والمستويات الداخلية تتبع موقعاً قائماً. المهمة ترتبط بفرع UUID وموقع اختياري UUID من أبناء الفرع المباشرين. إعادة التسمية لا تغير هوية السجل أو الكود أو الأب؛ لا حذف ولا نقل تاريخي.

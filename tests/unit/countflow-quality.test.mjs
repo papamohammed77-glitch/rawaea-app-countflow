@@ -2728,7 +2728,7 @@ test("client branch editing confirms persisted rows, handles conflicts, and keep
   assert.match(admin, /async function openClientLocations\(clientId,options=\{\}\)[\s\S]*?count_projects[\s\S]*?count_ensure_client_workspace/);
   assert.match(admin, /\.update\(\{name:title\}\)[\s\S]*?\.select\('id,project_id,parent_id,location_type,code,name,sort_order,created_at'\)\.maybeSingle\(\)/);
   assert.match(admin, /if\(!data\)throw new Error\('لم يتم العثور على سجل الفرع أو الموقع/);
-  assert.match(admin, /if\(String\(error\?\.code\|\|''\)\)==='23505'/);
+  assert.match(admin, /if\(String\(error\?\.code\|\|''\)==='23505'\)/);
   assert.match(admin, /form\.addEventListener\('submit',async event=>\{[\s\S]*?catch\(error\)\{[\s\S]*?finally\{/);
   assert.match(admin, /if\(form\.dataset\.saving==='true'\)return/);
   assert.match(admin, /const candidates=kind==='branch'\?\[\]:branchTypes\.includes\(kind\)\?locations\.filter\(x=>x\.location_type==='branch'\)/);
