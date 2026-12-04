@@ -108,6 +108,19 @@ Deno.serve(async (req) => {
       return reply({ error: "PLATFORM_OWNER_IDENTITY_CANNOT_BE_ADDED_AS_A_MEMBER" }, 409);
     }
 
+    if (action === "set_account_status") {
+      if (!isPlatformOwner) return reply({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
+      const userId = String(body.user_id || "");
+      const nextStatus = String(body.status || "");
+      if (!userId || !["active", "paused"].includes(nextStatus)) return reply({ error: "INVALID_INPUT" }, 400);
+      const { data, error } = await caller.rpc("count_set_user_account_status", {
+        p_user_id: userId,
+        p_status: nextStatus,
+      });
+      if (error) return reply({ error: error.message }, 409);
+      return reply({ ok: true, action, ...(data || {}) });
+    }
+
     if (action === "set_status") {
       const memberId = String(body.member_id || "");
       const projectId = String(body.project_id || "");
@@ -147,6 +160,25 @@ Deno.serve(async (req) => {
       const newPassword = String(body.new_password || "");
       const memberType = String(body.member_type || "project");
       if (!memberId || newPassword.length < 10) return reply({ error: "INVALID_INPUT" }, 400);
+
+      if (memberType === "account") {
+        if (!isPlatformOwner) return reply({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
+        const userId = String(body.user_id || memberId || "");
+        if (!userId) return reply({ error: "INVALID_INPUT" }, 400);
+        if (userId === authData.user.id || (await admin.auth.admin.getUserById(userId)).data?.user?.email?.toLowerCase() === "owner@rawaea.com") {
+          return reply({ error: "PLATFORM_OWNER_PROTECTED" }, 409);
+        }
+        const { data: target, error: targetError } = await admin.from("count_user_accounts")
+          .select("user_id,status").eq("user_id", userId).maybeSingle();
+        if (targetError || !target) return reply({ error: "USER_ACCOUNT_NOT_FOUND" }, 404);
+        const { error: updateError } = await admin.auth.admin.updateUserById(userId, { password: newPassword });
+        if (updateError) return reply({ error: updateError.message }, 400);
+        const { error: auditError } = await admin.from("count_user_audit_log").insert({
+          user_id: userId, actor_id: authData.user.id, action: "account.password_reset",
+          details: { account_status: target.status },
+        });
+        return reply({ ok: true, action, user_id: userId, audit_warning: auditError?.message || null });
+      }
 
       if (memberType === "client") {
         const clientId = String(body.client_id || "");
@@ -261,7 +293,76 @@ Deno.serve(async (req) => {
 
     if (action !== "create") return reply({ error: "UNSUPPORTED_ACTION" }, 400);
     const projectId = String(body.project_id || "");
-    if (!projectId || !email || !displayName || !username) return reply({ error: "INVALID_INPUT" }, 400);
+    const roleIdInput = String(body.role_id || "");
+    if (!email || !displayName || !roleIdInput) return reply({ error: "INVALID_INPUT" }, 400);
+
+    // Account-first path: no client or project is required to create an Auth identity.
+    if (!projectId) {
+      if (!isPlatformOwner) return reply({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
+      const { data: role, error: roleError } = await admin.from("count_roles")
+        .select("id,role_key,name,scope,client_id,is_system,is_active")
+        .eq("id", roleIdInput).eq("scope", "project").is("client_id", null)
+        .eq("is_active", true).maybeSingle();
+      if (roleError || !role || role.role_key === "client_admin") {
+        return reply({ error: "GLOBAL_ROLE_NOT_FOUND_OR_INACTIVE" }, 400);
+      }
+      const { data: grants, error: grantsError } = await admin.from("count_role_permissions")
+        .select("permission_code").eq("role_id", role.id);
+      if (grantsError) return reply({ error: "ROLE_PERMISSION_LOOKUP_FAILED" }, 500);
+      const codes = new Set((grants || []).map((x: any) => x.permission_code));
+      if (codes.has("app.counter.access") && !codes.has("count.entry.create")) return reply({ error: "APP_COUNTER_REQUIRES_COUNT_ENTRY_CREATE" }, 400);
+      if (codes.has("app.supervisor.access") && (!codes.has("team.manage") || !(codes.has("operation.read") || codes.has("operation.manage")))) return reply({ error: "APP_SUPERVISOR_REQUIRES_TEAM_AND_OPERATION_ACCESS" }, 400);
+      if (codes.has("app.monitoring.access") && !codes.has("control.read")) return reply({ error: "APP_MONITORING_REQUIRES_CONTROL_READ" }, 400);
+      if (codes.has("app.admin.access") && !["operation.read","operation.manage","team.read","team.manage","control.read"].some(code => codes.has(code))) return reply({ error: "APP_ADMIN_REQUIRES_SCREEN_PERMISSION" }, 400);
+
+      const { data: existingAccount, error: accountLookupError } = await admin.from("count_user_accounts")
+        .select("user_id,status").eq("user_id", (await findAuthUserByEmail(admin, email))?.id || "").maybeSingle();
+      if (accountLookupError) return reply({ error: "ACCOUNT_LOOKUP_FAILED" }, 500);
+      if (existingAccount?.status === "paused") return reply({ error: "USER_ACCOUNT_PAUSED" }, 409);
+
+      const { authUser, accountCreated, accountReused } =
+        await ensureAuthIdentity(admin, email, password, displayName);
+      if (existingAccount) {
+        const { error: roleUpdateError } = await caller.rpc("count_set_user_default_role", {
+          p_user_id: authUser.id,
+          p_role_id: role.id,
+        });
+        if (roleUpdateError) {
+          return reply({ error: roleUpdateError.message }, 409);
+        }
+        const { error: nameUpdateError } = await caller.rpc("count_update_user_account", {
+          p_user_id: authUser.id,
+          p_display_name: displayName,
+        });
+        if (nameUpdateError) return reply({ error: nameUpdateError.message }, 409);
+      } else {
+        const { error: profileError } = await admin.from("count_user_accounts").insert({
+          user_id: authUser.id, display_name: displayName, default_role_id: role.id,
+          status: "active", created_by: authData.user.id, updated_by: authData.user.id,
+        });
+        if (profileError) {
+          await cleanupNewIdentity(admin, authUser.id, accountCreated);
+          return reply({ error: profileError.message || "USER_ACCOUNT_CREATE_FAILED" }, 409);
+        }
+      }
+      const { error: auditError } = await admin.from("count_user_audit_log").insert({
+        user_id: authUser.id, actor_id: authData.user.id,
+        action: accountReused ? "account.reused_and_updated" : "account.created",
+        details: {
+          email, role_id: role.id, account_reused: accountReused,
+          password_initialized: accountCreated, project_attached: false,
+        },
+      });
+      return reply({
+        ok: true, user_id: authUser.id, account_id: authUser.id,
+        role_id: role.id, role: role.role_key, account_only: true,
+        account_reused: accountReused, membership_reused: false,
+        password_initialized: accountCreated, existing_password_changed: false,
+        audit_warning: auditError?.message || null,
+      });
+    }
+
+    if (!username) return reply({ error: "INVALID_INPUT" }, 400);
     if (!isPlatformOwner && !(await callerPermission(caller, "count_can_manage_project_members", { p_project_id: projectId }))) {
       return reply({ error: "TEAM_MANAGE_PERMISSION_REQUIRED" }, 403);
     }
@@ -270,7 +371,6 @@ Deno.serve(async (req) => {
       .select("id,client_id").eq("id", projectId).maybeSingle();
     if (projectError || !project) return reply({ error: "PROJECT_NOT_FOUND" }, 404);
 
-    const roleIdInput = String(body.role_id || "");
     const roleKeyInput = String(body.role || "counter");
     let roleQuery = admin.from("count_roles")
       .select("id,role_key,name,scope,client_id,is_system,is_active")
@@ -312,6 +412,17 @@ Deno.serve(async (req) => {
           message: "الحساب مرتبط بهذا التكليف بعضوية غير نشطة. لا نعيد تفعيلها تلقائياً؛ استخدم إدارة المستخدمين لاستئناف العضوية.",
         }, 409);
       }
+      const { data: existingAccountProfile } = await admin.from("count_user_accounts")
+        .select("user_id,status").eq("user_id", authUser.id).maybeSingle();
+      if (existingAccountProfile?.status === "paused") return reply({ error: "USER_ACCOUNT_PAUSED" }, 409);
+      if (!existingAccountProfile) {
+        const { error: profileError } = await admin.from("count_user_accounts").insert({
+          user_id: authUser.id, display_name: displayName, default_role_id: role.client_id === null ? role.id : null,
+          status: "active", created_by: authData.user.id, updated_by: authData.user.id,
+        });
+        if (profileError) return reply({ error: "USER_ACCOUNT_PROFILE_CREATE_FAILED" }, 500);
+      }
+
       const { error: auditError } = await admin.from("count_audit_log").insert({
         project_id: projectId, actor_id: authData.user.id, action: "member.reused",
         entity_type: "member", entity_id: existingMembership.id,
@@ -334,6 +445,24 @@ Deno.serve(async (req) => {
     if (insertError || !memberRecord) {
       await cleanupNewIdentity(admin, authUser.id, accountCreated);
       return reply({ error: insertError?.message || "MEMBERSHIP_CREATE_FAILED" }, 409);
+    }
+    const { data: existingAccountProfile, error: profileLookupError } = await admin.from("count_user_accounts")
+      .select("user_id,status").eq("user_id", authUser.id).maybeSingle();
+    if (profileLookupError || existingAccountProfile?.status === "paused") {
+      await admin.from("count_members").delete().eq("id", memberRecord.id).eq("project_id", projectId);
+      await cleanupNewIdentity(admin, authUser.id, accountCreated);
+      return reply({ error: profileLookupError?.message || "USER_ACCOUNT_PAUSED" }, 409);
+    }
+    if (!existingAccountProfile) {
+      const { error: profileError } = await admin.from("count_user_accounts").insert({
+        user_id: authUser.id, display_name: displayName, default_role_id: role.client_id === null ? role.id : null,
+        status: "active", created_by: authData.user.id, updated_by: authData.user.id,
+      });
+      if (profileError) {
+        await admin.from("count_members").delete().eq("id", memberRecord.id).eq("project_id", projectId);
+        await cleanupNewIdentity(admin, authUser.id, accountCreated);
+        return reply({ error: "USER_ACCOUNT_PROFILE_CREATE_FAILED: " + profileError.message }, 500);
+      }
     }
     const { error: auditError } = await admin.from("count_audit_log").insert({
       project_id: projectId, actor_id: authData.user.id,

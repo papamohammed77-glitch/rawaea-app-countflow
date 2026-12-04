@@ -492,3 +492,21 @@ The following live migrations were applied to rawaea-staging (hfzznsiprnwkpayskz
 - No CountFlow tables or duplicate stats views were created; existing count_projects, count_sessions, count_locations, team snapshots and count_operation_overview remain the source of truth.
 - The owner-authenticated rollback E2E script is tests/operations-task-create-rollback.sql; it creates only transaction-local QA rows and ends with ROLLBACK.
 
+
+## 2026-12-04 — LVE-818 account-first user identity and optional engagement membership
+
+**Source migration:** `20261204100000_countflow_account_first_user_identity_v1.sql`  
+**Supabase project:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`)  
+**Source status at this commit:** tracked in Git; live application and post-application verification are recorded in the LVE-818 execution report.
+
+The CountFlow account and engagement membership are separate entities:
+
+- `auth.users` remains the authentication identity; `public.count_user_accounts` stores the CountFlow display name, reusable default role and global account status. It does not require a client or project.
+- `public.count_members` remains an engagement-scoped operational membership with a required `project_id`. It is created only when a standalone account is explicitly linked to an engagement.
+- A specific count operation is still represented by `count_assignments` / team-operation snapshots. Creating an account or an engagement membership does not fabricate an operation assignment.
+- Reusable global custom roles use `count_roles.scope='project'`, `client_id IS NULL`, `is_system=false`. Existing built-in system roles and client-scoped custom roles remain distinct.
+- Owner-only RPCs expose the account directory and update the account display name, default role and status. Direct authenticated clients receive read-only access to `count_user_accounts`; authorization changes are performed through the guarded RPC / Edge Function paths.
+- Pausing a CountFlow account blocks project/client permissions, prevents new team and operation assignments, and preserves account and historical membership records.
+- The migration backfills account profiles from all existing CountFlow membership rows, including users whose prior memberships are removed, without modifying their Auth credentials or historical memberships.
+
+The migration does not alter unrelated ERP/legacy tables, and it creates no QA user or project. Do not make `count_members.project_id` nullable: doing so would conflate an account directory record with an engagement membership and weaken the existing operation data model.

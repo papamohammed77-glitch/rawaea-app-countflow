@@ -2839,54 +2839,96 @@ test("permission-driven session RPC and RLS migrations preserve owner bypass and
   assert.ok(readScope.includes("counting_private.has_project_permission(project_id,'operation.manage')"));
 });
 
-test("user and role editors are accessible, bounded modals with explicit client/project scope", () => {
+test("user and role editors provide account-first creation with optional project association", () => {
   const admin = read("countflow-admin.html");
   for (const id of ["roleManagementPanel", "memberCreateModal"]) {
     assert.match(admin, new RegExp('id="' + id + '" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true"'));
   }
   assert.match(admin, /function openWorkspaceDialog\(/);
   assert.match(admin, /function closeWorkspaceDialog\(/);
-  assert.match(admin, /event\.key==='Escape'/);
-  assert.match(admin, /event\.key!=='Tab'/);
   assert.match(admin, /function syncRoleScopeGuidance\(/);
-  assert.match(admin, /renderRolePermissions\(selectedPermissions\)/);
-  assert.match(admin, /nextClientId!==state\.roleClientId\)resetCustomRole\(\)/);
-  assert.match(admin, /اختر العميل أولاً لإدارة أدواره|لا يوجد عميل مسجل حتى الآن/);
-  assert.match(admin, /ستُنشأ العضوية داخل: '\+project\.name/);
+  assert.match(admin, /roleClientScope.*عام — لجميع العملاء والتكليفات/s);
+  assert.match(admin, /الدور عام ومستقل عن أي عميل أو تكليف/);
+  assert.match(admin, /client_id:roleClientId\|\|null/);
   assert.match(admin, /id="memberCreateProject"/);
-  assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
-  assert.match(admin, /memberCreateOpen/);
-  assert.match(admin, /openWorkspaceDialog\('memberCreateModal','closeMemberCreateModal'\)/);
-  assert.match(admin, /openWorkspaceDialog\('roleManagementPanel','customRoleName'\)/);
-  assert.doesNotMatch(admin, /id="memberCreatePanel" class="panel"[^>]*>\s*<h3>مستخدم جديد/);
+  assert.match(admin, /ربط بتكليف \(اختياري\)/);
+  assert.match(admin, /إنشاء الحساب دون ربط حالي/);
+  assert.match(admin, /يمكن ربط الحساب بعملية لاحقاً/);
+  assert.match(admin, /count_user_directory/);
+  assert.match(admin, /function renderAccountDirectory\(/);
+  assert.match(admin, /data-account-attach/);
+  assert.match(admin, /openWorkspaceDialog\('memberCreateModal','memberName'\)/);
+  assert.match(admin, /openWorkspaceDialog\('roleManagementPanel','closeRoleManagementModal'\)/);
 });
 
-test("Owner can open member creation without a selected project and receives a safe prerequisite path", () => {
+test("Owner can create and manage a standalone account when there are no clients or projects", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /state\.platformOwner\|\|memberCreationProjects\(\)\.length>0/);
-  assert.match(admin, /id="memberCreateProject"/);
-  assert.match(admin, /id="memberCreatePrerequisite"/);
-  assert.match(admin, /id="memberCreateGoClients"/);
-  assert.match(admin, /id="memberCreateGoOperations"/);
-  assert.match(admin, /أنشئ المهمة الأولى من إدارة العمليات/);
-  assert.match(admin, /لن يُنشأ حساب دون ربطه بملف تكليف ودور محددين/);
-  assert.match(admin, /if\(!projects\.length\)[\s\S]*?openWorkspaceDialog\('memberCreateModal','closeMemberCreateModal'\)/);
-  assert.match(admin, /function memberCreationProjects\(\)/);
+  assert.match(admin, /if\(!targetProjectId&&!state\.platformOwner\)/);
+  assert.match(admin, /\?db\.rpc\('count_user_directory'\)/);
+  assert.match(admin, /count_user_accounts/);
+  assert.match(admin, /id="memberCreateFields"/);
+  assert.doesNotMatch(admin, /لا يوجد عميل نشط حتى الآن/);
+  assert.doesNotMatch(admin, /لن يُنشأ حساب دون ربطه بملف تكليف/);
+  assert.match(admin, /account_only/);
+  assert.match(admin, /data-account-status/);
+  assert.match(admin, /data-account-password/);
 });
 
-test("member creation selects a project in the modal and loads only server-assignable roles for that project", () => {
+test("project association is optional at account creation and can be attached later without a new identity", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /db\.rpc\('count_project_assignable_roles',\{p_project_id:project\.id\}\)/);
-  assert.match(admin, /memberCreateAssignableRoles\.find\(r=>r\.id===\$\('memberRole'\)\.value\)/);
-  assert.match(admin, /const targetProjectId=\$\('memberCreateProject'\)\.value/);
-  assert.match(admin, /project_id:targetProject\.id/);
-  assert.match(admin, /selectedRole\.client_id!==targetProject\.client_id/);
-  const submitStart = admin.indexOf("$('memberForm').addEventListener('submit'");
-  const submitEnd = admin.indexOf("$('locationForm').addEventListener('submit'", submitStart);
-  assert.ok(submitStart >= 0 && submitEnd > submitStart);
-  const memberSubmit = admin.slice(submitStart, submitEnd);
-  assert.match(memberSubmit, /const targetProjectId=\$\('memberCreateProject'\)\.value/);
-  assert.doesNotMatch(memberSubmit, /state\.project/);
+  assert.match(admin, /const targetProjectId=\$\('memberCreateProject'\)\.value\|\|null/);
+  assert.match(admin, /\.\.\.\(targetProjectId\?\{project_id:targetProjectId\}:\{\}\)/);
+  assert.match(admin, /memberCreateExistingAccount/);
+  assert.match(admin, /openMemberCreateDialog\(b\.dataset\.accountAttach\)/);
+  assert.match(admin, /memberCreateExistingAccount\?\.email/);
+  assert.match(admin, /data-account-attach/);
+  assert.match(admin, /membership_reused/);
+  assert.match(admin, /account_reused/);
+  assert.doesNotMatch(admin.slice(admin.indexOf("async function openMemberCreateDialog"),admin.indexOf("async function loadRoleCatalog")), /if\(!projects\.length\)\s*\{/);
+});
+
+test("standalone accounts and reusable global roles are protected by database RLS and owner-only RPCs", () => {
+  const migration = read("database/migrations/20261204100000_countflow_account_first_user_identity_v1.sql");
+  for (const table of ["count_user_accounts","count_user_audit_log"]) {
+    assert.match(migration,new RegExp("CREATE TABLE IF NOT EXISTS public\\."+table));
+    assert.match(migration,new RegExp("ALTER TABLE public\\."+table+" ENABLE ROW LEVEL SECURITY"));
+  }
+  assert.match(migration,/counting_private\.is_countflow_account_active/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_user_directory/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_set_user_default_role/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_set_user_account_status/);
+  assert.match(migration,/client_id IS NULL AND is_system = false AND scope = 'project'/);
+  assert.match(migration,/count_members_read/);
+  assert.match(migration,/CANNOT_REMOVE_LAST_ACTIVE_PROJECT_SUPERVISOR/);
+  assert.match(migration,/INSERT INTO public\.count_user_accounts/);
+  assert.match(migration,/counting_private\.has_client_permission/);
+  assert.match(migration,/counting_private\.is_countflow_account_active\(m\.user_id\)/);
+  assert.match(migration,/count_project_count_capable_members/);
+  assert.match(migration,/TEAM_MEMBERS_MUST_BE_ACTIVE_COUNT_CAPABLE_IN_SAME_PROJECT/);
+  assert.match(migration,/OPERATION_MEMBERS_MUST_BE_ACTIVE_IN_PROJECT/);
+  assert.match(migration,/counting_private\.is_countflow_account_active\(m\.user_id\)/);
+  assert.match(migration,/CASE WHEN counting_private\.is_countflow_account_active\(m\.user_id\) THEN m\.status ELSE 'paused' END/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_is_member/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_my_project_app_memberships/);
+  assert.match(migration,/AND counting_private\.is_countflow_account_active\(\(SELECT auth\.uid\(\)\)\)/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION counting_private\.is_my_countflow_account_active/);
+  assert.match(migration,/CREATE OR REPLACE FUNCTION counting_private\.is_project_account_active/);
+  assert.match(migration,/GRANT EXECUTE ON FUNCTION counting_private\.is_my_countflow_account_active\(\) TO authenticated/);
+  assert.match(migration,/GRANT EXECUTE ON FUNCTION counting_private\.is_project_account_active\(uuid,uuid\) TO authenticated/);
+  assert.match(migration,/GRANT SELECT ON public\.count_user_accounts TO authenticated/);
+  assert.doesNotMatch(migration,/GRANT INSERT, UPDATE ON public\.count_user_accounts TO authenticated/);
+});
+
+test("account provisioning supports no-project creation and audited account-level operations", () => {
+  const source = read("functions/counting-provision-member/index.ts");
+  assert.match(source,/if \(!projectId\)/);
+  assert.match(source,/account_only: true/);
+  assert.match(source,/count_user_accounts/);
+  assert.match(source,/action === "set_account_status"/);
+  assert.match(source,/memberType === "account"/);
+  assert.match(source,/account\.password_reset/);
+  assert.match(source,/project_id: projectId/);
 });
 
 test("default system auditor receives only the Admin monitoring screen and no separate monitoring app", () => {

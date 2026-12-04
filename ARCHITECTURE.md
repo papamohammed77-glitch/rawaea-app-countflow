@@ -16,13 +16,28 @@ The existing schema already supports this separation without adding another busi
 
 - **Engagement workspace = one `count_projects` row.** `count_projects.name` stores the contracting party name (e.g. Carrefour); `code` is the unique engagement reference. It is not a canonical customer record and the same company name may appear in many separate engagements.
 - **Named count operation = one `count_sessions` row.** `count_sessions.name` stores the exact operation/task name (e.g. "جرد شهر يناير 2027 - كارفور فرع المعادي"). Each operation belongs to one engagement workspace. A workspace may contain multiple named operations over its lifecycle.
-- **Workforce = `count_members` + `count_assignments`.** Membership is scoped to the engagement; an assignment binds a member to a specific operation and optionally to a location. Removing an assignment removes that member from that operation only. It does not delete the Auth account, engagement membership, historical count entries, or their audit trail.
+- **Account = Auth identity + `count_user_accounts`.** A user account is created independently of any client, engagement or operation. It stores the display name, default reusable role and global account status. It can exist indefinitely with zero project memberships and zero operation assignments.
+- **Engagement membership = `count_members`.** A row is created only when the account is explicitly linked to an engagement workspace. `project_id` remains mandatory because this table is an operational membership, not the account directory. One Auth identity may have memberships in several engagements.
+- **Operation assignment = `count_assignments` / team snapshots.** A project member is assigned to a specific count operation independently of account creation and engagement membership. Removing an assignment removes that operation assignment only; it does not delete the Auth account, other memberships, historical count entries or their audit trail.
+- **Role = `count_roles` + `count_role_permissions`.** Built-in roles stay system-managed. Owner-created reusable roles use `scope='project'`, `client_id IS NULL`, `is_system=false`; client-scoped roles remain separately supported. The account's default role is saved independently; when the account is associated with a project, the selected eligible role is copied to that project's membership. Operational permissions are still enforced against the project membership and server-side permission checks.
 - **Independent repeat contracts.** A second Carrefour count is created as a new engagement workspace with a new unique code; it must not reuse or merge the earlier engagement's catalog, sites, team assignments, expected balances, evidence, or count history.
 - **Concurrent work.** Multiple operations across multiple engagement workspaces may be active concurrently. Each operation has its own team assignments, count entries, imports, reconciliation, exports and status history.
 
 The first engagement/operation pair is created atomically by `public.count_create_engagement(p_client_name,p_engagement_code,p_operation_name)`. The database transaction inserts the engagement workspace and the first planned operation together; a failed second insert cannot leave an incomplete engagement. The RPC is SECURITY INVOKER, requires `auth.uid()`, and is executable by `authenticated` but not `anon`.
 
 The master and supervisor applications both use that contract. A new operation added later within an existing engagement is a new `count_sessions` row; the operation register provides historical search, status/date filters, sorting, paging, detail preview, printing, and server-generated exports.
+
+### Account-first lifecycle and optional operational association
+
+The user lifecycle is deliberately separate from the engagement lifecycle:
+
+1. The platform owner creates a reusable role and its permission set without selecting a client.
+2. The owner creates a CountFlow Auth account (name, email, initial password, role) without selecting a client or project. This creates `auth.users` plus `count_user_accounts`; it creates no `count_members` or operation assignment.
+3. At a later time, the owner may link that same identity to one or more engagement workspaces. Each explicit link creates a project-scoped `count_members` row; it never creates a second Auth identity.
+4. A team manager may subsequently assign that membership to one or more count operations using the existing assignment/team workflow. Project membership alone does not fabricate an operation assignment.
+5. Pausing an account disables its effective CountFlow permissions across client/project checks and excludes it from new team/operation assignments. The account and historical membership/operation records remain for audit and traceability.
+
+A standalone account's role and application permissions are visible in the account directory, but project-data applications still require an authorized project membership because their data and RLS boundaries are engagement-scoped. This is not a creation prerequisite: the account can be created and retained before any engagement exists.
 
 ## 2. Owner identity and authority boundary
 
@@ -41,7 +56,7 @@ Only the verified platform owner can create a new engagement and its first opera
 The CountFlow master dashboard provides:
 
 - **Engagement directory:** create and select an independent count engagement using the contracting party name and unique engagement code. The initial named count operation is created in the same transaction.
-- **Users:** aggregate CountFlow memberships visible to the platform owner, with each row showing the engagement. User provisioning remains scoped to the selected engagement.
+- **Users:** one account row per Auth identity in `count_user_accounts`, including users with no engagement or operation. The row shows the reusable role, application permissions, global account status and any optional engagement memberships/operation associations. Account creation and role management are independent of client/project creation; links to engagements are optional follow-up actions.
 - **Operation register:** one searchable historical register across owner-visible engagements. Filters include contracting-party/operation/code search, operation status, and creation-date range. Columns are sortable and results are paginated.
 - **Operation detail:** open a specific operation to view its team, current KPIs, import batches, reconciliation result, and export archive; add an existing engagement member or create a new account and assign it to that operation; remove a member from that operation without deleting their account or engagement membership.
 - **Import/export/print:** import CSV/XLSX item catalogs and session expected balances using the existing staged CountFlow import RPCs. XLSX/CSV result exports use the server-side `counting-export-session` pipeline. The printable preview presents reconciliation details; the server XLSX remains the complete export artifact.
