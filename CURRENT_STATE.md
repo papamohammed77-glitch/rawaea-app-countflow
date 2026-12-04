@@ -1,34 +1,45 @@
-## LVE-820 — إصلاح إنشاء الحساب المستقل: عدم استعلام UUID فارغ
+## LVE-820 — إصلاح إنشاء الحساب المستقل: مكتمل النشر والتحقق الآلي
 
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
-**الحالة:** CODE FIX COMMITTED — CI PENDING — EDGE v11 NOT DEPLOYED.  
-**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — الفرع `main` فقط.  
-**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
-**الأساس:** `0b67e31a801f75c4bc14dc711d3c862f3accc54d`.
+**حالة إصلاح البلاغ:** COMPLETED — CODE + UNIT + MOCKED E2E + CI + EDGE DEPLOY VERIFIED.  
+**حالة القبول Auth الحقيقي:** OPEN — لم تُنفذ عملية إنشاء Auth فعلية من جلسة Owner في هذا التنفيذ.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — الفرع الوحيد `main`.  
+**قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**Commit الكود والاختبارات:** `3e59208b7482d50545dad90f1e7ccc7b1e8a61cf`.  
+**Commit التقرير:** `44eecbbdb5a95aab697e0d6db3cbb9e4e558614e`.  
+**CI:** Run `47396715328` (#673) — SUCCESS على SHA الكود أعلاه.  
+**Edge:** `counting-provision-member` v11 — ACTIVE — `verify_jwt=true` — SHA `f8986bac75d1e31b2c229fac205cc52df7283727d8a368093f7efb1a54f7b0b8`.
 
-### التشخيص المثبت
-- **CODE VERIFIED:** المسار account-only كان يمرر `""` إلى lookup على `count_user_accounts.user_id` بعد أن يعيد بحث Auth قيمة null.
-- **DATABASE VERIFIED:** `user_id` من نوع UUID، و`pg_input_is_valid('', 'uuid') = false`.
-- **LOG VERIFIED:** POST إلى Edge v10 أعاد HTTP 500 عند وقت البلاغ مع `ACCOUNT_LOOKUP_FAILED` من استجابة العميل؛ سجلات الوظيفة لا تحتوي stack trace داخلياً، لذا لا ننسب لها إثبات نص الاستثناء.
-- **UI VERIFIED:** واجهة المستخدم ترسل account-only payload صحيحاً؛ لا تغيير مطلوب في الواجهة.
+### السبب الجذري المثبت
+- **CODE VERIFIED:** مسار الحساب المستقل كان يمرر `""` إلى lookup على `count_user_accounts.user_id` بعد أن يعيد بحث Auth قيمة null.
+- **DATABASE VERIFIED:** العمود UUID؛ `pg_input_is_valid('', 'uuid') = false`.
+- **LOG VERIFIED:** POST على Edge v10 أعاد HTTP 500 وواجهة العميل استقبلت `ACCOUNT_LOOKUP_FAILED`. سجلات التشغيل لا تتضمن stack trace داخلياً، لذلك إثبات السبب قائم على مسار المصدر وعقد UUID الحي.
+- **UI VERIFIED:** نموذج Admin يرسل payload الحساب المستقل الصحيح؛ لا تعديل واجهة مطلوب.
 
-### التعديل
-- أصبح lookup لملف الحساب مشروطاً بوجود Auth identity حقيقية فقط.
-- تمرير نتيجة Auth lookup إلى `ensureAuthIdentity` يمنع إعادة البحث ويضمن إنشاء هوية جديدة إذا لم توجد.
-- منع استخدام UUID فارغ وإضافة تسجيل لرمز خطأ lookup عند فشل استعلام profile.
-- إضافة unit regression test يمنع عودة هذا المسار.
+### التعديل المنفذ
+- أصبح lookup لملف الحساب مشروطاً بوجود Auth identity حقيقية فقط، ويستخدم UUID الهوية الفعلية.
+- تمرير نتيجة Auth lookup إلى `ensureAuthIdentity` يمنع التكرار ويضمن إنشاء هوية جديدة إذا لم توجد.
+- إضافة تسجيل لرمز خطأ profile lookup داخلياً عند فشل القراءة.
+- إضافة Unit regression test يمنع عودة fallback الفارغ.
+- لم تتغير قواعد الدور أو العضوية أو صلاحيات المالك أو كلمات مرور الحسابات القائمة.
 
-### التحقق والبيانات
-- **CODE VERIFIED:** patch invariants قبل إنشاء commit: guard موجود، UUID الحقيقي فقط، cached identity passed، لا fallback فارغ.
-- **DATABASE VERIFIED:** accounts=0, clients=0, projects=0, project_members=0, auth.users=1872 قبل التعديل. لم تتغير.
-- **E2E SOURCE VERIFIED:** Playwright الحالي يغطي إنشاء standalone account وربط الحساب نفسه بتكليف لاحقاً عبر Mock.
-- **CI PENDING:** يجب التحقق بعد commit.
-- **EDGE DEPLOY PENDING:** v10 تبقى كما هي حتى نجاح CI.
-- لا تم إنشاء أي QA user أو client أو project أو membership، ولا تغييرات DDL/DML/RLS/GRANT/RPC.
+### التحقق والنشر
+- **CI VERIFIED — Run #673:** Deno type-check PASS، Node quality tests PASS، Pages build PASS، Playwright E2E/public production shell PASS.
+- **MOCKED E2E VERIFIED:** Playwright يغطي إنشاء دور عام، إنشاء حساب دون تكليف، وربط الهوية نفسها لاحقاً بتكليف دون إنشاء Auth identity ثانية أو تغيير كلمة المرور.
+- **EDGE VERIFIED:** v11 منشورة ACTIVE مع `verify_jwt=true`.
+- **SOURCE PARITY VERIFIED:** ملف Edge v11 مطابق حرفياً لمصدر `functions/counting-provision-member/index.ts` على main.
+- **DATABASE VERIFIED بعد النشر:** `auth.users=1872`, `count_user_accounts=0`, `count_clients=0`, `count_projects=0`, `count_members=0`.
+- لا حسابات QA أو بيانات دائمة، ولا تغييرات DDL/DML/RLS/GRANT/RPC.
 
-**المرحلة 1 اكتملت: تشخيص السبب الجذري وتنفيذ patch واختبار الانحدار. المرحلة 2 لم تبدأ: CI ثم نشر Edge v11 والتحقق.**
+### حد القبول الواقعي — OPEN
+- Playwright يستخدم Mock معزولاً، ولا يثبت إنشاء Auth فعلي في Supabase.
+- المتصفح المتصل يعرض واجهة المالك، لكن أدوات Browser في هذه الجلسة للقراءة فقط؛ لا يمكنها إرسال نموذج المستخدم أو استخدام JWT الجلسة. لم أنشئ حساباً دائماً أو أدعِ نجاح Auth الواقعي.
+- يلزم اختبار QA_ مؤقت من جلسة Owner حقيقية، ثم حذف الهوية والملف والعضوية/fixtures والتحقق من عدم بقاء أثر.
 
-**الملفات:** `functions/counting-provision-member/index.ts`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-820.md`.
+**آخر نقطة مثبتة:** إصلاح UUID منشور في v11؛ CI وMocked E2E نجحا؛ مصدر الدالة المنشور مطابق لـ main؛ أعداد البيانات باقية دون تغيير. Real Auth E2E هو نقطة القبول الوحيدة المفتوحة.
+
+**الملفات:** `functions/counting-provision-member/index.ts`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-820.md`.  
+**الفروع:** main فقط. **البيانات التجريبية:** لا يوجد. **الملفات المؤقتة:** لا يوجد.
 
 **لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.**
 
