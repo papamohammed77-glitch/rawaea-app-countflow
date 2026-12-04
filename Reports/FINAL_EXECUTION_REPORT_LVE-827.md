@@ -1,37 +1,60 @@
-# تقرير التنفيذ المرحلي — LVE-827
-## Phase 1: قراءة الحوكمة والتحقيق الجنائي لفجوة إدارة الأدوار
+# تقرير التنفيذ — LVE-827
+## إصلاح سلامة حفظ صلاحيات الدور عند استخدام البحث
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo  
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط  
-**قاعدة البيانات:** `rawaea-staging` — فحص Read-only  
-**الحالة:** Phase 1 COMPLETED. Phase 2 and Phase 3 NOT STARTED.
+**قاعدة البيانات:** `rawaea-staging` — قراءة فقط؛ لم تحدث أي كتابة.  
+**الحالة:** Phase 1 diagnosis completed; Phase 2 source and regression coverage committed; CI and production parity pending.
 
-## 1. القراءة ونقطة البدء
-- تمت قراءة `Reports/CONSTITUTION.md` بما فيه الملحق العربي §10، وقراءة ملف `CURRENT_STATE.md` كاملاً (4118 سطراً)، ومراجعة LVE-826 وLVE-825 وLVE-824 وتقارير فجوات الأدوار ذات الصلة.
-- تمت مراجعة تقرير تدفق إدارة العمليات المرفق في البرومبت لفهم السياق التاريخي؛ لم تُعد مهمة العمليات لأن التكليف التنفيذي الحالي يحدد إدارة الأدوار هدفاً للمرحلة الثانية.
-- تم التحقق من HEAD الفعلي قبل الكتابة: `5f73abc7d1fa64d13409e347683b341ec54bd91c`، والفرع `main`. آخر كود للأدوار عند SHA `95d8f7c21c2f0ef5cc69df0cd4db0a47c9c97856`.
-- آخر تحقق CI موثق للمصدر: Run #689 / `47443680890` — SUCCESS؛ Node 193/193، Deno PASS، Pages build PASS، Playwright 13 passed / 4 skipped، Production parity PASS.
+## 1. السبب الجذري
 
-## 2. المخرج التشخيصي
-تم إنشاء `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md` ويثبت أن الواجهة ومودال الدور وRPC الحفظ الأمني موجودة بالفعل، لكن حفظ الصلاحيات يقرأ العناصر الظاهرة فقط، فيفقد الصلاحيات المحددة والمخفية عند بقاء البحث فعالاً. التقرير يحدد إصلاحاً محدوداً في المصدر والاختبارات، دون تغيير قاعدة البيانات.
+في محرر الدور، يعيد البحث رسم عناصر HTML المطابقة فقط، بينما تحتفظ `state.roleEditorPermissions` بكامل الاختيارات. كان معالج Submit يجمع الصلاحيات من عناصر checkbox الظاهرة في DOM، وبالتالي فإن الحفظ أثناء بقاء مرشح البحث نشطاً يرسل مجموعة جزئية ويمحو صلاحيات مختارة لا تظهر في المرشح الحالي.
 
-## 3. فحص البيانات والأمان
-- **DATABASE VERIFIED:** `rawaea-staging` هي قاعدة CountFlow النشطة. الأدوار الأربعة الحالية هي auditor/counter/supervisor/client_admin؛ لا أدوار QA.
-- **DATABASE VERIFIED:** توجد حسابات افتراضية نشطة مرتبطة ببعض الأدوار النظامية، كما يوجد عضو نشط واحد مرتبط بدور supervisor. لم تُعدّل أي صلاحية أو عضوية.
-- **DATABASE VERIFIED:** دخول التطبيقات محروس خادمياً برموز app.* واعتمادياتها؛ `client_admin` بنطاق client مرفوض من RPC أدوار المشروع.
-- لا DDL/DML/RLS/GRANT/RPC/Edge changes، ولا QA data، ولا ملفات مؤقتة.
+## 2. الإصلاح البرمجي
 
-## 4. تسليم المرحلة
-- Phase 1 — قراءة وتشخيص: **COMPLETED**.
-- Phase 2 — إصلاح المصدر والاختبارات: **NOT STARTED**.
-- Phase 3 — CI/Production verification: **NOT STARTED**.
-- الملفات الجديدة: `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`, `CURRENT_STATE.md`.
+- غُيّر مصدر الصلاحيات المرسلة إلى RPC ليكون `state.roleEditorPermissions`، ثم رُتبت الرموز بـ`sort()` لضمان طلب ثابت.
+- بقيت checkboxes مجرد واجهة عرض/تحكم؛ لم تعد مصدراً للحقيقة عند Submit.
+- بقيت جميع فحوص اعتماديات التطبيقات والتأكيد للصلاحيات الحساسة كما هي.
+- لم يتغير عقد `count_update_system_role_permissions` أو `count_update_custom_project_role` أو قاعدة البيانات أو RLS أو ACL.
+- لا يمكن للمستخدم العادي استدعاء تحرير الأدوار النظامية؛ لم يتغير Owner guard أو scope validation.
+
+## 3. اختبارات الانحدار
+
+- تم تعديل Playwright role E2E ليختار `team.read` أثناء البحث عن الفريق، ثم يحوّل المرشح إلى العمليات ويسحب `operation.read`، ويحفظ بينما البحث لا يزال نشطاً.
+- يقارن الاختبار مجموعة المنح المحاكية النهائية مع الصلاحيات المقصودة؛ يجب أن تبقى `app.counter.access` و`count.entry.create` و`team.read` وأن تُسحب `operation.read` فقط.
+- أضيف Unit contract يمنع عودة استخراج `input:checked` من DOM، ويشترط استخدام المجموعة الكاملة `state.roleEditorPermissions`.
+- يواصل E2E التحقق من أن تبويب المستخدمين لا يحتوي محرر الأدوار، وأن الدور `client_admin` لا يدخل قائمة أدوار المشروع، وأن تحرير custom roles منفصل.
+
+## 4. حالة التحقق
+
+- **CODE VERIFIED:** تعديل معالج Submit واختباراته committed.
+- **UNIT/E2E:** أضيفت تغطية regression؛ نتيجة التشغيل الفعلية ما زالت تنتظر CI.
+- **CI:** PENDING على commit المصدر.
+- **Production parity:** PENDING.
+- **DATABASE VERIFIED:** لم تُنفذ أي كتابة؛ تبقى قيم الأدوار الحية على حالها.
+- **Owner live acceptance:** OPEN؛ لم نغير صلاحيات مستخدم حقيقي.
+  
+## 5. البيانات والحوكمة
+
+- لا migrations، لا DDL/DML، ولا تغيير RLS/GRANT/RPC/Edge.
+- لم ننشئ حساباً أو دوراً أو عضوية أو عميل QA.
+- لا فرع جديد ولا ملف مؤقت.
+- لم نغير القيم الحية لأدوار counter/supervisor/auditor؛ توجد حسابات مرتبطة بها، وتغييرها كاختبار قد يؤثر على دخول المستخدمين.
+
+**Files changed:** `countflow-admin.html`, `tests/e2e/smoke.spec.ts`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`.
+
+## 6. التسليم
+
+- Phase 1 — diagnosis and read-only DB/source review: **COMPLETED**.
+- Phase 2 — source fix + Unit/Playwright regression: **COMPLETED IN SOURCE; CI PENDING**.
+- Phase 3 — CI, production parity, final verification: **NOT STARTED**.
+- Current main SHA will be recorded after the source commit is created.
 - لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
 
-1. **P1 / المصدر:** أصلح `countflow-admin.html` ليقرأ Submit من `state.roleEditorPermissions` بدلاً من checkboxes الظاهرة. الحالة المثبتة: البحث يعيد رسم DOM مع إبقاء Set كاملاً؛ القبول: حفظ البحث النشط لا يحذف الاختيارات المخفية.
-2. **P1 / E2E:** حدّث `tests/e2e/smoke.spec.ts` ليبدل البحث، يضيف/يسحب صلاحية، ثم يحفظ دون مسح المرشح؛ القبول: RPC mock يستقبل المجموعة الكاملة المقصودة.
-3. **P1 / Unit:** حدّث `tests/unit/countflow-quality.test.mjs` ليثبت أن Submit يعتمد على Set؛ القبول: منع regression.
-4. **P1 / DB:** لا تغيير مطلوب في schema/RLS/RPC استناداً للأدلة الحالية. لا تكتب على قيم الأدوار الحية.
-5. **ابدأ من هنا:** اقرأ هذا التقرير و`CURRENT_STATE.md`، تحقق من HEAD على `main`، أعد قراءة معالج Submit واختبارات roles، ثم تأكد أن الإصلاح لم يسبق تطبيقه.
+1. **P1 / CI:** تحقق من Node Unit وDeno وPages build وPlaywright على SHA الجديد. القبول: لا فشل، والاختبار المعدل محفوظ بالصلاحيات الكاملة رغم بقاء المرشح.
+2. **P1 / production parity:** تحقق من أن Cloudflare Pages Production يطابق SHA المصدر بعد نجاح CI؛ لا تعلن النشر من حالة build فقط.
+3. **P2 / Owner acceptance:** قبول بصري بحساب Owner دون ترك تغيير دائم؛ إن جرى لمس دور حي فيجب حفظ القيم الأصلية واستعادتها والتحقق منها فوراً. لا يوجد هذا الإثبات حالياً.
+4. **P2 / active browser sessions:** لم يثبت بعد إبطال واجهة مستخدم مفتوحة في نفس اللحظة عند تغير الدور؛ إعادة تقييم الجلسات القائمة موضوع مستقل، ولا يبرر تغيير Schema قبل تصميم واختبار آمن.
+5. **ابدأ من هنا:** اقرأ هذا التقرير وCURRENT_STATE، تحقق من HEAD على main ونتيجة CI، أعد قراءة معالج Submit واختبار role E2E، ولا تكرر إصلاح البحث بعد نجاح regression.

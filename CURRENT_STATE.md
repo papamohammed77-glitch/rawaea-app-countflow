@@ -1,29 +1,34 @@
-## LVE-827 — تشخيص وإغلاق فجوة حفظ صلاحيات الدور مع البحث النشط
+## LVE-827 — إصلاح حفظ صلاحيات الدور مع البحث النشط
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
-**الحالة:** PHASE 1 DIAGNOSIS COMPLETED; PHASE 2 IMPLEMENTATION NOT STARTED; PHASE 3 CI NOT STARTED.  
-**Branch:** `main` فقط. **HEAD عند التشخيص:** `5f73abc7d1fa64d13409e347683b341ec54bd91c`.  
-**آخر كود متحقق:** `95d8f7c21c2f0ef5cc69df0cd4db0a47c9c97856`. **آخر CI موثق:** #689 / `47443680890` SUCCESS.
+**الحالة:** PHASE 1 DIAGNOSIS COMPLETED; PHASE 2 SOURCE + REGRESSION TESTS COMMITTED; CI/PRODUCTION VERIFICATION PENDING.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Parent:** `df6b4cd3caa8643c23ebea98989ae78b8c752dbd`.  
+**Database:** `rawaea-staging` — read-only؛ لم تتغير أدوار أو عضويات حية.
 
-### المرحلة 1 — قراءة وتشخيص
-- تمت قراءة الدستور كاملاً، وCURRENT_STATE كاملاً (4118 سطراً)، وتقارير LVE-826/825/824، وتحليل فجوات الأدوار وتقرير Operations workflow المرجعي.
-- ثبت وجود تبويب أدوار مستقل ومودال تحرير الدور الوظيفي، وصندوق التطبيقات، والصلاحيات الممنوحة والمتاحة، وحفظ النظامي عبر RPC مالك ذرية.
-- ثبتت فجوة P1: submit يقرأ `input:checked` من DOM المفلتر، بينما الاختيارات الكاملة موجودة في `state.roleEditorPermissions`. حفظ الدور مع بحث نشط قد يسقط صلاحيات مخفية.
-- **DATABASE VERIFIED:** الأدوار الأربعة الحية auditor/counter/supervisor/client_admin؛ حسابات فعلية مرتبطة بأدوار نظامية؛ لا QA roles. لم تُغير بيانات أو صلاحيات حية.
-- **DATABASE VERIFIED:** دخول Admin/Counter/Supervisor/Monitoring يُتحقق منه عبر RPCs خادمية؛ client_admin scope مستثنى من محرر project roles.
-- **UNKNOWN:** لم يثبت إبطال الواجهة والبيانات المخزنة في صفحة مفتوحة فور تغيير الدور؛ لم نعتمد ذلك كأثر فوري.
+### Phase 1 — التشخيص
+- تمت قراءة الدستور وCURRENT_STATE وتقارير LVE-826/825/824 والتقرير التاريخي لتدفق العمليات.
+- ثبت أن مصدر الحالة الصحيح هو `state.roleEditorPermissions`، وأن Submit كان يقرأ checkboxes الظاهرة فقط؛ البحث النشط كان يسبب فقد grants مخفية.
+- ثبت خادمياً أن الدخول إلى التطبيقات يعتمد على app.* permissions واعتمادياتها؛ RPC أدوار النظام Owner-only وatomic.
+- **DATABASE VERIFIED:** الأدوار الأربعة الحالية موجودة، ولا أدوار QA. لم يحدث DML.
 
-**Report:** `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`.  
-**Gap analysis:** `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md`.
+### Phase 2 — الإصلاح
+- Submit أصبح يأخذ المجموعة الكاملة من `state.roleEditorPermissions` ويرتب الرموز.
+- Playwright E2E يحفظ والبحث ما زال نشطاً بعد إضافة `team.read` وسحب `operation.read`؛ يتوقع الحفاظ على grants المخفية.
+- أضيف Unit regression يمنع استخراج الاختيارات من DOM المفلتر.
+- لم تتغير migrations أو RLS/ACL/RPC/Edge أو قيم الأدوار الفعلية.
 
-### التسليم
-- Phase 1 — diagnosis: **COMPLETED**.
-- Phase 2 — source + Unit + E2E regression: **NOT STARTED**.
-- Phase 3 — CI + production parity + final closeout: **NOT STARTED**.
-- Files changed in this phase: `CURRENT_STATE.md`, `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`.
-- No DB writes or QA data. لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
+**Files:** `countflow-admin.html`, `tests/e2e/smoke.spec.ts`, `tests/unit/countflow-quality.test.mjs`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`, `CURRENT_STATE.md`.
 
-**Next step:** أصلح قراءة Submit لتستخدم مجموعة الاختيارات الكاملة، ثم أضف اختبار حفظ أثناء بقاء البحث نشطاً.
+### الاختبار والحالة
+- **CODE VERIFIED:** source + regression tests committed.
+- **UNIT/E2E:** التغطية موجودة؛ التنفيذ الفعلي ينتظر CI.
+- **CI:** PENDING.
+- **Production parity:** PENDING.
+- **Owner authenticated live acceptance:** OPEN؛ لا صلاحيات حقيقية تم تغييرها.
+- Phase 1: **COMPLETED**. Phase 2: **COMPLETED IN SOURCE**. Phase 3: **NOT STARTED**.
+- لا QA data، لا migrations، لا branches إضافية، لا temporary files.
+
+**Next step:** راجع CI على commit المصدر، أصلح فقط أي فشل مثبت، ثم طابق Cloudflare Production وسجل النتيجة.
 
 ---
 

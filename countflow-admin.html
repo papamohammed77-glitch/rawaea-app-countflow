@@ -4477,7 +4477,7 @@ $('customRoleForm').addEventListener('submit',async e=>{
   if(isSystemRole&&(!state.platformOwner||existingRole.client_id!==null||existingRole.scope!=='project'))return notify('لا تملك صلاحية تعديل هذا الدور الوظيفي.',true);
   setBusy(form,true);
   try{
-   const codes=[...$('rolePermissionOptions').querySelectorAll('input:checked')].map(input=>input.value),has=code=>codes.includes(code);
+   const codes=[...(state.roleEditorPermissions||[])].sort(),has=code=>codes.includes(code);
    if(has('app.counter.access')&&!has('count.entry.create'))throw new Error('تطبيق العد يتطلب أيضاً صلاحية تسجيل عمليات العد count.entry.create.');
    if(has('app.supervisor.access')&&(!has('team.manage')||!(has('operation.read')||has('operation.manage'))))throw new Error('تطبيق المشرف يتطلب إدارة الفريق team.manage وعرض العمليات أو إدارتها.');
    if(has('app.monitoring.access')&&!has('control.read'))throw new Error('تطبيق المراقبة يتطلب صلاحية control.read.');

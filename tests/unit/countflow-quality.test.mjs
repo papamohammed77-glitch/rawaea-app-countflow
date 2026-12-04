@@ -3180,6 +3180,16 @@ test("functional project roles open a grouped modal with separate granted and av
   assert.match(admin, /view=requested==='teams'\?'members':requested/);
 });
 
+test("role permission submit preserves the full selection while search filters the rendered controls", () => {
+  const admin = read("countflow-admin.html");
+  const submitStart = admin.indexOf("$('customRoleForm').addEventListener('submit'");
+  const submitEnd = admin.indexOf("$('resetCustomRole').onclick", submitStart);
+  assert.ok(submitStart >= 0 && submitEnd > submitStart, "role save handler must exist");
+  const submitHandler = admin.slice(submitStart, submitEnd);
+  assert.match(submitHandler, /const codes=\[\.\.\.\(state\.roleEditorPermissions\|\|\[\]\)\]\.sort\(\)/);
+  assert.doesNotMatch(submitHandler, /querySelectorAll\('input:checked'\)/);
+});
+
 test("system role permission RPC migration is owner-only, atomic and limited to project roles", () => {
   const migration = read("database/migrations/20261204224121_countflow_owner_system_role_permissions_scalar_guard_v2.sql");
   assert.match(migration, /SECURITY DEFINER/i);

@@ -964,14 +964,13 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض الفريق");
   await page.locator("#rolePermissionSearch").fill("الفريق");
   await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض الفريق");
-  await page.locator("#rolePermissionSearch").fill("");
+  await page.locator('#rolePermissionOptions input[value="team.read"]').check();
+  // Keep the filter active through save; hidden grants must remain in the canonical selection.
+  await page.locator("#rolePermissionSearch").fill("العمليات");
   await expect(page.locator('#rolePermissionOptions input[value="operation.read"]')).toBeChecked();
   await page.locator('#rolePermissionOptions input[value="operation.read"]').uncheck();
-  await expect(page.locator("#rolePermissionGranted")).not.toContainText("عرض العمليات");
-  await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض العمليات");
-  await page.locator('#rolePermissionOptions input[value="team.read"]').check();
-  await expect(page.locator("#rolePermissionGranted")).toContainText("عرض الفريق");
-  await expect(page.locator("#rolePermissionAvailable")).not.toContainText("عرض الفريق");
+  await expect(page.locator("#rolePermissionGranted")).not.toContainText("عرض عمليات الجرد");
+  await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض عمليات الجرد");
   await page.locator("#saveCustomRole").click();
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   const systemEdit = await page.evaluate(() => {
