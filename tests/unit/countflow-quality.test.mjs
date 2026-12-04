@@ -3147,3 +3147,12 @@ test("counter pause and resume use a separate project-session-member-device Inde
   assert.ok(source.includes("!localPaused"));
   assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
 });
+
+
+test("custom role name is an accessible edit entry point and duplicate scope listener is absent", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /class="soft cf-role-name-link" data-edit-custom-role=/);
+  assert.match(admin, /el\.querySelectorAll\('\[data-edit-custom-role\]'\)/);
+  assert.equal((admin.match(/\$\('roleClientScope'\).*?addEventListener\('change'/g) || []).length, 1);
+  assert.match(admin, /فشل حفظ الصلاحيات، وفشل أيضاً التراجع عن بيانات الدور/);
+});

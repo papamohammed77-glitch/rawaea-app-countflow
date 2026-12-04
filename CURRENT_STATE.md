@@ -1,3 +1,33 @@
+## LVE-824 — تعديل الدور من اسمه ومعالجة فشل تحديث الصلاحيات
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** SOURCE + UNIT + MOCKED PLAYWRIGHT E2E COMMITTED; CI PENDING.  
+**الفرع:** main فقط. **Supabase:** rawaea-staging — لا كتابة.  
+**Parent SHA:** 2736f5ad067756375bcb32832d91c8ed52a289d3.
+
+### التنفيذ
+- اسم الدور المخصص أصبح زرّاً accessible يفتح محرر الدور المحفوظ ويستعيد بياناته وصلاحياته.
+- إزالة مستمع change المكرر على roleClientScope.
+- إضافة rollback للاسم والوصف السابقين عند فشل RPC تحديث الصلاحيات؛ rollback best-effort وليس معاملة ذرية.
+- إضافة E2E وUnit regression لتعديل الدور من الاسم وحفظ التغييرات والتحقق من Mock DB.
+
+### حالة الاختبار
+- **CODE VERIFIED:** المصدر والاختبارات المعدلة.
+- **CI:** PENDING.
+- **Owner live E2E:** OPEN؛ لا جلسة تفاعلية مصادق عليها.
+- لا DDL/DML/RLS/GRANT/RPC/Edge changes ولا QA data.
+
+### التسليم
+- Phase 1 — القراءة والتشخيص: completed.
+- Phase 2 — المصدر والاختبارات: committed; CI pending.
+- Phase 3 — CI: not verified.
+- Phase 4 — Owner live acceptance: not started.
+- Files modified: countflow-admin.html; tests/e2e/smoke.spec.ts; tests/unit/countflow-quality.test.mjs; Reports/GAP_ANALYSIS_ROLE_MANAGEMENT.md; Reports/FINAL_EXECUTION_REPORT_LVE-824.md; CURRENT_STATE.md.
+- Next step: تحقق من CI على commit الحالي ثم عالج أي إخفاق مثبت.
+- Last verified point: Phase 2 committed; Phase 3 not verified; Phase 4 not started.
+- main only; no QA data; no temporary files. لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
+
+---
 ## LVE-823 — فصل لوحة نظرة عامة عن العميل النشط وتوحيد مؤشرات المنصة
 
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  

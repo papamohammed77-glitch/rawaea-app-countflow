@@ -957,6 +957,28 @@ test("users and permissions E2E creates a global role, a standalone account, the
   expect(savedRole.role?.is_system).toBe(false);
   expect(savedRole.codes).toEqual(["app.admin.access", "app.supervisor.access", "operation.read", "team.manage"].sort());
 
+  // The saved role name itself is an accessible entry point to its editor.
+  await page.locator('[data-edit-custom-role="' + savedRole.role.id + '"]').first().click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator("#customRoleId")).toHaveValue(savedRole.role.id);
+  await expect(page.locator("#customRoleName")).toHaveValue("مشرف جرد عام");
+  await expect(page.locator('#rolePermissionOptions input[value="operation.read"]')).toBeChecked();
+  await page.locator("#customRoleName").fill("مشرف جرد معدل");
+  await page.locator("#customRoleDescription").fill("وصف معدل مع اختبار استعادة الصلاحيات.");
+  await page.locator('#rolePermissionOptions input[value="operation.read"]').uncheck();
+  await page.locator('#rolePermissionOptions input[value="operation.manage"]').check();
+  await page.locator("#saveCustomRole").click();
+  await expect(page.locator("#customRoleList")).toContainText("مشرف جرد معدل");
+  const editedRole = await page.evaluate((roleId: string) => {
+    const state = (window as any).__countflowImportMock;
+    const role = state.tables.count_roles.find((item: any) => item.id === roleId);
+    const codes = state.tables.count_role_permissions.filter((item: any) => item.role_id === roleId).map((item: any) => item.permission_code).sort();
+    return { role, codes };
+  }, savedRole.role.id);
+  expect(editedRole.role.name).toBe("مشرف جرد معدل");
+  expect(editedRole.role.description).toBe("وصف معدل مع اختبار استعادة الصلاحيات.");
+  expect(editedRole.codes).toEqual(["app.admin.access", "app.supervisor.access", "operation.manage", "team.manage"].sort());
+
   await page.locator("#closeRoleManagementModal").click();
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   await page.locator("#memberCreateOpen").click();

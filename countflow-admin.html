@@ -4306,7 +4306,7 @@ async function openClientLocations(clientId,options={}){
   const rows=custom.filter(r=>[r.name,r.role_key,r.description].some(v=>String(v||'').toLowerCase().includes(q)));
   el.innerHTML=rows.length?'<table><thead><tr><th>الدور المخصص</th><th>الصلاحيات</th><th>عضويات مسندة</th><th>الحالة</th><th>إدارة</th></tr></thead><tbody>'+rows.map(r=>{
    const use=roleUsers(r.id);
-   return '<tr><td><b>'+esc(r.name)+'</b><span class="sub">'+esc(r.role_key)+' · '+esc(r.description||'بدون وصف')+'</span></td><td>'+(state.rolePermissions.get(r.id)?.size||0)+'</td><td>'+use+'</td><td>'+statusPill(r.is_active?'active':'paused')+'</td><td><div class="cf-inline-actions"><button type="button" class="soft" data-edit-custom-role="'+r.id+'">تعديل</button><button type="button" class="soft" data-clone-custom-role="'+r.id+'">نسخ الدور</button><button type="button" class="danger" data-delete-custom-role="'+r.id+'">حذف</button></div></td></tr>';
+   return '<tr><td><button type="button" class="soft cf-role-name-link" data-edit-custom-role="'+r.id+'" aria-label="تعديل الدور '+esc(r.name)+'">'+esc(r.name)+'</button><span class="sub">'+esc(r.role_key)+' · '+esc(r.description||'بدون وصف')+'</span></td><td>'+(state.rolePermissions.get(r.id)?.size||0)+'</td><td>'+use+'</td><td>'+statusPill(r.is_active?'active':'paused')+'</td><td><div class="cf-inline-actions"><button type="button" class="soft" data-edit-custom-role="'+r.id+'">تعديل</button><button type="button" class="soft" data-clone-custom-role="'+r.id+'">نسخ الدور</button><button type="button" class="danger" data-delete-custom-role="'+r.id+'">حذف</button></div></td></tr>';
   }).join('')+'</tbody></table>':'<div class="empty">لا توجد أدوار مخصصة تطابق البحث في العميل الحالي.</div>';
   el.querySelectorAll('[data-edit-custom-role]').forEach(b=>b.onclick=()=>{
    const r=state.roles.find(x=>x.id===b.dataset.editCustomRole);if(!r)return;
@@ -4356,7 +4356,7 @@ async function openClientLocations(clientId,options={}){
    if(id){const update=await db.from('count_roles').update({name:payload.name,description:payload.description,updated_by:state.user.id}).eq('id',id);if(update.error)throw update.error;}
    else{const insert=await db.from('count_roles').insert(payload).select('id').single();if(insert.error)throw insert.error;roleId=insert.data.id;createdRoleId=roleId;}
    const rpc=await db.rpc('count_update_role_permissions',{p_role_id:roleId,p_permission_codes:codes});
-   if(rpc.error){if(createdRoleId){const cleanup=await db.from('count_roles').delete().eq('id',createdRoleId);if(cleanup.error)console.error('New role cleanup failed after permission validation:',cleanup.error);}throw rpc.error;}
+   if(rpc.error){if(createdRoleId){const cleanup=await db.from('count_roles').delete().eq('id',createdRoleId);if(cleanup.error)console.error('New role cleanup failed after permission validation:',cleanup.error);}else{const previous=state.roles.find(role=>role.id===roleId);if(previous){const rollback=await db.from('count_roles').update({name:previous.name,description:previous.description||'',updated_by:state.user.id}).eq('id',roleId);if(rollback.error)throw new Error('فشل حفظ الصلاحيات، وفشل أيضاً التراجع عن بيانات الدور: '+rollback.error.message);}}throw rpc.error;}
    resetCustomRole();await loadRoleCatalog();notify('تم حفظ الدور وصلاحياته.');
   }catch(err){fail('تعذر حفظ الدور',err);}finally{setBusy(f,false);}
  });
@@ -4624,7 +4624,7 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('memberSearch').addEventListener('input',renderMembers);
  $('memberProjectFilter').addEventListener('change',renderMembers);
  $('memberStatusFilter').addEventListener('change',renderMembers);
- $('roleClientScope').addEventListener('change',()=>{const next=$('roleClientScope').value||null;if(next!==state.roleClientId){state.roleClientId=next;resetCustomRole();loadRoleCatalog().catch(e=>fail('تعذر تحميل أدوار النطاق المحدد',e));}});
+
  function closeMemberPasswordDialog(){
   state.passwordResetMemberId=null;accountPasswordUserId=null;$('memberPasswordForm').reset();$('memberPasswordStatus').textContent='';$('memberPasswordModal').classList.add('hidden');
  }
