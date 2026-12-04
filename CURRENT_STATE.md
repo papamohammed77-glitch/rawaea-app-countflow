@@ -1,9 +1,15 @@
 ## LVE-825 — فصل إدارة الأدوار وتمكين تحرير صلاحيات الدور الوظيفي من سطره
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
-**الحالة:** DATABASE VERIFIED (RPC ACL + TRANSACTION ROLLBACK + CLIENT SCOPE REJECTION); SOURCE + UNIT + MOCKED PLAYWRIGHT E2E COMMITTED; CI PENDING.  
+**الحالة:** IMPLEMENTATION + DATABASE SECURITY + CI + PAGES PRODUCTION PARITY VERIFIED. **Owner live edit/save acceptance:** pending؛ اختبارات Owner المصادقة في CI تخطّت لغياب الأسرار المحمية، ولم ننفذ تغيير صلاحيات حياً.  
 **المهمة:** إدارة الأدوار في تبويب مستقل، والنقر على سطر الدور الوظيفي يفتح مربعات اختيار التبويبات والصلاحيات، مع الإضافة والإلغاء والحفظ.  
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Supabase:** `rawaea-staging`.
+
+**الالتزام البرمجي المختبَر والمنشور:** `904d1633cc5971a4a360f2821ba81452f7e05c72`  
+**GitHub Actions:** Run #688 — `47442418714` — [النتيجة الناجحة](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47442418714).  
+**النتائج:** Deno type-check PASS؛ application scripts/XLSX import PASS؛ Cloudflare Pages build PASS؛ Node Unit `193 passed / 0 failed / 0 skipped`؛ Playwright `13 passed / 4 skipped`. اختبارات Owner المصادقة تخطّت لأن `COUNTFLOW_OWNER_EMAIL` و`COUNTFLOW_OWNER_PASSWORD` غير مهيّئين في CI.  
+**Production parity:** PASS؛ Playwright طابق نسخة Pages المنشورة مع SHA المختبَر، ولوحة Cloudflare أظهرت نشر `main` للالتزام نفسه.  
+
 
 ### تصحيح الانحراف
 - LVE-824 لم تحقق الطلب: التعديل كان للأدوار المخصصة من نافذة في تبويب المستخدمين، والدور الوظيفي بقي للقراءة فقط. كما كانت `renderRoles()` no-op وكان `roles` يعاد توجيهه إلى `members`.
