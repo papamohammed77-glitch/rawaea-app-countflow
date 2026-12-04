@@ -56,8 +56,8 @@ CREATE POLICY count_user_audit_log_read ON public.count_user_audit_log
   FOR SELECT TO authenticated
   USING (counting_private.is_platform_owner());
 
-REVOKE ALL ON public.count_user_accounts FROM PUBLIC, anon;
-REVOKE ALL ON public.count_user_audit_log FROM PUBLIC, anon;
+REVOKE ALL ON public.count_user_accounts FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.count_user_audit_log FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.count_user_accounts TO authenticated;
 GRANT SELECT ON public.count_user_audit_log TO authenticated;
 

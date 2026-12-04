@@ -158,3 +158,10 @@ CountFlow field/supervisor apps still use their existing private Broadcast contr
 - The production Pages origin was verified by Playwright against exact main commit cf076ce362d9d964a1879feab25a8d421b4827d2 on CI run 44943689352. Deno type-check, 12 source/unit tests, Pages allowlist build, production commit parity and three Chromium smoke tests (owner login shell, exact SHA parity, three RTL mobile shells) passed. Authenticated supervisor/counter E2E, actual DB import, workbook/image export inspection, measured peak memory, real offline multi-device journeys and concurrency load remain OPEN.
 - The streamed synthetic XLSX parser handles 90,000 generated rows in CI; this is not proof of a 90,000-row RPC import or 30–300 concurrent-user capacity. The SQL rollback load tests are source artifacts and were not executed in this checkpoint.
 - Edge Functions remain counting-provision-member v7 and counting-export-session v14 with JWT verification enabled. Pricing policy remains UNKNOWN and is not an approved accounting valuation basis.
+
+
+### Standalone-account baseline and table privilege boundary
+
+The 2026-12-04 staging verification found 1,872 Auth identities but zero CountFlow account profiles, projects, project memberships or client memberships. Auth identities are not automatically imported into CountFlow; an identity becomes a CountFlow account only through the explicit account provisioning workflow or a controlled association.
+
+Both `count_user_accounts` and `count_user_audit_log` have RLS enabled. Authenticated clients receive SELECT only, subject to RLS; INSERT/UPDATE/DELETE are revoked. The service-role Edge Function performs controlled provisioning/audit writes, while owner-only SECURITY DEFINER RPCs perform account role/status/profile updates. Do not restore direct authenticated write grants merely to support UI actions.

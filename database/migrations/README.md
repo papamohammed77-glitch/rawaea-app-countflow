@@ -510,3 +510,19 @@ The CountFlow account and engagement membership are separate entities:
 - The migration backfills account profiles from all existing CountFlow membership rows, including users whose prior memberships are removed, without modifying their Auth credentials or historical memberships.
 
 The migration does not alter unrelated ERP/legacy tables, and it creates no QA user or project. Do not make `count_members.project_id` nullable: doing so would conflate an account directory record with an engagement membership and weaken the existing operation data model.
+
+
+## 2026-12-04 — LVE-818 account-table ACL correction
+
+**Live migration:** `20261204171613` — `countflow_account_table_privilege_hardening_v1`  
+**Tracked source:** `20261204101500_countflow_account_table_privilege_hardening_v1.sql`  
+**Project:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`)
+
+A post-application privilege probe found that the first account-table migration left effective authenticated write privileges. This follow-up revokes all privileges from PUBLIC, anon and authenticated, then grants authenticated SELECT only. Effective privileges were rechecked after application:
+
+| Table | authenticated SELECT | INSERT | UPDATE | DELETE | anon SELECT/INSERT | service_role INSERT |
+|---|---:|---:|---:|---:|---:|---:|
+| `count_user_accounts` | true | false | false | false | false / false | true |
+| `count_user_audit_log` | true | false | false | false | false / false | true |
+
+The owner-only SECURITY DEFINER RPCs retain the account-management path. The provisioning Edge Function uses service_role for controlled writes. No test Auth users, clients, projects or membership records were created.

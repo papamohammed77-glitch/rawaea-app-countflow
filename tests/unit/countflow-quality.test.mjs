@@ -2888,6 +2888,14 @@ test("project association is optional at account creation and can be attached la
   assert.doesNotMatch(admin.slice(admin.indexOf("async function openMemberCreateDialog"),admin.indexOf("async function loadRoleCatalog")), /if\(!projects\.length\)\s*\{/);
 });
 
+test("account table privilege hardening removes direct client writes while preserving read-only access", () => {
+  const migration = read("database/migrations/20261204101500_countflow_account_table_privilege_hardening_v1.sql");
+  assert.match(migration,/REVOKE ALL ON TABLE public\.count_user_accounts FROM PUBLIC, anon, authenticated/);
+  assert.match(migration,/REVOKE ALL ON TABLE public\.count_user_audit_log FROM PUBLIC, anon, authenticated/);
+  assert.match(migration,/GRANT SELECT ON TABLE public\.count_user_accounts TO authenticated/);
+  assert.match(migration,/GRANT SELECT ON TABLE public\.count_user_audit_log TO authenticated/);
+});
+
 test("standalone accounts and reusable global roles are protected by database RLS and owner-only RPCs", () => {
   const migration = read("database/migrations/20261204100000_countflow_account_first_user_identity_v1.sql");
   for (const table of ["count_user_accounts","count_user_audit_log"]) {
