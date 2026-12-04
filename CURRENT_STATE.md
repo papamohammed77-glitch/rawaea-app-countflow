@@ -1,3 +1,32 @@
+## LVE-827 — تشخيص وإغلاق فجوة حفظ صلاحيات الدور مع البحث النشط
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** PHASE 1 DIAGNOSIS COMPLETED; PHASE 2 IMPLEMENTATION NOT STARTED; PHASE 3 CI NOT STARTED.  
+**Branch:** `main` فقط. **HEAD عند التشخيص:** `5f73abc7d1fa64d13409e347683b341ec54bd91c`.  
+**آخر كود متحقق:** `95d8f7c21c2f0ef5cc69df0cd4db0a47c9c97856`. **آخر CI موثق:** #689 / `47443680890` SUCCESS.
+
+### المرحلة 1 — قراءة وتشخيص
+- تمت قراءة الدستور كاملاً، وCURRENT_STATE كاملاً (4118 سطراً)، وتقارير LVE-826/825/824، وتحليل فجوات الأدوار وتقرير Operations workflow المرجعي.
+- ثبت وجود تبويب أدوار مستقل ومودال تحرير الدور الوظيفي، وصندوق التطبيقات، والصلاحيات الممنوحة والمتاحة، وحفظ النظامي عبر RPC مالك ذرية.
+- ثبتت فجوة P1: submit يقرأ `input:checked` من DOM المفلتر، بينما الاختيارات الكاملة موجودة في `state.roleEditorPermissions`. حفظ الدور مع بحث نشط قد يسقط صلاحيات مخفية.
+- **DATABASE VERIFIED:** الأدوار الأربعة الحية auditor/counter/supervisor/client_admin؛ حسابات فعلية مرتبطة بأدوار نظامية؛ لا QA roles. لم تُغير بيانات أو صلاحيات حية.
+- **DATABASE VERIFIED:** دخول Admin/Counter/Supervisor/Monitoring يُتحقق منه عبر RPCs خادمية؛ client_admin scope مستثنى من محرر project roles.
+- **UNKNOWN:** لم يثبت إبطال الواجهة والبيانات المخزنة في صفحة مفتوحة فور تغيير الدور؛ لم نعتمد ذلك كأثر فوري.
+
+**Report:** `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`.  
+**Gap analysis:** `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md`.
+
+### التسليم
+- Phase 1 — diagnosis: **COMPLETED**.
+- Phase 2 — source + Unit + E2E regression: **NOT STARTED**.
+- Phase 3 — CI + production parity + final closeout: **NOT STARTED**.
+- Files changed in this phase: `CURRENT_STATE.md`, `Reports/GAP_ANALYSIS_ROLE_MANAGEMENT_LVE-827.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`.
+- No DB writes or QA data. لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
+
+**Next step:** أصلح قراءة Submit لتستخدم مجموعة الاختيارات الكاملة، ثم أضف اختبار حفظ أثناء بقاء البحث نشطاً.
+
+---
+
 ## LVE-826 — إعادة بناء مودال الأدوار بصناديق منفصلة للممنوح والمتاح
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
