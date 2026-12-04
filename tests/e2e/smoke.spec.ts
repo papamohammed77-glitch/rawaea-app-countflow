@@ -227,6 +227,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         count_clients: [client],
         count_projects: [],
         count_client_members: [],
+        count_client_audit_log: [],
         count_roles: [],
         count_permissions: [],
         count_role_permissions: [],
@@ -723,28 +724,46 @@ test("production login shell renders without an authenticated session", async ({
 });
 
 
-test("Client Directory edits branch names and filters sites by the selected branch", async ({ page }) => {
+test("Client Directory edits branch names, audits the change, and isolates branch/site selection by client", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientId = "00000000-0000-4000-8000-000000000011";
+  const clientB = "00000000-0000-4000-8000-000000000012";
   const projectId = "00000000-0000-4000-8000-000000000021";
+  const projectB = "00000000-0000-4000-8000-000000000022";
   const branchA = "00000000-0000-4000-8000-000000000031";
   const branchB = "00000000-0000-4000-8000-000000000032";
+  const branchOther = "00000000-0000-4000-8000-000000000033";
   const siteA = "00000000-0000-4000-8000-000000000041";
   const siteB = "00000000-0000-4000-8000-000000000042";
-  await page.addInitScript(({ projectId, branchA, branchB, siteA, siteB }) => {
+  const siteOther = "00000000-0000-4000-8000-000000000043";
+  await page.addInitScript(({ clientB, projectId, projectB, branchA, branchB, branchOther, siteA, siteB, siteOther }) => {
     const state = (window as any).__countflowImportMock;
-    state.tables.count_projects.push({
-      id: projectId, client_id: "00000000-0000-4000-8000-000000000011",
-      name: "QA Carrefour", code: "CF-CLIENT-QA-CARREFOUR", status: "active",
+    state.tables.count_clients.push({
+      id: clientB, code: "QA-ZARA", name: "QA Zara", industry: "retail", status: "active",
+      default_timezone: "Africa/Cairo", default_currency: "EGP",
       created_at: "2026-12-01T00:00:00.000Z",
     });
+    state.tables.count_projects.push(
+      {
+        id: projectId, client_id: "00000000-0000-4000-8000-000000000011",
+        name: "QA Carrefour", code: "CF-CLIENT-QA-CARREFOUR", status: "active",
+        created_at: "2026-12-01T00:00:00.000Z",
+      },
+      {
+        id: projectB, client_id: clientB,
+        name: "QA Zara", code: "CF-CLIENT-QA-ZARA", status: "active",
+        created_at: "2026-12-01T00:00:01.000Z",
+      },
+    );
     state.tables.count_locations.push(
       { id: branchA, project_id: projectId, parent_id: null, location_type: "branch", code: "QA-BR-A", name: "فرع القاهرة", sort_order: 0, created_at: "2026-12-01T00:00:00.000Z" },
       { id: siteA, project_id: projectId, parent_id: branchA, location_type: "store", code: "QA-SITE-A", name: "مخزن القاهرة", sort_order: 1, created_at: "2026-12-01T00:00:00.000Z" },
       { id: branchB, project_id: projectId, parent_id: null, location_type: "branch", code: "QA-BR-B", name: "فرع الإسكندرية", sort_order: 2, created_at: "2026-12-01T00:00:00.000Z" },
       { id: siteB, project_id: projectId, parent_id: branchB, location_type: "warehouse", code: "QA-SITE-B", name: "مخزن الإسكندرية", sort_order: 3, created_at: "2026-12-01T00:00:00.000Z" },
+      { id: branchOther, project_id: projectB, parent_id: null, location_type: "branch", code: "QA-BR-OTHER", name: "فرع الجيزة", sort_order: 0, created_at: "2026-12-01T00:00:01.000Z" },
+      { id: siteOther, project_id: projectB, parent_id: branchOther, location_type: "store", code: "QA-SITE-OTHER", name: "مخزن الجيزة", sort_order: 1, created_at: "2026-12-01T00:00:01.000Z" },
     );
-  }, { projectId, branchA, branchB, siteA, siteB });
+  }, { clientB, projectId, projectB, branchA, branchB, branchOther, siteA, siteB, siteOther });
 
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -759,11 +778,18 @@ test("Client Directory edits branch names and filters sites by the selected bran
   await page.locator("#cfClientLocationName").fill("فرع القاهرة الرئيسي");
   await page.locator("#cfClientLocationSave").click();
   await expect(page.locator("#cfClientLocationRows")).toContainText("فرع القاهرة الرئيسي");
+  await expect(page.locator("#cfClientLocationFeedback")).toContainText("تم حفظ اسم الفرع");
   const renamed = await page.evaluate((id) => {
     const row = (window as any).__countflowImportMock.tables.count_locations.find((x: any) => x.id === id);
     return { id: row?.id, project_id: row?.project_id, code: row?.code, name: row?.name, parent_id: row?.parent_id };
   }, branchA);
   expect(renamed).toEqual({ id: branchA, project_id: projectId, code: "QA-BR-A", name: "فرع القاهرة الرئيسي", parent_id: null });
+  const renameAudit = await page.evaluate((id) => (window as any).__countflowImportMock.tables.count_client_audit_log.filter((row: any) => row.action === "location.renamed" && row.entity_id === id), branchA);
+  expect(renameAudit).toHaveLength(1);
+  expect(renameAudit[0]).toMatchObject({
+    client_id: clientId, entity_type: "location",
+    details: { project_id: projectId, location_type: "branch", code: "QA-BR-A", previous_name: "فرع القاهرة", name: "فرع القاهرة الرئيسي" },
+  });
 
   await page.locator('[data-client-location-edit="' + branchB + '"]').click();
   await page.locator("#cfClientLocationName").fill("فرع القاهرة الرئيسي");
@@ -774,7 +800,10 @@ test("Client Directory edits branch names and filters sites by the selected bran
   await page.locator("#cfClientLocationsClose").click();
 
   await page.locator('.side .nav[data-tab="operations"]').click();
-  await page.locator("#openSessionCreateFromTab").click();
+  await page.locator("#newOperationButton").click();
+  await expect(page.locator("#operationCreateModal")).toBeVisible();
+  await page.locator("#taskClient").selectOption(clientId);
+  await expect(page.locator('#taskBranchLocation option[value="' + branchA + '"]')).toHaveCount(1);
   await expect(page.locator("#taskBranchLocation")).toBeEnabled();
   await page.locator("#taskBranchLocation").selectOption(branchA);
   const sitesForA = await page.locator("#taskSiteLocation option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
@@ -784,6 +813,16 @@ test("Client Directory edits branch names and filters sites by the selected bran
   const sitesForB = await page.locator("#taskSiteLocation option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
   expect(sitesForB).toContain(siteB);
   expect(sitesForB).not.toContain(siteA);
+
+  await page.locator("#taskClient").selectOption(clientB);
+  await expect(page.locator('#taskBranchLocation option[value="' + branchOther + '"]')).toHaveCount(1);
+  await expect(page.locator('#taskBranchLocation option[value="' + branchA + '"]')).toHaveCount(0);
+  await expect(page.locator('#taskBranchLocation option[value="' + branchB + '"]')).toHaveCount(0);
+  await page.locator("#taskBranchLocation").selectOption(branchOther);
+  const sitesForOtherClient = await page.locator("#taskSiteLocation option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
+  expect(sitesForOtherClient).toContain(siteOther);
+  expect(sitesForOtherClient).not.toContain(siteA);
+  expect(sitesForOtherClient).not.toContain(siteB);
 });
 
 test("users and permissions E2E creates a global role, a standalone account, then attaches the same account to a project", async ({ page }) => {
