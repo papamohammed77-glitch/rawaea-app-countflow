@@ -110,7 +110,7 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
       if (name === "count_can_manage_project_members" || name === "count_can_manage_operation") return { data: true, error: null };
       if (name === "count_project_assignable_roles") {
         const project = state.tables.count_projects.find((row: any) => row.id === args?.p_project_id);
-        return { data: state.tables.count_roles.filter((role: any) => role.scope === "project" && role.is_active !== false && (role.is_system || role.client_id === project?.client_id)), error: null };
+        return { data: state.tables.count_roles.filter((role: any) => role.scope === "project" && role.is_active !== false && (role.is_system || role.client_id === null || role.client_id === project?.client_id)), error: null };
       }
       if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
         ...member, email: member.email || "qa.user@example.invalid", role_name: state.tables.count_roles.find((role: any) => role.id === member.role_id)?.name || member.role,
@@ -690,14 +690,24 @@ test("users and permissions E2E creates a global role, a standalone account, the
   expect(await page.locator("#memberTable")).toContainText("أحمد محمد");
   await expect(page.locator("#memberTable")).toContainText("غير مرتبط حالياً بأي تكليف");
 
-  const accountId = await page.evaluate(() => (window as any).__countflowImportMock.tables.count_user_accounts[0].user_id);
+  const accountId = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const project = state.tables.count_projects.find((row: any) => row.id === "00000000-0000-4000-8000-000000000022");
+    state.tables.count_roles.push({
+      id: "qa-client-project-role", client_id: project.client_id,
+      role_key: "qa_client_project", name: "مشرف خاص بالعميل",
+      scope: "project", is_system: false, is_active: true,
+    });
+    return state.tables.count_user_accounts[0].user_id;
+  });
   await page.locator('[data-account-attach="' + accountId + '"]').click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
   await expect(page.locator("#memberEmail")).toHaveValue("ahmed.qa@example.invalid");
   await expect(page.locator("#memberEmail")).toBeDisabled();
   await expect(page.locator("#memberPassword")).toBeDisabled();
   await page.locator("#memberCreateProject").selectOption("00000000-0000-4000-8000-000000000022");
-  await page.locator("#memberRole").selectOption(String(savedRole.role.id));
+  await expect(page.locator('#memberRole option[value="qa-client-project-role"]')).toHaveCount(1);
+  await page.locator("#memberRole").selectOption("qa-client-project-role");
   await expect(page.locator("#memberCreateSubmit")).toBeEnabled();
   await page.locator("#memberCreateSubmit").click();
   await expect(page.locator("#memberCreateModal")).toBeHidden();
@@ -705,6 +715,8 @@ test("users and permissions E2E creates a global role, a standalone account, the
   expect(provision.body.project_id).toBe("00000000-0000-4000-8000-000000000022");
   expect(provision.body.email).toBe("ahmed.qa@example.invalid");
   expect(provision.body.password).toBe("");
+  expect(provision.body.role_id).toBe("qa-client-project-role");
+  expect(await page.evaluate(() => (window as any).__countflowImportMock.tables.count_user_accounts[0].default_role_id)).toBe(savedRole.role.id);
   expect(await page.evaluate(() => (window as any).__countflowImportMock.tables.count_user_accounts.length)).toBe(1);
   expect(await page.evaluate(() => (window as any).__countflowImportMock.tables.count_members.length)).toBe(1);
 });

@@ -4116,7 +4116,7 @@ async function openClientLocations(clientId,options={}){
   const role=memberCreateAssignableRoles.find(r=>r.id===roleId);
   const project=projectId?memberCreationProjects().find(p=>p.id===projectId):null;
   const projectAllowed=!projectId?Boolean(state.platformOwner):Boolean(project&&(state.platformOwner||state.memberManageProjects?.has(project.id)));
-  const roleAllowed=Boolean(role&&role.scope==='project'&&role.is_active&&(state.platformOwner?role.client_id===null:Boolean(project&&(role.is_system||role.client_id===project.client_id))));
+  const roleAllowed=Boolean(role&&role.scope==='project'&&role.is_active&&(state.platformOwner?(role.client_id===null||Boolean(project&&role.client_id===project.client_id)):Boolean(project&&(role.is_system||role.client_id===project.client_id))));
   const displayName=$('memberName')?.value.trim()||'';
   const email=$('memberEmail')?.value.trim()||'';
   const password=$('memberPassword')?.value||'';
@@ -4130,13 +4130,22 @@ async function openClientLocations(clientId,options={}){
   const projectId=$('memberCreateProject')?.value||'';
   const project=projectId?memberCreationProjects().find(p=>p.id===projectId):null;
   const candidates=(state.roles||[]).filter(role=>role.scope==='project'&&role.is_active);
-  memberCreateAssignableRoles=state.platformOwner
-   ?candidates.filter(role=>role.client_id===null)
-   :candidates.filter(role=>project&&(role.is_system||role.client_id===project.client_id));
-  $('memberRole').innerHTML='<option value="">اختر الدور</option>'+memberCreateAssignableRoles.map(role=>'<option value="'+esc(role.id)+'">'+esc(role.name)+(role.is_system?' · نظامي':' · عام')+'</option>').join('');
+  if(state.platformOwner&&project){
+   // Server RPC returns active global roles and client roles eligible for this exact project.
+   const {data,error}=await db.rpc('count_project_assignable_roles',{p_project_id:project.id});
+   if(error)throw error;
+   if(requestToken!==memberCreateRoleRequestToken)return;
+   memberCreateAssignableRoles=(data||[]).map(role=>({...role,is_active:true}));
+  }else if(state.platformOwner){
+   // Standalone account creation has no client context; only reusable global roles are eligible.
+   memberCreateAssignableRoles=candidates.filter(role=>role.client_id===null);
+  }else{
+   memberCreateAssignableRoles=candidates.filter(role=>project&&(role.is_system||role.client_id===project.client_id));
+  }
+  $('memberRole').innerHTML='<option value="">اختر الدور</option>'+memberCreateAssignableRoles.map(role=>'<option value="'+esc(role.id)+'">'+esc(role.name)+(role.is_system?' · نظامي':role.client_id?' · مخصص للعميل':' · عام')+'</option>').join('');
   $('memberRole').disabled=!memberCreateAssignableRoles.length;
   $('memberRoleHelp').textContent=memberCreateAssignableRoles.length
-   ?'الأدوار تُدار بصورة مستقلة عن العملاء والتكليفات. اختر الدور الآن، ويمكن ربط الحساب بعملية لاحقاً.'
+   ?(state.platformOwner&&project?'يمكن استخدام دور عام أو دور مخصص لنفس عميل التكليف. لا تظهر أدوار العملاء الآخرين.':'الأدوار تُدار بصورة مستقلة عن العملاء والعمليات. اختر الدور الآن، ويمكن ربط الحساب بعملية لاحقاً.')
    :'لا توجد أدوار مناسبة لهذا النطاق؛ أنشئ دوراً عاماً أولاً أو راجع صلاحية إدارة التكليف.';
   if(memberCreateExistingAccount?.role_id&&memberCreateAssignableRoles.some(role=>role.id===memberCreateExistingAccount.role_id))$('memberRole').value=memberCreateExistingAccount.role_id;
   if(project){
@@ -4723,7 +4732,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
   try{
    const selectedRole=memberCreateAssignableRoles.find(r=>r.id===$('memberRole').value);
    if(!selectedRole||selectedRole.scope!=='project'||selectedRole.is_active!==true)throw new Error('اختر دوراً نشطاً قابلاً للإسناد.');
-   if(state.platformOwner&&selectedRole.client_id!==null)throw new Error('اختر دوراً عاماً قابلاً لإعادة الاستخدام.');
+   if(state.platformOwner&&(!targetProject?selectedRole.client_id!==null:(selectedRole.client_id!==null&&selectedRole.client_id!==targetProject.client_id)))throw new Error('اختر دوراً عاماً أو دوراً مخصصاً لنفس عميل التكليف.');
    if(!state.platformOwner&&(!targetProject||(!selectedRole.is_system&&selectedRole.client_id!==targetProject.client_id)))throw new Error('الدور المختار لا ينتمي إلى العميل المرتبط بالتكليف.');
    const email=(memberCreateExistingAccount?.email||$('memberEmail').value).trim().toLowerCase();
    const body={action:'create',...(targetProjectId?{project_id:targetProjectId}:{}),email,password:$('memberPassword').value,display_name:$('memberName').value.trim(),username:email,role:selectedRole.role_key,role_id:selectedRole.id};

@@ -2879,6 +2879,14 @@ test("Owner can create and manage a standalone account when there are no clients
   assert.match(admin, /data-account-password/);
 });
 
+test("owner may use a client-scoped custom role only when linking an account to a project for that same client", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin,/db\.rpc\('count_project_assignable_roles',\{p_project_id:project\.id\}\)/);
+  assert.match(admin,/role\.client_id===null\|\|Boolean\(project&&role\.client_id===project\.client_id\)/);
+  assert.match(admin,/selectedRole\.client_id!==targetProject\.client_id/);
+  assert.match(admin,/role\.client_id\?' · مخصص للعميل':' · عام'/);
+});
+
 test("project association is optional at account creation and can be attached later without a new identity", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /const targetProjectId=\$\('memberCreateProject'\)\.value\|\|null/);
