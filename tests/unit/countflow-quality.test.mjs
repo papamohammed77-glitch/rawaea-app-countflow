@@ -2900,6 +2900,21 @@ test("project association is optional at account creation and can be attached la
   assert.doesNotMatch(admin.slice(admin.indexOf("async function openMemberCreateDialog"),admin.indexOf("async function loadRoleCatalog")), /if\(!projects\.length\)\s*\{/);
 });
 
+test("changing an account default role never overwrites project-specific membership roles", () => {
+  const migration = read("database/migrations/20261204173000_countflow_separate_account_default_and_membership_roles_v1.sql");
+  const start = migration.indexOf("CREATE OR REPLACE FUNCTION public.count_set_user_default_role");
+  const end = migration.indexOf("$function$;", start);
+  assert.ok(start >= 0 && end > start);
+  const fn = migration.slice(start, end);
+  assert.match(fn,/UPDATE public\.count_user_accounts/);
+  assert.doesNotMatch(fn,/UPDATE public\.count_members/);
+  assert.match(fn,/membership_roles_unchanged',true/);
+  assert.match(fn,/count_user_audit_log/);
+  const admin = read("countflow-admin.html");
+  assert.match(admin,/تم حفظ الدور الافتراضي للحساب\. أدوار عضوياته تظل مستقلة حسب كل تكليف/);
+  assert.doesNotMatch(admin,/تطبيقه على عضويات التكليف الحالية/);
+});
+
 test("application-permission columns exclude paused project memberships while preserving active account-default roles", () => {
   const migration = read("database/migrations/20261204172414_countflow_account_directory_effective_application_permissions_v1.sql");
   assert.match(migration,/membership\.status='active'/);

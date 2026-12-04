@@ -32,6 +32,7 @@
 - `countflow_account_table_privilege_hardening_v1` مطبقة بالنسخة الحية `20261204171613`.
 - `counting-provision-member` الإصدار 10 — ACTIVE — verify_jwt=true.
 - هجرة `countflow_account_directory_effective_application_permissions_v1` مطبقة بالنسخة الحية `20261204172414`؛ روابط التطبيقات في الدليل تعتمد على الدور الافتراضي والعضويات النشطة فقط، ولا تعتمد على العضويات الموقوفة.
+- هجرة `countflow_separate_account_default_and_membership_roles_v1` مطبقة بالنسخة الحية `20261204173135`؛ تغيير الدور الافتراضي يحدّث حساب المستخدم فقط ولا يغيّر دور أي عضوية مشروع قائمة.
 - الأعداد بعد التطبيق: Auth users=1872، CountFlow account profiles=0، projects=0، project members=0، client members=0. هويات Auth القديمة لم تُحوّل تلقائياً إلى حسابات CountFlow.
 - لم يتم إنشاء حساب اختبار أو عميل أو مشروع أو عضوية أو عملية دائمة في staging.
 

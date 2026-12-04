@@ -98,6 +98,10 @@ RLS policies remain enabled. This is the final effective privilege result, not a
 
 The 1,872 existing Auth identities are not 1,872 CountFlow accounts. The staging system previously had no CountFlow memberships from which to backfill account profiles. Existing unrelated Auth identities were intentionally not bulk-imported into CountFlow. No test Auth users, clients, projects, memberships or operations were created.
 
+### Account default role is not an engagement-membership role
+
+A reusable account default role is a profile default, not an instruction to overwrite all existing memberships. Live migration `20261204173135` changes the owner-only `count_set_user_default_role` RPC to update only `count_user_accounts.default_role_id` and its account audit event. It deliberately leaves `count_members.role_id` and `count_members.role` unchanged, preserving any client-specific role already assigned to an engagement. New associations still receive the selected eligible role on that specific membership.
+
 ## 7. Effective application-permission display
 
 A final live-source review found that `count_user_directory` and `count_project_member_directory_v2` could still include permission codes inherited from a paused project membership when computing the UI's application links. The authorization functions already denied access, so this was a display-consistency gap rather than a permission bypass. Migration `20261204172414` now:

@@ -1354,7 +1354,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   try{
    const {data,error}=await db.rpc('count_set_user_default_role',{p_user_id:userId,p_role_id:select.value});
    if(error){const message=String(error.message||'');if(message.includes('CANNOT_REMOVE_LAST_ACTIVE_PROJECT_SUPERVISOR'))throw new Error('لا يمكن تغيير الدور لأن المستخدم هو آخر مشرف نشط في أحد التكليفات.');throw error;}
-   notify('تم حفظ الدور الافتراضي وتطبيقه على عضويات التكليف الحالية.');
+   notify('تم حفظ الدور الافتراضي للحساب. أدوار عضوياته تظل مستقلة حسب كل تكليف.');
    await loadGlobalOperations();
   }catch(error){fail('تعذر حفظ دور الحساب',error);}
  }

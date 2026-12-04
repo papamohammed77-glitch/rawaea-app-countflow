@@ -534,3 +534,10 @@ The owner-only SECURITY DEFINER RPCs retain the account-management path. The pro
 **Tracked source:** `20261204172414_countflow_account_directory_effective_application_permissions_v1.sql`
 
 The account directory now aggregates application/screen permissions from the default account role and **active** project memberships only. A paused membership remains visible in the engagement-association list but no longer contributes app launch or screen permissions. The project member directory likewise exposes application permissions only when both the project membership and the CountFlow account are active. This changes display projections only; actual access was already gated by the permission functions. No membership, role grant, assignment, account or count data was modified.
+
+## 2026-12-04 — Separate account default roles from project membership roles
+
+**Live migration:** `20261204173135` — `countflow_separate_account_default_and_membership_roles_v1`  
+**Tracked source:** `20261204173000_countflow_separate_account_default_and_membership_roles_v1.sql`
+
+The owner-only `count_set_user_default_role` RPC updates only `count_user_accounts.default_role_id` and the account audit log. It deliberately does not update `count_members.role_id` or `count_members.role`. The account's reusable role is a default for future associations; each existing engagement membership keeps its explicitly selected project/client role. This prevents changing the default from overwriting client-specific authorization. The RPC continues to validate platform-owner authority, the protected owner identity, and application permission dependencies. Effective ACL verification: anon EXECUTE=false, authenticated EXECUTE=true behind the owner guard; direct authenticated UPDATE/INSERT on account and audit tables remains false.
