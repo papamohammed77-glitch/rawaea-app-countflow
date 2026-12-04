@@ -526,3 +526,11 @@ A post-application privilege probe found that the first account-table migration 
 | `count_user_audit_log` | true | false | false | false | false / false | true |
 
 The owner-only SECURITY DEFINER RPCs retain the account-management path. The provisioning Edge Function uses service_role for controlled writes. No test Auth users, clients, projects or membership records were created.
+
+
+## 2026-12-04 — LVE-818 effective application-permission display
+
+**Live migration:** `20261204172414` — `countflow_account_directory_effective_application_permissions_v1`  
+**Tracked source:** `20261204172414_countflow_account_directory_effective_application_permissions_v1.sql`
+
+The account directory now aggregates application/screen permissions from the default account role and **active** project memberships only. A paused membership remains visible in the engagement-association list but no longer contributes app launch or screen permissions. The project member directory likewise exposes application permissions only when both the project membership and the CountFlow account are active. This changes display projections only; actual access was already gated by the permission functions. No membership, role grant, assignment, account or count data was modified.

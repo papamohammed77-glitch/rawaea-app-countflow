@@ -98,6 +98,15 @@ RLS policies remain enabled. This is the final effective privilege result, not a
 
 The 1,872 existing Auth identities are not 1,872 CountFlow accounts. The staging system previously had no CountFlow memberships from which to backfill account profiles. Existing unrelated Auth identities were intentionally not bulk-imported into CountFlow. No test Auth users, clients, projects, memberships or operations were created.
 
+## 7. Effective application-permission display
+
+A final live-source review found that `count_user_directory` and `count_project_member_directory_v2` could still include permission codes inherited from a paused project membership when computing the UI's application links. The authorization functions already denied access, so this was a display-consistency gap rather than a permission bypass. Migration `20261204172414` now:
+- keeps account-default role permissions visible independently of project assignment;
+- aggregates project-membership permissions only from memberships with `status='active'`;
+- suppresses member-directory application permissions when either the project membership or the global account is paused.
+
+The migration does not alter roles, memberships, assignments, Auth identities, or count records.
+
 ## 7. Automated test coverage and CI status
 
 New source/unit checks cover:

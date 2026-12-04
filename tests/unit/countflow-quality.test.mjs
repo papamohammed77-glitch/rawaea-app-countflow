@@ -2892,12 +2892,10 @@ test("project association is optional at account creation and can be attached la
   assert.doesNotMatch(admin.slice(admin.indexOf("async function openMemberCreateDialog"),admin.indexOf("async function loadRoleCatalog")), /if\(!projects\.length\)\s*\{/);
 });
 
-test("account table privilege hardening removes direct client writes while preserving read-only access", () => {
-  const migration = read("database/migrations/20261204101500_countflow_account_table_privilege_hardening_v1.sql");
-  assert.match(migration,/REVOKE ALL ON TABLE public\.count_user_accounts FROM PUBLIC, anon, authenticated/);
-  assert.match(migration,/REVOKE ALL ON TABLE public\.count_user_audit_log FROM PUBLIC, anon, authenticated/);
-  assert.match(migration,/GRANT SELECT ON TABLE public\.count_user_accounts TO authenticated/);
-  assert.match(migration,/GRANT SELECT ON TABLE public\.count_user_audit_log TO authenticated/);
+test("application-permission columns exclude paused project memberships while preserving active account-default roles", () => {
+  const migration = read("database/migrations/20261204172414_countflow_account_directory_effective_application_permissions_v1.sql");
+  assert.match(migration,/membership\.status='active'/);
+  assert.match(migration,/WHERE m\.status='active'[\s\S]*?counting_private\.is_countflow_account_active\(m\.user_id\)/);
 });
 
 test("account table privilege hardening removes direct client writes while preserving read-only access", () => {
