@@ -2977,6 +2977,26 @@ test("standalone accounts and reusable global roles are protected by database RL
   assert.doesNotMatch(migration,/GRANT INSERT, UPDATE ON public\.count_user_accounts TO authenticated/);
 });
 
+test("account-first provisioning skips UUID profile lookup when Auth identity does not yet exist", () => {
+  const source = read("functions/counting-provision-member/index.ts");
+  const helperStart = source.indexOf("async function ensureAuthIdentity(");
+  const helperEnd = source.indexOf("\nasync function cleanupNewIdentity", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = source.slice(helperStart, helperEnd);
+  assert.match(helper, /knownAuthUser === undefined/);
+  assert.match(helper, /: knownAuthUser/);
+
+  const accountStart = source.indexOf("// Account-first path:");
+  const projectMembershipStart = source.indexOf("\n    if (!username)", accountStart);
+  assert.ok(accountStart >= 0 && projectMembershipStart > accountStart);
+  const accountOnly = source.slice(accountStart, projectMembershipStart);
+  assert.match(accountOnly, /const existingAuthUser = await findAuthUserByEmail\(admin, email\)/);
+  assert.match(accountOnly, /let existingAccount: \{ user_id: string; status: string \} \| null = null/);
+  assert.match(accountOnly, /if \(existingAuthUser\) \{[\s\S]*?\.eq\("user_id", existingAuthUser\.id\)\.maybeSingle\(\)/);
+  assert.match(accountOnly, /ensureAuthIdentity\(admin, email, password, displayName, existingAuthUser\)/);
+  assert.doesNotMatch(accountOnly, /\.eq\("user_id",[^\n]*\|\|\s*""/);
+});
+
 test("account provisioning supports no-project creation and audited account-level operations", () => {
   const source = read("functions/counting-provision-member/index.ts");
   assert.match(source,/if \(!projectId\)/);

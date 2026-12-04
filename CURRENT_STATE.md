@@ -1,3 +1,38 @@
+## LVE-820 — إصلاح إنشاء الحساب المستقل: عدم استعلام UUID فارغ
+
+**التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** CODE FIX COMMITTED — CI PENDING — EDGE v11 NOT DEPLOYED.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — الفرع `main` فقط.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**الأساس:** `0b67e31a801f75c4bc14dc711d3c862f3accc54d`.
+
+### التشخيص المثبت
+- **CODE VERIFIED:** المسار account-only كان يمرر `""` إلى lookup على `count_user_accounts.user_id` بعد أن يعيد بحث Auth قيمة null.
+- **DATABASE VERIFIED:** `user_id` من نوع UUID، و`pg_input_is_valid('', 'uuid') = false`.
+- **LOG VERIFIED:** POST إلى Edge v10 أعاد HTTP 500 عند وقت البلاغ مع `ACCOUNT_LOOKUP_FAILED` من استجابة العميل؛ سجلات الوظيفة لا تحتوي stack trace داخلياً، لذا لا ننسب لها إثبات نص الاستثناء.
+- **UI VERIFIED:** واجهة المستخدم ترسل account-only payload صحيحاً؛ لا تغيير مطلوب في الواجهة.
+
+### التعديل
+- أصبح lookup لملف الحساب مشروطاً بوجود Auth identity حقيقية فقط.
+- تمرير نتيجة Auth lookup إلى `ensureAuthIdentity` يمنع إعادة البحث ويضمن إنشاء هوية جديدة إذا لم توجد.
+- منع استخدام UUID فارغ وإضافة تسجيل لرمز خطأ lookup عند فشل استعلام profile.
+- إضافة unit regression test يمنع عودة هذا المسار.
+
+### التحقق والبيانات
+- **CODE VERIFIED:** patch invariants قبل إنشاء commit: guard موجود، UUID الحقيقي فقط، cached identity passed، لا fallback فارغ.
+- **DATABASE VERIFIED:** accounts=0, clients=0, projects=0, project_members=0, auth.users=1872 قبل التعديل. لم تتغير.
+- **E2E SOURCE VERIFIED:** Playwright الحالي يغطي إنشاء standalone account وربط الحساب نفسه بتكليف لاحقاً عبر Mock.
+- **CI PENDING:** يجب التحقق بعد commit.
+- **EDGE DEPLOY PENDING:** v10 تبقى كما هي حتى نجاح CI.
+- لا تم إنشاء أي QA user أو client أو project أو membership، ولا تغييرات DDL/DML/RLS/GRANT/RPC.
+
+**المرحلة 1 اكتملت: تشخيص السبب الجذري وتنفيذ patch واختبار الانحدار. المرحلة 2 لم تبدأ: CI ثم نشر Edge v11 والتحقق.**
+
+**الملفات:** `functions/counting-provision-member/index.ts`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-820.md`.
+
+**لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.**
+
+---
 ## LVE-819 — مكتمل: إصلاح إقلاع Admin والتنقل بين التبويبات
 
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  

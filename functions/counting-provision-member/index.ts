@@ -41,8 +41,17 @@ async function callerPermission(caller: any, rpcName: string, args: Record<strin
   return data === true;
 }
 
-async function ensureAuthIdentity(admin: any, email: string, password: string, displayName: string) {
-  let authUser = await findAuthUserByEmail(admin, email);
+async function ensureAuthIdentity(
+  admin: any,
+  email: string,
+  password: string,
+  displayName: string,
+  knownAuthUser?: any | null,
+) {
+  // undefined means no lookup has happened; null means the caller already checked and found no identity.
+  let authUser = knownAuthUser === undefined
+    ? await findAuthUserByEmail(admin, email)
+    : knownAuthUser;
   let accountCreated = false;
   let accountReused = false;
 
@@ -315,13 +324,24 @@ Deno.serve(async (req) => {
       if (codes.has("app.monitoring.access") && !codes.has("control.read")) return reply({ error: "APP_MONITORING_REQUIRES_CONTROL_READ" }, 400);
       if (codes.has("app.admin.access") && !["operation.read","operation.manage","team.read","team.manage","control.read"].some(code => codes.has(code))) return reply({ error: "APP_ADMIN_REQUIRES_SCREEN_PERMISSION" }, 400);
 
-      const { data: existingAccount, error: accountLookupError } = await admin.from("count_user_accounts")
-        .select("user_id,status").eq("user_id", (await findAuthUserByEmail(admin, email))?.id || "").maybeSingle();
-      if (accountLookupError) return reply({ error: "ACCOUNT_LOOKUP_FAILED" }, 500);
+      // Resolve Auth identity once. A new email has no UUID to query in count_user_accounts.
+      const existingAuthUser = await findAuthUserByEmail(admin, email);
+      let existingAccount: { user_id: string; status: string } | null = null;
+      if (existingAuthUser) {
+        const { data, error: accountLookupError } = await admin.from("count_user_accounts")
+          .select("user_id,status").eq("user_id", existingAuthUser.id).maybeSingle();
+        if (accountLookupError) {
+          console.error("CountFlow account profile lookup failed", {
+            code: accountLookupError.code || "UNKNOWN",
+          });
+          return reply({ error: "ACCOUNT_LOOKUP_FAILED" }, 500);
+        }
+        existingAccount = data;
+      }
       if (existingAccount?.status === "paused") return reply({ error: "USER_ACCOUNT_PAUSED" }, 409);
 
       const { authUser, accountCreated, accountReused } =
-        await ensureAuthIdentity(admin, email, password, displayName);
+        await ensureAuthIdentity(admin, email, password, displayName, existingAuthUser);
       if (existingAccount) {
         const { error: roleUpdateError } = await caller.rpc("count_set_user_default_role", {
           p_user_id: authUser.id,
