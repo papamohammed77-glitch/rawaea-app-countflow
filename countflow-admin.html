@@ -4168,8 +4168,6 @@ async function openClientLocations(clientId,options={}){
   $('memberCreateProject').disabled=!state.platformOwner&&!projects.length;
   $('memberCreateFields').classList.remove('hidden');
   $('memberCreatePrerequisite').classList.add('hidden');
-  $('memberCreateGoClients').classList.add('hidden');
-  $('memberCreateGoOperations').classList.add('hidden');
   $('memberCreateTitle').textContent=memberCreateExistingAccount?'ربط المستخدم بتكليف':'مستخدم جديد';
   $('memberCreateSubmit').textContent=memberCreateExistingAccount?'ربط المستخدم بالتكليف':'إنشاء الحساب';
   if(memberCreateExistingAccount){
@@ -4540,8 +4538,6 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('memberCreateProject').addEventListener('change',()=>loadMemberCreateAssignableRoles().catch(error=>fail('تعذر تحميل الأدوار العامة',error)));
  $('memberRole').addEventListener('change',syncMemberCreateSubmit);
  ['memberName','memberEmail','memberPassword'].forEach(id=>$(id).addEventListener('input',syncMemberCreateSubmit));
- $('memberCreateGoClients').addEventListener('click',()=>{closeWorkspaceDialog('memberCreateModal');activateTab('clients');loadClients().catch(error=>fail('تعذر فتح دليل العملاء',error));});
- $('memberCreateGoOperations').addEventListener('click',()=>{closeWorkspaceDialog('memberCreateModal');activateTab('operations');openOperationCreateModal().catch(error=>fail('تعذر فتح إنشاء المهمة',error));});
  $('closeMemberCreateModal').addEventListener('click',()=>closeWorkspaceDialog('memberCreateModal'));
  ['roleManagementPanel','memberCreateModal'].forEach(id=>$(id).addEventListener('mousedown',event=>{if(event.target===event.currentTarget)closeWorkspaceDialog(id);}));
  $('productImportFile').addEventListener('change',()=>{state.productImportRows=[];state.productImportRowCount=0;state.productImportHeaders=[];state.productImportMapping={};state.productImportMappingId=null;$('productImportPreview').textContent='';$('productImportResult').textContent='';$('productImportMapping').classList.add('hidden');$('productImportCommitBtn').disabled=true;});

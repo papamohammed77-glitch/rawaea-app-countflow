@@ -895,6 +895,22 @@ test("Database image hardening keeps private Storage and rejects cross-project, 
   assert.doesNotMatch(migration, /ALTER\s+TABLE\s+public\.count_products\s+ADD\s+COLUMN\s+image_url/i);
 });
 
+test("Admin startup event listeners target existing DOM elements and exclude removed account prerequisite buttons", () => {
+  const admin = read("countflow-admin.html");
+  assert.doesNotMatch(admin,/memberCreateGoClients|memberCreateGoOperations/);
+  const start = admin.indexOf("$('projectPicker').addEventListener('change'");
+  const end = admin.indexOf("function closeMemberPasswordDialog()", start);
+  assert.ok(start >= 0 && end > start, "Admin event initialization block must exist");
+  const initialization = admin.slice(start, end);
+  const targets = [...initialization.matchAll(/\$\('([^']+)'\)\.addEventListener\(/g)].map(match => match[1]);
+  const markupIds = new Set([...admin.matchAll(/\bid=["']([^"']+)["']/g)].map(match => match[1]));
+  const missingTargets = [...new Set(targets.filter(id => !markupIds.has(id)))];
+  assert.deepEqual(missingTargets, [], "Startup event listeners must only bind existing DOM elements");
+  for (const id of ["memberName", "memberEmail", "memberPassword"]) {
+    assert.ok(markupIds.has(id), "Missing account editor input: " + id);
+  }
+});
+
 test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky table headers", () => {
   const admin = read("countflow-admin.html");
   const navTabs = [...admin.matchAll(/class="nav(?: active)?" data-tab="([^"]+)"/g)].map((match) => match[1]);

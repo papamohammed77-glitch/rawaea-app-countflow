@@ -509,6 +509,8 @@ test.describe("CountFlow counter", () => {
 
 test("admin five-domain navigation works end to end with an isolated Owner session", async ({ page }) => {
   test.setTimeout(60000);
+  const uncaughtPageErrors: string[] = [];
+  page.on("pageerror", error => uncaughtPageErrors.push(error.message));
   await installMockOwnerSession(page);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -551,6 +553,7 @@ test("admin five-domain navigation works end to end with an isolated Owner sessi
   await expect(page.locator("#tab-projects")).toBeHidden();
   await expect(page.locator("#tab-sessions")).toBeHidden();
   await expect(page.locator('.side [data-tab="projects"],.side [data-tab="sessions"]')).toHaveCount(0);
+  expect(uncaughtPageErrors).toEqual([]);
 });
 
 test("authenticated Owner sees exactly five primary domains and contextual destinations", async ({ page }) => {
