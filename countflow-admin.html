@@ -3962,9 +3962,9 @@ async function openClientLocations(clientId,options={}){
       if(verifyError)throw verifyError;if(!verifiedWorkspace)throw new Error('مساحة البيانات التي أعادها النظام لا تتبع العميل المحدد.');
      }
      if(editing){
+      const previousName=locations.find(x=>x.id===editId.value)?.name||'';
       const {data,error}=await db.from('count_locations').update({name:title}).eq('id',editId.value).eq('project_id',targetProjectId).select('id,project_id,parent_id,location_type,code,name,sort_order,created_at').maybeSingle();
       if(error)throw error;if(!data)throw new Error('لم يتم العثور على سجل الفرع أو الموقع داخل مساحة هذا العميل؛ لم تُحفظ أي تغييرات.');
-      const previousName=locations.find(x=>x.id===data.id)?.name||'';
       let auditError=null;try{auditError=await writeClientAudit(clientId,'location.renamed','location',data.id,{project_id:targetProjectId,location_type:data.location_type,code:data.code,previous_name:previousName,name:data.name});}catch(auditFailure){auditError=auditFailure;}
       locations=locations.map(x=>x.id===data.id?data:x);render();resetEditor();
       const successMessage=data.location_type==='branch'?'تم حفظ اسم الفرع بنجاح مع الاحتفاظ بارتباطاته.':'تم حفظ اسم الموقع بنجاح مع الاحتفاظ بارتباطاته.';
