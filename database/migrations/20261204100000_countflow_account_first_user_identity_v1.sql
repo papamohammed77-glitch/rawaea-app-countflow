@@ -880,8 +880,10 @@ BEGIN
     RAISE EXCEPTION 'OPERATION_CREATE_PERMISSION_REQUIRED';
   END IF;
   IF nullif(btrim(p_name),'') IS NULL OR length(btrim(p_name))>160
-     OR (p_operation_code IS NOT NULL AND btrim(p_operation_code) !~ '^[A-Za-z0-9_-]{2,40}
-)
+     OR (p_operation_code IS NOT NULL AND (
+       length(btrim(p_operation_code)) NOT BETWEEN 2 AND 40
+       OR btrim(p_operation_code) ~ '[^A-Za-z0-9_-]'
+     ))
      OR p_operation_type NOT IN ('unclassified','full_inventory','cycle_count','spot_check','recount','audit','other')
      OR coalesce(p_priority,3) NOT BETWEEN 1 AND 5
      OR coalesce(p_counting_mode,'mixed') NOT IN ('barcode','manual','mixed')
