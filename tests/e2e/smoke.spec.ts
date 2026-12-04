@@ -1026,7 +1026,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   expect(editedRole.role.description).toBe("وصف معدل مع اختبار استعادة الصلاحيات.");
   expect(editedRole.codes).toEqual(["app.admin.access", "app.supervisor.access", "operation.manage", "team.manage"].sort());
 
-  await page.locator("#closeRoleManagementModal").click();
+  // Saving a custom role closes the editor after the atomic RPC succeeds.
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   const atomicRoleEdit = await page.evaluate(() => (window as any).__countflowImportMock.rpcCalls.filter((call: any) => call.name === "count_update_custom_project_role"));
   expect(atomicRoleEdit).toHaveLength(1);
