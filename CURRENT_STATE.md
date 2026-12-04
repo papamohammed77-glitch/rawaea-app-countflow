@@ -1,3 +1,38 @@
+## LVE-822 — إغلاق مراجعة دليل العملاء والفروع والمواقع
+
+**التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** SOURCE + UNIT + MOCKED E2E + LIVE SQL TRANSACTION/ROLLBACK + CI + CLOUDFLARE DEPLOY — PASS.  
+**آخر SHA للكود المختبر والمنشور:** `a3a69108402daa18f34d30076fe55be07c0f7108`.  
+**CI:** Run #680 `47406563229` — SUCCESS؛ Node 189/189، Playwright 12 passed / 4 skipped، Deno PASS، Pages build PASS.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`؛ اختبار التكامل SQL انتهى بـROLLBACK.
+
+### ما اكتمل
+- أضيف feedback داخل نافذة تحرير الفروع والمواقع لحالة الحفظ والنجاح والفشل، وزر Submit صريح.
+- عند تحرير موقع، تُعاد تهيئة قائمة الأب قبل إظهار الأب المحفوظ؛ الحقول البنيوية تبقى مقفلة والتعديل للاسم فقط.
+- أضيف تدقيق `location.created` و`location.renamed` مع حفظ الاسم السابق قبل UPDATE؛ فشل التدقيق لا يحول حفظ السجل إلى فشل كاذب.
+- توسع Playwright لإثبات ثبات ID والكود والأب عند إعادة التسمية، رفض الاسم المكرر، عزل قائمة المواقع حسب الفرع، وعزل الفروع والمواقع بين عميلين. أزيل selector اختبار قديم كان يستخدم زر إنشاء داخل قسم جلسات مخفي، واستبدل بزر إنشاء المهمة الفعلي في العمليات.
+- اختبار SQL حي أنشأ QA fixtures داخل Transaction، وحقق صحة فرع/موقع المهمة ورفض cross-branch/cross-client والاسم المكرر، ثم نفذ ROLLBACK.
+
+### حالة قاعدة البيانات بعد التنظيف
+**DATABASE VERIFIED:** clients=1، projects=1، locations=1، branches=1، direct sites=0، sessions=0، QA clients/projects/locations/sessions=0. لم تتغير البيانات الحقيقية.
+**لا تغييرات** في DDL أو RLS أو GRANT أو RPC أو Edge Function.
+
+### قيود القبول
+- **OPEN / UNKNOWN:** لم يُنفذ تغيير اسم من جلسة Owner الحقيقية؛ المتصفح المتاح قراءة فقط. الـE2E يستخدم Owner Mock، واختبار SQL الحي منفصل عنه.
+- **NOT STARTED:** Load test واقعي لعشرات الآلاف من المواقع؛ pagination 500 مثبتة في المصدر وليست بديلاً عن اختبار الحمل.
+
+### التسليم
+- **Phase 1 — diagnosis + database contract review:** completed.
+- **Phase 2 — UI/source fixes + Unit + mocked Playwright + transactional SQL E2E:** completed.
+- **Phase 3 — CI + Cloudflare deployment + rollback cleanup + report:** completed.
+- **Phase 4 — live authenticated Owner UI acceptance and capacity test:** not started.
+- **Files modified:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, `tests/e2e/smoke.spec.ts`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-822.md`.
+- **Next step:** اختبر إعادة التسمية بجلسة Owner تفاعلية وبسجل QA قابل للحذف عند توفر وسيلة تفاعل آمنة؛ لا تعِد إصلاح المصدر أو تغيير قاعدة البيانات دون Regression موثق.
+- **Repository:** `main` فقط، HEAD قبل commit التوثيق `a3a69108402daa18f34d30076fe55be07c0f7108`.
+- **Residuals:** لا بيانات QA، لا فروع Git إضافية، لا ملفات مؤقتة. لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
+
+---
+
 ## LVE-821 — إصلاح دليل العملاء وإدارة الفروع والمواقع
 
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
