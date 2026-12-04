@@ -969,8 +969,8 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await page.locator("#rolePermissionSearch").fill("العمليات");
   await expect(page.locator('#rolePermissionOptions input[value="operation.read"]')).toBeChecked();
   await page.locator('#rolePermissionOptions input[value="operation.read"]').uncheck();
-  await expect(page.locator("#rolePermissionGranted")).not.toContainText("عرض عمليات الجرد");
-  await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض عمليات الجرد");
+  await expect(page.locator("#rolePermissionGranted")).not.toContainText("عرض العمليات");
+  await expect(page.locator("#rolePermissionAvailable")).toContainText("عرض العمليات");
   await page.locator("#saveCustomRole").click();
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   const systemEdit = await page.evaluate(() => {

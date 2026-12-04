@@ -1,34 +1,31 @@
-## LVE-827 — إصلاح حفظ صلاحيات الدور مع البحث النشط
+## LVE-827 — تصحيح اختبار الحفظ مع البحث النشط وإعادة CI
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
-**الحالة:** PHASE 1 DIAGNOSIS COMPLETED; PHASE 2 SOURCE + REGRESSION TESTS COMMITTED; CI/PRODUCTION VERIFICATION PENDING.  
-**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Parent:** `df6b4cd3caa8643c23ebea98989ae78b8c752dbd`.  
+**الحالة:** SOURCE FIX COMMITTED; UNIT PASS; PLAYWRIGHT ASSERTION CORRECTED AFTER RUN #691; CI RETEST PENDING.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط. **Source commit:** `3783ba27b9e12fcb26aea9772a656ed82a35a354`.  
 **Database:** `rawaea-staging` — read-only؛ لم تتغير أدوار أو عضويات حية.
 
 ### Phase 1 — التشخيص
 - تمت قراءة الدستور وCURRENT_STATE وتقارير LVE-826/825/824 والتقرير التاريخي لتدفق العمليات.
-- ثبت أن مصدر الحالة الصحيح هو `state.roleEditorPermissions`، وأن Submit كان يقرأ checkboxes الظاهرة فقط؛ البحث النشط كان يسبب فقد grants مخفية.
-- ثبت خادمياً أن الدخول إلى التطبيقات يعتمد على app.* permissions واعتمادياتها؛ RPC أدوار النظام Owner-only وatomic.
-- **DATABASE VERIFIED:** الأدوار الأربعة الحالية موجودة، ولا أدوار QA. لم يحدث DML.
+- ثبت أن submit كان يقرأ checkboxes الظاهرة فقط، بينما الاختيارات الكاملة محفوظة في `state.roleEditorPermissions`.
+- ثبت خادمياً أن دخول Admin/Counter/Supervisor/Monitoring يعتمد على RPCs وصلاحيات التطبيق واعتمادياتها.
+- **DATABASE VERIFIED:** الأدوار الأربعة الحالية موجودة ولا توجد أدوار QA. لا كتابة على قاعدة البيانات.
 
-### Phase 2 — الإصلاح
-- Submit أصبح يأخذ المجموعة الكاملة من `state.roleEditorPermissions` ويرتب الرموز.
-- Playwright E2E يحفظ والبحث ما زال نشطاً بعد إضافة `team.read` وسحب `operation.read`؛ يتوقع الحفاظ على grants المخفية.
-- أضيف Unit regression يمنع استخراج الاختيارات من DOM المفلتر.
-- لم تتغير migrations أو RLS/ACL/RPC/Edge أو قيم الأدوار الفعلية.
+### Phase 2 — إصلاح المصدر وتغطية الانحدار
+- Submit أصبح يعتمد على `state.roleEditorPermissions` ويرتب الرموز.
+- أضيف E2E يحفظ والبحث نشط بعد إضافة `team.read` وسحب `operation.read`.
+- أضيف Unit regression لمنع الرجوع إلى DOM كمصدر للحقيقة.
+- CI Run #691: Deno PASS، Node Unit PASS، Pages build PASS؛ Playwright 12 PASS / 4 SKIPPED / 1 FAILED بسبب assertion يتوقع نصاً لا يطابق اسم الصلاحية الحقيقي.
+- تم تصحيح assertion إلى `عرض العمليات`. لا يوجد دليل أن الفشل سببه منطق التطبيق. إعادة CI لم تثبت بعد.
 
-**Files:** `countflow-admin.html`, `tests/e2e/smoke.spec.ts`, `tests/unit/countflow-quality.test.mjs`, `Reports/FINAL_EXECUTION_REPORT_LVE-827.md`, `CURRENT_STATE.md`.
+### حالة التسليم
+- Phase 1: **COMPLETED**.
+- Phase 2: **SOURCE FIX COMPLETED; E2E EXPECTATION CORRECTED; RETEST PENDING**.
+- Phase 3: **NOT COMPLETED** حتى نجاح CI وتأكيد Production parity.
+- **Owner authenticated live acceptance:** OPEN؛ لا صلاحيات حية تم تغييرها.
+- لا migrations أو DML، لا QA data، لا branches إضافية، لا temporary files.
 
-### الاختبار والحالة
-- **CODE VERIFIED:** source + regression tests committed.
-- **UNIT/E2E:** التغطية موجودة؛ التنفيذ الفعلي ينتظر CI.
-- **CI:** PENDING.
-- **Production parity:** PENDING.
-- **Owner authenticated live acceptance:** OPEN؛ لا صلاحيات حقيقية تم تغييرها.
-- Phase 1: **COMPLETED**. Phase 2: **COMPLETED IN SOURCE**. Phase 3: **NOT STARTED**.
-- لا QA data، لا migrations، لا branches إضافية، لا temporary files.
-
-**Next step:** راجع CI على commit المصدر، أصلح فقط أي فشل مثبت، ثم طابق Cloudflare Production وسجل النتيجة.
+**Next step:** راجع CI على commit تصحيح assertion؛ إذا نجح، تحقق من Production/Main SHA parity ثم أغلق LVE-827.
 
 ---
 
