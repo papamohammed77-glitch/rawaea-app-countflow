@@ -2716,26 +2716,43 @@ test("Client Balance export is limited to counted rows from the latest approved 
 });
 
 
-test("client branches and sites are managed inside the client directory and selected by identity in task creation", () => {
+test("client branch editing confirms persisted rows, handles conflicts, and keeps hierarchy-scoped selection", () => {
   const admin = read("countflow-admin.html");
   const migration = read("database/migrations/20261202140000_countflow_client_branch_name_integrity_v1.sql");
+  const taskMigration = read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
   const sql = read("tests/client-locations-and-task-branch-rollback.sql");
   assert.doesNotMatch(admin, /data-subtab="locations"/);
   assert.match(admin, /id="tab-locations" class="section hidden" aria-hidden="true"/);
   assert.match(admin, /data-client-locations=/);
-  assert.match(admin, /async function openClientLocations\(clientId,options=\{\}\)[\s\S]*?count_ensure_client_workspace[\s\S]*?\.eq\('project_id',projectId\)/);
-  assert.match(admin, /count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentId/);
-  assert.match(admin, /count_locations'\)\.update\(\{name:title\}\)/);
+  assert.match(admin, /async function loadProjectLocations\(projectId\)[\s\S]*?\.range\(offset,offset\+pageSize-1\)/);
+  assert.match(admin, /async function openClientLocations\(clientId,options=\{\}\)[\s\S]*?count_projects[\s\S]*?count_ensure_client_workspace/);
+  assert.match(admin, /\.update\(\{name:title\}\)[\s\S]*?\.select\('id,project_id,parent_id,location_type,code,name,sort_order,created_at'\)\.maybeSingle\(\)/);
+  assert.match(admin, /if\(!data\)throw new Error\('لم يتم العثور على سجل الفرع أو الموقع/);
+  assert.match(admin, /if\(String\(error\?\.code\|\|''\)\)==='23505'/);
+  assert.match(admin, /form\.addEventListener\('submit',async event=>\{[\s\S]*?catch\(error\)\{[\s\S]*?finally\{/);
+  assert.match(admin, /if\(form\.dataset\.saving==='true'\)return/);
+  assert.match(admin, /const candidates=kind==='branch'\?\[\]:branchTypes\.includes\(kind\)\?locations\.filter\(x=>x\.location_type==='branch'\)/);
+  assert.match(admin, /count_locations'\)\.insert\(\{project_id:targetProjectId,parent_id:parentId/);
   assert.match(admin, /renderLocationRows=render/);
   assert.match(admin, /id="cfClientLocationsClose"/);
   assert.match(admin, /id="taskBranchLocation" required><option value="">اختر الفرع/);
-  assert.ok(admin.includes("branches.map(x=>'<option value=\"'+esc(x.id)"));
   assert.match(admin, /p_branch_location_id:\$\('taskBranchLocation'\)\.value/);
   assert.match(admin, /manageTaskClientLocations/);
   assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS count_locations_project_branch_name_uq/);
   assert.match(sql, /unique_violation/);
   assert.match(sql, /SITE_NOT_IN_SELECTED_BRANCH/);
+  assert.match(taskMigration, /count_create_task_for_client_v3/);
+  assert.match(taskMigration, /BRANCH_NOT_FOUND_OR_NOT_IN_CLIENT/);
   assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
+});
+
+test("all project branches and sites are loaded beyond the first PostgREST page", () => {
+  const admin = read("countflow-admin.html");
+  const loader = admin.slice(admin.indexOf("async function loadProjectLocations"),admin.indexOf("async function loadProjectData"));
+  assert.match(loader,/const rows=\[\],pageSize=500;let offset=0/);
+  assert.match(loader,/\.range\(offset,offset\+pageSize-1\)/);
+  assert.match(loader,/if\(page.length<pageSize\)break/);
+  assert.match(admin,/const children=locations\.filter\(x=>x\.parent_id===branch\.id&&\['site','store','warehouse'\]\.includes\(x\.location_type\)\)/);
 });
 
 test("client UI does not expose internal implementation notes as user-facing helper text", () => {
