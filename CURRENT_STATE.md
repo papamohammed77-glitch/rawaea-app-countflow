@@ -1,3 +1,49 @@
+## LVE-823 — فصل لوحة نظرة عامة عن العميل النشط وتوحيد مؤشرات المنصة
+
+**التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** SOURCE + UNIT + MOCKED PLAYWRIGHT E2E + DATABASE CONTRACT REVIEW + CI + CLOUDFLARE DEPLOY — PASS.  
+**SHA الكود المختبر والمنشور:** `56e9def1e939ca5d83706d03930bed89cc12573f`.  
+**CI:** Run #683 `47411112512` — SUCCESS؛ Node 190/190، Playwright 13 passed / 4 skipped، Deno PASS، Pages build PASS.  
+**Cloudflare Pages:** SUCCESS على SHA `56e9def1`; production/main SHA parity PASS.  
+**Supabase:** `rawaea-staging` — Read-only verification؛ لا DDL/DML أو QA fixtures.
+
+### التشخيص والإصلاح
+- كان `renderProject()` يستبدل عنوان `welcomeTitle` باسم مساحة العمل المختارة؛ أزيل الارتباط وأصبح العنوان «نظرة عامة على المنصة».
+- فُصلت مؤشرات المنصة عن مرشحات العميل/الحالة/التاريخ؛ RPC `count_admin_platform_kpis` يستدعى بـ`p_project_id:null`، وإجمالي العمليات من exact count على `count_sessions` ضمن `state.projects` المصرح بها.
+- بقيت الرسوم وقائمة أداء العمليات قابلة للتصفية، وبقيت تفاصيل الأصناف والأعضاء والمهام مرتبطة بمساحة العمل النشطة.
+- أضيف شرح واضح لنطاق المرشحات وأسماء للأقسام تميز «مؤشرات المنصة» عن «تفاصيل مساحة العمل النشطة».
+- تم حفظ مجاميع الخادم قبل تحميل تفاصيل العرض المحدودة إلى 10,000 صف؛ إذا تعذر تحميل التفاصيل تبقى المجاميع الأساسية، وتظهر مؤشرات التفاصيل «—» بدلاً من أصفار مضللة.
+
+### تعريفات المؤشرات
+- إجمالي العمليات: exact count من `count_sessions` ضمن المشاريع المرئية.
+- النشط/المكتمل/هذا الشهر/الفرق/الأفراد: RPC الحي `count_admin_platform_kpis(NULL)`.
+- الأحداث وتغطية الأصناف والمواقع والإسنادات: مجاميع صفوف `count_operation_overview` عبر جميع العمليات غير المفلترة.
+- الرسوم ونشاط الفترة وقائمة الأداء: بعد تطبيق مرشحات التحليل فقط.
+- نسب التغطية موزونة على مستوى العملية؛ ليست عدّاً فريداً للأصناف/المواقع على مستوى الشركة.
+
+### الاختبارات والبيانات
+- CI #683: Node 190/190، Deno PASS، build PASS، Playwright 13 PASS / 4 SKIPPED.
+- E2E بعميلين يثبت ثبات العنوان والمجاميع عند تبديل مساحة العمل وعند تطبيق مرشح تحليل على عميل واحد.
+- RPC `count_admin_platform_kpis(uuid)` حيّ، STABLE، SECURITY INVOKER؛ والعرض `count_operation_overview` يستخدم `security_invoker=true`. لم تتغير RLS أو GRANT أو RPC.
+- أعداد staging الحالية: clients=1، projects=1، sessions=0، entries=0، project_members=1، teams=0، team_members=0، assignments=0، products=0، locations=1، overview_rows=0، QA clients/projects/sessions=0.
+- لا بيانات تجريبية ولا DDL/DML ولا تغيير في صلاحيات أو وظائف Edge.
+- لم يجر قبول مرئي من جلسة Owner حقيقية؛ أدوات المتصفح كانت للقراءة فقط.
+- حد 10,000 صف للتفاصيل ما زال قائماً؛ لا يوجد Load Test فوق هذا الحد.
+
+### التسليم
+- **Phase 1 — reverse diagnosis + live contract review:** completed.
+- **Phase 2 — source changes + Unit + mocked Playwright:** completed.
+- **Phase 3 — CI #683 + Cloudflare deployment + data verification:** completed.
+- **Phase 4 — real Owner visual acceptance:** not started.
+- **Phase 5 — capacity test >10,000 operations:** not started.
+- **Files modified:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, `tests/e2e/smoke.spec.ts`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-823.md`.
+- **Next step:** اختبار بصري read-only بجلسة Owner تفاعلية عند توفرها؛ لا تغييرات على بيانات العملاء.
+- **Repository:** `main` فقط؛ لا فروع إضافية. لا QA data ولا ملفات مؤقتة.
+- **Residual scope:** لا يوجد اختبار حمل فوق 10,000؛ وضع Project Role لا يعرض لوحة المنصة في مساره الحالي، ولا يُغيّر ذلك دون قرار صلاحيات واضح.
+- **Last verified source SHA:** `56e9def1e939ca5d83706d03930bed89cc12573f`.
+
+---
+
 ## LVE-822 — إغلاق مراجعة دليل العملاء والفروع والمواقع
 
 **التاريخ:** 4 ديسمبر 2026 — Africa/Cairo.  
