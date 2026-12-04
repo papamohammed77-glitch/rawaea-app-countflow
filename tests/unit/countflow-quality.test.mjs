@@ -3160,12 +3160,20 @@ test("custom roles edit from the dedicated roles catalogue and persist through t
   assert.equal((admin.match(/\$\('roleClientScope'\).*?addEventListener\('change'/g) || []).length, 1);
 });
 
-test("functional project roles are editable from the independent roles tab and never from the users tab", () => {
+test("functional project roles open a grouped modal with separate granted and available permission boxes", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /id="rolesNav"[^>]*data-tab="roles"/);
   assert.match(admin, /id="tab-roles"/);
   assert.doesNotMatch(admin, /id="openRoleManagementModal"/);
   assert.match(admin, /data-edit-system-role=/);
+  assert.match(admin, /openRoleEditor\(role,'system'\)/);
+  assert.match(admin, /id="roleManagementPanel"[^>]*role="dialog"/);
+  assert.match(admin, /id="rolePermissionApps"/);
+  assert.match(admin, /id="rolePermissionGranted"/);
+  assert.match(admin, /id="rolePermissionAvailable"/);
+  assert.match(admin, /id="rolePermissionSearch"/);
+  assert.match(admin, /function rolePermissionGroupLabel\(group\)/);
+  assert.match(admin, /state\.roleEditorPermissions=set/);
   assert.match(admin, /db\.rpc\('count_update_system_role_permissions'/);
   assert.match(admin, /currentRole\?\.is_system/);
   assert.match(admin, /function renderRoles\(\)\{renderCustomRoles\(\);\}/);

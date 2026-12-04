@@ -659,8 +659,30 @@
          <div class="field"><label for="customRoleName">اسم الدور</label><input id="customRoleName" required maxlength="80"></div>
          <div class="field full"><label for="customRoleDescription">الوصف</label><input id="customRoleDescription" maxlength="500"></div>
         </div>
-        <p class="hint">تظهر التبويبات والتطبيقات والقدرات كمربعات اختيار. ألغِ علامة الصح لسحب الصلاحية أو أضفها لمنح صلاحية جديدة. يتحقق النظام من متطلبات تشغيل كل تطبيق قبل الحفظ.</p>
-        <div id="rolePermissionOptions" class="cf-role-permissions" tabindex="-1"></div>
+        <div id="rolePermissionOptions" class="cf-role-editor" tabindex="-1">
+         <div class="cf-role-editor-toolbar">
+          <div class="cf-role-editor-metrics" aria-live="polite">
+           <div class="cf-role-editor-metric"><strong id="rolePermissionSelectedCount">0</strong><span>صلاحيات ممنوحة للدور</span></div>
+           <div class="cf-role-editor-metric"><strong id="rolePermissionAddCount">0</strong><span>صلاحيات متاحة للإضافة</span></div>
+          </div>
+          <div class="cf-role-editor-search"><label for="rolePermissionSearch">ابحث في التبويبات والصلاحيات</label><input id="rolePermissionSearch" type="search" autocomplete="off" placeholder="اسم التبويب أو الصلاحية…"></div>
+         </div>
+         <section class="cf-role-permission-section" aria-labelledby="rolePermissionAppsTitle">
+          <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionAppsTitle">التبويبات والتطبيقات المسموح بفتحها</h4><p>حدد التطبيقات التي يستطيع مستخدمو هذا الدور الدخول إليها.</p></div><span id="rolePermissionAppCount" class="cf-role-permission-count">0 / 0</span></div>
+          <div id="rolePermissionApps" class="cf-role-app-grid"></div>
+         </section>
+         <div class="cf-role-permission-dual">
+          <section class="cf-role-permission-section" aria-labelledby="rolePermissionGrantedTitle">
+           <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionGrantedTitle">الصلاحيات الممنوحة حالياً</h4><p>إلغاء علامة الصح يسحب الصلاحية من الدور.</p></div><span id="rolePermissionGrantedBoxCount" class="cf-role-permission-count">0</span></div>
+           <div id="rolePermissionGranted" class="cf-role-permission-list"></div>
+          </section>
+          <section class="cf-role-permission-section" aria-labelledby="rolePermissionAvailableTitle">
+           <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionAvailableTitle">صلاحيات متاحة للإضافة</h4><p>ضع علامة الصح لمنح الصلاحية لهذا الدور.</p></div><span id="rolePermissionAvailableBoxCount" class="cf-role-permission-count">0</span></div>
+           <div id="rolePermissionAvailable" class="cf-role-permission-list"></div>
+          </section>
+         </div>
+         <p class="cf-role-editor-footnote">سيؤثر الحفظ في جميع المستخدمين المسند إليهم هذا الدور. بعض التطبيقات تتطلب صلاحيات تشغيل مساندة؛ سيتحقق النظام من هذه المتطلبات قبل الحفظ. الصلاحيات الحساسة تتطلب تأكيداً إضافياً.</p>
+        </div>
         <div class="actions"><button id="saveCustomRole" class="primary" type="submit">حفظ الصلاحيات</button><button id="resetCustomRole" class="soft" type="button">دور جديد</button></div>
        </form>
       </div>
@@ -4336,11 +4358,64 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
   if(systemResult.error)throw systemResult.error;if(globalRoleResult.error)throw globalRoleResult.error;if(customResult.error)throw customResult.error;if(permissionResult.error)throw permissionResult.error;
   state.roles=[...(systemResult.data||[]),...(globalRoleResult.data||[]),...(customResult.data||[])];state.permissions=permissionResult.data||[];state.roleMap=new Map(state.roles.map(x=>[x.id,x]));
   if($('memberRole'))$('memberRole').innerHTML='<option value="">اختر الدور</option>'+state.roles.filter(r=>r.scope==='project'&&r.is_active&&(r.is_system||r.client_id===null)).map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+(r.is_system?' · نظامي':' · عام')+'</option>').join('');
-  const selectedPermissions=[...$('rolePermissionOptions').querySelectorAll('input:checked')].map(input=>input.value);
+  const selectedPermissions=[...(state.roleEditorPermissions||new Set([...$('rolePermissionOptions').querySelectorAll('input:checked')].map(input=>input.value)))];
   const ids=state.roles.map(x=>x.id);let grants=[];for(let i=0;i<ids.length;i+=100){const g=await db.from('count_role_permissions').select('role_id,permission_code').in('role_id',ids.slice(i,i+100));if(g.error)throw g.error;grants.push(...(g.data||[]));}
   state.rolePermissions=new Map();for(const g of grants){if(!state.rolePermissions.has(g.role_id))state.rolePermissions.set(g.role_id,new Set());state.rolePermissions.get(g.role_id).add(g.permission_code);}
   renderRolePermissions(selectedPermissions);syncRoleScopeGuidance();renderCustomRoles();renderMembers();
- } function renderRolePermissions(selected=[]){const set=new Set(selected),scopeAvailable=Boolean(state.platformOwner||state.clientId||state.project?.client_id);$('rolePermissionOptions').innerHTML=state.permissions.filter(p=>p.scope==='project'&&p.code!=='platform.license.manage'&&(state.platformOwner||!['role.manage','client.members.manage','client.manage'].includes(p.code))).map(p=>'<label><input type="checkbox" value="'+esc(p.code)+'" '+(set.has(p.code)?'checked':'')+' '+(!scopeAvailable?'disabled':'')+'><span><b>'+esc(p.name)+'</b><span class="sub">'+esc(p.permission_group)+(p.is_sensitive?' · صلاحية حساسة':'')+'</span></span></label>').join('');syncRoleScopeGuidance();}
+ } function rolePermissionGroupLabel(group){
+   return ({
+    alerts:'التنبيهات',catalog:'الأصناف ودليل المنتجات',control:'المراقبة والرقابة',
+    counting:'العد الميداني',devices:'أجهزة الجرد',exports:'التصدير والتقارير',
+    locations:'الفروع والمواقع',operations:'العمليات',projects:'ملفات التكليف',
+    reconciliation:'المطابقة والمراجعة',team:'فرق العمل'
+   })[group]||'صلاحيات أخرى';
+  }
+  function rolePermissionOptionMarkup(permission,checked,isApp=false){
+   const details={
+    'app.admin.access':'الدخول إلى مساحة الإدارة المحدودة وفق الصلاحيات التشغيلية الممنوحة',
+    'app.counter.access':'فتح تطبيق العد الميداني وتسجيل كميات الأصناف',
+    'app.supervisor.access':'فتح تطبيق المشرف لمتابعة الفريق وإدارة عمليات الجرد',
+    'app.monitoring.access':'فتح شاشة المراقبة ومراجعة سير الجرد'
+   };
+   const description=details[permission.code]||permission.description||('ضمن مجموعة '+rolePermissionGroupLabel(permission.permission_group));
+   return '<label class="cf-role-option'+(isApp?' cf-role-app-option':'')+'"><input type="checkbox" data-role-permission value="'+esc(permission.code)+'" '+(checked?'checked':'')+'><span class="cf-role-option-copy"><strong>'+esc(permission.name)+'</strong><small>'+esc(description)+'</small></span>'+(permission.is_sensitive?'<span class="cf-role-option-tag">حساسة</span>':'')+'</label>';
+  }
+  function renderRolePermissionGroups(targetId,permissions,selectedSet,query,emptyMessage){
+   const target=$(targetId),matching=permissions.filter(permission=>{
+    const groupLabel=rolePermissionGroupLabel(permission.permission_group);
+    return !query||[permission.name,permission.code,permission.description,groupLabel].some(value=>String(value||'').toLowerCase().includes(query));
+   });
+   if(!matching.length){target.innerHTML='<div class="cf-role-permission-empty">'+esc(emptyMessage)+'</div>';return;}
+   const groups=new Map();
+   for(const permission of matching){
+    const key=permission.permission_group||'other';
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(permission);
+   }
+   target.innerHTML=[...groups.entries()].map(([group,items])=>'<section class="cf-role-permission-group"><h5 class="cf-role-permission-group-title">'+esc(rolePermissionGroupLabel(group))+'</h5>'+items.map(permission=>rolePermissionOptionMarkup(permission,selectedSet.has(permission.code))).join('')+'</section>').join('');
+  }
+  function renderRolePermissions(selected=[]){
+   const set=new Set(selected);
+   state.roleEditorPermissions=set;
+   const query=String($('rolePermissionSearch')?.value||'').trim().toLowerCase();
+   const selectable=state.permissions.filter(permission=>permission.scope==='project'&&permission.code!=='platform.license.manage'&&(state.platformOwner||!['role.manage','client.members.manage','client.manage'].includes(permission.code)));
+   const apps=selectable.filter(permission=>permission.code.startsWith('app.'));
+   const operational=selectable.filter(permission=>!permission.code.startsWith('app.'));
+   const appSelected=apps.filter(permission=>set.has(permission.code)).length;
+   $('rolePermissionSelectedCount').textContent=set.size.toLocaleString('ar-EG');
+   $('rolePermissionAddCount').textContent=Math.max(0,selectable.length-set.size).toLocaleString('ar-EG');
+   $('rolePermissionAppCount').textContent=appSelected.toLocaleString('ar-EG')+' / '+apps.length.toLocaleString('ar-EG');
+   $('rolePermissionGrantedBoxCount').textContent=operational.filter(permission=>set.has(permission.code)).length.toLocaleString('ar-EG');
+   $('rolePermissionAvailableBoxCount').textContent=operational.filter(permission=>!set.has(permission.code)).length.toLocaleString('ar-EG');
+   const appLabels={'app.admin.access':'مساحة الإدارة','app.counter.access':'تطبيق العد','app.supervisor.access':'تطبيق المشرف','app.monitoring.access':'شاشة المراقبة'};
+   const matchingApps=apps.filter(permission=>!query||[permission.name,permission.code,appLabels[permission.code]].some(value=>String(value||'').toLowerCase().includes(query)));
+   $('rolePermissionApps').innerHTML=matchingApps.length
+    ?matchingApps.map(permission=>rolePermissionOptionMarkup(permission,set.has(permission.code),true)).join('')
+    :'<div class="cf-role-permission-empty">لا توجد تطبيقات أو تبويبات مطابقة للبحث.</div>';
+   renderRolePermissionGroups('rolePermissionGranted',operational.filter(permission=>set.has(permission.code)),set,query,'لا توجد صلاحيات تشغيلية ممنوحة تطابق البحث.');
+   renderRolePermissionGroups('rolePermissionAvailable',operational.filter(permission=>!set.has(permission.code)),set,query,'لا توجد صلاحيات إضافية مطابقة للبحث.');
+   syncRoleScopeGuidance();
+  }
  function renderCustomRoles(){
   const customList=$('customRoleList'),systemList=$('systemRoleList');
   if(!customList||!systemList)return;
@@ -4685,6 +4760,17 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('projectPicker').addEventListener('change',async()=>{resetProductForm();resetProductImport();$('productImportDetails').innerHTML='';state.project=state.projects.find(p=>p.id===$('projectPicker').value)||null;if(state.platformOwner){const previousRoleClientId=state.roleClientId;state.roleClientId=state.project?.client_id||null;if(previousRoleClientId!==state.roleClientId)resetCustomRole();if(state.project?.client_id){state.catalogClientId=state.project.client_id;if($('catalogClientScope'))$('catalogClientScope').value=state.catalogClientId;}}syncCatalogScopeControls();try{await loadProjectData();await loadRoleCatalog();applyPermissionVisibility();}catch(e){fail('تعذر تحميل المشروع',e);}});
  $('roleClientScope')?.addEventListener('change',async()=>{const nextClientId=$('roleClientScope').value||null;if(nextClientId!==state.roleClientId)resetCustomRole();state.roleClientId=nextClientId;try{await loadRoleCatalog();}catch(e){fail('تعذر تحميل أدوار العميل المحدد',e);}});
  $('roleCreateOpen').addEventListener('click',openRoleManagementDialog);
+ $('rolePermissionSearch').addEventListener('input',()=>renderRolePermissions([...(state.roleEditorPermissions||[])]));
+ $('rolePermissionOptions').addEventListener('change',event=>{
+  const input=event.target.closest('input[data-role-permission]');
+  if(!input)return;
+  const next=new Set(state.roleEditorPermissions||[]);
+  if(input.checked)next.add(input.value);else next.delete(input.value);
+  state.roleEditorPermissions=next;
+  renderRolePermissions([...next]);
+  const active=[...$('rolePermissionOptions').querySelectorAll('input[data-role-permission]')].find(item=>item.value===input.value);
+  if(active)active.focus();
+ });
  $('closeRoleManagementModal').addEventListener('click',()=>{closeWorkspaceDialog('roleManagementPanel');resetCustomRole();});
  $('memberCreateOpen').addEventListener('click',()=>openMemberCreateDialog().catch(error=>fail('تعذر فتح نموذج المستخدم الجديد',error)));
  $('memberCreateProject').addEventListener('change',()=>loadMemberCreateAssignableRoles().catch(error=>fail('تعذر تحميل الأدوار العامة',error)));
