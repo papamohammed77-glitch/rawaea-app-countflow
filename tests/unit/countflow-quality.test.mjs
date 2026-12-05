@@ -3076,7 +3076,8 @@ test("provisioning validates role assignment and server-guards last administrato
   assert.ok(source.includes("count_can_assign_project_role"));
   assert.ok(source.includes('action === "set_status"'));
   assert.ok(source.includes("LAST_ACTIVE_PROJECT_SUPERVISOR"));
-  assert.ok(source.includes("member.status_changed"));
+  assert.ok(source.includes('caller.from("count_members")'));
+  assert.ok(source.includes("PLATFORM_OWNER_PROTECTED"));
 });
 
 
