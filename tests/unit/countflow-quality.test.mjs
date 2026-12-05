@@ -3418,3 +3418,14 @@ test("CI retains complete Playwright failure diagnostics while bounding the visi
   assert.match(workflow, /countflow-playwright-failure-/);
   assert.match(workflow, /tests\/e2e\/test-results\//);
 });
+
+
+test("Playwright Counter login helper must assert login visibility and must never recurse into itself", () => {
+  const source = read("tests/e2e/smoke.spec.ts");
+  const start = source.indexOf("async function expectCounterLoggedIn(page: Page, timeout = 15000)");
+  const end = source.indexOf("async function installMockCounterSession", start);
+  assert.ok(start >= 0 && end > start, "Counter login helper must exist before the mock session installer");
+  const helper = source.slice(start, end);
+  assert.match(helper, /await expect\(page\.locator\("#login"\)\)\.toBeHidden\(\{ timeout \}\)/);
+  assert.doesNotMatch(helper, /await expectCounterLoggedIn\(page\)/);
+});

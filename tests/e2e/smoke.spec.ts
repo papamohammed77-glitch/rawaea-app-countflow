@@ -587,7 +587,7 @@ test.describe("CountFlow supervisor", () => {
 
 async function expectCounterLoggedIn(page: Page, timeout = 15000) {
   try {
-    await expectCounterLoggedIn(page);
+    await expect(page.locator("#login")).toBeHidden({ timeout });
   } catch (error) {
     const loginError = (await page.locator("#loginError").textContent().catch(() => ""))?.trim() || "(empty)";
     const pageText = (await page.locator("body").innerText().catch(() => ""))?.slice(0, 1800) || "(unavailable)";
