@@ -675,9 +675,10 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){popup.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);document.body.appendChild(popup);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" }) => {
     const seedEntries = options.seedEntries;
     const membershipMode = options.membershipMode;
+    const assignmentMode = options.assignmentMode;
     const user = {
       id: "qa-counter-user",
       email: "qa.counter@example.invalid",
@@ -880,7 +881,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     (window as any).__countflowMockTables = tables;
     (window as any).__countflowMockCalls = calls;
     (window as any).__countflowMockAuthState = authState;
-  }, { seedEntries, membershipMode });
+  }, { seedEntries, membershipMode, assignmentMode });
 }
 
 
