@@ -1401,12 +1401,16 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   const globalRoles=(state.roles||[]).filter(r=>r.scope==='project'&&r.client_id===null&&r.is_active);
   $('memberTable').innerHTML=rows.length?'<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الدور</th><th>التطبيقات المسموحة</th><th>العمليات المرتبط بها</th><th>الحالة</th><th>إدارة الحساب</th></tr></thead><tbody>'+rows.map(account=>{
    const assignments=Array.isArray(account.project_assignments)?account.project_assignments:[];
-   const associations=assignments.length?assignments.map(p=>'<div><b>'+esc(p.project_name||'تكليف')+'</b><span class="sub">'+esc(p.project_code||'')+' · '+esc(p.membership_status==='active'?'عضوية نشطة':p.membership_status==='paused'?'عضوية متوقفة':'عضوية')+' · '+Number(p.operation_count||0)+' عملية</span></div>').join(''):'<span class="muted">غير مرتبط حالياً بأي تكليف</span>';
+   const activeMemberships=assignments.filter(p=>p.membership_status==='active');
+   const associations=assignments.length?assignments.map(p=>'<div><b>'+esc(p.project_name||'تكليف')+'</b><span class="sub">'+esc(p.project_code||'')+' · '+esc(p.membership_status==='active'?'عضوية نشطة':p.membership_status==='paused'?'عضوية متوقفة':'عضوية')+' · '+Number(p.operation_count||0)+' عملية</span></div>').join(''):'<span class="muted">حساب مستقل غير مرتبط بأي تكليف؛ لا يملك وصولاً تشغيلياً للتطبيقات حتى إنشاء عضوية مشروع.</span>';
+   const appAccessDisplay=account.status==='active'&&activeMemberships.length
+    ?(accountAppLinks(account))
+    :'<span class="muted">'+(account.status==='active'?'لا يوجد دخول تشغيلي: اربط الحساب بعضوية مشروع نشطة أولاً.':'الحساب متوقف؛ لا يتاح دخول التطبيقات.')+'</span>';
    const roleCell=account.user_id!==state.user?.id&&globalRoles.length
     ?'<div class="cf-inline-actions"><select data-account-role="'+esc(account.user_id)+'"><option value="" '+(!account.role_id?'selected':'')+'>اختر الدور الافتراضي</option>'+globalRoles.map(r=>'<option value="'+esc(r.id)+'" '+(r.id===account.role_id?'selected':'')+'>'+esc(r.name)+'</option>').join('')+'</select><button type="button" class="soft" data-save-account-role="'+esc(account.user_id)+'" disabled>حفظ الدور</button></div>'
     :esc(account.role_name||assignments[0]?.membership_role_name||'—');
    const actions=account.user_id===state.user?.id?'الحساب الحالي':'<div class="cf-inline-actions"><button type="button" class="soft" data-account-edit="'+esc(account.user_id)+'">تعديل الاسم</button><button type="button" class="soft" data-account-attach="'+esc(account.user_id)+'">ربط بتكليف</button><button type="button" class="soft" data-account-password="'+esc(account.user_id)+'">كلمة المرور</button><button type="button" class="'+(account.status==='active'?'danger':'soft')+'" data-account-status="'+esc(account.user_id)+'">'+(account.status==='active'?'إيقاف الحساب':'استئناف الحساب')+'</button></div>';
-   return '<tr><td><b>'+esc(account.display_name)+'</b></td><td>'+esc(account.email||'—')+'</td><td>'+roleCell+'</td><td>'+accountAppLinks(account)+'</td><td>'+associations+'</td><td>'+statusPill(account.status)+'</td><td>'+actions+'</td></tr>';
+   return '<tr><td><b>'+esc(account.display_name)+'</b></td><td>'+esc(account.email||'—')+'</td><td>'+roleCell+'</td><td>'+appAccessDisplay+'</td><td>'+associations+'</td><td>'+statusPill(account.status)+'</td><td>'+actions+'</td></tr>';
   }).join('')+'</tbody></table>':'<div class="empty">لا توجد حسابات مستخدمين تطابق البحث أو المرشحات. إنشاء الحساب لا يتطلب وجود عميل أو عملية.</div>';
   $('memberTable').querySelectorAll('[data-account-role]').forEach(select=>{
    const save=$('memberTable').querySelector('[data-save-account-role="'+select.dataset.accountRole+'"]');
@@ -4331,7 +4335,7 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
   const roleId=$('memberRole')?.value||'';
   const role=memberCreateAssignableRoles.find(r=>r.id===roleId);
   const project=projectId?memberCreationProjects().find(p=>p.id===projectId):null;
-  const projectAllowed=!projectId?Boolean(state.platformOwner):Boolean(project&&(state.platformOwner||state.memberManageProjects?.has(project.id)));
+  const projectAllowed=!projectId?Boolean(state.platformOwner&&!memberCreateExistingAccount):Boolean(project&&(state.platformOwner||state.memberManageProjects?.has(project.id)));
   const roleAllowed=Boolean(role&&role.scope==='project'&&role.is_active&&(state.platformOwner?(role.client_id===null||Boolean(project&&role.client_id===project.client_id)):Boolean(project&&(role.is_system||role.client_id===project.client_id))));
   const displayName=$('memberName')?.value.trim()||'';
   const email=$('memberEmail')?.value.trim()||'';
@@ -4361,14 +4365,14 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
   $('memberRole').innerHTML='<option value="">اختر الدور</option>'+memberCreateAssignableRoles.map(role=>'<option value="'+esc(role.id)+'">'+esc(role.name)+(role.is_system?' · نظامي':role.client_id?' · مخصص للعميل':' · عام')+'</option>').join('');
   $('memberRole').disabled=!memberCreateAssignableRoles.length;
   $('memberRoleHelp').textContent=memberCreateAssignableRoles.length
-   ?(state.platformOwner&&project?'يمكن استخدام دور عام أو دور مخصص لنفس عميل التكليف. لا تظهر أدوار العملاء الآخرين.':'الأدوار تُدار بصورة مستقلة عن العملاء والعمليات. اختر الدور الآن، ويمكن ربط الحساب بعملية لاحقاً.')
+   ?(project?'سيُنشأ الحساب ويرتبط بعضوية هذا التكليف فوراً. صلاحيات دخول التطبيقات تُحسب من دور العضوية في هذا التكليف.':'هذا الدور الافتراضي لا يمنح دخولاً فعلياً لتطبيقات الجرد قبل ربط الحساب بعضوية مشروع نشطة.')
    :'لا توجد أدوار مناسبة لهذا النطاق؛ أنشئ دوراً عاماً أولاً أو راجع صلاحية إدارة التكليف.';
   if(memberCreateExistingAccount?.role_id&&memberCreateAssignableRoles.some(role=>role.id===memberCreateExistingAccount.role_id))$('memberRole').value=memberCreateExistingAccount.role_id;
   if(project){
    const client=state.clients.find(x=>x.id===project.client_id);
-   $('memberCreateProjectScope').textContent='سيُنشأ الحساب ويرتبط بهذا التكليف اختيارياً: '+project.name+' · '+project.code+' — '+(client?.name||'العميل');
+   $('memberCreateProjectScope').textContent='سيُنشأ الحساب ويرتبط بعضوية تشغيلية في هذا التكليف: '+project.name+' · '+project.code+' — '+(client?.name||'العميل')+'. صلاحيات التطبيق ستُقرأ من دور هذه العضوية.';
   }else{
-   $('memberCreateProjectScope').textContent='الحساب مستقل عن العملاء والعمليات. سيُنشأ الآن دون عضوية تشغيلية، ويمكن ربطه لاحقاً.';
+   $('memberCreateProjectScope').textContent='حساب مستقل بلا عضوية مشروع. لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة.';
   }
   syncMemberCreateSubmit();
  }
@@ -4377,10 +4381,15 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
   memberCreateRoleRequestToken++;
   memberCreateExistingAccount=accountId?(state.allAccounts||[]).find(x=>x.user_id===accountId)||null:null;
   const projects=memberCreationProjects();
-  $('memberCreateProject').innerHTML='<option value="">إنشاء الحساب دون ربط حالي</option>'+projects.map(project=>{
+  const emptyProjectOption=memberCreateExistingAccount
+   ?'<option value="">اختر التكليف لربط هذا الحساب</option>'
+   :'<option value="">حساب مستقل — لا يتيح دخول التطبيقات حتى الربط</option>';
+  $('memberCreateProject').innerHTML=emptyProjectOption+projects.map(project=>{
    const client=state.clients.find(x=>x.id===project.client_id);
    return '<option value="'+esc(project.id)+'">'+esc(project.name)+' · '+esc(project.code)+' — '+esc(client?.name||'العميل')+'</option>';
   }).join('');
+  const activeProjects=projects.filter(project=>project.status==='active');
+  if(activeProjects.length===1)$('memberCreateProject').value=activeProjects[0].id;
   $('memberCreateProject').disabled=!state.platformOwner&&!projects.length;
   $('memberCreateFields').classList.remove('hidden');
   $('memberCreatePrerequisite').classList.add('hidden');
@@ -4397,7 +4406,9 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
    $('memberEmail').disabled=false;
    $('memberPassword').disabled=false;
   }
-  $('memberCreateProjectHelp').textContent='اختيار التكليف اختياري. تركه فارغاً ينشئ حساب الدخول فقط دون عضوية مشروع.';
+  $('memberCreateProjectHelp').textContent=memberCreateExistingAccount
+   ?'اختر ملف التكليف لإنشاء عضوية لهذا الحساب الموجود. لن تُنشأ هوية جديدة أو تتغير كلمة المرور.'
+   :'اختر ملف التكليف لربط الحساب بعضوية تشغيلية من البداية. ترك الاختيار على «حساب مستقل» ينشئ هوية الدخول فقط؛ لا يستطيع الحساب دخول تطبيق العد أو المشرف أو المراقبة قبل ربطه بعضوية مشروع نشطة.';
   await loadMemberCreateAssignableRoles();
   openWorkspaceDialog('memberCreateModal','memberName');
  }
@@ -5042,16 +5053,22 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
   try{
    const selectedRole=memberCreateAssignableRoles.find(r=>r.id===$('memberRole').value);
    if(!selectedRole||selectedRole.scope!=='project'||selectedRole.is_active!==true)throw new Error('اختر دوراً نشطاً قابلاً للإسناد.');
+   if(memberCreateExistingAccount&&!targetProjectId)throw new Error('اختر ملف التكليف لربط الحساب الموجود بعضوية تشغيلية.');
    if(state.platformOwner&&(!targetProject?selectedRole.client_id!==null:(selectedRole.client_id!==null&&selectedRole.client_id!==targetProject.client_id)))throw new Error('اختر دوراً عاماً أو دوراً مخصصاً لنفس عميل التكليف.');
    if(!state.platformOwner&&(!targetProject||(!selectedRole.is_system&&selectedRole.client_id!==targetProject.client_id)))throw new Error('الدور المختار لا ينتمي إلى العميل المرتبط بالتكليف.');
+   if(!targetProject&&!memberCreateExistingAccount){
+    const rolePermissions=state.rolePermissions.get(selectedRole.id)||new Set();
+    const operationalApps=['app.counter.access','app.supervisor.access','app.monitoring.access'].filter(code=>rolePermissions.has(code));
+    if(operationalApps.length&&!await confirmAction('سيُنشأ حساب دخول مستقل دون عضوية في أي ملف تكليف. لن يستطيع هذا المستخدم فتح تطبيق العد أو المشرف أو المراقبة، حتى لو كان الدور يتضمن صلاحيات التطبيق، إلا بعد ربطه لاحقاً بعضوية مشروع نشطة. هل تريد إنشاء حساب مستقل فعلاً؟',{title:'الحساب لن يستطيع دخول التطبيقات',confirmText:'إنشاء حساب مستقل'}))return;
+   }
    const email=(memberCreateExistingAccount?.email||$('memberEmail').value).trim().toLowerCase();
    const body={action:'create',...(targetProjectId?{project_id:targetProjectId}:{}),email,password:$('memberPassword').value,display_name:$('memberName').value.trim(),username:email,role:selectedRole.role_key,role_id:selectedRole.id};
    const {data,error}=await db.functions.invoke('counting-provision-member',{body});
    if(error){let serverMessage='';try{const payload=await error.context?.clone?.().json();serverMessage=payload?.error||payload?.message||'';}catch(_){}throw new Error(serverMessage||error.message||'تعذر إنشاء الحساب.');}
    if(data?.error)throw new Error(data.error);if(!data?.ok)throw new Error('استجابة إنشاء الحساب غير مكتملة');
    const successMessage=data.account_only
-    ?(data.account_reused?'تم تحديث الدور والبيانات للحساب الموجود دون تغيير كلمة المرور أو ربطه بتكليف.':'تم إنشاء الحساب والدور بنجاح دون ربطه بتكليف.')
-    :data.membership_reused?'العضوية موجودة بالفعل في التكليف ولم يتم تغييرها.':data.account_reused?'تم ربط الحساب الموجود بالتكليف دون تغيير كلمة مروره.':'تم إنشاء الحساب وربطه بالتكليف بنجاح.';
+    ?(data.account_reused?'تم تحديث بيانات الحساب المستقل دون تغيير كلمة المرور أو ربطه بتكليف. لا يستطيع دخول التطبيقات التشغيلية حتى ربطه بعضوية مشروع نشطة.':'تم إنشاء الحساب المستقل. لا يستطيع دخول تطبيق العد أو المشرف أو المراقبة قبل ربطه بعضوية مشروع نشطة؛ استخدم «ربط بتكليف» من دليل المستخدمين.')
+    :data.membership_reused?'العضوية موجودة بالفعل في التكليف ولم يتم تغيير دورها. تحقق من صلاحيات دور العضوية نفسه.':data.account_reused?'تم ربط الحساب الموجود بالتكليف دون تغيير كلمة مروره.':'تم إنشاء الحساب وربطه بالتكليف بنجاح.';
    notify(data.audit_warning?successMessage+' مع تحذير في سجل التدقيق.':successMessage);
    f.reset();memberCreateExistingAccount=null;$('memberPassword').disabled=false;$('memberEmail').disabled=false;$('memberCreateTitle').textContent='مستخدم جديد';$('memberCreateSubmit').textContent='إنشاء الحساب';closeWorkspaceDialog('memberCreateModal');
    if(targetProjectId)await reloadMemberViews(targetProjectId);else await loadGlobalOperations();
