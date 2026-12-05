@@ -4475,3 +4475,9 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 - لم يتم تغيير RPC/RLS/Schema/IndexedDB/queue/idempotency أو عقود حفظ العد.
 
 **آخر نقطة مثبتة:** المرحلة 2 منفذة في المصدر والاختبارات؛ المرحلة 3 (تشغيل CI، مراجعة النتائج، وإقفال التقرير النهائي) لم تبدأ في هذا commit.
+
+
+### LVE-831 — تصحيح موضع Mock Storage في اختبار الصور
+
+- أثناء مراجعة المصدر بعد الـcommit، اتضح أن تعديل Playwright الأول ربط `createSignedUrls` بمساعد Mock مختلف قبل `installMockCounterSession`، بينما لم يغيّر signer الخاص باختبارات مسؤول الجرد. تم تصحيح النطاق: إعادة مساعد Mock السابق إلى سلوكه الأصلي، ونقل signed-URL response ومسار الصورة الوهمي إلى `installMockCounterSession` فقط.
+- هذا تصحيح في QA fixture فقط؛ لا تغيير في التطبيق أو Storage أو Supabase. يجب اعتبار CI للـcommit السابق غير نهائي حتى اكتمال إعادة التشغيل على التصحيح.

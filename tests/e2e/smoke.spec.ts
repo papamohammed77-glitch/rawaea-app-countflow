@@ -75,7 +75,7 @@ async function installMockOwnerSession(page: Page, isOwner = true) {
       storage: {
         from: () => ({
           createSignedUrl: async () => ({ data: { signedUrl: "https://example.invalid/signed" }, error: null }),
-          createSignedUrls: async (paths: string[]) => ({ data: paths.map(path => ({ path, signedUrl: "https://qa-images.example.invalid/" + encodeURIComponent(path) })), error: null }),
+          createSignedUrls: async () => ({ data: [], error: null }),
           upload: async () => ({ data: {}, error: null }),
           remove: async () => ({ data: [], error: null }),
         }),
@@ -604,7 +604,6 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
-  await page.route("https://qa-images.example.invalid/**", route => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='2' height='2' fill='#ddd'/></svg>" }));
   await page.addInitScript((membershipMode: "none" | "error") => {
     const user = {
       id: "qa-no-membership-user",
@@ -669,6 +668,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
+  await page.route("https://qa-images.example.invalid/**", route => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='2' height='2' fill='#ddd'/></svg>" }));
   page.on("pageerror", error => console.error("COUNTER_PAGE_ERROR", error.message, error.stack || ""));
 
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
@@ -873,7 +873,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       functions: { invoke: async () => ({ data: {}, error: null }) },
       storage: { from: () => ({
         createSignedUrl: async () => ({ data: { signedUrl: null }, error: null }),
-        createSignedUrls: async () => ({ data: [], error: null }),
+        createSignedUrls: async (paths: string[]) => ({ data: paths.map(path => ({ path, signedUrl: "https://qa-images.example.invalid/" + encodeURIComponent(path) })), error: null }),
         upload: async () => ({ data: {}, error: null }),
         remove: async () => ({ data: [], error: null }),
       }) },
