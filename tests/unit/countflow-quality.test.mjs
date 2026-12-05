@@ -3353,3 +3353,33 @@ test("expected balance is removed immediately when session, membership or approv
   assert.match(broadcast, /row\.status!=='active'\)\{deviceReady=false;clearCounterExpectedBalance\(\)\}/);
   assert.match(broadcast, /row\.status==='revoked'\|\|row\.status==='pending'[\s\S]*?clearCounterExpectedBalance\(\)/);
 });
+
+
+test("Counter cart quantity totals aggregate the entire member session and include pending and draft quantities", () => {
+  const source = read("countflow.html");
+  const migration = read("database/migrations/20261205031033_countflow_counter_cart_session_unit_totals_v1.sql");
+  assert.ok(source.includes("count_get_counter_cart_totals"));
+  assert.ok(source.includes("counterCartServerTotalsByUnit"));
+  assert.ok(source.includes("counterCartTotalsLoadedAt"));
+  assert.ok(source.includes("counterCartTotalsError"));
+  assert.ok(source.includes("const units={...counterCartServerTotalsByUnit}"));
+  assert.ok(source.includes("pending.concat(product?"));
+  assert.ok(source.includes("إجمالي كميات الجلسة حسب الوحدة"));
+  assert.match(migration, /LANGUAGE plpgsql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
+  assert.match(migration, /counting_private\.has_project_permission\(m\.project_id, 'count\.entry\.create'\)/);
+  assert.match(migration, /d\.device_id = p_device_id[\s\S]*?d\.status = 'active'/);
+  assert.match(migration, /GROUP BY e\.unit/);
+  assert.match(migration, /sum\(e\.quantity\)/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*FROM PUBLIC, anon, service_role/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*TO authenticated/);
+  const guard = read("tests/countflow_counter_cart_totals_rpc_acl.sql");
+  assert.match(guard, /COUNTER_CART_TOTALS_MUST_BE_INVOKER/);
+  assert.match(guard, /COUNTER_CART_TOTALS_ACL_INVALID/);
+  assert.match(guard, /count_entries_read/);
+  assert.doesNotMatch(guard, /\\b(INSERT|UPDATE|DELETE|TRUNCATE)\\s+INTO?\\b/i);
+});
+
+test("Counter session quantity summary preserves up to six decimal places", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes("Number(q).toLocaleString('ar-EG',{maximumFractionDigits:6})"));
+});

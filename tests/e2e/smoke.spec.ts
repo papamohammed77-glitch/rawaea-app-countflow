@@ -88,7 +88,7 @@ async function installMockOwnerSession(page: Page, isOwner = true) {
 
 async function installMockOwnerPermissionWorkspace(page: Page) {
   await installMockOwnerImportSession(page);
-  await page.addInitScript(() => {
+  await page.addInitScript((seedEntries: number) => {
     const state = (window as any).__countflowImportMock;
     const db = (window as any).__countflowMockDb;
     const client = state.tables.count_clients[0];
@@ -585,7 +585,7 @@ test.describe("CountFlow supervisor", () => {
   });
 });
 
-async function installMockCounterSession(page: Page) {
+async function installMockCounterSession(page: Page, seedEntries = 0) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -638,6 +638,16 @@ async function installMockCounterSession(page: Page) {
       count_locations: [location, secondLocation], count_products: [product], count_entries: [],
       count_recount_tasks: [], count_presence: [],
     };
+    for (let index = 0; index < seedEntries; index++) {
+      tables.count_entries.push({
+        id: "qa-seed-entry-" + (index + 1),
+        project_id: project.id, session_id: session.id, member_id: member.id,
+        product_id: product.id, location_id: location.id,
+        quantity: 1, unit: "case", scan_code: "QA_CASE_12", device_id: "qa-device",
+        counted_at: new Date(Date.UTC(2026, 11, 5, 0, 0, index)).toISOString(),
+        revision: 1, count_round: 1,
+      });
+    }
     const calls: any[] = [];
     let authSession: any = null;
     const createQuery = (table: string) => {
@@ -717,6 +727,18 @@ async function installMockCounterSession(page: Page) {
           badges: [], leaderboard: [],
         }, error: null };
         if (name === "count_get_counter_expected_balance") return { data: [{ expected_quantity: 48, unit: "pcs" }], error: null };
+        if (name === "count_get_counter_cart_totals") {
+          const ownRows = tables.count_entries.filter(row => row.session_id === session.id && row.member_id === member.id);
+          const totals = new Map<string, { unit: string; entry_count: number; quantity_total: number }>();
+          for (const row of ownRows) {
+            const key = String(row.unit || "unit");
+            const value = totals.get(key) || { unit: key, entry_count: 0, quantity_total: 0 };
+            value.entry_count += 1;
+            value.quantity_total += Number(row.quantity || 0);
+            totals.set(key, value);
+          }
+          return { data: [...totals.values()], error: null };
+        }
         if (name === "count_record_entry") {
           const entry = {
             id: "qa-counter-entry-" + (tables.count_entries.length + 1),
@@ -744,9 +766,31 @@ async function installMockCounterSession(page: Page) {
     (window as any).__countflowMockDb = mockDb;
     (window as any).__countflowMockTables = tables;
     (window as any).__countflowMockCalls = calls;
-  });
+  }, seedEntries);
 }
 
+
+test.describe("CountFlow counter aggregate totals", () => {
+  test("shows full-session unit quantities even when only the newest 40 history entries are loaded", async ({ page }) => {
+    await installMockCounterSession(page, 45);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+
+    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expect(page.locator("#counterCart")).toBeVisible();
+    await expect(page.locator("#cartSavedCount")).toHaveText("٤٥");
+    await expect(page.locator("#cartQuantitySummary")).toContainText("٤٥ case");
+    await expect(page.locator("#cartRangeLabel")).toContainText("عرض ٤٠ من ٤٥ إدخال");
+    expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(40);
+
+    await page.locator("#loadMoreCartBtn").click();
+    await expect(page.locator("#cartRangeLabel")).toContainText("عرض ٤٥ من ٤٥ إدخال");
+    expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(45);
+    await expect(page.locator("#cartQuantitySummary")).toContainText("٤٥ case");
+  });
+});
 
 test.describe("CountFlow counter", () => {
   test("mock-only Counter resolves a primary item barcode to the base unit without creating a count", async ({ page }) => {
@@ -849,6 +893,8 @@ test.describe("CountFlow counter", () => {
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
     await expect(page.locator("#counterCart")).toBeVisible();
+    await expect(page.locator("#cartQuantitySummary")).toContainText("٣ case");
+    await expect(page.locator("#cartTotalsState")).toContainText("إجمالي السجلات المثبتة");
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
     const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries[0]);
     expect(saved.quantity).toBe(3);

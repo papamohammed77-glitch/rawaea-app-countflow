@@ -555,3 +555,13 @@ The first source file was restored by comparing the live migration ledger and fu
 **Effective ACL after v3:** public wrapper and private implementation: authenticated EXECUTE=true, anon=false, service_role=false. Public wrapper SECURITY INVOKER; private implementation SECURITY DEFINER; both use an empty search path. Authenticated has USAGE on `counting_private`; anon does not. The table's owner/supervisor RLS policies and existing table grants were not changed.
 
 Read-only verification source: `tests/countflow_counter_expected_balance_rpc_acl.sql`. It completed against `rawaea-staging` without raising an exception. The current table contains zero expected-balance rows; no QA balance or other business row was created.
+
+
+## 2026-12-05 — Whole-session Counter cart quantity totals
+
+Migration `20261205031033_countflow_counter_cart_session_unit_totals_v1` adds `public.count_get_counter_cart_totals(uuid,text)`, a SECURITY INVOKER RPC with an empty search path. It derives the caller's active Counter membership, validates the approved active device, and groups only that member's append-only count entries by unit (`count(*)`, `sum(quantity)`). Existing `count_entries` RLS remains enforced because the function runs as SECURITY INVOKER.
+
+Effective privileges: authenticated EXECUTE=true, anon=false, service_role=false. The Counter now shows whole-session committed totals by unit plus local pending queue quantities and the current unsaved draft. The visible record list remains paginated; the displayed total no longer represents just the latest loaded page. If the aggregate RPC is unavailable, the UI explicitly identifies that the full persisted total is unavailable.
+
+
+The read-only verification guard is tracked at `tests/countflow_counter_cart_totals_rpc_acl.sql`. It was executed against `rawaea-staging` and completed without exceptions. The existing index `count_entries_member_idx(session_id, member_id, counted_at DESC)` supports the per-member session range; no additional index or business-data mutation was required. The Counter refreshes this aggregate again immediately after the first successful device-presence approval, so a new/pending device does not leave the cart displaying a stale or unavailable aggregate after approval.

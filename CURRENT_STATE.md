@@ -4220,3 +4220,36 @@ No Supabase schema/data/Storage/Auth write occurred in Phase 2. No QA records, u
 - Service Worker shell cache is versioned `countflow-sw-20261205-1` so an already-installed client fetches the upgraded counter shell; the pinned SweetAlert2 assets are in its allowlisted static cache.
 - Mock-only E2E coverage now includes unknown location rejection, primary barcode to base UoM, alternate unit barcode to carton UoM, location lock during an unsaved count, 48 pcs → 4 cases expected conversion, Fast Mode preference across reload, pause/resume restoration, discrepancy cancel/confirm, and exactly one mock count on confirmation. Mock records exist only in the browser process.
 - A read-only SQL ACL guard was executed on the live project and returned no exceptions. The helper/public RPC grants and RLS policy were rechecked after the v3 service-role revocation.
+
+---
+
+## LVE-2026-12-05-COUNTER-CART-TOTALS — Whole-session quantity summary checkpoint
+
+**Database migration:** `20261205031033_countflow_counter_cart_session_unit_totals_v1` (applied to `rawaea-staging`).  
+**Repository parent:** `3b9788c560d391dbefb74879c4373ef53429e59b`.  
+**Implementation status:** app, tests, migration source and state record prepared for commit; full CI still pending.
+
+### Gap closed
+The Counter displayed the sum of only its latest 40 loaded history entries while the entry count referred to the entire session. The new aggregate is independent of history pagination and returns totals grouped by the entered unit.
+
+### Security and scale
+- RPC: `public.count_get_counter_cart_totals(uuid,text)`.
+- SECURITY INVOKER, empty search path; it validates authenticated user, active Count permission, session membership and approved active device.
+- Aggregation is limited to the caller's own member and session. Existing `count_entries` RLS applies; no elevated table bypass was added.
+- Effective grants verified live: authenticated EXECUTE=true; anon=false; service_role=false.
+- Existing index `count_entries_member_idx(session_id, member_id, counted_at DESC)` supports the scoped aggregation. No new index was needed.
+- Aggregation returns per-unit `count(*)` and `sum(quantity)`; base-unit conversion is not repeated in the browser. PostgreSQL's generated `base_quantity` remains the source for base-unit inventory/reconciliation totals.
+
+### User interface
+The cart total now combines:
+1. Every committed entry for the active Counter member/session (server aggregate).
+2. Local unsynchronized queue entries on the current approved device.
+3. The current unsaved draft.
+
+The visible history stays paginated at 40 rows. The label now says whole-session quantity by unit; six fractional digits remain displayable. When the aggregate RPC fails, the cart labels the persisted total as unavailable rather than presenting a partial loaded-page figure as the full total.
+
+### E2E coverage added
+A mock-only test seeds 45 entries in browser memory, verifies the cart initially loads 40 rows while still showing total 45 and quantity 45 cases, loads the final page, and confirms the full-session total remains 45. No QA row is written to Supabase.
+
+- Device activation refresh: after a Counter device becomes approved in `touchPresence`, `activateMembership` now reloads both the expected snapshot and whole-session cart totals. This fixes the first-device path where the initial pre-approval total lookup correctly failed closed.
+- Aggregate RPC RLS/ACL guard `tests/countflow_counter_cart_totals_rpc_acl.sql` has been executed on the live staging database and completed without exceptions.
