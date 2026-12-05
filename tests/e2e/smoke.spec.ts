@@ -694,17 +694,27 @@ async function installMockCounterSession(page: Page) {
     };
     const mockDb: any = {
       auth: {
-        getSession: async () => ({ data: { session: authSession }, error: null }),
+        getSession: async () => {
+          if (!authSession && localStorage.getItem("qa-counter-auth-enabled") === "1") {
+            authSession = { access_token: "qa-counter-session-token", user };
+          }
+          return { data: { session: authSession }, error: null };
+        },
         getUser: async () => ({ data: { user }, error: null }),
         signInWithPassword: async (credentials: any) => {
           const valid = credentials?.email === user.email && credentials?.password === "qa-counter-password";
           authSession = valid ? { access_token: "qa-counter-session-token", user } : null;
-          if (authSession) localStorage.setItem("qa-counter-auth", JSON.stringify(authSession));
-          else localStorage.removeItem("qa-counter-auth");
+          if (authSession) {
+            localStorage.setItem("qa-counter-auth", JSON.stringify(authSession));
+            localStorage.setItem("qa-counter-auth-enabled", "1");
+          } else {
+            localStorage.removeItem("qa-counter-auth");
+            localStorage.removeItem("qa-counter-auth-enabled");
+          }
           return { data: { user: valid ? user : null, session: authSession }, error: valid ? null : { message: "Invalid login credentials" } };
         },
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-        signOut: async () => { authSession = null; localStorage.removeItem("qa-counter-auth"); return { error: null }; },
+        signOut: async () => { authSession = null; localStorage.removeItem("qa-counter-auth"); localStorage.removeItem("qa-counter-auth-enabled"); return { error: null }; },
       },
       from: createQuery,
       rpc: async (name: string, args: any) => {
