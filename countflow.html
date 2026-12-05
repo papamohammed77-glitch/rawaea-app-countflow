@@ -469,11 +469,11 @@ async function activateAssignedSession(next){
  $('productInfo').classList.add('hidden');$('emptyProduct').classList.remove('hidden');$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('quantity').value='1';$('note').value='';$('evidenceFile').value='';
  $('sessionName').textContent=session?.name||'لا توجد عملية جرد مسندة إليك';$('sessionStatus').textContent=session?(session.status==='active'?'جلسة نشطة':session.status==='paused'?'متوقفة مؤقتاً':'قيد المراجعة'):'بانتظار الإسناد';
  if(session)$('operationSwitch').value=session.id;
- await loadLocations();await restoreCounterDraft();
+ const locationScopeReady=await loadLocations();await restoreCounterDraft();
  if(!session){$('assignmentHint').textContent='لا توجد عملية جرد مسندة إلى حسابك حالياً. ستظهر هنا العمليات التي يربطك بها المشرف فقط.';$('saveBtn').disabled=true;await loadHistory();await loadRecountTasks();updateShelfCameraAvailability();return}
  $('assignmentHint').textContent='يظهر هنا نطاق الموقع المسند إليك فقط. سجلات العد المعتمدة لا يمكن تعديلها أو حذفها.';$('saveBtn').disabled=session.status!=='active'||member.status!=='active';
  const ok=await touchPresence('online');if(ok){await loadCounterExpectedBalance();await loadHistory()}
- await queueCount();await syncQueue();if(session.status==='active'&&member.status==='active'&&ok&&!localPaused)$('saveBtn').disabled=false;await loadRecountTasks();
+ await queueCount();await syncQueue();if(session.status==='active'&&member.status==='active'&&ok&&locationScopeReady&&!localPaused)$('saveBtn').disabled=false;await loadRecountTasks();
 }
 async function activateMembership(m){
  if(memberChannel){await sb.removeChannel(memberChannel);memberChannel=null}resetShelfPhotoDraft();member=m;project=availableProjects[m.project_id];
@@ -553,7 +553,7 @@ async function loadLocations(){
  if(!session||!member){$('assignmentHint').textContent='لا توجد عملية جرد مسندة إلى حسابك.';renderLocationNavigation();updateShelfCameraAvailability();return}
  const {data:scope,error:scopeErr}=await sb.rpc('count_get_assignment_scope',{p_session_id:session.id});
  if(scopeErr||scope?.has_assignments!==true||(!scope.all_locations&&!(scope.location_ids||[]).length)){
-  console.warn('Counter assignment scope denied or unavailable',scopeErr||scope);$('assignmentHint').textContent='لا يوجد إسناد نشط مثبت لك في هذه العملية. تواصل مع المشرف.';$('saveBtn').disabled=true;renderLocationNavigation();updateShelfCameraAvailability();return;
+  console.warn('Counter assignment scope denied or unavailable',scopeErr||scope);$('assignmentHint').textContent='لا يوجد إسناد نشط مثبت لك في هذه العملية. تواصل مع المشرف.';$('saveBtn').disabled=true;renderLocationNavigation();updateShelfCameraAvailability();return false;
  }
  let assigned=[];
  if(scope.all_locations){for(let offset=0;offset<20000;offset+=1000){
@@ -572,7 +572,7 @@ async function loadLocations(){
  $('assignmentHint').textContent=scope.all_locations?'تم إسناد العملية إليك على مستوى جميع مواقعها.':'تظهر لك المواقع المسندة إليك فقط؛ بقية مواقع المشروع غير متاحة في هذا التطبيق.';
  $('location').innerHTML='<option value="">اختر موقع الرف</option>'+locations.map(x=>'<option value="'+x.id+'">'+esc(x.name)+' · '+esc(x.code||'')+'</option>').join('');for(const x of allLocations)counterCartLocations[x.id]=x;
  const saved=productLocationId||$('location').value;if(saved&&!locations.some(x=>x.id===saved)){$('location').value='';$('locationBarcode').value='';$('locationScanState').textContent='الموقع المحفوظ في المسودة لم يعد ضمن نطاق إسنادك؛ اختر موقعاً مسنداً قبل الحفظ.'}else if(saved)$('location').value=saved;
- renderLocationNavigation();updateShelfCameraAvailability();
+ renderLocationNavigation();updateShelfCameraAvailability();return true;
 }
 const SHELF_IMAGE_MAX_BYTES=10*1024*1024;
 const SHELF_IMAGE_EXTENSIONS=Object.freeze({'image/jpeg':'jpg','image/png':'png','image/webp':'webp'});
