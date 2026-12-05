@@ -3429,3 +3429,86 @@ test("Playwright Counter login helper must assert login visibility and must neve
   assert.match(helper, /await expect\(page\.locator\("#login"\)\)\.toBeHidden\(\{ timeout \}\)/);
   assert.doesNotMatch(helper, /await expectCounterLoggedIn\(page\)/);
 });
+
+
+test("field apps preserve authentication when project membership is absent and explain the exact repair", () => {
+  const counter = read("countflow.html");
+  const supervisor = read("Countflow-supervisor.html");
+  const monitoring = read("countflow-control.html");
+
+  const counterBootStart = counter.indexOf("async function boot(){");
+  const counterBootEnd = counter.indexOf("\\nfunction renderLocationNavigation()", counterBootStart);
+  assert.ok(counterBootStart >= 0 && counterBootEnd > counterBootStart);
+  const counterBoot = counter.slice(counterBootStart, counterBootEnd);
+  assert.match(counterBoot, /count_my_project_app_memberships/);
+  assert.match(counterBoot, /تم تسجيل الدخول بنجاح، لكن الحساب غير مرتبط بعضوية نشطة/);
+  assert.match(counterBoot, /loginLogoutBtn/);
+  assert.doesNotMatch(counterBoot, /await sb\\.auth\\.signOut\\(\\)/);
+
+  const supervisorStart = supervisor.indexOf("async function auth(){");
+  const supervisorEnd = supervisor.indexOf("\\nasync function loadProjects()", supervisorStart);
+  assert.ok(supervisorStart >= 0 && supervisorEnd > supervisorStart);
+  const supervisorAuth = supervisor.slice(supervisorStart, supervisorEnd);
+  assert.match(supervisorAuth, /count_my_project_app_memberships/);
+  assert.match(supervisorAuth, /غير مرتبط بعضوية نشطة في ملف تكليف/);
+  assert.match(supervisorAuth, /member=allowedSupervisors\\[0\\]/);
+  assert.doesNotMatch(supervisorAuth, /await sb\\.auth\\.signOut\\(\\)/);
+
+  const monitorStart = monitoring.indexOf("async function acceptUser(user){");
+  const monitorEnd = monitoring.indexOf("\\n async function authenticate()", monitorStart);
+  assert.ok(monitorStart >= 0 && monitorEnd > monitorStart);
+  const monitorAuth = monitoring.slice(monitorStart, monitorEnd);
+  assert.match(monitorAuth, /count_my_project_app_memberships/);
+  assert.match(monitorAuth, /noAccessMessage/);
+  assert.match(monitorAuth, /membership_status|status==='active'/);
+  assert.doesNotMatch(monitorAuth, /sb\\.auth\\.signOut/);
+});
+
+test("owner account directory exposes only effective app access from active project memberships", () => {
+  const admin = read("countflow-admin.html");
+  const start = admin.indexOf("function renderAccountDirectory()");
+  const end = admin.indexOf("function renderMembers()", start);
+  assert.ok(start >= 0 && end > start);
+  const directory = admin.slice(start, end);
+  assert.match(directory, /activeMemberships=assignments\\.filter\\(p=>p\\.membership_status==='active'\\)/);
+  assert.match(directory, /لا يوجد دخول تشغيلي/);
+  assert.match(directory, /data-account-attach/);
+
+  const formStart = admin.indexOf("async function openMemberCreateDialog(accountId=null)");
+  const formEnd = admin.indexOf("async function loadRoleCatalog()", formStart);
+  assert.ok(formStart >= 0 && formEnd > formStart);
+  const form = admin.slice(formStart, formEnd);
+  assert.match(form, /activeProjects=projects\\.filter\\(project=>project\\.status==='active'\\)/);
+  assert.match(form, /activeProjects\\.length===1/);
+  assert.match(form, /حساب مستقل/);
+  assert.match(form, /لا يستطيع دخول أي تطبيق تشغيلي/);
+  assert.match(admin, /if\\(memberCreateExistingAccount&&!targetProjectId\\)throw new Error/);
+  assert.match(admin, /await confirmAction\\('سيُنشأ حساب دخول مستقل دون عضوية/);
+});
+
+test("account directory migration removes default-role grants from effective application permissions", () => {
+  const migration = read("database/migrations/20261205162500_countflow_effective_app_access_requires_active_membership_v1.sql");
+  assert.match(migration, /CREATE OR REPLACE FUNCTION public\\.count_user_directory\\(\\)/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /SET search_path TO ''/);
+  assert.match(migration, /FROM public\\.count_members membership/);
+  assert.match(migration, /membership\\.status = 'active'/);
+  assert.match(migration, /membership_role\\.scope = 'project'/);
+  assert.match(migration, /membership_role\\.is_active/);
+  assert.match(migration, /'app\\.counter\\.access'[\\s\\S]*'app\\.monitoring\\.access'/);
+  assert.match(migration, /'count\\.entry\\.create'/);
+  assert.match(migration, /'team\\.manage'/);
+  assert.match(migration, /'control\\.read'/);
+  assert.doesNotMatch(migration, /granted\\.role_id = ua\\.default_role_id/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\\.count_user_directory\\(\\) FROM PUBLIC, anon/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\\.count_user_directory\\(\\) TO authenticated, service_role/);
+});
+
+test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
+  const worker = read("countflow-sw.js");
+  assert.match(worker, /countflow-sw-20261205-2-membership-access/);
+  assert.match(worker, /Auth, REST, Storage and Edge Functions are network-only/);
+  assert.match(worker, /countflow\\.html/);
+  assert.match(worker, /Countflow-supervisor\\.html/);
+  assert.match(worker, /countflow-control\\.html/);
+});
