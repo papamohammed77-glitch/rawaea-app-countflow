@@ -145,6 +145,7 @@ Deno.serve(async (req) => {
       const { data: target, error: targetError } = await admin.from("count_members").select("id,user_id,role_id,status").eq("project_id", projectId).eq("id", memberId).maybeSingle();
       if (targetError || !target) return reply({ error: "MEMBER_NOT_FOUND" }, 404);
       if (target.user_id === authData.user.id) return reply({ error: "CANNOT_CHANGE_OWN_MEMBERSHIP_STATUS" }, 409);
+      if (target.user_id === ownerUserId) return reply({ error: "PLATFORM_OWNER_PROTECTED" }, 409);
       if (target.status === "removed") return reply({ error: "MEMBERSHIP_REMOVED" }, 409);
       if (target.status === nextStatus) return reply({ ok: true, action, member_id: target.id, status: nextStatus, unchanged: true });
       if (target.status === "active" && nextStatus === "paused") {
@@ -164,10 +165,14 @@ Deno.serve(async (req) => {
           if (!anotherAdmin) return reply({ error: "LAST_ACTIVE_PROJECT_SUPERVISOR" }, 409);
         }
       }
-      const { error: updateError } = await admin.from("count_members").update({ status: nextStatus }).eq("project_id", projectId).eq("id", memberId);
+      const { data: updatedMember, error: updateError } = await caller.from("count_members")
+        .update({ status: nextStatus }).eq("project_id", projectId).eq("id", memberId)
+        .select("id").maybeSingle();
       if (updateError) return reply({ error: updateError.message }, 400);
-      const { error: auditError } = await admin.from("count_audit_log").insert({project_id:projectId,actor_id:authData.user.id,action:"member.status_changed",entity_type:"member",entity_id:target.id,details:{previous_status:target.status,status:nextStatus,role_id:target.role_id}});
-      return reply({ ok: true, action, member_id: target.id, status: nextStatus, audit_warning: auditError?.message || null });
+      if (!updatedMember) return reply({ error: "MEMBER_STATUS_UPDATE_NOT_CONFIRMED" }, 409);
+      // Keep the audit trigger on the caller JWT so the immutable owner actor is
+      // suppressed correctly and non-owner actions retain their real actor ID.
+      return reply({ ok: true, action, member_id: target.id, status: nextStatus, audit_warning: false });
     }
 
     if (action === "reset_password") {
