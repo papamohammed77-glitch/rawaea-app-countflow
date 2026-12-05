@@ -451,7 +451,7 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.match(counter, /function cameraStop\(message='تم إيقاف الكاميرا\.'\)/);
   assert.match(counter, /video\.pause\(\);video\.srcObject=null/);
   assert.match(counter, /document\.hidden&&\(stream\|\|cameraStarting\)\)cameraStop\(/);
-  assert.match(counter, /b\.dataset\.tab!=='count'&&\(stream\|\|cameraStarting\)\)cameraStop\(/);
+  assert.match(counter, /if\(tab!=='count'&&\(stream\|\|cameraStarting\)\)cameraStop\(/);
   assert.match(counter, /addEventListener\('pagehide',\(\)=>\{cameraStop\(/);
   assert.match(counter, /now-lastCameraFrameAt<200|now-lastScanFrameAt<200/);
   const barcodeCamera = counter.slice(counter.indexOf("function setCameraState"), counter.indexOf("function cameraStop"));
