@@ -4261,3 +4261,74 @@ A mock-only test seeds 45 entries in browser memory, verifies the cart initially
 - Counter-local pending rows and the unsaved draft are converted using each row's own product `factor_to_base`; missing or invalid conversion data is surfaced as an error rather than treated as factor 1.
 - New E2E fixture uses the same entered unit label "case" for two products with factors 12 and 10. For 45 entries (23 x 12 plus 22 x 10), the correct total is 496 pcs. The 40-row first page must still show 496 pcs, and loading the remaining five rows must not change the whole-session total.
 - The fast-count flow with three cases of the 12-piece product must display 36 pcs in the cart aggregate. Server count entry remains raw quantity + selected unit; generated base quantity remains server-owned.
+
+
+---
+
+## LVE-2026-12-05-APP-ACCESS — إصلاح ربط الحسابات وإقلاع تطبيقات المستخدمين
+
+**الحالة:** COMPLETED — تحليل السبب الجذري، تصحيح النظام الأم والتطبيقات الثلاثة، تعديل عقد دليل الحسابات، اختبارات Unit وPlaywright وDatabase matrix، وProduction Pages parity.  
+**النطاق:** حسابات مسؤول الجرد والمشرف والمراقب/المراجع فقط؛ لا تغيير في صلاحيات المالك.  
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**آخر SHA للكود المختبر:** `bcdff5da189477bbe4ce9a0478d2a4acf34f8db5`.  
+**التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-05-APP-ACCESS.md` — commit `d5a8d84575acbd8eb91e27d6e84ef2caa91a94a8`.  
+**CI:** Run #743 / `47535035565` — SUCCESS.  
+**قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### 1. السبب الجذري — مثبت
+
+- التطبيقات الثلاثة تستخدم `public.count_my_project_app_memberships(text)`، ولا تمنح وصولًا تشغيليًا من مجرد وجود Auth user أو default account role.
+- يلزم وجود `count_members` نشط في مشروع، ودور مشروع فعال، وحساب غير موقوف، ومنح التطبيق المطلوب مع تبعياته.
+- مسار Counter القديم كان يختزل RPC error أو قائمة memberships فارغة في شرط واحد ثم ينفذ `auth.signOut()`. عندما نجح RPC وأعاد `[]` كان يسجل Console قيمة `null` لأن error لم يكن موجودًا.
+- الحسابات الميدانية الستة كانت في الأصل account-only بلا عضويات تشغيلية عند محاولات الدخول السابقة. الترحيل الموجود مسبقًا `20261205031938_countflow_bind_existing_field_app_accounts_to_active_project_v1` ربطها لاحقًا بملف المشروع النشط؛ لم أُعد تنفيذ هذا الترحيل أو أغيّر هويات Auth.
+- لا يوجد دليل أن السبب عطل عام في Auth أو أن جميع المستخدمين يحتاجون صلاحيات إضافية. الحساب غير المرتبط يُرفض عمدًا على مستوى التطبيق والخادم؛ الفجوة كانت في رحلة الإنشاء/الربط وفي تفسير رفض الوصول.
+
+### 2. التنفيذ
+
+**CODE VERIFIED**
+- `countflow-admin.html`: دليل الحسابات لا يعرض روابط التطبيق إلا من عضوية مشروع نشطة؛ الحساب المستقل يظهر دون صلاحية تشغيلية؛ المشروع النشط الوحيد يُحدد افتراضيًا عند إنشاء حساب تشغيلي؛ ربط الحساب الموجود يتطلب اختيار المشروع؛ بقي إنشاء الحساب المستقل متاحًا مع تأكيد يشرح عدم إتاحة التطبيقات حتى الربط.
+- `countflow.html`: فصل أخطاء session restore وmembership RPC وempty memberships وproject query؛ لا خروج تلقائي؛ رسالة ربط واضحة؛ زر خروج/تبديل صريح.
+- `Countflow-supervisor.html`: لا خروج تلقائي عند غياب العضوية أو خطأ الاستعلام؛ اختيار أول عضوية مشرف نشطة بعد الفلترة؛ إصلاح زر الخروج الذي كان مخفيًا بسبب تداخل class hidden وdisplay:none.
+- `countflow-control.html`: رسالة واضحة عند غياب العضوية، واحتفاظ بالجلسة عند أخطاء lookup/project، مع زر خروج صريح.
+- `countflow-sw.js`: تحديث قشرة التطبيق إلى `countflow-sw-20261205-2` لإبطال النسخة المخزنة السابقة.
+- `tests/e2e/smoke.spec.ts`: تغطية Counter وSupervisor وMonitoring عند غياب العضوية، وMonitoring عند فشل RPC، مع إثبات بقاء الجلسة حتى طلب الخروج.
+- `tests/unit/countflow-quality.test.mjs`: عقود انحدار للتطبيقات ودليل المستخدمين وعقد الترحيل ونسخة Service Worker.
+
+### 3. قاعدة البيانات
+
+**DATABASE VERIFIED**
+- تطبيق الترحيل `20261205145836_countflow_effective_app_access_requires_active_membership_v1`، وهو يعدّل `public.count_user_directory()` كي تُشتق application_permissions من عضويات مشروع نشطة وأدوار فعالة وتبعيات صحيحة، لا من الدور الافتراضي وحده.
+- نفس عقد الإرجاع محفوظ؛ الدالة SECURITY DEFINER وsearch_path فارغ، ومقيدة بمالك المنصة لقراءة دليل الحسابات.
+- ACL بعد التعديل: authenticated EXECUTE=true وanon EXECUTE=false لكل من `count_user_directory()` و`count_my_project_app_memberships(text)`.
+- مصفوفة وصول لست هويات ميدانية × ثلاث بوابات تطبيق: **18 assertion PASS**؛ كل هوية أعادت عضوية تطبيقها فقط ولم تُعد أي عضوية للتطبيقين غير المخصصين لها. نفذت داخل معاملة اختبار انتهت بـROLLBACK.
+- الحالة النهائية: 6 حسابات، 7 عضويات نشطة (تشمل عضوية المالك)، 0 جلسات، 0 إدخالات عد، 0 إسنادات، 0 أجهزة، 0 سجلات حضور.
+- لم يتم تغيير أدوار الحسابات الستة أو إنشاء بيانات QA أو تعديل سجلات الجرد.
+
+### 4. التحقق
+
+**CI PASS — Run #743 / 47535035565**
+- Node Unit: 211 PASS / 0 FAIL / 0 SKIP.
+- Playwright: 23 PASS / 4 SKIP / 0 FAIL من 27 اختبارًا.
+- Deno Edge Function type-check: PASS.
+- JavaScript/XLSX streaming validation: PASS.
+- Cloudflare Pages allowlisted build: PASS.
+- Production login shell parity مع آخر SHA على main: PASS.
+- اختبارات الدخول الفعلية التي تتطلب أسرار Owner/Supervisor/Counter وبيانات test credentials المحمية تم تخطيها لعدم تهيئة الأسرار في CI؛ اختبارات Mock لتدفقات no-membership وRPC-error نُفذت ونجحت. لا ندعي أن تسجيل الدخول الحي لكل حساب جرى عبر متصفح فعلي.
+
+### 5. تصحيحات تشخيصية وحوكمة
+
+- فرضية أولية تخص استبعاد المالك اختُبرت داخل معاملة مؤقتة ثم ROLLBACK؛ لم يُحفظ أي تعديل على وصول المالك أو صلاحياته.
+- تطبيقات CountFlow وقاعدة بيانات `rawaea-staging` فقط هي نطاق التغيير؛ لم يتم لمس SMART ERP أو RAWAEA ERP أو أي مخزون أو خزينة أو محاسبة.
+- Branch inventory عند الإغلاق: `main` فقط؛ لم يتم إنشاء أي فرع.
+
+### 6. Last verified event / المرحلة
+
+**آخر نقطة مثبتة:** اكتملت جميع مراحل هذه المهمة، وتم تنفيذ CI Run #743 بنجاح على SHA `bcdff5da189477bbe4ce9a0478d2a4acf34f8db5`. نُشر تقرير التنفيذ في commit `d5a8d84575acbd8eb91e27d6e84ef2caa91a94a8`.  
+**المرحلة المكتملة:** تشخيص عقد العضوية، تصحيح تجربة الحساب، تصحيح boot في التطبيقات الثلاثة، تطبيق ترحيل دليل الحسابات، اختبار 18 حالة صلاحية، Unit، Playwright، Build وProduction parity.  
+**المرحلة التي لم تُنفذ:** مصادقة Browser E2E حقيقية لكل حساب بحساباته التشغيلية؛ محجوبة حاليًا بغياب أسرار الحسابات المحمية في CI. ليست مانعًا على صحة Matrix الصلاحيات المحاكى أو نجاح Mock app boot، لكنها تظل قبولًا تشغيليًا مطلوبًا قبل إعلان اعتماد تسجيل الدخول الحي لكل مستخدم.
+
+### 7. توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. **P1 — مصادقة الحسابات الحية:** عند تهيئة أسرار حسابات QA في GitHub Actions، شغّل اختبارات تسجيل الدخول الفعلية لمسؤول الجرد والمشرف والمراقب، وأثبت عدم تسرب أي تطبيق بين الأدوار. لا تُرسل كلمات المرور داخل المحادثة، ولا تستخدم حسابات عملاء حقيقية.
+2. **P2 — مراجعة الحسابات المستقلة:** استخدم `count_user_directory()` لاستخراج الحسابات النشطة ذات `project_assignments=[]` وراجع ما إذا كانت حسابات مستقلة مقصودة أم تحتاج ربطًا. لا تنشئ روابط أو عضويات تلقائيًا من دون اختيار المالك للتكليف والدور.
+3. **P2 — حماية بوابة الإقلاع:** حافظ على Playwright tests لحالات empty membership وRPC failure لكل تطبيق ضمن required CI، ولا تستبدلها باختبارات نصية فقط. أي تعديل لاحق في membership RPC يجب أن يعيد مصفوفة 6×3 وProduction parity.
