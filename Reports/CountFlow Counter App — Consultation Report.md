@@ -405,3 +405,380 @@ Counter الحالي يملك أساساً قوياً للحفظ الآمن وا
 [6]: https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/refs/heads/main/Reports/FINAL_EXECUTION_REPORT_LVE-828.md "Latest CountFlow execution report LVE-828"
 [7]: https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/refs/heads/main/Reports/FINAL_EXECUTION_REPORT_LVE-827.md "CountFlow roles execution report LVE-827"
 [8]: https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/refs/heads/main/Reports/FINAL_EXECUTION_REPORT_LVE-826.md "CountFlow roles modal execution report LVE-826"
+
+## الخطوات العملية لتنفيذ وتبسيط الواجهة الرئيسية. أفضل طريقة هي إزالة التعقيد تدريجياً دون حذف وظائف قاعدة البيانات أو كسر المعرفات التي يعتمد عليها JavaScript.
+1. تثبيت النسخة الحالية قبل التعديل
+قبل أي تغيير:
+تحقق من الفرع main والـSHA الحالي.
+احفظ نسخة مرجعية من countflow.html.
+شغّل فحصاً آلياً للمعرفات:
+عدم وجود duplicate IDs.
+استخراج JavaScript وتشغيل node --check.
+لا تعدّل قاعدة البيانات أو RPCs في هذه المرحلة.
+سجل المعرفات التي يجب إبقاؤها مؤقتاً، مثل:
+barcode
+locationBarcode
+location
+unit
+quantity
+saveBtn
+counterCartItems
+fastMode
+pauseCounterBtn
+resumeCounterBtn
+الهدف هو تبسيط العرض أولاً، وليس إعادة بناء المنطق.
+2. اعتماد الواجهة الرئيسية الجديدة
+اجعل الشاشة الأساسية تحتوي فقط على هذه المناطق:
+text
+Header
+ ├─ اسم التطبيق
+ ├─ اسم العملية والجلسة
+ └─ حالة الاتصال والمزامنة
+
+Active Location
+ ├─ الموقع الحالي
+ └─ زر تغيير الموقع
+
+Barcode Workbench
+ ├─ barcode
+ ├─ camera
+ ├─ product summary
+ ├─ unit
+ ├─ quantity
+ └─ save and next
+
+Current Location Cart
+ ├─ المحفوظ
+ ├─ بانتظار المزامنة
+ └─ المسودة الحالية
+في countflow.html، الواجهة الأساسية يجب أن تبدأ فعلياً من:
+sessionName
+sessionStatus
+locationBarcode
+barcode
+productPanel
+unit
+quantity
+saveBtn
+counterCart
+أما المعلومات الثانوية فتُنقل خارج المسار الرئيسي.
+3. إزالة لوحة gamification من الواجهة الأساسية
+العناصر التي يجب إخفاؤها أولاً:
+HTML
+<div class="panel gamification-summary">
+وكذلك:
+HTML
+<div id="tab-achievements">
+لا تحذف الدوال مباشرة في أول مرحلة، بل نفذ الآتي:
+أخفِ gamification-summary من HTML أو انقله إلى قسم الحساب.
+أزل زر:
+HTML
+<button data-tab="achievements">
+أوقف الاستدعاء الدوري:
+JavaScript
+setInterval(() => {
+  if (!document.hidden) refreshGamification({quiet:true});
+}, 20000);
+أوقف الاستدعاءات التالية من activateMembership وsaveCount:
+JavaScript
+refreshGamification({quiet:true})
+لا تحذف renderGamification أو clearGamification حتى تتأكد أن أي مسار قديم لا يستدعيها.
+بعد نجاح الاختبارات، يمكن حذف:
+refreshGamification
+renderGamification
+clearGamification
+paintProgress
+count_get_gamification_snapshot
+لكن حذف RPC لا يتم إلا بعد التأكد أنه غير مستخدم في Counter أو Supervisor أو أي شاشة أخرى.
+سبب الإزالة
+الـleaderboard الحالي يعرض بيانات عدّادين آخرين، وهذا لا يتفق مع خصوصية العداد. إذا كانت المكافآت مطلوبة لاحقاً، اعرض للعداد رقمه الشخصي فقط داخل صفحة الحساب، دون أسماء أو ترتيب بقية الفريق.
+4. تحويل التبويبات الخمسة إلى مسار رئيسي وقائمة ثانوية
+الوضع الحالي يعرض:
+الجرد
+مهام إعادة العد
+سجلي
+حسابي
+إنجازاتي
+اجعل العرض الرئيسي يحتوي على زر واحد فقط:
+HTML
+<button class="active" data-tab="count">الجرد</button>
+ثم انقل البقية إلى زر ثانوي مثل:
+text
+المزيد
+ ├─ مهام إعادة العد
+ ├─ السجل
+ └─ حسابي
+لا تحذف الأقسام التالية:
+HTML
+#tab-recounts
+#tab-history
+#tab-account
+بل اجعلها غير مرئية افتراضياً وافتحها من قائمة المزيد.
+مهم
+لا تنقل recounts إلى مسار منفصل بالكامل؛ زر «بدء إعادة العد» يجب أن يعيد المستخدم إلى:
+JavaScript
+document.querySelector('[data-tab="count"]').click()
+مع تحميل المنتج والموقع المحددين.
+5. إزالة projectSwitch من مسار التشغيل
+العادّ يجب أن يرى عملية واحدة فقط. حالياً يعرض التطبيق projectSwitch عندما توجد عضويات متعددة.
+لا يكفي إخفاء العنصر بصرياً. نفذ خطوتين:
+واجهة المستخدم
+استبدل:
+JavaScript
+$('projectSwitch').classList.toggle(
+  'hidden',
+  availableMemberships.length < 2
+);
+بمنطق واضح:
+JavaScript
+if (availableMemberships.length !== 1) {
+  showCounterBlockedState(
+    'يجب ربط الحساب بعملية جرد واحدة قبل بدء العد.'
+  );
+  return;
+}
+ثم فعّل العضوية الوحيدة فقط.
+التحقق الخادمي
+قبل اعتماد هذا التغيير، تحقق من أن:
+count_my_project_app_memberships يعيد العضويات الصحيحة.
+RPC الحفظ يرفض جلسة لا تخص العضو.
+العضو لا يستطيع تبديل project_id في الطلب من المتصفح.
+إذا كانت هناك حاجة حقيقية لتعدد العمليات، فلا تعرضها أثناء العد؛ اجعل الاختيار شاشة دخول منفصلة قبل فتح Workbench.
+6. تبسيط الموقع النشط
+احتفظ بالآتي:
+HTML
+<input id="locationBarcode">
+<button id="findLocationBtn">
+<select id="location">
+لكن غيّر ترتيب الأولوية:
+مسح باركود الموقع.
+عرض الموقع النشط.
+السماح بالـselect كبديل.
+إخفاء locSiblings وlocChildren من الشاشة الرئيسية.
+اجعل hierarchy داخل نافذة أو drawer يفتح عند الضغط على:
+text
+تغيير الموقع
+ولا تسمح بتغيير الموقع عندما توجد مسودة غير محفوظة. الكود الحالي لديه حماية في applyCounterLocation، ويجب الإبقاء عليها:
+JavaScript
+if (product && productLocationId &&
+    productLocationId !== selected.id) {
+  // منع تغيير الموقع قبل الحفظ أو مسح المسودة
+}
+7. نقل الحقول الاختيارية إلى قسم متقدم
+انقل هذه العناصر من المسار الرئيسي:
+note
+evidenceFile
+expectedPanel
+matchExpectedBtn
+تصوير الرف:
+shelf-camera-container
+shelf-camera-button
+shelf-upload-button
+إلى قسم:
+text
+خيارات إضافية
+ويكون مغلقاً افتراضياً.
+لا تجعل فتحه يغير منطق الحفظ الأساسي. يجب أن يبقى المسار العادي:
+text
+موقع → باركود → كمية → وحدة → حفظ
+استثناءات
+إذا كانت صورة الدليل إلزامية في نوع عملية معين، افتح القسم تلقائياً.
+إذا كانت مطابقة الرصيد مطلوبة من إعدادات الجلسة، اعرض expectedPanel فقط عند توفر الرصيد.
+تصوير الرف يجب أن يبقى متاحاً، لكن لا يظهر لكل عملية عد.
+8. إنشاء شريط حالة موحد
+بدلاً من توزيع الرسائل بين:
+syncState
+queueBarrierState
+counterCartStatus
+assignmentHint
+أضف عنصراً واحداً:
+HTML
+<div id="counterStatusBar" role="status" aria-live="polite">
+  جاهز للحفظ
+</div>
+ثم أنشئ دالة موحدة:
+JavaScript
+function setCounterStatus(type, message) {
+  var bar = document.getElementById('counterStatusBar');
+  if (!bar) return;
+
+  bar.dataset.state = type;
+  bar.textContent = message;
+}
+الحالات الأساسية:
+text
+ready       جاهز للحفظ
+offline     محفوظ على الجهاز — بانتظار الاتصال
+syncing     جارٍ إرسال العمليات
+synced      تمت المزامنة
+paused      الإدخال متوقف على هذا الجهاز
+blocked     لا يمكن الحفظ حالياً
+error       توجد عملية تحتاج إلى مراجعة
+استدعها من:
+syncQueue
+queueCount
+pauseCounter
+resumeCounter
+touchPresence
+handleMemberBroadcast
+أحداث online وoffline
+ولا تعرض رسالة «تم الحفظ» إذا بقيت العملية في IndexedDB فقط؛ استخدم:
+text
+تم حفظها على الجهاز — بانتظار المزامنة
+9. إعادة بناء السلة لتخدم الموقع الحالي
+السلة الحالية تعرض المسودة والطابور والسجلات، لكنها مرتبة زمنياً. عدّل renderCounterCart لتعرض:
+text
+الموقع الحالي
+ ├─ مسودة غير محفوظة
+ ├─ بانتظار المزامنة
+ └─ محفوظة على الخادم
+
+مواقع أخرى
+ └─ إدخالات سابقة
+مفتاح الترتيب يجب أن يحتوي على:
+JavaScript
+location_id
+product_id
+unit
+counted_at
+ولا يجوز دمج نفس المنتج إذا كان في موقعين مختلفين.
+مثال:
+text
+A-03
+ ├─ مياه 500ml — 12 قطعة
+ └─ عصير — 4 كراتين
+
+B-07
+ └─ مياه 500ml — 8 قطع
+لا تعرض السجلات خارج نطاق:
+text
+current project
+current session
+current member
+current device
+ويجب التحقق من هذا النطاق في الخادم، وليس في JavaScript فقط.
+10. تحسين المسار السريع
+الوضع السريع يجب أن يعمل بهذه الصورة:
+text
+مسح المنتج
+   ↓
+تحديد الوحدة تلقائياً
+   ↓
+التركيز على الكمية
+   ↓
+Enter
+   ↓
+حفظ أو حفظ محلي
+   ↓
+مسح المنتج التالي
+قبل الحفظ:
+JavaScript
+if (fastSavePending) return;
+fastSavePending = true;
+أثناء الحفظ عطّل:
+barcode
+locationBarcode
+unit
+quantity
+saveBtn
+أزرار الكاميرا
+بعد النجاح أو الحفظ المحلي:
+JavaScript
+clearCurrentProductDraft();
+$('barcode').focus();
+بعد الفشل:
+JavaScript
+keepCurrentProductAndQuantity();
+$('quantity').focus();
+لا تنتقل إلى المنتج التالي بعد خطأ غير محسوم.
+11. توحيد النوافذ والتنبيهات
+استبدل الاستخدام المباشر لـ:
+JavaScript
+window.confirm(...)
+بطبقة موحدة:
+JavaScript
+function uiConfirm(options) {
+  if (window.Swal && window.Swal.fire) {
+    return window.Swal.fire({
+      icon: options.icon || 'warning',
+      title: options.title,
+      text: options.text,
+      showCancelButton: true,
+      confirmButtonText: options.confirmText || 'تأكيد',
+      cancelButtonText: options.cancelText || 'إلغاء',
+      reverseButtons: true
+    }).then(function(result) {
+      return !!result.isConfirmed;
+    });
+  }
+
+  return Promise.resolve(window.confirm(options.text));
+}
+استخدمها في:
+مسح المسودة.
+تأكيد فرق الكمية.
+تسجيل الخروج أثناء وجود طابور.
+حذف أو إلغاء صورة الرف.
+ولا تستخدم SweetAlert لرسائل الحالة المتكررة؛ استخدم شريط الحالة أو toast.
+12. ترتيب التنفيذ في مراحل قصيرة
+المرحلة 1 — 20 دقيقة
+تثبيت نسخة المصدر.
+فحص IDs وJavaScript.
+إضافة counterStatusBar.
+لا حذف وظائف.
+المرحلة 2 — 25 دقيقة
+إخفاء gamification من الشاشة.
+إخفاء تبويب achievements.
+تعطيل استدعاء snapshot الدوري.
+اختبار الدخول والحفظ.
+المرحلة 3 — 25 دقيقة
+إبقاء count كواجهة رئيسية.
+نقل recounts, history, وaccount إلى قائمة ثانوية.
+اختبار فتح كل قسم والعودة للجرد.
+المرحلة 4 — 25 دقيقة
+منع تعدد العمليات داخل Workbench.
+إخفاء projectSwitch.
+اختبار عدم إمكان تبديل project_id أثناء الجلسة.
+المرحلة 5 — 25 دقيقة
+تبسيط الموقع النشط.
+نقل hierarchy إلى drawer.
+اختبار منع تغيير الموقع مع وجود مسودة.
+المرحلة 6 — 25 دقيقة
+نقل الأدلة والتوقعات وتصوير الرف إلى Advanced.
+اختبار العد العادي دون صورة ودون اتصال.
+المرحلة 7 — 25 دقيقة
+إعادة ترتيب السلة حسب الموقع ثم المنتج ثم الحالة.
+اختبار نفس المنتج في موقعين مختلفين.
+المرحلة 8 — 25 دقيقة
+تقوية Fast Mode.
+اختبار Enter مرتين، وفشل RPC، وانقطاع الشبكة، والجلسة المتوقفة.
+المرحلة 9 — 20 دقيقة
+توحيد SweetAlert وtoast.
+اختبار النجاح والإلغاء والخطأ وفشل CDN.
+المرحلة 10 — 25 دقيقة
+تشغيل اختبارات RTL وmobile.
+اختبار الرحلة الكاملة:
+text
+login
+→ location
+→ barcode
+→ unit
+→ quantity
+→ save
+→ next
+→ offline
+→ sync
+→ pause
+→ resume
+معيار القبول النهائي
+لا تعتبر التبسيط ناجحاً إلا إذا تحققت الشروط التالية:
+العداد يرى عملية واحدة وموقعه المسموح فقط.
+الشاشة الرئيسية لا تعرض leaderboard أو شارات أو تحليلات.
+المسار الأساسي لا يتجاوز ست خطوات.
+المنتج والوحدة يتحددان من الباركود دون اختيار زائد.
+نفس المنتج في موقعين يظهر كسطرين منفصلين.
+الحفظ دون اتصال يظهر بوضوح كحفظ محلي.
+الإيقاف المؤقت لا يغير جلسة المشرف.
+لا تُحذف أي عملية محفوظة عند مسح المسودة.
+لا توجد تغييرات schema إلا بعد دليل صريح من قاعدة البيانات.
+لا تظهر بيانات عدّاد آخر في أي جزء من Counter."
