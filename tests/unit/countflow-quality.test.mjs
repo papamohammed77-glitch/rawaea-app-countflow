@@ -3514,3 +3514,33 @@ test("CountFlow service worker invalidates old field-app shells after the member
   assert.ok(worker.includes("Countflow-supervisor.html"));
   assert.ok(worker.includes("countflow-control.html"));
 });
+
+
+test('Counter result history uses server-side location/shelf ordering and stable keyset pagination', () => {
+  const source = readFileSync(new URL('../../countflow.html', import.meta.url), 'utf8');
+  assert.match(source, /count_get_counter_cart_page/);
+  assert.match(source, /p_after_location_order_key:\s*cursor\.location_order_key/);
+  assert.match(source, /p_after_counted_at:\s*cursor\.counted_at/);
+  assert.match(source, /p_after_entry_id:\s*cursor\.id/);
+  assert.match(source, /ORDER BY s\.order_key ASC, s\.counted_at DESC, s\.id DESC/i);
+  assert.match(source, /counter-cart-location-heading/);
+  assert.doesNotMatch(source, /\.range\(from,to\)/);
+});
+
+test('Counter operation and location access fail closed without an explicit assignment', () => {
+  const source = readFileSync(new URL('../../countflow.html', import.meta.url), 'utf8');
+  assert.match(source, /loadAssignedSessionsForCurrentMember/);
+  assert.match(source, /count_get_assignment_scope/);
+  assert.match(source, /scope\?\.has_assignments!==true/);
+  assert.match(source, /لا توجد عملية جرد مسندة إليك حالياً/);
+  assert.match(source, /loadAssignedSessionsForCurrentMember\(\)/);
+  assert.doesNotMatch(source, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshGamification/);
+});
+
+test('Counter result cart keeps each product/location count row independent', () => {
+  const source = readFileSync(new URL('../../countflow.html', import.meta.url), 'utf8');
+  assert.match(source, /for\(const row of counterCartRows\)/);
+  assert.match(source, /row\.location_id/);
+  assert.match(source, /counterCartRows\.push\(\.\.\.rows\)/);
+  assert.doesNotMatch(source, /count_entries[^;]{0,120}\.(?:update|delete)\s*\(/s);
+});
