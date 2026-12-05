@@ -837,8 +837,8 @@ test.describe("CountFlow counter", () => {
     await page.locator("#quantity").press("Enter");
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await expect(page.locator(".swal2-title")).toContainText("تنبيه فرق");
-    await expect(page.locator(".swal2-html-container")).toContainText("3 case");
-    await expect(page.locator(".swal2-html-container")).toContainText("4 case");
+    await expect(page.locator(".swal2-html-container")).toContainText("٣ case");
+    await expect(page.locator(".swal2-html-container")).toContainText("٤ case");
     await page.locator(".swal2-cancel").click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
     await expect(page.locator("#productInfo")).toBeVisible();
