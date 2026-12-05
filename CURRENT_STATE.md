@@ -4361,3 +4361,26 @@ Project `rawaea-staging` / `hfzznsiprnwkpayskzhu` is ACTIVE_HEALTHY. Counts: 1 p
 Read the full Constitution, full CURRENT_STATE, latest three execution reports LVE-828/827/826, all six named consultant reports, and all 999 lines of `countflow.html`. Exact disagreement resolutions and implementation plan are in the linked gap report.
 
 **Last verified point:** Phase 1 diagnosis complete. Phase 2A (assignment-only operation selection and location scope) has not started in this commit.
+
+
+---
+
+## LVE-829 — Phase 2A completed: assignment-only access and simplified Counter UI
+
+**Date:** 2026-12-05 — Africa/Cairo. **Repository:** \`papamohammed77-glitch/rawaea-app-countflow\`, \`main\` only.  
+**Phase:** 2A COMPLETED. **Full diagnostic:** \`Reports/GAP_ANALYSIS_COUNTER_SIMPLIFICATION_LVE-829.md\`.
+
+- Counter operations now come only from the signed-in active member's own \`count_assignments\`; sessions are loaded by those IDs only. No implicit latest project session.
+- No assignment means no active operation, no location list, and Save is disabled. Multiple assigned sessions get an explicit selector.
+- Realtime session/assignment changes re-resolve the user's actual assignments before switching.
+- \`count_get_assignment_scope\` is called before location access. The UI loads assigned IDs and parent locations only; a NULL location assignment is the only all-location grant.
+- Counter tabs reduced to count, recounts, and history. Header logout. Gamification/peer leaderboard removed from Counter UI, but server records/RPC remain intact.
+- Note, evidence and shelf-camera controls are collapsed as optional details. Expected balance remains display-only; no copy-expected action. Unified SweetAlert confirmation. Fast mode quantity focus after scan.
+- Two staging migrations applied and included in repository:
+  - \`20261205180037_countflow_counter_assignment_only_cart_order_lve_829\`
+  - \`20261205181037_countflow_counter_assignment_scope_read_hardening_lve_829\`
+- Append-only count records, offline queue/drafts, pause/resume, device approval, barcode/unit conversions remain unchanged.
+- Live RLS policies were re-read after migrations. Structural source check: assignment gate present; no gamification/expected-copy/native confirm; exactly 3 visible tab buttons.
+- No QA sessions/members/products/entries created. Real authenticated task E2E remains blocked by zero staging assignments/devices; mocked E2E is Phase 2B.
+
+**Last verified point:** Phase 2A completed; Phase 2B (location/shelf result ordering and automated tests) not started.
