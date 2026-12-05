@@ -26,7 +26,7 @@
  <button id="loginButton" type="button" class="primary" style="width:100%">تسجيل الدخول</button><p id="loginError" class="error" role="alert" aria-live="assertive"></p>
  <div class="notice">تظهر هنا الجهات وعمليات الجرد المصرح لك بمراجعتها. المراجع يستطيع الاطلاع على نتائج العد والصور والتنبيهات وحالة الفريق، ولا يستطيع تسجيل كميات أو تعديل الإسنادات أو إدارة الحسابات.</div>
 </section>
-<section id="noAccessPanel" class="panel hidden"><h2><i class="fa-solid fa-lock"></i> لا توجد صلاحية مراجعة</h2><p class="muted">هذا التطبيق مخصص لعضوية «مراجع / مدقق» النشطة فقط. اطلب من مدير الجهة إسناد الدور الصحيح إلى حسابك.</p><button id="noAccessLogout" class="soft" type="button">تسجيل الخروج</button></section>
+<section id="noAccessPanel" class="panel hidden"><h2><i class="fa-solid fa-lock"></i> لا توجد عضوية مراقبة نشطة</h2><p id="noAccessMessage" class="muted">تم تسجيل الدخول، لكن الحساب يحتاج إلى عضوية مشروع نشطة تمنحه صلاحية تطبيق المراقبة. اربطه من النظام الأم.</p><button id="noAccessLogout" class="soft" type="button">تسجيل الخروج</button></section>
 <section id="appPanel" class="hidden">
  <div class="bar"><div><h2 style="margin:0">مركز مراقبة عمليات الجرد</h2><small class="muted">الضغط على العملية يفتح بياناتها الحية مهما تعددت الصفوف والنتائج</small></div><div><span id="realtimeState" class="live-status"><span class="dot"></span> اتصال المتابعة</span> <button id="refreshAll" class="soft" type="button"><i class="fa-solid fa-rotate"></i> تحديث</button></div></div>
  <section class="panel">
@@ -99,9 +99,16 @@
  async function acceptUser(user){
   state.user=user;
   const {data:members,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.monitoring.access'});
-  if(error)throw error;
-  state.memberships=members||[];
-  if(!state.memberships.length){$('loginPanel').classList.add('hidden');$('appPanel').classList.add('hidden');$('noAccessPanel').classList.remove('hidden');return}
+  if(error){
+   console.error('[CountFlow Control] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
+   throw error;
+  }
+  state.memberships=(Array.isArray(members)?members:[]).filter(m=>m&&m.id&&m.project_id&&m.status==='active');
+  if(!state.memberships.length){
+   console.info('[CountFlow Control] authenticated account has no active project membership for app.monitoring.access');
+   $('noAccessMessage').textContent='تم تسجيل الدخول بنجاح، لكن الحساب غير مرتبط بعضوية مشروع نشطة تمنحه صلاحية تطبيق المراقبة. من النظام الأم افتح المستخدمين، ثم اختر «ربط بتكليف» وحدد التكليف ودور المراقب / المراجع. لم يتم تسجيل خروجك.';
+   $('loginPanel').classList.add('hidden');$('appPanel').classList.add('hidden');$('noAccessPanel').classList.remove('hidden');return;
+  }
   const ids=[...new Set(state.memberships.map(x=>x.project_id))];
   const {data:projects,error:projectError}=await sb.from('count_projects').select('id,name,code,status,created_at').in('id',ids).order('created_at',{ascending:false});
   if(projectError)throw projectError;
