@@ -75,7 +75,7 @@ async function installMockOwnerSession(page: Page, isOwner = true) {
       storage: {
         from: () => ({
           createSignedUrl: async () => ({ data: { signedUrl: "https://example.invalid/signed" }, error: null }),
-          createSignedUrls: async () => ({ data: [], error: null }),
+          createSignedUrls: async (paths: string[]) => ({ data: paths.map(path => ({ path, signedUrl: "https://qa-images.example.invalid/" + encodeURIComponent(path) })), error: null }),
           upload: async () => ({ data: {}, error: null }),
           remove: async () => ({ data: [], error: null }),
         }),
@@ -604,6 +604,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
+  await page.route("https://qa-images.example.invalid/**", route => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='2' height='2' fill='#ddd'/></svg>" }));
   await page.addInitScript((membershipMode: "none" | "error") => {
     const user = {
       id: "qa-no-membership-user",
@@ -712,13 +713,13 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       id: "qa-counter-product", project_id: project.id, sku: "QA-SKU-001",
       barcode: "QA_EAN_001", name: "QA Test Item", category: "QA",
       base_unit: "pcs", units: [{ name: "case", factor_to_base: 12, barcode: "QA_CASE_12" }],
-      image_url: null, catalog_product_id: null, is_active: true,
+      image_url: project.id + "/products/QA_Counter_001.png", catalog_product_id: null, is_active: true,
     };
     const secondProduct = {
       id: "qa-counter-product-2", project_id: project.id, sku: "QA-SKU-002",
       barcode: "QA_EAN_002", name: "QA Test Item 2", category: "QA",
       base_unit: "pcs", units: [{ name: "case", factor_to_base: 10, barcode: "QA_CASE_10" }],
-      image_url: null, catalog_product_id: null, is_active: true,
+      image_url: project.id + "/products/QA_Counter_002.png", catalog_product_id: null, is_active: true,
     };
     const tables: Record<string, any[]> = {
       count_projects: [project], count_sessions: [session], count_members: [member],
@@ -1003,6 +1004,30 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(8);
     expect(await page.locator("#counterCartItems .counter-cart-item > strong").filter({hasText:/^QA Test Item$/}).count()).toBe(4);
   });
+
+  test("read-only result cards show product images and identifiers while preserving the same item on separate shelves", async ({ page }) => {
+    await installMockCounterSession(page, 8);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator('.tabs button[data-tab="history"]').click();
+    const groups = page.locator("#historyList .counter-result-group");
+    await expect(groups).toHaveCount(2);
+    await expect(groups.nth(0).locator(".counter-result-group-head strong")).toHaveText("QA Aisle 01");
+    await expect(groups.nth(1).locator(".counter-result-group-head strong")).toHaveText("QA Aisle 02");
+    await expect(page.locator("#historyList .counter-result-card")).toHaveCount(8);
+    const firstShelfItem = page.locator('#historyList .counter-result-card[data-product-id="qa-counter-product"][data-location-id="qa-counter-location"]');
+    const secondShelfItem = page.locator('#historyList .counter-result-card[data-product-id="qa-counter-product"][data-location-id="qa-counter-location-2"]');
+    await expect(firstShelfItem).toHaveCount(2);
+    await expect(secondShelfItem).toHaveCount(2);
+    await expect(firstShelfItem.first().locator("img")).toHaveAttribute("src", /qa-images\.example\.invalid/);
+    await expect(firstShelfItem.first().locator("img")).toHaveAttribute("alt", "QA Test Item");
+    await expect(firstShelfItem.first()).toContainText("QA_EAN_001");
+    await expect(firstShelfItem.first()).toContainText("case");
+    await expect(firstShelfItem.first().locator("button")).toHaveCount(0);
+  });
 });
 
 test.describe("CountFlow counter aggregate totals", () => {
@@ -1020,7 +1045,12 @@ test.describe("CountFlow counter aggregate totals", () => {
     await expect(page.locator("#cartRangeLabel")).toContainText("عرض 40 من 45 إدخال");
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(40);
 
-    await page.locator("#loadMoreCartBtn").click();
+    await page.locator('.tabs button[data-tab="history"]').click();
+    await expect(page.locator("#historyRangeLabel")).toContainText("عرض 40 من 45 إدخال");
+    await expect(page.locator("#historyList .counter-result-card")).toHaveCount(40);
+    await page.locator("#loadMoreHistoryBtn").click();
+    await expect(page.locator("#historyRangeLabel")).toContainText("عرض 45 من 45 إدخال");
+    await expect(page.locator("#historyList .counter-result-card")).toHaveCount(45);
     await expect(page.locator("#cartRangeLabel")).toContainText("عرض 45 من 45 إدخال");
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(45);
     await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");

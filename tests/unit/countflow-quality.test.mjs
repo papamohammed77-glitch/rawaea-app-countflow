@@ -3545,3 +3545,33 @@ test('Counter result cart keeps each product/location count row independent', ()
   assert.match(source, /counterCartRows\.push\(\.\.\.rows\)/);
   assert.doesNotMatch(source, /count_entries[^;]{0,120}\.(?:update|delete)\s*\(/s);
 });
+
+
+test('Counter Results tab renders immutable POS-inspired cards with validated product images', () => {
+  const source = read("countflow.html");
+  assert.match(source, /function renderCounterResults\(\)/);
+  assert.match(source, /counter-result-card/);
+  assert.match(source, /counter-result-media/);
+  assert.match(source, /data-entry-id=/);
+  assert.match(source, /data-product-id=/);
+  assert.match(source, /data-location-id=/);
+  assert.match(source, /item\.barcode\|\|row\.scan_code/);
+  assert.match(source, /row\.unit\|\|item\.base_unit/);
+  assert.match(source, /counting-product-images'\)\.createSignedUrls\(batch,3600\)/);
+  assert.match(source, /isProjectProductImagePath\(reference,project\?\.id,item\.catalog_product_id\)/);
+  assert.match(source, /PRODUCT_IMAGE_FALLBACK/);
+  assert.match(source, /select\('id,sku,name,barcode,base_unit,units,image_url,catalog_product_id'\)/);
+  assert.match(source, /for\(const row of counterCartRows\)/);
+  assert.match(source, /location_order_key\|\|place\.key\|\|row\.location_id/);
+  assert.match(source, /loadMoreHistoryBtn/);
+  assert.match(source, /count_get_counter_cart_page/);
+  assert.doesNotMatch(source, /<button[^>]*data-entry-id=/);
+});
+
+test('Counter location navigation remains available but is secondary and collapsed by default', () => {
+  const source = read("countflow.html");
+  assert.match(source, /<details class="loc-nav-more">[\s\S]*?<summary>تغيير الموقع من القائمة<\/summary>/);
+  assert.match(source, /id="locSiblings"/);
+  assert.match(source, /id="locChildren"/);
+  assert.match(source, /<input id="locationBarcode"/);
+});
