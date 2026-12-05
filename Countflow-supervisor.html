@@ -5,7 +5,7 @@
 .heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.heat-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}.heat-card:hover{transform:translateY(-2px);border-color:var(--teal)}.heat-card.complete{background:#f0fdf4;border-color:#86efac}.heat-card.in_progress{background:#fffbeb;border-color:#fcd34d}.heat-card.not_started{background:#f8fafc;border-color:#cbd5e1}.heat-card.unexpected{background:#fff1f2;border-color:#fda4af}.heat-card.no_baseline{background:#f8fafc;border-color:#cbd5e1}.heat-meter{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:9px 0}.heat-meter i{display:block;height:100%;background:var(--teal);border-radius:999px}.heat-card-title{font-size:13px;font-weight:900;overflow-wrap:anywhere}.heat-card-path{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.heat-card-stats{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}.heat-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}.heat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.heat-toolbar input{flex:1;min-width:180px}.heat-toolbar select{min-width:145px}.heat-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}.cf-entry-row{cursor:pointer}.cf-entry-row:hover{background:#eff6ff}.cf-modal{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}.cf-modal.hidden{display:none!important}.cf-modal-card{width:min(1200px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 24px 70px rgba(15,23,42,.28)}.cf-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.cf-detail-filters{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(150px,220px)) auto;gap:9px;margin:14px 0}.cf-detail-filters input,.cf-detail-filters select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.cf-detail-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px}.cf-detail-scroll table{min-width:900px}.cf-entry-row:focus{outline:3px solid #93c5fd;outline-offset:-3px}@media(max-width:700px){.cf-modal{padding:6px;align-items:flex-end}.cf-modal-card{max-height:94vh;border-radius:18px 18px 8px 8px;padding:12px}.cf-detail-filters{grid-template-columns:1fr 1fr}.cf-detail-filters input{grid-column:1/-1}.cf-detail-scroll{max-height:52vh}}</style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b><br><small>غرفة قيادة الجرد والمراقبة</small></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
-<section id="login" class="panel login"><h2>دخول مراقب الجرد</h2><p class="muted">لوحة تحكم مستقلة عن تطبيق المندوب.</p><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" id="loginBtn" style="width:100%">تسجيل الدخول</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p><div class="notice">ينشئ مالك CountFlow التكليفات والحسابات وإعدادات المنصة من النظام الأم. تقتصر هذه اللوحة على مراقبة التنفيذ وتوزيع المندوبين والمواقع ضمن التكليفات المصرح بها.</div></section>
+<section id="login" class="panel login"><h2>دخول مراقب الجرد</h2><p class="muted">لوحة تحكم مستقلة عن تطبيق المندوب.</p><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" id="loginBtn" style="width:100%">تسجيل الدخول</button><button id="loginLogoutBtn" type="button" class="soft" style="display:none;width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p><div class="notice">ينشئ مالك CountFlow التكليفات والحسابات وإعدادات المنصة من النظام الأم. تقتصر هذه اللوحة على مراقبة التنفيذ وتوزيع المندوبين والمواقع ضمن التكليفات المصرح بها.</div></section>
 <section id="app" class="hidden">
 <div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">تحميل الجلسات…</option></select></div><div class="grid" style="margin-top:14px"><div class="stat"><small>أفراد نشطون</small><b id="activeMembers">0</b></div><div class="stat"><small>الأصناف</small><b id="productTotal">0</b></div><div class="stat"><small>عمليات العد</small><b id="entryTotal">0</b></div><div class="stat"><small>المواقع</small><b id="locationTotal">0</b></div></div></div>
 
@@ -54,16 +54,40 @@ async function confirmSupervisorAction(message){
  return result.isConfirmed===true;
 }
 async function auth(){
- const {data:{session:s}}=await sb.auth.getSession();if(!s)return;
+ const {data:authState,error:sessionError}=await sb.auth.getSession();
+ if(sessionError){
+  console.error('[CountFlow Supervisor] session restore failed',sessionError);
+  $('loginError').textContent=friendlyErrorMessage(sessionError);
+  $('loginLogoutBtn').classList.remove('hidden');
+  return;
+ }
+ const s=authState?.session;if(!s){$('loginLogoutBtn').classList.add('hidden');return;}
  user=s.user;
  const {data:supervisors,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'});
- if(error){$('loginError').textContent=friendlyErrorMessage(error);return}
- const allowedSupervisors=(supervisors||[]).filter(x=>x.status==='active');
- if(!allowedSupervisors.length){$('loginError').textContent='الحساب لا يحمل صلاحية دخول نشطة إلى تطبيق المشرف.';await sb.auth.signOut();return}
+ if(error){
+  console.error('[CountFlow Supervisor] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
+  $('loginError').textContent='تم التحقق من الدخول، لكن تعذر التحقق من عضوية المشرف حالياً. لم يتم تسجيل خروجك؛ تحقق من الاتصال وحاول مجدداً.';
+  $('loginLogoutBtn').classList.remove('hidden');
+  return;
+ }
+ const allowedSupervisors=(Array.isArray(supervisors)?supervisors:[]).filter(x=>x&&x.id&&x.project_id&&x.status==='active');
+ if(!allowedSupervisors.length){
+  console.info('[CountFlow Supervisor] authenticated account has no active project membership for app.supervisor.access');
+  $('loginError').textContent='تم تسجيل الدخول بنجاح، لكن هذا الحساب غير مرتبط بعضوية نشطة في ملف تكليف تمنحه صلاحية تطبيق المشرف. من النظام الأم افتح المستخدمين، ثم اختر «ربط بتكليف» وحدد التكليف ودور مشرف الجرد.';
+  $('loginLogoutBtn').classList.remove('hidden');
+  return;
+ }
  supervisorMemberships=allowedSupervisors;
  const allowedProjectIds=[...new Set(allowedSupervisors.map(x=>x.project_id).filter(Boolean))];
- if(!allowedProjectIds.length){$('loginError').textContent='لا توجد جهات جرد مرتبطة بعضوية مشرف نشطة.';await sb.auth.signOut();return}
- member=supervisors[0];$('login').classList.add('hidden');$('app').classList.remove('hidden');
+ if(!allowedProjectIds.length){
+  $('loginError').textContent='لا توجد ملفات تكليف مرتبطة بعضوية مشرف نشطة.';
+  $('loginLogoutBtn').classList.remove('hidden');
+  return;
+ }
+ member=allowedSupervisors[0];
+ $('loginError').textContent='';
+ $('loginLogoutBtn').classList.add('hidden');
+ $('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('who').textContent=member.display_name||user.email;$('logout').style.display='inline-flex';
  await loadProjects();
 }
@@ -269,7 +293,7 @@ async function subscribe(){
  const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast).subscribe(status):null;
  channel=[projectChannel,...(sessionChannel?[sessionChannel]:[])];
-}$('loginBtn').onclick=async()=>{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error){$('loginError').textContent=friendlyErrorMessage(error);return}await auth()};
+}$('loginBtn').onclick=async()=>{const button=$('loginBtn');button.disabled=true;$('loginError').textContent='';try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await auth()}catch(error){$('loginError').textContent=friendlyErrorMessage(error);$('loginLogoutBtn').style.display='inline-flex'}finally{button.disabled=false}};$('loginLogoutBtn').onclick=async()=>{const {error}=await sb.auth.signOut();if(error){$('loginError').textContent=friendlyErrorMessage(error);return}user=null;supervisorMemberships=[];member=null;$('loginError').textContent='';$('loginLogoutBtn').style.display='none'};
 $('projectSelect').onchange=async()=>{project=projects.find(x=>x.id===$('projectSelect').value);await loadAll()};
 $('assignTask').onclick=async()=>{
  if(!session)return toast('اختر عملية جرد أولاً');
