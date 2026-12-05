@@ -3355,31 +3355,56 @@ test("expected balance is removed immediately when session, membership or approv
 });
 
 
-test("Counter cart quantity totals aggregate the entire member session and include pending and draft quantities", () => {
+test("Counter cart quantity totals cover the entire member session in canonical base units", () => {
   const source = read("countflow.html");
-  const migration = read("database/migrations/20261205031033_countflow_counter_cart_session_unit_totals_v1.sql");
+  const migrationV1 = read("database/migrations/20261205031033_countflow_counter_cart_session_unit_totals_v1.sql");
+  const migrationV2 = read("database/migrations/20261205033142_countflow_counter_cart_totals_base_unit_canonical_v2.sql");
   assert.ok(source.includes("count_get_counter_cart_totals"));
   assert.ok(source.includes("counterCartServerTotalsByUnit"));
   assert.ok(source.includes("counterCartTotalsLoadedAt"));
   assert.ok(source.includes("counterCartTotalsError"));
-  assert.ok(source.includes("const units={...counterCartServerTotalsByUnit}"));
-  assert.ok(source.includes("pending.concat(product?"));
-  assert.ok(source.includes("إجمالي كميات الجلسة حسب الوحدة"));
-  assert.match(migration, /LANGUAGE plpgsql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
-  assert.match(migration, /counting_private\.has_project_permission\(m\.project_id, 'count\.entry\.create'\)/);
-  assert.match(migration, /d\.device_id = p_device_id[\s\S]*?d\.status = 'active'/);
-  assert.match(migration, /GROUP BY e\.unit/);
-  assert.match(migration, /sum\(e\.quantity\)/);
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*FROM PUBLIC, anon, service_role/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*TO authenticated/);
+  assert.ok(source.includes("counterCartLocalConversionError"));
+  assert.ok(source.includes("counterQuantityToBaseUnit"));
+  assert.ok(source.includes("const localRows=pending.map"));
+  assert.ok(source.includes("إجمالي الجلسة بوحدات الأساس"));
+  assert.match(migrationV1, /LANGUAGE plpgsql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
+  assert.match(migrationV2, /SELECT p\.base_unit[\s\S]*?sum\(e\.base_quantity\)/);
+  assert.match(migrationV2, /JOIN public\.count_products AS p[\s\S]*?p\.project_id = e\.project_id/);
+  assert.match(migrationV2, /GROUP BY p\.base_unit/);
+  assert.doesNotMatch(migrationV2, /sum\(e\.quantity\)/);
+  assert.match(migrationV2, /counting_private\.has_project_permission\(m\.project_id, 'count\.entry\.create'\)/);
+  assert.match(migrationV2, /d\.device_id = p_device_id[\s\S]*?d\.status = 'active'/);
+  assert.match(migrationV2, /REVOKE ALL ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*FROM PUBLIC, anon, service_role/);
+  assert.match(migrationV2, /GRANT EXECUTE ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*TO authenticated/);
   const guard = read("tests/countflow_counter_cart_totals_rpc_acl.sql");
   assert.match(guard, /COUNTER_CART_TOTALS_MUST_BE_INVOKER/);
   assert.match(guard, /COUNTER_CART_TOTALS_ACL_INVALID/);
   assert.match(guard, /count_entries_read/);
-  assert.doesNotMatch(guard, /\\b(INSERT|UPDATE|DELETE|TRUNCATE)\\s+INTO?\\b/i);
+  assert.match(guard, /COUNTER_CART_TOTALS_NOT_BASE_UNIT_NORMALIZED/);
+  assert.doesNotMatch(guard, /\b(INSERT|UPDATE|DELETE|TRUNCATE)\s+INTO?\b/i);
 });
 
-test("Counter session quantity summary preserves up to six decimal places", () => {
+test("local pending quantities convert by each product's own UoM factor before they are totalled", () => {
   const source = read("countflow.html");
-  assert.ok(source.includes("Number(q).toLocaleString('ar-EG',{maximumFractionDigits:6})"));
+  const start = source.indexOf("function counterUnitRows(product){");
+  const end = source.indexOf("function counterUnitByBarcode", start);
+  assert.ok(start >= 0 && end > start);
+  const helpers = source.slice(start, end);
+  const convert = vm.runInNewContext("(()=>{" + helpers + ";return counterQuantityToBaseUnit})()");
+  const productA = { base_unit: "pcs", units: [{ name: "case", factor_to_base: 12 }] };
+  const productB = { base_unit: "pcs", units: [{ name: "case", factor_to_base: 10 }] };
+  const a = convert({ quantity: 2, unit: "case" }, productA);
+  const b = convert({ quantity: 2, unit: "case" }, productB);
+  assert.equal(a.unit, "pcs");
+  assert.equal(a.quantity, 24);
+  assert.equal(b.unit, "pcs");
+  assert.equal(b.quantity, 20);
+  assert.equal(a.quantity + b.quantity, 44);
+  assert.equal(convert({ quantity: 2, unit: "unknown" }, productA), null);
+});
+
+
+test("Counter session quantity summary preserves product base quantities up to fourteen decimal places", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes("Number(q).toLocaleString('ar-EG',{maximumFractionDigits:14})"));
 });

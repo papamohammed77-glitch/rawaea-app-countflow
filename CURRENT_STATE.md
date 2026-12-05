@@ -4253,3 +4253,11 @@ A mock-only test seeds 45 entries in browser memory, verifies the cart initially
 
 - Device activation refresh: after a Counter device becomes approved in `touchPresence`, `activateMembership` now reloads both the expected snapshot and whole-session cart totals. This fixes the first-device path where the initial pre-approval total lookup correctly failed closed.
 - Aggregate RPC RLS/ACL guard `tests/countflow_counter_cart_totals_rpc_acl.sql` has been executed on the live staging database and completed without exceptions.
+
+### Corrected whole-session cart aggregation — v2
+
+- Found and closed a dimensional integrity issue before final acceptance: entered UoM labels (e.g. "case") cannot be summed across different products when their factors differ.
+- Applied `20261205033142_countflow_counter_cart_totals_base_unit_canonical_v2`. It supersedes the v1 aggregate semantics by joining session entries to their products, grouping by `count_products.base_unit`, and summing server-generated `count_entries.base_quantity`. The function signature and security model remain unchanged.
+- Counter-local pending rows and the unsaved draft are converted using each row's own product `factor_to_base`; missing or invalid conversion data is surfaced as an error rather than treated as factor 1.
+- New E2E fixture uses the same entered unit label "case" for two products with factors 12 and 10. For 45 entries (23 x 12 plus 22 x 10), the correct total is 496 pcs. The 40-row first page must still show 496 pcs, and loading the remaining five rows must not change the whole-session total.
+- The fast-count flow with three cases of the 12-piece product must display 36 pcs in the cart aggregate. Server count entry remains raw quantity + selected unit; generated base quantity remains server-owned.
