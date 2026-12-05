@@ -3237,4 +3237,12 @@ test("Platform owner identity is UUID-bound, its credentials are managed only in
   assert.ok(migration.includes("NOT counting_private.is_platform_owner_actor(actor_id)"));
   assert.ok(migration.includes("GRANT UPDATE (license_emails, updated_by, updated_at)"));
   assert.ok(!migration.includes("GRANT UPDATE ON TABLE public.count_platform_settings TO authenticated"));
+
+  const clientReset = provision.slice(provision.indexOf('if (memberType === "client")'), provision.indexOf('if (memberType !== "project")'));
+  const projectReset = provision.slice(provision.indexOf('if (memberType !== "project")'), provision.indexOf('if (action === "create_client_admin")'));
+  assert.match(provision, /if \(userId === authData\.user\.id \|\| userId === ownerUserId\)/);
+  assert.match(clientReset, /target\.user_id === ownerUserId[\s\S]*PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/);
+  assert.match(projectReset, /target\.user_id === ownerUserId[\s\S]*PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/);
+  assert.equal((provision.match(/PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/g) || []).length, 2,
+    "Project and client password reset routes must both protect the immutable owner identity.");
 });
