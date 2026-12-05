@@ -670,7 +670,7 @@ test("Admin bootstrap isolates the immutable UUID-bound platform owner from scop
   assert.ok(!admin.includes("function isPlatformOwner(user)"));
   assert.ok(!admin.includes("owner@rawaea.com"));
   const start = admin.indexOf("async function bootstrap()");
-  const end = admin.indexOf("\\n }", start);
+  const end = admin.indexOf("\n }", start);
   assert.ok(start >= 0 && end > start);
   const bootstrap = admin.slice(start, end);
   assert.ok(bootstrap.includes("db.auth.getUser()"));
