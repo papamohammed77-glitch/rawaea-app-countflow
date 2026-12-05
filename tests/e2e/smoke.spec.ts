@@ -595,7 +595,71 @@ async function expectCounterLoggedIn(page: Page, timeout = 15000) {
   }
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0) {
+
+
+async function installMockNoMembershipApp(page: Page) {
+  await page.route("**/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
+  }));
+  await page.route("**/countflow-sw.js", route => route.abort());
+  await page.addInitScript(() => {
+    const user = {
+      id: "qa-no-membership-user",
+      email: "qa.unlinked@example.invalid",
+      email_confirmed_at: "2026-01-01T00:00:00.000Z",
+      app_metadata: {}, user_metadata: {},
+    };
+    let authSession: any = null;
+    const state = { signOutCount: 0, sessionActive: false, membershipCalls: [] as string[] };
+    const query = () => {
+      const builder: any = {};
+      for (const method of [
+        "select", "insert", "upsert", "update", "delete", "eq", "neq", "gt", "gte",
+        "lt", "lte", "is", "in", "not", "or", "filter", "order", "range", "limit",
+        "match", "contains", "overlaps", "textSearch",
+      ]) builder[method] = () => builder;
+      builder.maybeSingle = async () => ({ data: null, error: null });
+      builder.single = async () => ({ data: null, error: null });
+      builder.then = (resolve: any, reject: any) => Promise.resolve({ data: [], error: null, count: 0 }).then(resolve, reject);
+      return builder;
+    };
+    const db: any = {
+      auth: {
+        getSession: async () => ({ data: { session: authSession }, error: null }),
+        signInWithPassword: async (credentials: any) => {
+          const valid = credentials?.email === user.email && credentials?.password === "qa-unlinked-password";
+          authSession = valid ? { access_token: "qa-unlinked-token", user } : null;
+          state.sessionActive = Boolean(authSession);
+          return { data: { user: valid ? user : null, session: authSession }, error: valid ? null : { message: "Invalid login credentials" } };
+        },
+        signOut: async () => {
+          authSession = null;
+          state.sessionActive = false;
+          state.signOutCount++;
+          return { error: null };
+        },
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      },
+      from: query,
+      rpc: async (name: string) => {
+        if (name === "count_my_project_app_memberships") {
+          state.membershipCalls.push(name);
+          return { data: [], error: null };
+        }
+        return { data: [], error: null };
+      },
+      realtime: { setAuth: async () => ({}) },
+      channel: () => ({ on() { return this; }, subscribe(callback?: any) { callback?.("SUBSCRIBED"); return this; } }),
+      removeChannel: async () => ({}),
+    };
+    (window as any).__countflowNoMembershipDb = db;
+    (window as any).__countflowNoMembershipState = state;
+  });
+}
+
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -609,7 +673,9 @@ async function installMockCounterSession(page: Page, seedEntries = 0) {
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){popup.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);document.body.appendChild(popup);});}};`,
   }));
-  await page.addInitScript((seedEntries: number) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none" }) => {
+    const seedEntries = options.seedEntries;
+    const membershipMode = options.membershipMode;
     const user = {
       id: "qa-counter-user",
       email: "qa.counter@example.invalid",
@@ -669,6 +735,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0) {
     }
     const calls: any[] = [];
     let authSession: any = null;
+    const authState = { signOutCount: 0, sessionActive: false };
     const createQuery = (table: string) => {
       const filters: Array<{ column: string; op: string; value: any }> = [];
       const orders: Array<{ column: string; ascending: boolean }> = [];
@@ -728,15 +795,16 @@ async function installMockCounterSession(page: Page, seedEntries = 0) {
         signInWithPassword: async (credentials: any) => {
           const valid = credentials?.email === user.email && credentials?.password === "qa-counter-password";
           authSession = valid ? { access_token: "qa-counter-session-token", user } : null;
+          authState.sessionActive = Boolean(authSession);
           return { data: { user: valid ? user : null, session: authSession }, error: valid ? null : { message: "Invalid login credentials" } };
         },
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-        signOut: async () => { authSession = null; return { error: null }; },
+        signOut: async () => { authSession = null; authState.sessionActive = false; authState.signOutCount++; return { error: null }; },
       },
       from: createQuery,
       rpc: async (name: string, args: any) => {
         calls.push({ name, args });
-        if (name === "count_my_project_app_memberships") return { data: [{ ...member }], error: null };
+        if (name === "count_my_project_app_memberships") return { data: membershipMode === "active" ? [{ ...member }] : [], error: null };
         if (name === "count_get_assignment_scope") return { data: { has_assignments: true, all_locations: false, location_ids: [location.id, secondLocation.id] }, error: null };
         if (name === "count_touch_presence") return { data: { ok: true, session_status: "active", device_status: "active" }, error: null };
         if (name === "count_report_device_queue") return { data: { session_status: "active", pending_queue_count: args?.p_pending_count || 0 }, error: null };
@@ -789,8 +857,63 @@ async function installMockCounterSession(page: Page, seedEntries = 0) {
     (window as any).__countflowMockDb = mockDb;
     (window as any).__countflowMockTables = tables;
     (window as any).__countflowMockCalls = calls;
-  }, seedEntries);
+    (window as any).__countflowMockAuthState = authState;
+  }, { seedEntries, membershipMode });
 }
+
+
+
+
+test("Counter preserves an authenticated session and explains how to obtain a project membership", async ({ page }) => {
+  await installMockCounterSession(page, 0, "none");
+  await page.goto("/countflow.html");
+  await page.locator("#email").fill("qa.counter@example.invalid");
+  await page.locator("#password").fill("qa-counter-password");
+  await page.locator("#loginBtn").click();
+
+  await expect(page.locator("#login")).toBeVisible();
+  await expect(page.locator("#loginError")).toContainText("غير مرتبط بعضوية نشطة");
+  await expect(page.locator("#loginLogoutBtn")).toBeVisible();
+  const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
+});
+
+test("Supervisor does not sign out an account that has not been linked to an active project membership", async ({ page }) => {
+  await installMockNoMembershipApp(page);
+  await page.goto("/Countflow-supervisor.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+
+  await expect(page.locator("#login")).toBeVisible();
+  await expect(page.locator("#loginError")).toContainText("غير مرتبط بعضوية نشطة");
+  await expect(page.locator("#loginLogoutBtn")).toBeVisible();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
+  expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
+});
+
+test("Monitoring app keeps the session and explains the required membership instead of silently signing out", async ({ page }) => {
+  await installMockNoMembershipApp(page);
+  await page.goto("/countflow-control.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginButton").click();
+
+  await expect(page.locator("#loginPanel")).toBeHidden();
+  await expect(page.locator("#noAccessPanel")).toBeVisible();
+  await expect(page.locator("#noAccessMessage")).toContainText("غير مرتبط بعضوية مشروع نشطة");
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
+  expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
+  await page.locator("#noAccessLogout").click();
+  const afterLogout = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(afterLogout.sessionActive).toBe(false);
+  expect(afterLogout.signOutCount).toBe(1);
+});
 
 
 test.describe("CountFlow counter aggregate totals", () => {
