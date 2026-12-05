@@ -3408,3 +3408,13 @@ test("Counter session quantity summary preserves product base quantities up to f
   const source = read("countflow.html");
   assert.ok(source.includes("Number(q).toLocaleString('ar-EG',{maximumFractionDigits:14})"));
 });
+
+
+test("CI retains complete Playwright failure diagnostics while bounding the visible job log", () => {
+  const workflow = read(".github/workflows/countflow-quality.yml");
+  assert.match(workflow, /npm run test:e2e > "\$RUNNER_TEMP\/countflow-playwright\.log" 2>&1/);
+  assert.match(workflow, /tail -n 300 "\$RUNNER_TEMP\/countflow-playwright\.log"/);
+  assert.match(workflow, /uses: actions\/upload-artifact@v4/);
+  assert.match(workflow, /countflow-playwright-failure-/);
+  assert.match(workflow, /tests\/e2e\/test-results\//);
+});

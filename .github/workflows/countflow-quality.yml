@@ -59,4 +59,21 @@ jobs:
             echo "Verifying Pages Production against latest main: $LATEST_MAIN_SHA"
           fi
           # Run every browser flow. Authenticated role suites self-skip only when protected secrets are absent.
-          npm run test:e2e
+          set +e
+          npm run test:e2e > "$RUNNER_TEMP/countflow-playwright.log" 2>&1
+          E2E_EXIT=$?
+          set -e
+          # Keep the job log small and readable; retain the complete trace/log as a run artifact.
+          tail -n 300 "$RUNNER_TEMP/countflow-playwright.log"
+          exit "$E2E_EXIT"
+      - name: Upload Playwright failure diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: countflow-playwright-failure-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/countflow-playwright.log
+            tests/e2e/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
