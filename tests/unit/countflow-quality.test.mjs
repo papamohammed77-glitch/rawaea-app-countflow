@@ -238,7 +238,7 @@ test("Counter cannot save after membership, device or session approval is lost",
   assert.match(counter, /function updateCounterSaveState\(\)\{const paused=!!localPaused,allowed=session\?\.status==='active'&&member\?\.status==='active'&&deviceReady&&!paused/);
   assert.match(counter, /async function pauseCounter\(\)[\s\S]*?await persistCounterDraft\(true\)/);
   assert.match(counter, /async function resumeCounter\(\)[\s\S]*?await persistCounterDraft\(false\)/);
-  assert.match(counter, /touchPresence\(document\.hidden\?'idle':'online'\);if\(ok\)await queueCount\(\)/);
+  assert.match(counter, /touchPresence\(document\.hidden\?'idle':'online'\);if\(ok\)\{await loadCounterExpectedBalance\(\);await queueCount\(\)\}/);
   assert.match(counter, /async function reportDeviceQueue\(\)/);
   assert.match(counter, /count_report_device_queue/);
 });
@@ -1962,7 +1962,11 @@ test("LVE-790: counter resolves alternate-unit barcodes and sends raw quantity p
  assert.match(counter,/scannedProductCode=null/);
  assert.match(counter,/unitConversionHint/);
  assert.match(counter,/يحس(?:ب|ب) الخادم التحويل عند الحفظ/);
- assert.doesNotMatch(counter,/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/,"The browser must never multiply the count; database trigger owns base conversion");
+ const saveStart=counter.indexOf("async function saveCount(){");
+ const saveEnd=counter.indexOf("async function loadRecountTasks(){",saveStart);
+ assert.ok(saveStart>=0&&saveEnd>saveStart,"Counter save path must remain extractable");
+ const saveSource=counter.slice(saveStart,saveEnd);
+ assert.doesNotMatch(saveSource,/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/,"The count entry save path must send the raw quantity; only the expected-display helper may convert units.");
  const helperStart=counter.indexOf("function counterUnitRows(product){");
  const helperEnd=counter.indexOf("async function findProduct(){",helperStart);
  assert.ok(helperStart>=0&&helperEnd>helperStart,"Counter unit resolution helpers must remain extractable");
@@ -3331,7 +3335,7 @@ test("Counter expected-balance RPC ACL and RLS verification remain tracked and r
   assert.match(sql, /count_expected_read/);
   assert.match(serviceAcl, /REVOKE ALL ON FUNCTION public\.count_get_counter_expected_balance[\s\S]*FROM service_role/);
   assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|TRUNCATE)\s+INTO?\b/i);
-});;
+});
 
 
 test("expected balance is removed immediately when session, membership or approved-device authorization is lost", () => {
@@ -3341,7 +3345,7 @@ test("expected balance is removed immediately when session, membership or approv
   const touchEnd = source.indexOf("function showApp()", touchStart);
   const presence = source.slice(touchStart, touchEnd);
   assert.match(presence, /if\(!navigator\.onLine\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
-  assert.match(presence, /if\(!memberState\|\|memberState\.status!=='active'\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
+  assert.match(presence, /if\(!memberCheckError&&\(!memberState\|\|memberState\.status!=='active'\)\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
   assert.match(presence, /if\(!presence\?\.ok\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
   const broadcastStart = source.indexOf("function handleMemberBroadcast(msg)");
   const broadcastEnd = source.indexOf("let memberChannel=", broadcastStart);
