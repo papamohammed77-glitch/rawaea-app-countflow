@@ -3523,7 +3523,7 @@ test('Counter result history uses server-side location/shelf ordering and stable
   assert.match(source, /p_after_counted_at:\s*cursor\.counted_at/);
   assert.match(source, /p_after_entry_id:\s*cursor\.id/);
   const migration = readFileSync(new URL('../../database/migrations/20261205180037_countflow_counter_assignment_only_cart_order_lve_829.sql', import.meta.url), 'utf8');
-  assert.match(migration, /ORDER BY s\.order_key ASC, s\.counted_at DESC, s\.id DESC/i);
+  assert.match(migration, /ORDER BY s\.order_key ASC\s*,\s*s\.counted_at DESC\s*,\s*s\.id DESC/i);
   assert.match(source, /counter-cart-location-heading/);
   assert.doesNotMatch(source, /\.range\(from,to\)/);
 });
