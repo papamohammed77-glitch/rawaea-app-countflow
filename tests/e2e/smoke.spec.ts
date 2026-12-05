@@ -926,7 +926,7 @@ test("Monitoring app retains the session and exposes explicit logout when member
   await page.locator("#loginButton").click();
 
   await expect(page.locator("#loginPanel")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("تعذر إتمام العملية");
+  await expect(page.locator("#loginError")).toContainText("تعذر تحميل البيانات");
   await expect(page.locator("#loginLogout")).toBeVisible();
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
