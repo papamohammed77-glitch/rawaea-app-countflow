@@ -4481,3 +4481,46 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 - أثناء مراجعة المصدر بعد الـcommit، اتضح أن تعديل Playwright الأول ربط `createSignedUrls` بمساعد Mock مختلف قبل `installMockCounterSession`، بينما لم يغيّر signer الخاص باختبارات مسؤول الجرد. تم تصحيح النطاق: إعادة مساعد Mock السابق إلى سلوكه الأصلي، ونقل signed-URL response ومسار الصورة الوهمي إلى `installMockCounterSession` فقط.
 - هذا تصحيح في QA fixture فقط؛ لا تغيير في التطبيق أو Storage أو Supabase. يجب اعتبار CI للـcommit السابق غير نهائي حتى اكتمال إعادة التشغيل على التصحيح.
+
+
+---
+
+## LVE-831 — التسليم النهائي: تبسيط تطبيق مسؤول الجرد ونتائج الجرد
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** **COMPLETED — CODE + UNIT + MOCK E2E + CI + PRODUCTION PARITY**. قبول دورة عد حقيقية **OPEN** لعدم وجود عملية/إسناد/جهاز نشط في قاعدة البيانات.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط.  
+**SHA المصدر والاختبارات الناجحة:** `ecdd8124e0c615bde78c4c874b770aade8222d8f`.  
+**التقرير النهائي:** `Reports/FINAL_EXECUTION_REPORT_LVE-831.md`.  
+**تحليل الفجوات:** `Reports/GAP_ANALYSIS_COUNTER_RESULTS_LVE-831.md`.
+
+### الإنجاز
+- تبويب النتائج أصبح بطاقات قراءة فقط بصورة الصنف واسمه وباركوده وSKU/رمز المسح عند توفرهما والوحدة والكمية ووقت الإدخال.
+- تجميع بصري حسب مسار الموقع ثم الرف باستخدام `location_order_key` الخادمي، دون فرز محلي يكسر pagination.
+- كل سجل `count_entries.id` يبقى مستقلاً، ولا يتم دمج المنتج عبر مواقع مختلفة أو تعديل/حذف سجل محفوظ.
+- توقيع الصور الداخلية المسموح بها عبر دفعات Storage مع fallback؛ لا bucket أو صلاحيات جديدة.
+- pagination داخل تبويب النتائج باستخدام RPC والـkeyset cursor الموجودين.
+- طي قائمة المواقع المجاورة/الفرعية افتراضياً مع إبقاء مسح الموقع والـbreadcrumb والـhandlers.
+- حماية التكليف والعضوية والموقع والحفظ لم تتغير؛ لم تُعدل RPC/RLS/Schema/IndexedDB/offline queue/idempotency.
+
+### الاختبارات
+- Counter Quality Run 47573301267 — **SUCCESS**: 216/216 Unit PASS؛ 26 Playwright PASS / 5 SKIP / 0 FAIL.
+- Quality Gate Run 47573301291 — **SUCCESS**: 216/216 Unit PASS؛ 27 Playwright PASS / 4 SKIP / 0 FAIL؛ Deno وJS syntax وXLSX streaming وPages build وProduction parity PASS.
+- Production parity أكد SHA `ecdd8124e0c615bde78c4c874b770aade8222d8f`.
+- صفحات الاختبار تثبت بطاقات الصور والباركود والوحدة، فصل المنتج نفسه بين رفّين، read-only cards، وترقيم النتائج 40 ثم 45. اختبارات الحسابات الحقيقية التي تحتاج الأسرار المحمية بقيت SKIP.
+
+### قاعدة البيانات والحوكمة
+- read-only snapshot بعد التنفيذ: `count_sessions=0`, `count_assignments=0`, `count_entries=0`, الأجهزة النشطة 0، مهام إعادة العد النشطة 0، `count_shelf_images=0`.
+- لا DDL/DML أو migrations أو بيانات QA دائمة أو Storage objects.
+- كل صفحات فروع المستودع أُعيدت قراءتها: `main` فقط.
+- لم يتم لمس RAWAEA ERP أو SMART ERP أو المخزون/الخزينة/المحاسبة. POS reference read-only.
+
+### تسلسل commits
+- Phase 1 diagnosis: `208d726f75c08d1ecb96e9ab78c3e88d20abd166`.
+- Phase 2 source/tests: `ced7fece95e17c06a58156f78e1b727939968521`.
+- Correction to Counter test fixture: `ecdd8124e0c615bde78c4c874b770aade8222d8f`.
+
+### الحالة المفتوحة الوحيدة
+قبول عد حقيقي بحساب مسئول جرد مرتبط بعملية وجهاز معتمد؛ غير ممكن الآن لأن قاعدة البيانات لا تحتوي مدخلات تشغيلية. لا تنشئ بيانات دائمة لإغلاق هذا القيد؛ اختبر عند توفر عملية حقيقية من النظام الأم/المشرف.
+
+**آخر نقطة مثبتة:** LVE-831 COMPLETED برمجياً واختبارياً؛ القبول الميداني الحقيقي OPEN حتى توفر جلسة وإسناد وجهاز.
