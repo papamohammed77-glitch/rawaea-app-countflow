@@ -1001,7 +1001,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     const headings = await page.locator("#counterCartItems .counter-cart-location-heading strong").allTextContents();
     expect(headings).toEqual(["QA Aisle 01", "QA Aisle 02"]);
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(8);
-    expect(await page.locator("#counterCartItems .counter-cart-item").filter({hasText:"QA Test Item"}).count()).toBe(4);
+    expect(await page.locator("#counterCartItems .counter-cart-item > strong").filter({hasText:/^QA Test Item$/}).count()).toBe(4);
   });
 });
 
