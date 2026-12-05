@@ -1102,8 +1102,9 @@ test.describe("CountFlow counter", () => {
     await page.locator("#locationBarcode").press("Enter");
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
     await expect(page.locator("#productInfo")).toBeVisible();
-    await page.locator("#matchExpectedBtn").click();
-    await expect(page.locator("#quantity")).toHaveValue("4");
+    await expect(page.locator("#expectedValue")).toContainText("٤ case");
+    await expect(page.locator("#matchExpectedBtn")).toHaveCount(0);
+    await expect(page.locator("#quantity")).toHaveValue("1");
 
     await page.locator("#fastMode").check();
     await page.locator("#quantity").fill("3");
