@@ -3240,6 +3240,10 @@ test("Platform owner identity is UUID-bound, its credentials are managed only in
 
   const clientReset = provision.slice(provision.indexOf('if (memberType === "client")'), provision.indexOf('if (memberType !== "project")'));
   const projectReset = provision.slice(provision.indexOf('if (memberType !== "project")'), provision.indexOf('if (action === "create_client_admin")'));
+  const memberStatus = provision.slice(provision.indexOf('if (action === "set_status")'), provision.indexOf('if (action === "reset_password")'));
+  assert.match(memberStatus, /target\.user_id === ownerUserId/);
+  assert.match(memberStatus, /caller\.from\("count_members"\)\.update/);
+  assert.doesNotMatch(memberStatus, /admin\.from\("count_members"\)\.update/);
   assert.match(provision, /if \(userId === authData\.user\.id \|\| userId === ownerUserId\)/);
   assert.match(clientReset, /target\.user_id === ownerUserId[\s\S]*PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/);
   assert.match(projectReset, /target\.user_id === ownerUserId[\s\S]*PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/);
