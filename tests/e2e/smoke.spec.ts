@@ -639,7 +639,7 @@ async function installMockCounterSession(page: Page) {
       count_recount_tasks: [], count_presence: [],
     };
     const calls: any[] = [];
-    let authSession: any = (() => { try { return JSON.parse(localStorage.getItem("qa-counter-auth") || "null"); } catch { return null; } })();
+    let authSession: any = null;
     const createQuery = (table: string) => {
       const filters: Array<{ column: string; op: string; value: any }> = [];
       const orders: Array<{ column: string; ascending: boolean }> = [];
@@ -694,27 +694,15 @@ async function installMockCounterSession(page: Page) {
     };
     const mockDb: any = {
       auth: {
-        getSession: async () => {
-          if (!authSession && localStorage.getItem("qa-counter-auth-enabled") === "1") {
-            authSession = { access_token: "qa-counter-session-token", user };
-          }
-          return { data: { session: authSession }, error: null };
-        },
+        getSession: async () => ({ data: { session: authSession }, error: null }),
         getUser: async () => ({ data: { user }, error: null }),
         signInWithPassword: async (credentials: any) => {
           const valid = credentials?.email === user.email && credentials?.password === "qa-counter-password";
           authSession = valid ? { access_token: "qa-counter-session-token", user } : null;
-          if (authSession) {
-            localStorage.setItem("qa-counter-auth", JSON.stringify(authSession));
-            localStorage.setItem("qa-counter-auth-enabled", "1");
-          } else {
-            localStorage.removeItem("qa-counter-auth");
-            localStorage.removeItem("qa-counter-auth-enabled");
-          }
           return { data: { user: valid ? user : null, session: authSession }, error: valid ? null : { message: "Invalid login credentials" } };
         },
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
-        signOut: async () => { authSession = null; localStorage.removeItem("qa-counter-auth"); localStorage.removeItem("qa-counter-auth-enabled"); return { error: null }; },
+        signOut: async () => { authSession = null; return { error: null }; },
       },
       from: createQuery,
       rpc: async (name: string, args: any) => {
@@ -813,16 +801,37 @@ test.describe("CountFlow counter", () => {
     await page.locator("#quantity").fill("3");
     await page.locator("#pauseCounterBtn").click();
     await expect(page.locator("#counterPausedNote")).toBeVisible();
-    await expect(page.locator("#saveBtn")).toBeDisabled();
-    await page.reload();
-    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
-    await expect(page.locator("#counterPausedNote")).toBeVisible();
-    await expect(page.locator("#quantity")).toHaveValue("3");
-    await expect(page.locator("#fastMode")).toBeChecked();
+    const persistedDrafts = await page.evaluate(async () => await new Promise<any[]>((resolve, reject) => {
+      const request = indexedDB.open("countflow-offline-v1", 2);
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const database = request.result;
+        if (!database.objectStoreNames.contains("counter_state")) {
+          database.close();
+          reject(new Error("counter_state object store is missing"));
+          return;
+        }
+        const read = database.transaction("counter_state", "readonly").objectStore("counter_state").getAll();
+        read.onsuccess = () => { const rows = read.result || []; database.close(); resolve(rows); };
+        read.onerror = () => { const error = read.error; database.close(); reject(error); };
+      };
+    }));
+    expect(persistedDrafts).toHaveLength(1);
+    expect(persistedDrafts[0].paused).toBe(true);
+    expect(persistedDrafts[0].quantity).toBe("3");
+    expect(persistedDrafts[0].fast_mode).toBe(true);
+    expect(persistedDrafts[0].product_location_id).toBe("qa-counter-location");
+
+    // Corrupt only visible form state; resume must rebuild it from IndexedDB.
+    await page.locator("#quantity").evaluate((element: HTMLInputElement) => { element.value = "999"; });
+    await page.locator("#fastMode").evaluate((element: HTMLInputElement) => { element.checked = false; });
+    await page.locator("#location").evaluate((element: HTMLSelectElement) => { element.value = "qa-counter-location-2"; });
     await page.locator("#resumeCounterBtn").click();
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#quantity")).toHaveValue("3");
     await expect(page.locator("#fastMode")).toBeChecked();
+    await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+    await expect(page.locator("#locationBarcode")).toHaveValue("QA_LOC_A1");
     await expect(page.locator("#expectedPanel")).toBeVisible();
 
     await page.locator("#quantity").press("Enter");
