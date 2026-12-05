@@ -4332,3 +4332,32 @@ A mock-only test seeds 45 entries in browser memory, verifies the cart initially
 1. **P1 — مصادقة الحسابات الحية:** عند تهيئة أسرار حسابات QA في GitHub Actions، شغّل اختبارات تسجيل الدخول الفعلية لمسؤول الجرد والمشرف والمراقب، وأثبت عدم تسرب أي تطبيق بين الأدوار. لا تُرسل كلمات المرور داخل المحادثة، ولا تستخدم حسابات عملاء حقيقية.
 2. **P2 — مراجعة الحسابات المستقلة:** استخدم `count_user_directory()` لاستخراج الحسابات النشطة ذات `project_assignments=[]` وراجع ما إذا كانت حسابات مستقلة مقصودة أم تحتاج ربطًا. لا تنشئ روابط أو عضويات تلقائيًا من دون اختيار المالك للتكليف والدور.
 3. **P2 — حماية بوابة الإقلاع:** حافظ على Playwright tests لحالات empty membership وRPC failure لكل تطبيق ضمن required CI، ولا تستبدلها باختبارات نصية فقط. أي تعديل لاحق في membership RPC يجب أن يعيد مصفوفة 6×3 وProduction parity.
+
+
+---
+
+## LVE-829 — Counter simplification and assignment-only access
+
+**Date:** 2026-12-05 — Africa/Cairo  
+**Phase 1 status:** COMPLETED — full reading, reverse-engineering diagnosis, source/schema/RLS/RPC read-only verification.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**HEAD at Phase 1 start:** `3865b63acd43dab34dac6253fe5fd21c7a378e9d`.  
+**Counter source:** `countflow.html`, 999 lines, blob `1ae735e1efa32aee0b403024fcdaa9186d5b26fb`.  
+**Full diagnosis:** `Reports/GAP_ANALYSIS_COUNTER_SIMPLIFICATION_LVE-829.md`.
+
+### Confirmed blockers
+- The counter selects the newest project session, not a session explicitly assigned to the current member.
+- New-session Broadcast can attach the counter without assignment validation.
+- The location loader fetches all project locations and falls back to all locations when `has_assignments=false`.
+- Live RLS `count_sessions_read` exposes every project session to project members. The count-entry insert policy and `count_record_entry` RPC treat absence of any session assignments as permission to bypass assignment validation. Expected-balance RPC has the same conditional bypass; cart totals RPC does not check the member's assignment.
+- Cart history is newest-first in 40-row pagination; sorting the currently loaded page cannot establish global location/shelf order.
+- Saved count entries must remain append-only. Product alternate-unit barcode, location barcode, IndexedDB queue/draft pause-resume, approved-device checks and canonical base-UoM aggregate are already implemented and must be preserved.
+- The Counter currently exposes gamification/other-counter leaderboard data, five tabs, a copy-expected action, optional evidence fields, two native confirmation dialogs, and a fast-mode focus gap.
+
+### Read-only live data snapshot
+Project `rawaea-staging` / `hfzznsiprnwkpayskzhu` is ACTIVE_HEALTHY. Counts: 1 project, 7 members, 0 sessions, 0 assignments, 1 location, 0 count entries, 0 devices, 0 recount tasks, 0 expected balances. No QA rows or Auth identities were created. This means real authenticated operation E2E cannot be claimed against a live operation in this snapshot.
+
+### Phase 1 reading evidence
+Read the full Constitution, full CURRENT_STATE, latest three execution reports LVE-828/827/826, all six named consultant reports, and all 999 lines of `countflow.html`. Exact disagreement resolutions and implementation plan are in the linked gap report.
+
+**Last verified point:** Phase 1 diagnosis complete. Phase 2A (assignment-only operation selection and location scope) has not started in this commit.
