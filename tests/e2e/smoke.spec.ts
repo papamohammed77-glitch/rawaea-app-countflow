@@ -88,7 +88,7 @@ async function installMockOwnerSession(page: Page, isOwner = true) {
 
 async function installMockOwnerPermissionWorkspace(page: Page) {
   await installMockOwnerImportSession(page);
-  await page.addInitScript((seedEntries: number) => {
+  await page.addInitScript(() => {
     const state = (window as any).__countflowImportMock;
     const db = (window as any).__countflowMockDb;
     const client = state.tables.count_clients[0];
@@ -585,6 +585,16 @@ test.describe("CountFlow supervisor", () => {
   });
 });
 
+async function expectCounterLoggedIn(page: Page, timeout = 15000) {
+  try {
+    await expectCounterLoggedIn(page);
+  } catch (error) {
+    const loginError = (await page.locator("#loginError").textContent().catch(() => ""))?.trim() || "(empty)";
+    const pageText = (await page.locator("body").innerText().catch(() => ""))?.slice(0, 1800) || "(unavailable)";
+    throw new Error("Counter login/boot did not complete. loginError=" + loginError + "\\nPage=" + pageText + "\\nOriginal=" + String(error));
+  }
+}
+
 async function installMockCounterSession(page: Page, seedEntries = 0) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
@@ -592,12 +602,14 @@ async function installMockCounterSession(page: Page, seedEntries = 0) {
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
+  page.on("pageerror", error => console.error("COUNTER_PAGE_ERROR", error.message, error.stack || ""));
+
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){popup.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);document.body.appendChild(popup);});}};`,
   }));
-  await page.addInitScript(() => {
+  await page.addInitScript((seedEntries: number) => {
     const user = {
       id: "qa-counter-user",
       email: "qa.counter@example.invalid",
@@ -789,7 +801,7 @@ test.describe("CountFlow counter aggregate totals", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
 
-    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expectCounterLoggedIn(page);
     await expect(page.locator("#counterCart")).toBeVisible();
     await expect(page.locator("#cartSavedCount")).toHaveText("٤٥");
     await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");
@@ -810,7 +822,7 @@ test.describe("CountFlow counter local unit totals", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expectCounterLoggedIn(page);
 
     await page.locator("#locationBarcode").fill("QA_LOC_A1");
     await page.locator("#locationBarcode").press("Enter");
@@ -839,7 +851,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expectCounterLoggedIn(page);
     await page.locator("#locationBarcode").fill("QA_LOC_A1");
     await page.locator("#locationBarcode").press("Enter");
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
@@ -859,7 +871,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
 
-    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expectCounterLoggedIn(page);
     await expect(page.locator("#tab-count")).toBeVisible();
 
     await page.locator("#locationBarcode").fill("QA_INVALID_LOC");
@@ -950,7 +962,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#password").fill(counterPassword);
     await page.locator("#loginBtn").click();
 
-    await expect(page.locator("#login")).toBeHidden({ timeout: 20000 });
+    await expectCounterLoggedIn(page, 20000);
     await expect(page.locator("#logoutBtn")).toBeVisible();
     await expect(page.locator("#tab-count")).toBeVisible();
     await expect(page.locator("#barcode")).toBeVisible();
@@ -967,7 +979,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#email").fill(counterEmail);
     await page.locator("#password").fill(counterPassword);
     await page.locator("#loginBtn").click();
-    await expect(page.locator("#login")).toBeHidden({ timeout: 20000 });
+    await expectCounterLoggedIn(page, 20000);
 
     await page.locator("#locationBarcode").fill(locationCode);
     await page.locator("#locationBarcode").press("Enter");
