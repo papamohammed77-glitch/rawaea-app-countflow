@@ -1614,7 +1614,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   expect(provision.body.display_name).toBe("أحمد محمد");
   expect(provision.body.role_id).toBe(savedRole.role.id);
   expect(await page.locator("#memberTable")).toContainText("أحمد محمد");
-  await expect(page.locator("#memberTable")).toContainText("غير مرتبط حالياً بأي تكليف");
+  await expect(page.locator("#memberTable")).toContainText("لا يملك وصولاً تشغيلياً");
 
   const accountId = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
@@ -1673,6 +1673,25 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   expect(deletion.grants).toHaveLength(0);
 });
 
+test("Owner defaults a new operational account to the only active project membership", async ({ page }) => {
+  await installMockOwnerPermissionWorkspace(page);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_projects = state.tables.count_projects.filter((project: any) =>
+      project.id === "00000000-0000-4000-8000-000000000021"
+    );
+  });
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await page.locator("#memberCreateOpen").click();
+  await expect(page.locator("#memberCreateModal")).toBeVisible();
+  await expect(page.locator("#memberCreateProject")).toHaveValue("00000000-0000-4000-8000-000000000021");
+  await expect(page.locator("#memberCreateProjectHelp")).toContainText("عضوية");
+  await expect(page.locator("#memberCreateProjectScope")).toContainText("عضوية تشغيلية");
+});
+
 test("Owner creates users with no clients and no projects; the form never presents a setup prerequisite", async ({ page }) => {
   await installMockOwnerImportSession(page);
   await page.addInitScript(() => {
@@ -1720,6 +1739,11 @@ test("Owner creates users with no clients and no projects; the form never presen
   await expect(page.locator("#memberCreateProject")).toHaveValue("");
   await expect(page.locator("#memberCreatePrerequisite")).toBeHidden();
   await expect(page.locator("#memberCreateFields")).toBeVisible();
+  await page.waitForFunction(() => Boolean((window as any).Swal?.fire));
+  await page.evaluate(() => {
+    const swal = (window as any).Swal;
+    swal.fire = async () => ({ isConfirmed: true, value: true });
+  });
   await page.locator("#memberName").fill("سارة محمد");
   await page.locator("#memberEmail").fill("sara.qa@example.invalid");
   await page.locator("#memberPassword").fill("QA-Only-Password-456!");
@@ -1737,7 +1761,7 @@ test("Owner creates users with no clients and no projects; the form never presen
   expect(result.projects).toBe(0);
   expect(result.members).toBe(0);
   await expect(page.locator("#memberTable")).toContainText("سارة محمد");
-  await expect(page.locator("#memberTable")).toContainText("غير مرتبط حالياً بأي تكليف");
+  await expect(page.locator("#memberTable")).toContainText("لا يملك وصولاً تشغيلياً");
 });
 
 test("monitor-only project member sees the Admin monitoring screen and no session mutation controls", async ({ page }) => {
