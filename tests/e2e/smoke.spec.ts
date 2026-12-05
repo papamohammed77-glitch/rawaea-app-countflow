@@ -1376,6 +1376,7 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
     db.auth.getSession = async () => ({ data: { session: { access_token: "qa-monitor-session", user: monitor } }, error: null });
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
+      if (name === "count_is_platform_owner") return { data: false, error: null };
       if (name === "count_my_project_admin_memberships") return { data: [{
         project_id: project.id,
         client_id: client.id,
