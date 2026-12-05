@@ -400,6 +400,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       from: (table: string) => makeQuery(table),
       rpc: async (name: string, args: any) => {
         state.rpcCalls.push({ name, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null });
+        if (name === "count_is_platform_owner") return { data: true, error: null };
         if (name === "count_has_client_permission") return { data: true, error: null };
         if (name === "count_upsert_items_chunk") {
           let catalogInserted = 0, catalogMatched = 0, clientInserted = 0, clientUpdated = 0, duplicates = 0, rejected = 0;
@@ -702,14 +703,17 @@ test("only the authenticated platform owner can access License and update owner 
   await expect(page.locator("#ownerNewPassword")).toHaveValue("");
   await expect(page.locator("#ownerNewPasswordConfirm")).toHaveValue("");
 
-  const nonOwnerPage = await page.context().newPage();
+  const browser = page.context().browser();
+  expect(browser).not.toBeNull();
+  const nonOwnerContext = await browser!.newContext();
+  const nonOwnerPage = await nonOwnerContext.newPage();
   await installMockOwnerSession(nonOwnerPage, false);
   await nonOwnerPage.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(nonOwnerPage.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(nonOwnerPage.locator('.side .nav-sub[data-subtab="license"]')).toBeHidden();
   await expect(nonOwnerPage.locator("#tab-license")).toBeHidden();
   await expect(nonOwnerPage.locator("#ownerNewPassword")).toBeHidden();
-  await nonOwnerPage.close();
+  await nonOwnerContext.close();
 });
 
 test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
@@ -786,7 +790,7 @@ test("production login shell renders without an authenticated session", async ({
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html");
   await expect(page.locator("#loginView")).toBeVisible({ timeout: 20000 });
-  await expect(page.locator("#email")).toHaveValue("owner@rawaea.com");
+  // The login form intentionally does not expose or assume the immutable owner email.
   await expect(page.locator("#password")).toBeVisible();
   await expect(page.locator("#loginForm button[type=submit]")).toContainText("دخول آمن");
 });
