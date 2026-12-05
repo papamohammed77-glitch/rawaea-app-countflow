@@ -1,3 +1,42 @@
+## LVE-828 — تثبيت هوية المالك وحصر بيانات دخوله واستبعاد نشاطه من سجل التدقيق
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** **COMPLETED** — قاعدة البيانات، واجهة Admin، Edge Functions، Unit/E2E، وProduction parity.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط.  
+**آخر SHA للكود المختبر:** `01f65fa70b0db0e0d33337f0b461a98fd4f6baca`.  
+**CI:** Run #709 / `47468058542` — SUCCESS؛ 196/196 Unit، و14 PASS / 4 SKIP / 0 FAIL Playwright، وDeno/Pages/Production parity PASS.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### ما تم إثباته وإغلاقه
+- UUID المالك في `count_platform_settings.owner_user_id` هو مرجع الهوية الثابت؛ لا يعتمد التفويض على البريد أو metadata. الترحيل `20261205000715_countflow_platform_owner_immutable_identity_owner_credentials_audit_suppression_v1` مطبق بالفعل، والعمود محمي بقيود FK/NOT NULL/UNIQUE وLeast Privilege.
+- قيود قاعدة البيانات تمنع مفاتيح وأسماء أدوار المالك المحجوزة. لا يوجد دور مالك في دليل الأدوار.
+- واجهة تغيير بريد وكلمة مرور المالك موجودة حصراً داخل تبويب **إدارة التراخيص** الموسوم Owner-only. لا توجد استدعاءات Auth update أخرى في واجهات CountFlow. التغيير يعيد المصادقة الحالية ويتبع تأكيد البريد من Supabase.
+- أُغلقت مسارات إعادة تعيين كلمة المرور عبر account/client/project بحارس UUID المالك. كما حُميت عضوية المالك من تغيير الحالة عبر مسارات إدارة الأعضاء.
+- مسار تغيير حالة العضو أصبح يستخدم caller JWT بدلاً من service-role حتى لا تُسجل أحداث owner بهوية NULL.
+- مشغلات BEFORE INSERT وسياسات RLS تستبعد أحداث المالك من سجلات المشروع والمستخدم والعميل.
+- مُصدّر الجلسات كان يقرأ عبر service-role متجاوزاً RLS؛ أضيف فلتر UUID المالك قبل تضمين ورقة سجل التدقيق في XLSX.
+
+### النشر الحي
+- `counting-provision-member`: الإصدار 14، `verify_jwt=true`، UUID binding وحماية reset/status.
+- `counting-export-session`: الإصدار 19، `verify_jwt=true`، UUID binding واستبعاد owner audit rows من التصدير.
+- تمت إعادة قراءة الوظيفتين بعد النشر والتحقق من الحراس في المصدر المنشور.
+
+### تحقق البيانات الحية
+- المالك لديه عضوية مشروع واحدة فقط؛ لا توجد له عضوية عميل أو صف `count_user_accounts`.
+- أحداث التدقيق التاريخية: `count_audit_log` = 2، `count_user_audit_log` = 8، `count_client_audit_log` = 1؛ كل هذه الصفوف مرتبطة بالمالك تاريخياً. اختبارات القراءة بصلاحية authenticated أعادت **0 أحداث مالك مرئية** في الجداول الثلاثة. الصفوف لم تُحذف مادياً؛ المشغلات تمنع الجديد وRLS تخفي التاريخي.
+- لا تغيير لبريد المالك أو كلمة مروره، ولا حسابات أو بيانات QA حية، ولا DML/DDL جديد في هذه المهمة. اقتصر التغيير الحي على نشر Edge Functions.
+
+### حدود معلنة
+- 4 اختبارات Auth مباشرة تخطت لعدم توفر أسرار حسابات حية؛ E2E المحاكي للمالك وغير المالك نجح.
+- حصرية التبويب حصرية واجهة CountFlow؛ مالك حساب Auth يستطيع نظرياً استخدام Supabase Auth API من عميل خارجي بجلسة صالحة، لأن مزود الهوية لا يعرف اسم تبويب المتصفح. لا ندّعي منع ذلك خارج التطبيق.
+- لا تحذف سجلات التدقيق التاريخية.
+
+**التقارير:**  
+- `Reports/FINAL_EXECUTION_REPORT_LVE-828.md`  
+- `Reports/GAP_ANALYSIS_OWNER_SECURITY_LVE-828.md`
+
+---
+
 ## LVE-827 — إدارة الأدوار: تحرير الصلاحيات والحفظ والحذف الآمن
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
