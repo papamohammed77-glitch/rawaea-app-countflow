@@ -202,6 +202,7 @@ Deno.serve(async (req) => {
           .select("id,user_id,role_id,display_name")
           .eq("client_id", clientId).eq("id", memberId).maybeSingle();
         if (error || !target) return reply({ error: "CLIENT_MEMBER_NOT_FOUND" }, 404);
+        if (target.user_id === ownerUserId) return reply({ error: "PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY" }, 409);
         const { error: updateError } = await admin.auth.admin.updateUserById(target.user_id, { password: newPassword });
         if (updateError) return reply({ error: updateError.message }, 400);
         const { error: auditError } = await admin.from("count_client_audit_log").insert({
@@ -220,6 +221,7 @@ Deno.serve(async (req) => {
       const { data: target, error: targetError } = await admin.from("count_members")
         .select("id,user_id,role,display_name").eq("project_id", projectId).eq("id", memberId).maybeSingle();
       if (targetError || !target) return reply({ error: "MEMBER_NOT_FOUND" }, 404);
+      if (target.user_id === ownerUserId) return reply({ error: "PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY" }, 409);
       const { error: updateError } = await admin.auth.admin.updateUserById(target.user_id, { password: newPassword });
       if (updateError) return reply({ error: updateError.message }, 400);
       const { error: auditError } = await admin.from("count_audit_log").insert({
