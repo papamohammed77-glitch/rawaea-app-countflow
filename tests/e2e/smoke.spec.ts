@@ -597,14 +597,14 @@ async function expectCounterLoggedIn(page: Page, timeout = 15000) {
 
 
 
-async function installMockNoMembershipApp(page: Page) {
+async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" = "none") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
-  await page.addInitScript(() => {
+  await page.addInitScript((membershipMode: "none" | "error") => {
     const user = {
       id: "qa-no-membership-user",
       email: "qa.unlinked@example.invalid",
@@ -646,7 +646,9 @@ async function installMockNoMembershipApp(page: Page) {
       rpc: async (name: string) => {
         if (name === "count_my_project_app_memberships") {
           state.membershipCalls.push(name);
-          return { data: [], error: null };
+          return membershipMode === "error"
+            ? { data: null, error: { message: "Simulated membership lookup failure" } }
+            : { data: [], error: null };
         }
         return { data: [], error: null };
       },
@@ -656,7 +658,7 @@ async function installMockNoMembershipApp(page: Page) {
     };
     (window as any).__countflowNoMembershipDb = db;
     (window as any).__countflowNoMembershipState = state;
-  });
+  }, membershipMode);
 }
 
 async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active") {
@@ -915,6 +917,26 @@ test("Monitoring app keeps the session and explains the required membership inst
   expect(afterLogout.signOutCount).toBe(1);
 });
 
+
+test("Monitoring app retains the session and exposes explicit logout when membership lookup fails", async ({ page }) => {
+  await installMockNoMembershipApp(page, "error");
+  await page.goto("/countflow-control.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginButton").click();
+
+  await expect(page.locator("#loginPanel")).toBeVisible();
+  await expect(page.locator("#loginError")).toContainText("تعذر إتمام العملية");
+  await expect(page.locator("#loginLogout")).toBeVisible();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
+  expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
+  await page.locator("#loginLogout").click();
+  const afterLogout = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(afterLogout.sessionActive).toBe(false);
+  expect(afterLogout.signOutCount).toBe(1);
+});
 
 test.describe("CountFlow counter aggregate totals", () => {
   test("shows full-session base quantities even when only the newest 40 history entries are loaded", async ({ page }) => {
