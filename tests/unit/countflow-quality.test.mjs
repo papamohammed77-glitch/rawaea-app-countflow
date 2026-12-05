@@ -665,23 +665,23 @@ test("Client Balance workbook image anchors and right-to-left layout reference t
 
 test("Admin bootstrap isolates the immutable UUID-bound platform owner from scoped client administrators", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /async function isPlatformOwner\\(\\)/);
-  assert.match(admin, /db\\.rpc\\('count_is_platform_owner'\\)/);
-  assert.doesNotMatch(admin, /function isPlatformOwner\\(user\\)/);
-  assert.doesNotMatch(admin, /owner@rawaea\\.com/);
+  assert.ok(admin.includes("async function isPlatformOwner()"));
+  assert.ok(admin.includes("db.rpc('count_is_platform_owner')"));
+  assert.ok(!admin.includes("function isPlatformOwner(user)"));
+  assert.ok(!admin.includes("owner@rawaea.com"));
   const start = admin.indexOf("async function bootstrap()");
   const end = admin.indexOf("\\n }", start);
   assert.ok(start >= 0 && end > start);
   const bootstrap = admin.slice(start, end);
-  assert.match(bootstrap, /db\\.auth\\.getUser\\(\\)/);
-  assert.match(bootstrap, /state\\.platformOwner=await isPlatformOwner\\(\\)/);
-  assert.match(bootstrap, /if\\(state\\.platformOwner\\)/);
-  assert.match(bootstrap, /from\\('count_client_members'\\)/);
-  assert.match(bootstrap, /count_roles\\(role_key,scope\\)/);
-  assert.match(bootstrap, /count_has_client_permission/);
-  assert.match(bootstrap, /client\\.read/);
-  assert.match(bootstrap, /db\\.auth\\.signOut\\(\\)/);
-  assert.doesNotMatch(bootstrap, /platform\\.license\\.manage/);
+  assert.ok(bootstrap.includes("db.auth.getUser()"));
+  assert.ok(bootstrap.includes("state.platformOwner=await isPlatformOwner()"));
+  assert.ok(bootstrap.includes("if(state.platformOwner)"));
+  assert.ok(bootstrap.includes("from('count_client_members')"));
+  assert.ok(bootstrap.includes("count_roles(role_key,scope)"));
+  assert.ok(bootstrap.includes("count_has_client_permission"));
+  assert.ok(bootstrap.includes("client.read"));
+  assert.ok(bootstrap.includes("db.auth.signOut()"));
+  assert.ok(!bootstrap.includes("platform.license.manage"));
 });
 
 test("Admin operations keep client, branch and task identity visible", () => {
