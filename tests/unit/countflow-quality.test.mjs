@@ -3230,6 +3230,7 @@ test("Platform owner identity is UUID-bound, its credentials are managed only in
   assert.ok(provision.includes("authUser.id === ownerUserId"));
   assert.ok(!provision.includes("owner@rawaea.com"));
   assert.ok(exporter.includes('user.id === String(ownerBinding.owner_user_id)'));
+  assert.ok(exporter.includes('row.actor_id !== String(ownerBinding.owner_user_id)'));
   assert.ok(!exporter.includes("owner@rawaea.com"));
   assert.ok(migration.includes("count_roles_reserved_platform_owner_key_check"));
   assert.ok(migration.includes("count_roles_reserved_platform_owner_name_check"));
