@@ -4384,3 +4384,56 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 - No QA sessions/members/products/entries created. Real authenticated task E2E remains blocked by zero staging assignments/devices; mocked E2E is Phase 2B.
 
 **Last verified point:** Phase 2A completed; Phase 2B (location/shelf result ordering and automated tests) not started.
+
+
+---
+
+## LVE-830 — إصلاح إقلاع تطبيق مسؤول الجرد واستكمال E2E
+
+**التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** **CODE + CI + PRODUCTION PARITY COMPLETED**؛ قبول العد على عملية حقيقية **OPEN** لعدم وجود جلسات أو إسنادات أو أجهزة نشطة في قاعدة البيانات.  
+**المستودع:** papamohammed77-glitch/rawaea-app-countflow — main فقط.  
+**آخر SHA للكود المختبر:** a302d09108489d6878877804bc56fa4792149b15.  
+**CI Counter:** Run 47568859227 — SUCCESS — 214 Unit PASS؛ 25 Playwright PASS / 5 SKIP / 0 FAIL.  
+**CI Quality:** Run 47568859231 — SUCCESS — 214 Unit PASS؛ 26 Playwright PASS / 4 SKIP / 0 FAIL؛ Deno وJS/XLSX وPages build وProduction parity PASS.  
+**التقرير:** Reports/FINAL_EXECUTION_REPORT_LVE-830.md.
+
+### السبب الجذري والإصلاحات المثبتة
+- إزالة Gamification تركت شرطين فارغين في JavaScript: مؤقت setInterval وcallback لتغيير visibility. كان المتصفح يرفض تحليل السكربت قبل استدعاء boot. أزيلت البقايا وأصلح callback.
+- أضيف showCounterBootFailure(error) للإقلاع الأولي والدخول اليدوي؛ عند الاستثناء يعود التطبيق إلى واجهة الدخول برسالة واضحة وزر خروج صريح دون إسقاط جلسة Auth تلقائياً.
+- استبدل معالج التبويبات القديم الذي يشير إلى account/achievements بمعالج يحصر التنقل في الجرد وإعادة العد ونتائجي.
+- تم إصلاح إعداد Playwright: baseURL محلي، وPython server من جذر المستودع، مع إبقاء وضع Production باستخدام COUNTFLOW_BASE_URL.
+- أُصلح Counter mock fixture بتمرير assignmentMode داخل page.addInitScript، مع إسنادين لموقعين مختلفين ومحاكاة RPC صفحة النتائج.
+- كانت counterLocationPath(locationId) معلنة async رغم استخدام نتيجتها تزامنياً، مما تسبب في عناوين رفوف فارغة ومفاتيح فرز غير صالحة. أصبحت دالة تزامنية واختبار Unit يمنع رجوع هذا الانحدار.
+- اختبارات الرصيد المتوقع لم تعد تتوقع زر النسخ المحذوف؛ أصبح E2E يثبت ظهوره للقراءة فقط وعدم وجود matchExpectedBtn.
+
+### الملفات المعدلة
+- countflow.html
+- tests/unit/countflow-quality.test.mjs
+- tests/e2e/smoke.spec.ts
+- tests/e2e/playwright.config.ts
+
+### نتيجة الاختبار والبيانات
+- Counter Quality: 214/214 Unit PASS؛ 25 Playwright PASS؛ 5 SKIP؛ 0 FAIL.
+- Quality Gate: 214/214 Unit PASS؛ 26 Playwright PASS؛ 4 SKIP؛ 0 FAIL؛ Deno/JS/XLSX/Pages/Production parity PASS.
+- Production build-info.json طابق SHA a302d09108489d6878877804bc56fa4792149b15.
+- المتصفح الحي وصل إلى مساحة عمل مسؤول الجرد؛ لا توجد عملية مسندة للحساب في اللقطة الحية، والحفظ بقي معطلاً.
+- DB read-only snapshot: 0 sessions، 0 assignments، 0 active devices، 0 count entries، 0 active recount tasks.
+- ترحيلا LVE-829 ما زالا مطبقين؛ تمت إعادة قراءة سياسات count_sessions_read وcount_locations_read وcount_entries_read. لم يحدث DDL/DML أو تعديل RLS/RPC خلال LVE-830.
+- لم تُنشأ QA users أو sessions أو assignments أو devices أو count entries؛ لم يتم لمس RAWAEA ERP أو SMART ERP أو المخزون/الخزينة/المحاسبة.
+- شجرة المستودع لا تحتوي _scratch/ أو test-results/ أو ملفات مؤقتة متتبعة.
+
+### تصنيف الحقائق
+- **CODE VERIFIED:** إصلاحات parsing وboot والتبويبات ومسار الموقع وUnit/E2E في SHA أعلاه.
+- **DATABASE VERIFIED:** migrations والسياسات وغياب جلسات/إسنادات/أجهزة/إدخالات في rawaea-staging.
+- **BROWSER OBSERVED:** إقلاع Production إلى مساحة عمل المندوب مع رسالة عدم وجود إسناد وعدم إتاحة الحفظ.
+- **UNKNOWN / OPEN:** إتمام عد حقيقي إلى الخادم بعد إسناد عملية واعتماد جهاز؛ لا توجد حالياً بيانات تشغيلية تحقق شروط السيناريو.
+- **UNKNOWN / SKIP:** اختبارات تسجيل الدخول لبعض الحسابات الحقيقية التي تتطلب أسرار GitHub Actions المحمية.
+
+### تسليم الاستمرارية
+- **المرحلة المكتملة:** تشخيص وإصلاح إقلاع Counter، إصلاح بيئة E2E والـfixtures، إغلاق عيب مسار الرف، نجاح Unit/Playwright/Production parity.
+- **المرحلة التي لم تبدأ:** قبول ميداني على عملية حقيقية بعد أن ينشئ النظام الأم/المشرف جلسة ويربط العداد ويعتمد جهازه.
+- **ابدأ من هنا:** Reports/FINAL_EXECUTION_REPORT_LVE-830.md؛ اقرأ آخر قسم فيه، ثم تحقق من HEAD الفعلي على main وأعد قراءة المصدر والعقود قبل أي تعديل.
+- **الملفات المعدلة:** الملفات الأربعة المذكورة أعلاه.
+- **الخطوة التالية المحددة:** إعادة اختبار الدخول والحفظ الفعلي بعد توفر جلسة/إسناد/جهاز؛ لا تنشئ بيانات عمل أو حركات مخزون للاختبار.
+- **لم أترك أي فرع، أو بيانات اختبار، أو ملفات مؤقتة.**
