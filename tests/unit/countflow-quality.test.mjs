@@ -426,7 +426,7 @@ test("all three operational pages keep technical implementation details out of u
 test("Counter UI translates role and hides device queue identifiers from the member", () => {
   const counter = read("countflow.html");
   assert.match(counter, /function roleLabel\(role\)/);
-  assert.match(counter, /member\.display_name\+'\s*·\s*'\+roleLabel\(member\.role\)/);
+  assert.match(counter, /\$\('userLabel'\)\.textContent=member\?\.display_name\|\|'مندوب الجرد'/);
   assert.match(counter, /'حالة المزامنة: '\+Number\(data\?\.pending_queue_count\|\|0\)\+' عملية بانتظار الإرسال'/);
   assert.doesNotMatch(counter, /esc\(x\.session_id/);
   assert.doesNotMatch(counter, /esc\(x\.product_id/);
@@ -786,23 +786,15 @@ test("confirmed platform owner can read CountFlow Admin data independently of pr
 });
 
 
-test("Counter gamification reads server-derived points, progress and achievements only", () => {
+test("Counter removes cross-member gamification UI while preserving server-owned scoring schema", () => {
   const counter = read("countflow.html");
   const migration = read("database/migrations/20261123173951_countflow_gamification_snapshot_v1.sql");
-  for (const id of [
-    "gamificationPoints","gamificationProgressFill","gamificationProgressText",
-    "gamificationLeaderboard","gamificationBadges","gamificationMemberProgressFill"
-  ]) {
-    assert.ok(counter.includes('id="' + id + '"'), "Missing gamification UI element: " + id);
-  }
-  assert.match(counter, /data-tab="achievements"/);
-  assert.match(counter, /sb\.rpc\('count_get_gamification_snapshot'/);
-  assert.match(counter, /async function refreshGamification\(options=\{\}\)/);
-  assert.match(counter, /await refreshGamification\(\{quiet:true\}\)/);
-  assert.match(counter, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshGamification\(\{quiet:true\}\)\},20000\)/);
-  assert.match(counter, /if\(!navigator\.onLine\)\{\$\('gamificationStatus'\)/);
-  assert.doesNotMatch(counter, /function updateGamification\(/);
-  assert.doesNotMatch(counter, /currentPoints\s*\+=\s*10/);
+  for (const id of ["gamificationPoints","gamificationProgressFill","gamificationProgressText","gamificationLeaderboard","gamificationBadges","gamificationMemberProgressFill"])
+    assert.doesNotMatch(counter, new RegExp('id="' + id + '"'));
+  assert.doesNotMatch(counter, /data-tab="achievements"/);
+  assert.doesNotMatch(counter, /count_get_gamification_snapshot|refreshGamification/);
+  assert.match(migration, /counting_private\.count_gamification_snapshot/);
+  assert.match(migration, /SECURITY DEFINER\s+SET search_path TO ''/);
   assert.doesNotMatch(migration, /ALTER TABLE\s+(?:public\.)?count_members\s+ADD COLUMN\s+(?:IF NOT EXISTS\s+)?points/i);
 });
 
@@ -3139,7 +3131,10 @@ test("counter item and location barcode inputs are independent and the current-s
   assert.ok(source.includes("cameraTarget==='location'"));
   assert.ok(source.includes('id="counterCart"'));
   assert.ok(source.includes("async function loadMoreCounterCart()"));
-  assert.ok(source.includes("from('count_entries').select('id,quantity,unit,scan_code,counted_at,product_id,location_id')"));
+  assert.ok(source.includes("count_get_counter_cart_page"));
+  assert.ok(source.includes("p_after_location_order_key:cursor.location_order_key"));
+  assert.ok(source.includes("p_after_counted_at:cursor.counted_at"));
+  assert.ok(source.includes("p_after_entry_id:cursor.id"));
   assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
 });
 
@@ -3279,7 +3274,9 @@ test("expected balance disclosure is protected by a private SECURITY DEFINER imp
   assert.match(source, /queue_barrier_requested_at,show_expected_quantity/);
   assert.ok(source.includes("count_get_counter_expected_balance"));
   assert.ok(source.includes("counterExpectedQuantityInSelectedUnit"));
-  assert.ok(source.includes("async function matchCounterExpected()"));
+  assert.ok(!source.includes("async function matchCounterExpected()"));
+  assert.ok(!source.includes('id="matchExpectedBtn"'));
+  assert.ok(source.includes("الرصيد المتوقع (للمراجعة فقط)"));
   assert.ok(source.includes("async function confirmCounterDiscrepancy(quantity)"));
   assert.ok(source.includes("counterDiscrepancyExceedsThreshold"));
   assert.doesNotMatch(source, /from\('count_expected_balances'\)/);
@@ -3517,19 +3514,19 @@ test("CountFlow service worker invalidates old field-app shells after the member
 
 
 test('Counter result history uses server-side location/shelf ordering and stable keyset pagination', () => {
-  const source = readFileSync(new URL('../../countflow.html', import.meta.url), 'utf8');
+  const source = read("countflow.html");
   assert.match(source, /count_get_counter_cart_page/);
   assert.match(source, /p_after_location_order_key:\s*cursor\.location_order_key/);
   assert.match(source, /p_after_counted_at:\s*cursor\.counted_at/);
   assert.match(source, /p_after_entry_id:\s*cursor\.id/);
-  const migration = readFileSync(new URL('../../database/migrations/20261205180037_countflow_counter_assignment_only_cart_order_lve_829.sql', import.meta.url), 'utf8');
+  const migration = read("database/migrations/20261205180037_countflow_counter_assignment_only_cart_order_lve_829.sql");
   assert.match(migration, /ORDER BY s\.order_key ASC\s*,\s*s\.counted_at DESC\s*,\s*s\.id DESC/i);
   assert.match(source, /counter-cart-location-heading/);
   assert.doesNotMatch(source, /\.range\(from,to\)/);
 });
 
 test('Counter operation and location access fail closed without an explicit assignment', () => {
-  const source = readFileSync(new URL('../../countflow.html', import.meta.url), 'utf8');
+  const source = read("countflow.html");
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /scope\?\.has_assignments!==true/);
@@ -3539,7 +3536,7 @@ test('Counter operation and location access fail closed without an explicit assi
 });
 
 test('Counter result cart keeps each product/location count row independent', () => {
-  const source = readFileSync(new URL('../../countflow.html', import.meta.url), 'utf8');
+  const source = read("countflow.html");
   assert.match(source, /for\(const row of counterCartRows\)/);
   assert.match(source, /row\.location_id/);
   assert.match(source, /counterCartRows\.push\(\.\.\.rows\)/);

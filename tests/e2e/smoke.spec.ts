@@ -661,7 +661,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
   }, membershipMode);
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" = "assigned") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -722,13 +722,17 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     const tables: Record<string, any[]> = {
       count_projects: [project], count_sessions: [session], count_members: [member],
       count_locations: [location, secondLocation], count_products: [product, secondProduct], count_entries: [],
+      count_assignments: assignmentMode === "assigned" ? [
+        { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
+        { id: "qa-assignment-b", project_id: project.id, session_id: session.id, member_id: member.id, location_id: secondLocation.id, status: "assigned" },
+      ] : [],
       count_recount_tasks: [], count_presence: [],
     };
     for (let index = 0; index < seedEntries; index++) {
       tables.count_entries.push({
         id: "qa-seed-entry-" + (index + 1),
         project_id: project.id, session_id: session.id, member_id: member.id,
-        product_id: index % 2 === 0 ? product.id : secondProduct.id, location_id: location.id,
+        product_id: index % 2 === 0 ? product.id : secondProduct.id, location_id: Math.floor(index / 2) % 2 === 0 ? location.id : secondLocation.id,
         quantity: 1, unit: "case", unit_factor_to_base: index % 2 === 0 ? 12 : 10,
         base_quantity: index % 2 === 0 ? 12 : 10, scan_code: "QA_CASE_12", device_id: "qa-device",
         counted_at: new Date(Date.UTC(2026, 11, 5, 0, 0, index)).toISOString(),
@@ -816,6 +820,22 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
           badges: [], leaderboard: [],
         }, error: null };
         if (name === "count_get_counter_expected_balance") return { data: [{ expected_quantity: 48, unit: "pcs" }], error: null };
+        if (name === "count_get_counter_cart_page") {
+          const locationOrder = new Map([[location.id, "0000000001:qa_loc_a1"], [secondLocation.id, "0000000002:qa_loc_a2"]]);
+          let rows = tables.count_entries
+            .filter(row => row.session_id === args?.p_session_id && row.member_id === member.id)
+            .map(row => ({ ...row, location_order_key: locationOrder.get(row.location_id) || "~~~~~~~~" }))
+            .sort((a, b) =>
+              a.location_order_key.localeCompare(b.location_order_key) ||
+              String(b.counted_at).localeCompare(String(a.counted_at)) ||
+              String(b.id).localeCompare(String(a.id))
+            );
+          if (args?.p_after_entry_id) {
+            const cursorIndex = rows.findIndex(row => row.id === args.p_after_entry_id);
+            rows = cursorIndex >= 0 ? rows.slice(cursorIndex + 1) : [];
+          }
+          return { data: rows.slice(0, Number(args?.p_limit || 40)), error: null };
+        }
         if (name === "count_get_counter_cart_totals") {
           const ownRows = tables.count_entries.filter(row => row.session_id === session.id && row.member_id === member.id);
           const totals = new Map<string, { unit: string; entry_count: number; quantity_total: number }>();
@@ -936,6 +956,52 @@ test("Monitoring app retains the session and exposes explicit logout when member
   const afterLogout = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(afterLogout.sessionActive).toBe(false);
   expect(afterLogout.signOutCount).toBe(1);
+});
+
+
+test.describe("CountFlow Counter assignment and boot regression", () => {
+  test("active application membership without an operation assignment still boots safely but exposes no count scope", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "none");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await expect(page.locator("#sessionName")).toContainText("لا توجد عملية جرد مسندة إليك");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await expect(page.locator("#location option")).toHaveCount(1);
+  });
+
+  test("three Counter tabs switch without touching removed panels", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await installMockCounterSession(page);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator('.tabs button[data-tab="recounts"]').click();
+    await expect(page.locator("#tab-recounts")).toBeVisible();
+    await page.locator('.tabs button[data-tab="history"]').click();
+    await expect(page.locator("#tab-history")).toBeVisible();
+    await page.locator('.tabs button[data-tab="count"]').click();
+    await expect(page.locator("#tab-count")).toBeVisible();
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("result history groups repeated product counts by assigned shelf without merging rows", async ({ page }) => {
+    await installMockCounterSession(page, 8);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    const headings = await page.locator("#counterCartItems .counter-cart-location-heading strong").allTextContents();
+    expect(headings).toEqual(["QA Aisle 01", "QA Aisle 02"]);
+    expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(8);
+    expect(await page.locator("#counterCartItems .counter-cart-item").filter({hasText:"QA Test Item"}).count()).toBe(4);
+  });
 });
 
 test.describe("CountFlow counter aggregate totals", () => {
