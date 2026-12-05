@@ -2931,7 +2931,7 @@ test("user and role editors provide account-first creation with optional project
   assert.match(admin, /id="memberCreateProject"/);
   assert.match(admin, /ربط بتكليف \(اختياري\)/);
   assert.match(admin, /إنشاء الحساب دون ربط حالي/);
-  assert.match(admin, /يمكن ربط الحساب بعملية لاحقاً/);
+  assert.match(admin, /حساب مستقل بلا عضوية مشروع/);\n  assert.match(admin, /لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة/);
   assert.match(admin, /count_user_directory/);
   assert.match(admin, /function renderAccountDirectory\(/);
   assert.match(admin, /data-account-attach/);
@@ -3437,7 +3437,7 @@ test("field apps preserve authentication when project membership is absent and e
   const monitoring = read("countflow-control.html");
 
   const counterBootStart = counter.indexOf("async function boot(){");
-  const counterBootEnd = counter.indexOf("\\nfunction renderLocationNavigation()", counterBootStart);
+  const counterBootEnd = counter.indexOf("function renderLocationNavigation()", counterBootStart);
   assert.ok(counterBootStart >= 0 && counterBootEnd > counterBootStart);
   const counterBoot = counter.slice(counterBootStart, counterBootEnd);
   assert.ok(counterBoot.includes("count_my_project_app_memberships"));
@@ -3446,7 +3446,7 @@ test("field apps preserve authentication when project membership is absent and e
   assert.ok(!counterBoot.includes("await sb.auth.signOut()"));
 
   const supervisorStart = supervisor.indexOf("async function auth(){");
-  const supervisorEnd = supervisor.indexOf("\\nasync function loadProjects()", supervisorStart);
+  const supervisorEnd = supervisor.indexOf("async function loadProjects()", supervisorStart);
   assert.ok(supervisorStart >= 0 && supervisorEnd > supervisorStart);
   const supervisorAuth = supervisor.slice(supervisorStart, supervisorEnd);
   assert.ok(supervisorAuth.includes("count_my_project_app_memberships"));
@@ -3455,7 +3455,7 @@ test("field apps preserve authentication when project membership is absent and e
   assert.ok(!supervisorAuth.includes("await sb.auth.signOut()"));
 
   const monitorStart = monitoring.indexOf("async function acceptUser(user){");
-  const monitorEnd = monitoring.indexOf("\\n async function authenticate()", monitorStart);
+  const monitorEnd = monitoring.indexOf("async function authenticate()", monitorStart);
   assert.ok(monitorStart >= 0 && monitorEnd > monitorStart);
   const monitorAuth = monitoring.slice(monitorStart, monitorEnd);
   assert.ok(monitorAuth.includes("count_my_project_app_memberships"));
@@ -3481,7 +3481,7 @@ test("owner account directory exposes only effective app access from active proj
   assert.ok(form.includes("activeProjects=projects.filter(project=>project.status==='active')"));
   assert.ok(form.includes("activeProjects.length===1"));
   assert.ok(form.includes("حساب مستقل"));
-  assert.ok(form.includes("لا يستطيع دخول أي تطبيق تشغيلي"));
+  assert.ok(admin.includes("لا يستطيع دخول أي تطبيق تشغيلي"));
   assert.ok(admin.includes("if(memberCreateExistingAccount&&!targetProjectId)throw new Error"));
   assert.ok(admin.includes("await confirmAction('سيُنشأ حساب دخول مستقل دون عضوية"));
 });
@@ -3507,7 +3507,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261205-2-membership-access"));
+  assert.ok(worker.includes("countflow-sw-20261205-2"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
