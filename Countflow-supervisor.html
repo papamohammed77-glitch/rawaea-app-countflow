@@ -58,7 +58,7 @@ async function auth(){
  if(sessionError){
   console.error('[CountFlow Supervisor] session restore failed',sessionError);
   $('loginError').textContent=friendlyErrorMessage(sessionError);
-  $('loginLogoutBtn').style.display='inline-flex';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
   return;
  }
  const s=authState?.session;if(!s){$('loginLogoutBtn').classList.add('hidden');return;}
@@ -67,21 +67,21 @@ async function auth(){
  if(error){
   console.error('[CountFlow Supervisor] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
   $('loginError').textContent='تم التحقق من الدخول، لكن تعذر التحقق من عضوية المشرف حالياً. لم يتم تسجيل خروجك؛ تحقق من الاتصال وحاول مجدداً.';
-  $('loginLogoutBtn').style.display='inline-flex';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
   return;
  }
  const allowedSupervisors=(Array.isArray(supervisors)?supervisors:[]).filter(x=>x&&x.id&&x.project_id&&x.status==='active');
  if(!allowedSupervisors.length){
   console.info('[CountFlow Supervisor] authenticated account has no active project membership for app.supervisor.access');
   $('loginError').textContent='تم تسجيل الدخول بنجاح، لكن هذا الحساب غير مرتبط بعضوية نشطة في ملف تكليف تمنحه صلاحية تطبيق المشرف. من النظام الأم افتح المستخدمين، ثم اختر «ربط بتكليف» وحدد التكليف ودور مشرف الجرد.';
-  $('loginLogoutBtn').style.display='inline-flex';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
   return;
  }
  supervisorMemberships=allowedSupervisors;
  const allowedProjectIds=[...new Set(allowedSupervisors.map(x=>x.project_id).filter(Boolean))];
  if(!allowedProjectIds.length){
   $('loginError').textContent='لا توجد ملفات تكليف مرتبطة بعضوية مشرف نشطة.';
-  $('loginLogoutBtn').style.display='inline-flex';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
   return;
  }
  member=allowedSupervisors[0];
