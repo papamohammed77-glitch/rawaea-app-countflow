@@ -735,7 +735,11 @@ Deno.serve(async (req: Request) => {
     ]);
     const auditMap=new Map();
     for(const row of [...auditByDetails,...auditBySession])auditMap.set(row.id,row);
-    const auditRows=[...auditMap.values()];
+    // Service-role reads bypass RLS; explicitly apply the owner-actor exclusion
+    // before including audit events in downloadable exports.
+    const auditRows=[...auditMap.values()].filter((row:any)=>
+      row.actor_id !== String(ownerBinding.owner_user_id)
+    );
     const entryIds=new Set(entries.map((e:any)=>e.id));
     const sessionImages=images.filter((img:any)=>entryIds.has(img.entry_id));
     const sessionDeviceIds=new Set([
