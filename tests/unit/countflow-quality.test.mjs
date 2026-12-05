@@ -3537,6 +3537,9 @@ test('Counter operation and location access fail closed without an explicit assi
 
 test('Counter result cart keeps each product/location count row independent', () => {
   const source = read("countflow.html");
+  assert.match(source, /function counterLocationPath\(locationId\)/);
+  assert.doesNotMatch(source, /async function counterLocationPath\(locationId\)/);
+  assert.match(source, /const place=counterLocationPath\(row\.location_id\)/);
   assert.match(source, /for\(const row of counterCartRows\)/);
   assert.match(source, /row\.location_id/);
   assert.match(source, /counterCartRows\.push\(\.\.\.rows\)/);
