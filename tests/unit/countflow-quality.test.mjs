@@ -1636,7 +1636,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261203-3/);
+ assert.match(sw, /countflow-sw-20261205-1/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2127,7 +2127,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261203-3/);
+  assert.match(serviceWorker, /countflow-sw-20261205-1/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3251,4 +3251,101 @@ test("Platform owner identity is UUID-bound, its credentials are managed only in
   assert.match(projectReset, /target\.user_id === ownerUserId[\s\S]*PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/);
   assert.equal((provision.match(/PLATFORM_OWNER_CREDENTIALS_LICENSE_ONLY/g) || []).length, 2,
     "Project and client password reset routes must both protect the immutable owner identity.");
+});
+
+
+test("Counter fast mode keeps the normal save validation path and only advances after a successful save", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes('id="fastMode"'));
+  assert.ok(source.includes("event.key!=='Enter'||!fastMode"));
+  assert.ok(source.includes("await saveCount()"));
+  assert.ok(source.includes("if(!product||product.id!==productId)"));
+  assert.ok(source.includes("fastSavePending"));
+  assert.ok(source.includes("تم تسجيل: "));
+  assert.ok(source.includes("$('barcode').focus()"));
+  assert.ok(source.includes("fast_mode:!!fastMode"));
+  assert.ok(source.includes("fastMode=!!saved.fast_mode"));
+});
+
+test("expected balance disclosure is protected by a private SECURITY DEFINER implementation and public SECURITY INVOKER wrapper", () => {
+  const source = read("countflow.html");
+  const original = read("database/migrations/20261203170920_countflow_counter_expected_balance_scoped_read_v1.sql");
+  const hardened = read("database/migrations/20261205024911_countflow_counter_expected_balance_private_rpc_v2.sql");
+  assert.match(source, /queue_barrier_requested_at,show_expected_quantity/);
+  assert.ok(source.includes("count_get_counter_expected_balance"));
+  assert.ok(source.includes("counterExpectedQuantityInSelectedUnit"));
+  assert.ok(source.includes("async function matchCounterExpected()"));
+  assert.ok(source.includes("async function confirmCounterDiscrepancy(quantity)"));
+  assert.ok(source.includes("counterDiscrepancyExceedsThreshold"));
+  assert.doesNotMatch(source, /from\('count_expected_balances'\)/);
+  assert.match(original, /SECURITY DEFINER/);
+  assert.match(hardened, /counting_private\.count_get_counter_expected_balance_impl/);
+  assert.match(hardened, /LANGUAGE plpgsql[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = ''/);
+  assert.match(hardened, /LANGUAGE sql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
+  assert.match(hardened, /REVOKE ALL ON FUNCTION counting_private\.count_get_counter_expected_balance_impl[\s\S]*?FROM PUBLIC, anon, authenticated/);
+  assert.match(hardened, /REVOKE ALL ON FUNCTION public\.count_get_counter_expected_balance[\s\S]*?FROM PUBLIC, anon/);
+  for (const guard of ["auth.uid()", "show_expected_quantity", "count.entry.create", "d.status = 'active'", "member_has_location_assignment"]) assert.ok(hardened.includes(guard), guard);
+});
+
+test("expected quantities convert to the selected count unit without exceeding item precision; 20 percent boundary is strict", () => {
+  const source = read("countflow.html");
+  const unitStart = source.indexOf("function counterUnitRows(product){");
+  const unitEnd = source.indexOf("function renderCounterProductUnits", unitStart);
+  const expectedStart = source.indexOf("function counterExpectedQuantityInSelectedUnit");
+  const expectedEnd = source.indexOf("async function loadCounterExpectedBalance", expectedStart);
+  assert.ok(unitStart >= 0 && unitEnd > unitStart);
+  assert.ok(expectedStart >= 0 && expectedEnd > expectedStart);
+  const unitSource = source.slice(unitStart, unitEnd);
+  const expectedSource = source.slice(expectedStart, expectedEnd);
+  const helpers = vm.runInNewContext("(()=>{" + unitSource + expectedSource + ";return {counterUnitRows,counterExpectedQuantityInSelectedUnit,counterDiscrepancyExceedsThreshold}})()", {
+    counterProductDecimalPrecision: () => 0,
+  });
+  const item = { base_unit: "pcs", barcode: "QA_EAN", units: [{ name: "case", factor_to_base: 12, barcode: "QA_CASE" }] };
+  assert.equal(helpers.counterUnitRows(item).length, 2);
+  assert.equal(helpers.counterExpectedQuantityInSelectedUnit({ expected_quantity: 48, unit: "pcs" }, item, "case"), 4);
+  assert.equal(helpers.counterExpectedQuantityInSelectedUnit({ expected_quantity: 50, unit: "pcs" }, item, "case"), null);
+  assert.equal(helpers.counterDiscrepancyExceedsThreshold(38.4, 48), false);
+  assert.equal(helpers.counterDiscrepancyExceedsThreshold(38.39, 48), true);
+  assert.equal(helpers.counterDiscrepancyExceedsThreshold(1, 0), true);
+  assert.equal(helpers.counterDiscrepancyExceedsThreshold(0, 0), false);
+});
+
+test("an uncommitted counter line stays bound to its original location across scanner, selector and location chips", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes("productLocationId=$('location').value||null"));
+  assert.ok(source.includes("productLocationId!==selected.id"));
+  assert.ok(source.includes("await applyCounterLocation(id)"));
+  assert.ok(source.includes("await applyCounterLocation(nextId)"));
+  assert.ok(source.includes("productLocationId=task.location_id||null"));
+  assert.ok(source.includes("productLocationId=null"));
+});
+
+
+test("Counter expected-balance RPC ACL and RLS verification remain tracked and read-only", () => {
+  const sql = read("tests/countflow_counter_expected_balance_rpc_acl.sql");
+  const serviceAcl = read("database/migrations/20261205025406_countflow_counter_expected_balance_service_role_acl_v1.sql");
+  assert.match(sql, /v_public_definer IS TRUE OR v_private_definer IS NOT TRUE/);
+  assert.match(sql, /has_function_privilege\('anon', v_public_oid, 'EXECUTE'\)/);
+  assert.match(sql, /has_function_privilege\('service_role', v_public_oid, 'EXECUTE'\)/);
+  assert.match(sql, /has_schema_privilege\('anon', 'counting_private', 'USAGE'\)/);
+  assert.match(sql, /count_expected_read/);
+  assert.match(serviceAcl, /REVOKE ALL ON FUNCTION public\.count_get_counter_expected_balance[\s\S]*FROM service_role/);
+  assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|TRUNCATE)\s+INTO?\b/i);
+});;
+
+
+test("expected balance is removed immediately when session, membership or approved-device authorization is lost", () => {
+  const source = read("countflow.html");
+  assert.ok(source.includes("function clearCounterExpectedBalance()"));
+  const touchStart = source.indexOf("async function touchPresence(state)");
+  const touchEnd = source.indexOf("function showApp()", touchStart);
+  const presence = source.slice(touchStart, touchEnd);
+  assert.match(presence, /if\(!navigator\.onLine\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
+  assert.match(presence, /if\(!memberState\|\|memberState\.status!=='active'\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
+  assert.match(presence, /if\(!presence\?\.ok\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
+  const broadcastStart = source.indexOf("function handleMemberBroadcast(msg)");
+  const broadcastEnd = source.indexOf("let memberChannel=", broadcastStart);
+  const broadcast = source.slice(broadcastStart, broadcastEnd);
+  assert.match(broadcast, /row\.status!=='active'\)\{deviceReady=false;clearCounterExpectedBalance\(\)\}/);
+  assert.match(broadcast, /row\.status==='revoked'\|\|row\.status==='pending'[\s\S]*?clearCounterExpectedBalance\(\)/);
 });

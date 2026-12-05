@@ -585,7 +585,259 @@ test.describe("CountFlow supervisor", () => {
   });
 });
 
+async function installMockCounterSession(page: Page) {
+  await page.route("**/supabase-js@2", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
+  }));
+  await page.route("**/countflow-sw.js", route => route.abort());
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: `window.Swal={fire:function(options){return new Promise(function(resolve){var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){popup.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);document.body.appendChild(popup);});}};`,
+  }));
+  await page.addInitScript(() => {
+    const user = {
+      id: "qa-counter-user",
+      email: "qa.counter@example.invalid",
+      email_confirmed_at: "2026-01-01T00:00:00.000Z",
+      app_metadata: {}, user_metadata: {},
+    };
+    const project = {
+      id: "qa-counter-project", name: "QA Counter Workspace", code: "QA-CF-01",
+      status: "active", created_at: "2026-12-05T00:00:00.000Z", updated_at: "2026-12-05T00:00:00.000Z",
+    };
+    const member = {
+      id: "qa-counter-member", user_id: user.id, project_id: project.id, role: "counter",
+      status: "active", display_name: "QA Counter", username: "qa-counter",
+    };
+    const session = {
+      id: "qa-counter-session", project_id: project.id, name: "QA Counter Session",
+      status: "active", started_at: "2026-12-05T00:00:00.000Z", created_at: "2026-12-05T00:00:00.000Z",
+      updated_at: "2026-12-05T00:00:00.000Z", sync_barrier_version: 1,
+      queue_barrier_action: null, queue_barrier_run_id: null, queue_barrier_requested_at: null,
+      show_expected_quantity: true,
+    };
+    const location = {
+      id: "qa-counter-location", project_id: project.id, name: "QA Aisle 01",
+      code: "QA_LOC_A1", location_type: "shelf", parent_id: null, sort_order: 1,
+    };
+    const secondLocation = {
+      id: "qa-counter-location-2", project_id: project.id, name: "QA Aisle 02",
+      code: "QA_LOC_A2", location_type: "shelf", parent_id: null, sort_order: 2,
+    };
+    const product = {
+      id: "qa-counter-product", project_id: project.id, sku: "QA-SKU-001",
+      barcode: "QA_EAN_001", name: "QA Test Item", category: "QA",
+      base_unit: "pcs", units: [{ name: "case", factor_to_base: 12, barcode: "QA_CASE_12" }],
+      image_url: null, catalog_product_id: null, is_active: true,
+    };
+    const tables: Record<string, any[]> = {
+      count_projects: [project], count_sessions: [session], count_members: [member],
+      count_locations: [location, secondLocation], count_products: [product], count_entries: [],
+      count_recount_tasks: [], count_presence: [],
+    };
+    const calls: any[] = [];
+    let authSession: any = (() => { try { return JSON.parse(localStorage.getItem("qa-counter-auth") || "null"); } catch { return null; } })();
+    const createQuery = (table: string) => {
+      const filters: Array<{ column: string; op: string; value: any }> = [];
+      const orders: Array<{ column: string; ascending: boolean }> = [];
+      let limit: number | null = null;
+      let range: [number, number] | null = null;
+      let countRequested = false;
+      let head = false;
+      const run = () => {
+        let rows = [...(tables[table] || [])];
+        for (const filter of filters) {
+          rows = rows.filter(row => {
+            const value = row[filter.column];
+            if (filter.op === "eq") return value === filter.value;
+            if (filter.op === "neq") return value !== filter.value;
+            if (filter.op === "in") return filter.value.includes(value);
+            if (filter.op === "contains") return Array.isArray(value) && filter.value.every((expected: any) =>
+              value.some((actual: any) => Object.entries(expected).every(([key, expectedValue]) => actual?.[key] === expectedValue))
+            );
+            return true;
+          });
+        }
+        for (const order of [...orders].reverse()) {
+          rows.sort((left, right) => {
+            const a = left[order.column], b = right[order.column];
+            const result = a === b ? 0 : a == null ? -1 : b == null ? 1 : a < b ? -1 : 1;
+            return order.ascending ? result : -result;
+          });
+        }
+        const total = rows.length;
+        if (range) rows = rows.slice(range[0], range[1] + 1);
+        if (limit !== null) rows = rows.slice(0, limit);
+        return { data: head ? null : rows, error: null, count: countRequested ? total : null };
+      };
+      const builder: any = {};
+      builder.select = (_columns?: string, options?: any) => {
+        countRequested = options?.count === "exact";
+        head = options?.head === true;
+        return builder;
+      };
+      for (const method of ["insert", "upsert", "update", "delete"]) builder[method] = () => builder;
+      builder.eq = (column: string, value: any) => { filters.push({ column, op: "eq", value }); return builder; };
+      builder.neq = (column: string, value: any) => { filters.push({ column, op: "neq", value }); return builder; };
+      builder.in = (column: string, value: any[]) => { filters.push({ column, op: "in", value }); return builder; };
+      builder.contains = (column: string, value: any[]) => { filters.push({ column, op: "contains", value }); return builder; };
+      builder.order = (column: string, options?: any) => { orders.push({ column, ascending: options?.ascending !== false }); return builder; };
+      builder.limit = (value: number) => { limit = value; return builder; };
+      builder.range = (start: number, end: number) => { range = [start, end]; return builder; };
+      builder.maybeSingle = async () => ({ data: run().data?.[0] ?? null, error: null });
+      builder.single = async () => ({ data: run().data?.[0] ?? null, error: null });
+      builder.then = (resolve: any, reject: any) => Promise.resolve(run()).then(resolve, reject);
+      return builder;
+    };
+    const mockDb: any = {
+      auth: {
+        getSession: async () => ({ data: { session: authSession }, error: null }),
+        getUser: async () => ({ data: { user }, error: null }),
+        signInWithPassword: async (credentials: any) => {
+          const valid = credentials?.email === user.email && credentials?.password === "qa-counter-password";
+          authSession = valid ? { access_token: "qa-counter-session-token", user } : null;
+          if (authSession) localStorage.setItem("qa-counter-auth", JSON.stringify(authSession));
+          else localStorage.removeItem("qa-counter-auth");
+          return { data: { user: valid ? user : null, session: authSession }, error: valid ? null : { message: "Invalid login credentials" } };
+        },
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+        signOut: async () => { authSession = null; localStorage.removeItem("qa-counter-auth"); return { error: null }; },
+      },
+      from: createQuery,
+      rpc: async (name: string, args: any) => {
+        calls.push({ name, args });
+        if (name === "count_my_project_app_memberships") return { data: [{ ...member }], error: null };
+        if (name === "count_get_assignment_scope") return { data: { has_assignments: true, all_locations: false, location_ids: [location.id, secondLocation.id] }, error: null };
+        if (name === "count_touch_presence") return { data: { ok: true, session_status: "active", device_status: "active" }, error: null };
+        if (name === "count_report_device_queue") return { data: { session_status: "active", pending_queue_count: args?.p_pending_count || 0 }, error: null };
+        if (name === "count_get_gamification_snapshot") return { data: {
+          member: { points: 0, counted_items: 0, completed_slots: 0, target_slots: 0, progress_percent: null },
+          overall: { completed_slots: 0, target_slots: 0, progress_percent: null },
+          badges: [], leaderboard: [],
+        }, error: null };
+        if (name === "count_get_counter_expected_balance") return { data: [{ expected_quantity: 48, unit: "pcs" }], error: null };
+        if (name === "count_record_entry") {
+          const entry = {
+            id: "qa-counter-entry-" + (tables.count_entries.length + 1),
+            project_id: project.id, session_id: session.id, member_id: member.id,
+            product_id: args.p_product_id, location_id: args.p_location_id,
+            quantity: Number(args.p_quantity), unit: args.p_unit, scan_code: args.p_scan_code,
+            counted_at: new Date().toISOString(),
+          };
+          tables.count_entries.push(entry);
+          return { data: { id: entry.id }, error: null };
+        }
+        return { data: [], error: null };
+      },
+      realtime: { setAuth: async () => ({}) },
+      channel: () => ({ on() { return this; }, subscribe(callback?: any) { callback?.("SUBSCRIBED"); return this; } }),
+      removeChannel: async () => ({}),
+      functions: { invoke: async () => ({ data: {}, error: null }) },
+      storage: { from: () => ({
+        createSignedUrl: async () => ({ data: { signedUrl: null }, error: null }),
+        createSignedUrls: async () => ({ data: [], error: null }),
+        upload: async () => ({ data: {}, error: null }),
+        remove: async () => ({ data: [], error: null }),
+      }) },
+    };
+    (window as any).__countflowMockDb = mockDb;
+    (window as any).__countflowMockTables = tables;
+    (window as any).__countflowMockCalls = calls;
+  });
+}
+
+
 test.describe("CountFlow counter", () => {
+  test("mock-only Counter resolves a primary item barcode to the base unit without creating a count", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await page.locator("#locationBarcode").fill("QA_LOC_A1");
+    await page.locator("#locationBarcode").press("Enter");
+    await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+    await page.locator("#barcode").fill("QA_EAN_001");
+    await page.locator("#barcode").press("Enter");
+    await expect(page.locator("#unit")).toHaveValue("pcs");
+    await expect(page.locator("#quantity")).toHaveValue("1");
+    page.once("dialog", dialog => dialog.accept());
+    await page.locator("#clearCounterDraftBtn").click();
+    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+  });
+
+  test("mock-only Counter E2E covers unit barcode, expected-unit conversion, pause/resume, discrepancy review and fast save", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+
+    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expect(page.locator("#tab-count")).toBeVisible();
+
+    await page.locator("#locationBarcode").fill("QA_INVALID_LOC");
+    await page.locator("#locationBarcode").press("Enter");
+    await expect(page.locator("#location")).toHaveValue("");
+    await page.locator("#locationBarcode").fill("QA_LOC_A1");
+    await page.locator("#locationBarcode").press("Enter");
+    await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+
+    await page.locator("#barcode").fill("QA_CASE_12");
+    await page.locator("#barcode").press("Enter");
+    await expect(page.locator("#unit")).toHaveValue("case");
+    await expect(page.locator("#expectedPanel")).toBeVisible();
+    await expect(page.locator("#expectedValue")).toContainText("case");
+    await page.locator("#locationBarcode").fill("QA_LOC_A2");
+    await page.locator("#locationBarcode").press("Enter");
+    await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+    await expect(page.locator("#productInfo")).toBeVisible();
+    await page.locator("#matchExpectedBtn").click();
+    await expect(page.locator("#quantity")).toHaveValue("4");
+
+    await page.locator("#fastMode").check();
+    await page.locator("#quantity").fill("3");
+    await page.locator("#pauseCounterBtn").click();
+    await expect(page.locator("#counterPausedNote")).toBeVisible();
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await page.reload();
+    await expect(page.locator("#login")).toBeHidden({ timeout: 15000 });
+    await expect(page.locator("#counterPausedNote")).toBeVisible();
+    await expect(page.locator("#quantity")).toHaveValue("3");
+    await expect(page.locator("#fastMode")).toBeChecked();
+    await page.locator("#resumeCounterBtn").click();
+    await expect(page.locator("#counterPausedNote")).toBeHidden();
+    await expect(page.locator("#quantity")).toHaveValue("3");
+    await expect(page.locator("#fastMode")).toBeChecked();
+    await expect(page.locator("#expectedPanel")).toBeVisible();
+
+    await page.locator("#quantity").press("Enter");
+    await expect(page.locator(".swal2-popup")).toBeVisible();
+    await expect(page.locator(".swal2-title")).toContainText("تنبيه فرق");
+    await expect(page.locator(".swal2-html-container")).toContainText("3 case");
+    await expect(page.locator(".swal2-html-container")).toContainText("4 case");
+    await page.locator(".swal2-cancel").click();
+    await expect(page.locator(".swal2-popup")).toBeHidden();
+    await expect(page.locator("#productInfo")).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+
+    await page.locator("#quantity").press("Enter");
+    await expect(page.locator(".swal2-popup")).toBeVisible();
+    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
+    await expect(page.locator("#counterCart")).toBeVisible();
+    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
+    const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries[0]);
+    expect(saved.quantity).toBe(3);
+    expect(saved.unit).toBe("case");
+    const recordCalls = await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"));
+    expect(recordCalls).toHaveLength(1);
+  });
+
   test("authenticates and loads the field-counting workspace", async ({ page }) => {
     requireEnv(baseUrl, counterEmail, counterPassword);
     await page.goto("/countflow.html");

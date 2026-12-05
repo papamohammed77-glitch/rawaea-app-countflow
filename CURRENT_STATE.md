@@ -4212,3 +4212,11 @@ LVE-747 records a conflict between the standing operational constitution's datab
 No Supabase schema/data/Storage/Auth write occurred in Phase 2. No QA records, users or temporary files were created. No branch was created. Existing count records remain append-only.
 
 **Phase boundary:** Phase 2 implementation is ready for CI validation. Phase 3 (fast mode and securely scoped expected-quantity enhancements) has not started at this checkpoint.
+
+### Phase 3 source reconciliation — additional verified safeguards
+
+- The draft is now location-locked: selecting another location from the barcode input, location dropdown or hierarchy chips cannot silently rebind an unsaved product. The saved count continues to use the location captured for that draft.
+- Expected balance is cleared immediately on offline transition, session pause/review/closure, member pause/removal, or device pending/revocation. The 30-second presence heartbeat reloads the expected snapshot after reconnection and only when the server still authorizes the device/session.
+- Service Worker shell cache is versioned `countflow-sw-20261205-1` so an already-installed client fetches the upgraded counter shell; the pinned SweetAlert2 assets are in its allowlisted static cache.
+- Mock-only E2E coverage now includes unknown location rejection, primary barcode to base UoM, alternate unit barcode to carton UoM, location lock during an unsaved count, 48 pcs → 4 cases expected conversion, Fast Mode preference across reload, pause/resume restoration, discrepancy cancel/confirm, and exactly one mock count on confirmation. Mock records exist only in the browser process.
+- A read-only SQL ACL guard was executed on the live project and returned no exceptions. The helper/public RPC grants and RLS policy were rechecked after the v3 service-role revocation.

@@ -541,3 +541,17 @@ The account directory now aggregates application/screen permissions from the def
 **Tracked source:** `20261204173000_countflow_separate_account_default_and_membership_roles_v1.sql`
 
 The owner-only `count_set_user_default_role` RPC updates only `count_user_accounts.default_role_id` and the account audit log. It deliberately does not update `count_members.role_id` or `count_members.role`. The account's reusable role is a default for future associations; each existing engagement membership keeps its explicitly selected project/client role. This prevents changing the default from overwriting client-specific authorization. The RPC continues to validate platform-owner authority, the protected owner identity, and application permission dependencies. Effective ACL verification: anon EXECUTE=false, authenticated EXECUTE=true behind the owner guard; direct authenticated UPDATE/INSERT on account and audit tables remains false.
+
+## 2026-12-05 — LVE-2026-12-04-COUNTER-UPGRADE expected-balance RPC hardening
+
+| Version | Applied migration | Repository source |
+|---|---|---|
+| `20261203170920` | `countflow_counter_expected_balance_scoped_read_v1` | `20261203170920_countflow_counter_expected_balance_scoped_read_v1.sql` |
+| `20261205024911` | `countflow_counter_expected_balance_private_rpc_v2` | `20261205024911_countflow_counter_expected_balance_private_rpc_v2.sql` |
+| `20261205025406` | `countflow_counter_expected_balance_service_role_acl_v1` | `20261205025406_countflow_counter_expected_balance_service_role_acl_v1.sql` |
+
+The first source file was restored by comparing the live migration ledger and function definition; it was not re-applied. The v2 function definition was verified using `pg_get_functiondef` after application. The v3 revocation removes the inherited `service_role` grant from the public wrapper.
+
+**Effective ACL after v3:** public wrapper and private implementation: authenticated EXECUTE=true, anon=false, service_role=false. Public wrapper SECURITY INVOKER; private implementation SECURITY DEFINER; both use an empty search path. Authenticated has USAGE on `counting_private`; anon does not. The table's owner/supervisor RLS policies and existing table grants were not changed.
+
+Read-only verification source: `tests/countflow_counter_expected_balance_rpc_acl.sql`. It completed against `rawaea-staging` without raising an exception. The current table contains zero expected-balance rows; no QA balance or other business row was created.

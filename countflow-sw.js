@@ -1,6 +1,6 @@
 /* CountFlow Service Worker — shell/static assets only; never cache business data. */
 'use strict';
-var CF_SW_BUILD = 'countflow-sw-20261203-3';
+var CF_SW_BUILD = 'countflow-sw-20261205-1';
 var CF_SHELL_CACHE = 'cf-shell-' + CF_SW_BUILD;
 var CF_STATIC_CACHE = 'cf-static-' + CF_SW_BUILD;
 var CF_SHELL = [
@@ -18,7 +18,9 @@ var CF_CDN = [
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
   'https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js',
   'https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css'
+  'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css',
+  'https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js',
+  'https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css'
 ];
 
 self.addEventListener('install', function (event) {
