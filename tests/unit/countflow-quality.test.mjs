@@ -1636,7 +1636,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261205-1/);
+ assert.match(sw, /countflow-sw-20261205-2/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2131,7 +2131,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261205-1/);
+  assert.match(serviceWorker, /countflow-sw-20261205-2/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3482,7 +3482,7 @@ test("owner account directory exposes only effective app access from active proj
   assert.ok(form.includes("activeProjects=projects.filter(project=>project.status==='active')"));
   assert.ok(form.includes("activeProjects.length===1"));
   assert.ok(form.includes("حساب مستقل"));
-  assert.ok(admin.includes("لا يستطيع دخول أي تطبيق تشغيلي"));
+  assert.ok(admin.includes("لن يستطيع دخول أي تطبيق تشغيلي"));
   assert.ok(admin.includes("if(memberCreateExistingAccount&&!targetProjectId)throw new Error"));
   assert.ok(admin.includes("await confirmAction('سيُنشأ حساب دخول مستقل دون عضوية"));
 });
