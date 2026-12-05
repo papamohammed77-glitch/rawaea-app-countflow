@@ -805,11 +805,11 @@ test.describe("CountFlow counter aggregate totals", () => {
     await expect(page.locator("#counterCart")).toBeVisible();
     await expect(page.locator("#cartSavedCount")).toHaveText("٤٥");
     await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");
-    await expect(page.locator("#cartRangeLabel")).toContainText("عرض ٤٠ من ٤٥ إدخال");
+    await expect(page.locator("#cartRangeLabel")).toContainText("عرض 40 من 45 إدخال");
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(40);
 
     await page.locator("#loadMoreCartBtn").click();
-    await expect(page.locator("#cartRangeLabel")).toContainText("عرض ٤٥ من ٤٥ إدخال");
+    await expect(page.locator("#cartRangeLabel")).toContainText("عرض 45 من 45 إدخال");
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(45);
     await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");
   });
