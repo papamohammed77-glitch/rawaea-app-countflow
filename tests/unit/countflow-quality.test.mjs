@@ -3209,3 +3209,31 @@ test("system role permission RPC migration is owner-only, atomic and limited to 
   assert.match(migration, /REVOKE ALL ON FUNCTION/);
   assert.match(migration, /GRANT EXECUTE ON FUNCTION[\s\S]*TO authenticated, service_role/);
 });
+
+
+test("Platform owner identity is UUID-bound, its credentials are managed only in License, and owner audit rows are suppressed", () => {
+  const admin = read("countflow-admin.html");
+  const provision = read("functions/counting-provision-member/index.ts");
+  const exporter = read("functions/counting-export-session/index.ts");
+  const migration = read("database/migrations/20261205000715_countflow_platform_owner_immutable_identity_owner_credentials_audit_suppression_v1.sql");
+  assert.ok(admin.includes("db.rpc('count_is_platform_owner')"));
+  assert.ok(admin.includes("db.auth.signInWithPassword({email:state.user.email,password:currentPassword})"));
+  assert.ok(admin.includes("db.auth.updateUser(attributes)"));
+  assert.ok(admin.includes('id="ownerCurrentPassword"'));
+  assert.ok(admin.includes('id="ownerNewEmail"'));
+  assert.ok(admin.includes('id="ownerNewPassword"'));
+  assert.ok(!admin.includes('value="owner@rawaea.com"'));
+  assert.ok(!admin.includes("function isPlatformOwner(user)"));
+  assert.ok(provision.includes('.select("owner_user_id")'));
+  assert.ok(provision.includes("authData.user.id === ownerUserId"));
+  assert.ok(provision.includes("authUser.id === ownerUserId"));
+  assert.ok(!provision.includes("owner@rawaea.com"));
+  assert.ok(exporter.includes('user.id === String(ownerBinding.owner_user_id)'));
+  assert.ok(!exporter.includes("owner@rawaea.com"));
+  assert.ok(migration.includes("count_roles_reserved_platform_owner_key_check"));
+  assert.ok(migration.includes("count_roles_reserved_platform_owner_name_check"));
+  assert.ok(migration.includes("suppress_platform_owner_audit_insert"));
+  assert.ok(migration.includes("NOT counting_private.is_platform_owner_actor(actor_id)"));
+  assert.ok(migration.includes("GRANT UPDATE (license_emails, updated_by, updated_at)"));
+  assert.ok(!migration.includes("GRANT UPDATE ON TABLE public.count_platform_settings TO authenticated"));
+});

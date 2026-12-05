@@ -109,13 +109,19 @@ Deno.serve(async (req) => {
     const password = String(body.password || "");
     const displayName = String(body.display_name || "").trim();
     const username = String(body.username || email).trim();
-    const isPlatformOwner =
-      String(authData.user.email || "").trim().toLowerCase() === "owner@rawaea.com" &&
-      Boolean(authData.user.email_confirmed_at);
-
-    if (email === "owner@rawaea.com" && action !== "reset_password") {
-      return reply({ error: "PLATFORM_OWNER_IDENTITY_CANNOT_BE_ADDED_AS_A_MEMBER" }, 409);
+    const { data: ownerBinding, error: ownerBindingError } = await admin
+      .from("count_platform_settings")
+      .select("owner_user_id")
+      .eq("id", 1)
+      .maybeSingle();
+    if (ownerBindingError || !ownerBinding?.owner_user_id) {
+      console.error("CountFlow immutable owner binding lookup failed", ownerBindingError?.message || "missing row");
+      return reply({ error: "PLATFORM_OWNER_BINDING_UNAVAILABLE" }, 500);
     }
+    const ownerUserId = String(ownerBinding.owner_user_id);
+    const isPlatformOwner =
+      authData.user.id === ownerUserId &&
+      Boolean(authData.user.email_confirmed_at);
 
     if (action === "set_account_status") {
       if (!isPlatformOwner) return reply({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
@@ -174,7 +180,7 @@ Deno.serve(async (req) => {
         if (!isPlatformOwner) return reply({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
         const userId = String(body.user_id || memberId || "");
         if (!userId) return reply({ error: "INVALID_INPUT" }, 400);
-        if (userId === authData.user.id || (await admin.auth.admin.getUserById(userId)).data?.user?.email?.toLowerCase() === "owner@rawaea.com") {
+        if (userId === authData.user.id || userId === ownerUserId) {
           return reply({ error: "PLATFORM_OWNER_PROTECTED" }, 409);
         }
         const { data: target, error: targetError } = await admin.from("count_user_accounts")
@@ -254,6 +260,14 @@ Deno.serve(async (req) => {
 
       const { authUser, accountCreated, accountReused } =
         await ensureAuthIdentity(admin, email, password, displayName);
+
+      if (authUser.id === ownerUserId) {
+
+        await cleanupNewIdentity(admin, authUser.id, accountCreated);
+
+        return reply({ error: "PLATFORM_OWNER_IDENTITY_CANNOT_BE_ADDED_AS_A_MEMBER" }, 409);
+
+      }
       const { data: existing, error: lookupError } = await admin.from("count_client_members")
         .select("id,status,display_name,username")
         .eq("client_id", clientId).eq("user_id", authUser.id).maybeSingle();
@@ -342,6 +356,10 @@ Deno.serve(async (req) => {
 
       const { authUser, accountCreated, accountReused } =
         await ensureAuthIdentity(admin, email, password, displayName, existingAuthUser);
+      if (authUser.id === ownerUserId) {
+        await cleanupNewIdentity(admin, authUser.id, accountCreated);
+        return reply({ error: "PLATFORM_OWNER_IDENTITY_CANNOT_BE_ADDED_AS_A_MEMBER" }, 409);
+      }
       if (existingAccount) {
         const { error: roleUpdateError } = await caller.rpc("count_set_user_default_role", {
           p_user_id: authUser.id,
@@ -415,6 +433,14 @@ Deno.serve(async (req) => {
 
     const { authUser, accountCreated, accountReused } =
       await ensureAuthIdentity(admin, email, password, displayName);
+
+    if (authUser.id === ownerUserId) {
+
+      await cleanupNewIdentity(admin, authUser.id, accountCreated);
+
+      return reply({ error: "PLATFORM_OWNER_IDENTITY_CANNOT_BE_ADDED_AS_A_MEMBER" }, 409);
+
+    }
     const { data: existingMembership, error: membershipLookupError } = await admin.from("count_members")
       .select("id,role,role_id,status,display_name,username")
       .eq("project_id", projectId).eq("user_id", authUser.id).maybeSingle();

@@ -357,7 +357,7 @@
   <h2 style="margin-top:24px">دخول مالك CountFlow</h2>
   <p>ادخل بحساب مالك CountFlow لإدارة جميع العملاء ومهام الجرد التابعة لهم. حسابات مشرفي التكليفات تبقى محصورة في التكليفات المسندة إليها.</p>
   <form id="loginForm">
-   <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" value="owner@rawaea.com" required></div>
+   <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="البريد الإلكتروني لحساب المالك" required></div>
    <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required></div>
    <button class="primary" id="loginBtn" type="submit">دخول آمن</button>\n
   </form>
@@ -871,9 +871,15 @@
     <section id="tab-license" class="section" data-owner-only>
      <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div><p class="hint">هذه المساحة للمالك وحده. قائمة البريد أدناه مخصصة للإشعارات فقط؛ لا تنشئ حسابات ولا تمنح دوراً أو ترخيص دخول.</p>
      <div class="panel">
-      <h3>هوية مالك CountFlow</h3>
-      <div class="field"><label>بريد حساب المالك المعتمد (ثابت لأغراض التفويض)</label><input value="owner@rawaea.com" type="email" readonly></div>
-      <p class="hint">هذا هو البريد المعتمد لدخول مالك CountFlow بعد تأكيده. لا تغيّره من قائمة عناوين التواصل؛ تغيير بريد الدخول يحتاج إلى تحقق مستقل من العنوان الجديد.</p>
+      <h3>بيانات دخول مالك CountFlow</h3>
+      <div class="field"><label for="ownerCurrentEmail">البريد الحالي المعتمد</label><input id="ownerCurrentEmail" type="email" readonly></div>
+      <p class="hint">تغيير البريد لا يغيّر هوية المالك الثابتة. سيُرسل رابط تأكيد إلى البريد الجديد، ويظل البريد الحالي فعالاً حتى إتمام التأكيد. إعادة تعيين بيانات دخول المالك متاحة من هذه الشاشة وحدها.</p>
+      <div class="field"><label for="ownerCurrentPassword">كلمة المرور الحالية للتأكيد</label><input id="ownerCurrentPassword" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="ownerNewEmail">البريد الإلكتروني الجديد (اختياري)</label><input id="ownerNewEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+      <div class="field"><label for="ownerNewPassword">كلمة المرور الجديدة (اختياري، 12 حرفاً على الأقل)</label><input id="ownerNewPassword" type="password" minlength="12" autocomplete="new-password"></div>
+      <div class="field"><label for="ownerNewPasswordConfirm">تأكيد كلمة المرور الجديدة</label><input id="ownerNewPasswordConfirm" type="password" minlength="12" autocomplete="new-password"></div>
+      <div class="actions"><button id="saveOwnerCredentials" class="primary" type="button">حفظ بيانات الدخول</button></div>
+      <div id="ownerCredentialsStatus" class="hint" role="status" aria-live="polite" style="margin-top:10px"></div>
      </div>
      <div class="panel">
       <h3>عناوين البريد المرتبطة بالتراخيص والإشعارات</h3>
@@ -1000,8 +1006,10 @@
   if(event.shiftKey&&(document.activeElement===first||!modal.contains(document.activeElement))){event.preventDefault();last.focus();}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus();}
  });
- function isPlatformOwner(user){
-  return String(user?.email||'').trim().toLowerCase()==='owner@rawaea.com'&&Boolean(user?.email_confirmed_at);
+ async function isPlatformOwner(){
+  const {data,error}=await db.rpc('count_is_platform_owner');
+  if(error)throw error;
+  return data===true;
  }
  function showApp(){
   $('loginView').classList.add('hidden');$('appView').classList.remove('hidden');
@@ -2765,8 +2773,10 @@ async function commitClientCatalogImport(){
   const status=$('licenseEmailStatus');status.textContent='جار تحميل الإعدادات…';
   const {data,error}=await db.from('count_platform_settings').select('license_emails,updated_at').eq('id',1).maybeSingle();
   if(error){status.textContent='تعذر تحميل إعدادات البريد المرتبطة بالتراخيص.';return;}
-  $('licenseEmails').value=(data?.license_emails||['owner@rawaea.com']).join('\n');
+  $('licenseEmails').value=(data?.license_emails||[]).join('\n');
+  $('ownerCurrentEmail').value=state.user?.email||'';
   status.textContent=data?.updated_at?'آخر تحديث: '+date(data.updated_at):'لم تُحفظ إعدادات بعد.';
+  $('ownerCredentialsStatus').textContent='تُحمى هوية المالك بمعرّف الحساب، وليس بعنوان البريد الحالي.';
  }
  async function saveLicenseSettings(){
   const raw=$('licenseEmails').value.split(/[\r\n,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
@@ -2775,11 +2785,10 @@ async function commitClientCatalogImport(){
   if(invalid.length){$('licenseEmailStatus').textContent='عناوين غير صحيحة: '+invalid.slice(0,8).join('، ');return;}
   const b=$('saveLicenseEmails');b.disabled=true;
   try{
-   const {data:existing,error:readError}=await db.from('count_platform_settings').select('id').eq('id',1).maybeSingle();
-   if(readError)throw readError;
-   const payload={id:1,license_emails:unique,updated_by:state.user.id,updated_at:new Date().toISOString()};
-   const result=existing?await db.from('count_platform_settings').update(payload).eq('id',1):await db.from('count_platform_settings').insert(payload);
+   const payload={license_emails:unique,updated_by:state.user.id,updated_at:new Date().toISOString()};
+   const result=await db.from('count_platform_settings').update(payload).eq('id',1).select('id').maybeSingle();
    if(result.error)throw result.error;
+   if(!result.data)throw new Error('PLATFORM_SETTINGS_SINGLETON_NOT_FOUND');
    $('licenseEmailStatus').textContent='تم حفظ '+unique.length+' عنوان بريد دون حد أقصى محدد.';
    notify('تم حفظ إعدادات البريد المرتبطة بالتراخيص.');
   }catch(e){$('licenseEmailStatus').textContent='تعذر حفظ إعدادات البريد. راجع البيانات وحاول مرة أخرى.';}
@@ -2787,6 +2796,53 @@ async function commitClientCatalogImport(){
  }
  $('saveLicenseEmails').addEventListener('click',saveLicenseSettings);
  $('reloadLicenseEmails').addEventListener('click',loadLicenseSettings);
+ async function saveOwnerCredentials(){
+  const status=$('ownerCredentialsStatus'),button=$('saveOwnerCredentials');
+  if(!state.platformOwner||!state.user?.id){status.textContent='لا تملك صلاحية تعديل بيانات دخول المالك.';return;}
+  const currentPassword=$('ownerCurrentPassword').value;
+  let newEmail=$('ownerNewEmail').value.trim().toLowerCase();
+  const newPassword=$('ownerNewPassword').value;
+  const passwordConfirm=$('ownerNewPasswordConfirm').value;
+  if(!currentPassword){status.textContent='أدخل كلمة المرور الحالية لإعادة التحقق من الهوية.';return;}
+  if(newEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)){status.textContent='أدخل بريداً إلكترونياً صحيحاً.';return;}
+  if(newEmail===String(state.user.email||'').trim().toLowerCase())newEmail='';
+  if(newPassword&&newPassword.length<12){status.textContent='كلمة المرور الجديدة يجب ألا تقل عن 12 حرفاً.';return;}
+  if(newPassword!==passwordConfirm){status.textContent='تأكيد كلمة المرور الجديدة غير مطابق.';return;}
+  if(!newEmail&&!newPassword){status.textContent='لم تحدد بريداً جديداً أو كلمة مرور جديدة.';return;}
+  button.disabled=true;status.textContent='جارٍ التحقق من كلمة المرور الحالية…';
+  try{
+   const {data:reauth,error:reauthError}=await db.auth.signInWithPassword({email:state.user.email,password:currentPassword});
+   if(reauthError||reauth?.user?.id!==state.user.id)throw new Error('OWNER_REAUTHENTICATION_FAILED');
+   const {data:ownerVerified,error:ownerCheckError}=await db.rpc('count_is_platform_owner');
+   if(ownerCheckError||ownerVerified!==true)throw new Error('PLATFORM_OWNER_REQUIRED');
+   const attributes={};
+   if(newEmail)attributes.email=newEmail;
+   if(newPassword)attributes.password=newPassword;
+   const {data:updateData,error:updateError}=await db.auth.updateUser(attributes);
+   if(updateError)throw updateError;
+   const {data:currentData,error:currentError}=await db.auth.getUser();
+   if(currentError)throw currentError;
+   if(currentData?.user?.id!==state.user.id)throw new Error('OWNER_IDENTITY_CHANGED_UNEXPECTEDLY');
+   state.user=currentData.user||updateData?.user||reauth.user;
+   $('ownerCurrentEmail').value=state.user.email||'';
+   const messages=[];
+   if(newPassword)messages.push('تم تحديث كلمة مرور المالك.');
+   if(newEmail)messages.push('أُرسل رابط تأكيد إلى البريد الجديد؛ لن يتغير بريد الدخول قبل إتمام التأكيد.');
+   status.textContent=messages.join(' ');
+   $('ownerNewEmail').value='';
+   notify('تم تحديث بيانات دخول المالك وفق التحقق المطلوب.');
+  }catch(error){
+   const message=String(error?.message||'');
+   status.textContent=message==='OWNER_REAUTHENTICATION_FAILED'?'كلمة المرور الحالية غير صحيحة أو تعذر إعادة التحقق.':message==='PLATFORM_OWNER_REQUIRED'?'رفض الخادم العملية: الحساب الحالي ليس هوية المالك المعتمدة.':'تعذر تحديث بيانات دخول المالك. تحقق من كلمة المرور والبريد وإعدادات تأكيد البريد ثم أعد المحاولة.';
+   console.error('[CountFlow Owner Credentials] update failed',error);
+  }finally{
+   $('ownerCurrentPassword').value='';
+   $('ownerNewPassword').value='';
+   $('ownerNewPasswordConfirm').value='';
+   button.disabled=false;
+  }
+ }
+ $('saveOwnerCredentials').addEventListener('click',saveOwnerCredentials);
 
  async function selectOperation(sessionId){
   const s=state.allSessions.find(x=>x.id===sessionId)||state.sessions.find(x=>x.id===sessionId);if(!s)return notify('العملية غير موجودة',true);
@@ -4513,6 +4569,9 @@ $('customRoleForm').addEventListener('submit',async e=>{
    }else{
     const payload={client_id:roleClientId||null,role_key:$('customRoleKey').value.trim()||('custom_'+crypto.randomUUID().replace(/-/g,'')),name:$('customRoleName').value.trim(),description:$('customRoleDescription').value.trim(),scope:'project',is_system:false,is_active:true,created_by:state.user.id};
     if(payload.name.length<2)throw new Error('اسم الدور يجب ألا يقل عن حرفين.');
+    const reservedOwnerNames=new Set(['owner','platform owner','platform_owner','مالك المنصة','مالك countflow','مالك كاونت فلو']);
+    if(reservedOwnerNames.has(payload.name.toLowerCase()))throw new Error('اسم المالك محجوز؛ لا يمكن إنشاء دور بهذا الاسم.');
+    if(['owner','platform_owner'].includes(payload.role_key.toLowerCase()))throw new Error('مفتاح دور المالك محجوز ولا يمكن إنشاؤه.');
     const insert=await db.from('count_roles').insert(payload).select('id').single();if(insert.error)throw insert.error;
     const createdRoleId=insert.data.id;
     const permissionSave=await db.rpc('count_update_role_permissions',{p_role_id:createdRoleId,p_permission_codes:codes});
@@ -4751,7 +4810,7 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
 
  async function bootstrap(){
   const {data:{user},error}=await db.auth.getUser();if(error)throw error;state.user=user||null;if(!state.user){showLogin();return;}
-  state.platformOwner=isPlatformOwner(state.user);
+  state.platformOwner=await isPlatformOwner();
   if(state.platformOwner){state.canManageRoles=true;state.clientId=null;state.clientRole='platform_owner';showApp();await loadClients();state.roleClientId=null;state.catalogClientId=state.clientId||state.clients[0]?.id||null;if($('catalogClientScope'))$('catalogClientScope').value=state.catalogClientId||'';await loadProjects();syncCatalogScopeControls();await loadRoleCatalog();await refreshClientCatalogPermission();await loadCatalog().catch(error=>fail('تعذر تحميل دليل الأصناف الموحد',error));return;}
   const {data:members,error:memberError}=await db.from('count_client_members').select('id,client_id,role_id,display_name,username,status,count_roles(role_key,scope)').eq('user_id',state.user.id).eq('status','active').limit(10);
   if(memberError)throw memberError;const membership=(members||[]).find(x=>x.count_roles?.scope==='client');

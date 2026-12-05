@@ -330,15 +330,24 @@ Deno.serve(async (req: Request) => {
     admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const { data: ownerBinding, error: ownerBindingError } = await admin
+      .from("count_platform_settings")
+      .select("owner_user_id")
+      .eq("id", 1)
+      .maybeSingle();
+    if (ownerBindingError || !ownerBinding?.owner_user_id) {
+      console.error("CountFlow immutable owner binding lookup failed", ownerBindingError?.message || "missing row");
+      return json({ error: "PLATFORM_OWNER_BINDING_UNAVAILABLE" }, 500);
+    }
+    const isPlatformOwner =
+      user.id === String(ownerBinding.owner_user_id) &&
+      Boolean(user.email_confirmed_at);
+    if (!isPlatformOwner) return json({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
+
     const { data: session, error: sessionError } = await admin.from("count_sessions")
       .select("id,project_id,name,status,started_at,closed_at,branch_location_id,planned_start_at,schedule_timezone")
       .eq("id", sessionId).maybeSingle();
     if (sessionError || !session) return json({ error: "SESSION_NOT_FOUND" }, 404);
-
-    const isPlatformOwner =
-      String(user.email || "").trim().toLowerCase() === "owner@rawaea.com" &&
-      Boolean(user.email_confirmed_at);
-    if (!isPlatformOwner) return json({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
 
     const { data: exportRow, error: createError } = await admin.from("count_exports").insert({
       project_id: session.project_id,

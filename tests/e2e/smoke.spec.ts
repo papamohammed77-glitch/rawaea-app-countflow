@@ -9,16 +9,16 @@ const counterPassword = process.env.COUNTFLOW_COUNTER_PASSWORD || "";
 const baseUrl = process.env.COUNTFLOW_BASE_URL || "";
 
 
-async function installMockOwnerSession(page: Page) {
+async function installMockOwnerSession(page: Page, isOwner = true) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
-  await page.addInitScript(() => {
+  await page.addInitScript((ownerFlag) => {
     const user = {
-      id: "00000000-0000-4000-8000-000000000001",
-      email: "owner@rawaea.com",
+      id: ownerFlag ? "00000000-0000-4000-8000-000000000001" : "00000000-0000-4000-8000-000000000002",
+      email: ownerFlag ? "owner@rawaea.com" : "qa.supervisor@example.invalid",
       email_confirmed_at: "2026-01-01T00:00:00.000Z",
       app_metadata: {},
       user_metadata: {},
@@ -36,15 +36,36 @@ async function installMockOwnerSession(page: Page) {
       builder.then = (resolve: any, reject: any) => Promise.resolve(result).then(resolve, reject);
       return builder;
     };
+    const authUpdates: any[] = [];
+    (window as any).__countflowAuthUpdates = authUpdates;
     const mockDb: any = {
       auth: {
         getSession: async () => ({ data: { session: { access_token: "mock-owner-session", user } }, error: null }),
         getUser: async () => ({ data: { user }, error: null }),
+        signInWithPassword: async (credentials: any) => ({
+          data: { user: credentials?.email === user.email && credentials?.password ? user : null, session: { access_token: "mock-reauth-token", refresh_token: "mock-refresh" } },
+          error: credentials?.email === user.email && credentials?.password ? null : { message: "Invalid login credentials" },
+        }),
+        updateUser: async (attributes: any) => {
+          authUpdates.push(attributes);
+          return { data: { user }, error: null };
+        },
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signOut: async () => ({ error: null }),
       },
       from: () => query(),
-      rpc: async () => ({ data: [], error: null }),
+      rpc: async (name: string) => {
+        if (name === "count_is_platform_owner") return { data: ownerFlag, error: null };
+        if (name === "count_my_project_admin_memberships" && !ownerFlag) return { data: [{
+          member_id: "00000000-0000-4000-8000-000000000011",
+          project_id: "00000000-0000-4000-8000-000000000021",
+          project_name: "QA Supervisor Workspace", project_code: "QA-SUP-01", client_id: null,
+          role_id: "00000000-0000-4000-8000-000000000012", role_key: "supervisor", role_name: "مشرف",
+          display_name: "مشرف QA", operation_read: true, operation_manage: false, team_read: true,
+          team_manage: true, location_read: true, location_manage: false, control_read: false,
+        }], error: null };
+        return { data: [], error: null };
+      },
       channel: () => ({
         on() { return this; },
         subscribe() { return this; },
@@ -61,7 +82,7 @@ async function installMockOwnerSession(page: Page) {
       },
     };
     (window as any).__countflowMockDb = mockDb;
-  });
+  }, isOwner);
 }
 
 
@@ -659,6 +680,36 @@ test("six-tab navigation keeps role management separate from users for an isolat
   await expect(page.locator("#tab-sessions")).toBeHidden();
   await expect(page.locator('.side [data-tab="projects"],.side [data-tab="sessions"]')).toHaveCount(0);
   expect(uncaughtPageErrors).toEqual([]);
+});
+
+
+test("only the authenticated platform owner can access License and update owner credentials there", async ({ page }) => {
+  await installMockOwnerSession(page, true);
+  await page.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav-sub[data-subtab="license"]').click();
+  await expect(page.locator("#tab-license")).toBeVisible();
+  await expect(page.locator("#ownerCurrentEmail")).toHaveValue("owner@rawaea.com");
+  await page.locator("#ownerCurrentPassword").fill("current-owner-password");
+  await page.locator("#ownerNewEmail").fill("new-owner@example.invalid");
+  await page.locator("#ownerNewPassword").fill("New-Owner-Password-2026!");
+  await page.locator("#ownerNewPasswordConfirm").fill("New-Owner-Password-2026!");
+  await page.locator("#saveOwnerCredentials").click();
+  await expect(page.locator("#ownerCredentialsStatus")).toContainText("رابط تأكيد");
+  const updates = await page.evaluate(() => (window as any).__countflowAuthUpdates);
+  expect(updates).toEqual([{ email: "new-owner@example.invalid", password: "New-Owner-Password-2026!" }]);
+  await expect(page.locator("#ownerCurrentPassword")).toHaveValue("");
+  await expect(page.locator("#ownerNewPassword")).toHaveValue("");
+  await expect(page.locator("#ownerNewPasswordConfirm")).toHaveValue("");
+
+  const nonOwnerPage = await page.context().newPage();
+  await installMockOwnerSession(nonOwnerPage, false);
+  await nonOwnerPage.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(nonOwnerPage.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(nonOwnerPage.locator('.side .nav-sub[data-subtab="license"]')).toBeHidden();
+  await expect(nonOwnerPage.locator("#tab-license")).toBeHidden();
+  await expect(nonOwnerPage.locator("#ownerNewPassword")).toBeHidden();
+  await nonOwnerPage.close();
 });
 
 test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
