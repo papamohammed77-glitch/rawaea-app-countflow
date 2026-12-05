@@ -2931,7 +2931,8 @@ test("user and role editors provide account-first creation with optional project
   assert.match(admin, /id="memberCreateProject"/);
   assert.match(admin, /ربط بتكليف \(اختياري\)/);
   assert.match(admin, /إنشاء الحساب دون ربط حالي/);
-  assert.match(admin, /حساب مستقل بلا عضوية مشروع/);\n  assert.match(admin, /لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة/);
+  assert.match(admin, /حساب مستقل بلا عضوية مشروع/);
+  assert.match(admin, /لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة/);
   assert.match(admin, /count_user_directory/);
   assert.match(admin, /function renderAccountDirectory\(/);
   assert.match(admin, /data-account-attach/);
