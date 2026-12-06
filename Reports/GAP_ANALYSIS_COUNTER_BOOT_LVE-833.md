@@ -115,3 +115,34 @@ Run Quality Gate `47710233591` وCounter Quality `47710233554` وصلا إلى �
 ### Gap review after successful first E2E — cross-operation UI isolation
 
 After successful Counter Quality and Quality Gate, code review found that switching from an active operation to a `planned` one emptied the authorized location arrays but did not rerender the breadcrumb/sibling/child navigation, which could visually retain location labels from the previous operation. The transition now rerenders navigation immediately and clears operation-scoped result/product/image/location/aggregate caches. It does not delete or move the IndexedDB drafts/offline queue. Added Unit regression coverage. Both CI workflows must be rerun on this refinement commit.
+
+
+---
+
+## الإغلاق النهائي — LVE-833
+
+**الحالة:** **COMPLETED — الهندسة والاختبارات الآلية**.  
+**آخر SHA متحقق:** `aa60eb2e7066d01c57e51c2d45ba63ee8d523c2f`.  
+**Counter Quality Run #23:** SUCCESS؛ Unit 219/219؛ Playwright 27 passed، 5 skipped، 0 failed.  
+**Quality Gate Run #781:** SUCCESS.  
+**Cloudflare Pages:** Deploy successful للمعاينة `https://f2e6894f.rawaea-app-countflow.pages.dev`.
+
+### إغلاق المتطلبات
+- P0 Boot: CLOSED؛ لم يعد `count_projects` ضمن متطلبات دخول Counter، ونجح E2E مع صف مشروع مخفي بواسطة RLS.
+- P1 Assignment scope: CLOSED في المصدر والاختبارات؛ إسنادات العضو الحالي فقط، والمواقع من Assignment Scope.
+- P1 Planned state: CLOSED في المصدر والاختبارات؛ إظهار العملية المجدولة مع منع عمليات العد والمواقع والحضور حتى Start.
+- P1 Cross-operation leakage: CLOSED؛ مسح caches التشغيلية وإعادة رسم تنقل المواقع عند تغيير العملية.
+- P1 POS-style Results: PRESERVED + REGRESSION TESTED؛ فصل تكرار الصنف حسب الموقع/الرف وبطاقات نتائج مستقلة.
+- Security/RLS: UNCHANGED؛ لا تخفيف سياسات أو تعديل RPC أو Schema.
+- Persistent test data: NONE CREATED؛ لم تنفذ كتابات إلى Supabase.
+- Branch governance: main only.
+
+### حدود الإثبات
+الاختبارات الآلية تستخدم fixtures/mock ولا تسجل عدّاً في Supabase. أعداد البيئة الحية عند إعادة الفحص: projects=1، members=7، assignments=0، sessions=0، entries=0، products=0، locations=1. لذلك **القبول الميداني بحساب فعلي OPEN**، ويحتاج أول عملية حقيقية مسندة من النظام الأم/المشرف. هذا لا يلغي نجاح الإصلاح الهندسي أو CI.
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+1. بعد إنشاء أول تكليف فعلي، اختبر حساب مندوب واحد فقط، وتأكد أن قائمة العمليات لا تتجاوز إسناده.
+2. اختبر انتقال `planned → active` بواسطة المشرف، ثم تحقق من فتح المواقع والحضور والعد بعد Start فقط.
+3. كرر الدخول بحساب ثانٍ له نطاق مختلف لاختبار عزل الإسنادات بين المستخدمين.
+4. نفذ اختبار كاميرا/باركود على جهاز معتمد بعد بدء جلسة فعلية، ثم تحقق من نتيجة العد حسب الموقع والرف.
+5. ابدأ من Commit `aa60eb2e7066d01c57e51c2d45ba63ee8d523c2f` و`CURRENT_STATE.md`; لا تعِد تنفيذ الإصلاحات المغلقة دون دليل Regression جديد.

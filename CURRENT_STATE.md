@@ -4655,3 +4655,43 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 **الحالة:** GAP CLOSED IN SOURCE + UNIT; CI REVALIDATION REQUIRED.  
 أظهرت مراجعة ما بعد نجاح E2E أن الانتقال من جلسة نشطة إلى جلسة `planned` كان يفرغ مصفوفات المواقع لكنه لم يُعد رسم Breadcrumb/chips، مما قد يترك أسماء مواقع المهمة السابقة في الواجهة. أضيفت إعادة رسم فورية بعد تصفير نطاق الموقع، وتصفير caches الخاصة ببطاقات النتائج/الصور/المواقع/الإجماليات عند كل تبديل عملية. بيانات IndexedDB والطابور المحلي لم تُحذف ولم تُنقل؛ تتم إعادة hydration عند الرجوع إلى العملية المصرح بها. أضيف Unit contract يمنع عودة بقايا المواقع أو نتائج العملية السابقة. Commit المطلوب بعد هذا التعديل سيشغّل بوابتي CI من جديد.
+
+
+---
+
+## LVE-833 — المرحلة الثالثة والإغلاق الهندسي
+
+**التاريخ:** 7 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** **COMPLETED** — الإصلاحات المصدرية، مراجعة الفجوات، Unit، Playwright E2E، Quality Gate، وبناء/نشر معاينة Cloudflare مكتملة.  
+**قبول التشغيل الميداني:** **OPEN** حتى وجود عملية وإسناد حقيقيين في `rawaea-staging`.  
+**آخر Commit مصدر تم التحقق منه:** `aa60eb2e7066d01c57e51c2d45ba63ee8d523c2f` — `main` فقط.  
+**التقرير النهائي:** `Reports/FINAL_EXECUTION_REPORT_LVE-833.md`.
+
+### خلاصة الإنجاز
+- إزالة اعتماد Boot على قراءة `count_projects` بعد RPC عضوية التطبيق؛ لم يعد صف المشروع المخفي بـRLS يمنع الدخول.
+- العمليات التي تظهر للمندوب مقتصرة على إسناداته المرتبطة بـ`member_id`، والمواقع تمر عبر Assignment Scope.
+- دعم `planned` مع منع الحضور والبحث والباركود والكاميرا والمواقع والنتائج والحفظ ومزامنة الطابور حتى Start.
+- إضافة حماية داخل handlers وليس في UI فقط، مع تفعيل المسار عبر Realtime بعد انتقال الجلسة إلى active.
+- إغلاق تداخل العرض بين العمليات بتصفير caches وإعادة رسم شريط المواقع عند التبديل إلى عملية مجدولة.
+- الإبقاء على نتيجة POS-style حسب الموقع/الرف وبطاقات الصنف دون تغيير معماري غير مطلوب.
+
+### التحقق النهائي
+- Counter Quality Run #23 (`47710764612`): **SUCCESS**؛ Unit **219/219**؛ Playwright **27 passed، 5 skipped، 0 failed**.
+- Quality Gate Run #781 (`47710764535`): **SUCCESS**؛ TypeScript، Source checks، XLSX streaming، Cloudflare build، Public production shell checks.
+- Cloudflare Pages على Commit `aa60eb2e7066d01c57e51c2d45ba63ee8d523c2f`: **Deploy successful**؛ Preview: `https://f2e6894f.rawaea-app-countflow.pages.dev`.
+- Supabase `rawaea-staging` rechecked read-only: projects=1، members=7، assignments=0، sessions=0، entries=0، products=0، locations=1. لم تتغير البيانات.
+- فروع المستودع: `main` فقط.
+- لا تغييرات في RLS/RPC/schema/Edge Functions أو بيانات أعمال أو Auth أو storage. لا QA records دائمة.
+
+### نقطة القبول المفتوحة — ليست فشلاً هندسياً
+لم تتوفر عملية جرد أو تكليف حقيقي في staging؛ لذا لم يُنفذ تسجيل كمية حقيقي أو اعتماد جهاز/كاميرا على مستخدم فعلي. لم يتم اصطناع بيانات أعمال لتوليد نتيجة قبول. يُغلق هذا الجزء بعد ربط أول عملية حقيقية من النظام الأم/المشرف واختبار حساب العداد عليها.
+
+### تسلسل commits
+- Phase 1: `96a7bd7db411705bb842a83a45d456f5832d6ffc`
+- Phase 2: `cde2b18022e80f0131e4279738e9af6b1c980154`
+- Unit contract correction: `7c42c1325a26993b9658cb44db889c9ea8d9364c`
+- Legacy contracts correction: `dd7c6a7a763751fa71438319a848bf588b08bb04`
+- Source refinement, final green CI: `aa60eb2e7066d01c57e51c2d45ba63ee8d523c2f`
+
+**آخر نقطة مثبتة:** LVE-833 engineering scope مكتمل؛ القبول الميداني ينتظر وجود إسناد حقيقي.  
+**الخطوة التالية:** قبول ميداني محدود بعملية حقيقية معتمدة، مع المحافظة على عدم إنشاء QA data دائمة.
