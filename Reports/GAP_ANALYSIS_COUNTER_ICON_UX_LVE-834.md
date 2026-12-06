@@ -71,3 +71,28 @@
 ## 7. ملاحظة CI وتصحيح محدد قسم صورة الرف
 
 في أول تشغيل Playwright على Commit `20daa6847a429ab360f8a642a5903bf378e9e7ba`، اجتازت Unit وفحوص البناء، لكن اختبار الكاميرا فشل لأن محدد `details.counter-optional-fields > summary` طابق عنصري Summary: قسم صورة الرف وقسم التفاصيل الإضافية. تم استبداله بمحدد يصعد من عنصر `#shelf-camera-container` إلى عنصر `details` الأب، ثم يختار `summary` الخاص به فقط. تظل رسائل PageError المسجلة قيد المراجعة في إعادة التشغيل.
+
+
+---
+
+## الإغلاق النهائي — LVE-834
+
+**الحالة:** **COMPLETED**.  
+**Commit المصدر المختبر:** `e2d014648af9fe2844ab2a9f50a2588ded991de7`.  
+**Counter Quality Run #26:** SUCCESS؛ Unit 219/219؛ Playwright 27 passed، 5 skipped، 0 failed.  
+**Quality Gate Run #784:** SUCCESS.  
+**Cloudflare Pages:** Deploy successful؛ Preview `https://7fe8724a.rawaea-app-countflow.pages.dev`.
+
+- P1 توحيد الكاميرات: CLOSED — أربع نقاط كاميرا في Counter وAdmin تعرض `fa-camera` فقط.
+- P1 إزالة إرشادات الأكواد: CLOSED — لا توجد جمل المسح أو التوجيه الثابتة ضمن منطقة المسح؛ الأكواد لها حقول قصيرة ومباشرة.
+- P1 accessibility: CLOSED — `aria-label` و`aria-live` محفوظة، من دون نص مرئي داخل أزرار الكاميرا.
+- P1 Service Worker: CLOSED — تم رفع الإصدار لتحميل shell الجديد.
+- Security/DB: UNCHANGED — لا تغيير في RLS/RPC/schema أو بيانات.
+- Branch governance: main only.
+
+### التوصيات وتسليم الاستمرارية
+1. اختبر الكاميرات على جهاز فعلي بعد إسناد عملية نشطة، وتأكد من عمل كاميرا الصنف والموقع وصورة الرف.
+2. اختبر أبعاد الأيقونات على الهاتف والمكتب، مع الحفاظ على 44×44 نقطة تقريباً.
+3. اختبر كاميرا محرر الأصناف في النظام الأم بعد النشر الإنتاجي.
+4. لا تُعد نصوص الشرح إلى واجهة التشغيل؛ أي توثيق لاحق يكون في دليل منفصل.
+5. ابدأ من Commit `e2d014648af9fe2844ab2a9f50a2588ded991de7` و`CURRENT_STATE.md`; لا تعد تنفيذ التبسيط أو إصلاح محدد Playwright دون دليل Regression جديد.

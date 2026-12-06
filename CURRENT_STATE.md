@@ -4723,3 +4723,34 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 **النتيجة على Commit المصدر `20daa6847a429ab360f8a642a5903bf378e9e7ba`:** Unit نجحت، وبناء Cloudflare Pages نجح. فشل اختبار E2E الجديد في اختيار قسم صورة الرف فقط؛ لأن المحدد العام `details.counter-optional-fields > summary` طابق قسمين (صورة الرف والتفاصيل الإضافية). لا يدل الفشل على خلل الكاميرا. تم تضييق المحدد ليصل من `#shelf-camera-container` إلى عنصر `details` الأب ثم إلى `summary` المرتبط به فقط.
 **رسائل PageError:** سجّل Playwright رسائل `Invalid or unexpected token` في سجل اختبار Quality أثناء تنقلات Mock. لم تكن هذه الرسائل assertion الفاشل في الجولة الأولى؛ سيتم التحقق بعد إعادة التشغيل مما إذا كانت تعود داخل الاختبار نفسه أو تمثل مشكلة مستقلة.
 **الحالة:** إعادة Counter Quality وQuality Gate مطلوبة بعد إصلاح selector.
+
+
+---
+
+## LVE-834 — الإغلاق النهائي: أيقونات كاميرا موحدة وواجهة أكواد مختصرة
+
+**التاريخ:** 7 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** **COMPLETED** — المصدر، Unit، Playwright E2E، Quality Gate، ونشر Cloudflare Pages مكتملة.  
+**Commit المصدر الذي اجتاز البوابات:** `e2d014648af9fe2844ab2a9f50a2588ded991de7`.  
+**التقرير النهائي:** `Reports/FINAL_EXECUTION_REPORT_LVE-834.md`.
+
+### الإنجاز
+- أصبحت كاميرا كود الصنف وكاميرا كود الموقع والتقاط صورة الرف في Counter أيقونات `fa-camera` فقط.
+- أصبحت كاميرا كود الصنف في محرر Admin أيقونة فقط.
+- بقيت الأسماء متاحة عبر `aria-label` لقارئات الشاشة من دون نص مرئي داخل الأزرار.
+- أزيلت عبارات الإرشاد الثابتة لمسح الأكواد وتوجيه الكاميرا والماسح الخارجي من واجهات التشغيل.
+- أزيلت حالات المساعدة الأولية الفارغة بصرياً، وأُبقيت رسائل الخطأ والتحقق والتنبيه الأمني لصور الرف.
+- تحديث Service Worker إلى `countflow-sw-20261207-1`.
+
+### التحقق النهائي
+- Counter Quality Run #26 (`47713679168`): **SUCCESS**؛ Unit **219/219**؛ Playwright **27 passed، 5 skipped، 0 failed**.
+- Quality Gate Run #784 (`47713679206`): **SUCCESS**.
+- Cloudflare Pages على Commit `e2d014648af9fe2844ab2a9f50a2588ded991de7`: **Deploy successful**؛ Preview: `https://7fe8724a.rawaea-app-countflow.pages.dev`.
+- فروع المستودع: `main` فقط.
+- لم تتغير Supabase schema أو RLS أو RPC أو بيانات أعمال؛ لا QA data.
+
+### حدود القبول
+اختبار الواجهة الآلي مكتمل؛ اختبار كاميرا جهاز حقيقي مرتبط بعملية نشطة ينتظر تكليفاً حقيقياً. لم ننشئ عملية أو جلسة اختبار دائمة.
+
+**آخر نقطة مثبتة:** LVE-834 engineering scope مكتمل.  
+**الخطوة التالية:** تحقق ميداني من الكاميرا عند توفر عملية نشطة، مع المحافظة على واجهة الأيقونة فقط.
