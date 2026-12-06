@@ -261,7 +261,7 @@ test("Counter planned assignments are visible but all counting actions remain ga
   assert.match(counter, /\.in\('status',\['planned','active','paused','review'\]\)/);
   assert.match(counter, /function counterSessionStatusLabel\(status\)/);
   assert.match(counter, /const beforeStart=session\?\.status==='planned'/);
-  assert.match(counter, /async function touchPresence\(state\)\{if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
+  assert.match(counter, /async function touchPresence\(state\)\{\s*if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
   assert.match(counter, /async function findLocation\(\)\{\n if\(!session\|\|session\.status!=='active'/);
   assert.match(counter, /async function findProduct\(\)\{\n const code=.*?if\(!session\|\|session\.status!=='active'/);
   assert.match(counter, /async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);

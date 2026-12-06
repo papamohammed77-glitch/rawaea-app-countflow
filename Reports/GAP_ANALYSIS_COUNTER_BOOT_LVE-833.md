@@ -100,3 +100,8 @@
 - أضيفت Unit contracts لعدم عودة اعتماد Boot على `count_projects` ولحراسة `planned`.
 
 **القبول في هذه المرحلة:** source/tests مكتملة؛ لا تعتبر بوابات CI مغلقة حتى تظهر نتائج commit هذه المرحلة.
+
+
+### تصحيح اختبار Unit — نتيجة أول CI
+
+Run Quality Gate `47710233591` وCounter Quality `47710233554` وصلا إلى خطوة Unit. كشفت النتيجة أن assertion واحداً صيغ على أنه `touchPresence(){if(...)` دون السماح بفاصل whitespace، بينما المصدر يضع guard في السطر التالي. هذا خلل في regex الاختبار، لا عطل في التطبيق. تم توسيع regex إلى `\s*`، مع إبقاء شرط `session active/paused` شرطاً إلزامياً. لم تُشغّل Playwright E2E في المحاولة الأولى لأن الـworkflow يتوقف بعد فشل Unit؛ يجب إعادة البوابتين.
