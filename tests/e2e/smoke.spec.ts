@@ -661,7 +661,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
   }, membershipMode);
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" = "assigned") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -676,10 +676,12 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){popup.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);document.body.appendChild(popup);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned" }) => {
     const seedEntries = options.seedEntries;
     const membershipMode = options.membershipMode;
     const assignmentMode = options.assignmentMode;
+    const projectVisibility = options.projectVisibility;
+    const sessionStatus = options.sessionStatus;
     const user = {
       id: "qa-counter-user",
       email: "qa.counter@example.invalid",
@@ -696,7 +698,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     };
     const session = {
       id: "qa-counter-session", project_id: project.id, name: "QA Counter Session",
-      status: "active", started_at: "2026-12-05T00:00:00.000Z", created_at: "2026-12-05T00:00:00.000Z",
+      status: sessionStatus, started_at: sessionStatus === "active" ? "2026-12-05T00:00:00.000Z" : null, created_at: "2026-12-05T00:00:00.000Z",
       updated_at: "2026-12-05T00:00:00.000Z", sync_barrier_version: 1,
       queue_barrier_action: null, queue_barrier_run_id: null, queue_barrier_requested_at: null,
       show_expected_quantity: true,
@@ -722,7 +724,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       image_url: project.id + "/products/QA_Counter_002.png", catalog_product_id: null, is_active: true,
     };
     const tables: Record<string, any[]> = {
-      count_projects: [project], count_sessions: [session], count_members: [member],
+      count_projects: projectVisibility === "hidden" ? [] : [project], count_sessions: [session], count_members: [member],
       count_locations: [location, secondLocation], count_products: [product, secondProduct], count_entries: [],
       count_assignments: assignmentMode === "assigned" ? [
         { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
@@ -742,6 +744,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       });
     }
     const calls: any[] = [];
+    const queryCalls: any[] = [];
     let authSession: any = null;
     const authState = { signOutCount: 0, sessionActive: false };
     const createQuery = (table: string) => {
@@ -752,6 +755,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       let countRequested = false;
       let head = false;
       const run = () => {
+        queryCalls.push({ table, filters: filters.map(filter => ({ ...filter })) });
         let rows = [...(tables[table] || [])];
         for (const filter of filters) {
           rows = rows.filter(row => {
@@ -881,8 +885,9 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     (window as any).__countflowMockDb = mockDb;
     (window as any).__countflowMockTables = tables;
     (window as any).__countflowMockCalls = calls;
+    (window as any).__countflowMockQueryCalls = queryCalls;
     (window as any).__countflowMockAuthState = authState;
-  }, { seedEntries, membershipMode, assignmentMode });
+  }, { seedEntries, membershipMode, assignmentMode, projectVisibility, sessionStatus });
 }
 
 
@@ -962,8 +967,10 @@ test("Monitoring app retains the session and exposes explicit logout when member
 
 
 test.describe("CountFlow Counter assignment and boot regression", () => {
-  test("active application membership without an operation assignment still boots safely but exposes no count scope", async ({ page }) => {
-    await installMockCounterSession(page, 0, "active", "none");
+  test("active application membership boots when RLS hides the project row and no operation is assigned", async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
+    await installMockCounterSession(page, 0, "active", "none", "hidden");
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
@@ -972,6 +979,38 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#sessionName")).toContainText("لا توجد عملية جرد مسندة إليك");
     await expect(page.locator("#saveBtn")).toBeDisabled();
     await expect(page.locator("#location option")).toHaveCount(1);
+    await expect(page.locator("#projectName")).not.toContainText("QA Counter Workspace");
+    const mock = await page.evaluate(() => ({
+      reads: (window as any).__countflowMockQueryCalls,
+      calls: (window as any).__countflowMockCalls,
+    }));
+    expect(mock.reads.some((query: any) => query.table === "count_projects")).toBe(false);
+    expect(mock.reads.some((query: any) => ["count_locations", "count_sessions", "count_entries", "count_products"].includes(query.table))).toBe(false);
+    expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test("planned assigned operation appears but does not load locations, touch presence, or enable counting", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "assigned", "visible", "planned");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await expect(page.locator("#sessionName")).toHaveText("QA Counter Session");
+    await expect(page.locator("#sessionStatus")).toHaveText("مجدولة");
+    for (const selector of ["#barcode", "#locationBarcode", "#findBtn", "#findLocationBtn", "#cameraBtn", "#locationCameraBtn", "#saveBtn"]) {
+      await expect(page.locator(selector)).toBeDisabled();
+    }
+    await expect(page.locator('.tabs button[data-tab="history"]')).toBeDisabled();
+    await expect(page.locator('.tabs button[data-tab="recounts"]')).toBeDisabled();
+    const mock = await page.evaluate(() => ({
+      reads: (window as any).__countflowMockQueryCalls,
+      calls: (window as any).__countflowMockCalls,
+    }));
+    expect(mock.reads.some((query: any) => query.table === "count_projects")).toBe(false);
+    expect(mock.reads.some((query: any) => ["count_locations", "count_entries", "count_products", "count_recount_tasks"].includes(query.table))).toBe(false);
+    expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
   });
 
   test("three Counter tabs switch without touching removed panels", async ({ page }) => {

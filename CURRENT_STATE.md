@@ -4603,3 +4603,33 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 **الخطوة التالية:** تنفيذ Phase 2 على المصدر الحالي مع اختبارات Regression، دون أي تعديل قاعدة بيانات.
 
 **لم أترك أي فرع، أو بيانات اختبار، أو ملفات مؤقتة.**
+
+
+---
+
+## LVE-833 — المرحلة الثانية: إصلاح Boot عند حجب صف المشروع وحراسة المهمة المجدولة
+
+**التاريخ:** 7 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** PHASE 2 SOURCE + UNIT + MOCK E2E IMPLEMENTED؛ CI VALIDATION PENDING في هذا الـcommit.  
+**HEAD قبل Phase 2:** `96a7bd7db411705bb842a83a45d456f5832d6ffc` — `main` فقط.  
+**تحليل السبب:** `Reports/GAP_ANALYSIS_COUNTER_BOOT_LVE-833.md`.
+
+### التنفيذ
+- أزيل استعلام `count_projects` من Boot؛ لم يعد وجود صف مشروع مرئي شرطاً لدخول تطبيق مسؤول الجرد. يستخدم التطبيق `project_id` من عضوية RPC كقيمة نطاق داخلية فقط.
+- أزيل اسم العميل/المشروع من رأس Counter ومحدد العضويات. تظهر للعضو مهامه المسندة فقط.
+- أضيفت `planned` إلى جلسات المستخدم المسندة، مع label مستقل «مجدولة».
+- في الحالة `planned` لا يتم تحميل المواقع/النتائج/المنتجات/مهام إعادة العد، ولا استدعاء Assignment Scope أو Presence أو Device Queue، وتبقى حقول البحث والكمية والكاميرات والحفظ والتبويبات التشغيلية مقفلة.
+- أضيفت حراسة داخل `findProduct/findLocation/cameraStart/touchPresence/syncQueue`؛ لا يعتمد الأمن على disabled attributes وحدها.
+- بقي Realtime قادراً على إعادة تحميل الإسناد عند تغيير حالة الجلسة إلى active ثم تفعيل المسار المعتاد.
+- لم يحدث أي تعديل في Supabase Schema/RLS/RPC/Storage أو بيانات أعمال؛ لا توجد QA rows أو Auth users أو ملفات مؤقتة.
+
+### الاختبارات المضافة
+- E2E عضو Counter بلا إسناد مع صف مشروع مخفي بواسطة RLS: يجب أن يصل إلى مساحة العمل الفارغة دون Console page error، وألا يجري قراءة المشروع أو المواقع أو الجلسات أو النتائج.
+- E2E مهمة `planned`: تظهر المهمة المسندة، وتبقى كل أدوات العد مغلقة ولا يحدث Presence/Assignment Scope أو تحميل مواقع/نتائج حتى Start.
+- Unit contracts تمنع عودة استعلام `count_projects` في Boot وتثبت إدراج `planned` وحواجز pre-start.
+
+### بوابة القبول
+**PENDING CI:** لم يُشغّل أو يعتمد CI للـSHA الجديد بعد. لا تُعلن COMPLETED قبل قراءة نتائج Counter Quality وQuality Gate.
+
+**المرحلة الثانية مكتملة في المصدر والاختبارات.**  
+**المرحلة الثالثة لم تبدأ:** تشغيل البوابات وتحليل النتائج وإغلاق التقرير النهائي.

@@ -74,3 +74,29 @@
 3. **P1 — اختبارات الانحدار:** `tests/e2e/smoke.spec.ts` و`tests/unit/countflow-quality.test.mjs`. اجعل Mock يستطيع حجب `count_projects` مثل RLS الحقيقي، واختبر حالة no-assignment وحالة planned، وأثبت عدم تسرب اسم Workspace/Client، وعدم استدعاء Presence/assignment-scope قبل Start. القبول: Counter Quality وQuality Gate دون FAIL.
 4. **P2 — قبول حقيقي:** بعد إنشاء أول إسناد حقيقي، اختبر حساب العداد والمشرف وجهازاً معتمداً؛ لا تنشئ بيانات تشغيلية لتجاوز خلو بيئة staging.
 5. **آخر نقطة مثبتة:** Phase 1 اكتملت؛ Phase 2 لم تبدأ. HEAD `c9ff99fca27b2661ec3e95d67c99ad9ce7fd9e89`؛ الفرع `main`. CI السابق للـHEAD ناجح لكنه لا يغطي هذا التغيير بعد. الملفات التي تغيرت في Phase 1: `CURRENT_STATE.md` و`Reports/GAP_ANALYSIS_COUNTER_BOOT_LVE-833.md`. لم تُنشأ QA data أو ملفات مؤقتة، ولم تُجر أي تغييرات قاعدة بيانات.
+
+
+## 5. تنفيذ Phase 2 — إغلاق اعتماد Boot على صف المشروع وحراسة المهمة المجدولة
+
+**الحالة:** PHASE 2 SOURCE + REGRESSION TESTS IMPLEMENTED؛ CI VALIDATION PENDING.  
+**الملفات:**
+- `countflow.html`
+- `tests/e2e/smoke.spec.ts`
+- `tests/unit/countflow-quality.test.mjs`
+- `CURRENT_STATE.md`
+
+### التغييرات المنفذة
+- أزيل استعلام `count_projects` بالكامل من Boot. أصبح `project_id` القادم من عضوية المستخدم نطاقاً داخلياً فقط، دون قراءة أو عرض اسم العميل/المشروع.
+- رأس التطبيق ومحدد العضويات لم يعودا يعرضان اسم مساحة العميل؛ رأس التطبيق يوضح أن الشاشة تخص مهام العضو المسندة إليه.
+- أصبحت جلسات `planned` ضمن استعلام الإسنادات؛ تعرض باسم العملية المسندة مع حالة «مجدولة».
+- عند `planned` لا يقرأ التطبيق المواقع أو السجل أو المنتجات أو مهام إعادة العد، ولا يستدعي `count_get_assignment_scope` أو `count_touch_presence` أو مزامنة الطابور؛ تبقى حقول المسح والكاميرا والحفظ والتبويبات غير التشغيلية معطلة.
+- أضيفت حراسة داخل معالجات البحث/الكاميرا/الحضور/المزامنة، وليس في DOM فقط. عند وصول Realtime status transition إلى `active` يعاد تفعيل المسار التشغيلي نفسه.
+- لم تتغير أي سياسة RLS أو RPC أو migration أو بيانات Supabase.
+
+### اختبارات الانحدار الجديدة
+- Mock Playwright أصبح قادراً على تمثيل غياب صف المشروع بسبب RLS وتسجيل استعلامات الجداول.
+- اختبار العضوية النشطة دون إسناد يثبت اكتمال Boot رغم أن `count_projects` لا يعيد أي صف، وعدم قراءة مواقع/جلسات/نتائج وعدم استدعاء Presence أو Assignment Scope.
+- اختبار المهمة المجدولة يثبت ظهور اسم العملية، وتعطيل أدوات المسح/الكاميرا/الحفظ والتبويبات، وعدم تحميل المواقع/النتائج أو استدعاء Presence قبل Start.
+- أضيفت Unit contracts لعدم عودة اعتماد Boot على `count_projects` ولحراسة `planned`.
+
+**القبول في هذه المرحلة:** source/tests مكتملة؛ لا تعتبر بوابات CI مغلقة حتى تظهر نتائج commit هذه المرحلة.

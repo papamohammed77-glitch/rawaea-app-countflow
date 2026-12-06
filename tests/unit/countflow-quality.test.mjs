@@ -243,6 +243,31 @@ test("Counter cannot save after membership, device or session approval is lost",
   assert.match(counter, /count_report_device_queue/);
 });
 
+
+test("Counter boot uses the authorized membership scope without requiring a visible project row", () => {
+  const counter = read("countflow.html");
+  const bootStart = counter.indexOf("async function boot()");
+  const bootEnd = counter.indexOf("function renderLocationNavigation()", bootStart);
+  assert.ok(bootStart >= 0 && bootEnd > bootStart, "Counter boot block must exist");
+  const boot = counter.slice(bootStart, bootEnd);
+  assert.doesNotMatch(boot, /from\('count_projects'\)/, "RLS-hidden project metadata must not block app boot");
+  assert.match(boot, /availableMemberships=allowedMemberships\.map/);
+  assert.match(counter, /member=m;project=\{id:m\.project_id\}/);
+  assert.doesNotMatch(counter, /project\.name|availableProjects/);
+});
+
+test("Counter planned assignments are visible but all counting actions remain gated until Start", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /\.in\('status',\['planned','active','paused','review'\]\)/);
+  assert.match(counter, /function counterSessionStatusLabel\(status\)/);
+  assert.match(counter, /const beforeStart=session\?\.status==='planned'/);
+  assert.match(counter, /async function touchPresence\(state\)\{if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
+  assert.match(counter, /async function findLocation\(\)\{\n if\(!session\|\|session\.status!=='active'/);
+  assert.match(counter, /async function findProduct\(\)\{\n const code=.*?if\(!session\|\|session\.status!=='active'/);
+  assert.match(counter, /async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);
+  assert.match(counter, /async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
+});
+
 test("separate Supervisor app remains live-monitoring and team-assignment only", () => {
   const admin = read("countflow-admin.html");
   const supervisor = read("Countflow-supervisor.html");
