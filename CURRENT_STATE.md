@@ -4641,3 +4641,11 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 **السبب:** كشف التشغيل الأول على SHA `cde2b18022e80f0131e4279738e9af6b1c980154` أن اختبار Unit الجديد كتب نمط Presence على افتراض أن شرط الحراسة يأتي بعد قوس الدالة مباشرة دون سطر جديد. المصدر صحيح ويتضمن newline بين تعريف الدالة والشرط؛ فشل الاختبار كان false negative ناتجاً عن regex ضيق، ولم يكن فشل JavaScript أو سلوكاً تطبيقياً. اجتاز الفحص الأول syntax وDeno وUnit السابق، وأوقف CI بقية الخطوات عند هذا العقد.
 **الإجراء:** تم توسيع regex لاستخدام whitespace المرن مع بقاء شرط الحراسة نفسه مطلوباً؛ لا تغيير في منطق التطبيق.
 **الحالة:** إعادة تشغيل Counter Quality وQuality Gate مطلوبة على commit التصحيح. E2E لم يبدأ في المحاولة الأولى لأن بوابة Unit أوقفت التسلسل.
+
+
+### LVE-833 — تصحيح عقود Unit القديمة بعد التشغيل الثاني
+
+- على SHA `7c42c1325a26993b9658cb44db889c9ea8d9364c` اجتازت Unit اختباري LVE-833 الجديدين (Boot مع مشروع مخفي وplanned pre-start guard)، لكن ظهرت عقدتان تاريخيتان لم تتكيفا مع قرار إزالة قراءة المشروع:
+  1. اختبار `authenticated clients cannot select platform-owner identity columns` كان يطلب نص استعلام `count_projects` القديم داخل Counter. تم تحويله إلى assertion سلبي يثبت عدم وجود أي SELECT على `count_projects` في Counter، مع الإبقاء على grants المحدودة والتحقق من بقية التطبيقات.
+  2. اختبار `Counter operation and location access fail closed` يثبت رسالة الحالة الفارغة حرفياً. تمت المحافظة على نص «لا توجد عملية جرد مسندة إليك حالياً» في كل من DOM ورسالة التبديل.
+- لا يتغير أي شرط RLS/صلاحية؛ لا تغيير في دوال التطبيق بخلاف استعادة نص empty-state، ولا تغيير في بيانات أو schema. إعادة CI مطلوبة على commit التصحيح.
