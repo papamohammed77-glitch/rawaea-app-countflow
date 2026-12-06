@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111827"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="manifest" href="./manifest.webmanifest"><title>CountFlow | مندوب الجرد</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./countflow-core.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./countflow-core.js"></script>
 <style>
 :root{--navy:#111827;--teal:#2563eb;--mint:#eff6ff;--ink:#111827;--muted:#64748b;--line:#e5e7eb;--bg:#f8fafc;--white:#fff;--red:#dc2626;--amber:#b45309;--shadow:0 8px 30px rgba(15,23,42,.05)}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padding:12px 16px;font-weight:700;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}button:hover{transform:translateY(-1px)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}.primary{background:var(--teal);color:white}.dark{background:var(--navy);color:white}.soft{background:var(--mint);color:var(--teal)}.danger{background:#fff0f0;color:var(--red)}.muted{color:var(--muted)}.hidden{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padding:12px 16px;font-weight:700;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}button:hover{transform:translateY(-1px)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}.primary{background:var(--teal);color:white}.dark{background:var(--navy);color:white}.soft{background:var(--mint);color:var(--teal)}.danger{background:#fff0f0;color:var(--red)}.muted{color:var(--muted)}.hidden{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17px max(16px,calc((100vw - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}header small{opacity:.7}main{max-width:1080px;margin:auto;padding:18px 14px 100px}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}.login{max-width:420px;margin:9vh auto}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.field input,.field select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f6fafb;border-radius:14px;padding:13px}.stat b{display:block;font-size:22px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e8eef1;color:#4d626f}.tabs button.active{background:var(--navy);color:white}.scanbox{background:linear-gradient(120deg,#111827 0%,#172554 56%,#1e40af 100%);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:17px;color:#fff;box-shadow:0 12px 34px rgba(15,23,42,.12)}
 .scanbox-header{align-items:center;gap:12px}.scanbox-header b{display:block;font-size:16px;font-weight:900}.scanbox-header small{display:block;margin-top:3px;color:#dbeafe;font-size:11px;line-height:1.7}
 .scanbox .scan-input-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.scanbox .scan-input-wrap input{min-width:0;background:#fff;border:1px solid #dbeafe;border-radius:12px;padding:13px 14px;width:100%;font-size:17px;color:#111827}
-.camera-toggle{background:#fff;color:#1d4ed8;border:1px solid rgba(255,255,255,.65);min-height:42px;padding:9px 13px;white-space:nowrap}.camera-toggle[aria-expanded="true"]{background:#dbeafe;color:#1e3a8a}.camera-toggle:disabled{opacity:.7}
+.camera-toggle{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0;background:#fff;color:#1d4ed8;border:1px solid rgba(255,255,255,.65);font-size:18px}.camera-toggle[aria-expanded="true"]{background:#dbeafe;color:#1e3a8a}.camera-toggle:disabled{opacity:.7}
 .camera-stage{position:relative;overflow:hidden;margin-top:13px;border:1px solid rgba(255,255,255,.2);border-radius:16px;background:#081923;min-height:120px}
 .camera-stage .camera{display:block;width:100%;max-height:min(54vh,380px);aspect-ratio:16/9;object-fit:cover;background:#081923}
 .camera-frame{position:absolute;inset:20% 20%;border:2px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(8,25,35,.12);pointer-events:none}
@@ -19,8 +19,8 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
 .camera-status[data-state="active"]:before{background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.14)}
 .camera-status[data-state="starting"]:before{background:#fbbf24}
 .camera-status[data-state="error"]:before,.camera-status[data-state="unsupported"]:before{background:#fca5a5}
-.scan-input-row{display:grid;gap:7px;margin-top:12px}.scan-input-row label{font-size:11px;font-weight:800;color:#dbeafe}.scan-guidance{display:block;margin-top:9px;color:#dbeafe;font-size:11px;line-height:1.8}
-@media(max-width:600px){.scanbox{padding:14px;border-radius:18px}.scanbox-header{align-items:flex-start}.scanbox-header b{font-size:14px}.scanbox .scan-input-wrap input{font-size:16px;padding:12px}.camera-toggle{padding:9px 10px;font-size:12px}.camera-frame{inset:23% 12%}}
+.scan-input-row{display:grid;gap:7px;margin-top:12px}.scan-input-row label{font-size:11px;font-weight:800;color:#dbeafe}
+@media(max-width:600px){.scanbox{padding:14px;border-radius:18px}.scanbox-header{align-items:flex-start}.scanbox-header b{font-size:14px}.scanbox .scan-input-wrap input{font-size:16px;padding:12px}.camera-toggle{padding:0;font-size:18px}.camera-frame{inset:23% 12%}}
 @media(prefers-reduced-motion:reduce){.camera-stage,.camera-toggle{transition:none}}.product{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}.product img{width:58px;height:58px;object-fit:cover;border-radius:12px;background:#edf2f4}.qty{display:flex;gap:8px;align-items:center}.qty input{width:115px;text-align:center;font-size:24px;font-weight:800;padding:10px;border:1px solid var(--line);border-radius:12px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#102b3f;color:white;padding:12px 18px;border-radius:30px;z-index:20;box-shadow:var(--shadow);max-width:90vw}.sync{font-size:12px;color:#c8e8df}.sync.off{color:#ffd8a1}.camera{width:100%;max-height:290px;background:#081923;border-radius:14px;object-fit:cover}.itemtitle{font-weight:800}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#eaf5f2;color:#087e80}
 @media(max-width:600px){main{padding:12px 10px 100px}.panel{padding:14px;border-radius:16px}.statgrid{grid-template-columns:repeat(3,1fr)}.stat b{font-size:18px}header{padding:13px}.qty input{width:90px}}
 .loc-nav{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--white)}.loc-nav-top{display:flex;flex-direction:column;gap:4px}.loc-nav-label{font-size:10px;color:var(--muted);font-weight:800;margin-top:7px}.loc-nav-path{font-size:12px;font-weight:900;line-height:1.8;overflow-wrap:anywhere}.loc-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px}.loc-chip{border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:var(--white);font-size:11px;font-weight:800;white-space:nowrap;color:var(--text)}.loc-chip.active{border-color:var(--teal);background:var(--mint);color:var(--teal)}.loc-empty{font-size:11px;color:var(--muted);padding:5px 0}.gamification-summary{border-color:#dbeafe;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);padding:16px}
@@ -56,12 +56,12 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
 @media(prefers-reduced-motion:reduce){.gamification-progress-fill{transition:none}}
 /* LVE-765 shelf camera MVP */
 .shelf-camera{margin-top:14px;padding:15px;background:#f8fafc;border:2px dashed #cbd5e1;border-radius:14px;text-align:center}
-.shelf-camera-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;text-align:right}
-.shelf-camera-heading h3{margin:0 0 3px;font-size:16px;color:#111827}
-.shelf-camera-heading p{margin:0 0 12px;color:#64748b;font-size:12px;line-height:1.8}
-.shelf-camera-tag{flex:none;padding:3px 9px;border-radius:999px;background:#e0f2fe;color:#075985;font-size:10px;font-weight:800}
+
+
+
+
 .shelf-camera-open,.shelf-camera-save{background:#2563eb;color:#fff;padding:11px 20px;border-radius:10px;font-size:14px}
-.shelf-camera-open{width:100%}
+.shelf-camera-open{display:grid;place-items:center;width:44px;min-width:44px;height:44px;padding:0;font-size:18px}
 .shelf-camera-open:disabled,.shelf-camera-save:disabled{opacity:.45;cursor:not-allowed;transform:none}
 .shelf-camera-hint,.shelf-camera-status{display:block;margin-top:8px;color:#64748b;font-size:11px;line-height:1.7}
 .shelf-camera-preview{margin-top:13px;text-align:right}
@@ -90,31 +90,31 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
 <div id="tab-count"><div class="counter-layout"><div class="counter-main">
 <div class="scanbox" aria-labelledby="scanHeading">
  <div class="row scanbox-header">
-  <div class="grow"><b id="scanHeading">المسح الفوري</b><small>امسح كود الموقع أولاً، ثم باركود الصنف. ويمكنك استخدام قارئ خارجي أو إدخال الرمز يدوياً.</small></div>
-  <button class="camera-toggle" id="cameraBtn" type="button" aria-controls="video" aria-expanded="false">فتح الكاميرا</button>
+  <div class="grow"><b id="scanHeading">المسح الفوري</b></div>
+  <button class="camera-toggle" id="cameraBtn" type="button" aria-label="فتح كاميرا كود الصنف" aria-controls="video" aria-expanded="false"><i class="fa-solid fa-camera" aria-hidden="true"></i></button>
  </div>
  <div class="camera-stage hidden" id="cameraStage">
   <video id="video" class="camera" playsinline muted aria-label="معاينة كاميرا قراءة الباركود"></video>
   <span class="camera-frame" aria-hidden="true"></span>
  </div>
- <p class="camera-status" id="cameraStatus" data-state="idle" role="status" aria-live="polite">الكاميرا متوقفة. يمكنك استخدام قارئ باركود خارجي أو إدخال الرمز يدوياً.</p>
+ <p class="camera-status hidden" id="cameraStatus" data-state="idle" role="status" aria-live="polite"></p>
  <div class="scan-input-row">
-  <label for="locationBarcode">باركود الموقع / الرف</label>
-  <div class="scan-input-wrap location-scan-wrap"><input id="locationBarcode" placeholder="امسح كود الموقع أو أدخله..." autocomplete="off" inputmode="text"><button class="primary" id="findLocationBtn" type="button">تحديد الموقع</button><button class="camera-toggle" id="locationCameraBtn" type="button" aria-controls="video" aria-expanded="false">كاميرا الموقع</button></div>
-  <small id="locationScanState" class="location-scan-state" role="status" aria-live="polite">حدد موقع الرف أولاً. يتم التحقق من كود الموقع المسجل في المهمة.</small>
+  <label for="locationBarcode">كود الموقع / الرف</label>
+  <div class="scan-input-wrap location-scan-wrap"><input id="locationBarcode" placeholder="كود الموقع" autocomplete="off" inputmode="text"><button class="primary" id="findLocationBtn" type="button">تحديد الموقع</button><button class="camera-toggle" id="locationCameraBtn" type="button" aria-label="فتح كاميرا كود الموقع" aria-controls="video" aria-expanded="false"><i class="fa-solid fa-camera" aria-hidden="true"></i></button></div>
+  <small id="locationScanState" class="location-scan-state" role="status" aria-live="polite"></small>
  </div>
  <div class="scan-input-row">
-  <label for="barcode">باركود الصنف أو وحدة التعبئة</label>
-  <div class="scan-input-wrap"><input id="barcode" placeholder="امسح باركود الصنف أو الوحدة..." autocomplete="off" inputmode="text"><button class="primary" id="findBtn" type="button">بحث الصنف</button></div>
+  <label for="barcode">كود الصنف أو وحدة التعبئة</label>
+  <div class="scan-input-wrap"><input id="barcode" placeholder="كود الصنف أو الوحدة" autocomplete="off" inputmode="text"><button class="primary" id="findBtn" type="button">بحث الصنف</button></div>
  </div>
- <details class="counter-optional-fields"><summary>تصوير الرف (اختياري)</summary><section id="shelf-camera-container" class="shelf-camera" aria-labelledby="shelf-camera-title">
+ <details class="counter-optional-fields"><summary><i class="fa-solid fa-camera" aria-hidden="true"></i> صورة الرف (اختياري)</summary><section id="shelf-camera-container" class="shelf-camera" aria-labelledby="shelf-camera-title">
  <div class="shelf-camera-heading">
-  <div><h3 id="shelf-camera-title">📸 تصوير الرف</h3><p>التقط صورة واضحة للرف الحالي لربطها بالمشروع والجلسة والموقع ومراجعتها لاحقاً.</p></div>
-  <span class="shelf-camera-tag">تصوير الرف</span>
+  <div><h3 id="shelf-camera-title" class="sr-only">صورة الرف</h3></div>
+  
  </div>
  <input type="file" id="shelf-image-input" accept="image/*" capture="environment" hidden>
- <button type="button" id="shelf-camera-button" class="shelf-camera-open" disabled>فتح كاميرا الهاتف</button>
- <small id="shelf-camera-hint" class="shelf-camera-hint" aria-live="polite">يلزم تسجيل الدخول وجلسة نشطة وتحديد موقع الرف.</small>
+ <button type="button" id="shelf-camera-button" class="shelf-camera-open" aria-label="التقاط صورة للرف" disabled><i class="fa-solid fa-camera" aria-hidden="true"></i></button>
+ <small id="shelf-camera-hint" class="sr-only shelf-camera-hint" aria-live="polite"></small>
  <div id="shelf-camera-preview" class="shelf-camera-preview hidden">
   <img id="shelf-preview-image" alt="معاينة صورة الرف المختارة">
   <div id="shelf-image-file-info" class="shelf-image-file-info"></div>
@@ -125,8 +125,8 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
  </div>
  <p class="shelf-camera-privacy" role="note">تنبيه خصوصية: مخزن صور الرف عام؛ أي شخص يحصل على رابط الصورة يستطيع مشاهدتها. لا تلتقط صور أشخاص أو مستندات أو بيانات حساسة.</p>
  <p id="shelf-camera-status" class="shelf-camera-status" role="status" aria-live="polite"></p>
-</section></details><small style="opacity:.7">امسح كود الموقع أولاً ثم الصنف؛ احفظ نتيجة كل رف قبل الانتقال إلى رف آخر.</small>
-<small class="scan-guidance">تكرار مسح الصنف يزيد الكمية تلقائياً. احفظ الصنف الحالي قبل الانتقال إلى صنف آخر.</small>
+</section></details>
+
 <div class="loc-nav">
  <div class="loc-nav-top"><span class="loc-nav-label">الموقع النشط</span><strong id="locBreadcrumb" class="loc-nav-path">لم يتم تحديد موقع</strong></div>
  <details class="loc-nav-more">
@@ -560,7 +560,7 @@ async function activateAssignedSession(next){
   $('saveBtn').disabled=true;await loadHistory();await loadRecountTasks();updateShelfCameraAvailability();return;
  }
  if(session.status==='planned'){
-  locations=[];allLocations=[];$('location').innerHTML='<option value="">انتظر بدء المهمة</option>';$('locationBarcode').value='';renderLocationNavigation();$('locationScanState').textContent='تظهر مواقع المهمة بعد بدء المشرف لها.';$('assignmentHint').textContent='هذه العملية مجدولة. ستتاح المواقع والمسح والكاميرا والعد ونتائج الجرد بعد أن يبدأها المشرف.';
+  locations=[];allLocations=[];$('location').innerHTML='<option value="">انتظر بدء المهمة</option>';$('locationBarcode').value='';renderLocationNavigation();$('locationScanState').textContent='';$('assignmentHint').textContent='هذه العملية مجدولة. ستتاح المواقع والمسح والكاميرا والعد ونتائج الجرد بعد أن يبدأها المشرف.';
   $('sessionStatus').textContent='مجدولة';$('historyList').textContent='ستظهر نتائج الجرد بعد بدء العملية.';$('recountTaskList').textContent='ستتاح مهام إعادة العد بعد بدء العملية.';$('myCount').textContent='0';$('cartSavedCount').textContent='0';$('cartPendingCount').textContent='0';$('cartQuantitySummary').textContent='—';$('historyRangeLabel').textContent='بانتظار بدء المهمة';$('cartRangeLabel').textContent='بانتظار بدء المهمة';$('loadMoreHistoryBtn').disabled=true;$('loadMoreCartBtn').disabled=true;
   $('counterCartItems').textContent='بانتظار بدء العملية';updateCounterSaveState();updateShelfCameraAvailability();return;
  }
@@ -1040,28 +1040,29 @@ async function handleMemberBroadcast(msg){
 let memberChannel=null;async function subscribe(){await sb.realtime.setAuth();if(memberChannel)await sb.removeChannel(memberChannel);memberChannel=sb.channel('countflow:member:'+member.id,{config:{private:true}}).on('broadcast',{event:'UPDATE'},handleMemberBroadcast).on('broadcast',{event:'INSERT'},handleMemberBroadcast).subscribe(s=>{$('syncState').textContent=s==='SUBSCRIBED'?'● اتصال مستقر':'● جارٍ استعادة الاتصال';$('syncState').classList.toggle('off',s!=='SUBSCRIBED')})}
 let scanning=false,lastCameraCode='',lastCameraSeen=0,lastScanFrameAt=0,cameraStarting=false,cameraAttemptId=0,cameraScanErrors=0;
 function setCameraState(state,message){
- const labels={idle:'فتح الكاميرا',starting:'جارٍ فتح الكاميرا…',active:'إيقاف الكاميرا',error:'إعادة المحاولة',unsupported:'غير مدعومة'};
  const active=cameraTarget==='location'?'locationCameraBtn':'cameraBtn',other=cameraTarget==='location'?'cameraBtn':'locationCameraBtn',btn=$(active),otherBtn=$(other),status=$('cameraStatus');
- if(btn){btn.textContent=(cameraTarget==='location'?'كاميرا الموقع: ':'كاميرا الصنف: ')+(labels[state]||labels.idle);btn.disabled=state==='starting'||state==='unsupported';btn.setAttribute('aria-expanded',String(state==='active'))}
- if(otherBtn){otherBtn.textContent=cameraTarget==='location'?'كاميرا الصنف':'كاميرا الموقع';otherBtn.disabled=state==='starting'||state==='active';otherBtn.setAttribute('aria-expanded','false')}
- if(status){status.dataset.state=state;status.textContent=message||'الكاميرا متوقفة. يمكنك استخدام قارئ باركود خارجي أو إدخال الرمز يدوياً.'}
+ const activeTarget=cameraTarget==='location'?'كود الموقع':'كود الصنف',otherTarget=cameraTarget==='location'?'كود الصنف':'كود الموقع';
+ const action=state==='active'?'إيقاف':state==='error'?'إعادة المحاولة':state==='unsupported'?'كاميرا غير متاحة':'فتح';
+ if(btn){btn.setAttribute('aria-label',action+' كاميرا '+activeTarget);btn.disabled=state==='starting'||state==='unsupported';btn.setAttribute('aria-expanded',String(state==='active'))}
+ if(otherBtn){otherBtn.setAttribute('aria-label','فتح كاميرا '+otherTarget);otherBtn.disabled=state==='starting'||state==='active';otherBtn.setAttribute('aria-expanded','false')}
+ if(status){status.dataset.state=state;status.textContent=message||'';status.classList.toggle('hidden',!message)}
 }
 function toggleCameraFor(target){if(stream||cameraStarting){if(cameraTarget===target){cameraStop();return}cameraStop()}cameraTarget=target;cameraStart()}
 function cameraErrorMessage(error){
  const name=String(error?.name||'');
- if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(name))return 'لم يُسمح بالوصول إلى الكاميرا. راجع إذن الكاميرا للموقع من إعدادات المتصفح ثم أعد المحاولة.';
- if(['NotFoundError','DevicesNotFoundError'].includes(name))return 'لم يتم العثور على كاميرا متاحة في هذا الجهاز.';
- if(['NotReadableError','TrackStartError','AbortError'].includes(name))return 'الكاميرا مستخدمة من تطبيق آخر أو تعذر تشغيلها. أغلق التطبيقات التي تستخدم الكاميرا ثم أعد المحاولة.';
- if(['OverconstrainedError','ConstraintNotSatisfiedError'].includes(name))return 'تعذر تشغيل الكاميرا الخلفية المطلوبة. جرّب متصفحاً أو جهازاً آخر، أو استخدم قارئ باركود خارجياً.';
- if(name==='NotSupportedError')return 'هذا المتصفح لا يدعم تشغيل كاميرا قراءة الباركود.';
- return 'تعذر تشغيل الكاميرا. تحقق من صلاحيتها ثم أعد المحاولة أو أدخل الباركود يدوياً.';
+ if(['NotAllowedError','PermissionDeniedError','SecurityError'].includes(name))return 'إذن الكاميرا غير متاح.';
+ if(['NotFoundError','DevicesNotFoundError'].includes(name))return 'لا توجد كاميرا متاحة.';
+ if(['NotReadableError','TrackStartError','AbortError'].includes(name))return 'الكاميرا قيد الاستخدام أو تعذر تشغيلها.';
+ if(['OverconstrainedError','ConstraintNotSatisfiedError'].includes(name))return 'تعذر تشغيل الكاميرا الخلفية.';
+ if(name==='NotSupportedError')return 'المتصفح لا يدعم قراءة الباركود بالكاميرا.';
+ return 'تعذر تشغيل الكاميرا.';
 }
 async function cameraStart(){
- if(!session||session.status!=='active'||member?.status!=='active'){setCameraState('unsupported','تتاح الكاميرا بعد بدء العملية المسندة وتفعيل عضويتك.');return}
+ if(!session||session.status!=='active'||member?.status!=='active'){setCameraState('unsupported','الكاميرا غير متاحة قبل بدء العملية.');return}
  if(stream||cameraStarting)return;
- if(!window.isSecureContext){setCameraState('unsupported','يلزم فتح CountFlow عبر اتصال آمن HTTPS لاستخدام الكاميرا. يمكنك إدخال الباركود يدوياً.');return}
- if(!('BarcodeDetector'in window)){setCameraState('unsupported','المتصفح لا يدعم قراءة الباركود بالكاميرا. استخدم قارئاً خارجياً أو أدخل الرمز يدوياً.');return}
- if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('unsupported','الوصول إلى الكاميرا غير متاح في هذا المتصفح أو الجهاز. استخدم قارئاً خارجياً أو الإدخال اليدوي.');return}
+ if(!window.isSecureContext){setCameraState('unsupported','اتصال HTTPS مطلوب لتشغيل الكاميرا.');return}
+ if(!('BarcodeDetector'in window)){setCameraState('unsupported','المتصفح لا يدعم قراءة الباركود بالكاميرا.');return}
+ if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('unsupported','الوصول إلى الكاميرا غير متاح على هذا الجهاز.');return}
  cameraStarting=true;
  const attempt=++cameraAttemptId;
  cameraScanErrors=0;
@@ -1075,7 +1076,7 @@ async function cameraStart(){
    if(Array.isArray(availableFormats))formats=requestedFormats.filter(format=>availableFormats.includes(format));
   }
   if(attempt!==cameraAttemptId||document.hidden)return;
-  if(!formats.length){setCameraState('unsupported','الكاميرا متاحة، لكن المتصفح لا يدعم صيغ الباركود المطلوبة. استخدم قارئاً خارجياً أو الإدخال اليدوي.');return}
+  if(!formats.length){setCameraState('unsupported','صيغ الباركود المطلوبة غير مدعومة.');return}
   detector=new window.BarcodeDetector({formats});
   openedStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
   if(attempt!==cameraAttemptId||document.hidden){openedStream.getTracks().forEach(track=>track.stop());return}
@@ -1084,7 +1085,7 @@ async function cameraStart(){
   $('cameraStage').classList.remove('hidden');
   await $('video').play();
   if(attempt!==cameraAttemptId||document.hidden){cameraStop('تم إيقاف الكاميرا لأن التطبيق لم يعد في الواجهة.');return}
-  setCameraState('active','الكاميرا تعمل. وجّه الباركود داخل الإطار؛ ويمكنك إيقافها في أي وقت.');
+  setCameraState('active','الكاميرا تعمل.');
   scanFrame();
  }catch(error){
   if(attempt!==cameraAttemptId){if(openedStream)openedStream.getTracks().forEach(track=>track.stop());return}
@@ -1116,7 +1117,7 @@ async function scanFrame(){
   }else if(lastCameraCode&&now-lastCameraSeen>800){lastCameraCode=''}
  }catch(error){
   cameraScanErrors++;
-  if(cameraScanErrors===3){console.warn('Counter barcode detection failed',error);setCameraState('active','الكاميرا تعمل، لكن تعذرت قراءة الرمز حالياً. حسّن الإضاءة وثبّت الرمز أو استخدم الإدخال اليدوي.')}
+  if(cameraScanErrors===3){console.warn('Counter barcode detection failed',error);setCameraState('active','تعذرت قراءة الباركود حالياً.')}
  }finally{
   scanning=false;
   if(stream&&!document.hidden)requestAnimationFrame(scanFrame);

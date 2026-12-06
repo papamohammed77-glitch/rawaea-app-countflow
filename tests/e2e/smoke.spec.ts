@@ -1028,6 +1028,17 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#tab-history")).toBeVisible();
     await page.locator('.tabs button[data-tab="count"]').click();
     await expect(page.locator("#tab-count")).toBeVisible();
+    for (const selector of ["#cameraBtn", "#locationCameraBtn"]) {
+      const button = page.locator(selector);
+      await expect(button).toHaveAttribute("aria-label", /كاميرا كود/);
+      await expect(button).toHaveText("");
+      await expect(button.locator("i.fa-camera")).toHaveCount(1);
+    }
+    await page.locator("details.counter-optional-fields > summary").click();
+    const shelfCamera = page.locator("#shelf-camera-button");
+    await expect(shelfCamera).toHaveAttribute("aria-label", "التقاط صورة للرف");
+    await expect(shelfCamera).toHaveText("");
+    await expect(shelfCamera.locator("i.fa-camera")).toHaveCount(1);
     expect(pageErrors).toEqual([]);
   });
 

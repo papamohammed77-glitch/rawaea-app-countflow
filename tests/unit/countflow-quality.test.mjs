@@ -479,6 +479,12 @@ test("Counter UI translates role and hides device queue identifiers from the mem
 test("Counter barcode camera exposes accessible states, safe permission errors and automatic stream cleanup", () => {
   const counter = read("countflow.html");
   assert.ok(counter.includes('id="cameraStage"'), "Missing bounded camera preview container");
+  assert.match(counter, /font-awesome\/7\.3\.1\/css\/all\.min\.css/);
+  assert.match(counter, /id="cameraBtn"[^>]*aria-label="فتح كاميرا كود الصنف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+  assert.match(counter, /id="locationCameraBtn"[^>]*aria-label="فتح كاميرا كود الموقع"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+  assert.match(counter, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+  assert.doesNotMatch(counter, /امسح كود الموقع أولاً، ثم باركود الصنف|امسح كود الموقع أولاً ثم الصنف|تكرار مسح الصنف يزيد الكمية تلقائياً|الكاميرا متوقفة\. يمكنك استخدام قارئ باركود/);
+  assert.match(counter, /id="shelf-camera-hint" class="sr-only shelf-camera-hint"/);
   assert.ok(counter.includes('id="cameraStatus" data-state="idle" role="status" aria-live="polite"'), "Camera status must be announced accessibly");
   assert.ok(counter.includes('aria-controls="video" aria-expanded="false"'), "Camera toggle must expose its controlled preview and initial state");
   assert.ok(counter.includes('playsinline muted aria-label="معاينة كاميرا قراءة الباركود"'), "Camera preview must be inline and muted");
@@ -505,9 +511,9 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   const cameraErrorMessage = vm.runInNewContext("(" + counter.slice(start, end).trim() + ")");
   assert.match(cameraErrorMessage({ name: "NotAllowedError" }), /إذن الكاميرا/);
   assert.match(cameraErrorMessage({ name: "NotFoundError" }), /كاميرا متاحة/);
-  assert.match(cameraErrorMessage({ name: "NotReadableError" }), /تطبيق آخر/);
+  assert.match(cameraErrorMessage({ name: "NotReadableError" }), /قيد الاستخدام/);
   assert.match(cameraErrorMessage({ name: "OverconstrainedError" }), /الكاميرا الخلفية/);
-  assert.match(cameraErrorMessage({ name: "UnknownError" }), /الباركود يدوياً/);
+  assert.match(cameraErrorMessage({ name: "UnknownError" }), /تعذر تشغيل الكاميرا/);
 });
 
 test("operation importer does not throw when a staging RPC succeeds and keeps completion text valid", () => {
@@ -1670,7 +1676,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261205-2/);
+ assert.match(sw, /countflow-sw-20261207-1/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -1829,7 +1835,9 @@ test("LVE-2026-11-28-ITEMS-TAB: generated internal RCN-13 uses prefix 20 and the
 });
 test("Barcode entry supports camera scan, external scanner, manual entry and automatic weighted IDs", () => {
  const admin=read("countflow-admin.html"),counter=read("countflow.html");
- assert.match(admin,/id="itemCameraOpen"/);
+ assert.match(admin,/id="itemCameraOpen"[^>]*aria-label="فتح كاميرا كود الصنف"><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+ assert.doesNotMatch(admin, /يمكن مسح الرمز بالماسح الخارجي أو إدخاله يدوياً/);
+ assert.match(admin, /id="itemCameraStatus" class="hint sr-only"/);
  assert.match(admin,/navigator\.mediaDevices\?\.getUserMedia/);
  assert.match(admin,/new BarcodeDetector/);
  assert.match(admin,/function generateInternalItemBarcode\(/);
@@ -2136,12 +2144,14 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
 test("LVE-794 shelf-photo capture is separate from barcode scanning and constrained to active assigned CountFlow context", () => {
   const counter = read("countflow.html");
   const uiStart = counter.indexOf('id="shelf-camera-container"');
-  const uiEnd = counter.indexOf('<small class="scan-guidance">', uiStart);
+  const uiEnd = counter.indexOf('</section></details>', uiStart) + '</section></details>'.length;
   assert.ok(uiStart >= 0 && uiEnd > uiStart, "Shelf camera panel must be placed immediately below barcode input");
   const shelfUi = counter.slice(uiStart, uiEnd);
   assert.match(shelfUi, /id="shelf-image-input" accept="image\/\*" capture="environment"/);
   assert.match(shelfUi, /id="shelf-preview-image"/);
   assert.match(shelfUi, /id="shelf-upload-button"[^>]*disabled/);
+  assert.match(shelfUi, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i>/);
+  assert.doesNotMatch(shelfUi, /التقط صورة واضحة للرف الحالي|فتح كاميرا الهاتف|يلزم تسجيل الدخول وجلسة نشطة وتحديد موقع الرف/);
   assert.match(shelfUi, /مخزن صور الرف عام/);
 
   const start = counter.indexOf("const SHELF_IMAGE_MAX_BYTES");
@@ -2165,7 +2175,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261205-2/);
+  assert.match(serviceWorker, /countflow-sw-20261207-1/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3547,7 +3557,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261205-2"));
+  assert.ok(worker.includes("countflow-sw-20261207-1"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
