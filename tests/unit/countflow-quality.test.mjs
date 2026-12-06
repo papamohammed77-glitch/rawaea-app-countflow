@@ -268,6 +268,23 @@ test("Counter planned assignments are visible but all counting actions remain ga
   assert.match(counter, /async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
 });
 
+
+test("switching the Counter to a planned assignment clears prior operation location and result caches", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("async function activateAssignedSession(next)");
+  const end = counter.indexOf("async function activateMembership", start);
+  assert.ok(start >= 0 && end > start);
+  const activate = counter.slice(start, end);
+  assert.match(activate, /counterCartProducts=\{\};counterCartImageUrls=\{\};counterCartLocations=\{\};counterCartServerTotalsByUnit=\{\}/);
+  const plannedStart = activate.indexOf("if(session.status==='planned')");
+  const plannedEnd = activate.indexOf("const locationScopeReady=await loadLocations()", plannedStart);
+  assert.ok(plannedStart >= 0 && plannedEnd > plannedStart);
+  const planned = activate.slice(plannedStart, plannedEnd);
+  assert.match(planned, /locations=\[\];allLocations=\[\]/);
+  assert.match(planned, /renderLocationNavigation\(\)/);
+  assert.match(planned, /counterCartItems.*?بانتظار بدء العملية/s);
+});
+
 test("separate Supervisor app remains live-monitoring and team-assignment only", () => {
   const admin = read("countflow-admin.html");
   const supervisor = read("Countflow-supervisor.html");

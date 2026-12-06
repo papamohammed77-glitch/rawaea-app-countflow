@@ -4649,3 +4649,9 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
   1. اختبار `authenticated clients cannot select platform-owner identity columns` كان يطلب نص استعلام `count_projects` القديم داخل Counter. تم تحويله إلى assertion سلبي يثبت عدم وجود أي SELECT على `count_projects` في Counter، مع الإبقاء على grants المحدودة والتحقق من بقية التطبيقات.
   2. اختبار `Counter operation and location access fail closed` يثبت رسالة الحالة الفارغة حرفياً. تمت المحافظة على نص «لا توجد عملية جرد مسندة إليك حالياً» في كل من DOM ورسالة التبديل.
 - لا يتغير أي شرط RLS/صلاحية؛ لا تغيير في دوال التطبيق بخلاف استعادة نص empty-state، ولا تغيير في بيانات أو schema. إعادة CI مطلوبة على commit التصحيح.
+
+
+### LVE-833 — عزل واجهة العمليات عند التبديل إلى مهمة مجدولة
+
+**الحالة:** GAP CLOSED IN SOURCE + UNIT; CI REVALIDATION REQUIRED.  
+أظهرت مراجعة ما بعد نجاح E2E أن الانتقال من جلسة نشطة إلى جلسة `planned` كان يفرغ مصفوفات المواقع لكنه لم يُعد رسم Breadcrumb/chips، مما قد يترك أسماء مواقع المهمة السابقة في الواجهة. أضيفت إعادة رسم فورية بعد تصفير نطاق الموقع، وتصفير caches الخاصة ببطاقات النتائج/الصور/المواقع/الإجماليات عند كل تبديل عملية. بيانات IndexedDB والطابور المحلي لم تُحذف ولم تُنقل؛ تتم إعادة hydration عند الرجوع إلى العملية المصرح بها. أضيف Unit contract يمنع عودة بقايا المواقع أو نتائج العملية السابقة. Commit المطلوب بعد هذا التعديل سيشغّل بوابتي CI من جديد.

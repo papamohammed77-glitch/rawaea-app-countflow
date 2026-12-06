@@ -548,7 +548,7 @@ function renderOperationSwitcher(){
 }
 async function activateAssignedSession(next){
  if(session?.id&&session.id!==(next?.id||null))await persistCounterDraft(localPaused);
- cameraStop();resetShelfPhotoDraft();session=next||null;counterCartRows=[];counterCartOffset=0;counterCartCursor=null;counterCartTotal=0;localPaused=false;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;
+ cameraStop();resetShelfPhotoDraft();session=next||null;counterCartRows=[];counterCartOffset=0;counterCartCursor=null;counterCartTotal=0;counterCartProducts={};counterCartImageUrls={};counterCartLocations={};counterCartServerTotalsByUnit={};counterCartTotalsLoadedAt=null;counterCartTotalsError=false;counterCartLocalConversionError=false;localPaused=false;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;
  deviceReady=false;clearCounterExpectedBalance();expectedSnapshot=null;
  $('productInfo').classList.add('hidden');$('emptyProduct').classList.remove('hidden');$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('quantity').value='1';$('note').value='';$('evidenceFile').value='';
  $('sessionName').textContent=session?.name||'لا توجد عملية جرد مسندة إليك حالياً';$('sessionStatus').textContent=session?counterSessionStatusLabel(session.status):'بانتظار الإسناد';
@@ -560,7 +560,7 @@ async function activateAssignedSession(next){
   $('saveBtn').disabled=true;await loadHistory();await loadRecountTasks();updateShelfCameraAvailability();return;
  }
  if(session.status==='planned'){
-  locations=[];allLocations=[];$('location').innerHTML='<option value="">انتظر بدء المهمة</option>';$('locationBarcode').value='';$('locationScanState').textContent='تظهر مواقع المهمة بعد بدء المشرف لها.';$('assignmentHint').textContent='هذه العملية مجدولة. ستتاح المواقع والمسح والكاميرا والعد ونتائج الجرد بعد أن يبدأها المشرف.';
+  locations=[];allLocations=[];$('location').innerHTML='<option value="">انتظر بدء المهمة</option>';$('locationBarcode').value='';renderLocationNavigation();$('locationScanState').textContent='تظهر مواقع المهمة بعد بدء المشرف لها.';$('assignmentHint').textContent='هذه العملية مجدولة. ستتاح المواقع والمسح والكاميرا والعد ونتائج الجرد بعد أن يبدأها المشرف.';
   $('sessionStatus').textContent='مجدولة';$('historyList').textContent='ستظهر نتائج الجرد بعد بدء العملية.';$('recountTaskList').textContent='ستتاح مهام إعادة العد بعد بدء العملية.';$('myCount').textContent='0';$('cartSavedCount').textContent='0';$('cartPendingCount').textContent='0';$('cartQuantitySummary').textContent='—';$('historyRangeLabel').textContent='بانتظار بدء المهمة';$('cartRangeLabel').textContent='بانتظار بدء المهمة';$('loadMoreHistoryBtn').disabled=true;$('loadMoreCartBtn').disabled=true;
   $('counterCartItems').textContent='بانتظار بدء العملية';updateCounterSaveState();updateShelfCameraAvailability();return;
  }

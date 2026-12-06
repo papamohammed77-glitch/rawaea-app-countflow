@@ -110,3 +110,8 @@ Run Quality Gate `47710233591` وCounter Quality `47710233554` وصلا إلى �
 ### نتائج Unit وإغلاق عقدتين تاريخيتين
 
 في التشغيل الثاني اجتازت Unit اختباري LVE-833 الجديدين، لكن ظهر اختبار أمني تاريخي كان يتوقع أن Counter يقرأ أعمدة المشروع المحدودة، واختبار empty-state يعتمد على النص الحرفي السابق. بما أن إصلاح Boot أزال الحاجة إلى قراءة المشروع كلياً، تم تحديث العقد الأمني ليتحقق من عدم وجود SELECT على `count_projects` من Counter، مع إبقاء اختبارات الأعمدة المسموح بها في Admin/Supervisor/Control. تمت استعادة النص الحرفي لرسالة عدم وجود إسناد. لا تغيير قاعدة بيانات أو صلاحيات.
+
+
+### Gap review after successful first E2E — cross-operation UI isolation
+
+After successful Counter Quality and Quality Gate, code review found that switching from an active operation to a `planned` one emptied the authorized location arrays but did not rerender the breadcrumb/sibling/child navigation, which could visually retain location labels from the previous operation. The transition now rerenders navigation immediately and clears operation-scoped result/product/image/location/aggregate caches. It does not delete or move the IndexedDB drafts/offline queue. Added Unit regression coverage. Both CI workflows must be rerun on this refinement commit.
