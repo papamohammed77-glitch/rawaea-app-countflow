@@ -4716,3 +4716,10 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 **المرحلة الأولى مكتملة في المصدر والاختبارات.**  
 **المرحلة الثانية لم تبدأ:** تشغيل بوابات CI ومراجعة النشر والنسخة النهائية.
+
+
+### LVE-834 — تصحيح أول تشغيل Playwright
+
+**النتيجة على Commit المصدر `20daa6847a429ab360f8a642a5903bf378e9e7ba`:** Unit نجحت، وبناء Cloudflare Pages نجح. فشل اختبار E2E الجديد في اختيار قسم صورة الرف فقط؛ لأن المحدد العام `details.counter-optional-fields > summary` طابق قسمين (صورة الرف والتفاصيل الإضافية). لا يدل الفشل على خلل الكاميرا. تم تضييق المحدد ليصل من `#shelf-camera-container` إلى عنصر `details` الأب ثم إلى `summary` المرتبط به فقط.
+**رسائل PageError:** سجّل Playwright رسائل `Invalid or unexpected token` في سجل اختبار Quality أثناء تنقلات Mock. لم تكن هذه الرسائل assertion الفاشل في الجولة الأولى؛ سيتم التحقق بعد إعادة التشغيل مما إذا كانت تعود داخل الاختبار نفسه أو تمثل مشكلة مستقلة.
+**الحالة:** إعادة Counter Quality وQuality Gate مطلوبة بعد إصلاح selector.

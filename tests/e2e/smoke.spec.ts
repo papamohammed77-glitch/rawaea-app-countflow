@@ -1034,7 +1034,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       await expect(button).toHaveText("");
       await expect(button.locator("i.fa-camera")).toHaveCount(1);
     }
-    await page.locator("details.counter-optional-fields > summary").click();
+    await page.locator("#shelf-camera-container").locator("xpath=..").locator("summary").click();
     const shelfCamera = page.locator("#shelf-camera-button");
     await expect(shelfCamera).toHaveAttribute("aria-label", "التقاط صورة للرف");
     await expect(shelfCamera).toHaveText("");
