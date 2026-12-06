@@ -1,0 +1,76 @@
+# LVE-833 — تشخيص عطل إقلاع مسؤول الجرد عند حجب صف المشروع بواسطة RLS
+
+**التاريخ:** 7 ديسمبر 2026 — Africa/Cairo  
+**الحالة:** PHASE 1 DIAGNOSIS COMPLETED؛ PHASE 2 SOURCE FIX NOT STARTED في هذا الـcommit.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط.  
+**قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**HEAD عند التشخيص:** `c9ff99fca27b2661ec3e95d67c99ad9ce7fd9e89`.  
+**التقرير:** `Reports/GAP_ANALYSIS_COUNTER_BOOT_LVE-833.md`.
+
+## 1. النتيجة التنفيذية
+
+**السبب الجذري مثبت:** يطلب `countflow.html` من قاعدة البيانات صف `count_projects` بعد نجاح `count_my_project_app_memberships`، ويتعامل مع غياب صف المشروع على أنه فشل في العضوية. سياسة `count_projects_read` في قاعدة البيانات تخفي المشروع عن حساب Counter-only ما لم تتوفر له عضوية مشروع مناسبة وإسناد كتالوج تشغيلي نشط عبر `counting_private.has_active_counter_catalog_assignment(id)`. عدم وجود صف مشروع مرئي لا يعني إلغاء عضوية التطبيق، ولا يجوز أن يمنع فتح مساحة العداد الفارغة.
+
+في اللقطة الحية الحالية كانت العضويات 7، لكن الإسنادات 0، والجلسات 0، والإدخالات 0. لذلك فإن عدم ظهور مشروع لمسؤول الجرد الذي لا يملك عملية مسندة متوقع من سياسة الوصول، بينما عرض رسالة «ملف التكليف غير متاح» أو إبقاؤه على شاشة الدخول خطأ في ترتيب الاعتماديات داخل Boot.
+
+## 2. الأدلة
+
+### CODE VERIFIED
+- `boot()` يستدعي `count_my_project_app_memberships('app.counter.access')` ثم ينفذ استعلاماً مباشراً إلى `count_projects` ويوقف الإقلاع عند إرجاع صفر صفوف.
+- `activateMembership()` لا يحتاج بيانات المشروع الوصفية؛ يحتاج فقط `project.id` لتضييق استعلامات التكليف والمنتج والجلسة والطابور.
+- `showApp()` يعرض `project.name` في رأس التطبيق، وهو اعتماد بصري غير ضروري يكشف اسم مساحة العميل بدلاً من عرض التكليف التشغيلي الفعلي.
+- تحميل العمليات يعتمد بالفعل على `count_assignments` حيث `member_id` يساوي عضوية المستخدم الحالي، ثم تحميل الجلسات المشار إليها فقط؛ وهذا هو مصدر الحقيقة الصحيح للتكليف.
+- مصدر الجلسات كان يقبل `active/paused/review` فقط، مع أن تقرير LVE-832 يذكر أن المهمة `planned` يجب أن تظهر للعداد قبل بدء المشرف. هذا تعارض بين التقرير والكود الحي.
+- حالة `planned` غير ممثلة في نص حالة محدد العملية، و`activateAssignedSession()` يستدعي مسارات المواقع والحضور والسجل دون بوابة صريحة لمرحلة ما قبل بدء المهمة.
+- `updateCounterSaveState()` كان يعطل الحفظ، لكنه لا يعطل حقول البحث والمسح والكاميرا عند عدم وجود جلسة نشطة أو عند كونها مجدولة.
+
+### DATABASE VERIFIED — READ ONLY
+تم الاتصال بمشروع `rawaea-staging` الصحيح وحده، وهو `ACTIVE_HEALTHY`. لم يُنفذ أي DDL أو DML أو تغيير صلاحيات.
+- `count_projects`: 1 صف.
+- `count_members`: 7 صفوف.
+- `count_assignments`: 0 صف.
+- `count_sessions`: 0 صف.
+- `count_entries`: 0 صف.
+- `count_products`: 0 صف.
+- `count_locations`: صف واحد.
+
+أُعيدت قراءة السياسات الفعلية:
+- `count_projects_read` يسمح للمشرف/المراقب/المالك وفق صلاحياتهم، ويقيد Counter بوجود `has_active_counter_catalog_assignment(id)`.
+- `has_active_counter_catalog_assignment` يربط `count_members` بـ`count_assignments` و`count_sessions`؛ ولذلك لا يعيد true عند عدم وجود إسناد تشغيلي.
+- `count_my_project_app_memberships` دالة `SECURITY DEFINER` ذات `auth.uid()` صريح، وتتحقق من هوية العضو وصلاحية `app.counter.access` و`count.entry.create`. لا يلزم تغييرها ولا توسيع RLS.
+- `count_sessions_read` و`count_assignments_read` يقدمان بالفعل نطاق القراءة المقيد بالعضو والإسناد. يجب إعادة استخدام هذا النطاق بدلاً من تخفيف سياسات القراءة.
+
+### DOCUMENT ONLY
+- LVE-829 يقرر أن مصدر العمليات هو إسنادات العضو الحالي فقط، وأن غياب الإسناد يعني عدم وجود عملية وعدم وجود مواقع والحفظ معطل.
+- LVE-830 سبق أن أغلق خطأ parsing القديم وبوابات Boot/Playwright؛ خطأ Console الحالي Regression/فجوة عقد بين Boot وRLS وليس عودة لخطأ parsing.
+- LVE-831 أغلق تبسيط شاشة العد وبطاقات النتائج والترتيب الخادمي حسب الموقع/الرف. هذا النطاق مكتمل ولا يحتاج إعادة بناء.
+- LVE-832 يقرر إظهار المهام المجدولة المسندة مع تعطيل العد قبل Start؛ فحص المصدر الحالي وجد أن تنفيذ هذه الجزئية غير مكتمل كما يوضح القسم أعلاه.
+
+### TEST VERIFIED
+- قبل أي تعديل، أُعيد فحص GitHub Actions على HEAD الحالي: Counter Quality run #18 وQuality Gate run #776 كلاهما SUCCESS.
+- هذه النتيجة تثبت حالة HEAD السابق فقط، ولا تثبت إصلاح الخطأ الحالي أو اختبار الحساب الحقيقي.
+
+## 3. القرار المعماري
+
+لا نعدل RLS أو RPC أو Schema. لا نقرأ اسم العميل أو ملف المشروع في Counter. عضوية التطبيق تعطي معرف مشروع opaque لاستخدامه كحد استعلام داخلي؛ ثم تحدد `count_assignments` العمليات المرئية للعضو، وتحدد `count_get_assignment_scope` مواقعها.
+
+يجب أن يفتح التطبيق بنجاح عند وجود عضوية Counter صالحة حتى لو لم توجد عملية مسندة. تعرض الواجهة حالة فارغة واضحة «لا توجد عملية جرد مسندة إليك حالياً»، ويبقى الحفظ والمسح والمواقع والحضور والمزامنة التشغيلية غير متاحة. عند وجود مهمة `planned` مسندة، تظهر باسم العملية للمستخدم نفسه لكن تبقى جميع أدوات العد/الكاميرا/الحضور/تحميل المواقع والنتائج معطلة حتى ينقلها المشرف إلى `active`. عند وصول بث تغيير حالة الجلسة، يعاد التحقق ويُفعّل المسار النشط دون إعادة تسجيل الدخول.
+
+## 4. خطة التنفيذ المرحلية
+
+1. **Phase 1 — diagnosis:** مكتملة في هذا التقرير؛ لا تغييرات على المصدر أو قاعدة البيانات.
+2. **Phase 2 — source + regression tests:** إزالة اعتماد Boot على صف المشروع؛ إخفاء أي اسم عميل/مشروع من رأس Counter ومحدد العضويات؛ إدراج `planned` في جلسات العضو؛ إضافة حالة ما قبل Start مع حراسة UI وhandlers وPresence وQueue؛ اختبار حالة RLS project-hidden وحالة planned عبر Playwright وUnit.
+3. **Phase 3 — validate + close:** تشغيل Counter Quality وQuality Gate على commit الجديد، فحص نتائج CI وdiff/Production parity إن كانت البوابة مهيأة، ثم تقرير نهائي وتحديث CURRENT_STATE.
+4. بعد كل مرحلة: اختبار، تحديث CURRENT_STATE، تقرير المرحلة، commit مباشر إلى main مع expected SHA؛ لا فروع ولا بيانات QA دائمة.
+
+## 5. حدود الاختبار الحالية
+
+لا توجد عملية أو إسناد حقيقي في قاعدة البيانات، لذلك لا يمكن اختبار تسجيل عد حقيقي إلى الخادم أو اعتماد جهاز ميداني. ستثبت Playwright فقط عقد الإقلاع وحالات الواجهة بمخازن Mock مؤقتة داخل ذاكرة المتصفح، دون أي كتابة إلى Supabase. سيبقى اختبار التشغيل الميداني OPEN حتى إنشاء مهمة حقيقية وإسنادها من النظام الأم/المشرف.
+
+## توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. **P0 — إصلاح Boot:** الملف `countflow.html`، الدوال `boot/showApp/activateMembership/loadAssignedSessionsForCurrentMember`. أزل قراءة `count_projects` كشرط إقلاع واستخدم `project_id` من عضوية المستخدم كمعرّف نطاق داخلي. القبول: عضوية Counter فعالة + صفر إسنادات + صف مشروع مخفي بواسطة RLS تؤدي إلى دخول مساحة العمل الفارغة دون خطأ Console أو logout، مع منع أي قراءة لمشروع آخر.
+2. **P1 — المهمة المجدولة:** الملف `countflow.html`، `loadAssignedSessionsForCurrentMember/activateAssignedSession/updateCounterSaveState/touchPresence/findLocation/findProduct/syncQueue`. أدرج `planned` وحالة عرضها، وامنع الحضور والعد والمسح والكاميرا وقراءة المواقع/السجل حتى Start. القبول: يظهر اسم المهمة المسندة فقط، ولا يحدث أي RPC تشغيلي أو استعلام موقع قبل انتقال الجلسة إلى active.
+3. **P1 — اختبارات الانحدار:** `tests/e2e/smoke.spec.ts` و`tests/unit/countflow-quality.test.mjs`. اجعل Mock يستطيع حجب `count_projects` مثل RLS الحقيقي، واختبر حالة no-assignment وحالة planned، وأثبت عدم تسرب اسم Workspace/Client، وعدم استدعاء Presence/assignment-scope قبل Start. القبول: Counter Quality وQuality Gate دون FAIL.
+4. **P2 — قبول حقيقي:** بعد إنشاء أول إسناد حقيقي، اختبر حساب العداد والمشرف وجهازاً معتمداً؛ لا تنشئ بيانات تشغيلية لتجاوز خلو بيئة staging.
+5. **آخر نقطة مثبتة:** Phase 1 اكتملت؛ Phase 2 لم تبدأ. HEAD `c9ff99fca27b2661ec3e95d67c99ad9ce7fd9e89`؛ الفرع `main`. CI السابق للـHEAD ناجح لكنه لا يغطي هذا التغيير بعد. الملفات التي تغيرت في Phase 1: `CURRENT_STATE.md` و`Reports/GAP_ANALYSIS_COUNTER_BOOT_LVE-833.md`. لم تُنشأ QA data أو ملفات مؤقتة، ولم تُجر أي تغييرات قاعدة بيانات.

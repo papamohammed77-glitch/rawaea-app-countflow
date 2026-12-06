@@ -4574,3 +4574,32 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 3. **P2 — دورة الإسناد:** اختبر المندوب المؤهل وغير المؤهل، الموقع داخل/خارج نطاق المهمة، الفصل وإعادة الإسناد، مع حفظ التاريخ.
 4. **ابدأ من هنا:** HEAD على `main` ثم هذا التقرير، ثم اقرأ المصدر الحي وتعريفات RLS/Functions قبل أي تعديل جديد.
 5. **آخر نقطة:** HEAD قبل تقرير التسليم `193b8c0d234928da67259a45db6754564d015cd3`; branch `main`; CI: CODE CHANGES COMMITTED؛ CI ما زال جارياً وقت إعداد التسليم؛ لا يُعلن إغلاق الاختبار قبل اكتمال البوابات.. لا توجد بيانات QA أو فروع أو ملفات مؤقتة متروكة.
+
+
+---
+
+## LVE-833 — المرحلة الأولى: تشخيص عطل إقلاع مسؤول الجرد عند حجب صف المشروع
+
+**التاريخ:** 7 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** PHASE 1 DIAGNOSIS COMPLETED؛ PHASE 2 SOURCE FIX NOT STARTED في هذا الـcommit.  
+**التقرير:** `Reports/GAP_ANALYSIS_COUNTER_BOOT_LVE-833.md`.  
+**HEAD عند التشخيص:** `c9ff99fca27b2661ec3e95d67c99ad9ce7fd9e89` — الفرع `main` فقط.
+
+### السبب المثبت
+- `boot()` كان يفرض قراءة صف `count_projects` بعد نجاح RPC العضوية؛ سياسة `count_projects_read` تخفي الصف عن Counter-only عند عدم وجود `has_active_counter_catalog_assignment`. بذلك ربط التطبيق دخول Counter برؤية مساحة مشروع لا يحتاجها.
+- RPC `count_my_project_app_memberships` يعيد عضوية الحساب المصرح بها، والعضوية تحتوي `project_id` الذي يكفي لتحديد نطاق الاستعلامات الداخلية. مصدر العمليات الحقيقي هو `count_assignments` للعضو نفسه.
+- فحص live read-only: rawaea-staging ACTIVE_HEALTHY؛ projects=1، members=7، assignments=0، sessions=0، entries=0، products=0، locations=1. لا توجد مهمة حقيقية لتنفيذ عد حي.
+- لم يتم تعديل أي schema أو RLS أو RPC أو بيانات. تمت إعادة التحقق من LVE-832 CI: Counter Quality #18 SUCCESS وQuality Gate #776 SUCCESS على HEAD السابق.
+
+### الفجوات التي ستغلق في المرحلة 2
+- إزالة قراءة المشروع كشرط إقلاع وعدم عرض اسم العميل/المشروع في رأس Counter أو محدد العضويات.
+- عرض كل جلسة مسندة للمستخدم بما فيها `planned`؛ هذا الشرط موثق في LVE-832 لكن الاستعلام الحي لا يشمله.
+- منع الحضور/المواقع/البحث/الكاميرا/السجل والمزامنة التشغيلية قبل Start، ثم تفعيل المسار عند Realtime status transition إلى active.
+- إضافة E2E يحاكي مشروعاً غير مرئي عبر RLS مع عضوية صالحة، وE2E لمهمة planned؛ وإضافة Unit guards.
+
+**المرحلة الأولى مكتملة.**  
+**المرحلة الثانية لم تبدأ.**  
+**الملفات المعدلة:** `CURRENT_STATE.md`، `Reports/GAP_ANALYSIS_COUNTER_BOOT_LVE-833.md`.  
+**الخطوة التالية:** تنفيذ Phase 2 على المصدر الحالي مع اختبارات Regression، دون أي تعديل قاعدة بيانات.
+
+**لم أترك أي فرع، أو بيانات اختبار، أو ملفات مؤقتة.**
