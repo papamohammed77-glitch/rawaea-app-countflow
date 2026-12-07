@@ -3725,3 +3725,12 @@ test('Completed counter history is bound to atomic assignment closure and retain
  assert.ok(migration.includes("a.status='done'"));
  assert.ok(!migration.includes('SECURITY DEFINER'));
 });
+
+
+test('Account tab reports device approval and last successful sync without elevating permissions',()=>{
+ const source=read('countflow.html');
+ assert.ok(source.includes('accountLastSync'));
+ assert.ok(source.includes('countflow-last-successful-sync:'));
+ assert.ok(source.includes('countflow-device-approved:'));
+ assert.ok(source.includes('إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري'));
+});

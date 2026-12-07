@@ -226,6 +226,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
    <div><small>المشروع</small><strong id="accountProject">—</strong></div>
    <div><small>حالة الجهاز</small><strong id="accountDevice">—</strong></div>
    <div><small>الاتصال</small><strong id="accountConnection">—</strong></div>
+   <div><small>آخر مزامنة ناجحة على هذا الجهاز</small><strong id="accountLastSync">—</strong></div>
    <div><small>عمليات تنتظر المزامنة</small><strong id="accountPendingQueue">0</strong></div>
    <div><small>العملية المفتوحة</small><strong id="accountCurrentOperation">—</strong></div>
   </div>
@@ -561,7 +562,7 @@ async function syncQueue(){
   await queueDelete(x.client_event_id);synced++;
  }
  await queueCount();
- if(synced){toast('تمت مزامنة '+synced+' عملية');await loadHistory();await loadRecountTasks();}
+ if(synced){try{localStorage.setItem('countflow-last-successful-sync:'+projectId+':'+memberId+':'+device,String(Date.now()))}catch(_){}toast('تمت مزامنة '+synced+' عملية');await loadHistory();await loadRecountTasks();}
  return synced===pending.length;
 }
 async function touchPresence(state){
@@ -1294,6 +1295,10 @@ function renderCounterAccount(){
  $('accountMembershipStatus').textContent=member?.status||'—';$('accountProject').textContent=project?.name||'—';
  $('accountDevice').textContent=session?(deviceReady?'معتمد لهذه العملية':'لم يتم اعتماد الجهاز لهذه العملية'):'لا توجد عملية مفتوحة';
  $('accountConnection').textContent=navigator.onLine?'متصل بالإنترنت':'دون اتصال';
+ const approvalKey='countflow-device-approved:'+project?.id+':'+member?.id+':'+deviceId;
+ $('accountDevice').textContent=session?(deviceReady?'معتمد لهذه العملية':'غير معتمد أو لم يتم التحقق'):(localStorage.getItem(approvalKey)==='1'?'سبق اعتماد هذا الجهاز؛ سيعاد التحقق عند بدء العملية':'لم يتم اعتماد الجهاز أو لم يتم التحقق');
+ const syncKey='countflow-last-successful-sync:'+project?.id+':'+member?.id+':'+deviceId,syncAt=Number(localStorage.getItem(syncKey)||0);
+ $('accountLastSync').textContent=syncAt?new Date(syncAt).toLocaleString('ar-EG'):'لم تتم مزامنة عمليات على هذا الجهاز بعد';
  $('accountCurrentOperation').textContent=session?.name||'لا توجد عملية مفتوحة';
  queueAll().then(rows=>{$('accountPendingQueue').textContent=String((rows||[]).filter(x=>x.project_id===project?.id&&x.member_id===member?.id).length)}).catch(()=>{$('accountPendingQueue').textContent='—'});
 }
