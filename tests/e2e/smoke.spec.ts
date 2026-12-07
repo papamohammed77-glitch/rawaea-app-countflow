@@ -678,14 +678,28 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       const detail = event as ErrorEvent;
       if (detail.message === "Invalid or unexpected token") {
         console.error("COUNTER_SCRIPT_ERROR_LOCATION", JSON.stringify({
-          message: detail.message,
-          filename: detail.filename,
-          line: detail.lineno,
-          column: detail.colno,
+          message: detail.message, filename: detail.filename,
+          line: detail.lineno, column: detail.colno,
           stack: (detail.error as Error | undefined)?.stack || null,
         }));
       }
     }, true);
+    window.addEventListener("unhandledrejection", event => {
+      const reason = (event as PromiseRejectionEvent).reason;
+      if (reason?.message === "Invalid or unexpected token") {
+        console.error("COUNTER_PROMISE_REJECTION", JSON.stringify({
+          name: reason.name, message: reason.message, stack: reason.stack || null,
+        }));
+      }
+    }, true);
+  });
+  page.on("console", message => {
+    if (message.type() === "error" && message.text().includes("Invalid or unexpected token")) {
+      const location = message.location();
+      console.error("COUNTER_BROWSER_CONSOLE_ERROR", JSON.stringify({
+        text: message.text(), url: location.url, line: location.lineNumber, column: location.columnNumber,
+      }));
+    }
   });
 
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({

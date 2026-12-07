@@ -4827,3 +4827,6 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 
 **LVE-836 production E2E diagnostic:** Public-production Playwright logged non-fatal `Invalid or unexpected token` pageerror events while all affected test cases passed. The E2E fixture now captures the browser ErrorEvent filename/line/column/stack to identify the origin on the next quality run. This is test instrumentation only; no application runtime behavior changed.
+
+
+**LVE-836 pageerror trace 2:** ErrorEvent capture did not yield a script filename/line. The E2E fixture now additionally traces unhandled Promise rejections and browser console error locations for the same token message. No production application code changed.

@@ -115,3 +115,8 @@
 ## تحقق إضافي لسجل الإنتاج
 
 اجتاز Quality Gate اختبار Production shell بمطابقة build-info.json مع SHA الجديد. لاحظ سجل Playwright العام رسائل pageerror باسم `Invalid or unexpected token` في عدد من اختبارات Counter (من دون إخفاق أي اختبار). تمت إضافة تسجيل filename/line/column/stack لحدث ErrorEvent داخل Fixture الاختبار فقط حتى يمكن تحديد مصدر هذه الرسائل في تشغيل الإنتاج التالي؛ لم يتغير كود التطبيق لهذا الغرض.
+
+
+## متابعة PageError الإنتاجي
+
+تتبع ErrorEvent الأولي لم يُظهر filename أو line/column، ما يعني أن الرسالة لا تصل كحدث ErrorEvent قياسي من نافذة الصفحة. أضيف تتبع unhandledrejection وموقع console message داخل Fixture الاختبار للمقارنة وتحديد إن كانت الرسالة Promise rejection أو صادرة عن مصدر خارجي/عامل. التعديل اختباري فقط.
