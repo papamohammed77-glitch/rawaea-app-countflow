@@ -3712,3 +3712,13 @@ test('Shelf image storage is private and supervisor previews use signed URLs onl
  assert.ok(supervisor.includes("from('shelf-images').createSignedUrls"));
  assert.ok(!supervisor.includes('getPublicUrl('));
 });
+
+
+test('Completed counter history is bound to atomic assignment closure and retains live device enforcement',()=>{
+ const migration=read('database/migrations/20261207160638_countflow_completed_counter_history_assignment_close_v1.sql');
+ assert.ok(migration.includes("SET status='done'"));
+ assert.ok(migration.includes("status IN ('assigned','active','paused')"));
+ assert.ok(migration.includes("v_session_status <> 'completed'"));
+ assert.ok(migration.includes("a.status='done'"));
+ assert.ok(!migration.includes('SECURITY DEFINER'));
+});
