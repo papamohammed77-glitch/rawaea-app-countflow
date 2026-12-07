@@ -673,6 +673,20 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
   await page.route("**/countflow-sw.js", route => route.abort());
   await page.route("https://qa-images.example.invalid/**", route => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='2' height='2' fill='#ddd'/></svg>" }));
   page.on("pageerror", error => console.error("COUNTER_PAGE_ERROR", error.message, error.stack || ""));
+  await page.addInitScript(() => {
+    window.addEventListener("error", event => {
+      const detail = event as ErrorEvent;
+      if (detail.message === "Invalid or unexpected token") {
+        console.error("COUNTER_SCRIPT_ERROR_LOCATION", JSON.stringify({
+          message: detail.message,
+          filename: detail.filename,
+          line: detail.lineno,
+          column: detail.colno,
+          stack: (detail.error as Error | undefined)?.stack || null,
+        }));
+      }
+    }, true);
+  });
 
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,

@@ -4824,3 +4824,6 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 
 **LVE-836 CI correction 2:** 220/221 Unit tests passed; the only remaining test failure was a brittle regex for string-concatenated Today-card HTML. Replaced by direct assertions for the operation action and disabled planned expression. Final CI rerun pending.
+
+
+**LVE-836 production E2E diagnostic:** Public-production Playwright logged non-fatal `Invalid or unexpected token` pageerror events while all affected test cases passed. The E2E fixture now captures the browser ErrorEvent filename/line/column/stack to identify the origin on the next quality run. This is test instrumentation only; no application runtime behavior changed.

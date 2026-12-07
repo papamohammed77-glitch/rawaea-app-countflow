@@ -110,3 +110,8 @@
 ## سجل التحقق — تصحيح العقد الأخير
 
 أظهر تشغيل CI الثاني 220/221 Unit ناجحة. الفشل الوحيد كان Regex لا يطابق HTML المبني عبر string concatenation؛ تم استبداله بفحص مباشر لوجود data-open-session وشرط إغلاق زر planned. إعادة التشغيل النهائية قيد الانتظار.
+
+
+## تحقق إضافي لسجل الإنتاج
+
+اجتاز Quality Gate اختبار Production shell بمطابقة build-info.json مع SHA الجديد. لاحظ سجل Playwright العام رسائل pageerror باسم `Invalid or unexpected token` في عدد من اختبارات Counter (من دون إخفاق أي اختبار). تمت إضافة تسجيل filename/line/column/stack لحدث ErrorEvent داخل Fixture الاختبار فقط حتى يمكن تحديد مصدر هذه الرسائل في تشغيل الإنتاج التالي؛ لم يتغير كود التطبيق لهذا الغرض.
