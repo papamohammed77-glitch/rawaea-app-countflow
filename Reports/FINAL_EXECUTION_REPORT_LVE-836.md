@@ -5,7 +5,7 @@
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow  
 **الفرع:** main فقط  
 **HEAD قبل التنفيذ:** a81f82105c3b13ea2ee2242d78a50ee6322decfe  
-**الحالة المرحلية:** Phase 2 — source and regression tests implemented; CI and production parity pending.  
+**الحالة المرحلية:** Phase 2 source committed; initial CI detected stale Unit assertions tied to old planned-activation and Service Worker contracts. The first correction set updates those assertions to the Today-first behavior; CI rerun pending.  
 **مرجع تجربة المهام:** picker.html في مستودع RAWAEA — قراءة فقط.
 
 ---

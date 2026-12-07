@@ -4793,6 +4793,8 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 ## LVE-836 — شاشة «عمليات اليوم» لمسؤول الجرد ومعالجة مسار الإقلاع
 
+**CI first pass:** Quality Gate #787 found 5 stale Unit contract assertions; product scripts and the 90,000-row XLSX streaming test passed. The assertions are updated for Today-first activation and Service Worker build 2. CI rerun pending.
+
 **التاريخ:** 7 ديسمبر 2026 — Africa/Cairo.  
 **الحالة:** **PHASE 2 IMPLEMENTED — CI / PAGES VERIFICATION PENDING**.  
 **التقرير:** Reports/FINAL_EXECUTION_REPORT_LVE-836.md.  
