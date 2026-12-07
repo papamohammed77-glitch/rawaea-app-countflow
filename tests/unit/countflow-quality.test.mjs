@@ -3734,3 +3734,13 @@ test('Account tab reports device approval and last successful sync without eleva
  assert.ok(source.includes('countflow-device-approved:'));
  assert.ok(source.includes('إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري'));
 });
+
+
+test('Counter product-read RLS is consolidated without losing completed-assignment access',()=>{
+ const migration=read('database/migrations/20261207162417_count_products_read_policy_consolidation_v1.sql');
+ assert.ok(migration.includes('count_products_completed_counter_history_read'));
+ assert.ok(migration.includes("s.status='completed'"));
+ assert.ok(migration.includes("a.status='done'"));
+ assert.ok(migration.includes('counter_can_read_location'));
+ assert.ok(migration.includes('CREATE POLICY count_products_read'));
+});
