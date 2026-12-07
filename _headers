@@ -3,9 +3,3 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
-
-/countflow.html
-  Cache-Control: no-cache, no-store, must-revalidate
-
-/countflow-sw.js
-  Cache-Control: no-cache, must-revalidate

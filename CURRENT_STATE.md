@@ -4830,3 +4830,39 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 
 **LVE-836 pageerror trace 2:** ErrorEvent capture did not yield a script filename/line. The E2E fixture now additionally traces unhandled Promise rejections and browser console error locations for the same token message. No production application code changed.
+
+
+---
+
+## LVE-836 — FINAL CLOSURE
+
+**الحالة: COMPLETED**  
+**التقرير النهائي:** `Reports/FINAL_EXECUTION_REPORT_LVE-836.md`  
+**SHA التطبيق المنشور والمختبر:** `93219ef2823db728950dca3f0b24366d9bb03aa6`  
+**CountFlow quality gate #791:** SUCCESS — 221/221 Unit, allowlisted Pages build PASS, production E2E 29 passed / 4 skipped, Production build-info SHA parity PASS.  
+**Counter Quality #33:** SUCCESS — 221/221 Unit, Counter E2E 28 passed / 5 skipped.  
+**Supabase:** rawaea-staging inspected read-only; zero sessions and assignments at inspection; no writes.  
+**Git branches:** main only.
+
+### النتيجة
+- «عمليات اليوم» أصبحت نقطة دخول مسؤول الجرد بعد المصادقة.
+- لا auto-select لأول جلسة؛ كل عملية بطاقة مستقلة ولا تفتح إلا باختيار المستخدم.
+- تصنيف المواعيد حسب `schedule_timezone` لكل جلسة.
+- `planned` مقفلة حتى بدء المشرف.
+- Back to Today يحفظ المسودة محلياً ويحافظ على سجل العد والطابور.
+- Realtime assignment revoke لا يختار جلسة أخرى تلقائياً.
+- تم تحديث Service Worker وCache-Control لتقليل احتمال بقاء shell قديم.
+- سيناريو RLS-hidden project row يجتاز الاختبار دون الاستعلام عن `count_projects`.
+
+### التشخيص التاريخي
+نص Console `active memberships reference no visible project rows` غير موجود في الإصدار الحالي، و`boot()` لا يعتمد على ظهور صف المشروع. LVE-833 repair مثبت واختبار boot with hidden project row ناجح. الإصدار المنشور يطابق SHA أعلاه. منشأ النسخة القديمة لا يمكن إثباته بعد الاستبدال؛ لذلك صُنّف كتاريخي غير محسوم، لا كتخمين مؤكد.
+
+### القيود المثبتة
+- القبول اليدوي بمستخدم وتكليف حي: NOT RUN؛ staging خالٍ من sessions/assignments.
+- خمسة اختبارات/أربعة اختبارات في CI تخطت لغياب protected credentials؛ كل ما نفذ نجح.
+- خرج Production Playwright ما زال يسجل رسائل غير حاجبة `Invalid or unexpected token` بلا filename/line/stack؛ تتبع ErrorEvent وPromise rejection وconsole location لم يحدد مصدرها، ولم تفشل أي E2E. تم فصلها عن عطل العضويات التاريخي.
+
+### الحوكمة
+لا DDL أو RLS أو RPC أو Edge Function أو Authentication أو Storage changes. لا بيانات QA دائمة. لا فروع. لا تعديلات في RAWAEA ERP أو Picker.
+
+**آخر نقطة مثبتة:** LVE-836 مكتملة آلياً ومطابقة للإنتاج؛ القبول الحي غير متاح لعدم وجود تكليف بيانات اختبار، وملاحظات السجل غير الحاجبة أعلاه محفوظة.
