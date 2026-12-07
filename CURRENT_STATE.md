@@ -4866,3 +4866,12 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 لا DDL أو RLS أو RPC أو Edge Function أو Authentication أو Storage changes. لا بيانات QA دائمة. لا فروع. لا تعديلات في RAWAEA ERP أو Picker.
 
 **آخر نقطة مثبتة:** LVE-836 مكتملة آلياً ومطابقة للإنتاج؛ القبول الحي غير متاح لعدم وجود تكليف بيانات اختبار، وملاحظات السجل غير الحاجبة أعلاه محفوظة.
+
+
+## LVE-836 — FINAL VERIFIED SHA CORRECTION
+
+**Final HEAD / tested / deployed SHA:** `b7f43b328a753608414d4f7bffdf1ea33e09e477`. After an intermediate docs-only tree snapshot caused the checked test inventory to drop, the complete application/test/SW/header snapshots from the proven LVE-836 runtime were restored in commit `b7f43b32`, retaining the final report and this state document. Both workflows reran successfully on the restored SHA:
+- Quality Gate #793: 221 Unit passed, 0 failed; Pages build passed; Production E2E 29 passed / 4 skipped; Production build-info SHA parity matched `b7f43b32`.
+- Counter Quality #35: 221 Unit passed, 0 failed; Counter E2E 28 passed / 5 skipped.
+
+The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The live-assignment acceptance and non-fatal production Playwright `Invalid or unexpected token` telemetry are already qualified in the final report.

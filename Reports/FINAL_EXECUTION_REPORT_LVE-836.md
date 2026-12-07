@@ -6,7 +6,7 @@
 **المستودع الرسمي:** `papamohammed77-glitch/rawaea-app-countflow`  
 **الفرع:** `main` فقط  
 **مرجع المقارنة:** `papamohammed77-glitch/erp-frontend/companies/company-1/warehouse/picker.html` — قراءة فقط، لم يُعدّل.  
-**SHA التطبيق الذي اجتاز بوابتي الاختبار والنشر:** `93219ef2823db728950dca3f0b24366d9bb03aa6`
+**SHA النهائي الذي اجتاز بوابتي الاختبار والنشر ومطابقة Pages:** `b7f43b328a753608414d4f7bffdf1ea33e09e477`
 
 ---
 
@@ -82,19 +82,19 @@
 
 ## 5. الاختبارات ونتائج CI
 
-**SHA التطبيق المختبر:** `93219ef2823db728950dca3f0b24366d9bb03aa6`
+**SHA التطبيق المختبر نهائياً:** `b7f43b328a753608414d4f7bffdf1ea33e09e477`
 
 ### CountFlow quality gate
-- Run: [#791](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47750924602)
+- Run: [#793](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47751486418)
 - النتيجة: **SUCCESS**.
 - Deno type-check لمصدري Edge Function: PASS.
 - Unit/source contract: **221 passed / 0 failed / 0 skipped**.
 - Cloudflare Pages allowlisted build: PASS.
 - Production Playwright: **29 passed / 4 skipped**.
-- اختبار تطابق نشر Production مع آخر main SHA: PASS؛ سجل التشغيل أكد `93219ef2823db728950dca3f0b24366d9bb03aa6`.
+- اختبار تطابق نشر Production مع آخر main SHA: PASS؛ سجل التشغيل أكد `b7f43b328a753608414d4f7bffdf1ea33e09e477`.
 
 ### CountFlow Counter Quality
-- Run: [#33](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47750924678)
+- Run: [#35](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47751486503)
 - النتيجة: **SUCCESS**.
 - Unit/source contract: **221 passed / 0 failed / 0 skipped**.
 - Counter browser E2E: **28 passed / 5 skipped**.
@@ -134,6 +134,8 @@
 | `6bb9fc84b1cd9dcc75650024b1e6701695819575` | Fix planned-card source contract test |
 | `e65e66d688935c7f246286c8a91d9089cccf05f5` | Add page-error test trace |
 | `93219ef2823db728950dca3f0b24366d9bb03aa6` | Trace unhandled rejections and console error locations |
+| `f1d8f113c15939119bec6d024d27d9bfd5ff52b9` | Final documentation close (intermediate tree snapshot corrected immediately afterward) |
+| `b7f43b328a753608414d4f7bffdf1ea33e09e477` | Restore complete Today workflow snapshot and re-run all CI/Pages checks |
 
 ## 8. الحكم النهائي
 
@@ -145,3 +147,8 @@
 3. رسائل `Invalid or unexpected token` في سجل listener العام لا تزال بلا مصدر/سطر، لكنها غير حاجبة ولم تفشل E2E؛ لا يوجد دليل أنها تمثل عطل إقلاع أو ترتبط بتحذير العضويات التاريخي.
 
 **آخر نقطة مثبتة:** كل تعديلات LVE-836 منشورة ومطابقة للـSHA المختبر، وكل بوابتي CI ناجحتان، و`main` هو الفرع الوحيد. لا توجد بيانات QA دائمة أو تغييرات خارج مستودع CountFlow.
+
+
+## تصحيح الإغلاق والتحقق النهائي
+
+أظهرت مراجعة اختلاف عدد الاختبارات بعد commit التوثيق الوسيط أن لقطة شجرة ذلك commit لم تحفظ جميع ملفات التطبيق والاختبارات المعدلة. تم استرجاع النسخ المثبتة من التطبيق والاختبارات وService Worker والرؤوس في commit `b7f43b328a753608414d4f7bffdf1ea33e09e477`، مع الاحتفاظ بملفي التقرير والحالة. بعد الاسترجاع نجحت البوابتان من جديد على هذا SHA: Quality Gate #793 (221 Unit، 29 Production E2E ناجحة و4 skipped، ومطابقة Pages)، وCounter Quality #35 (221 Unit، 28 Counter E2E ناجحة و5 skipped). لذلك فإن SHA المعتمد لإغلاق LVE-836 هو `b7f43b32`، وليس commit التوثيق الوسيط.
