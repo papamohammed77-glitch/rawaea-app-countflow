@@ -23,7 +23,7 @@
 - **الملفات التي تغيرت:** countflow.html، countflow-sw.js، countflow-counter.webmanifest، countflow-counter-180.png، countflow-counter-192.png، countflow-counter-512.png، scripts/build-pages.sh، _headers، tests/unit/countflow-quality.test.mjs، tests/e2e/smoke.spec.ts، CURRENT_STATE.md، Reports/FINAL_EXECUTION_REPORT_LVE-838.md.
 - **آخر SHA قبل التنفيذ:** 1548e289ea83b80ea9e84d0941962e10e6427720.
 - **كوميتات التنفيذ:** db0b66f2b1bbb6fb83744b8f1294de6efaef1bf1 ثم 50361f4ed66d9ea5be2692768f44068ff57ef3b6.
-- **آخر نقطة مثبتة:** main على SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6 وCloudflare Pages deployment ناجح؛ GitHub Actions Unit/E2E لم تُشغّل على هذا SHA.
+- **آخر نقطة مثبتة:** كود التطبيق المنشور مبني من SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6؛ توثيق حالة النشر حُفظ في commit c017643b913855dd3f6bf043d428f79374a40a89. Cloudflare Pages deployment ناجح؛ GitHub Actions Unit/E2E لم تُشغّل على SHA الكود.
 - **التنظيف:** لا فروع، لا بيانات QA في staging، لا ملفات مؤقتة. الصور الثلاث أصول إنتاجية مطلوبة للتثبيت.
 
 **ابدأ من هنا:** افتح workflowَي CountFlow quality gate وCountFlow Counter Quality من صفحة Actions وشغّلهما عبر workflow_dispatch على main، ثم اقرأ تقارير الفشل إن وجدت. بعد نجاحها، نفّذ اختبار تثبيت وكاميرا على جهاز فعلي ورحلة مزامنة حيّة عند توفر إسناد QA.
