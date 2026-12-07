@@ -3676,3 +3676,14 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.match(worker,/countflow-sw-20261207-3/);
  assert.match(worker,/@zxing\\/library@0\\.23\\.0\\/umd\\/index\\.min\\.js/);
 });
+
+
+test('Supervisor exposes private shelf photos and listens to committed database inserts',()=>{
+ const supervisor=read('Countflow-supervisor.html');
+ assert.match(supervisor,/from\\('count_shelf_images'\\)/);
+ assert.match(supervisor,/from\\('shelf-images'\\)\\.createSignedUrls/);
+ assert.match(supervisor,/table:'count_shelf_images'/);
+ assert.match(supervisor,/loadShelfImages\\(\\)/);
+ assert.match(supervisor,/id="shelfImagesList"/);
+ assert.doesNotMatch(supervisor,/getPublicUrl\\(/);
+});
