@@ -2182,7 +2182,8 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfUi, /id="shelf-upload-button"[^>]*disabled/);
   assert.match(shelfUi, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i>/);
   assert.doesNotMatch(shelfUi, /التقط صورة واضحة للرف الحالي|فتح كاميرا الهاتف|يلزم تسجيل الدخول وجلسة نشطة وتحديد موقع الرف/);
-  assert.match(shelfUi, /مخزن صور الرف عام/);
+  assert.match(shelfUi, /مخزن خاص/);
+  assert.doesNotMatch(shelfUi, /مخزن صور الرف عام/);
 
   const start = counter.indexOf("const SHELF_IMAGE_MAX_BYTES");
   const end = counter.indexOf("function esc(s)", start);

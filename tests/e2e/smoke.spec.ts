@@ -1085,7 +1085,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#sessionName")).toContainText("اختر عملية");
   });
 
-  test("three Counter tabs switch without touching removed panels", async ({ page }) => {
+  test("four Counter tabs switch and recount remains a secondary disclosure", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await installMockCounterSession(page);
@@ -1094,10 +1094,14 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
-    await page.locator('.tabs button[data-tab="recounts"]').click();
+    await page.locator('#recountTasksDisclosure summary').click();
     await expect(page.locator("#tab-recounts")).toBeVisible();
     await page.locator('.tabs button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
+    await page.locator('.tabs button[data-tab="completed"]').click();
+    await expect(page.locator("#tab-completed")).toBeVisible();
+    await page.locator('.tabs button[data-tab="account"]').click();
+    await expect(page.locator("#tab-account")).toBeVisible();
     await page.locator('.tabs button[data-tab="count"]').click();
     await expect(page.locator("#tab-count")).toBeVisible();
     for (const selector of ["#cameraBtn", "#locationCameraBtn"]) {
