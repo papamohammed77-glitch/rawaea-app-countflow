@@ -3686,3 +3686,18 @@ test('Supervisor exposes private shelf photos and listens to committed database 
  assert.ok(supervisor.includes('id="shelfImagesList"'));
  assert.ok(!supervisor.includes('getPublicUrl('));
 });
+
+
+test('Counter workspace exposes four primary tabs and keeps recount secondary',()=>{
+ const source=read('countflow.html');
+ assert.ok(source.includes('data-tab="count">الجرد'));
+ assert.ok(source.includes('data-tab="history">السلة'));
+ assert.ok(source.includes('data-tab="completed">العمليات المكتملة'));
+ assert.ok(source.includes('data-tab="account">حسابي'));
+ assert.ok(source.includes('id="recountTasksDisclosure"'));
+ assert.ok(!source.includes('data-tab="recounts"'));
+ assert.ok(source.includes("status','done'"));
+ assert.ok(source.includes("status','completed'"));
+ assert.ok(source.includes('count_get_counter_cart_page'));
+ assert.ok(source.includes('completedLoadMoreBtn'));
+});

@@ -1114,6 +1114,21 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("Counter can open the completed-operations and account tabs without selecting a live operation", async ({ page }) => {
+    await installMockCounterSession(page, 0);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator("#openCompletedFromTodayBtn").click();
+    await expect(page.locator("#tab-completed")).toBeVisible();
+    await expect(page.locator("#completedOperationsList")).toContainText("لا توجد عمليات مكتملة");
+    await page.locator('.tabs button[data-tab="account"]').click();
+    await expect(page.locator("#tab-account")).toBeVisible();
+    await expect(page.locator("#accountEmail")).not.toBeEmpty();
+  });
+
   test("Counter camera uses ZXing when native BarcodeDetector is unavailable and stops cleanly", async ({ page }) => {
     await installMockCounterSession(page, 0);
     await page.route("**/@zxing/library@0.23.0/umd/index.min.js", route => route.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
