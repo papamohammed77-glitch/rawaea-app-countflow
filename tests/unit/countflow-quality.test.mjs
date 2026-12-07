@@ -3739,17 +3739,18 @@ test('Counter PWA manifest opens the Counter app and publishes installable PNG i
  const html=read('countflow.html'),worker=read('countflow-sw.js'),build=read('scripts/build-pages.sh');
  assert.ok(html.includes('<link rel="manifest" href="./countflow-counter.webmanifest">'));
  assert.ok(html.includes('<link rel="apple-touch-icon" href="./countflow-counter-180.png">'));
+ assert.ok(html.includes('<meta name="apple-mobile-web-app-capable" content="yes">'));
  const expected=[['./countflow-counter-180.png','180x180'],['./countflow-counter-192.png','192x192'],['./countflow-counter-512.png','512x512']];
  for(const [src,size] of expected){
   assert.ok(manifest.icons.some(icon=>icon.src===src&&icon.sizes===size));
-  const bytes=fs.readFileSync(path.join(root,src.replace(/^\\.\\//,'')));
+  const bytes=fs.readFileSync(path.join(root,src.replace(/^\.\//,'')));
   assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
   assert.ok(worker.includes("'"+src+"'"));
   assert.ok(build.includes(src.slice(2)));
  }
  assert.ok(worker.includes("countflow-counter.webmanifest"));
  assert.ok(build.includes("countflow-counter.webmanifest"));
- assert.match(read('_headers'),/Content-Type: application\\/manifest\\+json/);
+ assert.match(read('_headers'),/Content-Type: application\/manifest\+json/);
 });
 
 test('Shelf image storage is private and supervisor previews use signed URLs only',()=>{
