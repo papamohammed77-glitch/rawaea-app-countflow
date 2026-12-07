@@ -1709,7 +1709,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261208-2/);
+ assert.match(sw, /countflow-sw-20261208-3/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2209,7 +2209,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261208-2/);
+  assert.match(serviceWorker, /countflow-sw-20261208-3/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3596,7 +3596,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261208-2"));
+  assert.ok(worker.includes("countflow-sw-20261208-3"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
@@ -3677,7 +3677,7 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
- assert.ok(worker.includes('countflow-sw-20261208-2'));
+ assert.ok(worker.includes('countflow-sw-20261208-3'));
  assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
  assert.ok(worker.includes('var CF_LAZY_CDN'));
  assert.ok(worker.includes('CF_LAZY_CDN.indexOf(url.href)'));
@@ -3711,10 +3711,12 @@ test('Counter exposes one persistent five-destination navigation and keeps recou
  assert.match(source,/padding:4px 4px max\(10px,env\(safe-area-inset-bottom\)\)/);
  assert.doesNotMatch(source,/@media\(min-width:720px\)\{\.counter-bottom-nav/);
  assert.match(source,/\.swal2-container\{z-index:1200!important\}/);
- assert.match(source,/body:has\(\.swal2-container\) #counterBottomNav\{pointer-events:none!important\}/);
- assert.match(source,/function syncCounterModalNavigation\(\)/);
  assert.match(source,/function initCounterModalNavigationGuard\(\)/);
- assert.match(source,/new MutationObserver\(syncCounterModalNavigation\)/);
+ assert.match(source,/activeCounterModalCount\+\+/);
+ assert.match(source,/nav\.style\.setProperty\('pointer-events','none','important'\)/);
+ assert.match(source,/result\.finally\(release\)/);
+ assert.match(source,/nav\.style\.removeProperty\('pointer-events'\)/);
+ assert.match(source,/Object\.defineProperty\(swal,'__counterBottomNavGuard'/);
  assert.match(source,/initCounterModalNavigationGuard\(\);/);
  assert.match(source,/!session\|\|!member\?'<div class="muted"[^>]*>لا توجد عملية جرد لعرض السجل/);
  assert.ok(source.includes('function paintCounterTab(tab)'));
