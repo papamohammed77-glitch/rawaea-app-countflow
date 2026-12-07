@@ -536,7 +536,7 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.doesNotMatch(barcodeCamera, /count_shelf_images|uploadShelfImage|shelf-image-input/i, "Barcode camera lifecycle must remain separate from shelf-photo capture");
 
   const start = counter.indexOf("function cameraErrorMessage(error)");
-  const end = counter.indexOf("async function cameraStart()", start);
+  const end = counter.indexOf("async function ensureZXingReader()", start);
   assert.ok(start >= 0 && end > start, "Missing camera permission error mapper");
   const cameraErrorMessage = vm.runInNewContext("(" + counter.slice(start, end).trim() + ")");
   assert.match(cameraErrorMessage({ name: "NotAllowedError" }), /إذن الكاميرا/);
