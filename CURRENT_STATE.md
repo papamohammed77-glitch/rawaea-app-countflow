@@ -1,7 +1,7 @@
 # LVE-838 — إصلاح ظهور التبويبات، بدء الكاميرا، حذف Realtime، وتثبيت PWA
 
 **التاريخ:** 7 ديسمبر 2026  
-**الحالة:** IMPLEMENTED — CI pending; لا يُعلن الإغلاق النهائي قبل قراءة نتائج GitHub Actions.  
+**الحالة:** DEPLOYED — Cloudflare Pages build SUCCESS؛ اختبارات GitHub Actions غير مشغّلة على هذا SHA، ولا يُعلن اكتمال E2E.  
 **المستودع/الفرع:** \`papamohammed77-glitch/rawaea-app-countflow\` / \`main\` فقط.  
 **قاعدة البيانات:** \`rawaea-staging\` فقط، فحص قراءة فقط.
 
@@ -13,17 +13,20 @@
 - **CODE VERIFIED:** اشتراك Realtime كان يتعامل مع INSERT وUPDATE فقط؛ أضيف DELETE إلى قناة العضو الخاصة كي تتم إعادة التحقق من الإسناد المسحوب.
 - **DATABASE VERIFIED:** مشروع rawaea-staging ACTIVE_HEALTHY. سياسة countflow_private_topic_read على realtime.messages موجودة، ومحفزات Broadcast الحالية وRealtime publication تغطي جداول CountFlow ذات الصلة.
 - **DATABASE VERIFIED:** عدد الجلسات 0 وعدد الإسنادات 0 وقت الفحص. لم تتغير قاعدة البيانات ولم تُنشأ بيانات QA؛ E2E الحي لعملية حقيقية غير متاح حتى توفر إسناد.
-- **PWA CODE VERIFIED:** manifest مستقل يفتح countflow.html بوضع standalone، وأيقونات PNG 180/192/512، وروابط manifest/apple-touch-icon، وملفات النشر وService Worker precache محدثة. الإصدار الجديد: countflow-sw-20261207-5. هذه PWA وليست APK أصلية.
-- **الاختبارات المضافة:** اختبار بنية DOM، manifest/icons، اشتراك Realtime DELETE، ترتيب طلب الكاميرا قبل القارئ، وE2E لفشل CDN مع إبقاء المعاينة وإغلاق stream.
-- **نتيجة CI:** Pending وقت هذه النقطة؛ يجب مراجعة Quality Gate وCountFlow Counter Quality قبل إعلان COMPLETED.
-- **المرحلة البرمجية:** أُنجز التنفيذ والاختبارات المصدرية؛ انتظار CI.
+- **PWA CODE VERIFIED:** manifest مستقل يفتح countflow.html بوضع standalone، وأيقونات PNG صالحة بأبعاد 180×180 و192×192 و512×512، وروابط manifest/apple-touch-icon ووسوم iOS standalone، وملفات النشر وService Worker precache محدثة. الإصدار: countflow-sw-20261207-5. هذه PWA وليست APK أصلية.
+- **الاختبارات المضافة:** اختبار بنية DOM، manifest/icons، اشتراك Realtime DELETE، ترتيب طلب الكاميرا قبل القارئ، وE2E لفشل CDN مع إبقاء المعاينة وإغلاق stream. تم إصلاح تعبيرات regex في اختبار manifest وفحص syntax لوحدة الاختبارات.
+- **DEPLOYMENT VERIFIED:** Cloudflare Pages check run 146913257393 على SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6 انتهى SUCCESS؛ رابط المعاينة https://82dab016.rawaea-app-countflow.pages.dev.
+- **GITHUB ACTIONS:** لا يوجد workflow run مرتبط بـ SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6 وقت التحقق. آخر تشغيلين ظاهرين ما زالا على SHA السابق 1548e289ea83b80ea9e84d0941962e10e6427720 وبحالة startup_failure؛ لم يتم احتساب Unit/E2E كـ PASS.
+- **STATIC VERIFICATION:** JavaScript inline في countflow.html اجتاز parse، وبنية DOM لا تحتوي إغلاق tags غير متوازن، و#counterBottomNav أصبح خارج #counterWorkbench، وملف manifest JSON صالح، وتواقيع PNG وأبعادها صحيحة.
+- **المرحلة البرمجية:** تم التنفيذ والـ deploy؛ فحوص المصدر اليدوية اجتازت، لكن node --test وPlaywright E2E لم يُشغّلا على هذا SHA لعدم وجود Actions run.
 - **المرحلة الميدانية:** لم تبدأ (كاميرا فعلية وتثبيت على Android/iOS).
 - **الملفات التي تغيرت:** countflow.html، countflow-sw.js، countflow-counter.webmanifest، countflow-counter-180.png، countflow-counter-192.png، countflow-counter-512.png، scripts/build-pages.sh، _headers، tests/unit/countflow-quality.test.mjs، tests/e2e/smoke.spec.ts، CURRENT_STATE.md، Reports/FINAL_EXECUTION_REPORT_LVE-838.md.
 - **آخر SHA قبل التنفيذ:** 1548e289ea83b80ea9e84d0941962e10e6427720.
-- **آخر نقطة مثبتة:** التعديلات البرمجية والاختبارات أُعدت للالتزام على main؛ لا يُعلن اكتمال CI حتى تظهر النتيجة الفعلية.
+- **كوميتات التنفيذ:** db0b66f2b1bbb6fb83744b8f1294de6efaef1bf1 ثم 50361f4ed66d9ea5be2692768f44068ff57ef3b6.
+- **آخر نقطة مثبتة:** main على SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6 وCloudflare Pages deployment ناجح؛ GitHub Actions Unit/E2E لم تُشغّل على هذا SHA.
 - **التنظيف:** لا فروع، لا بيانات QA في staging، لا ملفات مؤقتة. الصور الثلاث أصول إنتاجية مطلوبة للتثبيت.
 
-**ابدأ من هنا:** اقرأ \`Reports/FINAL_EXECUTION_REPORT_LVE-838.md\`، افحص HEAD على main ونتائج Actions للـ commit الناتج، ولا تكرر أعمال LVE-838 إذا كانت نتائج CI خضراء. بعد ذلك يبقى فقط اختبار PWA والكاميرا على أجهزة فعلية ورحلة عمل حيّة عند توفر تكليف حقيقي.
+**ابدأ من هنا:** افتح workflowَي CountFlow quality gate وCountFlow Counter Quality من صفحة Actions وشغّلهما عبر workflow_dispatch على main، ثم اقرأ تقارير الفشل إن وجدت. بعد نجاحها، نفّذ اختبار تثبيت وكاميرا على جهاز فعلي ورحلة مزامنة حيّة عند توفر إسناد QA.
 
 ---
 

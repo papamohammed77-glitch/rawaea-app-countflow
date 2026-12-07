@@ -4,7 +4,7 @@
 **المستودع:** \`papamohammed77-glitch/rawaea-app-countflow\`  
 **الفرع:** \`main\` فقط  
 **قاعدة البيانات الوحيدة التي تم فحصها:** \`rawaea-staging\` (\`hfzznsiprnwkpayskzhu\`)  
-**الحالة عند إنشاء هذا التقرير:** التعديلات البرمجية منفذة؛ تشغيل CI بعد الـ commit مطلوب قبل إعلان الإغلاق.
+**الحالة بعد النشر:** التنفيذ على main؛ Cloudflare Pages build ناجح على SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6. GitHub Actions لم تنشئ runs على هذا SHA، لذا Unit/E2E غير معتمدة حتى الآن.
 
 ## 1. نقطة الاستلام وما ثبت قبل التعديل
 
@@ -45,7 +45,7 @@
 
 ### 2.4 جعل تطبيق مسؤول الجرد قابلاً للتثبيت كتطبيق PWA مستقل
 
-أُضيف \`countflow-counter.webmanifest\`، ويشير من صفحة \`countflow.html\` مباشرة إلى مسار بدء التطبيق نفسه، وليس إلى \`index.html\`. يحدد manifest وضع \`standalone\` ونطاق التطبيق وأيقونات PNG بمقاسات 180 و192 و512 بكسل. أُضيف رابط Apple touch icon.
+أُضيف \`countflow-counter.webmanifest\`، ويشير من صفحة \`countflow.html\` مباشرة إلى مسار بدء التطبيق نفسه، وليس إلى \`index.html\`. يحدد manifest وضع standalone ونطاق التطبيق وأيقونات PNG بمقاسات 180 و192 و512 بكسل. أُضيف رابط Apple touch icon ووسما apple-mobile-web-app-capable وapple-mobile-web-app-title لدعم الإضافة إلى الشاشة الرئيسية في Safari على iOS.
 
 تم تحديث:
 - قائمة ملفات النشر في \`scripts/build-pages.sh\`.
@@ -64,9 +64,13 @@
 - اختبار E2E يحاكي فشل تحميل ZXing ويتحقق من ظهور المعاينة، وظهور الرسالة البديلة، وإيقاف مسار الكاميرا عند النقر مرة أخرى.
 - اختبار E2E الموجود مسبقاً يظل يغطي ZXing الناجح وقراءة رمز QA وهمي وإيقاف التدفق.
 
-**نتيجة الاختبارات:** بانتظار نتائج GitHub Actions على commit هذا التنفيذ. لا تُسجل نتيجة PASS قبل ظهورها في GitHub Actions.
+**DEPLOYMENT VERIFIED:** Cloudflare Pages check run 146913257393 على SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6 انتهى SUCCESS. رابط المعاينة المنشور: https://82dab016.rawaea-app-countflow.pages.dev.
 
-**تكامل Supabase:** فُحصت staging قراءةً فقط. لم تُنشأ بيانات QA في قاعدة البيانات، ولم يُجر أي تغيير في المخطط أو الصلاحيات. تعذر إجراء E2E حي لعدم وجود جلسات أو إسنادات في staging؛ الاختبارات التفاعلية في CI تستخدم Supabase mock.
+**GITHUB ACTIONS:** لم يظهر أي workflow run مرتبط بـ SHA 50361f4ed66d9ea5be2692768f44068ff57ef3b6 عند التحقق. أحدث تشغيلَي workflow لا يزالان مرتبطين بالرأس السابق 1548e289ea83b80ea9e84d0941962e10e6427720، وكلاهما انتهى startup_failure. بالتالي لم يُشغّل node --test أو Playwright E2E على التعديل الحالي ولا أسجل PASS لهما.
+
+**STATIC VERIFICATION:** اجتاز inline JavaScript في countflow.html فحص parse، وبنية DOM متوازنة في الجزء المرئي من المستند، وشريط التنقل الخماسي خارج #counterWorkbench، وملف manifest صالح JSON، وتواقيع PNG وأبعادها (180×180، 192×192، 512×512) صحيحة. تم تصحيح تعبيرات regex في اختبارات manifest وفحص syntax لملف unit test.
+
+**تكامل Supabase:** فُحصت staging قراءةً فقط. مشغل count_assignments موجود على AFTER INSERT OR DELETE OR UPDATE، ووظيفة countflow_broadcast_changes تمرر TG_OP إلى قناة countflow:member:<member_id>؛ لذلك حدث DELETE الذي أضفنا له listener له مصدر بث فعلي في قاعدة البيانات. سياسة realtime.messages الحالية وإعدادات publication لم تتغير. لم تُنشأ بيانات QA ولم يتغير المخطط أو الصلاحيات. تعذر اختبار الرحلة الحية لعدم وجود جلسات أو إسنادات في staging وقت الفحص.
 
 ## 4. الملفات المعدلة
 
@@ -98,8 +102,8 @@
 
 ### الأولوية 1 — فحص CI وإغلاق الانحدار
 - **الدليل:** CODE VERIFIED — أصل عيب الظهور هو تداخل DOM بين \`#counterBottomNav\` و\`#counterWorkbench\`.
-- **الحالة:** التعديل واختبارات الانحدار موجودة في المصدر؛ نتيجة CI ما زالت Pending وقت كتابة هذا الإصدار.
-- **العمل المحدد:** افحص تشغيلَي Quality Gate وCountFlow Counter Quality المرتبطين برأس \`main\` الجديد. إذا فشل اختبار، راجع log/artifact المحدد ثم أصلح السبب في \`main\` فقط.
+- **الحالة:** Cloudflare deployment ناجح؛ لا يوجد GitHub Actions run على commit التنفيذ، وبالتالي اختبارات Node وPlaywright غير محسومة.
+- **العمل المحدد:** شغّل يدويّاً workflowَي CountFlow quality gate وCountFlow Counter Quality عبر workflow_dispatch على main، ثم راجع logs/artifacts. أصلح أي فشل في main فقط. روابط التشغيل: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/workflows/countflow-quality.yml وhttps://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/workflows/countflow-counter-quality.yml.
 - **القبول:** كل وظائف Unit/E2E ذات الصلة خضراء؛ اختبار Today يثبت ظهور الشريط والأزرار الخمسة.
 - **التنظيف:** لا توجد بيانات staging أو فروع أو ملفات scratch متروكة.
 
@@ -116,11 +120,12 @@
 - **التنظيف:** احذف كل كيانات \`QA_\` المنشأة وتحقق من العدّادات بعد التنظيف.
 
 ### حالة التسليم
-- **المرحلة البرمجية:** التعديلات واختبارات المصدر وE2E أُضيفت؛ CI غير محسوم حتى تشغيل GitHub Actions.
+- **المرحلة البرمجية:** التعديلات committed وCloudflare Pages deploy ناجح؛ static verification اجتاز، لكن GitHub Actions لم تُشغّل Unit/E2E على SHA الحالي.
 - **المرحلة الميدانية:** لم تبدأ.
 - **الفرع:** \`main\` فقط؛ لا فروع جديدة.
-- **آخر commit قبل التنفيذ:** \`1548e289ea83b80ea9e84d0941962e10e6427720\`.
+- **رأس main عند التسليم:** 50361f4ed66d9ea5be2692768f44068ff57ef3b6.
+- **كوميت التنفيذ الأساسي:** db0b66f2b1bbb6fb83744b8f1294de6efaef1bf1.
 - **الملفات التي تغيرت:** القائمة أعلاه.
 - **قاعدة البيانات:** \`rawaea-staging\` لم تتغير؛ لا بيانات QA أُنشئت.
-- **ابدأ من هنا:** اقرأ هذا التقرير ثم أعلى إدخال LVE-838 في \`CURRENT_STATE.md\`، وتحقق من HEAD الفعلي على \`main\`، ثم افحص نتائج CI على commit التنفيذ. لا تكرر إصلاح التنقل أو إعادة ترتيب الكاميرا إلا إذا ظهر regression قابل لإعادة الإنتاج.
+- **ابدأ من هنا:** شغّل workflowَي الجودة يدوياً عبر workflow_dispatch على main. بعد نجاحهما، نفّذ اختبار الجهاز الفعلي للـ PWA والكاميرا، ثم رحلة مزامنة حيّة عندما يتوفر إسناد QA. لا تكرر إصلاح التنقل أو ترتيب الكاميرا إلا عند ظهور regression قابل لإعادة الإنتاج.
 
