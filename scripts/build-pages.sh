@@ -27,10 +27,14 @@ cp "$SCRIPT_DIR/index.html" \
    "$SCRIPT_DIR/countflow-sw.js" \
    "$SCRIPT_DIR/manifest.webmanifest" \
    "$SCRIPT_DIR/countflow-icon.svg" \
+   "$SCRIPT_DIR/countflow-counter.webmanifest" \
+   "$SCRIPT_DIR/countflow-counter-180.png" \
+   "$SCRIPT_DIR/countflow-counter-192.png" \
+   "$SCRIPT_DIR/countflow-counter-512.png" \
    "$SCRIPT_DIR/_headers" \
    "$OUT_DIR/"
 
-for file in index.html countflow-admin.html countflow.html Countflow-supervisor.html countflow-control.html countflow-core.js countflow-sw.js manifest.webmanifest countflow-icon.svg _headers build-info.json; do
+for file in index.html countflow-admin.html countflow.html Countflow-supervisor.html countflow-control.html countflow-core.js countflow-sw.js manifest.webmanifest countflow-icon.svg countflow-counter.webmanifest countflow-counter-180.png countflow-counter-192.png countflow-counter-512.png _headers build-info.json; do
   test -s "$OUT_DIR/$file"
 done
 

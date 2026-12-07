@@ -1,3 +1,32 @@
+# LVE-838 — إصلاح ظهور التبويبات، بدء الكاميرا، حذف Realtime، وتثبيت PWA
+
+**التاريخ:** 7 ديسمبر 2026  
+**الحالة:** IMPLEMENTED — CI pending; لا يُعلن الإغلاق النهائي قبل قراءة نتائج GitHub Actions.  
+**المستودع/الفرع:** \`papamohammed77-glitch/rawaea-app-countflow\` / \`main\` فقط.  
+**قاعدة البيانات:** \`rawaea-staging\` فقط، فحص قراءة فقط.
+
+## نقطة الاستلام والتحقيق
+- **CODE VERIFIED:** رأس main قبل التعديل \`1548e289ea83b80ea9e84d0941962e10e6427720\`.
+- **CODE VERIFIED:** شريط التنقل ذي الوجهات الخمس كان داخل \`#counterWorkbench\`. وكان \`paintCounterTab('today')\` يخفي \`#counterWorkbench\`، فيختفي الشريط معه. أُغلق wrapper الخاص بالـ workbench قبل الشريط؛ بقيت Today وجهة الدخول الأولى والوجهات الخمس هي: اليوم، الجرد، السلة، العمليات المكتملة، حسابي.
+- **CODE VERIFIED:** Today view يعرض عمليات اليوم، عمليات مستمرة من أيام سابقة، وعمليات غير محددة الموعد، ويحترم موعد العملية وحالة المشرف. لم يُعد بناء منطق الإسناد.
+- **CODE VERIFIED:** cameraStart كان يحمل قارئ ZXing/يجرب BarcodeDetector قبل طلب getUserMedia. أُعيد الترتيب لطلب الكاميرا أولاً، وإظهار الفيديو والحالة، ثم تهيئة القارئ. عند فشل القارئ تبقى الكاميرا مفتوحة مع رسالة إدخال يدوي/إعادة المحاولة.
+- **CODE VERIFIED:** اشتراك Realtime كان يتعامل مع INSERT وUPDATE فقط؛ أضيف DELETE إلى قناة العضو الخاصة كي تتم إعادة التحقق من الإسناد المسحوب.
+- **DATABASE VERIFIED:** مشروع rawaea-staging ACTIVE_HEALTHY. سياسة countflow_private_topic_read على realtime.messages موجودة، ومحفزات Broadcast الحالية وRealtime publication تغطي جداول CountFlow ذات الصلة.
+- **DATABASE VERIFIED:** عدد الجلسات 0 وعدد الإسنادات 0 وقت الفحص. لم تتغير قاعدة البيانات ولم تُنشأ بيانات QA؛ E2E الحي لعملية حقيقية غير متاح حتى توفر إسناد.
+- **PWA CODE VERIFIED:** manifest مستقل يفتح countflow.html بوضع standalone، وأيقونات PNG 180/192/512، وروابط manifest/apple-touch-icon، وملفات النشر وService Worker precache محدثة. الإصدار الجديد: countflow-sw-20261207-5. هذه PWA وليست APK أصلية.
+- **الاختبارات المضافة:** اختبار بنية DOM، manifest/icons، اشتراك Realtime DELETE، ترتيب طلب الكاميرا قبل القارئ، وE2E لفشل CDN مع إبقاء المعاينة وإغلاق stream.
+- **نتيجة CI:** Pending وقت هذه النقطة؛ يجب مراجعة Quality Gate وCountFlow Counter Quality قبل إعلان COMPLETED.
+- **المرحلة البرمجية:** أُنجز التنفيذ والاختبارات المصدرية؛ انتظار CI.
+- **المرحلة الميدانية:** لم تبدأ (كاميرا فعلية وتثبيت على Android/iOS).
+- **الملفات التي تغيرت:** countflow.html، countflow-sw.js، countflow-counter.webmanifest، countflow-counter-180.png، countflow-counter-192.png، countflow-counter-512.png، scripts/build-pages.sh، _headers، tests/unit/countflow-quality.test.mjs، tests/e2e/smoke.spec.ts، CURRENT_STATE.md، Reports/FINAL_EXECUTION_REPORT_LVE-838.md.
+- **آخر SHA قبل التنفيذ:** 1548e289ea83b80ea9e84d0941962e10e6427720.
+- **آخر نقطة مثبتة:** التعديلات البرمجية والاختبارات أُعدت للالتزام على main؛ لا يُعلن اكتمال CI حتى تظهر النتيجة الفعلية.
+- **التنظيف:** لا فروع، لا بيانات QA في staging، لا ملفات مؤقتة. الصور الثلاث أصول إنتاجية مطلوبة للتثبيت.
+
+**ابدأ من هنا:** اقرأ \`Reports/FINAL_EXECUTION_REPORT_LVE-838.md\`، افحص HEAD على main ونتائج Actions للـ commit الناتج، ولا تكرر أعمال LVE-838 إذا كانت نتائج CI خضراء. بعد ذلك يبقى فقط اختبار PWA والكاميرا على أجهزة فعلية ورحلة عمل حيّة عند توفر تكليف حقيقي.
+
+---
+
 # LVE-837 — Phase 2 verification correction: retain planned-session guards
 **Last Verified Event:** 2026-12-07 — CI failures traced to two static source-contract mismatches; corrective source patch committed.
 - Failing runs for prior phase2 commit `e6dd1cf02e53249cf457e90543f125418797a497`: Counter Quality `47891153427` and Quality Gate `47891153457`.

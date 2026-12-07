@@ -9,3 +9,10 @@
 
 /countflow-sw.js
   Cache-Control: no-cache, must-revalidate
+
+/countflow-counter.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: no-cache, must-revalidate
+
+/countflow-counter-*.png
+  Cache-Control: public, max-age=86400

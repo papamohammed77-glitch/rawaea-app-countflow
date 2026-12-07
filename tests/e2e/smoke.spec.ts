@@ -1207,6 +1207,38 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
   });
 
+  test("Counter requests camera permission before remote decoder loading and keeps preview usable when decoding is unavailable", async ({ page }) => {
+    await installMockCounterSession(page, 0);
+    await page.route("**/@zxing/library@0.23.0/umd/index.min.js", async route => {
+      await page.evaluate(() => { (window as any).__cameraDecoderRequested = true; });
+      await route.abort();
+    });
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: undefined });
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+        getUserMedia: async () => {
+          (window as any).__cameraPermissionBeforeDecoder = !(window as any).__cameraDecoderRequested;
+          return { getTracks: () => [{ stop: () => { (window as any).__cameraTrackStopped = true; } }] };
+        }
+      }});
+      Object.defineProperty(HTMLMediaElement.prototype, "srcObject", { configurable: true, get() { return (this as any).__mockSrcObject || null; }, set(value) { (this as any).__mockSrcObject = value; } });
+      HTMLMediaElement.prototype.play = function() { return Promise.resolve(); };
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator("#cameraBtn").click();
+    await expect(page.locator("#cameraStage")).toBeVisible();
+    await expect(page.locator("#cameraStatus")).toContainText("قارئ الباركود غير متاح");
+    expect(await page.evaluate(() => (window as any).__cameraPermissionBeforeDecoder)).toBe(true);
+    await expect(page.locator("#cameraBtn")).toBeEnabled();
+    await page.locator("#cameraBtn").click();
+    await expect(page.locator("#cameraStage")).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
+  });
+
   test("result history groups repeated product counts by assigned shelf without merging rows", async ({ page }) => {
     await installMockCounterSession(page, 8);
     await page.goto("/countflow.html");

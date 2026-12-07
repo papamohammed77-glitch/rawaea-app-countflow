@@ -521,6 +521,9 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.match(counter, /function setCameraState\(state,message\)/);
   assert.match(counter, /if\(!window\.isSecureContext\)/);
   assert.match(counter, /navigator\.mediaDevices\.getUserMedia/);
+  const cameraStart = counter.slice(counter.indexOf("async function cameraStart()"), counter.indexOf("async function scanFrame()"));
+  assert.ok(cameraStart.indexOf("await navigator.mediaDevices.getUserMedia") >= 0 && cameraStart.indexOf("await ensureZXingReader()") > cameraStart.indexOf("await navigator.mediaDevices.getUserMedia"), "Camera permission must precede remote decoder loading");
+  assert.match(cameraStart, /الكاميرا تعمل، لكن قارئ الباركود غير متاح حالياً/);
   assert.match(counter, /window\.BarcodeDetector\.getSupportedFormats/);
   assert.match(counter, /cameraStarting=true/);
   assert.match(counter, /attempt!==cameraAttemptId\|\|document\.hidden/);
@@ -1706,7 +1709,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261207-4/);
+ assert.match(sw, /countflow-sw-20261207-5/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2206,7 +2209,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261207-4/);
+  assert.match(serviceWorker, /countflow-sw-20261207-5/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3593,7 +3596,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261207-4"));
+  assert.ok(worker.includes("countflow-sw-20261207-5"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
@@ -3674,7 +3677,7 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
- assert.ok(worker.includes('countflow-sw-20261207-4'));
+ assert.ok(worker.includes('countflow-sw-20261207-5'));
  assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
  assert.ok(worker.includes('var CF_LAZY_CDN'));
  assert.ok(worker.includes('CF_LAZY_CDN.indexOf(url.href)'));
@@ -3706,12 +3709,48 @@ test('Counter exposes one persistent five-destination navigation and keeps recou
  assert.ok(source.includes('id="recountTasksDisclosure"'));
  assert.ok(!source.includes('data-tab="recounts"'));
  assert.ok(!source.includes('<div class="tabs">'));
+ assert.ok(source.includes('</div><!-- /#counterWorkbench -->') && source.indexOf('</div><!-- /#counterWorkbench -->') < source.indexOf('<nav id="counterBottomNav"'),"The persistent navigation must be a sibling of the hidden workbench");
  assert.ok(source.includes("status','done'"));
  assert.ok(source.includes("status','completed'"));
  assert.ok(source.includes('count_get_counter_cart_page'));
  assert.ok(source.includes('completedLoadMoreBtn'));
 });
 
+
+
+
+test('Counter Realtime member channel refreshes on DELETE as well as INSERT and UPDATE',()=>{
+ const source=read('countflow.html');
+ const start=source.indexOf('async function subscribe()'),end=source.indexOf('let scanning=',start);
+ assert.ok(start>=0&&end>start);
+ const subscribe=source.slice(start,end);
+ assert.match(subscribe, /\.on\('broadcast',\{event:'INSERT'\},handleMemberBroadcast\)/);
+ assert.match(subscribe, /\.on\('broadcast',\{event:'UPDATE'\},handleMemberBroadcast\)/);
+ assert.match(subscribe, /\.on\('broadcast',\{event:'DELETE'\},handleMemberBroadcast\)/);
+ assert.match(source,/async function handleMemberBroadcast\(msg\)/);
+});
+
+test('Counter PWA manifest opens the Counter app and publishes installable PNG icons',()=>{
+ const manifest=JSON.parse(read('countflow-counter.webmanifest'));
+ assert.equal(manifest.start_url,'./countflow.html');
+ assert.equal(manifest.scope,'./');
+ assert.equal(manifest.display,'standalone');
+ assert.ok(manifest.display_override.includes('standalone'));
+ const html=read('countflow.html'),worker=read('countflow-sw.js'),build=read('scripts/build-pages.sh');
+ assert.ok(html.includes('<link rel="manifest" href="./countflow-counter.webmanifest">'));
+ assert.ok(html.includes('<link rel="apple-touch-icon" href="./countflow-counter-180.png">'));
+ const expected=[['./countflow-counter-180.png','180x180'],['./countflow-counter-192.png','192x192'],['./countflow-counter-512.png','512x512']];
+ for(const [src,size] of expected){
+  assert.ok(manifest.icons.some(icon=>icon.src===src&&icon.sizes===size));
+  const bytes=fs.readFileSync(path.join(root,src.replace(/^\\.\\//,'')));
+  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.ok(worker.includes("'"+src+"'"));
+  assert.ok(build.includes(src.slice(2)));
+ }
+ assert.ok(worker.includes("countflow-counter.webmanifest"));
+ assert.ok(build.includes("countflow-counter.webmanifest"));
+ assert.match(read('_headers'),/Content-Type: application\\/manifest\\+json/);
+});
 
 test('Shelf image storage is private and supervisor previews use signed URLs only',()=>{
  const migration=read('database/migrations/20261207161447_countflow_shelf_images_private_bucket_align_v1.sql');
