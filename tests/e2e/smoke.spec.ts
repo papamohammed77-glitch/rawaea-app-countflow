@@ -1140,7 +1140,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
+    await expectCounterToday(page);
     const nav=page.locator("#counterBottomNav");
     await expect(nav).toBeVisible();
     await expect(nav.locator("button")).toHaveCount(5);

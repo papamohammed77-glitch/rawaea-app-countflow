@@ -124,6 +124,9 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 .counter-bottom-nav button i{font-size:19px;line-height:1}
 .counter-bottom-nav button span{display:block;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .counter-bottom-nav button.active{background:transparent;color:#2563eb}
+/* A modal must remain above the persistent navigation; disable background tabs while it is open. */
+.swal2-container{z-index:1200!important}
+body.swal2-shown #counterBottomNav{pointer-events:none!important}
 .counter-bottom-nav button:active{transform:scale(.96)}
 .counter-bottom-nav button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 @media(max-width:380px){.counter-bottom-nav button{font-size:9px}.counter-bottom-nav button i{font-size:16px}}
@@ -491,7 +494,7 @@ function renderCounterResults(){
   '<section class="counter-result-group" data-location-group="'+esc(group.key)+'">'+
    '<div class="counter-result-group-head"><strong>'+esc(group.label)+'</strong><small>'+group.cards.length.toLocaleString('ar-EG')+' نتيجة</small></div>'+
    '<div class="counter-result-grid">'+group.cards.join('')+'</div></section>'
- ).join(''):'<div class="muted" style="font-size:12px;text-align:center;padding:18px">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>';
+ ).join(''):(!session||!member?'<div class="muted" style="font-size:12px;text-align:center;padding:18px">لا توجد عملية جرد لعرض السجل.</div>':'<div class="muted" style="font-size:12px;text-align:center;padding:18px">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>');
  const loaded=counterCartRows?.length||0,total=Number(counterCartTotal||0);
  $('historyRangeLabel').textContent=total?'عرض '+String(loaded)+' من '+String(total)+' إدخال':'لا توجد إدخالات بعد';
  const button=$('loadMoreHistoryBtn');
