@@ -3702,3 +3702,13 @@ test('Counter workspace exposes four primary tabs and keeps recount secondary',(
  assert.ok(source.includes('count_get_counter_cart_page'));
  assert.ok(source.includes('completedLoadMoreBtn'));
 });
+
+
+test('Shelf image storage is private and supervisor previews use signed URLs only',()=>{
+ const migration=read('database/migrations/20261207161447_countflow_shelf_images_private_bucket_align_v1.sql');
+ const supervisor=read('Countflow-supervisor.html');
+ assert.ok(migration.includes("SET public=false"));
+ assert.ok(migration.includes("SHELF_IMAGES_BUCKET_MUST_BE_PRIVATE"));
+ assert.ok(supervisor.includes("from('shelf-images').createSignedUrls"));
+ assert.ok(!supervisor.includes('getPublicUrl('));
+});
