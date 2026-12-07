@@ -1,3 +1,17 @@
+# LVE-837 — تحقيق ظهور تبويبات Counter وقابلية تثبيت PWA
+**Last Verified Event:** 2026-12-07 — Phase 1 diagnosis completed; no source/database writes.
+- Repository: `papamohammed77-glitch/rawaea-app-countflow` · branch: `main` · baseline HEAD: `d23e1599c7c8d7f23b422ce12ec885a52833eef2`.
+- **Root cause (CODE VERIFIED):** `countflow.html` contains four buttons (`count/history/completed/account`) nested inside hidden `#counterWorkbench`; Today is a separate sibling view. Consequently no unified five-destination navigation exists after login, and completed/account are inaccessible until opening an operation.
+- **PWA root cause (CODE VERIFIED):** Counter links to the generic `manifest.webmanifest` whose `start_url` is `./index.html`; no dedicated Counter manifest or 192/512 PNG icons; current Pages allowlist and Service Worker do not publish/cache Counter-specific PWA assets.
+- **Baseline CI:** Counter Quality run `47866568288` SUCCESS; Quality Gate run `47866567771` SUCCESS on baseline HEAD.
+- **DATABASE VERIFIED (read-only):** project `rawaea-staging` ACTIVE_HEALTHY; projects=1, members=7, sessions=0, assignments=0, entries=0. No human assigned-session E2E can run until an authorized test assignment exists.
+- **Evidence reviewed:** full Constitution, complete CURRENT_STATE retrieval, AGENTS/ARCHITECTURE/USER_FIRST protocol, last three LVE-834/835/836 reports, six counter consultations, current Counter/manifest/SW/build/test source.
+- **Safety:** no ERP or SMART ERP writes; no DDL/DML/RLS/RPC/Edge changes; no QA rows, branches, or temporary repository files created.
+- **Next:** Phase 2 creates a workspace-level five-tab navigation and E2E coverage; Phase 3 creates a Counter-specific installable PWA manifest/assets and extends SW/Pages allowlist.
+Legacy CURRENT_STATE history is retained below without rewriting historical entries.
+
+---
+
 ## LVE-828 — تثبيت هوية المالك وحصر بيانات دخوله واستبعاد نشاطه من سجل التدقيق
 
 **التاريخ:** 5 ديسمبر 2026 — Africa/Cairo.  
