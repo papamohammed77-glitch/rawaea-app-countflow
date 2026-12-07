@@ -310,7 +310,9 @@ test("planned assignments cannot enter the Counter workbench and active-session 
   assert.match(activate.slice(plannedGuard, resetContext), /toast\([^;]*العملية مجدولة[^;]*\);return/);
   assert.match(activate, /counterCartProducts=\{\};counterCartImageUrls=\{\};counterCartLocations=\{\};counterCartServerTotalsByUnit=\{\}/);
   assert.match(counter, /async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
-  assert.match(counter, /data-open-session=.*?\+\(planned\?'disabled aria-disabled="true"':'\)/);
+  const todayCardRenderer = counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
+  assert.ok(todayCardRenderer.includes("data-open-session="));
+  assert.ok(todayCardRenderer.includes("(planned?'disabled aria-disabled=\"true\"':'')"));
 });
 
 test("separate Supervisor app remains live-monitoring and team-assignment only", () => {

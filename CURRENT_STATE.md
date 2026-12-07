@@ -4821,3 +4821,6 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 - Phase 3 CI وPages parity pending؛ Live acceptance مفتوحة بسبب عدم وجود تكليفات حقيقية.
 
 **آخر نقطة مثبتة:** Phase 2 source/test implementation. Phase 3 لم تبدأ قبل commit التحقق.
+
+
+**LVE-836 CI correction 2:** 220/221 Unit tests passed; the only remaining test failure was a brittle regex for string-concatenated Today-card HTML. Replaced by direct assertions for the operation action and disabled planned expression. Final CI rerun pending.
