@@ -3790,20 +3790,34 @@ function setItemMethod(method){
  state.itemMethodTouched=true;renderItemBaseUnits(method==='mass'?'كجم':method==='volume'?'لتر':'قطعة',method);
  if(method==='mass'&&!String($('itemBarcode').value||'').trim()){$('itemBarcode').value=generateInternalItemBarcode();setItemBarcodeStatus();}
 }
+async function ensureAdminZXingReader(){
+ if(typeof window.ZXing?.BrowserMultiFormatReader==='function')return true;
+ if(state.itemCameraLoader)return state.itemCameraLoader;
+ state.itemCameraLoader=new Promise(resolve=>{const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.23.0/umd/index.min.js';script.crossOrigin='anonymous';script.onload=()=>resolve(typeof window.ZXing?.BrowserMultiFormatReader==='function');script.onerror=()=>resolve(false);document.head.appendChild(script)}).finally(()=>{if(typeof window.ZXing?.BrowserMultiFormatReader!=='function')state.itemCameraLoader=null});
+ return state.itemCameraLoader;
+}
 async function startItemBarcodeCamera(){
  const modal=$('itemCameraModal'),video=$('itemCameraVideo'),status=$('itemCameraStatus');
- if(!navigator.mediaDevices?.getUserMedia||!window.BarcodeDetector){notify('المتصفح لا يدعم مسح الباركود بالكاميرا. استخدم الماسح الخارجي أو الإدخال اليدوي.',true);return;}
+ if(!navigator.mediaDevices?.getUserMedia){notify('الوصول إلى الكاميرا غير متاح على هذا الجهاز.',true);return}
  try{
-  const allowed=['ean_13','ean_8','upc_a','upc_e','code_128','itf'],supported=typeof BarcodeDetector.getSupportedFormats==='function'?await BarcodeDetector.getSupportedFormats():allowed;
-  const formats=allowed.filter(x=>supported.includes(x)),detector=new BarcodeDetector({formats:formats.length?formats:undefined});
+  let detector=null;
+  if(typeof window.BarcodeDetector==='function'){try{const allowed=['ean_13','ean_8','upc_a','upc_e','code_128','itf'],supported=typeof BarcodeDetector.getSupportedFormats==='function'?await BarcodeDetector.getSupportedFormats():allowed,formats=allowed.filter(x=>supported.includes(x));if(formats.length)detector=new BarcodeDetector({formats})}catch(error){console.info('Admin native BarcodeDetector unavailable; trying ZXing.',error)}}
+  if(!detector&&!(await ensureAdminZXingReader()))throw new Error('BARCODE_DECODER_UNAVAILABLE');
+  state.itemCameraActive=true;modal.classList.remove('hidden');status.textContent='جارٍ تشغيل الكاميرا…';
   state.itemCameraStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
-  video.srcObject=state.itemCameraStream;await video.play();modal.classList.remove('hidden');status.textContent='';state.itemCameraActive=true;
-  const scan=async()=>{if(!state.itemCameraActive)return;try{const found=await detector.detect(video);if(found?.length){$('itemBarcode').value=found[0].rawValue||'';setItemBarcodeStatus();stopItemBarcodeCamera();$('itemBarcode').focus();notify('تم التقاط الباركود من الكاميرا.');return;}}catch(_){status.textContent='تعذرت قراءة الرمز الحالي؛ ثبّت الكاميرا وحاول مرة أخرى.';}if(state.itemCameraActive)state.itemCameraFrame=requestAnimationFrame(scan);};
-  state.itemCameraFrame=requestAnimationFrame(scan);
- }catch(error){stopItemBarcodeCamera();notify('تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا ومن اتصال HTTPS.',true);}
+  video.srcObject=state.itemCameraStream;await video.play();status.textContent='';
+  if(detector){
+   const scan=async()=>{if(!state.itemCameraActive)return;try{const found=await detector.detect(video);if(found?.length){$('itemBarcode').value=found[0].rawValue||'';setItemBarcodeStatus();stopItemBarcodeCamera();$('itemBarcode').focus();notify('تم التقاط الباركود من الكاميرا.');return}}catch(_){status.textContent='تعذرت قراءة الرمز الحالي.'}if(state.itemCameraActive)state.itemCameraFrame=requestAnimationFrame(scan)};
+   state.itemCameraFrame=requestAnimationFrame(scan);
+  }else{
+   const reader=new window.ZXing.BrowserMultiFormatReader();state.itemCameraReader=reader;
+   Promise.resolve(reader.decodeFromVideoElementContinuously(video,(result,error)=>{if(!state.itemCameraActive||!result)return;const value=typeof result.getText==='function'?result.getText():result.text;if(!value)return;$('itemBarcode').value=String(value);setItemBarcodeStatus();stopItemBarcodeCamera();$('itemBarcode').focus();notify('تم التقاط الباركود من الكاميرا.')})).catch(error=>{if(state.itemCameraActive){console.warn('Admin ZXing scanner failed',error);status.textContent='تعذر قراءة الباركود بالكاميرا.'}});
+  }
+ }catch(error){stopItemBarcodeCamera();notify(error?.name==='NotAllowedError'?'إذن الكاميرا غير متاح.':error?.message==='BARCODE_DECODER_UNAVAILABLE'?'تعذر تحميل قارئ الباركود. تحقق من الاتصال ثم أعد المحاولة.':'تعذر تشغيل الكاميرا. تحقق من إذن الكاميرا ومن اتصال HTTPS.',true)}
 }
 function stopItemBarcodeCamera(){
  state.itemCameraActive=false;if(state.itemCameraFrame)cancelAnimationFrame(state.itemCameraFrame);state.itemCameraFrame=null;
+ if(state.itemCameraReader){try{state.itemCameraReader.stopContinuousDecode?.();state.itemCameraReader.reset?.()}catch(error){console.warn('Admin ZXing cleanup failed',error)}state.itemCameraReader=null;}
  if(state.itemCameraStream){for(const track of state.itemCameraStream.getTracks())track.stop();state.itemCameraStream=null;}
  const video=$('itemCameraVideo');if(video){video.pause();video.srcObject=null;}$('itemCameraModal')?.classList.add('hidden');
 }

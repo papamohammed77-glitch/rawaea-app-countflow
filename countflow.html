@@ -158,7 +158,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
   
  </div>
  <input type="file" id="shelf-image-input" accept="image/*" capture="environment" hidden>
- <button type="button" id="shelf-camera-button" class="shelf-camera-open" aria-label="التقاط صورة للرف" disabled><i class="fa-solid fa-camera" aria-hidden="true"></i></button>
+ <button type="button" id="shelf-camera-button" class="shelf-camera-open" aria-label="التقاط صورة للرف"><i class="fa-solid fa-camera" aria-hidden="true"></i></button>
  <small id="shelf-camera-hint" class="sr-only shelf-camera-hint" aria-live="polite"></small>
  <div id="shelf-camera-preview" class="shelf-camera-preview hidden">
   <img id="shelf-preview-image" alt="معاينة صورة الرف المختارة">
@@ -204,7 +204,7 @@ const URL=window.CF_Core.SUPABASE_URL;
 const KEY=window.CF_Core.PUBLISHABLE_KEY;
 const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
-let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='product',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=false,expectedSnapshot=null,expectedRequestSeq=0,fastSavePending=false;
+let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='product',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=false,expectedSnapshot=null,expectedRequestSeq=0,fastSavePending=false;
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
 let queueReportPromise=null,queueReportRequested=false;
@@ -836,7 +836,8 @@ function shelfCameraContext(){
 function updateShelfCameraAvailability(){
  const button=$('shelf-camera-button');if(!button)return;
  const context=shelfCameraContext();
- button.disabled=!context.ok||shelfUploadInProgress;
+ button.disabled=shelfUploadInProgress;
+ button.title=context.ok?'التقاط صورة للرف':context.message;
  $('shelf-camera-hint').textContent=context.ok?'سيتم ربط الصورة بالمشروع والجلسة والموقع المحدد دون تغيير عمليات العد.':context.message;
  if(!$('shelf-camera-preview').classList.contains('hidden'))$('shelf-upload-button').disabled=!shelfImageFile||!context.ok||shelfUploadInProgress;
 }
@@ -1222,7 +1223,7 @@ function setCameraState(state,message){
  const active=cameraTarget==='location'?'locationCameraBtn':'cameraBtn',other=cameraTarget==='location'?'cameraBtn':'locationCameraBtn',btn=$(active),otherBtn=$(other),status=$('cameraStatus');
  const activeTarget=cameraTarget==='location'?'كود الموقع':'كود الصنف',otherTarget=cameraTarget==='location'?'كود الصنف':'كود الموقع';
  const action=state==='active'?'إيقاف':state==='error'?'إعادة المحاولة':state==='unsupported'?'كاميرا غير متاحة':'فتح';
- if(btn){btn.setAttribute('aria-label',action+' كاميرا '+activeTarget);btn.disabled=state==='starting'||state==='unsupported';btn.setAttribute('aria-expanded',String(state==='active'))}
+ if(btn){btn.setAttribute('aria-label',action+' كاميرا '+activeTarget);btn.disabled=state==='starting';btn.setAttribute('aria-expanded',String(state==='active'))}
  if(otherBtn){otherBtn.setAttribute('aria-label','فتح كاميرا '+otherTarget);otherBtn.disabled=state==='starting'||state==='active';otherBtn.setAttribute('aria-expanded','false')}
  if(status){status.dataset.state=state;status.textContent=message||'';status.classList.toggle('hidden',!message)}
 }
@@ -1236,71 +1237,66 @@ function cameraErrorMessage(error){
  if(name==='NotSupportedError')return 'المتصفح لا يدعم قراءة الباركود بالكاميرا.';
  return 'تعذر تشغيل الكاميرا.';
 }
+async function ensureZXingReader(){
+ if(typeof window.ZXing?.BrowserMultiFormatReader==='function')return true;
+ if(zxingLoaderPromise)return zxingLoaderPromise;
+ zxingLoaderPromise=new Promise(resolve=>{
+  const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/@zxing/library@0.23.0/umd/index.min.js';script.crossOrigin='anonymous';
+  script.onload=()=>resolve(typeof window.ZXing?.BrowserMultiFormatReader==='function');
+  script.onerror=()=>resolve(false);document.head.appendChild(script);
+ }).finally(()=>{if(typeof window.ZXing?.BrowserMultiFormatReader!=='function')zxingLoaderPromise=null});
+ return zxingLoaderPromise;
+}
+function handleCameraCode(raw){
+ const code=String(raw||'').trim(),now=Date.now();if(!code)return;lastCameraSeen=now;if(code===lastCameraCode)return;lastCameraCode=code;
+ if(cameraTarget==='location'){$('locationBarcode').value=code;Promise.resolve(findLocation()).catch(error=>console.warn('Camera location lookup failed',error))}
+ else{$('barcode').value=code;Promise.resolve(findProduct()).catch(error=>console.warn('Camera product lookup failed',error))}
+}
 async function cameraStart(){
- if(!session||session.status!=='active'||member?.status!=='active'){setCameraState('unsupported','الكاميرا غير متاحة قبل بدء العملية.');return}
+ if(!session||session.status!=='active'||member?.status!=='active'){setCameraState('error','الكاميرا متاحة داخل عملية نشطة فقط.');return}
  if(stream||cameraStarting)return;
- if(!window.isSecureContext){setCameraState('unsupported','اتصال HTTPS مطلوب لتشغيل الكاميرا.');return}
- if(!('BarcodeDetector'in window)){setCameraState('unsupported','المتصفح لا يدعم قراءة الباركود بالكاميرا.');return}
- if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('unsupported','الوصول إلى الكاميرا غير متاح على هذا الجهاز.');return}
- cameraStarting=true;
- const attempt=++cameraAttemptId;
- cameraScanErrors=0;
- setCameraState('starting','جارٍ طلب إذن الكاميرا وتجهيز قارئ الباركود…');
+ if(!window.isSecureContext){setCameraState('error','اتصال HTTPS مطلوب لتشغيل الكاميرا.');return}
+ if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('error','الوصول إلى الكاميرا غير متاح على هذا الجهاز.');return}
+ cameraStarting=true;const attempt=++cameraAttemptId;cameraScanErrors=0;setCameraState('starting','جارٍ تجهيز الكاميرا وقارئ الباركود…');
  let openedStream=null;
  try{
-  const requestedFormats=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code'];
-  let formats=requestedFormats;
-  if(typeof window.BarcodeDetector.getSupportedFormats==='function'){
-   const availableFormats=await window.BarcodeDetector.getSupportedFormats();
-   if(Array.isArray(availableFormats))formats=requestedFormats.filter(format=>availableFormats.includes(format));
+  detector=null;
+  if(typeof window.BarcodeDetector==='function'){
+   try{
+    const requested=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'];let formats=requested;
+    if(typeof window.BarcodeDetector.getSupportedFormats==='function'){const supported=await window.BarcodeDetector.getSupportedFormats();if(Array.isArray(supported))formats=requested.filter(x=>supported.includes(x))}
+    if(formats.length)detector=new window.BarcodeDetector({formats});
+   }catch(error){console.info('Native BarcodeDetector unavailable; trying ZXing.',error);detector=null}
   }
+  if(!detector&&!(await ensureZXingReader()))throw new Error('BARCODE_DECODER_UNAVAILABLE');
   if(attempt!==cameraAttemptId||document.hidden)return;
-  if(!formats.length){setCameraState('unsupported','صيغ الباركود المطلوبة غير مدعومة.');return}
-  detector=new window.BarcodeDetector({formats});
   openedStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false});
   if(attempt!==cameraAttemptId||document.hidden){openedStream.getTracks().forEach(track=>track.stop());return}
-  stream=openedStream;
-  $('video').srcObject=stream;
-  $('cameraStage').classList.remove('hidden');
-  await $('video').play();
+  stream=openedStream;$('video').srcObject=stream;$('cameraStage').classList.remove('hidden');await $('video').play();
   if(attempt!==cameraAttemptId||document.hidden){cameraStop('تم إيقاف الكاميرا لأن التطبيق لم يعد في الواجهة.');return}
-  setCameraState('active','الكاميرا تعمل.');
-  scanFrame();
+  setCameraState('active',detector?'الكاميرا تعمل.':'الكاميرا تعمل بقارئ متوافق مع المتصفح.');
+  if(detector)scanFrame();
+  else{
+   fallbackReader=new window.ZXing.BrowserMultiFormatReader();const reader=fallbackReader;
+   Promise.resolve(reader.decodeFromVideoElementContinuously($('video'),(result,error)=>{
+    if(attempt!==cameraAttemptId||!stream)return;
+    if(result){const value=typeof result.getText==='function'?result.getText():result.text;handleCameraCode(value)}
+    else if(lastCameraCode&&Date.now()-lastCameraSeen>900)lastCameraCode='';
+    if(error&&!['NotFoundException','ChecksumException','FormatException'].includes(error.name)){cameraScanErrors++;if(cameraScanErrors===3)console.warn('ZXing scan warning',error)}else cameraScanErrors=0;
+   })).catch(error=>{if(attempt!==cameraAttemptId||!stream)return;console.warn('ZXing scanner stopped unexpectedly',error);const message=cameraErrorMessage(error);cameraStop(message);setCameraState('error',message);toast(message,true)});
+  }
  }catch(error){
   if(attempt!==cameraAttemptId){if(openedStream)openedStream.getTracks().forEach(track=>track.stop());return}
-  const message=cameraErrorMessage(error);
-  console.warn('Counter camera failed',error);
-  cameraStop(message);
-  setCameraState('error',message);
-  toast(message,true);
- }finally{
-  if(attempt===cameraAttemptId){
-   cameraStarting=false;
-   if(!stream&&$('cameraStatus').dataset.state==='starting')setCameraState('idle','تعذر بدء الكاميرا. يمكنك إعادة المحاولة أو إدخال الباركود يدوياً.');
-  }
- }
+  const message=error?.message==='BARCODE_DECODER_UNAVAILABLE'?'تعذر تحميل قارئ الباركود. تحقق من الاتصال ثم أعد المحاولة.':cameraErrorMessage(error);
+  console.warn('Counter camera failed',error);cameraStop(message);setCameraState('error',message);toast(message,true);
+ }finally{if(attempt===cameraAttemptId){cameraStarting=false;if(!stream&&$('cameraStatus').dataset.state==='starting')setCameraState('idle','تعذر بدء الكاميرا. يمكنك إعادة المحاولة أو إدخال الباركود يدوياً.')}}
 }
 async function scanFrame(){
- if(!stream||scanning||document.hidden)return;
- const now=Date.now();
- if(now-lastScanFrameAt<200){requestAnimationFrame(scanFrame);return}
- lastScanFrameAt=now;
- scanning=true;
- try{
-  const codes=await detector.detect($('video'));
-  cameraScanErrors=0;
-  if(codes.length){
-   const code=String(codes[0].rawValue||'').trim();
-   lastCameraSeen=now;
-   if(code&&code!==lastCameraCode){lastCameraCode=code;if(cameraTarget==='location'){$('locationBarcode').value=code;await findLocation()}else{$('barcode').value=code;await findProduct()}}
-  }else if(lastCameraCode&&now-lastCameraSeen>800){lastCameraCode=''}
- }catch(error){
-  cameraScanErrors++;
-  if(cameraScanErrors===3){console.warn('Counter barcode detection failed',error);setCameraState('active','تعذرت قراءة الباركود حالياً.')}
- }finally{
-  scanning=false;
-  if(stream&&!document.hidden)requestAnimationFrame(scanFrame);
- }
+ if(!stream||!detector||scanning||document.hidden)return;
+ const now=Date.now();if(now-lastScanFrameAt<200){requestAnimationFrame(scanFrame);return}lastScanFrameAt=now;scanning=true;
+ try{const codes=await detector.detect($('video'));cameraScanErrors=0;if(codes.length)handleCameraCode(codes[0].rawValue);else if(lastCameraCode&&now-lastCameraSeen>900)lastCameraCode=''}
+ catch(error){cameraScanErrors++;if(cameraScanErrors===3){console.warn('Counter barcode detection failed',error);setCameraState('active','تعذرت قراءة الباركود حالياً.')}}
+ finally{scanning=false;if(stream&&detector&&!document.hidden)requestAnimationFrame(scanFrame)}
 }
 function cameraStop(message='تم إيقاف الكاميرا.'){
  cameraAttemptId++;
@@ -1312,13 +1308,14 @@ function cameraStop(message='تم إيقاف الكاميرا.'){
  const video=$('video');
  if(video){video.pause();video.srcObject=null}
  $('cameraStage').classList.add('hidden');
+ if(fallbackReader){try{fallbackReader.stopContinuousDecode?.();fallbackReader.reset?.()}catch(error){console.warn('ZXing cleanup failed',error)}fallbackReader=null}
  detector=null;
  lastCameraCode='';lastCameraSeen=0;lastScanFrameAt=0;cameraScanErrors=0;
  setCameraState('idle',message);
 }
 $('todaySections').addEventListener('click',event=>{const button=event.target.closest('[data-open-session]');if(!button||button.disabled)return;openAssignedSession(button.dataset.openSession).catch(showCounterBootFailure)});$('backToTodayBtn').onclick=()=>returnToToday();
 $('loginBtn').onclick=async()=>{const button=$('loginBtn');button.disabled=true;$('loginError').textContent='';try{const {data,error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;user=data.user;await boot()}catch(error){showCounterBootFailure(error)}finally{button.disabled=false}};$('loginLogoutBtn').onclick=async()=>{const {error}=await sb.auth.signOut();if(error){$('loginError').textContent=friendlyErrorMessage(error);return}user=null;$('loginError').textContent='';$('loginLogoutBtn').classList.add('hidden')};
-$('findBtn').onclick=findProduct;$('findLocationBtn').onclick=findLocation;$('locationBarcode').addEventListener('keydown',e=>{if(e.key==='Enter')findLocation()});$('locationBarcode').addEventListener('change',()=>persistCounterDraft());$('fastMode').addEventListener('change',async()=>{fastMode=$('fastMode').checked;await persistCounterDraft()});$('quantity').addEventListener('input',async()=>{await persistCounterDraft();await renderCounterCart()});$('quantity').addEventListener('keydown',async event=>{if(event.key!=='Enter'||!fastMode)return;event.preventDefault();if(!product){toast('امسح صنفاً أولاً قبل الإدخال السريع.',true);$('barcode').focus();return}if(fastSavePending||$('saveBtn').disabled)return;fastSavePending=true;const productId=product.id,savedName=product.name||product.sku||product.barcode||'الصنف',savedQuantity=Number($('quantity').value),savedUnit=$('unit').value;try{await saveCount();if(!product||product.id!==productId){toast('تم تسجيل: '+savedName+' '+savedQuantity.toLocaleString('ar-EG')+' '+savedUnit);$('quantity').value='1';$('barcode').focus()}}finally{fastSavePending=false}});$('note').addEventListener('input',()=>persistCounterDraft());$('unit').addEventListener('change',async()=>{await persistCounterDraft();await loadCounterExpectedBalance()});$('evidenceFile').addEventListener('change',()=>persistCounterDraft());$('pauseCounterBtn').onclick=pauseCounter;$('resumeCounterBtn').onclick=resumeCounter;$('clearCounterDraftBtn').onclick=clearCounterDraft;$('loadMoreCartBtn').onclick=loadMoreCounterCart;$('loadMoreHistoryBtn').onclick=loadMoreCounterCart;$('openFullHistoryBtn').onclick=()=>document.querySelector('[data-tab="history"]').click();$('locSiblings').addEventListener('click',handleLocationNavClick);$('locChildren').addEventListener('click',handleLocationNavClick);$('location').addEventListener('change',async()=>{const nextId=$('location').value;if(!nextId){if(product&&productLocationId){$('location').value=productLocationId;toast('احفظ الصنف الحالي أو امسح مسودته قبل إلغاء موقعه.',true);renderLocationNavigation();return}productLocationId=null;$('locationBarcode').value='';$('locationScanState').textContent='لم يتم تحديد موقع';renderLocationNavigation();updateShelfCameraAvailability();await persistCounterDraft();await loadCounterExpectedBalance();await renderCounterCart();return}await applyCounterLocation(nextId)});$('barcode').addEventListener('keydown',e=>{if(e.key==='Enter')findProduct()});$('saveBtn').onclick=saveCount;$('cameraBtn').onclick=()=>toggleCameraFor('product');$('locationCameraBtn').onclick=()=>toggleCameraFor('location');$('shelf-camera-button').onclick=()=>{const context=shelfCameraContext();if(!context.ok){toast(context.message,true);return}$('shelf-image-input').click()};$('shelf-image-input').addEventListener('change',handleShelfImageSelection);$('shelf-upload-button').onclick=uploadShelfImage;$('shelf-cancel-button').onclick=resetShelfPhotoDraft;$('minus').onclick=async()=>{$('quantity').value=Math.max(0,Number($('quantity').value)-1);await persistCounterDraft();await renderCounterCart()};$('plus').onclick=async()=>{$('quantity').value=Number($('quantity').value)+1;await persistCounterDraft();await renderCounterCart()};$('syncBtn').onclick=syncQueue;$('headerLogoutBtn').onclick=async()=>{cameraStop();resetShelfPhotoDraft();await sb.auth.signOut();location.reload()};
+$('findBtn').onclick=findProduct;$('findLocationBtn').onclick=findLocation;$('locationBarcode').addEventListener('keydown',e=>{if(e.key==='Enter')findLocation()});$('locationBarcode').addEventListener('change',()=>persistCounterDraft());$('fastMode').addEventListener('change',async()=>{fastMode=$('fastMode').checked;await persistCounterDraft()});$('quantity').addEventListener('input',async()=>{await persistCounterDraft();await renderCounterCart()});$('quantity').addEventListener('keydown',async event=>{if(event.key!=='Enter'||!fastMode)return;event.preventDefault();if(!product){toast('امسح صنفاً أولاً قبل الإدخال السريع.',true);$('barcode').focus();return}if(fastSavePending||$('saveBtn').disabled)return;fastSavePending=true;const productId=product.id,savedName=product.name||product.sku||product.barcode||'الصنف',savedQuantity=Number($('quantity').value),savedUnit=$('unit').value;try{await saveCount();if(!product||product.id!==productId){toast('تم تسجيل: '+savedName+' '+savedQuantity.toLocaleString('ar-EG')+' '+savedUnit);$('quantity').value='1';$('barcode').focus()}}finally{fastSavePending=false}});$('note').addEventListener('input',()=>persistCounterDraft());$('unit').addEventListener('change',async()=>{await persistCounterDraft();await loadCounterExpectedBalance()});$('evidenceFile').addEventListener('change',()=>persistCounterDraft());$('pauseCounterBtn').onclick=pauseCounter;$('resumeCounterBtn').onclick=resumeCounter;$('clearCounterDraftBtn').onclick=clearCounterDraft;$('loadMoreCartBtn').onclick=loadMoreCounterCart;$('loadMoreHistoryBtn').onclick=loadMoreCounterCart;$('openFullHistoryBtn').onclick=()=>document.querySelector('[data-tab="history"]').click();$('locSiblings').addEventListener('click',handleLocationNavClick);$('locChildren').addEventListener('click',handleLocationNavClick);$('location').addEventListener('change',async()=>{const nextId=$('location').value;if(!nextId){if(product&&productLocationId){$('location').value=productLocationId;toast('احفظ الصنف الحالي أو امسح مسودته قبل إلغاء موقعه.',true);renderLocationNavigation();return}productLocationId=null;$('locationBarcode').value='';$('locationScanState').textContent='لم يتم تحديد موقع';renderLocationNavigation();updateShelfCameraAvailability();await persistCounterDraft();await loadCounterExpectedBalance();await renderCounterCart();return}await applyCounterLocation(nextId)});$('barcode').addEventListener('keydown',e=>{if(e.key==='Enter')findProduct()});$('saveBtn').onclick=saveCount;$('cameraBtn').onclick=()=>toggleCameraFor('product');$('locationCameraBtn').onclick=()=>toggleCameraFor('location');$('shelf-camera-button').onclick=()=>{const context=shelfCameraContext();if(!context.ok){$('shelf-camera-status').textContent=context.message;toast(context.message,true);return}$('shelf-camera-status').textContent='جارٍ فتح الكاميرا لالتقاط صورة الرف.';$('shelf-image-input').click()};$('shelf-image-input').addEventListener('change',handleShelfImageSelection);$('shelf-upload-button').onclick=uploadShelfImage;$('shelf-cancel-button').onclick=resetShelfPhotoDraft;$('minus').onclick=async()=>{$('quantity').value=Math.max(0,Number($('quantity').value)-1);await persistCounterDraft();await renderCounterCart()};$('plus').onclick=async()=>{$('quantity').value=Number($('quantity').value)+1;await persistCounterDraft();await renderCounterCart()};$('syncBtn').onclick=syncQueue;$('headerLogoutBtn').onclick=async()=>{cameraStop();resetShelfPhotoDraft();await sb.auth.signOut();location.reload()};
 document.addEventListener('visibilitychange',async()=>{if(document.hidden&&(stream||cameraStarting))cameraStop('تم إيقاف الكاميرا تلقائياً عند إخفاء التطبيق.');const ok=await touchPresence(document.hidden?'idle':'online');if(ok)await queueCount()});window.addEventListener('pagehide',()=>{cameraStop('تم إيقاف الكاميرا عند مغادرة التطبيق.');resetShelfPhotoDraft()});window.addEventListener('online',()=>{$('syncState').textContent='● اتصال مباشر';$('syncState').classList.remove('off');updateShelfCameraAvailability();touchPresence('online').then(async ok=>{if(ok){await queueCount();await syncQueue();if(session?.status==='active'&&member?.status==='active'&&!localPaused)$('saveBtn').disabled=false}})});window.addEventListener('offline',()=>{$('syncState').textContent='● وضع دون اتصال';$('syncState').classList.add('off');updateShelfCameraAvailability()});
 document.querySelectorAll('.tabs button[data-tab]').forEach(button=>button.onclick=async()=>{
  const tab=button.dataset.tab;if(!['count','recounts','history'].includes(tab))return;

@@ -3662,3 +3662,17 @@ test('Counter location navigation remains available but is secondary and collaps
   assert.match(source, /id="locChildren"/);
   assert.match(source, /<input id="locationBarcode"/);
 });
+
+
+test('Counter and Admin cameras support ZXing fallback and recoverable icon actions',()=>{
+ const counter=read('countflow.html'),admin=read('countflow-admin.html'),worker=read('countflow-sw.js');
+ assert.match(counter,/window\\.ZXing\\?\\.BrowserMultiFormatReader/);
+ assert.match(counter,/decodeFromVideoElementContinuously/);
+ assert.match(counter,/fallbackReader\\.stopContinuousDecode/);
+ assert.match(counter,/btn\\.disabled=state==='starting'/);
+ assert.match(counter,/button\\.disabled=shelfUploadInProgress/);
+ assert.match(admin,/window\\.ZXing\\?\\.BrowserMultiFormatReader/);
+ assert.match(admin,/state\\.itemCameraReader\\.stopContinuousDecode/);
+ assert.match(worker,/countflow-sw-20261207-3/);
+ assert.match(worker,/@zxing\\/library@0\\.23\\.0\\/umd\\/index\\.min\\.js/);
+});

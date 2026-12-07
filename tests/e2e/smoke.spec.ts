@@ -1114,6 +1114,38 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(pageErrors).toEqual([]);
   });
 
+  test("Counter camera uses ZXing when native BarcodeDetector is unavailable and stops cleanly", async ({ page }) => {
+    await installMockCounterSession(page, 0);
+    await page.route("**/@zxing/library@0.23.0/umd/index.min.js", route => route.fulfill({ status: 200, contentType: "application/javascript", body: "" }));
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: undefined });
+      (window as any).ZXing = { BrowserMultiFormatReader: class {
+        decodeFromVideoElementContinuously(_video: HTMLVideoElement, callback: (result: any, error: any) => void) {
+          (window as any).__cameraFallbackCallback = callback;
+          callback({ getText: () => "QA-CAMERA-123" }, null);
+          return Promise.resolve();
+        }
+        stopContinuousDecode() {}
+        reset() {}
+      }};
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+        getUserMedia: async () => ({ getTracks: () => [{ stop: () => { (window as any).__cameraTrackStopped = true; } }] })
+      }});
+      HTMLMediaElement.prototype.play = function() { return Promise.resolve(); };
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator("#cameraBtn").click();
+    await expect(page.locator("#cameraStatus")).toContainText("قارئ متوافق");
+    await expect(page.locator("#barcode")).toHaveValue("QA-CAMERA-123");
+    await page.locator("#cameraBtn").click();
+    await expect(page.locator("#cameraStage")).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
+  });
+
   test("result history groups repeated product counts by assigned shelf without merging rows", async ({ page }) => {
     await installMockCounterSession(page, 8);
     await page.goto("/countflow.html");
