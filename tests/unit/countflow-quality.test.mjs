@@ -3666,17 +3666,16 @@ test('Counter location navigation remains available but is secondary and collaps
 
 test('Counter and Admin cameras support ZXing fallback and recoverable icon actions',()=>{
  const counter=read('countflow.html'),admin=read('countflow-admin.html'),worker=read('countflow-sw.js');
- assert.match(counter,/window\\.ZXing\\?\\.BrowserMultiFormatReader/);
- assert.match(counter,/decodeFromVideoElementContinuously/);
- assert.match(counter,/fallbackReader\\.stopContinuousDecode/);
- assert.match(counter,/btn\\.disabled=state==='starting'/);
- assert.match(counter,/button\\.disabled=shelfUploadInProgress/);
- assert.match(admin,/window\\.ZXing\\?\\.BrowserMultiFormatReader/);
- assert.match(admin,/state\\.itemCameraReader\\.stopContinuousDecode/);
- assert.match(worker,/countflow-sw-20261207-3/);
- assert.match(worker,/@zxing\\/library@0\\.23\\.0\\/umd\\/index\\.min\\.js/);
+ assert.ok(counter.includes('window.ZXing?.BrowserMultiFormatReader'));
+ assert.ok(counter.includes('decodeFromVideoElementContinuously'));
+ assert.ok(counter.includes('fallbackReader.stopContinuousDecode'));
+ assert.ok(counter.includes("btn.disabled=state==='starting'"));
+ assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
+ assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
+ assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
+ assert.ok(worker.includes('countflow-sw-20261207-3'));
+ assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
 });
-
 
 test('Supervisor exposes private shelf photos and listens to committed database inserts',()=>{
  const supervisor=read('Countflow-supervisor.html');
@@ -3686,4 +3685,12 @@ test('Supervisor exposes private shelf photos and listens to committed database 
  assert.match(supervisor,/loadShelfImages\\(\\)/);
  assert.match(supervisor,/id="shelfImagesList"/);
  assert.doesNotMatch(supervisor,/getPublicUrl\\(/);
+});test('Supervisor exposes private shelf photos and listens to committed database inserts',()=>{
+ const supervisor=read('Countflow-supervisor.html');
+ assert.ok(supervisor.includes("from('count_shelf_images')"));
+ assert.ok(supervisor.includes("from('shelf-images').createSignedUrls"));
+ assert.ok(supervisor.includes("table:'count_shelf_images'"));
+ assert.ok(supervisor.includes('loadShelfImages()'));
+ assert.ok(supervisor.includes('id="shelfImagesList"'));
+ assert.ok(!supervisor.includes('getPublicUrl('));
 });
