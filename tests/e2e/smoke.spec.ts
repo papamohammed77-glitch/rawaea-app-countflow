@@ -1125,6 +1125,8 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
+    await page.locator("#backToTodayBtn").click();
+    await expectCounterToday(page);
     await page.locator("#openCompletedFromTodayBtn").click();
     await expect(page.locator("#tab-completed")).toBeVisible();
     await expect(page.locator("#completedOperationsList")).toContainText("لا توجد عمليات مكتملة");
