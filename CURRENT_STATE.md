@@ -4787,3 +4787,35 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 **الملفات المضافة/المحدثة في هذا التوثيق:** `Reports/GAP_ANALYSIS_COUNTER_TODAY_UX_LVE-835.md`، `CURRENT_STATE.md`.  
 **لم أترك أي فرع، أو بيانات اختبار، أو ملفات مؤقتة.**
 
+
+
+---
+
+## LVE-836 — شاشة «عمليات اليوم» لمسؤول الجرد ومعالجة مسار الإقلاع
+
+**التاريخ:** 7 ديسمبر 2026 — Africa/Cairo.  
+**الحالة:** **PHASE 2 IMPLEMENTED — CI / PAGES VERIFICATION PENDING**.  
+**التقرير:** Reports/FINAL_EXECUTION_REPORT_LVE-836.md.  
+**HEAD قبل التنفيذ:** a81f82105c3b13ea2ee2242d78a50ee6322decfe — main فقط.
+
+### التحقيق والتشخيص
+- نص Console «active memberships reference no visible project rows» غير موجود في countflow.html الحالي على main. boot لا يقرأ count_projects؛ يعتمد على عضوية RPC ثم الإسنادات فقط. إصلاح LVE-833 ما زال موجوداً، واختبار Unit القائم يمنع رجوع استعلام project rows.
+- الاحتمال الأرجح أن البلاغ صادر من bundle أو shell قديم؛ لم يتم الجزم بمطابقة Pages قبل الإصدار، وسيُتحقق من SHA بعد نشر هذا التنفيذ.
+- Supabase rawaea-staging نشط. تم التحقق من وجود حقول المواعيد والمنطقة الزمنية في count_sessions. بيانات الجلسات والإسنادات فارغة في الاستعلام الحي؛ القبول الميداني غير متاح حالياً.
+
+### التنفيذ
+- «عمليات اليوم» هي وجهة ما بعد تسجيل الدخول؛ لا تفعيل تلقائي لأول عملية.
+- بطاقات منفصلة للعمليات المصرح بها فقط، مع تصنيف زمني حسب IANA timezone لكل جلسة.
+- إظهار عمليات اليوم والمستمرة والموعد غير المحدد؛ عدم عرض مواعيد الغد على أنها من عمليات اليوم.
+- بطاقة planned مقفلة وتنتظر المشرف.
+- اختيار العملية صريح بالضغط على البطاقة؛ الرجوع يحفظ المسودة؛ سحب الإسناد عبر Realtime لا يسبب انتقالاً صامتاً إلى مهمة أخرى.
+- تم تحديث Service Worker ورؤوس Cache-Control لتقليل استمرار shell قديم.
+- أضيفت اختبارات Unit وPlaywright لحدود اليوم وتعدد العمليات وحواجز planned والعودة إلى اليوم.
+
+### الحوكمة
+- لا تغيير في Supabase schema/RLS/RPC/Edge Functions أو بيانات الأعمال.
+- لا تغييرات في نظام RAWAEA ERP أو picker.html.
+- لا فروع إضافية ولا QA data دائمة؛ بيانات الاختبارات Mock داخل Playwright.
+- Phase 3 CI وPages parity pending؛ Live acceptance مفتوحة بسبب عدم وجود تكليفات حقيقية.
+
+**آخر نقطة مثبتة:** Phase 2 source/test implementation. Phase 3 لم تبدأ قبل commit التحقق.

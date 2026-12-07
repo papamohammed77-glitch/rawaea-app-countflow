@@ -256,6 +256,35 @@ test("Counter boot uses the authorized membership scope without requiring a visi
   assert.doesNotMatch(counter, /project\.name|availableProjects/);
 });
 
+
+test("Counter Today uses each operation's IANA timezone to classify the scheduled day", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function counterTimeZone(");
+  const end = counter.indexOf("function counterScheduleLabel(", start);
+  assert.ok(start >= 0 && end > start, "Counter schedule timezone helpers must exist");
+  const source = counter.slice(start, end) + "\nglobalThis.__counterTimeZone = counterTimeZone; globalThis.__counterDateKey = counterDateKeyInZone;";
+  const context = vm.createContext({ Intl, Date, String });
+  vm.runInContext(source, context, { timeout: 10000 });
+  const instant = "2026-12-07T22:30:00.000Z";
+  assert.equal(context.__counterDateKey(instant, "Africa/Cairo"), "2026-12-08");
+  assert.equal(context.__counterDateKey(instant, "Asia/Riyadh"), "2026-12-08");
+  assert.equal(context.__counterDateKey(instant, "Asia/Dubai"), "2026-12-08");
+  assert.equal(context.__counterDateKey(instant, "UTC"), "2026-12-07");
+  assert.equal(context.__counterTimeZone("Invalid/Unknown"), "Africa/Cairo");
+});
+
+test("Counter does not select the first assigned operation after authentication", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /id="todayView"/);
+  assert.match(counter, /data-open-session=/);
+  assert.match(counter, /async function openAssignedSession\(sessionId\)/);
+  assert.match(counter, /function renderTodayView\(message\)/);
+  assert.doesNotMatch(counter, /activateAssignedSession\(assignedSessions\[0\]/);
+  assert.match(counter, /if\(next\.status==='planned'\)/);
+  assert.match(counter, /if\(currentId&&!current\)[\s\S]*?returnToToday/);
+  assert.match(counter, /count_sessions'\)\.select\('[^']*planned_start_at[^']*schedule_timezone/);
+});
+
 test("Counter planned assignments are visible but all counting actions remain gated until Start", () => {
   const counter = read("countflow.html");
   assert.match(counter, /\.in\('status',\['planned','active','paused','review'\]\)/);
