@@ -3692,14 +3692,20 @@ test('Supervisor exposes private shelf photos and listens to committed database 
 });
 
 
-test('Counter workspace exposes four primary tabs and keeps recount secondary',()=>{
+test('Counter exposes one persistent five-destination navigation and keeps recount secondary',()=>{
  const source=read('countflow.html');
- assert.ok(source.includes('data-tab="count">الجرد'));
- assert.ok(source.includes('data-tab="history">السلة'));
- assert.ok(source.includes('data-tab="completed">العمليات المكتملة'));
- assert.ok(source.includes('data-tab="account">حسابي'));
+ const nav=source.match(/<nav id="counterBottomNav"[\s\S]*?<\/nav>/)?.[0]||'';
+ assert.ok(nav);
+ for(const [tab,label] of [['today','اليوم'],['count','الجرد'],['history','السلة'],['completed','العمليات المكتملة'],['account','حسابي']]){
+  assert.ok(nav.includes('data-tab="'+tab+'"'));
+  assert.ok(nav.includes(label));
+ }
+ assert.equal((nav.match(/data-tab=/g)||[]).length,5);
+ assert.ok(source.includes('function paintCounterTab(tab)'));
+ assert.ok(source.includes('async function openCounterTab(tab)'));
  assert.ok(source.includes('id="recountTasksDisclosure"'));
  assert.ok(!source.includes('data-tab="recounts"'));
+ assert.ok(!source.includes('<div class="tabs">'));
  assert.ok(source.includes("status','done'"));
  assert.ok(source.includes("status','completed'"));
  assert.ok(source.includes('count_get_counter_cart_page'));

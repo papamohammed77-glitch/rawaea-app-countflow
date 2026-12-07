@@ -589,6 +589,8 @@ async function expectCounterToday(page: Page, timeout = 15000) {
   await expect(page.locator("#login")).toBeHidden({ timeout });
   await expect(page.locator("#todayView")).toBeVisible({ timeout });
   await expect(page.locator("#counterWorkbench")).toBeHidden();
+  await expect(page.locator("#counterBottomNav")).toBeVisible({ timeout });
+  await expect(page.locator("#counterBottomNav button[data-tab]")).toHaveCount(5);
 }
 
 async function expectCounterLoggedIn(page: Page, timeout = 15000) {
@@ -1085,7 +1087,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#sessionName")).toContainText("اختر عملية");
   });
 
-  test("four Counter tabs switch and recount remains a secondary disclosure", async ({ page }) => {
+  test("five Counter destinations switch independently and recount remains secondary", async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await installMockCounterSession(page);
@@ -1094,15 +1096,27 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
+
+    const nav=page.locator("#counterBottomNav");
+    await expect(nav).toBeVisible();
+    for(const [tab,label] of [["today","اليوم"],["count","الجرد"],["history","السلة"],["completed","العمليات المكتملة"],["account","حسابي"]]){
+      await expect(nav.locator('button[data-tab="'+tab+'"]')).toContainText(label);
+    }
     await page.locator('#recountTasksDisclosure summary').click();
     await expect(page.locator("#tab-recounts")).toBeVisible();
-    await page.locator('.tabs button[data-tab="history"]').click();
+    await nav.locator('button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
-    await page.locator('.tabs button[data-tab="completed"]').click();
+    await expect(page.locator("#counterCart")).toBeVisible();
+    await nav.locator('button[data-tab="completed"]').click();
     await expect(page.locator("#tab-completed")).toBeVisible();
-    await page.locator('.tabs button[data-tab="account"]').click();
+    await nav.locator('button[data-tab="account"]').click();
     await expect(page.locator("#tab-account")).toBeVisible();
-    await page.locator('.tabs button[data-tab="count"]').click();
+    await nav.locator('button[data-tab="today"]').click();
+    await expectCounterToday(page);
+
+    await page.locator("#todaySections button[data-open-session]").first().click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await nav.locator('button[data-tab="count"]').click();
     await expect(page.locator("#tab-count")).toBeVisible();
     for (const selector of ["#cameraBtn", "#locationCameraBtn"]) {
       const button = page.locator(selector);
@@ -1118,21 +1132,46 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test("Counter can open the completed-operations and account tabs without selecting a live operation", async ({ page }) => {
-    await installMockCounterSession(page, 0);
+  test("Counter opens Completed and Account directly from Today without a live operation", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "none", "visible");
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
-    await page.locator("#backToTodayBtn").click();
     await expectCounterToday(page);
-    await page.locator("#openCompletedFromTodayBtn").click();
+    const nav=page.locator("#counterBottomNav");
+    await nav.locator('button[data-tab="completed"]').click();
     await expect(page.locator("#tab-completed")).toBeVisible();
     await expect(page.locator("#completedOperationsList")).toContainText("لا توجد عمليات مكتملة");
-    await page.locator('.tabs button[data-tab="account"]').click();
+    await nav.locator('button[data-tab="account"]').click();
     await expect(page.locator("#tab-account")).toBeVisible();
-    await expect(page.locator("#accountEmail")).not.toBeEmpty();
+    await expect(page.locator("#accountEmail")).toHaveText("qa.counter@example.invalid");
+  });
+
+  test("all five Counter destinations remain usable without an assigned operation and cannot save counts", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "none", "visible");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+    const nav=page.locator("#counterBottomNav");
+    await nav.locator('button[data-tab="count"]').click();
+    await expect(page.locator("#tab-count")).toBeVisible();
+    await expect(page.locator("#counterNoSessionHint")).toBeVisible();
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await nav.locator('button[data-tab="history"]').click();
+    await expect(page.locator("#tab-history")).toBeVisible();
+    await expect(page.locator("#counterCart")).toBeVisible();
+    await expect(page.locator("#historyList")).toContainText("لا توجد عملية جرد لعرض السجل");
+    await nav.locator('button[data-tab="completed"]').click();
+    await expect(page.locator("#tab-completed")).toBeVisible();
+    await expect(page.locator("#completedOperationsList")).toContainText("لا توجد عمليات مكتملة");
+    await nav.locator('button[data-tab="account"]').click();
+    await expect(page.locator("#tab-account")).toBeVisible();
+    await expect(page.locator("#accountEmail")).toHaveText("qa.counter@example.invalid");
+    await nav.locator('button[data-tab="today"]').click();
+    await expectCounterToday(page);
   });
 
   test("Counter camera uses ZXing when native BarcodeDetector is unavailable and stops cleanly", async ({ page }) => {
@@ -1175,6 +1214,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
     const headings = await page.locator("#counterCartItems .counter-cart-location-heading strong").allTextContents();
     expect(headings).toEqual(["QA Aisle 01", "QA Aisle 02"]);
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(8);
@@ -1188,7 +1228,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
-    await page.locator('.tabs button[data-tab="history"]').click();
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
     const groups = page.locator("#historyList .counter-result-group");
     await expect(groups).toHaveCount(2);
     await expect(groups.nth(0).locator(".counter-result-group-head strong")).toHaveText("QA Aisle 01");
@@ -1215,13 +1255,14 @@ test.describe("CountFlow counter aggregate totals", () => {
     await page.locator("#loginBtn").click();
 
     await expectCounterLoggedIn(page);
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#counterCart")).toBeVisible();
     await expect(page.locator("#cartSavedCount")).toHaveText("٤٥");
     await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");
     await expect(page.locator("#cartRangeLabel")).toContainText("عرض 40 من 45 إدخال");
     expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(40);
 
-    await page.locator('.tabs button[data-tab="history"]').click();
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#historyRangeLabel")).toContainText("عرض 40 من 45 إدخال");
     await expect(page.locator("#historyList .counter-result-card")).toHaveCount(40);
     await page.locator("#loadMoreHistoryBtn").click();
@@ -1255,6 +1296,7 @@ test.describe("CountFlow counter local unit totals", () => {
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 10000 });
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#cartPendingCount")).toHaveText("1");
     await expect(page.locator("#cartQuantitySummary")).toContainText("٢٤ pcs");
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
@@ -1363,6 +1405,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#counterCart")).toBeVisible();
     await expect(page.locator("#cartQuantitySummary")).toContainText("٣٦ pcs");
     await expect(page.locator("#cartTotalsState")).toContainText("بوحدة الأساس لكل صنف");
@@ -1410,13 +1453,15 @@ test.describe("CountFlow counter", () => {
     await page.locator("#barcode").fill(productBarcode);
     await page.locator("#barcode").press("Enter");
     await expect(page.locator("#quantity")).toHaveValue("2");
-    await expect(page.locator("#counterCart")).toBeVisible();
     await page.locator("#pauseCounterBtn").click();
     await expect(page.locator("#counterPausedNote")).toBeVisible();
     await expect(page.locator("#saveBtn")).toBeDisabled();
     await page.locator("#resumeCounterBtn").click();
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#quantity")).toHaveValue("2");
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
+    await expect(page.locator("#counterCart")).toBeVisible();
+    await page.locator('#counterBottomNav button[data-tab="count"]').click();
     page.once("dialog", dialog => dialog.accept());
     await page.locator("#clearCounterDraftBtn").click();
 

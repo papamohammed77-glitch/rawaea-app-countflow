@@ -1,3 +1,18 @@
+# LVE-837 — Phase 2: Counter five-destination navigation
+**Last Verified Event:** 2026-12-07 — UI source and automated test contracts patched; CI result pending.
+- Repository: `papamohammed77-glitch/rawaea-app-countflow` · branch: `main` · Phase 1 baseline: `7c07bcda447f2dd987543fbfb9a321fda5250ecb`.
+- **Root-cause correction:** replaced the four-button strip nested inside hidden `#counterWorkbench` with one authorized-workspace navigation containing Today, Inventory, Basket, Completed Operations, and My Account. Today is now a first-class destination; the navigation is visible after active Counter membership validation.
+- **No-operation safety:** Inventory without a selected operation retains its no-session guard and disabled Save; Basket, Completed and Account can be visited without opening an operation.
+- **Basket semantics:** the live basket and read-only saved results now appear in the Basket destination. Device-local pause/resume, draft clearing and fast-input controls remain on Inventory so they are available during counting.
+- **Context safety preserved:** Today uses the existing draft-preservation and Presence-idle path; selecting a card activates only that assigned session. Planned-session lifecycle and existing assignment/RLS/RPC boundaries are unchanged.
+- **Tests updated:** Counter Playwright tests now cover five destinations, no-assignment navigation, basket contents, saved result pagination and camera/pause regressions. Unit source-contract now asserts exactly five nav destinations and the central tab router.
+- **Database / Storage / Edge / RPC / RLS:** unchanged. No QA rows, test assignments, or other live data created.
+- **Validation status:** static patch consistency checks passed in the authoring step; both GitHub Actions workflows must report SUCCESS before this phase is accepted. No E2E success is claimed yet.
+- **Next:** Phase 3 creates Counter-specific PWA manifest/icons and adds them to the Pages allowlist and Service Worker; then execute both CI workflows and verify the deployed app shell.
+Previous investigation baseline and historical CURRENT_STATE content are retained below.
+
+---
+
 # LVE-837 — تحقيق ظهور تبويبات Counter وقابلية تثبيت PWA
 **Last Verified Event:** 2026-12-07 — Phase 1 diagnosis completed; no source/database writes.
 - Repository: `papamohammed77-glitch/rawaea-app-countflow` · branch: `main` · baseline HEAD: `d23e1599c7c8d7f23b422ce12ec885a52833eef2`.
