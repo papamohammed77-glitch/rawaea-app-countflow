@@ -288,14 +288,15 @@ function counterStateKey(){return project?.id&&session?.id&&member?.id&&deviceId
 async function counterStateGet(){const key=counterStateKey();if(!key)return null;const d=await db();const value=await new Promise((ok,no)=>{const r=d.transaction('counter_state').objectStore('counter_state').get(key);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)});d.close();return value}
 async function counterStatePut(value){const key=counterStateKey();if(!key)return;const d=await db();await new Promise((ok,no)=>{const t=d.transaction('counter_state','readwrite');t.objectStore('counter_state').put({...value,key,project_id:project.id,session_id:session.id,member_id:member.id,device_id:deviceId,updated_at:new Date().toISOString()});t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close()}
 async function counterStateDelete(){const key=counterStateKey();if(!key)return;const d=await db();await new Promise((ok,no)=>{const t=d.transaction('counter_state','readwrite');t.objectStore('counter_state').delete(key);t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close()}
-function updateCounterSaveState(){
- const paused=!!localPaused;
- const allowed=session?.status==='active'&&member?.status==='active'&&deviceReady&&!paused;
+function updateCounterSaveState(){const paused=!!localPaused,allowed=session?.status==='active'&&member?.status==='active'&&deviceReady&&!paused;
  if($('counterNoSessionHint'))$('counterNoSessionHint').classList.toggle('hidden',!!session);
  if($('recountTasksDisclosure'))$('recountTasksDisclosure').classList.toggle('hidden',document.querySelector('#counterBottomNav button[data-tab="count"]')?.classList.contains('active')!==true);
  $('saveBtn').disabled=!allowed;
- const blocked=!session||session.status!=='active'||member?.status!=='active'||paused;
- ['barcode','locationBarcode','findBtn','findLocationBtn','locationCameraBtn','cameraBtn','location','unit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=blocked});
+ const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||paused;
+ ['barcode','locationBarcode','findBtn','findLocationBtn','locationCameraBtn','cameraBtn','location','unit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
+ const beforeStart=session?.status==='planned';
+ // Planned operations keep every navigation destination available, but all count-entry controls remain locked.
+ if(beforeStart)$('saveBtn').disabled=true;
  $('pauseCounterBtn').classList.toggle('hidden',paused);
  $('resumeCounterBtn').classList.toggle('hidden',!paused);
  $('counterPausedNote').classList.toggle('hidden',!paused);

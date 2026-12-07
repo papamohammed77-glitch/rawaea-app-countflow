@@ -1,3 +1,14 @@
+# LVE-837 — Phase 2 verification correction: retain planned-session guards
+**Last Verified Event:** 2026-12-07 — CI failures traced to two static source-contract mismatches; corrective source patch committed.
+- Failing runs for prior phase2 commit `e6dd1cf02e53249cf457e90543f125418797a497`: Counter Quality `47891153427` and Quality Gate `47891153457`.
+- Exact failure causes: the rewritten `updateCounterSaveState` no longer began with the existing compact source-contract signature, and it had dropped the `beforeStart` planned-session guard marker. The functional count controls were already blocked through `workflowBlocked`, but the static checks correctly exposed that the planned-state gate was no longer explicitly preserved.
+- Corrective patch restores the canonical first-line contract and `const beforeStart=session?.status==='planned'`; planned sessions explicitly keep Save disabled. The new global nav remains available for all five destinations and does not change counting authorization.
+- No changes to membership authorization, session lifecycle, database, RPC, RLS, Edge Functions, Storage, or live records.
+- Previous CI runs failed at unit/source-contract validation; E2E did not reach its acceptance gate. Re-run both workflows on the correction commit; report actual conclusions.
+Previous CURRENT_STATE history and LVE-837 baseline retained below.
+
+---
+
 # LVE-837 — Phase 2: Counter five-destination navigation
 **Last Verified Event:** 2026-12-07 — UI source and automated test contracts patched; CI result pending.
 - Repository: `papamohammed77-glitch/rawaea-app-countflow` · branch: `main` · Phase 1 baseline: `7c07bcda447f2dd987543fbfb9a321fda5250ecb`.
