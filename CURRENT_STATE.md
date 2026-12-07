@@ -1,7 +1,7 @@
 # LVE-839 — هندسة عكسية لواجهات ERP، توحيد تبويبات CountFlow، وتثبيت المتصفح
 
 **التاريخ:** 8 ديسمبر 2026  
-**الحالة:** DEPLOYED — Cloudflare Pages نجح على SHA التطبيق `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`. اختبارات Unit نجحت في مساري الجودة؛ اختبارات Playwright كانت قيد التنفيذ عند آخر قراءة، لذلك لا أسجل E2E على أنها PASS.  
+**الحالة:** DEPLOYED + CI VERIFIED — SHA التطبيق `6ca9638b0a9d3be3246f81c6e9ba79f46f637965`. Cloudflare Pages SUCCESS؛ CountFlow Counter Quality #67 SUCCESS (34 Playwright PASS / 5 SKIP)، وCountFlow quality gate #826 SUCCESS (231 Unit PASS / 0 FAIL، و35 Playwright PASS).  
 **المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
 **المستودع المرجعي:** `papamohammed77-glitch/erp-frontend` — قراءة فقط، دون تعديل.  
 **تقرير التنفيذ:** `Reports/FINAL_EXECUTION_REPORT_LVE-839.md`.
@@ -28,16 +28,17 @@
 - إضافة `aria-controls` لكل وجهة، مع بقاء `aria-current` متزامناً مع التبويب الذي يختاره `paintCounterTab()`.
 - إضافة إجراء «تثبيت التطبيق» في شاشة الدخول وتبويب «حسابي». عند توفر Browser Install Prompt يستخدم التطبيق `beforeinstallprompt.prompt()`؛ وبعد `appinstalled` يخفي الإجراء ويعرض حالة التثبيت. عند غياب الحدث يعرض تعليمات قائمة المتصفح، وعلى iPhone/iPad يعرض مسار Safari → مشاركة → إضافة إلى الشاشة الرئيسية.
 - إضافة كشف وضع standalone عبر `display-mode: standalone` و`navigator.standalone`، وإضافة وسم Apple status-bar style، ومعالجة safe-area أعلى الصفحة وأسفل شريط التنقل.
-- رفع نسخة Service Worker إلى `countflow-sw-20261208-1` لأن `countflow.html` ضمن ملفات shell المحفوظة؛ يؤدي ذلك إلى إنشاء cache جديد وتنظيف نسخ shell القديمة عند التفعيل.
-- إضافة Unit contracts لمظهر الشريط المتوافق مع ERP، وتوزيع الأزرار وARIA وPWA install handlers وحالة التثبيت؛ وإضافة E2E للتحقق من الشريط في عرض هاتف وسطح مكتب، ولتدفق التثبيت وحدث `appinstalled`.
+- تحديث Service Worker تباعاً إلى `countflow-sw-20261208-3` بعد تغييرات shell لمنع تشغيل HTML قديم من cache سابق.
+- إصلاح تداخل شريط التنقل مع SweetAlert2: أصبح `Swal.fire` يوقف pointer events للشريط مباشرةً أثناء دورة الحوار ويعيدها بعد إغلاقه؛ اختبارات E2E تؤكد التعطيل والاستعادة.
+- إضافة Unit contracts لمظهر الشريط المتوافق مع ERP، وتوزيع الأزرار وARIA وPWA install handlers وحالة التثبيت، ولحراسة نوافذ التأكيد. Playwright يغطي الشريط على الهاتف وسطح المكتب، التثبيت، الوجهات الخمس، Today، الكاميرا، حفظ العمل، وحوار فرق الكمية.
 - إصلاح اختبار الكاميرا ليقبل وجود `autoplay` بالإضافة إلى `playsinline` و`muted` بدلاً من مقارنة سلسلة HTML بترتيب attributes حرفي.
 
 ## التحقق والنشر
 
-- **Cloudflare Pages:** SUCCESS على SHA `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`. Preview: https://8a5a2838.rawaea-app-countflow.pages.dev/countflow.html.
-- **CountFlow Counter Quality #63:** خطوة Unit/source-contract انتهت SUCCESS؛ خطوة Playwright E2E كانت IN_PROGRESS عند آخر تحقق. Run: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47940698172.
-- **CountFlow quality gate #822:** Deno type-check واختبارات سكربتات التطبيق وXLSX وPages build انتهت SUCCESS؛ خطوة Playwright production shell كانت IN_PROGRESS عند آخر تحقق. Run: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47940698010.
-- عُثر في CI الوسيط على ثلاثة assertions قديمة لا تزال تتوقع نسخة Service Worker السابقة؛ تم تحديثها كلها إلى `countflow-sw-20261208-1`، ثم ظهرت خطوة Unit ناجحة على SHA النهائي أعلاه.
+- **Cloudflare Pages:** SUCCESS على SHA `6ca9638b0a9d3be3246f81c6e9ba79f46f637965`. Preview: https://65519ab2.rawaea-app-countflow.pages.dev/countflow.html.
+- **CountFlow Counter Quality #67:** SUCCESS — Unit/source-contract PASS، وPlaywright 34 PASS / 5 SKIP. Run: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47943358452.
+- **CountFlow quality gate #826:** SUCCESS — Deno type-check، Node 231 PASS / 0 FAIL، application scripts، XLSX، allowlisted Pages build، وPlaywright production shell 35 PASS. اختبارات Today والخمس وجهات والشريط المطابق لـERP وbrowser-install والكاميرا وحفظ الجرد والحوارات كلها PASS. Run: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47943358509.
+- عُثر في CI الوسيط على تداخل أزرار Bottom Navigation مع نوافذ التأكيد؛ رُبط الحارس مباشرةً بدورة Promise الخاصة بـ`Swal.fire`، ثم اجتازت اختبارات الحوار.
 - فحص قائمة الفروع أكد وجود `main` فقط.
 - لم يتم تعديل مشروع `erp-frontend` المرجعي، أو قاعدة Supabase، أو بيانات التشغيل، أو صلاحيات/RLS/RPC/Edge Functions.
 
@@ -47,8 +48,8 @@
 - لا أعتبر E2E مكتملاً حتى تُغلق خطوتا Playwright في التشغيلين أعلاه بنتيجة موثقة.
 - ما نُفّذ هو PWA قابلة للتثبيت من المتصفح، وليس APK أصلية. لا يوجد مشروع Android/Gradle أو ملف APK موقّع جديد ضمن هذا الإصلاح.
 
-**آخر SHA للتطبيق:** `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`.  
-**ابدأ من هنا:** افحص نتيجة Playwright في التشغيلين أعلاه، ثم نفّذ اختبار Browser Install الفعلي على Android وiOS. لا تغيّر منطق Today أو الإسناد أو صلاحيات Supabase ما لم يظهر عطل قابل لإعادة الإنتاج.
+**آخر SHA للتطبيق المنشور والمختبر:** `6ca9638b0a9d3be3246f81c6e9ba79f46f637965`.  
+**المتبقي فقط:** قبول تثبيت فعلي على أجهزة Android/iOS؛ Playwright يحاكي نافذة التثبيت ولا يثبت التطبيق على جهاز فعلي. الإصدار PWA وليس APK أصلية. لا تغيّر منطق Today أو الإسناد أو صلاحيات Supabase دون عطل قابل لإعادة الإنتاج.
 
 ---
 

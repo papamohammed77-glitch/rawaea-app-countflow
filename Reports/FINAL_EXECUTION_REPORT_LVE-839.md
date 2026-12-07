@@ -4,8 +4,8 @@
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`  
 **الفرع:** `main` فقط  
 **المرجع التصميمي:** `papamohammed77-glitch/erp-frontend/companies/company-1` — قراءة فقط  
-**SHA التطبيق المنشور:** `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`  
-**الحالة:** DEPLOYED — التحقق الآلي جزئي؛ Unit وPages/build نجحا، بينما Playwright كان ما يزال قيد التنفيذ وقت إعداد التقرير.
+**SHA التطبيق المنشور والمختبر:** `6ca9638b0a9d3be3246f81c6e9ba79f46f637965`  
+**الحالة:** DEPLOYED + CI VERIFIED — Cloudflare Pages وUnit وPlaywright وQuality Gate كلها SUCCESS.
 
 ## 1. منهج الهندسة العكسية
 
@@ -33,6 +33,7 @@
 - خمس وجهات: اليوم، الجرد، السلة، العمليات المكتملة، حسابي.
 - أزرار متساوية العرض، أيقونة فوق العنوان، أزرق للوجهة النشطة ورمادي لغير النشطة، دون كبسولة عائمة على سطح المكتب.
 - مساحة safe-area أسفل الشاشة، وتحسينات active/focus.
+- تم تأكيد أن أزرار الشريط لا تعترض نوافذ SweetAlert2: يتم تعطيل pointer events للشريط طوال Promise الخاص بـ`Swal.fire` ثم إعادتها بعد الإغلاق.
 - إضافة `aria-controls` إلى الوجهات، مع تحديث `aria-current` بواسطة الموجّه الموجود أصلاً.
 - الشريط يبقى خارج `#counterWorkbench` وداخل مساحة العمل بعد المصادقة؛ لذلك لا يختفي عند العودة إلى Today وإخفاء workbench.
 
@@ -44,7 +45,7 @@
 - عند عدم دعم الحدث، تظهر تعليمات من قائمة المتصفح؛ وعلى iOS تكون الخطوات من Safari عبر Share ثم Add to Home Screen.
 - كشف standalone عبر `display-mode` و`navigator.standalone`.
 - إضافة Apple status-bar meta وضبط safe-area top للهيدر.
-- تحديث Service Worker إلى `countflow-sw-20261208-1` لإبطال shell المخزّن سابقاً وإعادة precache للنسخة الجديدة.
+- تحديث Service Worker إلى `countflow-sw-20261208-3` لإبطال shell المخزّن مع آخر تغييرات صفحة التشغيل.
 
 ### ج. المحافظة على سلوك العمل
 
@@ -61,7 +62,7 @@
 - E2E لمحاكاة Browser Install Prompt والتحقق من استدعاء prompt وإخفاء CTA بعد `appinstalled`.
 - الاختبارات الوظيفية السابقة لخمس وجهات وتدفق Today بقيت موجودة.
 
-**التحقق المثبت على SHA التطبيق `bdf1fae`:**
+**التحقق المثبت على SHA التطبيق `6ca9638`:**
 
 | البند | النتيجة |
 |---|---|
@@ -69,29 +70,31 @@
 | Deno Edge Function type-check | SUCCESS |
 | Application scripts / streamed XLSX checks | SUCCESS |
 | Allowlisted Pages build | SUCCESS |
-| Counter Quality Unit/source-contract | SUCCESS |
-| Counter Quality Playwright E2E | IN PROGRESS وقت إعداد التقرير |
-| Quality Gate Playwright production shell | IN PROGRESS وقت إعداد التقرير |
+| CountFlow Counter Quality Unit/source-contract | SUCCESS |
+| CountFlow Counter Quality Playwright E2E | SUCCESS — 34 passed / 5 skipped |
+| Node quality suite | SUCCESS — 231 passed / 0 failed |
+| Quality Gate Playwright production shell | SUCCESS — 35 passed |
+| Deno type-check / scripts / XLSX / Pages build | SUCCESS |
 
 روابط التشغيل:
-- [CountFlow Counter Quality #63](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47940698172)
-- [CountFlow quality gate #822](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47940698010)
+- [CountFlow Counter Quality #67 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47943358452)
+- [CountFlow quality gate #826 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47943358509)
 
-**Cloudflare Preview:** https://8a5a2838.rawaea-app-countflow.pages.dev/countflow.html
+**Cloudflare Preview:** https://65519ab2.rawaea-app-countflow.pages.dev/countflow.html
 
 ## 5. حدود التحقق
 
 - نجاح البناء والنشر لا يعادل اختبار تثبيت ميداني. لم يتم التثبيت من جهاز Android أو iPhone حقيقي في هذه المرحلة.
-- لم أضع نتيجة E2E على أنها ناجحة لأن خطوات Playwright كانت ما تزال جارية وقت قراءة حالة التشغيلين. يلزم الرجوع إلى الرابطين أعلاه قبل إعلان القبول الآلي النهائي.
+- اجتازت اختبارات E2E على CI: Counter 34 PASS / 5 SKIP، وQuality Gate 35 PASS. الاختبارات محاكية داخل Chromium ولا تعادل قبولاً على أجهزة حقيقية.
 - المخرج PWA قابل للتثبيت من المتصفح ويعمل في نافذة standalone حيث يدعمه المتصفح. لم يتم إنشاء APK أصلي؛ لا يوجد مشروع Android/Gradle أو توقيع APK ضمن هذا التنفيذ.
 - لا تعديل على مشروع ERP المرجعي؛ استُخدم للتحليل فقط.
 
 ## 6. الملفات والتغييرات
 
 - `countflow.html`: شكل Bottom Navigation، safe-area، عناصر التثبيت، browser install flow وARIA.
-- `countflow-sw.js`: تحديث cache build إلى `countflow-sw-20261208-1`.
-- `tests/unit/countflow-quality.test.mjs`: عقود تنقل وتثبيت ومزامنة نسخة الكاش وتصحيح فحص camera video attributes.
-- `tests/e2e/smoke.spec.ts`: اختبار شكل الشريط على الهاتف وسطح المكتب وتثبيت PWA.
+- `countflow-sw.js`: تحديث cache build إلى `countflow-sw-20261208-3`.
+- `tests/unit/countflow-quality.test.mjs`: عقود تنقل وتثبيت وحراسة النوافذ ومزامنة نسخة الكاش وتصحيح فحص سمات الفيديو.
+- `tests/e2e/smoke.spec.ts`: اختبار الشريط على الهاتف وسطح المكتب، تثبيت PWA، تعطيل/استعادة تفاعل الشريط مع الحوار، والوجهات الخمس وتدفق الجرد.
 - `CURRENT_STATE.md`: تحديث نقطة التسليم وسجل المرحلة.
 
 **كوميتات التطبيق المتسلسلة:**
@@ -99,5 +102,7 @@
 - `5ade4cb069842f77b26ef732b32f71c967efd6d0` — Unit/E2E لعقد ERP والتنصيب وإثبات حالة appinstalled.
 - `ca9748f94dbcded9c864043cf1e88e9f39197957` — تحديث نسخة Service Worker لإبطال shell القديم.
 - `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180` — مزامنة assertions الثلاث الخاصة بنسخة الكاش.
+- `f841e85a32066b30616be7b7b5caf7fdad330a2e` — محاولة إصلاح تداخل الحوارات مع شريط التنقل.
+- `6ca9638b0a9d3be3246f81c6e9ba79f46f637965` — ربط تأكيدات SweetAlert2 مباشرةً بدورة Promise، وتحديث نسخة Service Worker إلى -3؛ CI النهائي على هذا SHA ناجح.
 
 **الحوكمة:** الفرع `main` فقط. لم يتم تعديل `erp-frontend` أو Supabase أو بيانات المستخدمين/الجرد. لا APK ولا ملفات اختبار تشغيلية دائمة.
