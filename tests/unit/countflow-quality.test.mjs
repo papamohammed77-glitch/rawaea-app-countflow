@@ -256,6 +256,35 @@ test("Counter boot uses the authorized membership scope without requiring a visi
   assert.doesNotMatch(counter, /project\.name|availableProjects/);
 });
 
+
+test("Counter Today uses each operation's IANA timezone to classify the scheduled day", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function counterTimeZone(");
+  const end = counter.indexOf("function counterScheduleLabel(", start);
+  assert.ok(start >= 0 && end > start, "Counter schedule timezone helpers must exist");
+  const source = counter.slice(start, end) + "\nglobalThis.__counterTimeZone = counterTimeZone; globalThis.__counterDateKey = counterDateKeyInZone;";
+  const context = vm.createContext({ Intl, Date, String });
+  vm.runInContext(source, context, { timeout: 10000 });
+  const instant = "2026-12-07T22:30:00.000Z";
+  assert.equal(context.__counterDateKey(instant, "Africa/Cairo"), "2026-12-08");
+  assert.equal(context.__counterDateKey(instant, "Asia/Riyadh"), "2026-12-08");
+  assert.equal(context.__counterDateKey(instant, "Asia/Dubai"), "2026-12-08");
+  assert.equal(context.__counterDateKey(instant, "UTC"), "2026-12-07");
+  assert.equal(context.__counterTimeZone("Invalid/Unknown"), "Africa/Cairo");
+});
+
+test("Counter does not select the first assigned operation after authentication", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /id="todayView"/);
+  assert.match(counter, /data-open-session=/);
+  assert.match(counter, /async function openAssignedSession\(sessionId\)/);
+  assert.match(counter, /function renderTodayView\(message\)/);
+  assert.doesNotMatch(counter, /activateAssignedSession\(assignedSessions\[0\]/);
+  assert.match(counter, /if\(next\.status==='planned'\)/);
+  assert.match(counter, /if\(currentId&&!current\)[\s\S]*?returnToToday/);
+  assert.match(counter, /count_sessions'\)\.select\('[^']*planned_start_at[^']*schedule_timezone/);
+});
+
 test("Counter planned assignments are visible but all counting actions remain gated until Start", () => {
   const counter = read("countflow.html");
   assert.match(counter, /\.in\('status',\['planned','active','paused','review'\]\)/);
@@ -269,20 +298,21 @@ test("Counter planned assignments are visible but all counting actions remain ga
 });
 
 
-test("switching the Counter to a planned assignment clears prior operation location and result caches", () => {
+test("planned assignments cannot enter the Counter workbench and active-session switches clear the previous context", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("async function activateAssignedSession(next)");
   const end = counter.indexOf("async function activateMembership", start);
   assert.ok(start >= 0 && end > start);
   const activate = counter.slice(start, end);
+  const plannedGuard = activate.indexOf("if(next.status==='planned')");
+  const resetContext = activate.indexOf("counterCartProducts={};counterCartImageUrls={};counterCartLocations={};counterCartServerTotalsByUnit={}");
+  assert.ok(plannedGuard >= 0 && resetContext > plannedGuard, "planned sessions must be refused before any workbench context is changed");
+  assert.match(activate.slice(plannedGuard, resetContext), /toast\([^;]*العملية مجدولة[^;]*\);return/);
   assert.match(activate, /counterCartProducts=\{\};counterCartImageUrls=\{\};counterCartLocations=\{\};counterCartServerTotalsByUnit=\{\}/);
-  const plannedStart = activate.indexOf("if(session.status==='planned')");
-  const plannedEnd = activate.indexOf("const locationScopeReady=await loadLocations()", plannedStart);
-  assert.ok(plannedStart >= 0 && plannedEnd > plannedStart);
-  const planned = activate.slice(plannedStart, plannedEnd);
-  assert.match(planned, /locations=\[\];allLocations=\[\]/);
-  assert.match(planned, /renderLocationNavigation\(\)/);
-  assert.match(planned, /counterCartItems.*?بانتظار بدء العملية/s);
+  assert.match(counter, /async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
+  const todayCardRenderer = counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
+  assert.ok(todayCardRenderer.includes("data-open-session="));
+  assert.ok(todayCardRenderer.includes("(planned?'disabled aria-disabled=\"true\"':'')"));
 });
 
 test("separate Supervisor app remains live-monitoring and team-assignment only", () => {
@@ -1676,7 +1706,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261207-1/);
+ assert.match(sw, /countflow-sw-20261207-2/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2175,7 +2205,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261207-1/);
+  assert.match(serviceWorker, /countflow-sw-20261207-2/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3470,14 +3500,19 @@ test("CI retains complete Playwright failure diagnostics while bounding the visi
 });
 
 
-test("Playwright Counter login helper must assert login visibility and must never recurse into itself", () => {
+test("Playwright Counter login helpers assert the Today-first route and never recurse", () => {
   const source = read("tests/e2e/smoke.spec.ts");
-  const start = source.indexOf("async function expectCounterLoggedIn(page: Page, timeout = 15000)");
-  const end = source.indexOf("async function installMockCounterSession", start);
-  assert.ok(start >= 0 && end > start, "Counter login helper must exist before the mock session installer");
-  const helper = source.slice(start, end);
-  assert.match(helper, /await expect\(page\.locator\("#login"\)\)\.toBeHidden\(\{ timeout \}\)/);
-  assert.doesNotMatch(helper, /await expectCounterLoggedIn\(page\)/);
+  const start = source.indexOf("async function expectCounterToday(page: Page, timeout = 15000)");
+  const loginStart = source.indexOf("async function expectCounterLoggedIn(page: Page, timeout = 15000)", start);
+  const end = source.indexOf("async function installMockCounterSession", loginStart);
+  assert.ok(start >= 0 && loginStart > start && end > loginStart, "Counter Today/login helpers must exist before the mock session installer");
+  const helpers = source.slice(start, end);
+  assert.match(helpers, /await expect\(page\.locator\("#login"\)\)\.toBeHidden\(\{ timeout \}\)/);
+  assert.match(helpers, /await expect\(page\.locator\("#todayView"\)\)\.toBeVisible\(\{ timeout \}\)/);
+  assert.match(helpers, /await expect\(page\.locator\("#counterWorkbench"\)\)\.toBeHidden\(\)/);
+  const loginHelper = source.slice(loginStart, end);
+  assert.match(loginHelper, /await expectCounterToday\(page, timeout\)/);
+  assert.doesNotMatch(loginHelper, /await expectCounterLoggedIn\(page\)/);
 });
 
 
@@ -3557,7 +3592,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261207-1"));
+  assert.ok(worker.includes("countflow-sw-20261207-2"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));

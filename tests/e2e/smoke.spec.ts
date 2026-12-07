@@ -585,17 +585,20 @@ test.describe("CountFlow supervisor", () => {
   });
 });
 
-async function expectCounterLoggedIn(page: Page, timeout = 15000) {
-  try {
-    await expect(page.locator("#login")).toBeHidden({ timeout });
-  } catch (error) {
-    const loginError = (await page.locator("#loginError").textContent().catch(() => ""))?.trim() || "(empty)";
-    const pageText = (await page.locator("body").innerText().catch(() => ""))?.slice(0, 1800) || "(unavailable)";
-    throw new Error("Counter login/boot did not complete. loginError=" + loginError + "\\nPage=" + pageText + "\\nOriginal=" + String(error));
-  }
+async function expectCounterToday(page: Page, timeout = 15000) {
+  await expect(page.locator("#login")).toBeHidden({ timeout });
+  await expect(page.locator("#todayView")).toBeVisible({ timeout });
+  await expect(page.locator("#counterWorkbench")).toBeHidden();
 }
 
-
+async function expectCounterLoggedIn(page: Page, timeout = 15000) {
+  await expectCounterToday(page, timeout);
+  const openable = page.locator("#todaySections button[data-open-session]:not([disabled])");
+  if (await openable.count()) {
+    await openable.first().click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible({ timeout });
+  }
+}
 
 async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" = "none") {
   await page.route("**/supabase-js@2", route => route.fulfill({
@@ -670,6 +673,34 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
   await page.route("**/countflow-sw.js", route => route.abort());
   await page.route("https://qa-images.example.invalid/**", route => route.fulfill({ status: 200, contentType: "image/svg+xml", body: "<svg xmlns='http://www.w3.org/2000/svg' width='2' height='2'><rect width='2' height='2' fill='#ddd'/></svg>" }));
   page.on("pageerror", error => console.error("COUNTER_PAGE_ERROR", error.message, error.stack || ""));
+  await page.addInitScript(() => {
+    window.addEventListener("error", event => {
+      const detail = event as ErrorEvent;
+      if (detail.message === "Invalid or unexpected token") {
+        console.error("COUNTER_SCRIPT_ERROR_LOCATION", JSON.stringify({
+          message: detail.message, filename: detail.filename,
+          line: detail.lineno, column: detail.colno,
+          stack: (detail.error as Error | undefined)?.stack || null,
+        }));
+      }
+    }, true);
+    window.addEventListener("unhandledrejection", event => {
+      const reason = (event as PromiseRejectionEvent).reason;
+      if (reason?.message === "Invalid or unexpected token") {
+        console.error("COUNTER_PROMISE_REJECTION", JSON.stringify({
+          name: reason.name, message: reason.message, stack: reason.stack || null,
+        }));
+      }
+    }, true);
+  });
+  page.on("console", message => {
+    if (message.type() === "error" && message.text().includes("Invalid or unexpected token")) {
+      const location = message.location();
+      console.error("COUNTER_BROWSER_CONSOLE_ERROR", JSON.stringify({
+        text: message.text(), url: location.url, line: location.lineNumber, column: location.columnNumber,
+      }));
+    }
+  });
 
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
@@ -699,6 +730,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     const session = {
       id: "qa-counter-session", project_id: project.id, name: "QA Counter Session",
       status: sessionStatus, started_at: sessionStatus === "active" ? "2026-12-05T00:00:00.000Z" : null, created_at: "2026-12-05T00:00:00.000Z",
+      planned_start_at: new Date(Date.now()).toISOString(), planned_end_at: null, schedule_timezone: "Africa/Cairo", operation_code: "QA-OP-001", operation_type: "full_inventory", branch_location_id: null, site_location_id: null,
       updated_at: "2026-12-05T00:00:00.000Z", sync_barrier_version: 1,
       queue_barrier_action: null, queue_barrier_run_id: null, queue_barrier_requested_at: null,
       show_expected_quantity: true,
@@ -976,9 +1008,10 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
-    await expect(page.locator("#sessionName")).toContainText("لا توجد عملية جرد مسندة إليك");
+    await expect(page.locator("#todayView")).toBeVisible();
+    await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات جرد مسندة إليك حالياً");
+    await expect(page.locator("#counterWorkbench")).toBeHidden();
     await expect(page.locator("#saveBtn")).toBeDisabled();
-    await expect(page.locator("#location option")).toHaveCount(1);
     await expect(page.locator("#projectName")).not.toContainText("QA Counter Workspace");
     const mock = await page.evaluate(() => ({
       reads: (window as any).__countflowMockQueryCalls,
@@ -997,13 +1030,12 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
-    await expect(page.locator("#sessionName")).toHaveText("QA Counter Session");
-    await expect(page.locator("#sessionStatus")).toHaveText("مجدولة");
-    for (const selector of ["#barcode", "#locationBarcode", "#findBtn", "#findLocationBtn", "#cameraBtn", "#locationCameraBtn", "#saveBtn"]) {
-      await expect(page.locator(selector)).toBeDisabled();
-    }
-    await expect(page.locator('.tabs button[data-tab="history"]')).toBeDisabled();
-    await expect(page.locator('.tabs button[data-tab="recounts"]')).toBeDisabled();
+    await expect(page.locator("#todayView")).toBeVisible();
+    const plannedCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await expect(plannedCard).toContainText("مجدولة");
+    await expect(plannedCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(plannedCard).toContainText("QA Counter Session");
+    await expect(page.locator("#counterWorkbench")).toBeHidden();
     const mock = await page.evaluate(() => ({
       reads: (window as any).__countflowMockQueryCalls,
       calls: (window as any).__countflowMockCalls,
@@ -1011,6 +1043,46 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(mock.reads.some((query: any) => query.table === "count_projects")).toBe(false);
     expect(mock.reads.some((query: any) => ["count_locations", "count_entries", "count_products", "count_recount_tasks"].includes(query.table))).toBe(false);
     expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
+  });
+
+  test("Today shows every assigned operation separately and opens only the selected active operation", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.addInitScript(() => {
+      const tables = (window as any).__countflowMockTables;
+      const base = tables.count_sessions[0];
+      const now = Date.now();
+      const isoToday = new Date(now).toISOString();
+      const isoYesterday = new Date(now - 36 * 60 * 60 * 1000).toISOString();
+      const isoTomorrow = new Date(now + 36 * 60 * 60 * 1000).toISOString();
+      const planned = { ...base, id: "qa-today-planned", name: "QA Planned Today", status: "planned", started_at: null, planned_start_at: isoToday, planned_end_at: null, schedule_timezone: "Africa/Cairo", operation_code: "QA-PLAN" };
+      const ongoing = { ...base, id: "qa-ongoing-active", name: "QA Ongoing Previous Day", status: "active", planned_start_at: isoYesterday, schedule_timezone: "Africa/Cairo", operation_code: "QA-ONGOING" };
+      const future = { ...base, id: "qa-tomorrow-planned", name: "QA Tomorrow Must Not Be Today", status: "planned", started_at: null, planned_start_at: isoTomorrow, schedule_timezone: "Africa/Cairo", operation_code: "QA-TOMORROW" };
+      tables.count_sessions = [{ ...base, name: "QA Active Today", planned_start_at: isoToday, schedule_timezone: "Africa/Cairo", operation_code: "QA-ACTIVE" }, planned, ongoing, future];
+      tables.count_assignments = tables.count_sessions.map((item: any, index: number) => ({
+        id: "qa-today-assignment-" + index, project_id: item.project_id, session_id: item.id,
+        member_id: "qa-counter-member", location_id: "qa-counter-location", status: "assigned",
+      }));
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+    await expect(page.locator('#todaySections [data-today-section="today"] [data-session-id]')).toHaveCount(2);
+    await expect(page.locator('#todaySections [data-today-section="ongoing"] [data-session-id]')).toHaveCount(1);
+    await expect(page.locator("#todaySections")).not.toContainText("QA Tomorrow Must Not Be Today");
+    const todayCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await expect(todayCard).toContainText("QA Active Today");
+    await expect(page.locator('#todaySections [data-session-id="qa-today-planned"] button[data-open-session]')).toBeDisabled();
+    await expect(page.locator('#todaySections [data-session-id="qa-ongoing-active"]')).toContainText("QA Ongoing Previous Day");
+    await expect(page.locator("#counterWorkbench")).toBeHidden();
+    await todayCard.locator("button[data-open-session]").click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#sessionName")).toHaveText("QA Active Today");
+    await expect(page.locator("#workbenchOperationLabel")).toHaveText("QA Active Today");
+    await page.locator("#backToTodayBtn").click();
+    await expectCounterToday(page);
+    await expect(page.locator("#sessionName")).toContainText("اختر عملية");
   });
 
   test("three Counter tabs switch without touching removed panels", async ({ page }) => {
