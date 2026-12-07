@@ -2,12 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#102b3f"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="manifest" href="./countflow-counter.webmanifest"><link rel="apple-touch-icon" href="./countflow-counter-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="CountFlow"><title>CountFlow | مندوب الجرد</title>
+<meta name="theme-color" content="#102b3f"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="manifest" href="./countflow-counter.webmanifest"><link rel="apple-touch-icon" href="./countflow-counter-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="CountFlow"><title>CountFlow | مندوب الجرد</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css"><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./countflow-core.js"></script>
 <style>
 :root{--navy:#111827;--teal:#2563eb;--mint:#eff6ff;--ink:#111827;--muted:#64748b;--line:#e5e7eb;--bg:#f8fafc;--white:#fff;--red:#dc2626;--amber:#b45309;--shadow:0 8px 30px rgba(15,23,42,.05)}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:13px;padding:12px 16px;font-weight:700;transition:background-color .18s ease,color .18s ease,box-shadow .18s ease,transform .18s ease}button:hover{transform:translateY(-1px)}button:disabled{opacity:.55;cursor:not-allowed;transform:none}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}.primary{background:var(--teal);color:white}.dark{background:var(--navy);color:white}.soft{background:var(--mint);color:var(--teal)}.danger{background:#fff0f0;color:var(--red)}.muted{color:var(--muted)}.hidden{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17px max(16px,calc((100vw - 1080px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}header small{opacity:.7}main{max-width:1080px;margin:auto;padding:18px 14px calc(124px + env(safe-area-inset-bottom))}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}.login{max-width:420px;margin:9vh auto}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.field input,.field select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f6fafb;border-radius:14px;padding:13px}.stat b{display:block;font-size:22px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e8eef1;color:#4d626f}.tabs button.active{background:var(--navy);color:white}.scanbox{background:linear-gradient(120deg,#111827 0%,#172554 56%,#1e40af 100%);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:17px;color:#fff;box-shadow:0 12px 34px rgba(15,23,42,.12)}
+header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:calc(17px + env(safe-area-inset-top)) max(16px,calc((100vw - 1080px)/2)) 17px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}header small{opacity:.7}main{max-width:1080px;margin:auto;padding:18px 14px calc(124px + env(safe-area-inset-bottom))}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:18px;box-shadow:var(--shadow);margin-bottom:14px}.login{max-width:420px;margin:9vh auto}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.field input,.field select{width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fff;min-width:0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.grow{flex:1}.statgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.stat{background:#f6fafb;border-radius:14px;padding:13px}.stat b{display:block;font-size:22px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e8eef1;color:#4d626f}.tabs button.active{background:var(--navy);color:white}.scanbox{background:linear-gradient(120deg,#111827 0%,#172554 56%,#1e40af 100%);border:1px solid rgba(255,255,255,.08);border-radius:22px;padding:17px;color:#fff;box-shadow:0 12px 34px rgba(15,23,42,.12)}
 .scanbox-header{align-items:center;gap:12px}.scanbox-header b{display:block;font-size:16px;font-weight:900}.scanbox-header small{display:block;margin-top:3px;color:#dbeafe;font-size:11px;line-height:1.7}
 .scanbox .scan-input-wrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.scanbox .scan-input-wrap input{min-width:0;background:#fff;border:1px solid #dbeafe;border-radius:12px;padding:13px 14px;width:100%;font-size:17px;color:#111827}
 .camera-toggle{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;min-width:44px;height:44px;padding:0;background:#fff;color:#1d4ed8;border:1px solid rgba(255,255,255,.65);font-size:18px}.camera-toggle[aria-expanded="true"]{background:#dbeafe;color:#1e3a8a}.camera-toggle:disabled{opacity:.7}
@@ -22,7 +22,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
 .scan-input-row{display:grid;gap:7px;margin-top:12px}.scan-input-row label{font-size:11px;font-weight:800;color:#dbeafe}
 @media(max-width:600px){.scanbox{padding:14px;border-radius:18px}.scanbox-header{align-items:flex-start}.scanbox-header b{font-size:14px}.scanbox .scan-input-wrap input{font-size:16px;padding:12px}.camera-toggle{padding:0;font-size:18px}.camera-frame{inset:23% 12%}}
 @media(prefers-reduced-motion:reduce){.camera-stage,.camera-toggle{transition:none}}.product{display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding:12px 0}.product img{width:58px;height:58px;object-fit:cover;border-radius:12px;background:#edf2f4}.qty{display:flex;gap:8px;align-items:center}.qty input{width:115px;text-align:center;font-size:24px;font-weight:800;padding:10px;border:1px solid var(--line);border-radius:12px}.toast{position:fixed;bottom:calc(88px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#102b3f;color:white;padding:12px 18px;border-radius:30px;z-index:20;box-shadow:var(--shadow);max-width:90vw}.sync{font-size:12px;color:#c8e8df}.sync.off{color:#ffd8a1}.camera{width:100%;max-height:290px;background:#081923;border-radius:14px;object-fit:cover}.itemtitle{font-weight:800}.tag{font-size:11px;padding:4px 8px;border-radius:20px;background:#eaf5f2;color:#087e80}
-@media(max-width:600px){main{padding:12px 10px calc(124px + env(safe-area-inset-bottom))}.panel{padding:14px;border-radius:16px}.statgrid{grid-template-columns:repeat(3,1fr)}.stat b{font-size:18px}header{padding:13px}.qty input{width:90px}}
+@media(max-width:600px){main{padding:12px 10px calc(124px + env(safe-area-inset-bottom))}.panel{padding:14px;border-radius:16px}.statgrid{grid-template-columns:repeat(3,1fr)}.stat b{font-size:18px}header{padding:calc(13px + env(safe-area-inset-top)) 13px 13px}.qty input{width:90px}}
 .loc-nav{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--white)}.loc-nav-top{display:flex;flex-direction:column;gap:4px}.loc-nav-label{font-size:10px;color:var(--muted);font-weight:800;margin-top:7px}.loc-nav-path{font-size:12px;font-weight:900;line-height:1.8;overflow-wrap:anywhere}.loc-chips{display:flex;gap:6px;overflow-x:auto;padding:6px 0 2px}.loc-chip{border:1px solid var(--line);border-radius:999px;padding:7px 11px;background:var(--white);font-size:11px;font-weight:800;white-space:nowrap;color:var(--text)}.loc-chip.active{border-color:var(--teal);background:var(--mint);color:var(--teal)}.loc-empty{font-size:11px;color:var(--muted);padding:5px 0}.gamification-summary{border-color:#dbeafe;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%);padding:16px}
 .gamification-heading{display:flex;align-items:center;gap:12px}
 .gamification-trophy{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:#eff6ff;font-size:23px}
@@ -118,20 +118,26 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
 .account-profile-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.account-profile-grid>div{padding:12px;border:1px solid var(--line);border-radius:12px;min-width:0}.account-profile-grid small{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.account-profile-grid strong{display:block;overflow-wrap:anywhere;color:var(--navy)}
 @media(max-width:560px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.account-profile-grid{grid-template-columns:1fr}}
 
-/* LVE-837: persistent five-destination navigation. */
-.counter-bottom-nav{position:fixed;inset-inline:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:7px 7px calc(7px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:rgba(255,255,255,.97);backdrop-filter:blur(14px);box-shadow:0 -8px 24px rgba(15,23,42,.09)}
-.counter-bottom-nav button{display:grid;grid-template-rows:19px minmax(22px,auto);place-items:center;gap:3px;min-width:0;min-height:58px;padding:6px 2px 3px;border:0;border-radius:11px;background:transparent;color:var(--muted);font-size:10px;font-weight:800;line-height:1.2}
-.counter-bottom-nav button i{font-size:16px;line-height:1}
+/* ERP operational-app navigation contract: persistent, equal-width, icon-first bottom tabs. */
+.counter-bottom-nav{position:fixed;inset-inline:0;bottom:0;z-index:30;display:flex;align-items:center;justify-content:space-around;gap:0;min-height:64px;padding:4px 4px max(10px,env(safe-area-inset-bottom));border-top:1px solid #f1f5f9;background:#fff;box-shadow:0 -4px 16px rgba(15,23,42,.06)}
+.counter-bottom-nav button{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:58px;padding:6px 1px;border:0;border-radius:0;background:transparent;color:#94a3b8;font-size:10px;font-weight:800;line-height:1.2;transition:color .18s ease,transform .18s ease}
+.counter-bottom-nav button i{font-size:19px;line-height:1}
 .counter-bottom-nav button span{display:block;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
-.counter-bottom-nav button.active{background:#eaf2f6;color:var(--teal)}
-.counter-bottom-nav button:focus-visible{outline:2px solid var(--teal);outline-offset:-2px}
-@media(min-width:720px){.counter-bottom-nav{left:50%;right:auto;inset-inline:auto;bottom:14px;transform:translateX(-50%);width:min(calc(100% - 28px),760px);padding:8px;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 38px rgba(15,23,42,.16)}}
-@media(max-width:380px){.counter-bottom-nav button{font-size:9px}.counter-bottom-nav button i{font-size:15px}}
+.counter-bottom-nav button.active{background:transparent;color:#2563eb}
+.counter-bottom-nav button:active{transform:scale(.96)}
+.counter-bottom-nav button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
+@media(max-width:380px){.counter-bottom-nav button{font-size:9px}.counter-bottom-nav button i{font-size:16px}}
+.counter-install-card{margin-top:14px;padding:14px;border:1px solid #dbeafe;border-radius:16px;background:linear-gradient(135deg,#fff 0%,#f8fbff 100%)}
+.counter-install-card strong{display:block;font-size:13px;color:#1e3a8a}
+.counter-install-action{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:10px;padding:12px 14px;border:1px solid #1d4ed8;border-radius:12px;background:#2563eb;color:#fff;box-shadow:0 6px 16px rgba(37,99,235,.16)}
+.counter-install-action i{font-size:16px}
+.counter-install-action:active{transform:scale(.98)}
+.counter-install-note{display:block;margin:8px 0 0;color:#64748b;font-size:11px;line-height:1.8}
 </style></head>
 <body>
 <header><div><b>CountFlow</b><br><small>محطة الجرد الميداني</small></div><div style="text-align:left"><div id="userLabel">غير متصل</div><div class="sync" id="syncState">● اتصال مباشر</div></div></header>
 <main>
-<section id="login" class="panel login"><h2>تسجيل دخول المندوب</h2><p class="muted">ادخل بحساب الجرد المخصص لك.</p><div class="field"><label>اسم المستخدم / البريد</label><input id="email" autocomplete="username" placeholder="البريد الإلكتروني"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" style="width:100%" id="loginBtn">دخول آمن</button><button id="loginLogoutBtn" type="button" class="soft hidden" style="width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
+<section id="login" class="panel login"><h2>تسجيل دخول المندوب</h2><p class="muted">ادخل بحساب الجرد المخصص لك.</p><div class="field"><label>اسم المستخدم / البريد</label><input id="email" autocomplete="username" placeholder="البريد الإلكتروني"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" style="width:100%" id="loginBtn">دخول آمن</button><div class="counter-install-card"><strong>تثبيت تطبيق CountFlow على الجهاز</strong><button type="button" class="counter-install-action" data-counter-install><i class="fa-solid fa-download" aria-hidden="true"></i><span>تثبيت التطبيق</span></button><small class="counter-install-note" data-counter-install-note role="status" aria-live="polite">يمكنك تثبيت التطبيق من المتصفح واستخدامه كنافذة مستقلة.</small></div><button id="loginLogoutBtn" type="button" class="soft hidden" style="width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
 <section id="workspace" class="hidden">
 <div class="panel"><div class="row"><div class="grow"><div class="muted">مساحة العمل</div><b id="projectName">—</b><label id="projectSwitchLabel" class="today-membership-label hidden" for="projectSwitch">ملف التكليف</label><select id="projectSwitch" class="hidden" aria-label="اختيار ملف التكليف" style="max-width:260px;padding:7px;border:1px solid var(--line);border-radius:10px;margin-top:7px"></select><div class="muted" id="sessionName">اختر عملية من قائمة اليوم</div><div id="operationSwitchWrap" class="hidden" style="margin-top:8px"><label for="operationSwitch" class="muted">العملية المسندة إليك</label><select id="operationSwitch" aria-label="العملية المسندة إليك" style="max-width:100%;padding:8px;border:1px solid var(--line);border-radius:10px"></select></div></div><div class="row" style="align-items:center"><span class="tag" id="sessionStatus">بانتظار الإسناد</span><button type="button" class="danger" id="headerLogoutBtn">خروج</button></div></div>
  <div class="statgrid" style="margin-top:14px"><div class="stat"><small>عملياتي</small><b id="myCount">0</b></div><div class="stat"><small>قيد المزامنة</small><b id="queueCount">0</b></div><div class="stat"><small>زمن الاستجابة</small><b id="latency">—</b></div></div></div>
@@ -244,16 +250,17 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:17
    <div><small>العملية المفتوحة</small><strong id="accountCurrentOperation">—</strong></div>
   </div>
   <p class="muted">هذه الصفحة لعرض حالة حسابك وجهازك ومزامنتك فقط. إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري.</p>
+  <div class="counter-install-card"><strong>تثبيت التطبيق على هذا الجهاز</strong><button type="button" class="counter-install-action" data-counter-install><i class="fa-solid fa-download" aria-hidden="true"></i><span>تثبيت التطبيق</span></button><small class="counter-install-note" data-counter-install-note role="status" aria-live="polite">افتح التطبيق من أيقونته بعد التثبيت للوصول إليه دون شريط المتصفح.</small></div>
   <button type="button" class="danger" id="accountLogoutBtn">تسجيل الخروج</button>
  </div>
 </div>
 </div><!-- /#counterWorkbench -->
 <nav id="counterBottomNav" class="counter-bottom-nav hidden" aria-label="التنقل الرئيسي لمسؤول الجرد">
- <button type="button" class="active" data-tab="today" aria-current="page"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i><span>اليوم</span></button>
- <button type="button" data-tab="count"><i class="fa-solid fa-barcode" aria-hidden="true"></i><span>الجرد</span></button>
- <button type="button" data-tab="history"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><span>السلة</span></button>
- <button type="button" data-tab="completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>العمليات المكتملة</span></button>
- <button type="button" data-tab="account"><i class="fa-solid fa-user" aria-hidden="true"></i><span>حسابي</span></button>
+ <button type="button" class="active" data-tab="today" aria-controls="todayView" aria-current="page"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i><span>اليوم</span></button>
+ <button type="button" data-tab="count" aria-controls="tab-count"><i class="fa-solid fa-barcode" aria-hidden="true"></i><span>الجرد</span></button>
+ <button type="button" data-tab="history" aria-controls="tab-history"><i class="fa-solid fa-basket-shopping" aria-hidden="true"></i><span>السلة</span></button>
+ <button type="button" data-tab="completed" aria-controls="tab-completed"><i class="fa-solid fa-circle-check" aria-hidden="true"></i><span>العمليات المكتملة</span></button>
+ <button type="button" data-tab="account" aria-controls="tab-account"><i class="fa-solid fa-user" aria-hidden="true"></i><span>حسابي</span></button>
 </nav>
 </section></main><div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script>
@@ -262,6 +269,79 @@ const URL=window.CF_Core.SUPABASE_URL;
 const KEY=window.CF_Core.PUBLISHABLE_KEY;
 const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
+let deferredCounterInstallPrompt=null;
+function counterIsStandalone(){
+ return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true);
+}
+function counterIsIOS(){
+ const ua=window.navigator.userAgent||'';
+ return /iPad|iPhone|iPod/.test(ua)||(window.navigator.platform==='MacIntel'&&window.navigator.maxTouchPoints>1);
+}
+function updateCounterInstallControls(){
+ const installed=counterIsStandalone(),ios=counterIsIOS();
+ const label=deferredCounterInstallPrompt?'تثبيت CountFlow':(ios?'إضافة إلى الشاشة الرئيسية':'طريقة التثبيت من المتصفح');
+ let hint='من قائمة المتصفح اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+ if(ios)hint='على iPhone أو iPad: افتح قائمة المشاركة في Safari ثم اختر «إضافة إلى الشاشة الرئيسية».';
+ if(deferredCounterInstallPrompt)hint='يمكنك تثبيت CountFlow مباشرة من المتصفح.';
+ if(installed)hint='التطبيق مثبت ويعمل في نافذة مستقلة على هذا الجهاز.';
+ document.querySelectorAll('[data-counter-install]').forEach(button=>{
+  button.classList.toggle('hidden',installed);
+  const span=button.querySelector('span');
+  const icon=button.querySelector('i');
+  if(span)span.textContent=label;
+  if(icon)icon.className='fa-solid '+(deferredCounterInstallPrompt?'fa-download':'fa-mobile-screen-button');
+ });
+ document.querySelectorAll('[data-counter-install-note]').forEach(note=>{note.textContent=hint});
+}
+async function requestCounterInstall(){
+ if(counterIsStandalone()){updateCounterInstallControls();return}
+ if(deferredCounterInstallPrompt){
+  const installEvent=deferredCounterInstallPrompt;
+  deferredCounterInstallPrompt=null;
+  updateCounterInstallControls();
+  try{
+   await installEvent.prompt();
+   const choice=await installEvent.userChoice;
+   toast(choice&&choice.outcome==='accepted'?'تم إرسال طلب تثبيت CountFlow.':'تم إلغاء التثبيت؛ يمكنك المحاولة من قائمة المتصفح.');
+  }catch(error){
+   console.warn('[CountFlow PWA] install prompt failed:',error);
+   showCounterInstallInstructions();
+  }
+  updateCounterInstallControls();
+  return;
+ }
+ showCounterInstallInstructions();
+}
+function showCounterInstallInstructions(){
+ const ios=counterIsIOS();
+ const title='تثبيت CountFlow من المتصفح';
+ const html=ios
+  ?'<ol dir="rtl" style="text-align:right;line-height:2;padding-inline-start:22px"><li>افتح الصفحة في متصفح Safari.</li><li>اضغط زر المشاركة.</li><li>اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».</li></ol>'
+  :'<p dir="rtl" style="text-align:right;line-height:2">افتح قائمة المتصفح ثم اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية». في Chrome قد يظهر خيار التثبيت أيضاً بجوار شريط العنوان.</p>';
+ if(window.Swal&&typeof window.Swal.fire==='function'){
+  window.Swal.fire({title:title,html:html,icon:'info',confirmButtonText:'حسناً',customClass:{popup:'!rounded-3xl',confirmButton:'!rounded-xl !bg-blue-600 !px-8'}});
+ }else{
+  window.alert(ios?'في Safari: مشاركة ← إضافة إلى الشاشة الرئيسية.':'من قائمة المتصفح اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');
+ }
+}
+function initCounterInstall(){
+ updateCounterInstallControls();
+ window.addEventListener('beforeinstallprompt',event=>{
+  event.preventDefault();
+  deferredCounterInstallPrompt=event;
+  updateCounterInstallControls();
+ });
+ window.addEventListener('appinstalled',()=>{
+  deferredCounterInstallPrompt=null;
+  updateCounterInstallControls();
+  toast('تم تثبيت CountFlow على الجهاز.');
+ });
+ document.addEventListener('click',event=>{
+  const target=event.target;
+  const button=target&&target.closest?target.closest('[data-counter-install]'):null;
+  if(button){event.preventDefault();requestCounterInstall()}
+ });
+}
 let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='product',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=false,expectedSnapshot=null,expectedRequestSeq=0,fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
@@ -1561,6 +1641,7 @@ document.addEventListener('visibilitychange',async()=>{if(document.hidden&&(stre
 document.querySelectorAll('#counterBottomNav button[data-tab]').forEach(button=>button.addEventListener('click',()=>openCounterTab(button.dataset.tab)));
 
 $('refreshRecounts').onclick=loadRecountTasks;$('recountTasksDisclosure').addEventListener('toggle',()=>{if($('recountTasksDisclosure').open)loadRecountTasks()});$('openCompletedFromTodayBtn').onclick=openCompletedWorkspace;$('refreshCompletedOperations').onclick=loadCompletedOperations;$('completedOperationsList').addEventListener('click',event=>{const button=event.target.closest('[data-completed-session]');if(button)openCompletedResults(button.dataset.completedSession)});$('completedResultsBackBtn').onclick=()=>{$('completedResultsPanel').classList.add('hidden');$('completedOperationsPanel').classList.remove('hidden');completedSelectedSession=null};$('completedLoadMoreBtn').onclick=()=>loadCompletedResultsPage(false);$('accountLogoutBtn').onclick=()=>$('headerLogoutBtn').click();
+initCounterInstall();
 boot().catch(showCounterBootFailure);
 })();
 </script></body></html>
