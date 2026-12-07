@@ -517,7 +517,7 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.match(counter, /id="shelf-camera-hint" class="sr-only shelf-camera-hint"/);
   assert.ok(counter.includes('id="cameraStatus" data-state="idle" role="status" aria-live="polite"'), "Camera status must be announced accessibly");
   assert.ok(counter.includes('aria-controls="video" aria-expanded="false"'), "Camera toggle must expose its controlled preview and initial state");
-  assert.ok(counter.includes('playsinline muted aria-label="معاينة كاميرا قراءة الباركود"'), "Camera preview must be inline and muted");
+  assert.match(counter, /<video\b[^>]*playsinline(?=[^>]*\bmuted\b)(?=[^>]*\bautoplay\b)[^>]*aria-label="معاينة كاميرا قراءة الباركود"/, "Camera preview must be inline, muted and autoplay-enabled");
   assert.match(counter, /function setCameraState\(state,message\)/);
   assert.match(counter, /if\(!window\.isSecureContext\)/);
   assert.match(counter, /navigator\.mediaDevices\.getUserMedia/);
@@ -3704,6 +3704,12 @@ test('Counter exposes one persistent five-destination navigation and keeps recou
   assert.ok(nav.includes(label));
  }
  assert.equal((nav.match(/data-tab=/g)||[]).length,5);
+ for(const target of ['todayView','tab-count','tab-history','tab-completed','tab-account'])assert.ok(nav.includes('aria-controls="'+target+'"'));
+ assert.match(source,/\.counter-bottom-nav\{[^}]*position:fixed[^}]*display:flex[^}]*justify-content:space-around/);
+ assert.match(source,/\.counter-bottom-nav button\{[^}]*flex:1 1 0/);
+ assert.match(source,/\.counter-bottom-nav button\.active\{[^}]*color:#2563eb/);
+ assert.match(source,/padding:4px 4px max\(10px,env\(safe-area-inset-bottom\)\)/);
+ assert.doesNotMatch(source,/@media\(min-width:720px\)\{\.counter-bottom-nav/);
  assert.ok(source.includes('function paintCounterTab(tab)'));
  assert.ok(source.includes('async function openCounterTab(tab)'));
  assert.ok(source.includes('id="recountTasksDisclosure"'));
@@ -3740,6 +3746,7 @@ test('Counter PWA manifest opens the Counter app and publishes installable PNG i
  assert.ok(html.includes('<link rel="manifest" href="./countflow-counter.webmanifest">'));
  assert.ok(html.includes('<link rel="apple-touch-icon" href="./countflow-counter-180.png">'));
  assert.ok(html.includes('<meta name="apple-mobile-web-app-capable" content="yes">'));
+ assert.ok(html.includes('<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'));
  const expected=[['./countflow-counter-180.png','180x180'],['./countflow-counter-192.png','192x192'],['./countflow-counter-512.png','512x512']];
  for(const [src,size] of expected){
   assert.ok(manifest.icons.some(icon=>icon.src===src&&icon.sizes===size));
@@ -3751,6 +3758,25 @@ test('Counter PWA manifest opens the Counter app and publishes installable PNG i
  assert.ok(worker.includes("countflow-counter.webmanifest"));
  assert.ok(build.includes("countflow-counter.webmanifest"));
  assert.match(read('_headers'),/Content-Type: application\/manifest\+json/);
+});
+
+
+test('Counter install UX supports native browser prompts, installed state and iOS home-screen instructions',()=>{
+ const source=read('countflow.html');
+ assert.ok(source.includes('data-counter-install'));
+ assert.match(source,/window\.addEventListener\('beforeinstallprompt'/);
+ assert.match(source,/window\.addEventListener\('appinstalled'/);
+ assert.match(source,/installEvent\.prompt\(\)/);
+ assert.match(source,/installEvent\.userChoice/);
+ assert.match(source,/window\.navigator\.standalone===true/);
+ assert.match(source,/counterInstallConfirmed=true/);
+ assert.match(source,/إضافة إلى الشاشة الرئيسية/);
+ assert.match(source,/counterIsIOS\(\)/);
+ assert.match(source,/initCounterInstall\(\);\s*boot\(\)/);
+ const login=source.slice(source.indexOf('<section id="login"'),source.indexOf('<section id="workspace"'));
+ const account=source.slice(source.indexOf('<div id="tab-account"'),source.indexOf('</div><!-- /#counterWorkbench -->'));
+ assert.ok(login.includes('data-counter-install'),'Install action must be available before authentication');
+ assert.ok(account.includes('data-counter-install'),'Install action must remain available from Account');
 });
 
 test('Shelf image storage is private and supervisor previews use signed URLs only',()=>{

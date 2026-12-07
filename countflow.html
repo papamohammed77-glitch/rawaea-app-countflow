@@ -270,8 +270,9 @@ const KEY=window.CF_Core.PUBLISHABLE_KEY;
 const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=id=>document.getElementById(id);
 let deferredCounterInstallPrompt=null;
+let counterInstallConfirmed=false;
 function counterIsStandalone(){
- return !!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true);
+ return counterInstallConfirmed||!!((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true);
 }
 function counterIsIOS(){
  const ua=window.navigator.userAgent||'';
@@ -332,6 +333,7 @@ function initCounterInstall(){
   updateCounterInstallControls();
  });
  window.addEventListener('appinstalled',()=>{
+  counterInstallConfirmed=true;
   deferredCounterInstallPrompt=null;
   updateCounterInstallControls();
   toast('تم تثبيت CountFlow على الجهاز.');

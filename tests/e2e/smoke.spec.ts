@@ -1132,6 +1132,65 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(pageErrors).toEqual([]);
   });
 
+
+  test("Counter bottom navigation follows ERP operational-app layout on mobile and desktop", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await installMockCounterSession(page);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    const nav=page.locator("#counterBottomNav");
+    await expect(nav).toBeVisible();
+    await expect(nav.locator("button")).toHaveCount(5);
+    await expect(nav.locator('button[data-tab="today"]')).toHaveAttribute("aria-current","page");
+    for(const size of [{width:390,height:844},{width:1280,height:900}]){
+      await page.setViewportSize(size);
+      const box=await nav.evaluate(element=>{
+        const rect=element.getBoundingClientRect();
+        const buttons=Array.from(element.querySelectorAll("button"));
+        return {
+          position:getComputedStyle(element).position,
+          display:getComputedStyle(element).display,
+          left:rect.left,right:rect.right,width:rect.width,
+          viewportWidth:window.innerWidth,
+          buttonWidths:buttons.map(button=>button.getBoundingClientRect().width),
+          activeColor:getComputedStyle(element.querySelector("button.active")).color
+        };
+      });
+      expect(box.position).toBe("fixed");
+      expect(box.display).toBe("flex");
+      expect(box.left).toBeLessThanOrEqual(1);
+      expect(box.right).toBeGreaterThanOrEqual(box.viewportWidth-1);
+      expect(Math.max(...box.buttonWidths)-Math.min(...box.buttonWidths)).toBeLessThan(1.5);
+      expect(box.activeColor).toBe("rgb(37, 99, 235)");
+    }
+  });
+
+  test("Counter offers a browser install prompt before login and handles appinstalled", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.goto("/countflow.html");
+    const button=page.locator('#login [data-counter-install]');
+    await expect(button).toBeVisible();
+    await page.evaluate(()=>{
+      (window as any).__counterInstallPromptCalls=0;
+      const event=new Event("beforeinstallprompt",{cancelable:true});
+      Object.defineProperties(event,{
+        prompt:{value:async()=>{(window as any).__counterInstallPromptCalls++}},
+        userChoice:{value:Promise.resolve({outcome:"accepted",platform:"web"})}
+      });
+      window.dispatchEvent(event);
+      (window as any).__counterInstallDefaultPrevented=event.defaultPrevented;
+    });
+    expect(await page.evaluate(()=> (window as any).__counterInstallDefaultPrevented)).toBe(true);
+    await expect(button).toContainText("تثبيت CountFlow");
+    await button.click();
+    await expect.poll(()=>page.evaluate(()=> (window as any).__counterInstallPromptCalls)).toBe(1);
+    await page.evaluate(()=>window.dispatchEvent(new Event("appinstalled")));
+    await expect(button).toBeHidden();
+  });
+
   test("Counter opens Completed and Account directly from Today without a live operation", async ({ page }) => {
     await installMockCounterSession(page, 0, "active", "none", "visible");
     await page.goto("/countflow.html");
