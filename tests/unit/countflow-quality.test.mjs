@@ -525,7 +525,7 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.match(counter, /cameraStarting=true/);
   assert.match(counter, /attempt!==cameraAttemptId\|\|document\.hidden/);
   assert.match(counter, /openedStream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
-  assert.match(counter, /async function scanFrame\(\)[\s\S]*?finally\{[\s\S]*?if\(stream&&!document\.hidden\)requestAnimationFrame\(scanFrame\)/);
+  assert.match(counter, /async function scanFrame\(\)[\s\S]*?finally\{[\s\S]*?if\(stream&&detector&&!document\.hidden\)requestAnimationFrame\(scanFrame\)/);
   assert.match(counter, /function cameraStop\(message='تم إيقاف الكاميرا\.'\)/);
   assert.match(counter, /video\.pause\(\);video\.srcObject=null/);
   assert.match(counter, /document\.hidden&&\(stream\|\|cameraStarting\)\)cameraStop\(/);
