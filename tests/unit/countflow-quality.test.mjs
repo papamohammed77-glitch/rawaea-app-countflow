@@ -3677,7 +3677,7 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
- assert.ok(worker.includes('countflow-sw-20261207-5'));
+ assert.ok(worker.includes('countflow-sw-20261208-1'));
  assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
  assert.ok(worker.includes('var CF_LAZY_CDN'));
  assert.ok(worker.includes('CF_LAZY_CDN.indexOf(url.href)'));
