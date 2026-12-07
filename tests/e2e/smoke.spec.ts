@@ -1385,6 +1385,7 @@ test.describe("CountFlow counter local unit totals", () => {
     await page.context().setOffline(true);
     await page.locator("#saveBtn").click();
     await expect(page.locator(".swal2-popup")).toBeVisible();
+    await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","none");
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 10000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
@@ -1487,6 +1488,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator(".swal2-title")).toContainText("تنبيه فرق");
     await expect(page.locator(".swal2-html-container")).toContainText("٣ case");
     await expect(page.locator(".swal2-html-container")).toContainText("٤ case");
+    await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","none");
     await page.locator(".swal2-cancel").click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
     await expect(page.locator("#productInfo")).toBeVisible();

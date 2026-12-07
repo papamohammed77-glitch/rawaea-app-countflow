@@ -126,7 +126,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 .counter-bottom-nav button.active{background:transparent;color:#2563eb}
 /* A modal must remain above the persistent navigation; disable background tabs while it is open. */
 .swal2-container{z-index:1200!important}
-body.swal2-shown #counterBottomNav{pointer-events:none!important}
+body:has(.swal2-container) #counterBottomNav{pointer-events:none!important}
 .counter-bottom-nav button:active{transform:scale(.96)}
 .counter-bottom-nav button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 @media(max-width:380px){.counter-bottom-nav button{font-size:9px}.counter-bottom-nav button i{font-size:16px}}
@@ -328,7 +328,23 @@ function showCounterInstallInstructions(){
   window.alert(ios?'في Safari: مشاركة ← إضافة إلى الشاشة الرئيسية.':'من قائمة المتصفح اختر تثبيت التطبيق أو إضافة إلى الشاشة الرئيسية.');
  }
 }
+function syncCounterModalNavigation(){
+ const nav=$('counterBottomNav');if(!nav)return;
+ const modal=Array.from(document.querySelectorAll('.swal2-container')).find(element=>{
+  const style=window.getComputedStyle(element);
+  return style.display!=='none'&&style.visibility!=='hidden'&&!element.classList.contains('swal2-hide');
+ });
+ const value=modal?'none':'';
+ if(nav.style.pointerEvents!==value)nav.style.pointerEvents=value;
+}
+function initCounterModalNavigationGuard(){
+ if(typeof MutationObserver==='undefined'||!document.body)return;
+ const observer=new MutationObserver(syncCounterModalNavigation);
+ observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style']});
+ syncCounterModalNavigation();
+}
 function initCounterInstall(){
+ initCounterModalNavigationGuard();
  updateCounterInstallControls();
  window.addEventListener('beforeinstallprompt',event=>{
   event.preventDefault();
