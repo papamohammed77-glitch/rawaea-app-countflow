@@ -1,3 +1,57 @@
+# LVE-839 — هندسة عكسية لواجهات ERP، توحيد تبويبات CountFlow، وتثبيت المتصفح
+
+**التاريخ:** 8 ديسمبر 2026  
+**الحالة:** DEPLOYED — Cloudflare Pages نجح على SHA التطبيق `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`. اختبارات Unit نجحت في مساري الجودة؛ اختبارات Playwright كانت قيد التنفيذ عند آخر قراءة، لذلك لا أسجل E2E على أنها PASS.  
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**المستودع المرجعي:** `papamohammed77-glitch/erp-frontend` — قراءة فقط، دون تعديل.  
+**تقرير التنفيذ:** `Reports/FINAL_EXECUTION_REPORT_LVE-839.md`.
+
+## الاستنتاج من الهندسة العكسية
+
+- **Picker:** `companies/company-1/warehouse/picker.html` يستخدم تبويبات أفقية على هيئة شرائح لحالات سير العمل داخل شاشة الالتقاط، ويتحكم بها `App.switchTab()`. هذا نمط تبويب محلي لمراحل العملية، وليس أفضل نمط للتنقل بين خمس وجهات رئيسية.
+- **POS:** `companies/company-1/sales/pos.html` يعرض وجهات تشغيل رئيسية في شريط سفلي ثابت؛ كل وجهة تجمع أيقونة وعنواناً، وتتوزع بالتساوي، ويتغير تمييز الوجهة الفعالة.
+- **Driver:** `companies/company-1/delivery/driver.html` يؤكد النمط نفسه بشريط سفلي بعرض الشاشة، عناصر متساوية باستخدام Flex، أيقونة مع نص، لون أزرق/سماوي للوجهة الفعالة ورمادي لغير الفعالة، مع مراعاة مساحة أسفل الشاشة.
+- **تثبيت ERP:** `manifest.json` يحدد نطاق التطبيق و`standalone` وأيقوناته، بينما `app.html` يربط Manifest ووسوم iOS، و`register-sw.js` و`sw.js` يديران التسجيل والتحديث وتخزين ملفات الواجهة الثابتة دون بيانات الأعمال. لم يُنسخ `start_url` العام للـERP إلى CountFlow؛ يجب أن يفتح التطبيق المستقل نفسه.
+
+## تفكيك الهدف ومقارنة الوضع السابق
+
+1. CountFlow لديه خمس وجهات رئيسية فعلية: اليوم، الجرد، السلة، العمليات المكتملة، حسابي. المطلوب هو إبقاء هذه الوجهات ظاهرة ويمكن الوصول إليها بغض النظر عن كون المستخدم داخل شاشة العملية أو شاشة اليوم.
+2. وضع الشريط السابق كان أقرب إلى شريط عائم مركزي على سطح المكتب، لا إلى شريط التشغيل السفلي بعرض الشاشة الموجود في POS وDriver.
+3. كان لدى CountFlow بالفعل Manifest منفصل وService Worker وأيقونات مناسبة ومسار بدء صحيح إلى `countflow.html`؛ لكن الواجهة لم توفر إجراء تثبيت واضحاً ولا معالجة لحدثَي `beforeinstallprompt` و`appinstalled` ولا إرشاداً خاصاً بإضافة التطبيق إلى شاشة iOS الرئيسية.
+4. تغيير صفحة HTML دون تحديث نسخة Cache كان سيترك نسخة shell قديمة ممكنة على الأجهزة المثبتة؛ لذلك شمل الإصلاح إبطال كاش shell القديم.
+5. منطق Today والإسناد والتنقل الوظيفي موجود مسبقاً؛ حُفظ ولم يُستبدل بمنطق افتراضي جديد.
+
+## ما تم تنفيذه
+
+- استبدال الشريط العائم بتبويبات سفلية ثابتة بعرض الشاشة في الهاتف وسطح المكتب، على نمط POS/Driver: خمسة أعمدة متساوية، أيقونة ونص، فعّال أزرق وغير فعّال رمادي، خلفية بيضاء هادئة، وعدم تحويل شريط سطح المكتب إلى كبسولة عائمة.
+- الحفاظ على موضع الشريط خارج `#counterWorkbench` وداخل مساحة العمل المصادق عليها، بما يبقيه ظاهراً في Today حتى عندما يتم إخفاء workbench.
+- إضافة `aria-controls` لكل وجهة، مع بقاء `aria-current` متزامناً مع التبويب الذي يختاره `paintCounterTab()`.
+- إضافة إجراء «تثبيت التطبيق» في شاشة الدخول وتبويب «حسابي». عند توفر Browser Install Prompt يستخدم التطبيق `beforeinstallprompt.prompt()`؛ وبعد `appinstalled` يخفي الإجراء ويعرض حالة التثبيت. عند غياب الحدث يعرض تعليمات قائمة المتصفح، وعلى iPhone/iPad يعرض مسار Safari → مشاركة → إضافة إلى الشاشة الرئيسية.
+- إضافة كشف وضع standalone عبر `display-mode: standalone` و`navigator.standalone`، وإضافة وسم Apple status-bar style، ومعالجة safe-area أعلى الصفحة وأسفل شريط التنقل.
+- رفع نسخة Service Worker إلى `countflow-sw-20261208-1` لأن `countflow.html` ضمن ملفات shell المحفوظة؛ يؤدي ذلك إلى إنشاء cache جديد وتنظيف نسخ shell القديمة عند التفعيل.
+- إضافة Unit contracts لمظهر الشريط المتوافق مع ERP، وتوزيع الأزرار وARIA وPWA install handlers وحالة التثبيت؛ وإضافة E2E للتحقق من الشريط في عرض هاتف وسطح مكتب، ولتدفق التثبيت وحدث `appinstalled`.
+- إصلاح اختبار الكاميرا ليقبل وجود `autoplay` بالإضافة إلى `playsinline` و`muted` بدلاً من مقارنة سلسلة HTML بترتيب attributes حرفي.
+
+## التحقق والنشر
+
+- **Cloudflare Pages:** SUCCESS على SHA `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`. Preview: https://8a5a2838.rawaea-app-countflow.pages.dev/countflow.html.
+- **CountFlow Counter Quality #63:** خطوة Unit/source-contract انتهت SUCCESS؛ خطوة Playwright E2E كانت IN_PROGRESS عند آخر تحقق. Run: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47940698172.
+- **CountFlow quality gate #822:** Deno type-check واختبارات سكربتات التطبيق وXLSX وPages build انتهت SUCCESS؛ خطوة Playwright production shell كانت IN_PROGRESS عند آخر تحقق. Run: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/47940698010.
+- عُثر في CI الوسيط على ثلاثة assertions قديمة لا تزال تتوقع نسخة Service Worker السابقة؛ تم تحديثها كلها إلى `countflow-sw-20261208-1`، ثم ظهرت خطوة Unit ناجحة على SHA النهائي أعلاه.
+- فحص قائمة الفروع أكد وجود `main` فقط.
+- لم يتم تعديل مشروع `erp-frontend` المرجعي، أو قاعدة Supabase، أو بيانات التشغيل، أو صلاحيات/RLS/RPC/Edge Functions.
+
+## ما لم يثبت بعد
+
+- تثبيت فعلي على هاتف Android Chrome وعلى iPhone/iPad Safari واختبار فتح standalone والكاميرا الفعلية لم يُنفذ من جهاز حقيقي.
+- لا أعتبر E2E مكتملاً حتى تُغلق خطوتا Playwright في التشغيلين أعلاه بنتيجة موثقة.
+- ما نُفّذ هو PWA قابلة للتثبيت من المتصفح، وليس APK أصلية. لا يوجد مشروع Android/Gradle أو ملف APK موقّع جديد ضمن هذا الإصلاح.
+
+**آخر SHA للتطبيق:** `bdf1faea97fcaad4a5ec2c5cf41f84f3a7c15180`.  
+**ابدأ من هنا:** افحص نتيجة Playwright في التشغيلين أعلاه، ثم نفّذ اختبار Browser Install الفعلي على Android وiOS. لا تغيّر منطق Today أو الإسناد أو صلاحيات Supabase ما لم يظهر عطل قابل لإعادة الإنتاج.
+
+---
+
 # LVE-838 — إصلاح ظهور التبويبات، بدء الكاميرا، حذف Realtime، وتثبيت PWA
 
 **التاريخ:** 7 ديسمبر 2026  
