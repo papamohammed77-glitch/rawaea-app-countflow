@@ -1401,6 +1401,7 @@ function cameraErrorMessage(error){
  if(['NotReadableError','TrackStartError','AbortError'].includes(name))return 'الكاميرا قيد الاستخدام أو تعذر تشغيلها.';
  if(['OverconstrainedError','ConstraintNotSatisfiedError'].includes(name))return 'تعذر تشغيل الكاميرا الخلفية.';
  if(name==='NotSupportedError')return 'المتصفح لا يدعم قراءة الباركود بالكاميرا.';
+ if(name==='TypeError')return 'تعذر تهيئة تدفق الكاميرا؛ تحقق من دعم المتصفح وإذن الوصول.';
  return 'تعذر تشغيل الكاميرا.';
 }
 async function ensureZXingReader(){

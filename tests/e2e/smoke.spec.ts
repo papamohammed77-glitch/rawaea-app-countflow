@@ -1152,6 +1152,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
         getUserMedia: async () => ({ getTracks: () => [{ stop: () => { (window as any).__cameraTrackStopped = true; } }] })
       }});
+      Object.defineProperty(HTMLMediaElement.prototype, 'srcObject', { configurable: true, get() { return (this as any).__mockSrcObject || null; }, set(value) { (this as any).__mockSrcObject = value; } });
       HTMLMediaElement.prototype.play = function() { return Promise.resolve(); };
     });
     await page.goto("/countflow.html");
