@@ -1,67 +1,57 @@
 # LVE-845 — ترقية تطبيق مشرف فريق الجرد
 
-**الحالة:** IN_PROGRESS — Phase 1 diagnosis complete.
+**الحالة:** IN_PROGRESS — Phase 1 and Phase 2 completed; supervisor UI not yet started.
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
-**Repository:** `papamohammed77-glitch/rawaea-app-countflow`
-**Branch:** `main` only
-**Baseline HEAD:** `def1b4ea3eb97fc1fa652b25ed11d0513f9669f2`
-**Scope:** `Countflow-supervisor.html`, CountFlow Core/PWA runtime, CountFlow-only database RPC/migration, automated tests and Reports. No RAWAEA ERP/SMART ERP changes.
+**Repository:** rawaea-app-countflow
+**Branch:** main only
+**Current HEAD:** 9322bc79fdf769b1d998ce049bb73229d164a7fd
+**Scope:** Countflow-supervisor.html, CountFlow Core/PWA runtime, CountFlow-only database RPC/migration, automated tests and Reports. No RAWAEA ERP/SMART ERP changes.
 
 ## آخر نقطة مثبتة واستلام المهمة
-- تمت قراءة `Reports/CONSTITUTION.md` كاملاً، ثم `CURRENT_STATE.md`، وتقارير LVE-839 وLVE-838 وLVE-836، إضافة إلى `AGENTS.md` و`ARCHITECTURE.md` و`USER_FIRST_ENGINEERING_PROTOCOL.md`.
-- تم التحقق من HEAD الحالي على `main` فقط: `def1b4ea3eb97fc1fa652b25ed11d0513f9669f2`. لم يُنشأ فرع أو مستودع أو ملف مؤقت.
-- أحدث نشر موثق لتطبيق Counter هو SHA `6ca9638b0a9d3be3246f81c6e9ba79f46f637965`، مع نجاح CI في LVE-839. هذا لا يثبت قبولاً ميدانياً على جهاز حقيقي.
-- مصدر لوحة المشرف الفعلي هو `Countflow-supervisor.html`، وليس `countflow-control.html` (المراقب/المراجع للقراءة فقط).
+- تمت قراءة الدستور والحالة وتقارير LVE-839 وLVE-838 وLVE-836، إضافة إلى AGENTS.md وARCHITECTURE.md وUSER_FIRST_ENGINEERING_PROTOCOL.md.
+- مصدر لوحة المشرف الفعلي هو Countflow-supervisor.html؛ countflow-control.html تطبيق منفصل للمراقب/المراجع للقراءة فقط.
+- لم يُنشأ فرع أو مستودع أو ملف مؤقت. جميع الكتابات على main فقط.
+- قاعدة البيانات المستخدمة هي rawaea-staging (hfzznsiprnwkpayskzhu) فقط؛ لا اتصال بـSMART ERP أو RAWAEA ERP.
 
 ## Phase 1 — التشخيص المثبت
 ### CODE VERIFIED
-- لوحة المشرف الحالية تعرض تبويبين فقط: المراقبة اللحظية، وفريق الجرد والإسناد؛ ولا يوجد سجل «اليوم»، أو سجل «العمليات»، أو مساحة KPI مستقلة.
-- `loadSessions()` تختار تلقائياً الجلسة النشطة/المتوقفة أو أول جلسة؛ وهذا لا يحقق رحلة اختيار العملية صراحةً من «اليوم».
-- إجراءات الفريق الحالية تضيف إسناداً أو تحذف صف `count_assignments`؛ لا توجد رحلة آمنة للإراحة والاستئناف/التبديل تحفظ الإسناد وتاريخ العد.
-- الصفحة تستخدم `countflow-core.js` فعلياً، لكن Manifest المرتبط بها هو العام `manifest.webmanifest` الذي يبدأ من `index.html`، وليس من تطبيق المشرف.
-- توجد نصوص إرشادية مطولة داخل الواجهة يمكن إزالتها مع الإبقاء على التسميات والأخطاء وحالات الإجراءات.
-- `countflow-control.html` تطبيق مختلف للمراقب/المراجع، ولن يتم دمجه أو تعديل صلاحياته.
+- الواجهة السابقة كانت تعرض تبويبين فقط، وتختار أول عملية تلقائياً؛ لا توجد تبويبات مستقلة لليوم والعمليات والفريق وKPIs.
+- الإسناد الحالي يضيف/يحذف صفوف count_assignments؛ الحذف لا يصلح للإراحة لأنه يزيل سجل الإسناد من دون الاحتفاظ بحالة paused.
+- صفحة المشرف كانت تستخدم Manifest العام الذي يبدأ من index.html، وليس من تطبيق المشرف.
+- توجد نصوص إرشادية طويلة غير ضرورية في الواجهة.
+### DATABASE VERIFIED
+- حالات الإسناد تدعم assigned/active/paused/done ولقطات الفريق موجودة مسبقاً.
+- RPCs الحالية count_session_kpis وcount_operation_member_kpis توفر مؤشرات العملية والأعضاء.
+- دور المشرف يملك team.manage وoperation.manage؛ لا حاجة إلى توسيع الدور أو RLS.
+- قبل الاختبار كان هناك مشروع واحد و7 أعضاء، ولا جلسات أو إسنادات أو عمليات عد.
+- 65 جدول legacy/ERP في rawaea-staging ظهرت مع RLS معطل خارج نطاق CountFlow؛ لم يتم تغييرها.
+### PWA
+- يوجد Manifest وPNG icons لمسؤول العد؛ لا يوجد Manifest مستقل يفتح صفحة المشرف.
+- المخرج الممكن في البنية الحالية PWA قابلة للتثبيت، وليس APK أصلية موقعة.
 
-### DATABASE VERIFIED — rawaea-staging only
-- مشروع CountFlow الصحيح: `rawaea-staging`، المشروع `hfzznsiprnwkpayskzhu`. لم يتم الاتصال بـSMART ERP.
-- المخطط يحتوي مسبقاً على حالات إسناد `assigned/active/paused/done`، ولقطات الفريق للعملية `count_session_teams` و`count_session_team_members`.
-- توجد بالفعل RPCs `count_session_kpis` و`count_operation_member_kpis`، ويمكن استخدامها بدلاً من قراءة كل سجلات العد إلى المتصفح.
-- دور مشرف الجرد يملك `team.manage` و`operation.manage` و`count.entry.create`; سيتم فرض التحقق على الخادم وعدم الاعتماد على إخفاء الأزرار.
-- وقت الفحص: مشروع واحد، 7 أعضاء، ولا توجد جلسات أو إسنادات أو عمليات عد. لذلك لا يمكن ادعاء E2E حي مصادق على عملية حقيقية دون تكليف تشغيلي؛ ستُستخدم اختبارات متصفح محاكية لا تكتب إلى قاعدة البيانات.
-- تنبيه خارج نطاق CountFlow: Advisor كشف 65 جدولاً عاماً legacy/ERP في `rawaea-staging` مع RLS معطل. لم يتم تغييرها؛ أي معالجة واسعة قد تعطل أنظمة أخرى وتحتاج تدقيقاً مستقلاً. جداول CountFlow ذات الصلة لديها RLS وسياسات منفصلة.
-
-### PWA / installability
-- توجد PWA مستقلة لمسؤول العد مع Manifest وأيقونات PNG وInstall UX، بينما لوحة المشرف لا تملك Manifest يفتح صفحتها.
-- المطلوب الممكن ضمن بنية Pages الحالية هو PWA مستقلة قابلة للتثبيت، وليس APK أصلية موقعة. لن يُدّعى إنشاء APK دون مشروع Android/Gradle وتوقيع/تحقق مستقل.
-
-## الهدف التنفيذي المفكك
-1. جعل «اليوم» شاشة البداية وتعرض عمليات اليوم والمستمرة وغير محددة الموعد، مع اختيار صريح للعملية.
-2. إضافة «العمليات» كسجل لجميع عمليات ملف التكليف الحالي، مع بحث/فلترة وفتح العملية المختارة دون بدء/إغلاق دورة الجلسة من تطبيق المشرف.
-3. تنظيم «الفريق» حول إسنادات العملية الحالية، وإتاحة الإراحة والاستئناف والتبديل الذري لعضو ببديل مع حفظ السجلات التاريخية.
-4. إضافة «مؤشرات الأداء» باستخدام RPCs الخادمية الحالية، مع KPIs للعملية ومقارنة أعضاء الفريق.
-5. إبقاء المراقبة اللحظية والتغطية والتنبيهات ضمن «اليوم»، مع تقليل النصوص الإرشادية.
-6. توفير Manifest وInstall UX مستقلين للمشرف، وتحديث Service Worker وPages allowlist وheaders.
-7. إضافة اختبارات Unit وPlaywright محاكية، وفحص ACL/RPC، ثم تشغيل CI والنشر والتحقق من SHA. لا تُنشأ بيانات QA دائمة.
-
-## القيود
-- `main` فقط، وعدم لمس المستودع المرجعي أو SMART ERP.
-- لا حذف مادي لتاريخ العد؛ الإراحة والتبديل عبر حالات إسناد لا DELETE.
-- لا تعديل لدورة إنشاء/بدء/إيقاف/إغلاق العملية أو إدارة الحسابات/الأصناف/الاستيراد/التصدير/التسوية.
-- أي RPC جديدة تكون SECURITY DEFINER ضيقة النطاق، مع تحقق auth والعضوية والصلاحية، وEXECUTE للمصادقين فقط.
-- لا كتابة إلى بيانات التشغيل الحالية أو إنشاء QA rows دائمة؛ اختبارات قاعدة البيانات تكون قراءة فقط أو داخل معاملة ROLLBACK.
-- لا إعلان اكتمال بصري/ميداني دون دليل.
+## Phase 2 — التبديل والإراحة الخادمية
+### CODE VERIFIED
+- أُضيف المصدر database/migrations/20261208170000_countflow_supervisor_team_rotation_v1.sql في commit 9322bc79fdf769b1d998ce049bb73229d164a7fd.
+- الدالة public.count_rotate_session_member(uuid,uuid,uuid,text,uuid) تدعم pause وresume وreplace داخل نطاق عملية/موقع واحد.
+- لا يوجد DELETE لسجل الإسناد أو العد؛ الاستبدال يوقف الإسناد القديم ويُنشئ/يعيد تفعيل إسناد البديل ويحافظ على count entries، ويحدّث لقطة الفريق عندما يكون العضو ضمن الفريق التشغيلي.
+- حواجز الدالة: auth.uid(), حالة العملية، team.manage، operation.manage، عضوية المشروع، صلاحية العد، تفعيل الحساب، عدم تداخل نطاقات الإسناد، وعدم إعادة تنشيط لقطة محذوفة/منتهية.
+### DATABASE VERIFIED
+- طُبقت migration في rawaea-staging، والنسخة الحية في ledger هي 20261208000226 باسم countflow_supervisor_team_rotation_v1.
+- الدالة SECURITY DEFINER مع search_path فارغ؛ EXECUTE للمصادقين فقط. فحص ACL: authenticated=true، anon=false، service_role=false.
+- اختبار SQL معاملاتي ببيانات QA_LVE845 اصطناعية داخل BEGIN/ROLLBACK نجح لسيناريو الفريق مع نطاق موقع، ثم pause/resume. واختبار مستقل نجح لنطاق العملية الكامل المرتبط بفرع. تم التحقق بعد rollback من صفر جلسات/مواقع/فرق/إسنادات/لقطات QA متبقية.
+- لم تتغير صفوف التشغيل أو جداول ERP/legacy.
 
 ## المرحلة الحالية
 - Phase 1: COMPLETED — قراءة الوثائق والتشخيص.
-- Phase 2: NOT STARTED — RPC آمن لتبديل/إراحة/استئناف أعضاء العملية.
+- Phase 2: COMPLETED — RPC آمن وتحقق ACL وسلوك معاملاتي مع rollback.
 - Phase 3: NOT STARTED — واجهة Today/Operations/Team/KPIs وPWA للمشرف.
 - Phase 4: NOT STARTED — Unit/E2E/CI/Pages verification والتنظيف.
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
-1. **P1 — RPC التبديل الذري:** أضف migration CountFlow-only في `database/migrations/` باسم جديد بعد آخر ledger version `20261207162417`. أنشئ `public.count_rotate_session_member` للتحقق من العملية والصلاحيات والعضو البديل، ثم تحويل الإسناد القديم إلى `paused` وإسناد البديل إلى `assigned` وتحديث لقطة الفريق عند وجودها. لا تحذف أي صف. اختبر الحالات المتضاربة وACL.
-2. **P1 — رحلة المشرف:** حدّث `Countflow-supervisor.html` بحيث تكون «اليوم» افتراضية، ويظل اختيار العملية صريحاً؛ أضف «العمليات»، «الفريق»، «مؤشرات الأداء»، واعتمد RPCs KPI الحالية. حافظ على حدود صلاحيات Architecture.
-3. **P1 — PWA:** أضف `countflow-supervisor.webmanifest` مع start_url صحيح وأيقونات CountFlow الموجودة، واربطه بصفحة المشرف وأضفه إلى `countflow-sw.js` و`scripts/build-pages.sh` و`_headers`.
-4. **P1 — الاختبار:** أضف Unit contracts وPlaywright mock E2E لعمليات اليوم/السجل/التبديل/الراحة/KPIs/PWA. شغّل بوابتي CI عبر push على main وتحقق من Pages SHA. القبول الحي بحساب حقيقي يبقى UNKNOWN حتى وجود عملية/إسناد مصرح به.
+1. **P1 — واجهة المشرف:** حدّث Countflow-supervisor.html لتكون «اليوم» الافتراضية وتعرض عمليات اليوم/المستمرة/غير محددة الموعد؛ لا تختَر عملية تلقائياً. أضف سجل «العمليات»، و«الفريق» مع إجراءات pause/resume/replace عبر RPC الجديدة، و«مؤشرات الأداء» باستخدام RPCs الحالية.
+2. **P1 — PWA:** أضف countflow-supervisor.webmanifest مع start_url صحيح وأيقونات CountFlow الحالية؛ اربطه بالصفحة وأضفه إلى countflow-sw.js وscripts/build-pages.sh و_headers. أضف Install UX دون ادعاء APK أصلية.
+3. **P1 — الاختبار:** أضف Unit contracts وPlaywright mock E2E لتعدد العمليات، التحديد الصريح، التبديل/الراحة/الاستئناف، KPIs، وPWA. اختبر أن لا يوجد حذف للإسناد وأن العمليات المكتملة للقراءة فقط.
+4. **P1 — الإغلاق:** شغّل بوابتي CI عبر push على main، وتحقق من Pages build SHA وPWA manifest المنشور. لا تدّعِ قبولاً ميدانياً بحساب حقيقي لأن staging لا تحتوي عملية/إسناد حيّاً.
 
 
 ---
