@@ -3927,3 +3927,15 @@ test("Supervisor Playwright mock defines the database alias inside its owner-wor
   assert.ok(fixture.includes("const db = mockDb;"), "Role-scoped RPC mocks require the local database alias");
   assert.ok(fixture.includes("db.rpc = async (name: string, args: any) =>"), "The mock must override the scoped RPC handler");
 });
+
+test("Supervisor startup retries its Supabase CDN dependency and reuses the existing session after transient lookup failures", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  assert.ok(supervisor.includes("window.CF_SUPABASE_READY"), "Supervisor must wait for an explicit dependency bootstrap");
+  assert.ok(supervisor.includes("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"));
+  assert.ok(supervisor.includes("https://unpkg.com/@supabase/supabase-js@2"), "A secondary CDN must recover a blocked primary host");
+  assert.ok(supervisor.includes("SUPABASE_CDN_TIMEOUT"), "A stalled CDN request must not leave the app waiting indefinitely");
+  assert.ok(supervisor.includes("async function retrySupervisorAuthentication()"));
+  assert.ok(supervisor.includes("if(!current?.session)"), "A retry must reuse a valid stored session rather than forcing password re-entry");
+  assert.ok(supervisor.includes("window.addEventListener('online'"), "Membership verification must recover after connectivity returns");
+  assert.ok(supervisor.includes("if(user)auth()"), "Reconnect must re-check membership without signing out the authenticated user");
+});
