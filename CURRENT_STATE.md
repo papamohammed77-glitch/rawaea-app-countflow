@@ -4,7 +4,7 @@
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
-**Final implementation SHA tested:** 3b89767ffe251a49ab0463ea2ce411650e3fafb6. **Final documentation commit:** bbbfa86cf5616571962e7ecbf4a93ee455f1ef93.
+**Final implementation SHA tested:** 3b89767ffe251a49ab0463ea2ce411650e3fafb6.
 **Scope:** Countflow-supervisor.html, CountFlow Core/PWA runtime, CountFlow-only database RPC/migration, automated tests and Reports. No RAWAEA ERP/SMART ERP changes.
 
 ## آخر نقطة مثبتة واستلام المهمة
