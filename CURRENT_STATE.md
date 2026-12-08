@@ -5266,41 +5266,47 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The live-assignment acceptance and non-fatal production Playwright `Invalid or unexpected token` telemetry are already qualified in the final report.
 
 
+
 ---
 
 ## LVE-2026-12-08 — Supervisor account-level entry before project assignment
 
-**الحالة:** PHASE 1 IMPLEMENTED — database migration, CI, and E2E verification pending.  
+**الحالة: COMPLETED — CODE / DATABASE / AUTOMATED E2E VERIFIED.**  
+**التقرير النهائي:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-08-SUPERVISOR-ACCOUNT-ENTRY.md`  
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo.  
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط.  
-**HEAD قبل التنفيذ:** `a26955c9320ff317cc3cb71641bc739b31b9d8fb`.
+**آخر SHA للتطبيق والاختبارات:** `39cfbdc84390c60c93901e636419e128b7bf9a24`.
 
-### التشخيص المثبت
-- رسالة «هذا الحساب لا يملك عضوية مشرف جرد نشطة» ناتجة من بوابة `Countflow-supervisor.html` التي كانت تشترط عضوية مشروع نشطة بصلاحية `app.supervisor.access`، ولا تفحص الدور الافتراضي للحساب.
-- مسار إنشاء الحساب في Admin يسمح صراحة بإنشاء حساب مستقل دون `project_id`؛ هذا ينشئ هوية Auth وملف `count_user_accounts` ودوراً افتراضياً، لكنه لا ينشئ صفاً في `count_members`.
-- تصميم LVE-818/LVE-2026-12-05 يفصل الدور الافتراضي عن أدوار عضويات المشاريع؛ الدور الافتراضي لا يمنح بيانات مشروع أو صلاحية تشغيلية. لم يتم تجاوز هذا العزل.
-- فحص rawaea-staging الحي: حسابان نشطان بدور افتراضي supervisor، وكلاهما لديه عضوية مشروع نشطة بصلاحية المشرف؛ لا توجد حالة عامة مكسورة في هذين الحسابين. لا يمكن تعيين حساب المستخدم المبلغ عنه إلى صف بعينه دون معرفه، لذلك لم تُجرَ أي تعديلات على عضويات أو حسابات قائمة.
+### السبب الجذري
+- Supervisor كان يعتمد فقط على `count_my_project_app_memberships('app.supervisor.access')`.
+- إنشاء الحساب المستقل في Admin ينشئ Auth identity و`count_user_accounts` ودوراً افتراضياً، لكنه لا ينشئ `count_members`.
+- لذلك الحساب ذو الدور الافتراضي supervisor دون عضوية مشروع كان يرفضه التطبيق رغم صحة المصادقة والدور.
+- فحص rawaea-staging وجد حسابين نشطين بدور supervisor، ولكليهما عضوية مشرف فعالة؛ لم يظهر فساد عام في الدور أو العضويات.
 
-### الإصلاح الجاري
-- إضافة تحقق خادمي `count_my_account_app_role('app.supervisor.access')` للحساب النشط ذي الدور الافتراضي العالمي supervisor مع متطلبات `team.manage` وقراءة/إدارة العمليات.
-- السماح لهذا الحساب بفتح غلاف تطبيق المشرف فقط عندما لا توجد عضوية مشروع؛ إخفاء كل أقسام العمليات والفريق والمؤشرات وقائمة المشاريع في هذه الحالة.
-- لا يتم إنشاء عضويات أو إسنادات تلقائياً، ولا تتاح أي بيانات مشروع قبل الربط بعضوية نشطة. صلاحيات RLS وRPC التشغيلية تبقى كما هي.
-- تحديث دليل الحسابات لإظهار رابط «تطبيق المشرف (دخول الحساب فقط)» للحساب الذي يملك دور supervisor النشط دون صلاحية مشروع فعالة.
-- إضافة Unit وPlaywright E2E لحالة الدور الافتراضي مع غياب العضوية، مع الاحتفاظ باختبار رفض الحساب الذي لا يملك دور مشرف.
+### التنفيذ
+- إضافة `count_my_account_app_role(text)` للتحقق من الحساب النشط ودور supervisor العام وصلاحياته المطلوبة، دون كشف بيانات أو منح وصول مشروع.
+- السماح بدخول غلاف تطبيق المشرف للحساب المؤهل دون عضوية، مع إخفاء كل واجهات العمليات والفريق والمؤشرات والمشاريع حتى إنشاء عضوية نشطة.
+- تحديث دليل Admin لإظهار رابط «تطبيق المشرف (دخول الحساب فقط)».
+- لا إنشاء تلقائي لعضويات أو إسنادات، ولا تخفيف RLS/RPC التشغيلية.
+- migration `20261208192055_countflow_supervisor_account_role_entry_without_membership_v1` مطبقة على rawaea-staging.
 
-### ملفات المرحلة
-- `Countflow-supervisor.html`
-- `countflow-admin.html`
-- `database/migrations/20261208192055_countflow_supervisor_account_role_entry_without_membership_v1.sql`
-- `tests/unit/countflow-quality.test.mjs`
-- `tests/e2e/smoke.spec.ts`
+### التحقق
+- Database ACL: anon=false، authenticated=true، service_role=true؛ SECURITY DEFINER وsearch_path فارغ.
+- JWT claims simulation داخل ROLLBACK: supervisor entry=true، counter permission=false، permission غير معتمدة=false.
+- Quality Gate #889: 243 Unit passed، 42 E2E passed / 4 skipped، Deno check وPages build وProduction SHA parity PASS.
+- Counter Quality #130: 243 Unit passed، 41 E2E passed / 5 skipped.
+- اختبارات Supervisor الجديدة: restricted account shell PASS، unlinked non-supervisor denial PASS، transient membership recovery PASS.
+- اختبار الدخول الحي بالحساب المبلغ عنه: UNVERIFIED لأن بيانات الاعتماد المحمية غير متاحة في CI ولم يتم تحديد هوية الحساب من الاستعلامات التجميعية.
 
-### التحقق والقيود
-- لا بيانات QA أُنشئت في Supabase.
-- لم تُعدّل أي عضوية أو مشروع أو إسناد قائم.
-- لم تُعدّل RAWAEA ERP أو SMART ERP أو أي مستودع آخر.
-- migration وCI وProduction Pages parity وE2E الحقيقي ما زالت غير مثبتة في هذه المرحلة.
+### الملفات
+`Countflow-supervisor.html`, `countflow-admin.html`, migration الجديدة، `tests/unit/countflow-quality.test.mjs`, `tests/e2e/smoke.spec.ts`, وهذا الملف.
 
-**آخر نقطة مثبتة:** التشخيص وكتابة الكود والاختبارات أُنجزت في هذا commit؛ تطبيق migration على rawaea-staging وتشغيل CI لم يبدأا بعد.  
-**المرحلة التالية:** تطبيق migration والتحقق من ACL/تعريف الدالة، ثم تشغيل Quality Gate وSupervisor E2E، وبعدها تحديث التقرير النهائي والحالة إلى COMPLETED إن نجحت جميع البوابات.  
+### الحوكمة
+- `main` فقط؛ لا فروع.
+- لا بيانات QA أو Auth identities أو عضويات أو عمليات أو إسنادات تجريبية.
+- لا تعديلات على RAWAEA ERP أو SMART ERP.
+- لا ملفات مؤقتة.
+
+**قرار الإغلاق:** COMPLETED للسبب الجذري والإصلاح وقاعدة البيانات والاختبارات الآلية. قبول تسجيل الدخول الحي للحساب المبلغ عنه يبقى تحققاً تشغيلياً لاحقاً، وليس ادعاءً تم اختباره.  
+**آخر نقطة مثبتة:** Final tested SHA `39cfbdc84390c60c93901e636419e128b7bf9a24`، والـCI workflowين SUCCESS.  
 **لم أترك أي فرع أو بيانات اختبار أو ملفات مؤقتة.**
