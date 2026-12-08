@@ -3939,5 +3939,7 @@ test("Supervisor startup retries its Supabase CDN dependency and reuses the exis
   assert.ok(supervisor.includes("window.addEventListener('online'"), "Membership verification must recover after connectivity returns");
   assert.ok(supervisor.includes("sb.auth.onAuthStateChange((event)=>{"), "A revoked session must return the user to the login screen");
   assert.ok(supervisor.includes("if(event!=='SIGNED_OUT')return;"), "Only a confirmed signed-out event clears the supervisor workspace");
+  assert.ok(supervisor.includes("try{await loadProjects()}catch(error){"), "Project bootstrap failures must return to a recoverable login state");
+  assert.ok(supervisor.includes("إعادة المحاولة"), "A failed project bootstrap must expose an explicit retry action");
   assert.ok(supervisor.includes("if(user)auth()"), "Reconnect must re-check membership without signing out the authenticated user");
 });
