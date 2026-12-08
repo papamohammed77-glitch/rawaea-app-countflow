@@ -1372,6 +1372,8 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
 
  function accountAppLinks(account){
   const codes=new Set(account.application_permissions||[]),links=[];
+  const defaultRole=state.roles.find(r=>r.id===account.role_id);
+  const supervisorEntryOnly=account.status==='active'&&defaultRole?.is_active&&defaultRole.scope==='project'&&defaultRole.client_id===null&&state.rolePermissions.get(defaultRole.id)?.has('app.supervisor.access')&&!codes.has('app.supervisor.access');
   if(codes.has('app.admin.access')){
    const screens=[];
    if(codes.has('operation.read')||codes.has('operation.manage'))screens.push('العمليات');
@@ -1380,6 +1382,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
    links.push('<a class="link" href="./countflow-admin.html" target="_blank">النظام الأم'+(screens.length?' ('+screens.join('، ')+')':'')+'</a>');
   }
   if(codes.has('app.supervisor.access'))links.push('<a class="link" href="./Countflow-supervisor.html" target="_blank">تطبيق المشرف</a>');
+  else if(supervisorEntryOnly)links.push('<a class="link" href="./Countflow-supervisor.html" target="_blank">تطبيق المشرف (دخول الحساب فقط)</a>');
   if(codes.has('app.counter.access'))links.push('<a class="link" href="./countflow.html" target="_blank">تطبيق العد</a>');
   if(codes.has('app.monitoring.access'))links.push('<a class="link" href="./countflow-control.html" target="_blank">تطبيق المراقبة</a>');
   return links.join(' · ')||'—';
@@ -1403,7 +1406,9 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
    const assignments=Array.isArray(account.project_assignments)?account.project_assignments:[];
    const activeMemberships=assignments.filter(p=>p.membership_status==='active');
    const associations=assignments.length?assignments.map(p=>'<div><b>'+esc(p.project_name||'تكليف')+'</b><span class="sub">'+esc(p.project_code||'')+' · '+esc(p.membership_status==='active'?'عضوية نشطة':p.membership_status==='paused'?'عضوية متوقفة':'عضوية')+' · '+Number(p.operation_count||0)+' عملية</span></div>').join(''):'<span class="muted">حساب مستقل غير مرتبط بأي تكليف؛ لا يملك وصولاً تشغيلياً للتطبيقات حتى إنشاء عضوية مشروع.</span>';
-   const appAccessDisplay=account.status==='active'&&activeMemberships.length
+   const defaultRole=state.roles.find(r=>r.id===account.role_id);
+   const supervisorEntryOnly=account.status==='active'&&defaultRole?.is_active&&defaultRole.scope==='project'&&defaultRole.client_id===null&&state.rolePermissions.get(defaultRole.id)?.has('app.supervisor.access');
+   const appAccessDisplay=account.status==='active'&&(activeMemberships.length||supervisorEntryOnly)
     ?(accountAppLinks(account))
     :'<span class="muted">'+(account.status==='active'?'لا يوجد دخول تشغيلي: اربط الحساب بعضوية مشروع نشطة أولاً.':'الحساب متوقف؛ لا يتاح دخول التطبيقات.')+'</span>';
    const roleCell=account.user_id!==state.user?.id&&globalRoles.length

@@ -3965,6 +3965,22 @@ test("Supervisor Playwright mock defines the database alias inside its owner-wor
   assert.ok(fixture.includes("db.rpc = async (name: string, args: any) =>"), "The mock must override the scoped RPC handler");
 });
 
+test("Supervisor account-level role permits entry shell only and keeps project workspace hidden without membership", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  const migration = read("database/migrations/20261208211400_countflow_supervisor_account_role_entry_without_membership_v1.sql");
+  assert.ok(supervisor.includes("count_my_account_app_role"), "Supervisor must verify the active account's default-role app grant");
+  assert.ok(supervisor.includes("id!=='supervisorNoMembership'"), "The unassigned account shell must hide every project-scoped workspace");
+  assert.ok(supervisor.includes("supervisorNoMembership"), "A clear unassigned-account state must be available");
+  assert.match(migration, /ua\.status\s*=\s*'active'/);
+  assert.match(migration, /r\.role_key\s*=\s*'supervisor'/);
+  assert.match(migration, /app\.supervisor\.access/);
+  assert.match(migration, /team\.manage/);
+  assert.match(migration, /operation\.read|operation\.manage/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.count_my_account_app_role/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.count_my_account_app_role/);
+  assert.doesNotMatch(migration, /INSERT INTO public\.count_members|UPDATE public\.count_members|DELETE FROM public\.count_members/i);
+});
+
 test("Supervisor startup retries its Supabase CDN dependency and reuses the existing session after transient lookup failures", () => {
   const supervisor = read("Countflow-supervisor.html");
   assert.ok(supervisor.includes("window.CF_SUPABASE_READY"), "Supervisor must wait for an explicit dependency bootstrap");

@@ -744,14 +744,15 @@ async function expectCounterLoggedIn(page: Page, timeout = 15000) {
   }
 }
 
-async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none") {
+async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none", accountRoleAccess = false) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
-  await page.addInitScript((membershipMode: "none" | "error" | "transient-error") => {
+  await page.addInitScript((options: { membershipMode: "none" | "error" | "transient-error"; accountRoleAccess: boolean }) => {
+    const { membershipMode, accountRoleAccess } = options;
     const user = {
       id: "qa-no-membership-user",
       email: "qa.unlinked@example.invalid",
@@ -759,7 +760,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
       app_metadata: {}, user_metadata: {},
     };
     let authSession: any = null;
-    const state = { signOutCount: 0, sessionActive: false, membershipCalls: [] as string[] };
+    const state = { signOutCount: 0, sessionActive: false, membershipCalls: [] as string[], accountRoleCalls: [] as string[] };
     const query = () => {
       const builder: any = {};
       for (const method of [
@@ -791,6 +792,10 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
       },
       from: query,
       rpc: async (name: string) => {
+        if (name === "count_my_account_app_role") {
+          state.accountRoleCalls.push(name);
+          return { data: accountRoleAccess, error: null };
+        }
         if (name === "count_my_project_app_memberships") {
           state.membershipCalls.push(name);
           if (membershipMode === "error" || (membershipMode === "transient-error" && state.membershipCalls.length === 1)) {
@@ -810,7 +815,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
     };
     (window as any).__countflowNoMembershipDb = db;
     (window as any).__countflowNoMembershipState = state;
-  }, membershipMode);
+  }, { membershipMode, accountRoleAccess });
 }
 
 async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active") {
@@ -1148,6 +1153,28 @@ test("Supervisor does not sign out an account that has not been linked to an act
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
   expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
+});
+
+test("Supervisor account-level role opens a restricted shell without exposing unassigned project data", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none", true);
+  await page.goto("/Countflow-supervisor.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#supervisorNoMembership")).toBeVisible();
+  await expect(page.locator("#supervisorNoMembership")).toContainText("لم يتم ربطه بعضوية نشطة");
+  await expect(page.locator("#tabBtn-today")).toBeHidden();
+  await expect(page.locator("#projectSelect")).toBeHidden();
+  await expect(page.locator("#logout")).toBeVisible();
+
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
+  expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
+  expect(state.accountRoleCalls).toEqual(["count_my_account_app_role"]);
 });
 
 test("Monitoring app keeps the session and explains the required membership instead of silently signing out", async ({ page }) => {

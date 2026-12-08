@@ -32,6 +32,7 @@ window.CF_SUPABASE_READY=(async function(){
 <section id="login" class="panel login"><h2>دخول مشرف الجرد</h2><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" id="loginBtn" style="width:100%">تسجيل الدخول</button><button id="loginLogoutBtn" type="button" class="soft" style="display:none;width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
 <!-- Developer architecture: project identity is the security boundary; a session becomes active only after explicit selection. -->
  <section id="app" class="hidden">
+<div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><h2>تم تفعيل دخول مشرف الجرد</h2><p>حسابك يملك صلاحية فتح تطبيق المشرف، لكن لم يتم ربطه بعضوية نشطة في ملف تكليف بعد.</p><p>اطلب من مالك المنظومة ربط حسابك بملف التكليف المناسب. ستظهر العمليات والفريق ومؤشرات الأداء بعد تفعيل العضوية. لا يمكن عرض أو تعديل بيانات أي تكليف قبل الربط.</p></div>
 <div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">لا توجد عملية محددة</option></select></div><div class="grid" style="margin-top:14px"><div class="stat"><small>أفراد نشطون</small><b id="activeMembers">0</b></div><div class="stat"><small>الأصناف</small><b id="productTotal">0</b></div><div class="stat"><small>عمليات العد</small><b id="entryTotal">0</b></div><div class="stat"><small>المواقع</small><b id="locationTotal">0</b></div></div></div>
 
 <div class="tabs nav-tabs" role="tablist" aria-label="أقسام مشرف الجرد" aria-orientation="horizontal"><button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> اليوم</button><button id="tabBtn-operations" data-tab="operations" role="tab" aria-selected="false" aria-controls="tab-operations" tabindex="-1"><i class="fa-solid fa-list-check" aria-hidden="true"></i> العمليات</button><button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1"><i class="fa-solid fa-people-group" aria-hidden="true"></i> الفريق</button><button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> مؤشرات الأداء</button></div>
@@ -124,7 +125,23 @@ async function auth(){
  }
  const allowedSupervisors=(Array.isArray(supervisors)?supervisors:[]).filter(x=>x&&x.id&&x.project_id&&x.status==='active');
  if(!allowedSupervisors.length){
-  console.info('[CountFlow Supervisor] authenticated account has no active project membership for app.supervisor.access');
+  const {data:accountSupervisorAccess,error:accountRoleError}=await sb.rpc('count_my_account_app_role',{p_permission_code:'app.supervisor.access'});
+  if(accountRoleError){
+   console.error('[CountFlow Supervisor] account role fallback lookup failed',{code:accountRoleError.code||null,message:accountRoleError.message||String(accountRoleError)});
+   $('loginError').textContent='تم التحقق من الدخول، لكن تعذر التحقق من صلاحية حساب المشرف حالياً. لم يتم تسجيل خروجك؛ أعد المحاولة.';
+   $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
+   return;
+  }
+  if(accountSupervisorAccess===true){
+   supervisorMemberships=[];
+   $('loginError').textContent='';$('login').classList.add('hidden');$('app').classList.remove('hidden');
+   $('app').querySelectorAll(':scope > *').forEach(node=>{if(node.id!=='supervisorNoMembership')node.classList.add('hidden')});
+   $('supervisorNoMembership').classList.remove('hidden');
+   $('who').textContent=user.user_metadata?.counting_display_name||user.email||'مشرف الجرد';
+   $('logout').style.display='inline-flex';
+   return;
+  }
+  console.info('[CountFlow Supervisor] authenticated account has no active project membership or account-level supervisor entry permission');
   $('loginError').textContent='هذا الحساب لا يملك عضوية مشرف جرد نشطة في أي ملف تكليف.';
   $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
   return;
