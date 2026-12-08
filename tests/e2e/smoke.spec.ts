@@ -579,10 +579,129 @@ test.describe("CountFlow supervisor", () => {
     await expect(page.locator("#login")).toBeHidden({ timeout: 20000 });
     await expect(page.locator("#logout")).toBeVisible();
     await expect(page.locator("#app")).toBeVisible();
-    await expect(page.locator("#tab-live")).toBeVisible();
-    await expect(page.locator("[data-tab]")).toHaveCount(2);
+    await expect(page.locator("#tab-today")).toBeVisible();
+    await expect(page.locator("[data-tab]")).toHaveCount(4);
+    await expect(page.locator('[data-tab="today"]')).toBeVisible();
+    await expect(page.locator('[data-tab="operations"]')).toBeVisible();
     await expect(page.locator('[data-tab="team"]')).toBeVisible();
+    await expect(page.locator('[data-tab="kpis"]')).toBeVisible();
+    await expect(page.locator("#installApp")).toBeVisible();
   });
+});
+
+test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
+  await installMockOwnerImportSession(page, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const project = state.tables.count_projects[0];
+    const session = state.tables.count_sessions[0];
+    const primary = state.tables.count_members[0];
+    const replacement = {
+      id: "00000000-0000-4000-8000-000000000194",
+      user_id: "00000000-0000-4000-8000-000000000195",
+      project_id: project.id, display_name: "سارة البديلة", username: "sara.counter",
+      role: "counter", role_id: "mock-counter-role", status: "active",
+    };
+    const location = {
+      id: "00000000-0000-4000-8000-000000000181", project_id: project.id,
+      code: "QA-BR-01", name: "فرع QA", location_type: "branch", parent_id: null, sort_order: 1,
+    };
+    state.tables.count_members.push(replacement);
+    state.tables.count_locations = [location];
+    session.status = "paused";
+    session.planned_start_at = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    session.started_at = session.planned_start_at;
+    session.schedule_timezone = "Africa/Cairo";
+    session.branch_location_id = location.id;
+    session.site_location_id = null;
+    state.tables.count_assignments = [{
+      id: "QA_ASSIGNMENT_1", project_id: project.id, session_id: session.id,
+      member_id: primary.id, location_id: location.id, status: "active",
+      assigned_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
+    }];
+    state.tables.count_entries = [];
+    state.tables.count_products = [];
+    state.tables.count_presence = [];
+    state.tables.count_devices = [];
+    state.tables.count_alerts = [];
+    state.tables.count_shelf_images = [];
+    state.tables.count_entry_images = [];
+    db.realtime = { setAuth: async () => ({}) };
+    (window as any).Swal = { fire: async () => ({ isConfirmed: true }) };
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_my_project_app_memberships") return { data: [{
+        id: "00000000-0000-4000-8000-000000000198", project_id: project.id,
+        status: "active", display_name: "مشرف QA",
+      }], error: null };
+      if (name === "count_project_count_capable_members") return { data: [
+        { id: primary.id, display_name: primary.display_name, username: primary.username },
+        { id: replacement.id, display_name: replacement.display_name, username: replacement.username },
+      ], error: null };
+      if (name === "count_session_kpis") return { data: {
+        expected_positions: 20, counted_positions: 8, total_products: 15,
+        counted_products: 7, counted_locations: 1, count_events: 12,
+        events_today: 12, events_last_minute: 2, online_members: 1, members_with_activity: 1,
+      }, error: null };
+      if (name === "count_operation_member_kpis") return { data: [
+        { member_id: primary.id, display_name: primary.display_name, username: primary.username,
+          assignment_status: "paused", count_events: 8, counted_products: 5, counted_locations: 1,
+          last_counted_at: new Date().toISOString() },
+        { member_id: replacement.id, display_name: replacement.display_name, username: replacement.username,
+          assignment_status: "assigned", count_events: 4, counted_products: 2, counted_locations: 1,
+          last_counted_at: new Date().toISOString() },
+      ], error: null };
+      if (name === "count_session_heatmap") return { data: {
+        expected_positions_total: 20, counted_positions_total: 8, coverage_percent_total: 40, locations: [],
+      }, error: null };
+      if (name === "count_rotate_session_member") {
+        if (args?.p_action === "replace") {
+          const outgoing = state.tables.count_assignments.find((row: any) => row.member_id === args.p_member_id);
+          if (outgoing) outgoing.status = "paused";
+          state.tables.count_assignments.push({
+            id: "QA_ASSIGNMENT_2", project_id: project.id, session_id: session.id,
+            member_id: args.p_replacement_member_id, location_id: args.p_location_id,
+            status: "assigned", assigned_at: new Date().toISOString(),
+          });
+        } else {
+          const row = state.tables.count_assignments.find((item: any) =>
+            item.session_id === args.p_session_id && item.member_id === args.p_member_id &&
+            (item.location_id || null) === (args.p_location_id || null));
+          if (row) row.status = args.p_action === "pause" ? "paused" : "assigned";
+        }
+        return { data: { action: args?.p_action, count_history_preserved: true }, error: null };
+      }
+      return originalRpc(name, args);
+    };
+  });
+
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator("#todayOperations [data-open-session]")).toHaveCount(1);
+  await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator("#selectedOperationSummary")).toContainText("QA Supervisor Session");
+
+  await page.locator('[data-tab="operations"]').click();
+  await expect(page.locator("#operationsList [data-open-session]")).toHaveCount(1);
+
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#assignmentList [data-rotate-assignment]")).toBeVisible();
+  await page.locator("#assignmentList [data-rotate-assignment]").click();
+  await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000194");
+  await page.locator("#confirmRotation").click();
+  await expect(page.locator("#assignmentList")).toContainText("راحة");
+  await expect(page.locator("#assignmentList")).toContainText("مسندة");
+
+  await page.locator('[data-tab="kpis"]').click();
+  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(8);
+  await expect(page.locator("#memberKpiTable")).toContainText("علي العداد");
+  await expect(page.locator("#memberKpiTable")).toContainText("سارة البديلة");
 });
 
 async function expectCounterToday(page: Page, timeout = 15000) {
