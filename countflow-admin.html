@@ -3895,7 +3895,7 @@ async function toggleProduct(id){
   const {error}=await db.from('count_products').update({is_active:!p.is_active,updated_at:new Date().toISOString()}).eq('id',id).eq('project_id',state.project.id);
   if(error)return fail('تعذر تحديث حالة الصنف',error);notify(p.is_active?'تم إيقاف الصنف':'تم تفعيل الصنف');await loadProjectData();
  }
- $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;setBusy(f,true);$('loginError').textContent='';try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;state.user=data.user;await bootstrap();}catch(err){console.error('Admin sign-in failed',err);showLogin(friendlyErrorMessage(err));}finally{setBusy(f,false);}});
+ $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;setBusy(f,true);$('loginError').textContent='';try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;state.user=data.user;await bootstrap();}catch(err){console.error('Admin sign-in failed',err);if(state.user){showApp();fail('تعذر تحميل بعض بيانات النظام. تم الاحتفاظ بجلسة الدخول؛ أعد المحاولة من القسم المطلوب.',err);}else showLogin(friendlyErrorMessage(err));}finally{setBusy(f,false);}});
  
  async function loadClients(){
   if(!state.user)return;
@@ -4839,13 +4839,13 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   if(state.platformOwner){state.canManageRoles=true;state.clientId=null;state.clientRole='platform_owner';showApp();await loadClients();state.roleClientId=null;state.catalogClientId=state.clientId||state.clients[0]?.id||null;if($('catalogClientScope'))$('catalogClientScope').value=state.catalogClientId||'';await loadProjects();syncCatalogScopeControls();await loadRoleCatalog();await refreshClientCatalogPermission();await loadCatalog().catch(error=>fail('تعذر تحميل دليل الأصناف الموحد',error));return;}
   const {data:members,error:memberError}=await db.from('count_client_members').select('id,client_id,role_id,display_name,username,status,count_roles(role_key,scope)').eq('user_id',state.user.id).eq('status','active').limit(10);
   if(memberError)throw memberError;const membership=(members||[]).find(x=>x.count_roles?.scope==='client');
-  if(!membership){const {data:projectMemberships,error:projectMembershipError}=await db.rpc('count_my_project_admin_memberships');if(projectMembershipError)throw projectMembershipError;if(!projectMemberships?.length){await db.auth.signOut();state.user=null;showLogin('لا توجد عضوية نشطة تسمح بدخول النظام الأم.');return;}
+  if(!membership){const {data:projectMemberships,error:projectMembershipError}=await db.rpc('count_my_project_admin_memberships');if(projectMembershipError)throw projectMembershipError;if(!projectMemberships?.length){await db.auth.signOut({scope:'local'});state.user=null;showLogin('لا توجد عضوية نشطة تسمح بدخول النظام الأم.');return;}
    state.projectRoleMode='project';state.projectAdminMemberships=projectMemberships;state.projectModeAccess=new Map(projectMemberships.map(m=>[m.project_id,{operationRead:m.operation_read===true,operationManage:m.operation_manage===true,teamRead:m.team_read===true,teamManage:m.team_manage===true,locationRead:m.location_read===true,locationManage:m.location_manage===true,controlRead:m.control_read===true}]));
    state.clientId=projectMemberships[0].client_id||null;state.clientRole='project_member';state.catalogClientId=state.clientId;const appCodes=['app.supervisor.access','app.counter.access','app.monitoring.access'];const appChecks=await Promise.all(appCodes.map(code=>db.rpc('count_my_project_app_memberships',{p_permission_code:code})));
    state.allowedApplicationCodes=new Set(['app.admin.access']);appChecks.forEach((r,i)=>{if(!r.error&&(r.data||[]).length)state.allowedApplicationCodes.add(appCodes[i]);});
    showApp();await loadProjects();await loadRoleCatalog();applyProjectRoleNavigation();applyPermissionVisibility();return;}
   state.clientId=membership.client_id;state.clientRole=membership.count_roles?.role_key||'client_admin';state.catalogClientId=state.clientId;state.roleClientId=state.clientId;
-  const {data:canRead,error:permError}=await db.rpc('count_has_client_permission',{p_client_id:state.clientId,p_permission_code:'client.read'});if(permError||canRead!==true){await db.auth.signOut();state.user=null;showLogin('الدور الحالي لا يملك صلاحية الدخول إلى مساحة العميل.');return;}
+  const {data:canRead,error:permError}=await db.rpc('count_has_client_permission',{p_client_id:state.clientId,p_permission_code:'client.read'});if(permError||canRead!==true){await db.auth.signOut({scope:'local'});state.user=null;showLogin('الدور الحالي لا يملك صلاحية الدخول إلى مساحة العميل.');return;}
   const {data:canManageRoles,error:roleManageError}=await db.rpc('count_has_client_permission',{p_client_id:state.clientId,p_permission_code:'role.manage'});if(roleManageError)throw roleManageError;state.canManageRoles=canManageRoles===true;
   showApp();await loadClients();await loadProjects();syncCatalogScopeControls();await loadRoleCatalog();await refreshClientCatalogPermission();await loadCatalog().catch(error=>fail('تعذر تحميل دليل الأصناف الموحد',error));
  }
@@ -5151,7 +5151,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
    if(tab==='products')switchCatalogView(state.catalogView||'global');
   }));
  $('refreshBtn').onclick=async()=>{try{await loadProjects();notify('تم تحديث البيانات من قاعدة CountFlow');}catch(e){fail('تعذر التحديث',e);}};
- $('logoutBtn').onclick=async()=>{stopGlobalRealtime();await db.auth.signOut();state.user=null;state.project=null;showLogin();};
+ $('logoutBtn').onclick=async()=>{stopGlobalRealtime();await db.auth.signOut({scope:'local'});state.user=null;state.project=null;showLogin();};
 
  const buttonIconRules=[
   [/خروج/,'right-from-bracket'],[/دخول/,'right-to-bracket'],[/إزالة|حذف|إخراج/,'trash-can'],

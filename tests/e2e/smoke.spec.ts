@@ -2074,6 +2074,65 @@ test("Client Directory edits branch names, audits the change, and isolates branc
   expect(sitesForOtherClient).not.toContain(siteB);
 });
 
+
+test("Admin login keeps the authenticated workspace visible when a session query fails after sign-in", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const projectId = "00000000-0000-4000-8000-000000000021";
+  await page.addInitScript(({ projectId }) => {
+    const db = (window as any).__countflowMockDb;
+    const state = (window as any).__countflowImportMock;
+    const user = {
+      id: "00000000-0000-4000-8000-000000000001",
+      email: "owner@rawaea.com",
+      email_confirmed_at: "2026-01-01T00:00:00.000Z",
+      app_metadata: {},
+      user_metadata: {},
+    };
+    state.tables.count_projects.push({
+      id: projectId,
+      client_id: state.tables.count_clients[0].id,
+      name: "QA Admin Bootstrap Scope",
+      code: "QA-ADMIN-BOOTSTRAP",
+      status: "active",
+      created_at: "2026-12-08T00:00:00.000Z",
+      updated_at: "2026-12-08T00:00:00.000Z",
+    });
+    db.auth.getSession = async () => ({ data: { session: null }, error: null });
+    db.auth.getUser = async () => ({ data: { user }, error: null });
+    db.auth.signInWithPassword = async (credentials: any) => ({
+      data: credentials?.email === user.email && credentials?.password
+        ? { user, session: { access_token: "qa-admin-access", refresh_token: "qa-admin-refresh" } }
+        : { user: null, session: null },
+      error: credentials?.email === user.email && credentials?.password
+        ? null
+        : { message: "Invalid login credentials" },
+    });
+    const originalFrom = db.from.bind(db);
+    db.from = (table: string) => {
+      if (table !== "count_sessions") return originalFrom(table);
+      const builder: any = {};
+      for (const method of ["select", "eq", "order", "limit", "range"]) builder[method] = () => builder;
+      builder.then = (resolve: any, reject: any) => Promise.resolve({
+        data: null,
+        error: { code: "42501", message: "permission denied for function is_countflow_account_active" },
+      }).then(resolve, reject);
+      return builder;
+    };
+  }, { projectId });
+
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#loginView")).toBeVisible();
+  await expect(page.locator("#appView")).toBeHidden();
+  await page.locator("#email").fill("owner@rawaea.com");
+  await page.locator("#password").fill("qa-password");
+  await page.locator("#loginForm button[type='submit']").click();
+
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(page.locator("#loginView")).toBeHidden();
+  await expect(page.locator("#identity")).toContainText("owner@rawaea.com");
+});
+
 test("Admin Overview keeps platform KPIs and title stable across client workspace and analysis filters", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientA = "00000000-0000-4000-8000-000000000011";

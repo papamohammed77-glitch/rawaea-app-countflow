@@ -3977,3 +3977,44 @@ test("Supervisor startup retries its Supabase CDN dependency and reuses the exis
   assert.ok(supervisor.includes("إعادة المحاولة"), "A failed project bootstrap must expose an explicit retry action");
   assert.ok(supervisor.includes("if(user)auth()"), "Reconnect must re-check membership without signing out the authenticated user");
 });
+
+
+test("Admin login retains an authenticated session when post-auth bootstrap data loading fails", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("$('loginForm').addEventListener('submit'");
+ const end=admin.indexOf("async function loadClients()",start);
+ assert.ok(start>=0&&end>start,"Could not isolate the Admin login submit handler");
+ const handler=admin.slice(start,end);
+ assert.match(handler,/catch\(err\)\{console\.error\('Admin sign-in failed',err\);if\(state\.user\)\{showApp\(\);fail\('تعذر تحميل بعض بيانات النظام\./,
+  "A valid authenticated user must keep the Admin shell visible after recoverable bootstrap failure");
+ assert.match(handler,/else showLogin\(friendlyErrorMessage\(err\)\)/,
+  "A failed sign-in without an authenticated user must still show the login error");
+ assert.equal((admin.match(/db\.auth\.signOut\(\)/g)||[]).length,0,
+  "Admin must not revoke all user sessions during local access denial or logout");
+ assert.equal((admin.match(/db\.auth\.signOut\(\{scope:'local'\}\)/g)||[]).length,3,
+  "All Admin logout paths must terminate only the local session");
+ const counter=read("countflow.html");
+ assert.equal((counter.match(/sb\.auth\.signOut\(\)/g)||[]).length,0,
+  "Counter must not revoke all user sessions when leaving this device");
+ assert.equal((counter.match(/sb\.auth\.signOut\(\{scope:'local'\}\)/g)||[]).length,2,
+  "Both Counter logout paths must use local scope");
+});
+
+test("Account-active RLS policies use the authenticated-user wrapper without exposing the generic helper", () => {
+ const migration=read("database/migrations/20261208040333_countflow_account_active_rls_policy_wrapper_v1.sql");
+ for(const policy of [
+  "count_products_read",
+  "count_sessions_read",
+  "count_shelf_images_insert",
+  "count_shelf_images_read",
+  "shelf_images_counter_delete_unregistered_own",
+  "shelf_images_counter_read",
+  "shelf_images_counter_upload",
+ ]) assert.ok(migration.includes("'" + policy + "'"),"Missing policy repair: "+policy);
+ assert.ok(migration.includes("counting_private.is_my_countflow_account_active()"),"The RLS migration must use the current-user wrapper");
+ assert.match(migration,/has_function_privilege\('authenticated', 'counting_private\.is_countflow_account_active\(uuid\)', 'EXECUTE'\)/,
+  "The generic account-id helper must remain uncallable by authenticated users");
+ assert.match(migration,/COUNTFLOW_GENERIC_ACCOUNT_HELPER_MUST_REMAIN_PRIVATE/);
+ assert.match(migration,/ALTER POLICY/);
+ assert.doesNotMatch(migration,/GRANT EXECUTE ON FUNCTION counting_private\.is_countflow_account_active/);
+});
