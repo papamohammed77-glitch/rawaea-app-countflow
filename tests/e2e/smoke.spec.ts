@@ -1409,8 +1409,11 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     const nav=page.locator("#counterBottomNav");
     await nav.locator('button[data-tab="count"]').click();
     await expect(page.locator("#tab-count")).toBeVisible();
-    await expect(page.locator("#counterNoSessionHint")).toBeVisible();
+    await expect(page.locator("#counterNoSessionHint")).toContainText("افتح عملية نشطة مسندة إليك");
     await expect(page.locator("#saveBtn")).toBeDisabled();
+    for (const selector of ["#barcode", "#locationBarcode", "#findBtn", "#findLocationBtn", "#cameraBtn", "#locationCameraBtn"]) {
+      await expect(page.locator(selector)).toBeDisabled();
+    }
     await nav.locator('button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
     await expect(page.locator("#counterCart")).toBeVisible();
