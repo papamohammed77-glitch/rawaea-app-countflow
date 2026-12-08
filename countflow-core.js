@@ -125,17 +125,18 @@
     });
   }
 
-  global.addEventListener('beforeinstallprompt', function (event) {
-    event.preventDefault();
-    deferredInstallPrompt = event;
-    publishInstallState();
-  });
-
-  global.addEventListener('appinstalled', function () {
-    installedAsPwa = true;
-    deferredInstallPrompt = null;
-    publishInstallState();
-  });
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('beforeinstallprompt', function (event) {
+      event.preventDefault();
+      deferredInstallPrompt = event;
+      publishInstallState();
+    });
+    global.addEventListener('appinstalled', function () {
+      installedAsPwa = true;
+      deferredInstallPrompt = null;
+      publishInstallState();
+    });
+  }
 
   function createInstallController(onState) {
     if (typeof onState === 'function') {
