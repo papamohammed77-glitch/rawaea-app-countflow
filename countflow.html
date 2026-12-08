@@ -141,7 +141,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 <main>
 <section id="login" class="panel login"><h2>تسجيل دخول المندوب</h2><div class="field"><label>اسم المستخدم / البريد</label><input id="email" autocomplete="username" placeholder="البريد الإلكتروني"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" style="width:100%" id="loginBtn">دخول آمن</button><div class="counter-install-card"><strong>تثبيت تطبيق CountFlow على الجهاز</strong><button type="button" class="counter-install-action" data-counter-install><i class="fa-solid fa-download" aria-hidden="true"></i><span>تثبيت التطبيق</span></button><small class="counter-install-note hidden" data-counter-install-note role="status" aria-live="polite"></small></div><button id="loginLogoutBtn" type="button" class="soft hidden" style="width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
 <section id="workspace" class="hidden">
-<div class="panel"><div class="row"><div class="grow"><div class="muted">مساحة العمل</div><b id="projectName">—</b><label id="projectSwitchLabel" class="today-membership-label hidden" for="projectSwitch">ملف التكليف</label><select id="projectSwitch" class="hidden" aria-label="اختيار ملف التكليف" style="max-width:260px;padding:7px;border:1px solid var(--line);border-radius:10px;margin-top:7px"></select><div class="muted" id="sessionName">اختر عملية من قائمة اليوم</div><div id="operationSwitchWrap" class="hidden" style="margin-top:8px"><label for="operationSwitch" class="muted">العملية المسندة إليك</label><select id="operationSwitch" aria-label="العملية المسندة إليك" style="max-width:100%;padding:8px;border:1px solid var(--line);border-radius:10px"></select></div></div><div class="row" style="align-items:center"><span class="tag" id="sessionStatus">بانتظار الإسناد</span><button type="button" class="danger" id="headerLogoutBtn">خروج</button></div></div>
+<div class="panel"><div class="row"><div class="grow"><div class="muted">مساحة العمل</div><b id="projectName">—</b><label id="projectSwitchLabel" class="today-membership-label hidden" for="projectSwitch">ملف التكليف</label><select id="projectSwitch" class="hidden" aria-label="اختيار ملف التكليف" style="max-width:260px;padding:7px;border:1px solid var(--line);border-radius:10px;margin-top:7px"></select><div class="muted" id="sessionName">لا توجد عملية محددة</div><div id="operationSwitchWrap" class="hidden" style="margin-top:8px"><label for="operationSwitch" class="muted">العملية المسندة إليك</label><select id="operationSwitch" aria-label="العملية المسندة إليك" style="max-width:100%;padding:8px;border:1px solid var(--line);border-radius:10px"></select></div></div><div class="row" style="align-items:center"><span class="tag" id="sessionStatus">بانتظار الإسناد</span><button type="button" class="danger" id="headerLogoutBtn">خروج</button></div></div>
  <div class="statgrid" style="margin-top:14px"><div class="stat"><small>عملياتي</small><b id="myCount">0</b></div><div class="stat"><small>قيد المزامنة</small><b id="queueCount">0</b></div><div class="stat"><small>زمن الاستجابة</small><b id="latency">—</b></div></div></div>
 
 <section id="todayView" class="today-view hidden" aria-labelledby="todayTitle">
@@ -781,10 +781,10 @@ async function openCounterTab(tab){
 function showApp(){
  $('login').classList.add('hidden');$('workspace').classList.remove('hidden');
  $('counterBottomNav').classList.remove('hidden');
- $('userLabel').textContent=member?.display_name||'مندوب الجرد';$('projectName').textContent='تظهر هنا عملياتك المسندة فقط';
+ $('userLabel').textContent=member?.display_name||'مندوب الجرد';$('projectName').textContent='CountFlow';
  paintCounterTab('today');
  $('projectSwitch').classList.toggle('hidden',availableMemberships.length<2);
- $('sessionName').textContent='اختر عملية من قائمة اليوم';$('sessionStatus').textContent='لم يتم اختيار عملية';
+ $('sessionName').textContent='لا توجد عملية محددة';$('sessionStatus').textContent='لم يتم اختيار عملية';
  updateCounterSaveState();
 }
 
@@ -868,9 +868,9 @@ function renderTodayView(message){
  if(!visibleCount){
   const hasAssigned=(assignedSessions||[]).length>0;
   empty.querySelector('strong').textContent=hasAssigned?'لا توجد عملية مسندة تبدأ اليوم':'لا توجد عمليات جرد مسندة إليك حالياً';
-  empty.querySelector('span').textContent=hasAssigned?'توجد تكليفات بمواعيد أخرى؛ ستظهر العملية هنا في يومها المحدد، وفق المنطقة الزمنية الخاصة بها.':'ستظهر هنا العمليات التي ربطك بها المشرف فقط، ولن نفتح عملية تلقائياً.';
+  // The empty-state heading is sufficient; no secondary coaching paragraph is rendered.
  }
- $('todayMessage').textContent=message||'اختر بطاقة لفتح العملية. لن يتم تشغيل العد بمجرد تسجيل الدخول.';
+ $('todayMessage').textContent=message||'';
 }
 async function openAssignedSession(sessionId){
  const item=(assignedSessions||[]).find(row=>row.id===sessionId);
@@ -892,7 +892,7 @@ async function returnToToday(message){
  clearCounterExpectedBalance();expectedSnapshot=null;expectedRequestSeq++;
  paintCounterTab('today');
  $('projectSwitch').classList.toggle('hidden',availableMemberships.length<2);$('projectSwitch').disabled=false;
- $('sessionName').textContent='اختر عملية من قائمة اليوم';$('sessionStatus').textContent='لم يتم اختيار عملية';$('workbenchOperationLabel').textContent='';
+ $('sessionName').textContent='لا توجد عملية محددة';$('sessionStatus').textContent='لم يتم اختيار عملية';$('workbenchOperationLabel').textContent='';
  updateCounterSaveState();updateShelfCameraAvailability();renderTodayView(message);
 }
 
@@ -929,7 +929,7 @@ async function activateAssignedSession(next){
  if(!session){await returnToToday();return}
  if(session.status==='planned'){await returnToToday('العملية مجدولة وتنتظر بدء المشرف.');return}
  const locationScopeReady=await loadLocations();await restoreCounterDraft();
- $('assignmentHint').textContent='يظهر هنا نطاق الموقع المسند إليك فقط. سجلات العد المعتمدة لا يمكن تعديلها أو حذفها.';$('saveBtn').disabled=session.status!=='active'||member.status!=='active';
+ $('assignmentHint').textContent='—';$('saveBtn').disabled=session.status!=='active'||member.status!=='active';
  let ok=false;
  if(['active','paused'].includes(session.status)){ok=await touchPresence('online');if(ok){if(session.status==='active')await loadCounterExpectedBalance();await loadHistory()}}
  else if(session.status==='review')await loadHistory();

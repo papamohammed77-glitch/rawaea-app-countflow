@@ -476,6 +476,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
     (window as any).__countflowMockDb = mockDb;
 
     if (configureOwnerWorkflow) {
+        // Init-script-local alias used by the role-scoped RPC and Realtime mock overrides.
+        const db = mockDb;
         const client = state.tables.count_clients[0];
         const project = {
           id: "00000000-0000-4000-8000-000000000131",

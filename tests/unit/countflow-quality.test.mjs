@@ -3878,3 +3878,36 @@ test("Supervisor rotation migration is permission-gated, transactional and prese
   assert.doesNotMatch(migration, /^\s*DELETE\s+/im);
 });
 
+
+\ntest("Counter Today empty-state renderer does not depend on removed guidance nodes", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function renderTodayView(message){");
+  const end = counter.indexOf("async function openAssignedSession(", start);
+  assert.ok(start >= 0 && end > start, "Today renderer must remain a bounded controller function");
+  const renderer = counter.slice(start, end);
+  assert.ok(!renderer.includes("empty.querySelector('span')"), "No secondary coaching span exists in the empty-state DOM");
+  assert.ok(renderer.includes("$('todayMessage').textContent=message||'';"), "Default Today guidance must not be rendered");
+  assert.ok(counter.includes('<div id="todayEmpty" class="today-empty hidden"><strong>'), "The neutral empty state retains its heading");
+});
+
+test("Counter top-level labels are neutral operational states, not navigation instructions", () => {
+  const counter = read("countflow.html");
+  for (const phrase of [
+    "تظهر هنا عملياتك المسندة فقط",
+    "اختر عملية من قائمة اليوم",
+    "يظهر هنا نطاق الموقع المسند إليك فقط",
+    "اختر بطاقة لفتح العملية",
+  ]) assert.ok(!counter.includes(phrase), "Removed user guidance: "+phrase);
+  assert.ok(counter.includes("$('projectName').textContent='CountFlow';"));
+  assert.ok(counter.includes("$('sessionName').textContent='لا توجد عملية محددة';"));
+});
+
+test("Supervisor Playwright mock defines the database alias inside its owner-workflow init script", () => {
+  const e2e = read("tests/e2e/smoke.spec.ts");
+  const start = e2e.indexOf("if (configureOwnerWorkflow) {");
+  const end = e2e.indexOf("if (configureSupervisorWorkspace)", start);
+  assert.ok(start >= 0 && end > start, "Owner workflow fixture must have a bounded init-script scope");
+  const fixture = e2e.slice(start, end);
+  assert.ok(fixture.includes("const db = mockDb;"), "Role-scoped RPC mocks require the local database alias");
+  assert.ok(fixture.includes("db.rpc = async (name: string, args: any) =>"), "The mock must override the scoped RPC handler");
+});
