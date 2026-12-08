@@ -4,7 +4,7 @@
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
-**Current HEAD before this state update:** 339e07c7677c35bbca741ca22cb279b88cdc6617
+**Current HEAD before this state update:** c7b55222f89e4ab5c04023b35809d739310a81ca
 **Scope:** Countflow-supervisor.html, CountFlow Core/PWA runtime, CountFlow-only database RPC/migration, automated tests and Reports. No RAWAEA ERP/SMART ERP changes.
 
 ## آخر نقطة مثبتة واستلام المهمة
@@ -18,10 +18,10 @@
 ### CODE IMPLEMENTED — awaiting CI
 - أزيل الاعتماد على تحميل Supabase SDK كـ parser-blocking script وحيد في صفحة المشرف.
 - أضيف bootstrap خاص بصفحة المشرف يجرب jsDelivr ثم unpkg، بمهلة 12 ثانية لكل محاولة، ويعرض رسالة استرداد واضحة بدلاً من ترك واجهة بيضاء عند فشل تحميل المكتبة.
-- أضيف تحقق صريح من جاهزية CountFlow Core قبل إنشاء العميل، مع واجهة إعادة محاولة عند فشل الاعتماد أو الإقلاع.
+- أضيف تحقق صريح من جاهزية CountFlow Core قبل إنشاء العميل، مع واجهة إعادة محاولة عند فشل الاعتماد أو الإقلاع. وأصبح فشل تحميل بيانات المشروع يعيد المستخدم إلى شاشة دخول قابلة لإعادة المحاولة بدلاً من ترك مساحة عمل فارغة.
 - زر الدخول أصبح يستعيد الجلسة الموجودة أولاً؛ لا يعيد طلب كلمة المرور إذا كانت الجلسة صالحة، ويعيد محاولة التحقق من عضوية المشرف عند فشل RPC مؤقتاً.
 - عند عودة الاتصال، يعاد فحص عضوية المشرف للجلسة القائمة؛ لا يتم تسجيل الخروج تلقائياً عند فشل الشبكة أو RPC.
-- أضيف Playwright E2E لمحاكاة فشل CDN الأساسي والنجاح عبر CDN البديل، وفشل تحقق العضوية مرة واحدة ثم نجاحه مع الاحتفاظ بالجلسة.
+- أضيف Playwright E2E لمحاكاة فشل CDN الأساسي والنجاح عبر CDN البديل، وفشل تحقق العضوية مرة واحدة ثم نجاحه مع الاحتفاظ بالجلسة، وفشل المصدرين مع بقاء شاشة الاسترداد قابلة للاستخدام.
 - أضيف Unit contract لمسارات fallback والمهلة وإعادة استخدام الجلسة.
 - تم إصلاح regex متقادم في عقد اختبار CSS لرأس تطبيق المشرف؛ لا يتغير CSS أو سلوك التطبيقات الأخرى.
 
@@ -32,8 +32,8 @@
 - لم يتم إجراء أي تعديل في Supabase schema أو auth/RLS أو بيانات التشغيل. جميع سيناريوهات التحقق الجديدة تستخدم Mock في المتصفح.
 
 ### آخر نقطة مثبتة
-- إقلاع المشرف وAuth recovery: CODE IMPLEMENTED.
-- Supervisor CDN fallback E2E وtransient membership recovery E2E: ADDED — CI PENDING.
+- إقلاع المشرف وAuth recovery وProject bootstrap recovery وSIGNED_OUT handling: CODE IMPLEMENTED.
+- Supervisor CDN fallback E2E وtransient membership recovery E2E وboth-CDN failure E2E: ADDED — CI PENDING.
 - Unit contracts: ADDED؛ header contract regex corrected — CI PENDING.
 - Pages deployment parity وlive-account login: NOT VERIFIED بعد.
 
