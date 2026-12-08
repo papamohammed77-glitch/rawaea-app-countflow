@@ -1,5 +1,27 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="manifest" href="./countflow-supervisor.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="./countflow-counter-180.png"><title>CountFlow Supervisor | مشرف الجرد</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="./countflow-core.js"></script>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111827"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"><link rel="manifest" href="./countflow-supervisor.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="apple-touch-icon" href="./countflow-counter-180.png"><title>CountFlow Supervisor | مشرف الجرد</title><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.min.css"><script>
+/* Supervisor-only dependency bootstrap: a failed CDN must never leave a blank app shell. */
+window.CF_SUPABASE_READY=(async function(){
+ if(window.supabase&&typeof window.supabase.createClient==='function')return true;
+ var sources=['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2','https://unpkg.com/@supabase/supabase-js@2'];
+ var failures=[];
+ for(var i=0;i<sources.length;i++){
+  try{
+   await new Promise(function(resolve,reject){
+    var script=document.createElement('script'),settled=false;
+    var timer=setTimeout(function(){if(settled)return;settled=true;script.remove();reject(new Error('SUPABASE_CDN_TIMEOUT'))},12000);
+    script.src=sources[i];script.async=true;
+    script.onload=function(){if(settled)return;settled=true;clearTimeout(timer);resolve()};
+    script.onerror=function(){if(settled)return;settled=true;clearTimeout(timer);script.remove();reject(new Error('SUPABASE_CDN_LOAD_FAILED'))};
+    document.head.appendChild(script);
+   });
+   if(window.supabase&&typeof window.supabase.createClient==='function')return true;
+   throw new Error('SUPABASE_CREATE_CLIENT_UNAVAILABLE');
+  }catch(error){failures.push(String(error&&error.message||error))}
+ }
+ var error=new Error('COUNTFLOW_SUPABASE_LIBRARY_UNAVAILABLE');error.details=failures;throw error;
+})();
+</script><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="./countflow-core.js"></script>
 <style>
 :root{--navy:#111827;--teal:#2563eb;--bg:#f8fafc;--ink:#111827;--muted:#64748b;--line:#e5e7eb;--red:#dc2626;--green:#059669;--shadow:0 8px 30px rgba(15,23,42,.05)}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:"Cairo",system-ui,"Segoe UI",sans-serif;color:var(--ink)}button,input,select{font:inherit}button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer}.primary{background:var(--teal);color:#fff}.dark{background:var(--navy);color:#fff}.soft{background:#e8f6f3;color:var(--teal)}.danger{background:#fff0f0;color:var(--red)}.hidden{display:none!important}.muted{color:var(--muted)}header{background:linear-gradient(120deg,#102b3f,#174a5a);color:white;padding:17px max(16px,calc((100vw - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;}main{max-width:1200px;margin:auto;padding:18px 14px 70px}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:17px;box-shadow:var(--shadow);margin-bottom:14px}.login{max-width:420px;margin:10vh auto}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.field input,.field select{border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f5f9fa;border-radius:13px;padding:14px}.stat b{font-size:24px;display:block}.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e7eef1;color:#4d626f}.tabs button.active{background:var(--navy);color:white}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.grow{flex:1}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);position:sticky;top:0;background:#fff}.pill{background:#e8f6f3;color:#087e80;padding:4px 9px;border-radius:20px;font-size:11px}.bar{height:9px;background:#e8eef1;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.notice{background:#fff8e9;color:#8b5b14;border-radius:12px;padding:11px;font-size:13px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:30px;z-index:9;max-width:90vw}.file{padding:15px;border:1px dashed #b9c9d0;border-radius:12px;background:#f9fbfc}.mini{font-size:12px}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}}@media(max-width:500px){main{padding:10px}.panel{padding:13px}header{padding:13px}}
 .heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.heat-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}.heat-card:hover{transform:translateY(-2px);border-color:var(--teal)}.heat-card.complete{background:#f0fdf4;border-color:#86efac}.heat-card.in_progress{background:#fffbeb;border-color:#fcd34d}.heat-card.not_started{background:#f8fafc;border-color:#cbd5e1}.heat-card.unexpected{background:#fff1f2;border-color:#fda4af}.heat-card.no_baseline{background:#f8fafc;border-color:#cbd5e1}.heat-meter{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:9px 0}.heat-meter i{display:block;height:100%;background:var(--teal);border-radius:999px}.heat-card-title{font-size:13px;font-weight:900;overflow-wrap:anywhere}.heat-card-path{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.heat-card-stats{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}.heat-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}.heat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.heat-toolbar input{flex:1;min-width:180px}.heat-toolbar select{min-width:145px}.heat-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}.cf-entry-row{cursor:pointer}.cf-entry-row:hover{background:#eff6ff}.cf-modal{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}.cf-modal.hidden{display:none!important}.cf-modal-card{width:min(1200px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 24px 70px rgba(15,23,42,.28)}.cf-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.cf-detail-filters{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(150px,220px)) auto;gap:9px;margin:14px 0}.cf-detail-filters input,.cf-detail-filters select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.cf-detail-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px}.cf-detail-scroll table{min-width:900px}.cf-entry-row:focus{outline:3px solid #93c5fd;outline-offset:-3px}@media(max-width:700px){.cf-modal{padding:6px;align-items:flex-end}.cf-modal-card{max-height:94vh;border-radius:18px 18px 8px 8px;padding:12px}.cf-detail-filters{grid-template-columns:1fr 1fr}.cf-detail-filters input{grid-column:1/-1}.cf-detail-scroll{max-height:52vh}}.shelf-images-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px}.shelf-image-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:10px;background:#fff}.shelf-image-card a{display:block}.shelf-image-card img{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;background:#f1f5f9}.shelf-image-card strong{display:block;margin-top:8px;font-size:12px}.shelf-image-card small{display:block;color:var(--muted);font-size:10px;line-height:1.7;overflow-wrap:anywhere}
@@ -47,7 +69,18 @@
 </div>
 <div id="rotationModal" class="cf-modal hidden" role="dialog" aria-modal="true" aria-labelledby="rotationTitle"><section class="cf-modal-card" style="max-width:520px"><div class="cf-modal-head"><div class="grow"><h2 id="rotationTitle" style="margin:0">إراحة أو تبديل عضو</h2><small id="rotationMemberMeta" class="muted"></small></div><button type="button" class="soft" id="closeRotation">إغلاق</button></div><div class="field"><label>العضو البديل</label><select id="replacementMember"></select></div><div class="row"><button type="button" class="primary" id="confirmRotation">تبديل العضو</button><button type="button" class="soft" id="pauseOnly">إراحة فقط</button></div></section></div><div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script>
-(()=>{const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,entryDetailSearchTimer=null,entryDetailMembers=[],entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
+(async()=>{
+ try{
+  await window.CF_SUPABASE_READY;
+  if(!window.CF_Core||typeof window.CF_Core.createClient!=='function')throw new Error('COUNTFLOW_CORE_UNAVAILABLE');
+ }catch(error){
+  console.error('[CountFlow Supervisor] startup dependency unavailable',error);
+  const message=document.getElementById('loginError'),button=document.getElementById('loginBtn');
+  if(message)message.textContent='تعذر تحميل مكونات الدخول. تحقق من الاتصال ثم أعد المحاولة.';
+  if(button){button.textContent='إعادة المحاولة';button.onclick=()=>location.reload()}
+  return;
+ }
+ const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,entryDetailSearchTimer=null,entryDetailMembers=[],entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
 function toast(s,bad=false){$('toast').textContent=s;$('toast').classList.toggle('bad',!!bad);$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3600)}
 function friendlyErrorMessage(error){const raw=String(error?.message||error||'');if(/invalid login credentials|invalid credentials/i.test(raw))return 'بيانات الدخول غير صحيحة. راجع البريد وكلمة المرور.';if(/network|fetch|timeout|503|502/i.test(raw))return 'تعذر الاتصال بالخدمة حالياً. تحقق من الاتصال ثم أعد المحاولة.';return 'تعذر إتمام العملية. حاول مرة أخرى أو تواصل مع مالك المنظومة.'}
 function alertDetailsSummary(details){const d=details&&typeof details==='object'?details:{},parts=[];if(d.product_name||d.item_name)parts.push('الصنف: '+(d.product_name||d.item_name));if(d.location_name||d.location_code)parts.push('الموقع: '+(d.location_name||d.location_code));if(d.quantity!==undefined)parts.push('الكمية: '+d.quantity);if(d.threshold!==undefined)parts.push('الحد: '+d.threshold);if(d.reason)parts.push('السبب: '+d.reason);return parts.join(' · ')||'تفاصيل التنبيه محفوظة في سجل المتابعة.'}
@@ -401,7 +434,26 @@ async function subscribe(){
  const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast).subscribe(status):null;
  channel=[projectChannel,...(sessionChannel?[sessionChannel]:[])];
-}$('loginBtn').onclick=async()=>{const button=$('loginBtn');button.disabled=true;$('loginError').textContent='';try{const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;await auth()}catch(error){$('loginError').textContent=friendlyErrorMessage(error);$('loginLogoutBtn').style.display='inline-flex'}finally{button.disabled=false}};$('loginLogoutBtn').onclick=async()=>{const {error}=await sb.auth.signOut();if(error){$('loginError').textContent=friendlyErrorMessage(error);return}user=null;supervisorMemberships=[];member=null;$('loginError').textContent='';$('loginLogoutBtn').style.display='none'};
+}
+async function retrySupervisorAuthentication(){
+ const button=$('loginBtn');button.disabled=true;$('loginError').textContent='';
+ try{
+  const {data:current,error:sessionError}=await sb.auth.getSession();
+  if(sessionError)throw sessionError;
+  if(!current?.session){
+   const email=$('email').value.trim(),password=$('password').value;
+   if(!email||!password)throw new Error('أدخل البريد الإلكتروني وكلمة المرور.');
+   const {error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+  }
+  await auth();
+ }catch(error){
+  console.warn('[CountFlow Supervisor] authentication retry failed',error);
+  $('loginError').textContent=friendlyErrorMessage(error);
+  $('loginLogoutBtn').style.display='inline-flex';
+ }finally{button.disabled=false}
+}
+$('loginBtn').onclick=retrySupervisorAuthentication;
+window.addEventListener('online',()=>{if(user)auth().catch(error=>{console.warn('[CountFlow Supervisor] reconnect verification failed',error);$('loginError').textContent=friendlyErrorMessage(error)})});$('loginLogoutBtn').onclick=async()=>{const {error}=await sb.auth.signOut();if(error){$('loginError').textContent=friendlyErrorMessage(error);return}user=null;supervisorMemberships=[];member=null;$('loginError').textContent='';$('loginLogoutBtn').style.display='none'};
 $('projectSelect').onchange=async()=>{project=projects.find(x=>x.id===$('projectSelect').value);session=null;heatmapLocationFilter=undefined;await loadAll()};
 $('assignTask').onclick=async()=>{
  if(!session)return toast('لا توجد عملية محددة.');
@@ -457,6 +509,6 @@ $('installApp').onclick=async()=>{
   if(window.Swal?.fire)await window.Swal.fire({title:'تثبيت CountFlow Supervisor',text:message,confirmButtonText:'حسناً',confirmButtonColor:'#2563eb'});else toast(message);
  }catch(error){console.warn('Supervisor install prompt failed',error);toast('تعذر بدء التثبيت من المتصفح.',true)}
 };
-$('logout')?.addEventListener('click',()=>sb.auth.signOut().then(()=>location.reload()));auth().catch(e=>console.error(e));
+$('logout')?.addEventListener('click',()=>sb.auth.signOut().then(()=>location.reload()));auth().catch(e=>{console.error('[CountFlow Supervisor] boot failed',e);$('loginError').textContent=friendlyErrorMessage(e)});
 })();
 </script></body></html>
