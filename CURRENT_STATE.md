@@ -1,4 +1,11 @@
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
+### Phase 1 CI follow-up — final extraction boundary
+- The second run passed the planned-session contract but still failed LVE-790 because its helperEnd delimiter included the opening brace in the quoted source marker (\`findProduct(){\`).
+- Updated that exact marker to \`findProduct(options={}){\`; the paired render helper extraction already used the updated signature.
+- Only the Counter test contract and execution notes changed; runtime files remain unchanged.
+- New CI run required before completion.
+
+
 ### Phase 1 CI feedback and correction
 - First implementation commit: \`ea140fdc8280444e3b981d9fc18bbdebd1d60e42\`.
 - GitHub Actions exposed two stale Unit contracts (old zero-argument \`findProduct()\` signature and extraction delimiter), not runtime logic defects.

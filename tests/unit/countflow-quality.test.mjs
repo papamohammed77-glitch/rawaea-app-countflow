@@ -2107,7 +2107,7 @@ test("LVE-790: counter resolves alternate-unit barcodes and sends raw quantity p
  const saveSource=counter.slice(saveStart,saveEnd);
  assert.doesNotMatch(saveSource,/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/,"The count entry save path must send the raw quantity; only the expected-display helper may convert units.");
  const helperStart=counter.indexOf("function counterUnitRows(product){");
- const helperEnd=counter.indexOf("async function findProduct(){",helperStart);
+ const helperEnd=counter.indexOf("async function findProduct(options={}){",helperStart);
  assert.ok(helperStart>=0&&helperEnd>helperStart,"Counter unit resolution helpers must remain extractable");
  const sandbox={esc:value=>String(value??''),$:(id)=>({innerHTML:'',value:'',onchange:null,textContent:''})};
  vm.runInNewContext(counter.slice(helperStart,helperEnd)+"\nthis.testCounterUnitByBarcode=counterUnitByBarcode;this.testCounterUnitRows=counterUnitRows;",sandbox);
