@@ -1,4 +1,12 @@
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
+### Phase 1 CI feedback and correction
+- First implementation commit: \`ea140fdc8280444e3b981d9fc18bbdebd1d60e42\`.
+- GitHub Actions exposed two stale Unit contracts (old zero-argument \`findProduct()\` signature and extraction delimiter), not runtime logic defects.
+- Corrected only those two Counter Unit assertions to use the current \`findProduct(options={})\` signature and multiline guard structure. No app runtime code changed in this correction.
+- Re-run pending on the follow-up commit; no success is inferred until Counter Unit, Playwright E2E and global quality gate finish green.
+- Last verified point: implementation committed; two stale test anchors corrected; revalidation pending.
+
+
 
 **الحالة:** IN_PROGRESS — Counter smart-search implementation and automated coverage committed; GitHub Actions verification pending.
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo

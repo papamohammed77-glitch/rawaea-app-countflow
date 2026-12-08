@@ -292,7 +292,7 @@ test("Counter planned assignments are visible but all counting actions remain ga
   assert.match(counter, /const beforeStart=session\?\.status==='planned'/);
   assert.match(counter, /async function touchPresence\(state\)\{\s*if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
   assert.match(counter, /async function findLocation\(\)\{\n if\(!session\|\|session\.status!=='active'/);
-  assert.match(counter, /async function findProduct\(\)\{\n const code=.*?if\(!session\|\|session\.status!=='active'/);
+  assert.match(counter, /async function findProduct\(options=\{\}\)\{[\s\S]*?const code=[\s\S]*?if\(!session\|\|session\.status!=='active'/);
   assert.match(counter, /async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);
   assert.match(counter, /async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
 });
@@ -2118,7 +2118,7 @@ test("LVE-790: counter resolves alternate-unit barcodes and sends raw quantity p
  assert.equal(sandbox.testCounterUnitRows(product).length,3);
  const elements={unit:{innerHTML:"",value:"",onchange:null},unitConversionHint:{textContent:""}};
  const renderSandbox={esc:value=>String(value??""),$:id=>elements[id]};
- vm.runInNewContext(counter.slice(helperStart,counter.indexOf("async function findProduct()",helperStart))+"\nthis.renderCounterUnits=renderCounterProductUnits;",renderSandbox);
+ vm.runInNewContext(counter.slice(helperStart,counter.indexOf("async function findProduct(options={})",helperStart))+"\nthis.renderCounterUnits=renderCounterProductUnits;",renderSandbox);
  renderSandbox.renderCounterUnits(product,"كرتونة");
  assert.match(elements.unit.innerHTML,/كرتونة — 1 كرتونة = 12 قطعة · باركود: BOX-12/);
  assert.match(elements.unit.innerHTML,/باكيت — 1 باكيت = 6 قطعة · باركود: PACK-6/);
