@@ -4,7 +4,7 @@
 
   var SUPABASE_URL = 'https://hfzznsiprnwkpayskzhu.supabase.co';
   var PUBLISHABLE_KEY = 'sb_publishable_xd6h0YBpVA1VmNH6A1LCXg_9DhF2ifh';
-  var VERSION = 'countflow-core-1.0.0';
+  var VERSION = 'countflow-core-1.1.0';
 
   function createClient(options) {
     if (!global.supabase || typeof global.supabase.createClient !== 'function') {
@@ -109,6 +109,64 @@
     };
   }
 
+  var deferredInstallPrompt = null;
+  var installedAsPwa = !!((global.matchMedia && global.matchMedia('(display-mode: standalone)').matches) ||
+    (global.navigator && global.navigator.standalone === true));
+  var installStateSubscribers = [];
+
+  function getInstallState() {
+    return { available: !!deferredInstallPrompt, installed: installedAsPwa };
+  }
+
+  function publishInstallState() {
+    var state = getInstallState();
+    installStateSubscribers.slice().forEach(function (callback) {
+      try { callback(state); } catch (error) { console.warn('[CountFlow PWA] state callback failed:', error); }
+    });
+  }
+
+  global.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    publishInstallState();
+  });
+
+  global.addEventListener('appinstalled', function () {
+    installedAsPwa = true;
+    deferredInstallPrompt = null;
+    publishInstallState();
+  });
+
+  function createInstallController(onState) {
+    if (typeof onState === 'function') {
+      installStateSubscribers.push(onState);
+      onState(getInstallState());
+    }
+    return {
+      getState: getInstallState,
+      prompt: async function () {
+        if (!deferredInstallPrompt || installedAsPwa) return null;
+        var promptEvent = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        try {
+          await promptEvent.prompt();
+          var choice = await promptEvent.userChoice;
+          publishInstallState();
+          return choice || null;
+        } catch (error) {
+          publishInstallState();
+          throw error;
+        }
+      },
+      destroy: function () {
+        if (typeof onState !== 'function') return;
+        installStateSubscribers = installStateSubscribers.filter(function (callback) {
+          return callback !== onState;
+        });
+      }
+    };
+  }
+
   global.CF_Core = Object.freeze({
     version: VERSION,
     SUPABASE_URL: SUPABASE_URL,
@@ -116,7 +174,8 @@
     createClient: createClient,
     registerServiceWorker: registerServiceWorker,
     watchPostgresChanges: watchPostgresChanges,
-    bindConnectivity: bindConnectivity
+    bindConnectivity: bindConnectivity,
+    createInstallController: createInstallController
   });
 
   registerServiceWorker();
