@@ -1,3 +1,73 @@
+# LVE-847 — استعادة دخول Admin وإصلاح سياسات RLS والتحقق من Counter
+
+**الحالة:** CODE + DATABASE POLICY FIX + UNIT + PLAYWRIGHT + GLOBAL CI PASS؛ القبول التشغيلي بحساب/عملية/كاميرا حقيقية OPEN.  
+**التاريخ:** 8 ديسمبر 2026 — Africa/Cairo  
+**Repository:** papamohammed77-glitch/rawaea-app-countflow  
+**Branch:** main only  
+**قاعدة البيانات:** rawaea-staging — hfzznsiprnwkpayskzhu  
+**Runtime SHA المختبر:** `745adfc275a7a94b2d3e5619d9a0812b4f6f8654`  
+**Migration:** `20261208040333_countflow_account_active_rls_policy_wrapper_v1`  
+**التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-847-ADMIN-RLS-RECOVERY.md`
+
+## آخر نقطة مثبتة
+
+### Phase 1 — التشخيص
+- DATABASE VERIFIED: سبب 42501 كان سبع سياسات RLS تستدعي `counting_private.is_countflow_account_active(uuid)` رغم منع EXECUTE لهذه الدالة عن authenticated/anon.
+- CODE VERIFIED: Admin كان يعرض شاشة الدخول في catch حتى بعد نجاح sign-in وتعيين `state.user` ثم فشل bootstrap.
+- DATABASE VERIFIED: Auth logs تسجل `token_revoked` ثم `refresh_token_not_found`؛ لم تحدد هوية التطبيق الذي استدعى الإبطال الأول.
+- DATABASE VERIFIED: صفر جلسات، صفر إسنادات، صفر أصناف، صفر صور أرفف، و7 صفوف عضوية نشطة في `count_members`.
+- CODE VERIFIED: Counter يمنع الكاميرا وحقول العد دون جلسة نشطة وعضو فعال وجهاز جاهز؛ الحظر الحالي صحيح في ظل غياب الإسنادات.
+
+### Phase 2 — الإصلاح
+- DATABASE VERIFIED: migration `20261208040333` بدلت helper في السياسات السبع إلى `is_my_countflow_account_active()` مع الحفاظ على بقية USING/WITH CHECK الحالية، دون منح EXECUTE للـUUID helper.
+- DATABASE VERIFIED: ACL بعد الإصلاح: wrapper متاح لـauthenticated فقط؛ generic helper غير متاح لـauthenticated أو anon؛ لا توجد سياسات متبقية تستدعي generic helper.
+- CODE VERIFIED: Admin يحتفظ بواجهة التطبيق بعد نجاح المصادقة إذا فشل bootstrap، ويعرض خطأ تحميل قابل للاسترداد.
+- CODE VERIFIED: Admin (3 مواضع) وCounter (موضعان) يستخدمان `signOut({scope:'local'})`.
+- CODE VERIFIED: إضافة سبب واضح في Counter عند غياب العملية المسندة، وتأكيد تعطيل حقول البحث والكاميرا في E2E.
+- لم تتغير التطبيقات Supervisor/Control في هذه المهمة.
+
+### Phase 3 — التكامل والاختبار
+- DATABASE VERIFIED: 39/39 من جداول CountFlow العامة مفعّل عليها RLS.
+- DATABASE VERIFIED: 14 جدولاً في `supabase_realtime`; triggers تبث تغييرات الجلسات/الإسناد إلى project/member/session topics، وسياسة قراءة المواضيع الخاصة تقصرها على authenticated.
+- CODE VERIFIED: Admin يراقب 8 كيانات عبر CF Core مع reconciliation دوري 30 ثانية؛ Counter يستقبل بث عضو خاص ويعيد قراءة الإسنادات والجلسات؛ Supervisor يستمع إلى صور الأرفف.
+- CODE VERIFIED: Unit 242/242 PASS؛ Quality Gate Playwright 41 PASS / 4 SKIP؛ Counter Quality Playwright 40 PASS.
+- CI VERIFIED: Quality Gate workflow 47984891988 SUCCESS، Counter Quality workflow 47984892061 SUCCESS على SHA المختبر.
+- CI VERIFIED: Production build-info SHA parity PASS؛ Deno type-check وscripts/XLSX وPages allowlist build PASS.
+- Authenticated real-account tests لم تنفذ بسبب غياب protected CI secrets؛ E2E الجديد محاكى.
+- لم يتم تنفيذ DML أو إنشاء بيانات أعمال/QA أو رفع Storage object.
+
+## الملفات المعدلة
+
+- `countflow-admin.html`
+- `countflow.html`
+- `database/migrations/20261208040333_countflow_account_active_rls_policy_wrapper_v1.sql`
+- `tests/countflow_account_active_policy_wrapper.sql`
+- `tests/unit/countflow-quality.test.mjs`
+- `tests/e2e/smoke.spec.ts`
+- `Reports/FINAL_EXECUTION_REPORT_LVE-847-ADMIN-RLS-RECOVERY.md`
+- `CURRENT_STATE.md`
+
+## الفجوات المفتوحة
+
+1. P1 — سجل قاعدة البيانات يحتوي 14 migration مطبقة بتاريخ 6–7 ديسمبر لا توجد ملفات SQL مطابقة لها في Git. يجب استعادتها من مصدر تاريخي موثوق دون تخمين أو إعادة تطبيق.
+2. P1 — يلزم قبول حي لدخول Admin بعد تنظيف الجلسة المحلية القديمة، ثم تأكيد عدم ظهور 42501 أو refresh_token_not_found في المحاولة الجديدة.
+3. P1 — staging خالٍ من الجلسات والإسنادات والأصناف؛ لم يمكن اختبار عد حقيقي أو كاميرا فعلية. لا تخلق بيانات QA عشوائية.
+4. P2 — `Countflow-supervisor.html` و`countflow-control.html` ما زالا يستخدمان signOut بالنطاق الافتراضي؛ يلزم تنسيق مهمة منفصلة لتوحيد السلوك.
+5. P2 — `count_products` ليست في publication الحالية؛ البحث الحالي يستعلم عند الطلب، فلا تعديل مطلوب إلا إذا تقرر ضرورة بث تغييرات الكتالوج إلى شاشة مفتوحة.
+
+## الحوكمة
+
+- HEAD runtime-tested: `745adfc275a7a94b2d3e5619d9a0812b4f6f8654` على `main` قبل commit التوثيق الحالي.
+- جرد الفروع: `main` فقط.
+- لا branches، لا QA data، لا Storage objects جديدة، ولا ملفات مؤقتة.
+- **لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.**
+
+## الخطوة التالية للمساعد
+
+ابدأ بقراءة القسم الأخير من `Reports/FINAL_EXECUTION_REPORT_LVE-847-ADMIN-RLS-RECOVERY.md`، ثم تحقق من HEAD الفعلي على main. لا تعِد إصلاح RLS أو catch أو حالات غياب الإسناد دون regression جديد. المرحلة التالية ليست إعادة هذا الإصلاح؛ بل استعادة migrations الأربعة عشر من مصادر موثوقة ثم إجراء قبول حي عندما تتوفر حسابات/عملية/كتالوج/جهاز. لا تنفذ مهام Operations أو تطبيقات ERP أو Supervisor/Control ضمن هذه المهمة.
+
+---
+
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
 
 **الحالة: COMPLETED — CODE + UNIT + COUNTER PLAYWRIGHT E2E + GLOBAL QUALITY GATE PASS.**
