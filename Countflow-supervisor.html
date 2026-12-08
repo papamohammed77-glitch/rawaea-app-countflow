@@ -81,6 +81,13 @@ window.CF_SUPABASE_READY=(async function(){
   return;
  }
  const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,entryDetailSearchTimer=null,entryDetailMembers=[],entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
+sb.auth.onAuthStateChange((event)=>{
+ if(event!=='SIGNED_OUT')return;
+ user=null;member=null;supervisorMemberships=[];projects=[];project=null;session=null;
+ if(channel){channel.forEach(item=>sb.removeChannel(item).catch(error=>console.warn('[CountFlow Supervisor] channel cleanup failed',error)));channel=null}
+ $('app').classList.add('hidden');$('login').classList.remove('hidden');$('who').textContent='غير متصل';$('logout').style.display='none';
+ $('loginError').textContent='انتهت جلسة الدخول. سجّل الدخول مرة أخرى.';
+});
 function toast(s,bad=false){$('toast').textContent=s;$('toast').classList.toggle('bad',!!bad);$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3600)}
 function friendlyErrorMessage(error){const raw=String(error?.message||error||'');if(/invalid login credentials|invalid credentials/i.test(raw))return 'بيانات الدخول غير صحيحة. راجع البريد وكلمة المرور.';if(/network|fetch|timeout|503|502/i.test(raw))return 'تعذر الاتصال بالخدمة حالياً. تحقق من الاتصال ثم أعد المحاولة.';return 'تعذر إتمام العملية. حاول مرة أخرى أو تواصل مع مالك المنظومة.'}
 function alertDetailsSummary(details){const d=details&&typeof details==='object'?details:{},parts=[];if(d.product_name||d.item_name)parts.push('الصنف: '+(d.product_name||d.item_name));if(d.location_name||d.location_code)parts.push('الموقع: '+(d.location_name||d.location_code));if(d.quantity!==undefined)parts.push('الكمية: '+d.quantity);if(d.threshold!==undefined)parts.push('الحد: '+d.threshold);if(d.reason)parts.push('السبب: '+d.reason);return parts.join(' · ')||'تفاصيل التنبيه محفوظة في سجل المتابعة.'}
