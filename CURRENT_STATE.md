@@ -5291,7 +5291,7 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 ### ملفات المرحلة
 - `Countflow-supervisor.html`
 - `countflow-admin.html`
-- `database/migrations/20261208211400_countflow_supervisor_account_role_entry_without_membership_v1.sql`
+- `database/migrations/20261208192055_countflow_supervisor_account_role_entry_without_membership_v1.sql`
 - `tests/unit/countflow-quality.test.mjs`
 - `tests/e2e/smoke.spec.ts`
 

@@ -3967,7 +3967,7 @@ test("Supervisor Playwright mock defines the database alias inside its owner-wor
 
 test("Supervisor account-level role permits entry shell only and keeps project workspace hidden without membership", () => {
   const supervisor = read("Countflow-supervisor.html");
-  const migration = read("database/migrations/20261208211400_countflow_supervisor_account_role_entry_without_membership_v1.sql");
+  const migration = read("database/migrations/20261208192055_countflow_supervisor_account_role_entry_without_membership_v1.sql");
   assert.ok(supervisor.includes("count_my_account_app_role"), "Supervisor must verify the active account's default-role app grant");
   assert.ok(supervisor.includes("id!=='supervisorNoMembership'"), "The unassigned account shell must hide every project-scoped workspace");
   assert.ok(supervisor.includes("supervisorNoMembership"), "A clear unassigned-account state must be available");
