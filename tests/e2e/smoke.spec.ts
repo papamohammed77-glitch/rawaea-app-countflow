@@ -1444,6 +1444,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterToday(page);
     await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await page.locator(".loc-nav-more > summary").click();
     await expect(page.locator('#locSiblings [data-location-nav="qa-counter-location"]')).toBeVisible();
     await page.locator('#locSiblings [data-location-nav="qa-counter-location"]').click();
     await expect(page.locator("#locBreadcrumb")).toContainText("QA Aisle 01");
@@ -1508,6 +1509,11 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
     );
     await page.addInitScript(() => {
+      Object.defineProperty(window, "ZXing", {
+        configurable: true,
+        get: () => undefined,
+        set: (_value: unknown) => { (window as any).__remoteZXingLoadAttempted = true; },
+      });
       const originalAppendChild = Node.prototype.appendChild;
       Node.prototype.appendChild = function(node) {
         if (node instanceof HTMLScriptElement && String(node.src).includes("@zxing/library@0.23.0/umd/index.min.js")) {

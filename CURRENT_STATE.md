@@ -1,4 +1,10 @@
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
+### Phase 1 CI follow-up — E2E selector and decoder isolation
+- The newest Playwright artifact confirms the location chips are inside a collapsed \`.loc-nav-more\` details element; the test now opens that disclosure before selecting the assigned location.
+- The decoder-unavailable test now pins \`window.ZXing\` to an unavailable getter so a remotely downloaded UMD script cannot install a reader and make the "unavailable" assertion nondeterministic. Script insertion is still tracked to verify camera permission happened first.
+- The Counter Unit and source-contract job completed successfully on the prior CI run. Global quality-gate browser tests identified these two harness issues; a fresh run on this commit is required.
+
+
 ### Phase 1 E2E corrections after trace review
 - The first Playwright trace showed the smart-search test omitted the required assigned shelf selection; the test now selects the fixture's assigned root location before typing, preserving the production guard.
 - Updated the "back to Today" assertion to the actual empty-workbench label rendered by Counter ("لا توجد عملية محددة"); no application wording was changed for a stale expectation.
