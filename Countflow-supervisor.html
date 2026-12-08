@@ -191,7 +191,7 @@ function operationBucket(row){
  return 'future';
 }
 function operationScheduleLabel(row){
- const value=row.planned_start_at||row.started_at||row.created_at;if(!value)return 'موعد غير محدد';
+ const value=row.planned_start_at||row.started_at||((['active','paused','review','completed'].includes(row.status))?row.created_at:null);if(!value)return 'موعد غير محدد';
  try{return new Intl.DateTimeFormat('ar-EG',{dateStyle:'medium',timeStyle:'short',timeZone:row.schedule_timezone||'Africa/Cairo'}).format(new Date(value))}
  catch(_){return new Date(value).toLocaleString('ar-EG')}
 }
@@ -338,7 +338,7 @@ function renderHeatmap(data){heatmapData=data||null;const rows=heatmapData?.loca
 async function refreshHeatmapAuthoritatively(){if(!session||heatmapPollBusy)return;heatmapPollBusy=true;try{const {data,error}=await sb.rpc('count_session_heatmap',{p_session_id:session.id});if(error){console.warn('Supervisor coverage map failed',error);$('heatmapGrid').innerHTML='<div class="heat-empty">تعذر تحديث خريطة التغطية. أعد المحاولة بعد قليل.</div>';return}renderHeatmap(data)}finally{heatmapPollBusy=false}}
 function handleHeatmapClick(event){const card=event.target.closest('[data-heatmap-location]');if(!card)return;heatmapLocationFilter=card.dataset.heatmapLocation==='__unassigned__'?null:card.dataset.heatmapLocation;$('heatmapClear').classList.remove('hidden');loadLive()}
 async function loadAlerts(){
- if(!session){$('alertsList').textContent='لا توجد جلسة محددة.';return}
+ if(!session){$('alertsList').textContent='لا توجد عملية محددة.';return}
  const {data,error}=await sb.from('count_alerts').select('id,title,severity,status,details,created_at,alert_type').eq('session_id',session.id).order('created_at',{ascending:false}).limit(100);
  if(error){console.warn('Supervisor alerts load failed',error);$('alertsList').textContent='تعذر تحميل التنبيهات. حاول تحديث الصفحة.';return}
  $('alertsList').innerHTML=(data||[]).map(a=>'<div class="row" style="padding:8px;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(a.title)+'</b><br><small class="muted">'+esc(statusLabel(a.severity))+' · '+esc(alertTypeLabel(a.alert_type))+' · '+new Date(a.created_at).toLocaleString('ar-EG')+'</small><br><small>'+esc(alertDetailsSummary(a.details))+'</small></div><span class="pill">'+esc(statusLabel(a.status))+'</span></div>').join('')||'لا توجد تنبيهات.';
@@ -378,7 +378,7 @@ function handleBroadcast(msg){
  if(table==='count_entries'&&entryDetailState.productId&&row?.product_id===entryDetailState.productId&&!$('entryDetailModal').classList.contains('hidden')){
   entryDetailState.busy=false;loadEntryDetailPage(true);
  }
- if(['count_entries','count_presence','count_alerts','count_sessions','count_members','count_assignments','count_devices','count_session_teams','count_session_team_members','count_team_members'].includes(table)refreshCockpit();
+ if(['count_entries','count_presence','count_alerts','count_sessions','count_members','count_assignments','count_devices','count_session_teams','count_session_team_members','count_team_members'].includes(table))refreshCockpitAuthoritatively();
  else if(table==='count_locations')loadLocations();
  else refreshCockpit();
 }
