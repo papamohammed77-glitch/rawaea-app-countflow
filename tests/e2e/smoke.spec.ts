@@ -1276,7 +1276,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#workbenchOperationLabel")).toHaveText("QA Active Today");
     await page.locator("#backToTodayBtn").click();
     await expectCounterToday(page);
-    await expect(page.locator("#sessionName")).toContainText("اختر عملية");
+    await expect(page.locator("#sessionName")).toHaveText("لا توجد عملية محددة");
   });
 
   test("five Counter destinations switch independently and recount remains secondary", async ({ page }) => {
@@ -1444,6 +1444,9 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterToday(page);
     await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator('#locSiblings [data-location-nav="qa-counter-location"]')).toBeVisible();
+    await page.locator('#locSiblings [data-location-nav="qa-counter-location"]').click();
+    await expect(page.locator("#locBreadcrumb")).toContainText("QA Aisle 01");
     await page.locator("#barcode").fill("QA Test Item");
     await expect(page.locator("#productSearchResults")).toBeVisible();
     await expect(page.locator("#productSearchResults [data-product-search-id]")).toHaveCount(2);
@@ -1501,11 +1504,17 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
 
   test("Counter requests camera permission before remote decoder loading and keeps preview usable when decoding is unavailable", async ({ page }) => {
     await installMockCounterSession(page, 0);
-    await page.route("**/@zxing/library@0.23.0/umd/index.min.js", async route => {
-      await page.evaluate(() => { (window as any).__cameraDecoderRequested = true; });
-      await route.abort();
-    });
+    await page.route("**/@zxing/library@0.23.0/umd/index.min.js", route =>
+      route.fulfill({ status: 200, contentType: "application/javascript", body: "" })
+    );
     await page.addInitScript(() => {
+      const originalAppendChild = Node.prototype.appendChild;
+      Node.prototype.appendChild = function(node) {
+        if (node instanceof HTMLScriptElement && String(node.src).includes("@zxing/library@0.23.0/umd/index.min.js")) {
+          (window as any).__cameraDecoderRequested = true;
+        }
+        return originalAppendChild.call(this, node);
+      };
       Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: undefined });
       Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
         getUserMedia: async () => {

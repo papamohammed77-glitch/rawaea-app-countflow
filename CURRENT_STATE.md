@@ -1,4 +1,11 @@
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
+### Phase 1 E2E corrections after trace review
+- The first Playwright trace showed the smart-search test omitted the required assigned shelf selection; the test now selects the fixture's assigned root location before typing, preserving the production guard.
+- Updated the "back to Today" assertion to the actual empty-workbench label rendered by Counter ("لا توجد عملية محددة"); no application wording was changed for a stale expectation.
+- The decoder-unavailable test now fulfills the ZXing script with an empty successful response to deterministically simulate a missing decoder rather than relying on an unreliable network abort. A script-append hook records the decoder request so the permission-before-loader assertion remains meaningful.
+- These are test harness/contract corrections only; production Counter behavior is unchanged in this commit. Fresh CI required.
+
+
 ### Phase 1 API compatibility hardening
 - Reviewed the official Supabase JavaScript/PostgREST contract: explicit textSearch types are plain/phrase/websearch; leaving type omitted selects the default raw \`to_tsquery\` operator, required for the sanitized \`:*\` prefix expressions.
 - Removed unsupported \`type: 'raw'\` from the query, retaining \`config: 'simple'\`, project/active filters, and the bounded prefix query.
