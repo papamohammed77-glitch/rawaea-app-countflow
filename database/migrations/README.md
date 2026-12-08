@@ -1,3 +1,17 @@
+## 2026-12-08 — LVE-845 Supervisor assignment rotation
+
+Tracked source: `20261208000226_countflow_supervisor_team_rotation_v1.sql`.
+
+Live Supabase migration ledger:
+- Version: `20261208000226`
+- Name: `countflow_supervisor_team_rotation_v1`
+
+The migration adds `public.count_rotate_session_member(uuid,uuid,uuid,text,uuid)` for supervisor-only `pause`, `resume`, and `replace` actions at one operation/location assignment scope. It requires an authenticated actor with both `team.manage` and `operation.manage`, validates active count-capable replacement members and overlapping scopes, and updates assignment/team snapshots in one transaction. It never deletes assignments or count entries. The function is SECURITY DEFINER with an empty search_path; EXECUTE is granted only to authenticated, with PUBLIC, anon and service_role revoked.
+
+Read-only verification file: `tests/countflow_supervisor_rotation_rpc_acl.sql`. It checks function existence, SECURITY DEFINER, empty search_path, the permission/history guards, and EXECUTE ACLs using catalog metadata only. It was executed successfully against `rawaea-staging`.
+
+Transactional behavior was also tested against the live schema using `QA_LVE845` session/location/team/assignment fixtures inside explicit BEGIN/ROLLBACK transactions. Operation-wide and location-scoped replacement, plus pause/resume and team-snapshot transitions, passed. Post-rollback catalog/data checks confirmed zero QA sessions, locations, teams, assignments, or snapshots remain. No persistent operational rows were changed.
+
 # CountFlow database migrations
 
 ## 2026-11-28 — LVE-793 CountFlow foreign-key index coverage
