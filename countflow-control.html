@@ -6,9 +6,10 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.3.1/css/all.min.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="./countflow-core.js"></script>
 <style>
+/* The global toolbar stays in document flow; only table headings remain sticky inside result panes. */
 :root{--navy:#102b3f;--teal:#087e80;--ink:#172b3b;--muted:#647789;--line:#dfe8ee;--bg:#f2f6f9;--blue:#2563eb;--green:#15803d;--amber:#b45309;--red:#b91c1c}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:11px;padding:10px 14px;font-weight:800}.primary{background:var(--navy);color:#fff}.soft{background:#e8f1f6;color:var(--navy)}.outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.hidden{display:none!important}.muted{color:var(--muted)}.small{font-size:12px}
-.top{background:linear-gradient(115deg,#102b3f,#17576a);color:#fff;position:sticky;top:0;z-index:20;padding:14px clamp(14px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 6px 24px #102b3f22}.brand{display:flex;gap:12px;align-items:center}.brand-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:#ffffff1c;font-size:20px}.brand small{color:#d4edf2}.top-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.top-actions button{background:#ffffff18;color:#fff;border:1px solid #ffffff2c}
+.top{background:linear-gradient(115deg,#102b3f,#17576a);color:#fff;padding:14px clamp(14px,3vw,34px);display:flex;align-items:center;justify-content:space-between;gap:14px;box-shadow:0 6px 24px #102b3f22}.brand{display:flex;gap:12px;align-items:center}.brand-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:14px;background:#ffffff1c;font-size:20px}.brand small{color:#d4edf2}.top-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.top-actions button{background:#ffffff18;color:#fff;border:1px solid #ffffff2c}
 .wrap{max-width:1600px;margin:auto;padding:20px clamp(12px,2vw,26px) 60px}.login{max-width:480px;margin:9vh auto;background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px;box-shadow:0 18px 55px #102b3f12}.login h1{margin:0 0 6px}.field{display:grid;gap:6px;margin:12px 0}.field label{font-size:12px;color:var(--muted);font-weight:800}.field input,.field select{width:100%;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}.notice{padding:13px 14px;border-radius:13px;background:#eff6ff;color:#1e40af;font-size:13px;line-height:1.7}.error{color:var(--red);min-height:20px;font-size:13px}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.filters{display:grid;grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) minmax(170px,1fr) auto;gap:9px;align-items:end}.filters input,.filters select{min-width:0;width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .panel{background:#fff;border:1px solid var(--line);border-radius:17px;padding:16px;box-shadow:0 4px 16px #102b3f08;margin-bottom:14px}.panel h2,.panel h3{margin:0 0 12px}.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}.kpi{background:#fff;border:1px solid var(--line);border-radius:15px;padding:14px;min-width:0}.kpi-label{font-size:12px;color:var(--muted);font-weight:800}.kpi-value{font-size:26px;font-weight:950;margin-top:5px;overflow-wrap:anywhere}.kpi i{color:var(--teal);margin-left:6px}
@@ -18,17 +19,17 @@
 </style>
 </head>
 <body>
-<header class="top"><div class="brand"><div class="brand-icon"><i class="fa-solid fa-tower-broadcast"></i></div><div><b>CountFlow Control</b><br><small>المراقب / المراجع · شاشة المتابعة اللحظية</small></div></div><div class="top-actions"><span id="userName" class="small"></span><button id="logout" type="button" class="hidden"><i class="fa-solid fa-right-from-bracket"></i> خروج</button></div></header>
+<header class="top"><div class="brand"><div class="brand-icon"><i class="fa-solid fa-tower-broadcast"></i></div><div><b>CountFlow Control</b></div></div><div class="top-actions"><span id="userName" class="small"></span><button id="logout" type="button" class="hidden"><i class="fa-solid fa-right-from-bracket"></i> خروج</button></div></header>
 <main class="wrap">
 <section id="loginPanel" class="login">
- <div class="brand" style="margin-bottom:18px"><div class="brand-icon" style="background:#e8f1f6;color:var(--navy)"><i class="fa-solid fa-eye"></i></div><div><h1>دخول المراقب / المراجع</h1><small class="muted">قراءة ومراجعة فقط · لا توجد أدوات تعديل أو توزيع</small></div></div>
+ <div class="brand" style="margin-bottom:18px"><div class="brand-icon" style="background:#e8f1f6;color:var(--navy)"><i class="fa-solid fa-eye"></i></div><div><h1>دخول المراقب / المراجع</h1></div></div>
  <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div>
  <button id="loginButton" type="button" class="primary" style="width:100%">تسجيل الدخول</button><button id="loginLogout" type="button" class="soft hidden" style="width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p id="loginError" class="error" role="alert" aria-live="assertive"></p>
- <div class="notice">تظهر هنا الجهات وعمليات الجرد المصرح لك بمراجعتها. المراجع يستطيع الاطلاع على نتائج العد والصور والتنبيهات وحالة الفريق، ولا يستطيع تسجيل كميات أو تعديل الإسنادات أو إدارة الحسابات.</div>
+ 
 </section>
-<section id="noAccessPanel" class="panel hidden"><h2><i class="fa-solid fa-lock"></i> لا توجد عضوية مراقبة نشطة</h2><p id="noAccessMessage" class="muted">تم تسجيل الدخول، لكن الحساب يحتاج إلى عضوية مشروع نشطة تمنحه صلاحية تطبيق المراقبة. اربطه من النظام الأم.</p><button id="noAccessLogout" class="soft" type="button">تسجيل الخروج</button></section>
+<section id="noAccessPanel" class="panel hidden"><h2><i class="fa-solid fa-lock"></i> لا توجد عضوية مراقبة نشطة</h2><p id="noAccessMessage" class="muted">لا توجد عضوية مراقبة نشطة.</p><button id="noAccessLogout" class="soft" type="button">تسجيل الخروج</button></section>
 <section id="appPanel" class="hidden">
- <div class="bar"><div><h2 style="margin:0">مركز مراقبة عمليات الجرد</h2><small class="muted">الضغط على العملية يفتح بياناتها الحية مهما تعددت الصفوف والنتائج</small></div><div><span id="realtimeState" class="live-status"><span class="dot"></span> اتصال المتابعة</span> <button id="refreshAll" class="soft" type="button"><i class="fa-solid fa-rotate"></i> تحديث</button></div></div>
+ <div class="bar"><div><h2 style="margin:0">مركز مراقبة عمليات الجرد</h2></div><div><span id="realtimeState" class="live-status"><span class="dot"></span> اتصال المتابعة</span> <button id="refreshAll" class="soft" type="button"><i class="fa-solid fa-rotate"></i> تحديث</button></div></div>
  <section class="panel">
   <div class="filters">
    <div class="field" style="margin:0"><label for="projectSelect">الجهة / ملف التكليف</label><select id="projectSelect"></select></div>
@@ -50,7 +51,7 @@
    </div>
   </div>
   <div class="panel">
-   <div class="bar"><div><h3 style="margin:0">المزامنة اللحظية لنتائج العد</h3><small class="muted">كل نتيجة تظهر بعددها ووحدتها وموقعها ومندوبها، دون تجميع يخفي التفاصيل</small></div><span class="tag" id="entryResultCount">—</span></div>
+   <div class="bar"><div><h3 style="margin:0">المزامنة اللحظية لنتائج العد</h3></div><span class="tag" id="entryResultCount">—</span></div>
    <div class="filters">
     <div class="field" style="margin:0"><label for="productSearch">الصنف / الباركود / SKU</label><input id="productSearch" type="search" placeholder="ابحث عن صنف"></div>
     <div class="field" style="margin:0"><label for="locationFilter">الفرع / القسم / الرف</label><select id="locationFilter"><option value="">كل المواقع</option></select></div>

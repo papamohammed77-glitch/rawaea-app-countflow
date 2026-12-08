@@ -487,7 +487,8 @@ test("all three operational pages keep technical implementation details out of u
   const admin = visible(read("countflow-admin.html"));
   const supervisor = visible(read("Countflow-supervisor.html"));
   const counter = visible(read("countflow.html"));
-  for (const [name, text] of [["Admin", admin], ["Supervisor", supervisor], ["Counter", counter]]) {
+  const control = visible(read("countflow-control.html"));
+  for (const [name, text] of [["Admin", admin], ["Supervisor", supervisor], ["Counter", counter], ["Control", control]]) {
     assert.doesNotMatch(text, /project_id|RLS|Realtime|Edge Function|service_role|Supabase Auth|PostgREST|UUID|JWT|SHA-256|IndexedDB|OOXML/i, name + " must not expose internal terminology");
   }
   assert.doesNotMatch(admin, />\s*supervisor\s*</i);
@@ -495,6 +496,14 @@ test("all three operational pages keep technical implementation details out of u
   assert.doesNotMatch(admin, />\s*auditor\s*</i);
   assert.doesNotMatch(supervisor, /JSON\.stringify/i);
   assert.doesNotMatch(counter, /JSON\.stringify/i);
+  assert.doesNotMatch(supervisor, /غرفة قيادة الجرد والمراقبة|ستظهر تغطية المواقع بعد اختيار جلسة جرد|الضغط على العملية يفتح بياناتها الحية/);
+  assert.doesNotMatch(counter, /ادخل بحساب الجرد المخصص لك|اختر العملية التي ستعمل عليها الآن|ستظهر هنا العمليات المرتبطة بحسابك|اختر عملية من قائمة اليوم لبدء العد|امسح باركود الصنف للبدء|تعليمات المهمة|أعد العد بشكل مستقل|يعرض السجلات المحفوظة لهذه الجلسة|هذه الصفحة لعرض حالة حسابك|يمكنك تثبيت التطبيق من المتصفح|وضع الإدخال السريع: Enter/);
+  assert.doesNotMatch(control, /شاشة المتابعة اللحظية|قراءة ومراجعة فقط · لا توجد أدوات تعديل أو توزيع|تظهر هنا الجهات وعمليات الجرد المصرح لك بمراجعتها|الضغط على العملية يفتح بياناتها الحية|كل نتيجة تظهر بعددها ووحدتها/);
+  assert.doesNotMatch(read("Countflow-supervisor.html"), /header\\{[^}]*position:sticky/i);
+  assert.doesNotMatch(read("countflow.html"), /header\\{[^}]*position:sticky/i);
+  assert.doesNotMatch(read("countflow-control.html"), /\\.top\\{[^}]*position:sticky/i);
+  assert.match(read("countflow.html"), /id="unitConversionHint"/);
+  assert.match(read("countflow.html"), /data-counter-install-note/);
 });
 
 test("Counter UI translates role and hides device queue identifiers from the member", () => {
@@ -1197,6 +1206,8 @@ test("Supervisor scopes project visibility and rotates or pauses assignments wit
   assert.ok(supervisor.includes("data-rotate-assignment"), "Active assignments must expose a safe rotation action");
   assert.ok(supervisor.includes("data-resume-assignment"), "Paused assignments must expose a resume action");
   assert.ok(supervisor.includes("count_rotate_session_member"), "Pause/resume/replace must execute through the server RPC");
+  assert.match(supervisor, /\\.eq\\('project_id',project\\.id\\)\\.eq\\('session_id',session\\.id\\)/);
+  assert.match(supervisor, /upsert\\(\\{project_id:project\\.id,session_id:session\\.id/);
   assert.doesNotMatch(supervisor, /data-remove-assignment|\.from\('count_assignments'\)\.delete\(/, "Assignment history must not be physically deleted by the supervisor app");
 });
 

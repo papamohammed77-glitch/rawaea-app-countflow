@@ -585,7 +585,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             member_id: primary.id, location_id: location.id, status: "active",
             assigned_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
           }];
-          state.tables.count_entries = [];
+          state.tables.count_entries = [{
+            id: "QA_ENTRY_KEEP_1", project_id: project.id, session_id: session.id,
+            member_id: primary.id, product_id: "QA_PRODUCT_KEEP_1", location_id: location.id,
+            quantity: 5, unit: "pcs", scan_code: "QA_SCAN_1", counted_at: new Date().toISOString(),
+          }];
           state.tables.count_products = [];
           state.tables.count_presence = [];
           state.tables.count_devices = [];
@@ -594,6 +598,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_entry_images = [];
           db.realtime = { setAuth: async () => ({}) };
           (window as any).Swal = { fire: async () => ({ isConfirmed: true }) };
+          const rotationCalls: any[] = [];
+          (window as any).__supervisorRotationCalls = rotationCalls;
           const supervisorBaseRpc = db.rpc.bind(db);
           db.rpc = async (name: string, args: any) => {
             if (name === "count_my_project_app_memberships") return { data: [{
@@ -621,6 +627,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               expected_positions_total: 20, counted_positions_total: 8, coverage_percent_total: 40, locations: [],
             }, error: null };
             if (name === "count_rotate_session_member") {
+              rotationCalls.push({ name, args });
               if (args?.p_action === "replace") {
                 const outgoing = state.tables.count_assignments.find((row: any) => row.member_id === args.p_member_id);
                 if (outgoing) outgoing.status = "paused";
@@ -679,6 +686,8 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator("#selectedOperationSummary")).toContainText("لا توجد عملية محددة.");
+  await expect(page.locator("#monitorSessionSelect")).toHaveValue("");
   await expect(page.locator("#todayOperations [data-open-session]")).toHaveCount(1);
   await page.locator("#todayOperations [data-open-session]").click();
   await expect(page.locator("#selectedOperationSummary")).toContainText("QA Supervisor Session");
@@ -693,6 +702,21 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await page.locator("#confirmRotation").click();
   await expect(page.locator("#assignmentList")).toContainText("راحة");
   await expect(page.locator("#assignmentList")).toContainText("مسندة");
+  await page.locator("#assignmentList [data-resume-assignment]").click();
+  await expect(page.locator("#assignmentList")).toContainText("مسندة");
+  await page.locator("#assignmentList [data-rotate-assignment]").first().click();
+  await page.locator("#pauseOnly").click();
+  await expect(page.locator("#assignmentList")).toContainText("راحة");
+  const rotationState = await page.evaluate(() => ({
+    calls: (window as any).__supervisorRotationCalls,
+    assignments: (window as any).__countflowImportMock.tables.count_assignments,
+    entries: (window as any).__countflowImportMock.tables.count_entries,
+  }));
+  expect(rotationState.calls.map((x: any) => x.args.p_action)).toEqual(["replace", "resume", "pause"]);
+  expect(rotationState.calls.every((x: any) => x.args.p_session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
+  expect(rotationState.assignments).toHaveLength(2);
+  expect(rotationState.entries).toHaveLength(1);
+  expect(rotationState.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
   await page.locator('[data-tab="kpis"]').click();
   await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(8);

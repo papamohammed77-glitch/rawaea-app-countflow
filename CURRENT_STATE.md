@@ -4,7 +4,7 @@
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
-**Current HEAD before this state update:** 3dfc74af373293b3960715da70baf88f0afecc7e
+**Current HEAD before this state update:** 87912a168a3ffc34aa3b56822dd80c4e8b8bdf16
 **Scope:** Countflow-supervisor.html, CountFlow Core/PWA runtime, CountFlow-only database RPC/migration, automated tests and Reports. No RAWAEA ERP/SMART ERP changes.
 
 ## آخر نقطة مثبتة واستلام المهمة
@@ -52,6 +52,26 @@
 - تم إصلاح شرط realtime ليستخدم refreshCockpitAuthoritatively()، وتحديث الرسالة والاختبارات إلى build 4.
 - آخر تشغيلات CI على HEAD 3dfc74af373293b3960715da70baf88f0afecc7e قيد التحقق؛ لا يُعلن النجاح حتى تظهر نتيجة نهائية خضراء لجميع البوابات.
 
+## Phase 4 — إزالة العبارات الإرشادية وتوحيد سلوك رؤوس التطبيقات
+### CODE VERIFIED
+- تمت مراجعة الواجهات الفعلية في Countflow-supervisor.html وcountflow.html وcountflow-control.html، وليس نصوص التقارير وحدها.
+- أزيل التثبيت العام أثناء التمرير من رأس Supervisor وCounter وControl. أبقينا عناوين الجداول المثبتة داخل حاويات نتائجها، وشريط التنقل السفلي للعداد، لأنها عناصر تشغيل/تنقل وليست رأس صفحة ثابتاً.
+- تطبيق Admin لم يحتج إزالة رأس علوي ثابت؛ تنقل الجانب فيه وظيفي ويظل مستقلاً عن التمرير.
+- أزيلت الشروح الثابتة التي كانت تسبق العمل أو تكرر ما تفعله الشاشة: فقرات التعريف، توجيهات اختيار العملية، شرح السلة وإعادة العد، الشروح المتكررة لتثبيت PWA، وعبارات شرح واجهة Control.
+- أُبقيت رسائل الحالة اللحظية وأخطاء الصلاحيات/الكاميرا/المزامنة، وتنبيه خصوصية صور الرفوف، لأنها تحذر من حالة فعلية أو تمنع إساءة استخدام البيانات وليست دروس استخدام عامة.
+- نُقلت ملاحظات المعمارية المهمة إلى HTML/JavaScript source comments بدلاً من إظهارها للمستخدم. حُفظت معرفات DOM التي تستهلكها الشيفرة؛ تم إخفاء hooks الخاصة بتلميح تحويل الوحدة/التثبيت بدلاً من حذفها.
+- أضيفت حواجز project_id إلى قراءات الإسناد/الحضور/السجل وتفاصيل الإدخالات في تطبيق Supervisor، وأضيف project_id إلى upsert الإسناد؛ هذا يمنع طلباً ينجح في واجهة محلية ثم يفشل بسبب قيد NOT NULL أو يمتد خارج ملف التكليف.
+- خُفّض إسقاط count_products head-count إلى id فقط.
+
+### الاختبارات التي أضيفت/حُدّثت
+- Unit: فحص إزالة الشروح الإرشادية من واجهات Supervisor/Counter/Control، وإزالة sticky global header، مع إبقاء hooks الضرورية.
+- Unit: فحص أن قراءات الإسناد تشمل المشروع والعملية، وأن upsert الجديد يمرر project_id.
+- Mock Playwright: لا يتم تحديد عملية تلقائياً، وتُختبر سلسلة replace → resume → pause، مع إثبات بقاء صف QA_ للعد وعددي الإسناد دون أي كتابة إلى Supabase.
+
+### حدود التحقق في هذه النقطة
+- المصدر والاختبارات أُعدت للتشغيل على CI؛ لم تُعلن نتيجة Unit/E2E أو Pages بعد هذا التعديل حتى تظهر تشغيلات GitHub Actions النهائية.
+- التثبيت/المسح على جهاز Android أو iOS حقيقي لم ينفذ في هذه البيئة.
+
 ## القيود المستمرة
 - main فقط؛ لا تغييرات في النظام الأم RAWAEA أو SMART ERP أو تطبيق المراقب/المراجع.
 - لا حذف مادي لتاريخ العد أو الإسناد.
@@ -63,13 +83,13 @@
 - Phase 1: COMPLETED — قراءة الوثائق والتشخيص.
 - Phase 2: COMPLETED — RPC آمن، ACL، transactional behavior، rollback cleanup.
 - Phase 3: COMPLETED — Today/Operations/Team/KPIs وPWA للمشرف.
-- Phase 4: IN_PROGRESS — Unit/E2E/CI/Pages verification، وإصلاح أي إخفاق متبقٍ.
+- Phase 4: IN_PROGRESS — UX copy/header cleanup committed with automated regression coverage; CI/E2E/Pages verification remains.
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
-1. **P1 — إغلاق CI:** تحقق من أحدث CountFlow quality gate وCountFlow Counter Quality. أصلح كل فشل مرتبط بالتغييرات الجديدة، وأعد التشغيل حتى النجاح.
+1. **P1 — إغلاق CI:** شغّل CountFlow quality gate وCountFlow Counter Quality بعد Commit تنظيف الواجهة، وأصلح أي فشل جديد قبل إعلان الاكتمال.
 2. **P1 — E2E:** تأكد من اكتشاف Playwright للاختبار المحاكي الجديد وتشغيله؛ ثم راجع الاختبارات المصادق عليها التي تستخدم الأسرار، ولا تخلط بينها وبين الاختبار المحاكي.
 3. **P1 — Pages:** بعد نجاح CI، تحقق من نشر SHA المطابق لـmain، واستجابة Countflow-supervisor.html وcountflow-supervisor.webmanifest، وService Worker build 4. تحقق من أن Manifest يفتح صفحة المشرف وليس index.html.
-4. **P1 — مراجعة أخيرة:** راجع عدم وجود أي DELETE للإسناد في واجهة المشرف، وأن presence/roster محصوران في العملية المختارة، وأن اختيار العملية لا يحدث تلقائياً، وأن العمليات المكتملة للقراءة فقط.
+4. **P1 — مراجعة أخيرة:** افحص مصدر وتخطيط صفحات Supervisor/Counter/Control بعد النشر، مع إبقاء حالات السلامة التشغيلية ورسائل الخطأ، وعدم إعادة الشروح الإرشادية أو الرؤوس العامة المثبتة.
 5. **UNKNOWN:** لا توجد جلسة حية أو إسنادات في rawaea-staging؛ لذلك تبقى تجربة مشرف فعلي على عملية حقيقية، وتثبيت PWA على Android/iOS فعلي، غير مثبتين حتى يوفر التشغيل بيانات حقيقية.
 
 
