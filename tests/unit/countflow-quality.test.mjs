@@ -1712,7 +1712,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261208-3/);
+ assert.match(sw, /countflow-sw-20261208-4/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2212,7 +2212,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261208-3/);
+  assert.match(serviceWorker, /countflow-sw-20261208-4/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -3523,7 +3523,7 @@ test("Playwright Counter login helpers assert the Today-first route and never re
 });
 
 
-test("field apps preserve authentication when project membership is absent and explain the exact repair", () => {
+test("field apps preserve authentication and show concise authorization state when project membership is absent", () => {
   const counter = read("countflow.html");
   const supervisor = read("Countflow-supervisor.html");
   const monitoring = read("countflow-control.html");
@@ -3542,7 +3542,7 @@ test("field apps preserve authentication when project membership is absent and e
   assert.ok(supervisorStart >= 0 && supervisorEnd > supervisorStart);
   const supervisorAuth = supervisor.slice(supervisorStart, supervisorEnd);
   assert.ok(supervisorAuth.includes("count_my_project_app_memberships"));
-  assert.ok(supervisorAuth.includes("غير مرتبط بعضوية نشطة في ملف تكليف"));
+  assert.ok(supervisorAuth.includes("لا يملك عضوية مشرف جرد نشطة في أي ملف تكليف"));
   assert.ok(supervisorAuth.includes("member=allowedSupervisors[0]"));
   assert.ok(!supervisorAuth.includes("await sb.auth.signOut()"));
 
@@ -3599,7 +3599,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261208-3"));
+  assert.ok(worker.includes("countflow-sw-20261208-4"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
@@ -3680,7 +3680,7 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
- assert.ok(worker.includes('countflow-sw-20261208-3'));
+ assert.ok(worker.includes('countflow-sw-20261208-4'));
  assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
  assert.ok(worker.includes('var CF_LAZY_CDN'));
  assert.ok(worker.includes('CF_LAZY_CDN.indexOf(url.href)'));
