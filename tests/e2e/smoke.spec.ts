@@ -1054,7 +1054,7 @@ test("Counter preserves an authenticated session and explains how to obtain a pr
   await page.locator("#loginBtn").click();
 
   await expect(page.locator("#login")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("غير مرتبط بعضوية نشطة");
+  await expect(page.locator("#loginError")).toContainText("لا يملك عضوية مشرف جرد نشطة");
   await expect(page.locator("#loginLogoutBtn")).toBeVisible();
   const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
   expect(state.sessionActive).toBe(true);
@@ -1069,7 +1069,7 @@ test("Supervisor does not sign out an account that has not been linked to an act
   await page.locator("#loginBtn").click();
 
   await expect(page.locator("#login")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("غير مرتبط بعضوية نشطة");
+  await expect(page.locator("#loginError")).toContainText("لا يملك عضوية مشرف جرد نشطة");
   await expect(page.locator("#loginLogoutBtn")).toBeVisible();
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
