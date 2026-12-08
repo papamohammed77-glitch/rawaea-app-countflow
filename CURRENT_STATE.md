@@ -1,94 +1,55 @@
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
-### Phase 1 CI follow-up — E2E selector and decoder isolation
-- The newest Playwright artifact confirms the location chips are inside a collapsed \`.loc-nav-more\` details element; the test now opens that disclosure before selecting the assigned location.
-- The decoder-unavailable test now pins \`window.ZXing\` to an unavailable getter so a remotely downloaded UMD script cannot install a reader and make the "unavailable" assertion nondeterministic. Script insertion is still tracked to verify camera permission happened first.
-- The Counter Unit and source-contract job completed successfully on the prior CI run. Global quality-gate browser tests identified these two harness issues; a fresh run on this commit is required.
 
-
-### Phase 1 E2E corrections after trace review
-- The first Playwright trace showed the smart-search test omitted the required assigned shelf selection; the test now selects the fixture's assigned root location before typing, preserving the production guard.
-- Updated the "back to Today" assertion to the actual empty-workbench label rendered by Counter ("لا توجد عملية محددة"); no application wording was changed for a stale expectation.
-- The decoder-unavailable test now fulfills the ZXing script with an empty successful response to deterministically simulate a missing decoder rather than relying on an unreliable network abort. A script-append hook records the decoder request so the permission-before-loader assertion remains meaningful.
-- These are test harness/contract corrections only; production Counter behavior is unchanged in this commit. Fresh CI required.
-
-
-### Phase 1 API compatibility hardening
-- Reviewed the official Supabase JavaScript/PostgREST contract: explicit textSearch types are plain/phrase/websearch; leaving type omitted selects the default raw \`to_tsquery\` operator, required for the sanitized \`:*\` prefix expressions.
-- Removed unsupported \`type: 'raw'\` from the query, retaining \`config: 'simple'\`, project/active filters, and the bounded prefix query.
-- Updated Unit and Playwright mock assertions to enforce the documented default-to-tsquery behavior.
-- Previous CI runs started on earlier SHAs; this API-compatible correction must pass a fresh run before completion.
-
-
-### Phase 1 CI follow-up — final extraction boundary
-- The second run passed the planned-session contract but still failed LVE-790 because its helperEnd delimiter included the opening brace in the quoted source marker (\`findProduct(){\`).
-- Updated that exact marker to \`findProduct(options={}){\`; the paired render helper extraction already used the updated signature.
-- Only the Counter test contract and execution notes changed; runtime files remain unchanged.
-- New CI run required before completion.
-
-
-### Phase 1 CI feedback and correction
-- First implementation commit: \`ea140fdc8280444e3b981d9fc18bbdebd1d60e42\`.
-- GitHub Actions exposed two stale Unit contracts (old zero-argument \`findProduct()\` signature and extraction delimiter), not runtime logic defects.
-- Corrected only those two Counter Unit assertions to use the current \`findProduct(options={})\` signature and multiline guard structure. No app runtime code changed in this correction.
-- Re-run pending on the follow-up commit; no success is inferred until Counter Unit, Playwright E2E and global quality gate finish green.
-- Last verified point: implementation committed; two stale test anchors corrected; revalidation pending.
-
-
-
-**الحالة:** IN_PROGRESS — Counter smart-search implementation and automated coverage committed; GitHub Actions verification pending.
+**الحالة: COMPLETED — CODE + UNIT + COUNTER PLAYWRIGHT E2E + GLOBAL QUALITY GATE PASS.**
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
-**Current HEAD before this LVE:** c62cfc0106ef6448f6c74eb4bbd54387b894b02a
-**Scope:** countflow.html, Counter-specific Unit/Playwright coverage, CURRENT_STATE.md and this execution report. No Supervisor/Admin/Control/ERP/shared-core changes.
+**Source SHA validated by CI:** `2d5e8c3e319a3835670e06600d943141e66edf84`
+**Scope:** countflow.html, Counter-specific Unit/Playwright tests, and this LVE's documentation only. Supervisor/Admin/Control/ERP and other applications were not changed.
 
-## الاستلام والتحقق الأولي
-- تمت قراءة Reports/CONSTITUTION.md كاملاً، وقراءة CURRENT_STATE.md، ومراجعة أحدث 3 تقارير ذات صلة؛ أحدث LVE قبل هذه المهمة كان LVE-845 لكنه خاص بتطبيق المشرف، ولم يُمس.
-- تمت مراجعة مسارات Counter الفعلية للكاميرا والباركود والوحدات والجلسة والموقع والحفظ، ومراجعة اختبارات الكاميرا الحالية وتدفق فتح العملية المسندة.
-- التشخيص: المطابقة الدقيقة للباركود وSKU وباركود الوحدة موجودة ويجب الحفاظ عليها؛ لا يوجد بحث نصي حي بالاسم/SKU. كما يمكن لعدة نتائج كاميرا غير متزامنة أن تدخل بحثاً متزامناً وتسبب سباقاً.
-- قاعدة البيانات: تمت مراجعة rawaea-staging فقط. count_products.search_text عمود مولّد، وفهرس count_products_search_idx هو GIN على to_tsvector('simple', search_text). توجد فهارس مشروع/باركود وSKU وفهرس JSONB للوحدات. اختبار PostgreSQL read-only أكد عمل prefix tsquery للعربية واللاتينية. لا حاجة إلى migration.
-- حجم البيانات وقت الفحص: مشروع واحد، صفر جلسات، صفر إسنادات، صفر منتجات، و7 أعضاء. لذلك لا توجد جلسة تشغيلية فعلية أو كتالوج حي لاختبار المسح ضدها. لم تُضف أي بيانات staging.
+## الاستلام والتشخيص
+- تمت قراءة Reports/CONSTITUTION.md كاملاً، ومراجعة CURRENT_STATE.md وتقارير CountFlow الثلاثة الأخيرة ذات الصلة.
+- أحدث LVE سابق، LVE-845، يخص تطبيق المشرف فقط؛ لم تُخلط مهمته مع تطبيق مسؤول العد.
+- كانت المطابقة الدقيقة موجودة للباركود وSKU وباركود الوحدة البديلة. الفجوة المثبتة هي غياب البحث النصي الحي بالاسم/SKU، إضافة إلى احتمال تداخل عمليات lookup غير المتزامنة القادمة من الكاميرا.
+- تمت مراجعة مخطط staging قراءةً فقط: count_products.search_text عمود مولّد، مع GIN index قائم على to_tsvector('simple', search_text). اختُبرت صياغة prefix للعربية واللاتينية دون تغيير قاعدة البيانات.
+- عند التحقق لم توجد جلسات أو إسنادات أو منتجات في rawaea-staging؛ لذلك لا يمكن الادعاء بقبول مسح ميداني على كتالوج حقيقي. لم تُنشأ بيانات staging أو تبقَ بيانات QA فيها.
 
-## Phase 1 — البحث الذكي ومسار المسح
-### CODE IMPLEMENTED
-- تمت إضافة بحث نصي مؤجل 260ms عن الاسم وSKU والباركود، باستخدام عمود search_text والفهرس GIN الحالي، دون ilike أو مسح كامل للكتالوج.
-- استعلام البحث محصور صراحة في project_id الحالي والأصناف النشطة فقط، ويعيد 20 مرشحاً كحد أقصى. بناء raw tsquery يقتصر على أحرف وأرقام Unicode ويستخدم prefix terms، ثم ترتّب النتائج حسب الصلة.
-- لا يختار التطبيق أول نتيجة تلقائياً؛ يعرض قائمة قابلة للوصول بلوحة المفاتيح ويحتاج اختياراً صريحاً. لا تنشأ سجلات أصناف ولا يتغير سجل العد لمجرد البحث.
-- بقيت أولوية المطابقة الدقيقة كما كانت: barcode ثم SKU ثم باركود الوحدة البديلة، مع رفض التكرار/الغموض، والحفاظ على اختيار وحدة التعبئة.
-- أُضيفت حماية تسلسل لمسح الكاميرا: لا يعمل أكثر من lookup واحد من تدفق الكاميرا في الوقت نفسه، ويُرفض أي رد متأخر بعد إيقاف الكاميرا أو تغيير محاولة التشغيل.
-- لم يتغير طلب إذن الكاميرا أو ترتيب قارئ BarcodeDetector/ZXing أو معالجة عدم دعم القارئ التي أُغلقت في LVE-838.
-- لا تعديل في قاعدة البيانات أو countflow-sw.js أو التطبيقات الأخرى.
+## Phase 1 — التنفيذ
+- إضافة بحث نصي مؤجل 260ms بالاسم وSKU والباركود، مستفيداً من عمود البحث والفهرس الموجودين بدلاً من تحميل الكتالوج أو إجراء ilike واسع.
+- تنظيف المدخلات إلى tokens من أحرف وأرقام Unicode وبناء prefix query آمن. يقتصر الاستعلام على project_id الحالي والأصناف النشطة، وبحد أقصى 20 نتيجة.
+- ترتيب النتائج حسب الصلة وعرض اقتراحات قابلة للاستخدام بلوحة المفاتيح وقارئ الشاشة. لا يعتمد التطبيق نتيجة تلقائياً؛ يجب اختيار الصنف صراحةً.
+- الحفاظ على ترتيب المطابقة الدقيقة السابق: barcode ثم SKU ثم باركود الوحدة البديلة، مع رفض التكرار والغموض والحفاظ على وحدة التعبئة.
+- إضافة قفل لعمليات lookup الخاصة بالكاميرا وحارس صلاحية للنتيجة؛ تُهمل أي نتيجة متأخرة بعد إيقاف تدفق الكاميرا أو تبدّل محاولة التشغيل.
+- الحفاظ على تدفق الإذن والكاميرا الأصلي، ويفضّل BarcodeDetector ثم ZXing كاحتياط. لم يُعد بناء المسار الذي أُصلح تاريخياً في LVE-838.
+- لا تغييرات schema أو RPC أو Storage أو queue أو service worker أو التطبيقات الأخرى.
 
-### الاختبارات المضافة
-- Unit contracts لاختبار تنظيف مدخلات tsquery ومنع إدخال عوامل استعلام، وترتيب النتائج، وحدود المشروع/الحالة النشطة/العدد الأقصى، وحراسة lookup الكاميرا.
-- Playwright mock E2E لاختبار البحث بالاسم، وعزل المشروع، واستبعاد الصنف غير النشط، واشتراط الاختيار الصريح، وعدم كتابة count_entries أثناء البحث.
-- سيناريوهات الكاميرا السابقة في smoke.spec.ts باقية كما هي؛ تمت إضافة اختبار خاص بالتزامن كعقد Unit. لا يطلب أي اختبار كاميرا حقيقية أو اتصالاً ببيانات تشغيل.
+## الاختبارات والنتائج النهائية
+**PASS — CountFlow Counter Quality — workflow 47958898445**
+- Unit/source contracts: 240 passed / 0 failed / 0 skipped.
+- Counter Playwright browser E2E: 39 passed / 5 skipped.
 
-### التحقق
-- CODE: التعديلات واختبارات Unit/E2E أضيفت.
-- DATABASE: DATABASE VERIFIED — الفهرس والعمود والمطابقة prefix مؤكدة بقراءات فقط على rawaea-staging.
-- E2E/CI: PENDING — ينتظر تشغيل GitHub Actions بعد هذا الـ commit.
-- Hardware: UNKNOWN — لم تتوفر جلسة/منتجات فعلية ولا جهاز كاميرا ميداني في بيئة التنفيذ.
+**PASS — CountFlow quality gate — workflow 47958898520**
+- Deno Edge Function type-check.
+- Application scripts and streamed XLSX validation.
+- Allowlisted Cloudflare Pages build.
+- Playwright test discovery and public production shell.
+- جميع خطوات الوظيفة اكتملت بنجاح.
 
-## الملفات المسموح بتعديلها في هذا LVE
-- countflow.html
-- tests/unit/countflow-quality.test.mjs
-- tests/e2e/smoke.spec.ts
-- CURRENT_STATE.md
-- Reports/FINAL_EXECUTION_REPORT_LVE-846-COUNTER-SCAN-SMART-SEARCH.md
+**الـ SHA الذي اختُبرت عليه تغييرات التطبيق:** `2d5e8c3e319a3835670e06600d943141e66edf84` على main. تم بعد نجاح الاختبارات إجراء تحديث توثيقي فقط؛ لم يتغير runtime بعد SHA المختبَر.
 
 ## آخر نقطة مثبتة
-- Phase 1 CODE: IMPLEMENTED.
-- Unit + mock E2E coverage: ADDED — CI PENDING.
-- Database schema/data: UNCHANGED.
-- Supervisor/Admin/Control/ERP: UNCHANGED.
-- Physical camera and live-session acceptance: NOT VERIFIED.
+- Phase 1 — قراءة الدستور والحالة والتقارير والتشخيص العكسي: COMPLETED.
+- Phase 2 — البحث الذكي وإصلاح سباق مسح الكاميرا: COMPLETED.
+- Unit + Counter Playwright E2E: PASS.
+- CountFlow global quality gate: PASS.
+- قاعدة البيانات والبيانات التشغيلية: UNCHANGED؛ لم تُترك بيانات QA.
+- قبول كاميرا هاتف حقيقي أو اختبار منتج من جلسة تشغيل حقيقية: OPEN / NOT TESTABLE حتى يتوفر تكليف فعلي وكتالوج وجهاز.
 
-## توصيات المرحلة التالية وتسليم الاستمرارية
-1. P1 — راجع نتيجة CountFlow quality gate وCounter E2E على commit LVE-846؛ لا تعلن الاكتمال قبل أخضر البوابات.
-2. P1 — بعد توفر جلسة وعدة منتجات على staging من مالك النظام، اختبر باركود EAN/UPC/Code128 وباركود وحدة بديلة وبحثاً عربياً ولاتينياً، مع منع بيانات QA من البقاء.
-3. P2 — اختبر الكاميرا فعلياً على Android Chrome وiOS Safari؛ اختبارات المتصفح الحالية Mock ولا تثبت جودة التركيز/الإضاءة أو أذونات جهاز حقيقي.
-4. UNKNOWN خارج النطاق: أظهر فحص advisory أن 65 جدولاً قديماً في public ضمن ERP لديها RLS معطل. لم تُعدّل لأن ذلك يتطلب سياسات وصول صحيحة لكل جدول ويتجاوز مهمة CountFlow؛ لا تنفذ ALTER TABLE ENABLE ROW LEVEL SECURITY عشوائياً قبل تصميم السياسات واختبار التطبيقات المتأثرة.
+## توصيات الاستمرارية خارج بوابة الإغلاق البرمجي
+1. P1 — عند توفير جلسة وإسناد ومنتجات معتمدة على staging، اختبر البحث العربي واللاتيني، والباركود الأساسي وSKU وباركود الوحدة، ومنع اختيار النتائج المتشابهة بالتخمين.
+2. P2 — اختبر Android Chrome وiOS Safari من حيث الأذونات، اختيار الكاميرا الخلفية، التركيز والإضاءة، التقاط الرمز، الإيقاف وتحرير stream.
+3. P2 — قِس زمن البحث وجودة الترتيب على كتالوج فعلي قبل التفكير في RPC أو migration أو offline catalog إضافي.
+4. خارج النطاق — توجد ملاحظة سابقة عن 65 جدول ERP في public مع RLS معطل. لم تُغيّر هذه المهمة سياسات تلك الجداول؛ يلزم لها تدقيق مستقل وتصميم سياسة كل جدول قبل التفعيل.
 
 ---
 
