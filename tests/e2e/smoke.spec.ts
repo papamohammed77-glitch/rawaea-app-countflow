@@ -744,14 +744,14 @@ async function expectCounterLoggedIn(page: Page, timeout = 15000) {
   }
 }
 
-async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" = "none") {
+async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
-  await page.addInitScript((membershipMode: "none" | "error") => {
+  await page.addInitScript((membershipMode: "none" | "error" | "transient-error") => {
     const user = {
       id: "qa-no-membership-user",
       email: "qa.unlinked@example.invalid",
@@ -793,9 +793,14 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
       rpc: async (name: string) => {
         if (name === "count_my_project_app_memberships") {
           state.membershipCalls.push(name);
-          return membershipMode === "error"
-            ? { data: null, error: { message: "Simulated membership lookup failure" } }
-            : { data: [], error: null };
+          if (membershipMode === "error" || (membershipMode === "transient-error" && state.membershipCalls.length === 1)) {
+            return { data: null, error: { message: "Simulated membership lookup failure" } };
+          }
+          if (membershipMode === "transient-error") return { data: [{
+            id: "qa-supervisor-membership", project_id: "qa-supervisor-project",
+            status: "active", display_name: "مشرف الاستعادة",
+          }], error: null };
+          return { data: [], error: null };
         }
         return { data: [], error: null };
       },
@@ -1082,6 +1087,34 @@ test("Counter preserves an authenticated session and explains how to obtain a pr
   const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
+});
+
+test("Supervisor recovers from a transient membership lookup failure using the existing authenticated session", async ({ page }) => {
+  await installMockNoMembershipApp(page, "transient-error");
+  await page.goto("/Countflow-supervisor.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+  await expect(page.locator("#loginError")).toContainText("تعذر التحقق من عضوية المشرف");
+  await expect(page.locator("#loginLogoutBtn")).toBeVisible();
+  await page.locator("#loginBtn").click();
+  await expect(page.locator("#login")).toBeHidden();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.membershipCalls).toHaveLength(2);
+  expect(state.signOutCount).toBe(0);
+});
+
+test("Supervisor falls back to the secondary Supabase CDN when the primary script host fails", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none");
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route => route.abort());
+  await page.route("https://unpkg.com/@supabase/supabase-js@2", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeVisible();
+  await expect(page.locator("#loginBtn")).toBeEnabled();
+  await expect(page.locator("#loginError")).toBeEmpty();
 });
 
 test("Supervisor does not sign out an account that has not been linked to an active project membership", async ({ page }) => {
