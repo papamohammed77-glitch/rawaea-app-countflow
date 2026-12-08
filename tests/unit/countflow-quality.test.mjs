@@ -325,7 +325,22 @@ test("separate Supervisor app exposes Today, Operations, Team and KPI workspaces
   assert.match(admin, /count_generate_recount_tasks/);
   assert.match(admin, /count_set_alert_status/);
   assert.match(admin, /count_waive_device_queue/);
-  for (const tab of ["today", "operations", "team", "kpis"]) assert.ok(supervisor.includes('data-tab="' + tab + '"'));
+  for (const tab of ["today", "operations", "team", "kpis"]) {
+    assert.ok(supervisor.includes('data-tab="' + tab + '"'));
+    assert.ok(supervisor.includes('id="tabBtn-' + tab + '"'));
+    assert.ok(supervisor.includes('aria-controls="tab-' + tab + '"'));
+    assert.ok(supervisor.includes('role="tabpanel" aria-labelledby="tabBtn-' + tab + '"'));
+  }
+  const globalHeader = supervisor.match(/(?:^|})header\\{([^}]*)\\}/i)?.[1] || "";
+  assert.ok(globalHeader, "Supervisor global header rule must exist");
+  assert.doesNotMatch(globalHeader, /position\\s*:\\s*(?:sticky|fixed)/i, "The application header must scroll with the page");
+  assert.match(supervisor, /th\\{color:var\\(--muted\\);position:sticky;top:0/, "Table headings remain locally pinned");
+  assert.doesNotMatch(supervisor, /غرفة قيادة الجرد والمراقبة|ستظهر تغطية المواقع بعد اختيار جلسة جرد|الضغط على العملية يفتح بياناتها الحية|كل نتيجة تظهر بعددها ووحدتها وموقعها ومندوبها/);
+  assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id).order('assigned_at'"));
+  assert.ok(supervisor.includes(".eq('project_id',project.id).in('id',ids)"));
+  assert.ok(supervisor.includes(".eq('project_id',project.id).in('id',locIds)"));
+  assert.ok(supervisor.includes(".eq('project_id',project.id).in('entry_id',entryIds)"));
+  assert.ok(supervisor.includes(".from('count_alerts').select('id,title,severity,status,details,created_at,alert_type').eq('project_id',project.id).eq('session_id',session.id)"));
   assert.match(supervisor, /count_session_kpis/);
   assert.match(supervisor, /count_operation_member_kpis/);
   assert.match(supervisor, /count_rotate_session_member/);
