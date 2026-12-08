@@ -1206,8 +1206,9 @@ test("Supervisor scopes project visibility and rotates or pauses assignments wit
   assert.ok(supervisor.includes("data-rotate-assignment"), "Active assignments must expose a safe rotation action");
   assert.ok(supervisor.includes("data-resume-assignment"), "Paused assignments must expose a resume action");
   assert.ok(supervisor.includes("count_rotate_session_member"), "Pause/resume/replace must execute through the server RPC");
-  assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id)"), "Assignment reads must be project and session scoped");
-  assert.ok(supervisor.includes("upsert({project_id:project.id,session_id:session.id"), "New assignment writes must include project_id");
+  assert.ok(supervisor.includes(".eq('session_id',session.id)"), "Assignment reads must stay scoped to the selected operation");
+  assert.ok(supervisor.includes("upsert({session_id:session.id,member_id:memberId,location_id:locationId,status:'assigned'}"), "New assignment writes must stay scoped to the selected operation and location");
+  assert.ok(supervisor.includes("const overlapping=assignmentRows.some("), "Client must block overlapping assignment scopes before submitting");
   assert.doesNotMatch(supervisor, /data-remove-assignment|\.from\('count_assignments'\)\.delete\(/, "Assignment history must not be physically deleted by the supervisor app");
 });
 
