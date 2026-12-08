@@ -1,3 +1,62 @@
+# LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
+
+**الحالة:** IN_PROGRESS — Counter smart-search implementation and automated coverage committed; GitHub Actions verification pending.
+**التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
+**Repository:** papamohammed77-glitch/rawaea-app-countflow
+**Branch:** main only
+**Current HEAD before this LVE:** c62cfc0106ef6448f6c74eb4bbd54387b894b02a
+**Scope:** countflow.html, Counter-specific Unit/Playwright coverage, CURRENT_STATE.md and this execution report. No Supervisor/Admin/Control/ERP/shared-core changes.
+
+## الاستلام والتحقق الأولي
+- تمت قراءة Reports/CONSTITUTION.md كاملاً، وقراءة CURRENT_STATE.md، ومراجعة أحدث 3 تقارير ذات صلة؛ أحدث LVE قبل هذه المهمة كان LVE-845 لكنه خاص بتطبيق المشرف، ولم يُمس.
+- تمت مراجعة مسارات Counter الفعلية للكاميرا والباركود والوحدات والجلسة والموقع والحفظ، ومراجعة اختبارات الكاميرا الحالية وتدفق فتح العملية المسندة.
+- التشخيص: المطابقة الدقيقة للباركود وSKU وباركود الوحدة موجودة ويجب الحفاظ عليها؛ لا يوجد بحث نصي حي بالاسم/SKU. كما يمكن لعدة نتائج كاميرا غير متزامنة أن تدخل بحثاً متزامناً وتسبب سباقاً.
+- قاعدة البيانات: تمت مراجعة rawaea-staging فقط. count_products.search_text عمود مولّد، وفهرس count_products_search_idx هو GIN على to_tsvector('simple', search_text). توجد فهارس مشروع/باركود وSKU وفهرس JSONB للوحدات. اختبار PostgreSQL read-only أكد عمل prefix tsquery للعربية واللاتينية. لا حاجة إلى migration.
+- حجم البيانات وقت الفحص: مشروع واحد، صفر جلسات، صفر إسنادات، صفر منتجات، و7 أعضاء. لذلك لا توجد جلسة تشغيلية فعلية أو كتالوج حي لاختبار المسح ضدها. لم تُضف أي بيانات staging.
+
+## Phase 1 — البحث الذكي ومسار المسح
+### CODE IMPLEMENTED
+- تمت إضافة بحث نصي مؤجل 260ms عن الاسم وSKU والباركود، باستخدام عمود search_text والفهرس GIN الحالي، دون ilike أو مسح كامل للكتالوج.
+- استعلام البحث محصور صراحة في project_id الحالي والأصناف النشطة فقط، ويعيد 20 مرشحاً كحد أقصى. بناء raw tsquery يقتصر على أحرف وأرقام Unicode ويستخدم prefix terms، ثم ترتّب النتائج حسب الصلة.
+- لا يختار التطبيق أول نتيجة تلقائياً؛ يعرض قائمة قابلة للوصول بلوحة المفاتيح ويحتاج اختياراً صريحاً. لا تنشأ سجلات أصناف ولا يتغير سجل العد لمجرد البحث.
+- بقيت أولوية المطابقة الدقيقة كما كانت: barcode ثم SKU ثم باركود الوحدة البديلة، مع رفض التكرار/الغموض، والحفاظ على اختيار وحدة التعبئة.
+- أُضيفت حماية تسلسل لمسح الكاميرا: لا يعمل أكثر من lookup واحد من تدفق الكاميرا في الوقت نفسه، ويُرفض أي رد متأخر بعد إيقاف الكاميرا أو تغيير محاولة التشغيل.
+- لم يتغير طلب إذن الكاميرا أو ترتيب قارئ BarcodeDetector/ZXing أو معالجة عدم دعم القارئ التي أُغلقت في LVE-838.
+- لا تعديل في قاعدة البيانات أو countflow-sw.js أو التطبيقات الأخرى.
+
+### الاختبارات المضافة
+- Unit contracts لاختبار تنظيف مدخلات tsquery ومنع إدخال عوامل استعلام، وترتيب النتائج، وحدود المشروع/الحالة النشطة/العدد الأقصى، وحراسة lookup الكاميرا.
+- Playwright mock E2E لاختبار البحث بالاسم، وعزل المشروع، واستبعاد الصنف غير النشط، واشتراط الاختيار الصريح، وعدم كتابة count_entries أثناء البحث.
+- سيناريوهات الكاميرا السابقة في smoke.spec.ts باقية كما هي؛ تمت إضافة اختبار خاص بالتزامن كعقد Unit. لا يطلب أي اختبار كاميرا حقيقية أو اتصالاً ببيانات تشغيل.
+
+### التحقق
+- CODE: التعديلات واختبارات Unit/E2E أضيفت.
+- DATABASE: DATABASE VERIFIED — الفهرس والعمود والمطابقة prefix مؤكدة بقراءات فقط على rawaea-staging.
+- E2E/CI: PENDING — ينتظر تشغيل GitHub Actions بعد هذا الـ commit.
+- Hardware: UNKNOWN — لم تتوفر جلسة/منتجات فعلية ولا جهاز كاميرا ميداني في بيئة التنفيذ.
+
+## الملفات المسموح بتعديلها في هذا LVE
+- countflow.html
+- tests/unit/countflow-quality.test.mjs
+- tests/e2e/smoke.spec.ts
+- CURRENT_STATE.md
+- Reports/FINAL_EXECUTION_REPORT_LVE-846-COUNTER-SCAN-SMART-SEARCH.md
+
+## آخر نقطة مثبتة
+- Phase 1 CODE: IMPLEMENTED.
+- Unit + mock E2E coverage: ADDED — CI PENDING.
+- Database schema/data: UNCHANGED.
+- Supervisor/Admin/Control/ERP: UNCHANGED.
+- Physical camera and live-session acceptance: NOT VERIFIED.
+
+## توصيات المرحلة التالية وتسليم الاستمرارية
+1. P1 — راجع نتيجة CountFlow quality gate وCounter E2E على commit LVE-846؛ لا تعلن الاكتمال قبل أخضر البوابات.
+2. P1 — بعد توفر جلسة وعدة منتجات على staging من مالك النظام، اختبر باركود EAN/UPC/Code128 وباركود وحدة بديلة وبحثاً عربياً ولاتينياً، مع منع بيانات QA من البقاء.
+3. P2 — اختبر الكاميرا فعلياً على Android Chrome وiOS Safari؛ اختبارات المتصفح الحالية Mock ولا تثبت جودة التركيز/الإضاءة أو أذونات جهاز حقيقي.
+4. UNKNOWN خارج النطاق: أظهر فحص advisory أن 65 جدولاً قديماً في public ضمن ERP لديها RLS معطل. لم تُعدّل لأن ذلك يتطلب سياسات وصول صحيحة لكل جدول ويتجاوز مهمة CountFlow؛ لا تنفذ ALTER TABLE ENABLE ROW LEVEL SECURITY عشوائياً قبل تصميم السياسات واختبار التطبيقات المتأثرة.
+
+---
+
 # LVE-845 — ترقية تطبيق مشرف فريق الجرد
 
 **الحالة:** COMPLETED — Supervisor scope implemented and verified; repository-wide CI remains blocked by two unrelated Counter E2E failures.

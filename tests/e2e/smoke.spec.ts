@@ -936,7 +936,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       let countRequested = false;
       let head = false;
       const run = () => {
-        queryCalls.push({ table, filters: filters.map(filter => ({ ...filter })) });
+        queryCalls.push({ table, filters: filters.map(filter => ({ ...filter })), limit });
         let rows = [...(tables[table] || [])];
         for (const filter of filters) {
           rows = rows.filter(row => {
@@ -947,6 +947,12 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
             if (filter.op === "contains") return Array.isArray(value) && filter.value.every((expected: any) =>
               value.some((actual: any) => Object.entries(expected).every(([key, expectedValue]) => actual?.[key] === expectedValue))
             );
+            if (filter.op === "textSearch") {
+              const documentText = [row[filter.column], row.name, row.sku, row.barcode].filter(Boolean).join(" ").toLocaleLowerCase();
+              const words = documentText.match(/[\p{L}\p{N}]+/gu) || [];
+              const terms = String(filter.value).split("&").map(term => term.replace(/:\*/g, "").replace(/[^\p{L}\p{N}]/gu, "").toLocaleLowerCase()).filter(Boolean);
+              return terms.every(term => words.some(word => word.startsWith(term)));
+            }
             return true;
           });
         }
@@ -973,6 +979,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       builder.neq = (column: string, value: any) => { filters.push({ column, op: "neq", value }); return builder; };
       builder.in = (column: string, value: any[]) => { filters.push({ column, op: "in", value }); return builder; };
       builder.contains = (column: string, value: any[]) => { filters.push({ column, op: "contains", value }); return builder; };
+      builder.textSearch = (column: string, value: string, options?: any) => { filters.push({ column, op: "textSearch", value, options }); return builder; };
       builder.order = (column: string, options?: any) => { orders.push({ column, ascending: options?.ascending !== false }); return builder; };
       builder.limit = (value: number) => { limit = value; return builder; };
       builder.range = (start: number, end: number) => { range = [start, end]; return builder; };
@@ -1416,6 +1423,47 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#accountEmail")).toHaveText("qa.counter@example.invalid");
     await nav.locator('button[data-tab="today"]').click();
     await expectCounterToday(page);
+  });
+
+
+
+  test("Counter smart product search is project-scoped, active-only, ranked, and requires an explicit selection", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.addInitScript(() => {
+      const tables = (window as any).__countflowMockTables;
+      const base = tables.count_products[0];
+      tables.count_products.push(
+        { ...base, id: "qa-counter-product-outsider", project_id: "qa-other-project", sku: "QA-OTHER-001", barcode: "QA_OTHER_001", name: "QA Restricted Item", is_active: true },
+        { ...base, id: "qa-counter-product-inactive", sku: "QA-INACTIVE-001", barcode: "QA_INACTIVE_001", name: "QA Inactive Item", is_active: false }
+      );
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+    await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await page.locator("#barcode").fill("QA Test Item");
+    await expect(page.locator("#productSearchResults")).toBeVisible();
+    await expect(page.locator("#productSearchResults [data-product-search-id]")).toHaveCount(2);
+    await expect(page.locator("#productSearchResults")).not.toContainText("QA Restricted Item");
+    await expect(page.locator("#productSearchResults")).not.toContainText("QA Inactive Item");
+    await expect(page.locator("#productInfo")).toBeHidden();
+    const reads = await page.evaluate(() => (window as any).__countflowMockQueryCalls);
+    const lookup = reads.find((query: any) => query.table === "count_products" && query.filters.some((filter: any) => filter.op === "textSearch"));
+    expect(lookup).toBeTruthy();
+    expect(lookup.filters).toContainEqual({ column: "project_id", op: "eq", value: "qa-counter-project" });
+    expect(lookup.filters).toContainEqual({ column: "is_active", op: "eq", value: true });
+    expect(lookup.filters.find((filter: any) => filter.op === "textSearch")).toMatchObject({
+      column: "search_text", options: { type: "raw", config: "simple" },
+    });
+    expect(lookup.limit).toBe(20);
+    await page.locator('#productSearchResults [data-product-search-id="qa-counter-product"]').click();
+    await expect(page.locator("#productInfo")).toBeVisible();
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await expect(page.locator("#productSearchResults")).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
 
   test("Counter camera uses ZXing when native BarcodeDetector is unavailable and stops cleanly", async ({ page }) => {

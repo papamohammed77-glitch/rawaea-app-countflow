@@ -575,6 +575,40 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.match(cameraErrorMessage({ name: "UnknownError" }), /تعذر تشغيل الكاميرا/);
 });
 
+
+
+test("Counter smart product search builds safe prefix queries and ranks explicit candidates", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function counterSearchTokens(");
+  const end = counter.indexOf("function clearCounterSmartSearch(", start);
+  assert.ok(start >= 0 && end > start, "Missing isolated smart-search helpers");
+  const helpers = counter.slice(start, end);
+  const api = vm.runInNewContext("(()=>{" + helpers + "return {counterSearchTokens,buildCounterSearchTsQuery,normalizeCounterSearchText,rankCounterSearchProducts};})()");
+  assert.deepEqual(Array.from(api.counterSearchTokens("QA & ITEM:* 'DROP")), ["qa", "item", "drop"]);
+  assert.equal(api.buildCounterSearchTsQuery("QA & ITEM:* 'DROP"), "qa:* & item:* & drop:*");
+  assert.equal(api.buildCounterSearchTsQuery("x ! *"), "");
+  const ranked = api.rankCounterSearchProducts([
+    { id: "b", name: "Beta Product", sku: "SKU-B" },
+    { id: "a", name: "Alpha Product", sku: "SKU-A" }
+  ], "beta");
+  assert.equal(ranked[0].id, "b");
+  assert.match(counter, /\.textSearch\('search_text',tsQuery,\{type:'raw',config:'simple'\}\)\.limit\(20\)/);
+  assert.match(counter, /\.eq\('project_id',projectId\)\.eq\('is_active',true\)/);
+  assert.match(counter, /data-product-search-id=.+esc\(row\.id\)/);
+  assert.match(counter, /async function selectCounterSearchProduct\(productId\)/);
+  assert.match(counter, /await activateCounterProduct\(matched,null,null\)/);
+  assert.doesNotMatch(counter, /\.ilike\('(name|sku|barcode)'/);
+});
+
+test("Counter camera serializes decoded lookups and cancels stale results after stop", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /let scanning=false,[\s\S]*?cameraLookupBusy=false/);
+  assert.match(counter, /async function handleCameraCode\(raw\)[\s\S]*?cameraLookupBusy\|\|code===lastCameraCode/);
+  assert.match(counter, /findProduct\(\{source:'camera',isCurrent:\(\)=>attempt===cameraAttemptId&&!!stream\}\)/);
+  assert.match(counter, /cameraLookupBusy=false;\s*scanning=false;\s*const activeStream=stream/);
+  assert.match(counter, /source==='camera'\)\{toast\('لم يتم العثور على الصنف بهذا الباركود/);
+});
+
 test("operation importer does not throw when a staging RPC succeeds and keeps completion text valid", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /if\(error\)\{console\.warn\('Operation import staging failed',error\);throw new Error\(/);
