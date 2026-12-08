@@ -1,10 +1,10 @@
 # LVE-845 — ترقية تطبيق مشرف فريق الجرد
 
-**الحالة:** IN_PROGRESS — Phases 1–3 completed; Phase 4 CI/deployment verification in progress.
+**الحالة:** IN_PROGRESS — Supervisor UX/PWA completed; startup/auth recovery implemented; supervisor-specific E2E and final CI/deployment verification in progress.
 **التاريخ:** 8 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
-**Current HEAD before this state update:** 87912a168a3ffc34aa3b56822dd80c4e8b8bdf16
+**Current HEAD before this state update:** 339e07c7677c35bbca741ca22cb279b88cdc6617
 **Scope:** Countflow-supervisor.html, CountFlow Core/PWA runtime, CountFlow-only database RPC/migration, automated tests and Reports. No RAWAEA ERP/SMART ERP changes.
 
 ## آخر نقطة مثبتة واستلام المهمة
@@ -12,6 +12,30 @@
 - مصدر لوحة المشرف الفعلي هو Countflow-supervisor.html؛ countflow-control.html تطبيق منفصل للمراقب/المراجع للقراءة فقط.
 - لم يُنشأ فرع أو مستودع أو ملف مؤقت. جميع التغييرات على main فقط.
 - قاعدة البيانات المستخدمة هي rawaea-staging (hfzznsiprnwkpayskzhu) فقط؛ لا اتصال بـSMART ERP أو RAWAEA ERP.
+
+## Phase 4 — معالجة إقلاع ودخول تطبيق المشرف (استكمال تنفيذي)
+
+### CODE IMPLEMENTED — awaiting CI
+- أزيل الاعتماد على تحميل Supabase SDK كـ parser-blocking script وحيد في صفحة المشرف.
+- أضيف bootstrap خاص بصفحة المشرف يجرب jsDelivr ثم unpkg، بمهلة 12 ثانية لكل محاولة، ويعرض رسالة استرداد واضحة بدلاً من ترك واجهة بيضاء عند فشل تحميل المكتبة.
+- أضيف تحقق صريح من جاهزية CountFlow Core قبل إنشاء العميل، مع واجهة إعادة محاولة عند فشل الاعتماد أو الإقلاع.
+- زر الدخول أصبح يستعيد الجلسة الموجودة أولاً؛ لا يعيد طلب كلمة المرور إذا كانت الجلسة صالحة، ويعيد محاولة التحقق من عضوية المشرف عند فشل RPC مؤقتاً.
+- عند عودة الاتصال، يعاد فحص عضوية المشرف للجلسة القائمة؛ لا يتم تسجيل الخروج تلقائياً عند فشل الشبكة أو RPC.
+- أضيف Playwright E2E لمحاكاة فشل CDN الأساسي والنجاح عبر CDN البديل، وفشل تحقق العضوية مرة واحدة ثم نجاحه مع الاحتفاظ بالجلسة.
+- أضيف Unit contract لمسارات fallback والمهلة وإعادة استخدام الجلسة.
+- تم إصلاح regex متقادم في عقد اختبار CSS لرأس تطبيق المشرف؛ لا يتغير CSS أو سلوك التطبيقات الأخرى.
+
+### CI observations — not yet closed
+- تشغيل سابق #859 / #104 كشف فشل E2E في سيناريو Counter متعدد العمليات: بقاء selectedOperationSummary على «لا توجد عملية محددة» بعد فتح العملية. هذا خارج نطاق مهمة ترقية المشرف، ولم يتم تعديل Counter أو اختباره لإصلاحه.
+- تشغيل الجودة #863 كشف عقداً قديماً يفشل في استخراج CSS header{...} بسبب over-escaped regex؛ تم إصلاح عقد الاختبار في commit 339e07c7.
+- أحدث تشغيل خاص بالتغييرات الجديدة ينتظر تأكيد GitHub Actions؛ لا يُعلن النجاح قبل نتائج E2E وquality gate.
+- لم يتم إجراء أي تعديل في Supabase schema أو auth/RLS أو بيانات التشغيل. جميع سيناريوهات التحقق الجديدة تستخدم Mock في المتصفح.
+
+### آخر نقطة مثبتة
+- إقلاع المشرف وAuth recovery: CODE IMPLEMENTED.
+- Supervisor CDN fallback E2E وtransient membership recovery E2E: ADDED — CI PENDING.
+- Unit contracts: ADDED؛ header contract regex corrected — CI PENDING.
+- Pages deployment parity وlive-account login: NOT VERIFIED بعد.
 
 ## Phase 1 — التشخيص
 - الواجهة السابقة كانت تعرض تبويبين فقط وتختار أول عملية تلقائياً؛ لم تكن هناك شاشات مستقلة لليوم والعمليات والفريق ومؤشرات الأداء.
