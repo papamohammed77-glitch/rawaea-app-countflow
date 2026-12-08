@@ -141,13 +141,20 @@ async function auth(){
  $('loginLogoutBtn').classList.add('hidden');
  $('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('who').textContent=member.display_name||user.email;$('logout').style.display='inline-flex';
- await loadProjects();
+ try{await loadProjects()}catch(error){
+  console.warn('[CountFlow Supervisor] project bootstrap failed',error);
+  $('app').classList.add('hidden');$('login').classList.remove('hidden');
+  $('loginError').textContent='تم التحقق من الحساب لكن تعذر تحميل ملف التكليف. تحقق من الاتصال ثم أعد المحاولة.';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
+  $('loginBtn').textContent='إعادة المحاولة';
+  return;
+ }
 }
 async function loadProjects(){
  const allowedProjectIds=[...new Set((supervisorMemberships||[]).filter(x=>x.status==='active').map(x=>x.project_id).filter(Boolean))];
  if(!allowedProjectIds.length){projects=[];return toast('لا توجد جهات مرتبطة بعضوية مشرف نشطة.',true)}
  try{projects=await fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}]);projects.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));}
- catch(e){console.warn('Supervisor engagement load failed',e);toast('تعذر تحميل ملفات التكليف. حاول مرة أخرى.');return}
+ catch(e){console.warn('Supervisor engagement load failed',e);throw e}
  $('projectSelect').innerHTML=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
  if(!projects.length){$('projectTitle').textContent='لا توجد تكليفات متاحة لهذا الحساب.';return}
  project=projects.find(p=>p.id===member?.project_id)||projects[0];$('projectSelect').value=project.id;await loadAll();
