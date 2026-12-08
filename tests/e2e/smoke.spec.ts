@@ -1104,6 +1104,16 @@ test("Supervisor recovers from a transient membership lookup failure using the e
   expect(state.signOutCount).toBe(0);
 });
 
+test("Supervisor keeps a usable recovery screen when both Supabase CDN hosts are unavailable", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none");
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route => route.abort());
+  await page.route("https://unpkg.com/@supabase/supabase-js@2", route => route.abort());
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeVisible();
+  await expect(page.locator("#loginError")).toContainText("تعذر تحميل مكونات الدخول");
+  await expect(page.locator("#loginBtn")).toHaveText("إعادة المحاولة");
+});
+
 test("Supervisor falls back to the secondary Supabase CDN when the primary script host fails", async ({ page }) => {
   await installMockNoMembershipApp(page, "none");
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route => route.abort());
