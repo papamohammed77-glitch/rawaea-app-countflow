@@ -4,6 +4,16 @@
   X-Frame-Options: DENY
   Permissions-Policy: camera=(self), microphone=(), geolocation=()
 
+/Countflow-supervisor.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/countflow-core.js
+  Cache-Control: no-cache, must-revalidate
+
+/countflow-supervisor.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: no-cache, must-revalidate
+
 /countflow.html
   Cache-Control: no-cache, no-store, must-revalidate
 
