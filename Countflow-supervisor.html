@@ -405,6 +405,8 @@ $('assignTask').onclick=async()=>{
  const memberId=$('assignMember').value,locationId=$('assignLocation').value||null;if(!memberId)return toast('اختر مندوباً');
  const existing=assignmentRows.find(x=>x.member_id===memberId&&(x.location_id||null)===locationId);
  if(existing&&['assigned','active','done'].includes(existing.status))return toast('هذا العضو مسند بالفعل إلى النطاق المحدد.',true);
+ const overlapping=assignmentRows.some(x=>x.member_id===memberId&&['assigned','active','done'].includes(x.status)&&(locationId===null||x.location_id===null||x.location_id===locationId));
+ if(overlapping)return toast('هذا العضو مسند بالفعل إلى نطاق متداخل في العملية.',true);
  let error=null;
  if(existing?.status==='paused')({error}=await sb.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,p_action:'resume',p_replacement_member_id:null}));
  else ({error}=await sb.from('count_assignments').upsert({session_id:session.id,member_id:memberId,location_id:locationId,status:'assigned'},{onConflict:'session_id,member_id,location_id'}));
