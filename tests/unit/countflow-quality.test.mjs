@@ -331,10 +331,10 @@ test("separate Supervisor app exposes Today, Operations, Team and KPI workspaces
     assert.ok(supervisor.includes('aria-controls="tab-' + tab + '"'));
     assert.ok(supervisor.includes('role="tabpanel" aria-labelledby="tabBtn-' + tab + '"'));
   }
-  const globalHeader = supervisor.match(/(?:^|})header\\{([^}]*)\\}/i)?.[1] || "";
+  const globalHeader = supervisor.match(/(?:^|})header\{([^}]*)\}/i)?.[1] || "";
   assert.ok(globalHeader, "Supervisor global header rule must exist");
-  assert.doesNotMatch(globalHeader, /position\\s*:\\s*(?:sticky|fixed)/i, "The application header must scroll with the page");
-  assert.match(supervisor, /th\\{color:var\\(--muted\\);position:sticky;top:0/, "Table headings remain locally pinned");
+  assert.doesNotMatch(globalHeader, /position\s*:\s*(?:sticky|fixed)/i, "The application header must scroll with the page");
+  assert.match(supervisor, /th\{color:var\(--muted\);position:sticky;top:0/, "Table headings remain locally pinned");
   assert.doesNotMatch(supervisor, /غرفة قيادة الجرد والمراقبة|ستظهر تغطية المواقع بعد اختيار جلسة جرد|الضغط على العملية يفتح بياناتها الحية|كل نتيجة تظهر بعددها ووحدتها وموقعها ومندوبها/);
   assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id).order('assigned_at'"));
   assert.ok(supervisor.includes(".eq('project_id',project.id).in('id',ids)"));
