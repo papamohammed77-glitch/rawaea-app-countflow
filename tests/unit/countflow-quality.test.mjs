@@ -315,7 +315,7 @@ test("planned assignments cannot enter the Counter workbench and active-session 
   assert.ok(todayCardRenderer.includes("(planned?'disabled aria-disabled=\"true\"':'')"));
 });
 
-test("separate Supervisor app remains live-monitoring and team-assignment only", () => {
+test("separate Supervisor app exposes Today, Operations, Team and KPI workspaces without admin lifecycle controls", () => {
   const admin = read("countflow-admin.html");
   const supervisor = read("Countflow-supervisor.html");
   assert.match(admin, /sessionWorkflowPanel/);
@@ -325,8 +325,10 @@ test("separate Supervisor app remains live-monitoring and team-assignment only",
   assert.match(admin, /count_generate_recount_tasks/);
   assert.match(admin, /count_set_alert_status/);
   assert.match(admin, /count_waive_device_queue/);
-  assert.match(supervisor, /data-tab="live"/);
-  assert.match(supervisor, /data-tab="team"/);
+  for (const tab of ["today", "operations", "team", "kpis"]) assert.ok(supervisor.includes('data-tab="' + tab + '"'));
+  assert.match(supervisor, /count_session_kpis/);
+  assert.match(supervisor, /count_operation_member_kpis/);
+  assert.match(supervisor, /count_rotate_session_member/);
   assert.doesNotMatch(supervisor, /count_create_import_batch|count_commit_import_batch|count_set_alert_status|count_transition_session|count_approve_reconciliation/);
 });
 
@@ -1186,15 +1188,16 @@ test("authenticated clients cannot select platform-owner identity columns from p
   assert.doesNotMatch([admin,counter,supervisor,control].join("\\n"), /count_projects'\)\.select\('\*'\)|count_sessions'\)\.select\('\*'\)/);
 });
 
-test("Supervisor lists only active supervisor project scopes and deletes one assignment row by ID", () => {
+test("Supervisor scopes project visibility and rotates or pauses assignments without deleting history", () => {
   const supervisor = read("Countflow-supervisor.html");
   assert.ok(supervisor.includes("supervisorMemberships=allowedSupervisors"), "Permission-authorized supervisor memberships must be retained as the authorization scope");
   assert.ok(supervisor.includes("count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'"), "Supervisor app entry must use its application permission");
   assert.ok(supervisor.includes("count_project_count_capable_members"), "Supervisor roster must use count-capable membership projection");
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}])"), "Project visibility in the UI must match supervisor memberships");
-  assert.ok(supervisor.includes("data-remove-assignment=\"'+x.id+'\""), "The action must carry one assignment primary key");
-  assert.ok(supervisor.includes(".delete().eq('id',b.dataset.removeAssignment).eq('session_id',session.id)"), "The delete must target one assignment row and stay session-scoped");
-  assert.doesNotMatch(supervisor, /\.delete\(\)\.eq\('session_id',session\.id\)\.eq\('member_id',b\.dataset\.removeAssignment\)/, "Do not delete all assignment rows for the same member in a session");
+  assert.ok(supervisor.includes("data-rotate-assignment"), "Active assignments must expose a safe rotation action");
+  assert.ok(supervisor.includes("data-resume-assignment"), "Paused assignments must expose a resume action");
+  assert.ok(supervisor.includes("count_rotate_session_member"), "Pause/resume/replace must execute through the server RPC");
+  assert.doesNotMatch(supervisor, /data-remove-assignment|\.from\('count_assignments'\)\.delete\(/, "Assignment history must not be physically deleted by the supervisor app");
 });
 
 test("other owner actor columns remain inaccessible while operational columns stay readable", () => {
@@ -3825,3 +3828,40 @@ test('Counter product-read RLS is consolidated without losing completed-assignme
  assert.ok(migration.includes('counter_can_read_location'));
  assert.ok(migration.includes('CREATE POLICY count_products_read'));
 });
+
+test("Supervisor PWA has an app-specific launch target and is included in Pages and service-worker assets", () => {
+  const manifest = JSON.parse(read("countflow-supervisor.webmanifest"));
+  assert.equal(manifest.start_url, "./Countflow-supervisor.html");
+  assert.equal(manifest.id, "./Countflow-supervisor.html");
+  assert.equal(manifest.display, "standalone");
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "192x192"));
+  assert.ok(manifest.icons.some((icon) => icon.sizes === "512x512"));
+  assert.ok(read("Countflow-supervisor.html").includes('rel="manifest" href="./countflow-supervisor.webmanifest"'));
+  assert.ok(read("countflow-sw.js").includes("'./countflow-supervisor.webmanifest'"));
+  assert.ok(read("scripts/build-pages.sh").includes("countflow-supervisor.webmanifest"));
+  assert.ok(read("_headers").includes("/countflow-supervisor.webmanifest"));
+});
+
+test("Shared CountFlow core owns the PWA installation lifecycle", () => {
+  const core = read("countflow-core.js");
+  const supervisor = read("Countflow-supervisor.html");
+  assert.match(core, /function createInstallController\(onState\)/);
+  assert.match(core, /beforeinstallprompt/);
+  assert.match(core, /appinstalled/);
+  assert.match(core, /createInstallController: createInstallController/);
+  assert.match(supervisor, /CF_Core\.createInstallController\(state=>/);
+});
+
+test("Supervisor rotation migration is permission-gated, transactional and preserves count history", () => {
+  const migration = read("database/migrations/20261208000226_countflow_supervisor_team_rotation_v1.sql");
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /SET search_path TO ''/);
+  assert.match(migration, /counting_private\.has_project_permission/);
+  assert.match(migration, /count\.entry\.create/);
+  assert.match(migration, /count_session_team_members/);
+  assert.match(migration, /count_history_preserved/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.count_rotate_session_member/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.count_rotate_session_member[\s\S]*TO authenticated/);
+  assert.doesNotMatch(migration, /^\s*DELETE\s+/im);
+});
+
