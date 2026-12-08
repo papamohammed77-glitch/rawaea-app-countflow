@@ -820,7 +820,7 @@ test("Admin bootstrap isolates the immutable UUID-bound platform owner from scop
   assert.ok(bootstrap.includes("count_roles(role_key,scope)"));
   assert.ok(bootstrap.includes("count_has_client_permission"));
   assert.ok(bootstrap.includes("client.read"));
-  assert.ok(bootstrap.includes("db.auth.signOut()"));
+  assert.ok(bootstrap.includes("db.auth.signOut({scope:'local'})"));
   assert.ok(!bootstrap.includes("platform.license.manage"));
 });
 
@@ -1832,7 +1832,7 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
  assert.ok(admin.includes('id="catalogRefresh"'),"The catalogue retry action must remain available");
  assert.match(admin,/showLogin\(friendlyErrorMessage\(e\)\)/,
   "Only a bootstrap failure without an authenticated user should return to login");
- assert.match(admin,/if\(!projectMemberships\?\.length\)\{await db\.auth\.signOut\(\);state\.user=null;showLogin/,
+ assert.match(admin,/if\(!projectMemberships\?\.length\)\{await db\.auth\.signOut\(\{scope:'local'\}\);state\.user=null;showLogin/,
   "Explicit authorization failures must still sign out rather than being masked");
 });
 
