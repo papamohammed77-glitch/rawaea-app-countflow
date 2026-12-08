@@ -1456,7 +1456,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(lookup.filters).toContainEqual({ column: "project_id", op: "eq", value: "qa-counter-project" });
     expect(lookup.filters).toContainEqual({ column: "is_active", op: "eq", value: true });
     expect(lookup.filters.find((filter: any) => filter.op === "textSearch")).toMatchObject({
-      column: "search_text", options: { type: "raw", config: "simple" },
+      column: "search_text", options: { config: "simple" },
     });
     expect(lookup.limit).toBe(20);
     await page.locator('#productSearchResults [data-product-search-id="qa-counter-product"]').click();

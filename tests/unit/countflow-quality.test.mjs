@@ -592,7 +592,7 @@ test("Counter smart product search builds safe prefix queries and ranks explicit
     { id: "a", name: "Alpha Product", sku: "SKU-A" }
   ], "beta");
   assert.equal(ranked[0].id, "b");
-  assert.match(counter, /\.textSearch\('search_text',tsQuery,\{type:'raw',config:'simple'\}\)\.limit\(20\)/);
+  assert.match(counter, /\.textSearch\('search_text',tsQuery,\{config:'simple'\}\)\.limit\(20\)/);
   assert.match(counter, /\.eq\('project_id',projectId\)\.eq\('is_active',true\)/);
   assert.match(counter, /data-product-search-id=.+esc\(row\.id\)/);
   assert.match(counter, /async function selectCounterSearchProduct\(productId\)/);

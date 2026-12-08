@@ -1391,7 +1391,7 @@ async function runCounterSmartSearch(value,{quiet=false,requestSeq=null}={}){
   const {data,error}=await sb.from('count_products')
    .select('id,sku,barcode,name,category,base_unit,units,image_url,catalog_product_id')
    .eq('project_id',projectId).eq('is_active',true)
-   .textSearch('search_text',tsQuery,{type:'raw',config:'simple'}).limit(20);
+   .textSearch('search_text',tsQuery,{config:'simple'}).limit(20);
   if(sequence!==counterSearchRequestSeq||project?.id!==projectId||session?.id!==sessionId||member?.id!==memberId||product)return [];
   if(error)throw error;
   const rows=rankCounterSearchProducts(data||[],query);

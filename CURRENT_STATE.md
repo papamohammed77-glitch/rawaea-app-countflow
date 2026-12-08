@@ -1,4 +1,11 @@
 # LVE-846 — تطوير البحث الذكي وحماية مسار المسح في تطبيق مسؤول العد
+### Phase 1 API compatibility hardening
+- Reviewed the official Supabase JavaScript/PostgREST contract: explicit textSearch types are plain/phrase/websearch; leaving type omitted selects the default raw \`to_tsquery\` operator, required for the sanitized \`:*\` prefix expressions.
+- Removed unsupported \`type: 'raw'\` from the query, retaining \`config: 'simple'\`, project/active filters, and the bounded prefix query.
+- Updated Unit and Playwright mock assertions to enforce the documented default-to-tsquery behavior.
+- Previous CI runs started on earlier SHAs; this API-compatible correction must pass a fresh run before completion.
+
+
 ### Phase 1 CI follow-up — final extraction boundary
 - The second run passed the planned-session contract but still failed LVE-790 because its helperEnd delimiter included the opening brace in the quoted source marker (\`findProduct(){\`).
 - Updated that exact marker to \`findProduct(options={}){\`; the paired render helper extraction already used the updated signature.
