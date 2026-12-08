@@ -3879,7 +3879,8 @@ test("Supervisor rotation migration is permission-gated, transactional and prese
 });
 
 
-\ntest("Counter Today empty-state renderer does not depend on removed guidance nodes", () => {
+
+test("Counter Today empty-state renderer does not depend on removed guidance nodes", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("function renderTodayView(message){");
   const end = counter.indexOf("async function openAssignedSession(", start);
