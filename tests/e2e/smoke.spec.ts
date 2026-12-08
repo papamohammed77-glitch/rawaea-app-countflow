@@ -241,7 +241,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
-  await page.addInitScript((configureOwnerWorkflow: boolean, configureSupervisorWorkspace: boolean) => {
+  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean }) => {
+    const { configureOwnerWorkflow, configureSupervisorWorkspace } = options;
     const client = {
       id: "00000000-0000-4000-8000-000000000011",
       code: "QA-CARREFOUR",
@@ -649,7 +650,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
     
     }
-  }, configureOwnerWorkflow, configureSupervisorWorkspace);
+  }, { configureOwnerWorkflow, configureSupervisorWorkspace });
 }
 
 function requireEnv(...values: string[]) {
@@ -1074,7 +1075,7 @@ test("Counter preserves an authenticated session and explains how to obtain a pr
   await page.locator("#loginBtn").click();
 
   await expect(page.locator("#login")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("لا يملك عضوية مشرف جرد نشطة");
+  await expect(page.locator("#loginError")).toContainText("غير مرتبط بعضوية نشطة");
   await expect(page.locator("#loginLogoutBtn")).toBeVisible();
   const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
   expect(state.sessionActive).toBe(true);
