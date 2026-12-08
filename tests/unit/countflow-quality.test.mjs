@@ -3828,7 +3828,8 @@ test('Account tab reports device approval and last successful sync without eleva
  assert.ok(source.includes('accountLastSync'));
  assert.ok(source.includes('countflow-last-successful-sync:'));
  assert.ok(source.includes('countflow-device-approved:'));
- assert.ok(source.includes('إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري'));
+ assert.doesNotMatch(source, /إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري/, 'Account tab must not render coaching copy');
+ assert.ok(source.includes('accountLastSync'), 'Last successful sync remains available to the account controller');
 });
 
 
