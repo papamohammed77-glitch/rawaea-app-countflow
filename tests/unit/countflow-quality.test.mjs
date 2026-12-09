@@ -4177,3 +4177,64 @@ test("Counter My Log view model omits zero and negative effective totals after c
   assert.equal(groups.length,1);assert.deepEqual(groups[0].shelves[0].cards.map(card=>card.row.product_id),["active"]);
 });
 
+test("Counter resolveBarcode classifies assigned locations, registered units, products and unknown codes", async () => {
+  const counter=read("countflow.html");
+  const start=counter.indexOf("function normalizeCounterBarcode(");
+  const end=counter.indexOf("async function showCounterBarcodeAlert(",start);
+  assert.ok(start>=0&&end>start,"Typed resolver source must be isolated");
+  const resolverSource=counter.slice(start,end);
+  const product={id:"p1",project_id:"project-1",sku:"SKU-1",barcode:"PRODUCT-1",name:"صنف تجريبي",base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"UNIT-12"}]};
+  const calls=[];
+  const fakeSb={from(table){
+    const filters={table};
+    const query={
+      select(){return query},
+      eq(key,value){filters[key]=value;return query},
+      contains(key,value){filters[key]=value;return query},
+      limit(){calls.push({...filters});let data=[];
+        if(table==="count_products"&&filters.units)data=filters.units[0].barcode==="UNIT-12"?[product]:[];
+        else if(table==="count_products"&&filters.barcode)data=filters.barcode==="PRODUCT-1"?[product]:[];
+        else if(table==="count_products"&&filters.sku)data=filters.sku==="SKU-1"?[product]:[];
+        return Promise.resolve({data,error:null});
+      }
+    };
+    return query;
+  }};
+  const site={id:"site-1",code:"SITE-1",name:"المخزن",location_type:"warehouse",parent_id:null};
+  const location={id:"loc-1",code:"LOC-1",name:"رف 1",location_type:"shelf",parent_id:"site-1"};
+  const context={
+    session:{status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,
+    counterSites:[site],locations:[location],allLocations:[site,location],selectedCounterSiteId:null,
+    counterIsSiteLocation:row=>["site","warehouse","market"].includes(row.location_type),
+    counterIsDescendantOf:(id,ancestor)=>id===ancestor||(id==="loc-1"&&ancestor==="site-1"),
+    counterUnitRows:item=>[{name:item.base_unit,isBase:true,barcode:item.barcode},...item.units.map(unit=>({...unit,isBase:false}))],
+    $:id=>({value:""})
+  };
+  const resolve=vm.runInNewContext("(()=>{"+resolverSource+";return resolveBarcode})()",context);
+  const shelf=await resolve("LOC-1");
+  assert.equal(shelf.type,"location");assert.equal(shelf.data.kind,"shelf");assert.equal(shelf.data.location.id,"loc-1");
+  assert.equal(calls.length,0,"Assigned location code must resolve before product/unit queries");
+  const siteResult=await resolve("SITE-1");
+  assert.equal(siteResult.type,"location");assert.equal(siteResult.data.kind,"site");
+  const unit=await resolve("UNIT-12");
+  assert.equal(unit.type,"unit");assert.equal(unit.data.product.id,"p1");assert.equal(unit.data.unit.name,"كرتونة");
+  const item=await resolve("PRODUCT-1");
+  assert.equal(item.type,"product");assert.equal(item.data.product.id,"p1");
+  const unknown=await resolve("NOT-FOUND");
+  assert.equal(unknown.error,"الباركود غير معروف");
+  assert.ok(calls.some(row=>row.barcode==="PRODUCT-1"),"Product lookup must use count_products.barcode");
+  assert.ok(calls.some(row=>row.units),"Unit lookup must query the existing units JSONB");
+});
+
+test("Counter unified barcode handler selects the matched unit and uses SweetAlert for unknown barcodes", () => {
+  const source=read("countflow.html");
+  assert.match(source,/async function handleUnifiedBarcodeEntry\\(options=\\{\\}\\)/);
+  assert.match(source,/await activateCounterProduct\\(matched,matchedUnit,code,isCurrent\\)/);
+  assert.match(source,/await showCounterBarcodeAlert\\('الباركود غير معروف\\. تأكد من مسحه بشكل صحيح','باركود غير معروف','error'\\)/);
+  assert.match(source,/select\\.value=selected;select\\.disabled=rows\\.length<=1/);
+  assert.match(source,/select\\.onchange=\\(\\)=>updateCounterUnitHint\\(product\\)/);
+  assert.doesNotMatch(source,/async function findLocation\\(\\)/);
+  assert.equal((source.match(/async function findProduct\\(options=\\{\\}\\)/g)||[]).length,1);
+  assert.match(source,/async function findProduct\\(options=\\{\\}\\)\\{return handleUnifiedBarcodeEntry\\(options\\)\\}/);
+});
+
