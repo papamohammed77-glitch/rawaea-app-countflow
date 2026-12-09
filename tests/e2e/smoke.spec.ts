@@ -1318,14 +1318,14 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
 
     const nav=page.locator("#counterBottomNav");
     await expect(nav).toBeVisible();
-    for(const [tab,label] of [["today","اليوم"],["count","الجرد"],["history","السلة"],["completed","العمليات المكتملة"],["account","حسابي"]]){
+    for(const [tab,label] of [["today","اليوم"],["count","الجرد"],["history","سجلي"],["completed","العمليات المكتملة"],["account","حسابي"]]){
       await expect(nav.locator('button[data-tab="'+tab+'"]')).toContainText(label);
     }
     await page.locator('#recountTasksDisclosure summary').click();
     await expect(page.locator("#tab-recounts")).toBeVisible();
     await nav.locator('button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
-    await expect(page.locator("#counterCart")).toBeVisible();
+    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
     await nav.locator('button[data-tab="completed"]').click();
     await expect(page.locator("#tab-completed")).toBeVisible();
     await nav.locator('button[data-tab="account"]').click();
@@ -1444,7 +1444,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await nav.locator('button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
     await expect(page.locator("#counterCart")).toBeVisible();
-    await expect(page.locator("#historyList")).toContainText("لا توجد عملية جرد لعرض السجل");
+    await expect(page.locator("#counterCart")).toHaveCount(0);
     await nav.locator('button[data-tab="completed"]').click();
     await expect(page.locator("#tab-completed")).toBeVisible();
     await expect(page.locator("#completedOperationsList")).toContainText("لا توجد عمليات مكتملة");
@@ -1576,70 +1576,21 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
   });
 
-  test("result history groups repeated product counts by assigned shelf without merging rows", async ({ page }) => {
-    await installMockCounterSession(page, 8);
-    await page.goto("/countflow.html");
-    await page.locator("#email").fill("qa.counter@example.invalid");
-    await page.locator("#password").fill("qa-counter-password");
-    await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
-    await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    const headings = await page.locator("#counterCartItems .counter-cart-location-heading strong").allTextContents();
-    expect(headings).toEqual(["QA Aisle 01", "QA Aisle 02"]);
-    expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(8);
-    expect(await page.locator("#counterCartItems .counter-cart-item > strong").filter({hasText:/^QA Test Item$/}).count()).toBe(4);
-  });
-
-  test("read-only result cards show product images and identifiers while preserving the same item on separate shelves", async ({ page }) => {
-    await installMockCounterSession(page, 8);
-    await page.goto("/countflow.html");
-    await page.locator("#email").fill("qa.counter@example.invalid");
-    await page.locator("#password").fill("qa-counter-password");
-    await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
-    await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    const groups = page.locator("#historyList .counter-result-group");
-    await expect(groups).toHaveCount(2);
-    await expect(groups.nth(0).locator(".counter-result-group-head strong")).toHaveText("QA Aisle 01");
-    await expect(groups.nth(1).locator(".counter-result-group-head strong")).toHaveText("QA Aisle 02");
-    await expect(page.locator("#historyList .counter-result-card")).toHaveCount(8);
-    const firstShelfItem = page.locator('#historyList .counter-result-card[data-product-id="qa-counter-product"][data-location-id="qa-counter-location"]');
-    const secondShelfItem = page.locator('#historyList .counter-result-card[data-product-id="qa-counter-product"][data-location-id="qa-counter-location-2"]');
-    await expect(firstShelfItem).toHaveCount(2);
-    await expect(secondShelfItem).toHaveCount(2);
-    await expect(firstShelfItem.first().locator("img")).toHaveAttribute("src", /qa-images\.example\.invalid/);
-    await expect(firstShelfItem.first().locator("img")).toHaveAttribute("alt", "QA Test Item");
-    await expect(firstShelfItem.first()).toContainText("QA_EAN_001");
-    await expect(firstShelfItem.first()).toContainText("case");
-    await expect(firstShelfItem.first().locator("button")).toHaveCount(0);
-  });
-});
-
-test.describe("CountFlow counter aggregate totals", () => {
-  test("shows full-session base quantities even when only the newest 40 history entries are loaded", async ({ page }) => {
+  test("My Log hides legacy individual count rows until grouped cards are built in Task 2", async ({ page }) => {
     await installMockCounterSession(page, 45);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-
     await expectCounterLoggedIn(page);
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#counterCart")).toBeVisible();
-    await expect(page.locator("#cartSavedCount")).toHaveText("٤٥");
-    await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");
-    await expect(page.locator("#cartRangeLabel")).toContainText("عرض 40 من 45 إدخال");
-    expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(40);
-
-    await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#historyRangeLabel")).toContainText("عرض 40 من 45 إدخال");
-    await expect(page.locator("#historyList .counter-result-card")).toHaveCount(40);
-    await page.locator("#loadMoreHistoryBtn").click();
-    await expect(page.locator("#historyRangeLabel")).toContainText("عرض 45 من 45 إدخال");
-    await expect(page.locator("#historyList .counter-result-card")).toHaveCount(45);
-    await expect(page.locator("#cartRangeLabel")).toContainText("عرض 45 من 45 إدخال");
-    expect(await page.locator("#counterCartItems .counter-cart-item").count()).toBe(45);
-    await expect(page.locator("#cartQuantitySummary")).toContainText("٤٩٦ pcs");
+    await expect(page.locator("#tab-history")).toBeVisible();
+    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
+    await expect(page.locator("#counterCart")).toHaveCount(0);
+    await expect(page.locator("#counterCartItems")).toHaveCount(0);
+    await expect(page.locator("#historyList")).toHaveCount(0);
+    await expect(page.locator("#tab-history .counter-result-card")).toHaveCount(0);
+    await expect(page.locator("#tab-history")).not.toContainText("السلة");
   });
 });
 
@@ -1658,7 +1609,6 @@ test.describe("CountFlow counter local unit totals", () => {
     await page.locator("#barcode").press("Enter");
     await expect(page.locator("#unit")).toHaveValue("case");
     await page.locator("#quantity").fill("2");
-    await expect(page.locator("#cartQuantitySummary")).toContainText("٢٤ pcs");
 
     await page.context().setOffline(true);
     await page.locator("#saveBtn").click();
@@ -1669,8 +1619,7 @@ test.describe("CountFlow counter local unit totals", () => {
     await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","auto");
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 10000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#cartPendingCount")).toHaveText("1");
-    await expect(page.locator("#cartQuantitySummary")).toContainText("٢٤ pcs");
+    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
     expect(await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry").length)).toBe(0);
   });
@@ -1781,8 +1730,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#counterCart")).toBeVisible();
-    await expect(page.locator("#cartQuantitySummary")).toContainText("٣٦ pcs");
-    await expect(page.locator("#cartTotalsState")).toContainText("بوحدة الأساس لكل صنف");
+    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
     const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries[0]);
     expect(saved.quantity).toBe(3);
