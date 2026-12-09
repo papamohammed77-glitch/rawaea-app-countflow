@@ -3668,16 +3668,17 @@ test("CountFlow service worker invalidates old field-app shells after the member
 });
 
 
-test('Counter result history uses server-side location/shelf ordering and stable keyset pagination', () => {
+test('Counter My Log keeps the legacy renderer dormant until grouped cards are implemented', () => {
   const source = read("countflow.html");
-  assert.match(source, /count_get_counter_cart_page/);
-  assert.match(source, /p_after_location_order_key:\s*cursor\.location_order_key/);
-  assert.match(source, /p_after_counted_at:\s*cursor\.counted_at/);
-  assert.match(source, /p_after_entry_id:\s*cursor\.id/);
-  const migration = read("database/migrations/20261205180037_countflow_counter_assignment_only_cart_order_lve_829.sql");
-  assert.match(migration, /ORDER BY s\.order_key ASC\s*,\s*s\.counted_at DESC\s*,\s*s\.id DESC/i);
-  assert.match(source, /counter-cart-location-heading/);
-  assert.doesNotMatch(source, /\.range\(from,to\)/);
+  const tab = source.match(/<div id="tab-history" class="hidden">[\s\S]*?<\/div>/)?.[0] || "";
+  assert.match(source, /async function renderCounterCart\(\)/);
+  assert.match(tab, /id="myLogPlaceholder"/);
+  assert.match(tab, /سيتم بناء البطاقات المجمعة في المهمة 2/);
+  assert.doesNotMatch(tab, /counterCart|historyList|counter-result-card|count_entries/);
+  const openTab = source.match(/async function openCounterTab\(tab\)\{[\s\S]*?\n\}/)?.[0] || "";
+  assert.doesNotMatch(openTab, /loadHistory\(/);
+  assert.doesNotMatch(source, /await renderCounterCart\(\)/);
+  assert.doesNotMatch(source, /await renderCounterResults\(\)/);
 });
 
 test('Counter operation and location access fail closed without an explicit assignment', () => {
@@ -3705,25 +3706,14 @@ test('Counter result cart keeps each product/location count row independent', ()
 });
 
 
-test('Counter Results tab renders immutable POS-inspired cards with validated product images', () => {
+test('Counter My Log exposes only the Task 2 grouped-card placeholder', () => {
   const source = read("countflow.html");
+  const tab = source.match(/<div id="tab-history" class="hidden">[\s\S]*?<\/div>/)?.[0] || "";
+  assert.match(tab, /id="myLogPlaceholder"/);
+  assert.match(tab, /سيتم بناء البطاقات المجمعة في المهمة 2/);
+  assert.doesNotMatch(tab, /counterCart|counterCartItems|cartSavedCount|historyList|counter-result-card/);
+  assert.doesNotMatch(source, /<span>السلة<\/span>|سلة العملية الحالية/);
   assert.match(source, /function renderCounterResults\(\)/);
-  assert.match(source, /counter-result-card/);
-  assert.match(source, /counter-result-media/);
-  assert.match(source, /data-entry-id=/);
-  assert.match(source, /data-product-id=/);
-  assert.match(source, /data-location-id=/);
-  assert.match(source, /item\.barcode\|\|row\.scan_code/);
-  assert.match(source, /row\.unit\|\|item\.base_unit/);
-  assert.match(source, /counting-product-images'\)\.createSignedUrls\(batch,3600\)/);
-  assert.match(source, /isProjectProductImagePath\(reference,project\?\.id,item\.catalog_product_id\)/);
-  assert.match(source, /PRODUCT_IMAGE_FALLBACK/);
-  assert.match(source, /select\('id,sku,name,barcode,base_unit,units,image_url,catalog_product_id'\)/);
-  assert.match(source, /for\(const row of counterCartRows\)/);
-  assert.match(source, /location_order_key\|\|place\.key\|\|row\.location_id/);
-  assert.match(source, /loadMoreHistoryBtn/);
-  assert.match(source, /count_get_counter_cart_page/);
-  assert.doesNotMatch(source, /<button[^>]*data-entry-id=/);
 });
 
 test('Counter location navigation remains available but is secondary and collapsed by default', () => {
@@ -3766,7 +3756,7 @@ test('Counter exposes one persistent five-destination navigation and keeps recou
  const source=read('countflow.html');
  const nav=source.match(/<nav id="counterBottomNav"[\s\S]*?<\/nav>/)?.[0]||'';
  assert.ok(nav);
- for(const [tab,label] of [['today','اليوم'],['count','الجرد'],['history','السلة'],['completed','العمليات المكتملة'],['account','حسابي']]){
+ for(const [tab,label] of [['today','اليوم'],['count','الجرد'],['history','سجلي'],['completed','العمليات المكتملة'],['account','حسابي']]){
   assert.ok(nav.includes('data-tab="'+tab+'"'));
   assert.ok(nav.includes(label));
  }
