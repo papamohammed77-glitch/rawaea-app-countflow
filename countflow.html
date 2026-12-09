@@ -1541,19 +1541,6 @@ async function openCompletedWorkspace(){
 }
 
 /* Retained legacy render helpers: intentionally dormant because their cart DOM was removed. */
-function counterLocationPath(locationId){
- const byId=new Map([...(allLocations||[]),...Object.values(counterCartLocations||{})].map(row=>[row.id,row]));
- const chain=[],visited=new Set();let current=byId.get(locationId);
- while(current&&!visited.has(current.id)&&chain.length<24){
-  visited.add(current.id);
-  const order=Math.trunc(Number(current.sort_order)||0)+2147483648;
-  chain.push({key:String(order).padStart(10,'0')+':'+String(current.code||'').toLowerCase()+':'+current.id,name:current.name||current.code||'موقع'});
-  current=byId.get(current.parent_id);
- }
- chain.reverse();
- return {key:chain.map(x=>x.key).join('/'),label:chain.map(x=>x.name).join(' / ')||byId.get(locationId)?.name||'موقع غير محدد'};
-}
-
 async function hydrateCounterCartDetails(rows,reset=false){
  if(reset){counterCartProducts={};counterCartImageUrls={};counterCartLocations={...Object.fromEntries((allLocations||[]).map(x=>[x.id,x]))}}
  const pids=[...new Set((rows||[]).map(x=>x.product_id).filter(id=>id&&!counterCartProducts[id]))];
