@@ -1,6 +1,6 @@
 # LVE-2026-12-10-TASK3 — تمييز البطاقات المتعددة في «سجلي»
 
-**الحالة:** CODE IMPLEMENTED؛ اختبارات المصدر/الوحدة أضيفت؛ CI بعد commit قيد التحقق؛ قبول E2E الحي OPEN.
+**الحالة:** COMPLETED WITH LIMITATIONS — CODE + TASK-SPECIFIC UNIT TEST PASS؛ GLOBAL CI ما زال يفشل في 10 اختبارات سابقة خارج النطاق؛ قبول E2E الحي OPEN.
 **التاريخ:** 10 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
@@ -15,11 +15,13 @@
 - CODE VERIFIED: لم يتغير تجميع المهمة 2 أو ترتيبه أو RPC الشخصي.
 - CODE VERIFIED: لم يتم توصيل فتح تفاصيل البطاقة؛ المهمة 4 لم تبدأ.
 - DATABASE VERIFIED: لم يحدث DDL/DML/Migration أو تعديل RPC/RLS أو كتابة إلى `count_entries`.
-- TEST VERIFIED: أضيف اختبار بذاكرة فقط لصنف يظهر في ثلاثة أرفف/موقعين وآخر يظهر مرة واحدة؛ CI الجديد قيد التحقق.
+- TEST VERIFIED: الاختبار 247 — `Counter My Log highlights every repeated product card across three locations and leaves unique products plain` — PASS؛ والاختبار 246 للترتيب الهرمي PASS.
+- CI VERIFIED WITH LIMITATIONS: Quality Gate run 925 (ID 48425445432) FAILURE؛ Counter Quality run 166 (ID 48425445501) FAILURE. كلاهما سجل 237 PASS / 10 FAIL من 247؛ فشلت الاختبارات العشرة السابقة نفسها (11، 22، 24، 26، 113، 123، 196، 204، 220، 223). لم تفشل اختبارات My Log 246/247.
+- CI STEPS: Deno Edge Function type-check PASS؛ خطوة build وPlaywright في Quality Gate SKIPPED بسبب فشل unit/source؛ Counter browser E2E SKIPPED للسبب نفسه.
 - DOCUMENT ONLY: لقطات الأقسام 1–7 أقدم من الكود الحي ولا تمثل نسخة مطابقة له.
 - **المهمة 3 منفذة برمجياً؛ المهمة 4 لم تبدأ.**
 - **الملفات المعدلة:** `countflow.html`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-TASK3.md`.
-- **SHA الأساس:** `28de1e2a2be3802053151e3bbfe623fba5c04dbb`؛ الفرع `main`.
+- **Commit التطبيق والاختبارات:** `0489605148ea56b00a139e20eb7a4a84458388c2`; الفرع `main`؛ جرد الفروع بعد commit: `main` فقط.
 - **لا فروع أو بيانات تجريبية أو ملفات مؤقتة متروكة.**
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
