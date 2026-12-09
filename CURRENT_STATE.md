@@ -27,12 +27,13 @@
 
 ## بوابات الجودة
 
-- CI at app commit `19f007cc9e96c129abab76079791c76f1340d55f`: CountFlow quality gate run `48422146596` FAILURE; Counter Quality run `48422146539` FAILURE.
-- JavaScript syntax-check test passed after removal of the malformed inline image fallback handler. Focused hierarchy Unit test `Counter My Log groups effective rows by site then shelf then product` passed (test 246).
-- CI still had 11/246 failures. One was stale test #210 conflicting with the task-1 requirement to retain dormant legacy helpers; this commit aligns that assertion with the required inactive declarations and checks absence of old CSS/static markup. Other 10 failures concern unrelated assignment, scanner/barcode, fast-mode and location-navigation contracts. Playwright browser E2E was skipped because the Unit/source gate failed.
-
-- أضيف Unit test للترتيب الهرمي؛ نتائج CI ستوثق بعد تنفيذ GitHub Actions على commit المهمة.
-- Live database E2E: OPEN — لا توجد بيانات تشغيلية حقيقية، ولم تُنشأ بيانات QA.
+- CI النهائي على commit التطبيق/الاختبارات `590e97396fd4d9631a4c750772fa7eafecc1f595`:
+  - `CountFlow quality gate` run `48422473745`: FAILURE.
+  - `CountFlow Counter Quality` run `48422473575`: FAILURE.
+- Unit/source contract tests: **236 PASS / 10 FAIL من أصل 246**. الاختبار المستهدف الجديد `Counter My Log groups effective rows by site then shelf then product` (test 246) PASS؛ والاختبار المتعارض القديم #210 PASS بعد إصلاح عقده ليتوافق مع إبقاء الدوال القديمة خاملة.
+- فحص JavaScript syntax للتطبيقات PASS بعد إزالة handler الصورة المعيب.
+- الإخفاقات العشرة الباقية تخص عقود إسناد الجلسة، نصوص/عناصر الباركود والكاميرا، وضع الحفظ السريع، وتصفية/تنقل المواقع؛ لم تُعدل لأنها خارج نطاق المهمة 2.
+- Playwright browser E2E SKIPPED لأن بوابة Unit/source لم تمر. Live E2E أيضاً OPEN بسبب خلو staging من جلسات وإدخالات وأصناف.
 
 ## قاعدة البيانات والحوكمة
 

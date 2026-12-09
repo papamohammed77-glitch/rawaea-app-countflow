@@ -35,10 +35,11 @@
 
 ## 5. الاختبارات وحدود التحقق
 
-- CI at application commit `19f007cc9e96c129abab76079791c76f1340d55f`: `CountFlow quality gate` run `48422146596` FAILURE and `CountFlow Counter Quality` run `48422146539` FAILURE.
-- The repository-wide JavaScript syntax check passed after a malformed image inline handler was removed. The new focused hierarchy test passed as test `246`.
-- The 11 remaining failures included an obsolete test #210 that rejected the dormant legacy helper definitions preserved by task 1. The test is corrected in this documentation/test follow-up to assert those definitions appear once and are not invoked, while their old CSS/static DOM stays absent. Ten other failures concern unrelated assignment, scanner/barcode, fast-mode and location-navigation checks; they were not modified in task 2.
-- Playwright browser E2E was skipped because the Unit/source gate did not pass. No live E2E was possible with the empty staging dataset.
+- Final CI on application/test commit `590e97396fd4d9631a4c750772fa7eafecc1f595`: `CountFlow quality gate` run `48422473745` FAILURE; `CountFlow Counter Quality` run `48422473575` FAILURE.
+- Unit/source contract result: **236 PASS / 10 FAIL of 246**. The task-specific hierarchy test #246 passed; stale contract test #210 also passed after aligning it with task 1's required dormant helper declarations.
+- Repository-wide JavaScript syntax validation passed after removing the malformed inline image fallback handler.
+- The remaining ten failures concern assignment/session state, barcode and camera contracts, fast-mode save validation, and location navigation. These were not changed because they are outside task 2.
+- Playwright browser E2E was skipped because the Unit/source gate failed. Live E2E was not possible because staging contains no sessions, count entries, or products.
 
 - تحديث Source contracts لتتحقق من التجميع الهرمي وغياب تمييز التكرار وربط التفاصيل المؤجل.
 - إضافة Unit test ببيانات في الذاكرة للتحقق من ترتيب موقعين، وأرفف متعددة، وترتيب الأصناف داخل الرف.
