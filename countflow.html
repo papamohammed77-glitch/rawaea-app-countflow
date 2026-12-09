@@ -148,6 +148,20 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 .counter-search-status{display:block;margin-top:5px;color:var(--muted,#64748b);font-size:10px;line-height:1.6}
 @media(prefers-reduced-motion:reduce){.counter-search-result{scroll-behavior:auto}}
 
+.my-log-groups{display:grid;gap:13px}.my-log-group{display:grid;gap:8px}.my-log-group-head{display:flex;justify-content:space-between;gap:8px;padding:2px 3px;color:#334155;font-size:12px;font-weight:900}
+.my-log-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.my-log-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-width:0;width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:15px;background:#fff;text-align:right;color:#172033;cursor:pointer}
+.my-log-card.duplicate-card{background:#fef3c7;border:2px solid #dc2626}.my-log-card img{width:64px;height:64px;border-radius:11px;object-fit:cover;background:#f1f5f9}.my-log-card-main{display:grid;gap:4px;min-width:0}.my-log-card-main strong{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.my-log-card-main small{font-size:10px;color:#64748b;line-height:1.5;overflow-wrap:anywhere}.my-log-card-total{font-size:17px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums}.my-log-card-breakdown{font-size:10px;color:#475569;line-height:1.6}.my-log-warning{color:#b91c1c;margin-inline-start:4px}
+.my-log-pending{padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:11px}.my-log-empty{padding:28px 14px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:15px;background:#fff}
+.my-log-modal{position:fixed;inset:0;z-index:1250;display:grid;place-items:center;padding:12px;background:rgba(15,23,42,.55)}.my-log-modal.hidden{display:none}.my-log-dialog{width:min(620px,100%);max-height:min(88dvh,820px);overflow:auto;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.3);padding:15px}
+.my-log-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #e2e8f0}.my-log-detail-product{display:grid;grid-template-columns:94px minmax(0,1fr);gap:12px;align-items:center;margin:12px 0}
+.my-log-detail-product img{width:94px;height:94px;object-fit:cover;border-radius:13px;background:#f1f5f9}.my-log-detail-product strong{display:block;font-size:15px;line-height:1.6}.my-log-detail-product small{display:block;color:#64748b;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
+.my-log-unit-table{width:100%;border-collapse:collapse;font-size:11px;margin:10px 0}.my-log-unit-table th,.my-log-unit-table td{padding:8px 5px;border-bottom:1px solid #e2e8f0;text-align:right}.my-log-unit-table th{background:#f8fafc;color:#475569}
+.my-log-action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:12px}.my-log-action{display:grid;gap:7px;padding:11px;border:1px solid #e2e8f0;border-radius:12px;background:#fff}
+.my-log-action label{font-size:11px;font-weight:800;color:#334155}.my-log-action input,.my-log-action select{width:100%;min-width:0;padding:9px;border:1px solid #cbd5e1;border-radius:9px;background:#fff}
+.my-log-dialog-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:13px;padding-top:10px;border-top:1px solid #e2e8f0}.my-log-draft-status{font-size:10px;color:#64748b}.my-log-readonly{padding:8px 10px;border-radius:10px;background:#f8fafc;color:#64748b;font-size:11px}
+@media(max-width:520px){.my-log-cards{grid-template-columns:1fr}.my-log-action-grid{grid-template-columns:1fr}.my-log-dialog-foot{align-items:stretch;flex-direction:column}}
+
 </style></head>
 <body>
 <header><div><b>CountFlow</b><br><small>محطة الجرد الميداني</small></div><div style="text-align:left"><div id="userLabel">غير متصل</div><div class="sync" id="syncState">● اتصال مباشر</div></div></header>
@@ -229,7 +243,14 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 </div>
 </div>
 <details id="recountTasksDisclosure" class="counter-recount-disclosure"><summary>مهام إعادة العد المسندة إليّ</summary><div id="tab-recounts"><div class="panel"><div class="row"><b class="grow">مهام إعادة العد المسندة إليّ</b><button class="soft" id="refreshRecounts">تحديث</button></div><div id="recountTaskList" class="muted">جارٍ تحميل المهام…</div></div></div></details>
-<div id="tab-history" class="hidden"><div class="panel" id="myLogPlaceholder" role="status" aria-live="polite"><p class="muted">سيتم بناء البطاقات المجمعة في المهمة 2.</p></div></div>
+<div id="tab-history" class="hidden"><div class="panel">
+ <div class="row"><b class="grow">سجلي</b><button type="button" class="soft" id="refreshMyLogBtn">تحديث</button></div>
+ <div id="myLogPendingSummary"></div><div id="myLogCards" class="my-log-groups" aria-live="polite"><div class="my-log-empty">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div></div>
+</div></div>
+<div id="myLogDetailModal" class="my-log-modal hidden" role="presentation"><section class="my-log-dialog" role="dialog" aria-modal="true" aria-labelledby="myLogDetailTitle">
+ <div class="my-log-dialog-head"><strong id="myLogDetailTitle">تفاصيل الصنف</strong><button type="button" class="soft" id="myLogDetailClose" aria-label="إغلاق التفاصيل">إغلاق</button></div>
+ <div id="myLogDetailContent"></div><div class="my-log-dialog-foot"><small id="myLogDraftStatus" class="my-log-draft-status">لا توجد تعديلات معلقة.</small><button type="button" class="primary" id="myLogSaveActions" disabled>حفظ التعديلات</button></div>
+</section></div>
  <div id="tab-completed" class="hidden">
  <div id="completedOperationsPanel" class="panel">
   <div class="row"><b class="grow">العمليات التي أُغلقت وأُنجزت وكانت مسندة إليك</b><button type="button" class="soft" id="refreshCompletedOperations">تحديث</button></div>
@@ -375,7 +396,7 @@ function initCounterInstall(){
   if(button){event.preventDefault();requestCounterInstall()}
  });
 }
-let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='product',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=false,expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
+let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='product',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionDrafts=[],expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
 let queueReportPromise=null,queueReportRequested=false;
@@ -777,11 +798,8 @@ async function openCounterTab(tab){
  if(tab==='today'){await returnToToday();return}
  if(tab!=='count'&&(stream||cameraStarting))cameraStop('تم إيقاف الكاميرا عند مغادرة تبويب الجرد.');
  paintCounterTab(tab);updateCounterSaveState();
- try{
-  
-  if(tab==='completed')await loadCompletedOperations();
-  if(tab==='account')renderCounterAccount();
- }catch(error){console.error('[CountFlow Counter] tab load failed',error);toast('تعذر تحميل محتوى التبويب. تحقق من الاتصال ثم أعد المحاولة.',true)}
+ try{if(tab==='history')await loadMyLog(true);if(tab==='completed')await loadCompletedOperations();if(tab==='account')renderCounterAccount()}
+ catch(error){console.error('[CountFlow Counter] tab load failed',error);toast('تعذر تحميل محتوى التبويب. تحقق من الاتصال ثم أعد المحاولة.',true)}
 }
 function showApp(){
  $('login').classList.add('hidden');$('workspace').classList.remove('hidden');
@@ -1610,43 +1628,70 @@ async function openCompletedWorkspace(){
  $('sessionName').textContent='سجل العمليات المكتملة';$('sessionStatus').textContent='قراءة فقط';$('workbenchOperationLabel').textContent='سجل عملياتك المكتملة';
  updateCounterSaveState();return openCounterTab('completed');
 }
-async function loadHistory(){
- if(!session||!member){
-  $('myCount').textContent='0';$('historyList').textContent='لا توجد عملية جرد لعرض السجل.';
-  counterCartRows=[];counterCartOffset=0;counterCartCursor=null;counterCartTotal=0;
-  counterCartProducts={};counterCartImageUrls={};counterCartLocations={...Object.fromEntries((allLocations||[]).map(x=>[x.id,x]))};
-  counterCartServerTotalsByUnit={};counterCartTotalsLoadedAt=null;counterCartTotalsError=false;counterCartLocalConversionError=false;
-  return;
- }
- const filters=q=>q.eq('session_id',session.id).eq('member_id',member.id);
- const [total,cartTotals,page]=await Promise.all([
-  filters(sb.from('count_entries').select('id',{count:'exact',head:true})),
-  sb.rpc('count_get_counter_cart_totals',{p_session_id:session.id,p_device_id:deviceId}),
-  sb.rpc('count_get_counter_cart_page',{p_session_id:session.id,p_device_id:deviceId,p_after_location_order_key:null,p_after_counted_at:null,p_after_entry_id:null,p_limit:40})
- ]);
- counterCartServerTotalsByUnit={};counterCartTotalsError=!!cartTotals.error;counterCartTotalsLoadedAt=null;
- if(cartTotals.error)console.warn('Counter cart aggregate failed',cartTotals.error);
- else{
-  for(const row of cartTotals.data||[]){const unit=String(row.unit||'وحدة'),amount=Number(row.quantity_total);if(Number.isFinite(amount))counterCartServerTotalsByUnit[unit]=amount}
-  counterCartTotalsLoadedAt=new Date().toISOString();
- }
- if(total.error){console.warn('Counter count total failed',total.error);toast('تعذر تحديث إجمالي عملياتك. حاول مرة أخرى.',true);$('myCount').textContent='—'}
- else $('myCount').textContent=Number(total.count||0).toLocaleString('ar-EG');
- if(page.error){
-  console.warn('Counter ordered cart page failed',page.error);
-  $('historyList').textContent='تعذر تحميل نتيجة الجرد المرتبة. حاول تحديث الصفحة.';$('historyRangeLabel').textContent='تعذر تحميل النتائج';$('loadMoreHistoryBtn').disabled=true;
-  toast('تعذر تحميل نتيجة الجرد المرتبة؛ لم نعرض ترتيباً بديلاً غير مضمون.',true);
-  counterCartRows=[];counterCartOffset=0;counterCartCursor=null;counterCartTotal=Number(total.count||0);
-  return;
- }
- const rows=page.data||[];counterCartRows=rows;counterCartOffset=rows.length;counterCartTotal=Number(total.count??rows.length);
- const last=rows[rows.length-1];
- counterCartCursor=last?{location_order_key:last.location_order_key,counted_at:last.counted_at,id:last.id}:null;
- await hydrateCounterCartDetails(rows,true);
- 
- 
-}
 
+function myLogLocationPath(locationId){
+ const byId=new Map([...(allLocations||[]),...locations||[]].map(row=>[row.id,row]));const chain=[],visited=new Set();let current=byId.get(locationId);
+ while(current&&!visited.has(current.id)&&chain.length<24){visited.add(current.id);const rank=Math.trunc(Number(current.sort_order)||0)+2147483648;chain.push({key:String(rank).padStart(10,'0')+':'+String(current.code||'').toLowerCase()+':'+current.id,name:current.name||current.code||'موقع'});current=byId.get(current.parent_id)}
+ chain.reverse();return {key:chain.map(row=>row.key).join('/'),label:chain.map(row=>row.name).join(' / ')||'موقع غير محدد'};
+}
+async function hydrateMyLogProducts(rows){
+ const ids=[...new Set((rows||[]).map(row=>row.product_id).filter(Boolean))];
+ for(let offset=0;offset<ids.length;offset+=200){const {data,error}=await sb.from('count_products').select('id,project_id,sku,name,barcode,base_unit,units,image_url,catalog_product_id').eq('project_id',project.id).in('id',ids.slice(offset,offset+200));if(error)throw error;for(const item of data||[])myLogProducts[item.id]=item}
+ const paths=new Map();
+ for(const id of ids){const item=myLogProducts[id];if(!item||Object.prototype.hasOwnProperty.call(myLogImageUrls,id))continue;const ref=String(item.image_url||'').trim();if(!ref){myLogImageUrls[id]='';continue}const ext=safeExternalProductImageUrl(ref);if(ext){myLogImageUrls[id]=ext;continue}if(!isProjectProductImagePath(ref,project?.id,item.catalog_product_id)){myLogImageUrls[id]='';continue}if(!paths.has(ref))paths.set(ref,[]);paths.get(ref).push(id)}
+ const all=[...paths.keys()];
+ for(let offset=0;offset<all.length;offset+=50){const batch=all.slice(offset,offset+50);try{const {data,error}=await sb.storage.from('counting-product-images').createSignedUrls(batch,3600);if(error)throw error;const map=new Map((data||[]).filter(row=>row?.path).map(row=>[String(row.path),row.signedUrl||row.signedURL||'']));for(const path of batch)for(const id of paths.get(path)||[])myLogImageUrls[id]=map.get(path)||''}catch(error){console.warn('My Log image resolution failed',error);for(const path of batch)for(const id of paths.get(path)||[])myLogImageUrls[id]=''}}
+}
+function renderMyLog(){
+ const box=$('myLogCards');if(!box)return;if(!session||!member){box.innerHTML='<div class="my-log-empty">افتح عملية جرد مسندة إليك لعرض سجلك.</div>';return}
+ const positions=new Map();for(const row of myLogRows){if(!positions.has(row.product_id))positions.set(row.product_id,new Set());positions.get(row.product_id).add(row.location_id)}
+ const ordered=[...myLogRows].sort((a,b)=>{const aa=myLogLocationPath(a.location_id),bb=myLogLocationPath(b.location_id);return aa.key.localeCompare(bb.key)||String(myLogProducts[a.product_id]?.name||'').localeCompare(String(myLogProducts[b.product_id]?.name||''),'ar')});
+ const groups=[];let current=null;
+ for(const row of ordered){const place=myLogLocationPath(row.location_id);if(!current||current.key!==place.key){current={key:place.key,label:place.label,cards:[]};groups.push(current)}
+  const item=myLogProducts[row.product_id]||{},duplicate=(positions.get(row.product_id)?.size||0)>1,total=Number(row.counted_qty||0),base=String(row.base_unit||item.base_unit||'وحدة'),name=item.name||item.sku||'صنف بدون اسم';
+  let units=row.unit_breakdown||[];if(typeof units==='string'){try{units=JSON.parse(units)}catch(_){units=[]}}if(!Array.isArray(units))units=[];
+  const summary=units.map(unit=>Number(unit.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+String(unit.unit||'وحدة')+' = '+Number(unit.base_quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+base+(unit.entry_kind==='correction'?' · تصحيح':'')).join(' · ')||'لا يوجد تفصيل وحدات';
+  const image=myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK;
+  current.cards.push('<button type="button" class="my-log-card'+(duplicate?' duplicate-card':'')+'" data-mylog-product="'+esc(row.product_id)+'" data-mylog-location="'+esc(row.location_id)+'"><img src="'+esc(image)+'" alt="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\''+PRODUCT_IMAGE_FALLBACK+'\'"><span class="my-log-card-main"><strong>'+esc(name)+(duplicate?'<span class="my-log-warning" aria-label="الصنف مكرر في أكثر من موقع">⚠️</span>':'')+'</strong><small>'+esc(item.barcode||'بدون باركود')+'</small><span class="my-log-card-total">'+(Number.isFinite(total)?total.toLocaleString('ar-EG',{maximumFractionDigits:6}):'—')+' '+esc(base)+'</span><small class="my-log-card-breakdown">'+esc(summary)+'</small></span></button>');
+ }
+ box.innerHTML=groups.length?groups.map(group=>'<section class="my-log-group"><div class="my-log-group-head"><span>'+esc(group.label)+'</span><span>'+group.cards.length.toLocaleString('ar-EG')+' صنف</span></div><div class="my-log-cards">'+group.cards.join('')+'</div></section>').join(''):'<div class="my-log-empty">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>';
+}
+async function renderMyLogPending(){
+ const box=$('myLogPendingSummary');if(!box)return;if(!session||!member){box.innerHTML='';return}
+ try{const all=await queueAll(),pending=all.filter(row=>row.session_id===session.id&&row.member_id===member.id&&row.project_id===project.id&&row.device_id===deviceId&&!row.sync_error);box.innerHTML=pending.length?'<div class="my-log-pending" role="status">'+pending.length.toLocaleString('ar-EG')+' عملية محلية تنتظر المزامنة ولا تدخل في الإجمالي المثبت.</div>':''}catch(error){console.warn('My Log pending queue read failed',error)}
+}
+async function loadMyLog(force=false){
+ const box=$('myLogCards');if(!box)return;if(!session||!member||!deviceId){myLogRows=[];myLogLoadedFor=null;renderMyLog();return}
+ const key=[project.id,session.id,member.id,deviceId].join(':');if(myLogLoadedFor===key&&!force){renderMyLog();await renderMyLogPending();return}
+ box.innerHTML='<div class="my-log-empty">جارٍ تحميل سجلك…</div>';
+ const {data,error}=await sb.rpc('count_get_counter_my_log',{p_session_id:session.id,p_device_id:deviceId});
+ if(error){console.warn('count_get_counter_my_log failed',error);box.innerHTML='<div class="my-log-empty">تعذر تحميل السجل المجمّع. لم يتم عرض الإدخالات الفردية بديلاً عنه.</div>';toast('تعذر تحديث سجلك. تحقق من الاتصال.',true);await renderMyLogPending();return}
+ myLogRows=Array.isArray(data)?data:[];myLogLoadedFor=key;await hydrateMyLogProducts(myLogRows);renderMyLog();await renderMyLogPending();
+}
+function closeMyLogDetail(){ $('myLogDetailModal').classList.add('hidden');myLogSelected=null;myLogActionDrafts=[];$('myLogSaveActions').disabled=true;$('myLogDraftStatus').textContent='لا توجد تعديلات معلقة.'}
+function renderMyLogDetail(){
+ if(!myLogSelected)return;const {row,item}=myLogSelected,box=$('myLogDetailContent'),alternates=counterUnitRows(item).filter(unit=>!unit.isBase);
+ let rows=row.unit_breakdown||[];if(typeof rows==='string'){try{rows=JSON.parse(rows)}catch(_){rows=[]}}if(!Array.isArray(rows))rows=[];
+ const tbody=rows.map(unit=>'<tr><td>'+esc(unit.unit||'وحدة')+(unit.entry_kind==='correction'?' · تصحيح':'')+'</td><td>'+Number(unit.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.factor_to_base||1).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.base_quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td></tr>').join('');
+ const editable=session?.status==='active'&&member?.status==='active'&&deviceReady&&!localPaused,place=myLogLocationPath(row.location_id);
+ box.innerHTML='<div class="my-log-detail-product"><img src="'+esc(myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK)+'" alt="'+esc(item.name||'صورة الصنف')+'"><div><strong>'+esc(item.name||item.sku||'صنف')+'</strong><small>الباركود: '+esc(item.barcode||'—')+'</small><small>الوحدة الأساسية: '+esc(item.base_unit||'—')+'</small><small>الموقع / الرف: '+esc(place.label)+'</small></div></div><table class="my-log-unit-table"><thead><tr><th>الوحدة / الحدث</th><th>الكمية</th><th>المعامل</th><th>الإجمالي بالأساس</th></tr></thead><tbody>'+(tbody||'<tr><td colspan="4">لا توجد تفاصيل وحدات.</td></tr>')+'</tbody></table><div class="my-log-readonly">الإجمالي النهائي: <b>'+Number(row.counted_qty||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+esc(row.base_unit||item.base_unit||'')+'</b></div>'+
+ (editable?'<div class="my-log-action-grid"><div class="my-log-action"><label for="myLogBulkQuantity">استبدال الإجمالي (Bulk)</label><input id="myLogBulkQuantity" type="number" min="0" max="999999999" step="any" value="'+esc(String(row.counted_qty||0))+'"><button type="button" class="soft" data-mylog-action="bulk">تجهيز الإجمالي الجديد</button></div><div class="my-log-action"><label for="myLogPieceQuantity">إضافة بالقطعة</label><input id="myLogPieceQuantity" type="number" min="0.000001" max="999999999" step="any" value="1"><button type="button" class="soft" data-mylog-action="piece">+ إضافة كمية</button></div><div class="my-log-action"><label for="myLogExtraUnit">إضافة وحدة مسجلة</label><select id="myLogExtraUnit">'+(alternates.length?alternates.map(unit=>'<option value="'+esc(unit.name)+'">'+esc(unit.name)+' × '+Number(unit.factor_to_base).toLocaleString('ar-EG')+'</option>').join(''):'<option value="">لا توجد وحدات مسجلة</option>')+'</select><input id="myLogExtraQuantity" type="number" min="0.000001" max="999999999" step="any" value="1"><button type="button" class="soft" data-mylog-action="unit" '+(!alternates.length?'disabled':'')+'>+ إضافة وحدة</button></div><div class="my-log-action"><label>حذف البطاقة</label><small class="muted">سيُسجل تصحيح إلى صفر، دون حذف الأحداث السابقة.</small><button type="button" class="danger" data-mylog-action="delete">حذف البطاقة</button></div></div>':'<div class="my-log-readonly">السجل للقراءة فقط في هذه الحالة.</div>');
+}
+function stageMyLogEvent(event){if(!myLogSelected||!event)return;if(event.entry_kind==='correction'&&myLogActionDrafts.some(item=>item.entry_kind==='correction')){toast('يوجد تصحيح مجهز لهذه البطاقة بالفعل.',true);return}myLogActionDrafts.push(event);$('myLogDraftStatus').textContent=myLogActionDrafts.length+' حدث جاهز للحفظ.';$('myLogSaveActions').disabled=false}
+async function myLogStageAction(action){
+ if(!myLogSelected||session?.status!=='active'||member?.status!=='active'||!deviceReady||localPaused){toast('التعديل يتطلب عملية نشطة وجهازاً معتمداً.',true);return}
+ const {row,item}=myLogSelected,base=String(item.base_unit||'').trim();if(!base){toast('لا توجد وحدة أساسية مسجلة.',true);return}
+ const common={client_event_id:id(),project_id:project.id,member_id:member.id,session_id:session.id,product_id:item.id,location_id:row.location_id,device_id:deviceId,scan_code:item.barcode||item.sku||null,note:'CountFlow My Log adjustment'};
+ if(action==='bulk'||action==='delete'){if(myLogActionDrafts.some(event=>event.entry_kind==='correction'))return;let target=0;if(action==='bulk'){target=Number($('myLogBulkQuantity').value);if(!Number.isFinite(target)||target<0||target>999999999){toast('أدخل إجمالياً صحيحاً غير سالب.',true);return}}else if(!await confirmCounterAction({icon:'warning',title:'حذف البطاقة من سجلك؟',text:'ستبقى كل الأحداث السابقة ويُسجل تصحيح إلى صفر.',confirmButtonText:'تأكيد',cancelButtonText:'رجوع'}))return;stageMyLogEvent({...common,entry_kind:'correction',correction_action:action==='delete'?'delete_card':'bulk_replace',correction_target_quantity:target,quantity:target,unit:base})}
+ else{let quantity=1,unit=base;if(action==='piece')quantity=Number($('myLogPieceQuantity').value);else if(action==='unit'){quantity=Number($('myLogExtraQuantity').value);unit=$('myLogExtraUnit').value}if(!Number.isFinite(quantity)||quantity<=0||quantity>999999999){toast('أدخل كمية صحيحة.',true);return}if(!counterUnitRows(item).some(candidate=>candidate.name===unit)){toast('الوحدة المختارة غير مسجلة لهذا الصنف.',true);return}stageMyLogEvent({...common,quantity,unit})}
+}
+async function saveMyLogActions(){
+ if(!myLogActionDrafts.length||!session||session.status!=='active'||!deviceReady){toast('تعذر الحفظ في حالة الجلسة الحالية.',true);return}
+ const drafts=[...myLogActionDrafts];$('myLogSaveActions').disabled=true;try{for(const event of drafts)await queuePut(event);myLogActionDrafts=[];closeMyLogDetail();await queueCount();const synced=await syncQueue();toast(synced?'تم حفظ التعديلات ومزامنتها.':'حُفظت التعديلات محلياً وتنتظر المزامنة.');await loadMyLog(true)}catch(error){console.warn('My Log save failed',error);$('myLogSaveActions').disabled=false;toast(friendlyErrorMessage(error),true)}
+}
+async function openMyLogDetail(productId,locationId){const row=myLogRows.find(entry=>entry.product_id===productId&&entry.location_id===locationId),item=myLogProducts[productId];if(!row||!item)return;myLogSelected={row,item};myLogActionDrafts=[];renderMyLogDetail();$('myLogDraftStatus').textContent='لا توجد تعديلات معلقة.';$('myLogSaveActions').disabled=true;$('myLogDetailModal').classList.remove('hidden')}
+
+async function loadHistory(){return loadMyLog(true)}
 async function handleMemberBroadcast(msg){
  const p=msg.payload||msg,table=p.table||p.data?.table,row=p.record||p.new||p.data?.record||p.old||p.data?.old;
  if(!row)return;
@@ -1803,6 +1848,12 @@ $('loginBtn').onclick=async()=>{const button=$('loginBtn');button.disabled=true;
 $('findBtn').onclick=findProduct;$('findLocationBtn').onclick=findLocation;$('locationBarcode').addEventListener('keydown',e=>{if(e.key==='Enter')findLocation()});$('locationBarcode').addEventListener('change',()=>persistCounterDraft());$('fastMode').addEventListener('change',async()=>{fastMode=$('fastMode').checked;await persistCounterDraft()});$('quantity').addEventListener('input',async()=>{await persistCounterDraft();});$('quantity').addEventListener('keydown',async event=>{if(event.key!=='Enter'||!fastMode)return;event.preventDefault();if(!product){toast('امسح صنفاً أولاً قبل الإدخال السريع.',true);$('barcode').focus();return}if(fastSavePending||$('saveBtn').disabled)return;fastSavePending=true;const productId=product.id,savedName=product.name||product.sku||product.barcode||'الصنف',savedQuantity=Number($('quantity').value),savedUnit=$('unit').value;try{await saveCount();if(!product||product.id!==productId){toast('تم تسجيل: '+savedName+' '+savedQuantity.toLocaleString('ar-EG')+' '+savedUnit);$('quantity').value='1';$('barcode').focus()}}finally{fastSavePending=false}});$('note').addEventListener('input',()=>persistCounterDraft());$('unit').addEventListener('change',async()=>{await persistCounterDraft();await loadCounterExpectedBalance()});$('evidenceFile').addEventListener('change',()=>persistCounterDraft());$('pauseCounterBtn').onclick=pauseCounter;$('resumeCounterBtn').onclick=resumeCounter;$('clearCounterDraftBtn').onclick=clearCounterDraft;$('locSiblings').addEventListener('click',handleLocationNavClick);$('locChildren').addEventListener('click',handleLocationNavClick);$('location').addEventListener('change',async()=>{const nextId=$('location').value;if(!nextId){if(product&&productLocationId){$('location').value=productLocationId;toast('احفظ الصنف الحالي أو امسح مسودته قبل إلغاء موقعه.',true);renderLocationNavigation();return}productLocationId=null;$('locationBarcode').value='';$('locationScanState').textContent='لم يتم تحديد موقع';renderLocationNavigation();updateShelfCameraAvailability();await persistCounterDraft();await loadCounterExpectedBalance();return}await applyCounterLocation(nextId)});$('barcode').addEventListener('input',scheduleCounterSmartSearch);$('barcode').addEventListener('keydown',e=>{if(e.key==='Escape'){clearCounterSmartSearch();return}if(e.key==='ArrowDown'){const first=$('productSearchResults').querySelector('[data-product-search-id]');if(first){e.preventDefault();first.focus()}return}if(e.key==='Enter')findProduct()});$('productSearchResults').addEventListener('click',event=>{const button=event.target.closest('[data-product-search-id]');if(button)selectCounterSearchProduct(button.dataset.productSearchId).catch(error=>{console.warn('Counter smart search selection failed',error);toast('تعذر اختيار الصنف. حاول مرة أخرى.',true)})});$('productSearchResults').addEventListener('keydown',event=>{if(event.key!=='ArrowDown'&&event.key!=='ArrowUp'&&event.key!=='Escape')return;const options=[...$('productSearchResults').querySelectorAll('[data-product-search-id]')],index=options.indexOf(document.activeElement);if(event.key==='Escape'){event.preventDefault();clearCounterSmartSearch();$('barcode').focus();return}if(!options.length)return;event.preventDefault();const next=event.key==='ArrowDown'?Math.min(options.length-1,index+1):index<=0?-1:index-1;if(next<0)$('barcode').focus();else options[next].focus()});$('saveBtn').onclick=saveCount;$('cameraBtn').onclick=()=>toggleCameraFor('product');$('locationCameraBtn').onclick=()=>toggleCameraFor('location');$('shelf-camera-button').onclick=()=>{const context=shelfCameraContext();if(!context.ok){$('shelf-camera-status').textContent=context.message;toast(context.message,true);return}$('shelf-camera-status').textContent='جارٍ فتح الكاميرا لالتقاط صورة الرف.';$('shelf-image-input').click()};$('shelf-image-input').addEventListener('change',handleShelfImageSelection);$('shelf-upload-button').onclick=uploadShelfImage;$('shelf-cancel-button').onclick=resetShelfPhotoDraft;$('minus').onclick=async()=>{$('quantity').value=Math.max(0,Number($('quantity').value)-1);await persistCounterDraft();};$('plus').onclick=async()=>{$('quantity').value=Number($('quantity').value)+1;await persistCounterDraft();};$('headerLogoutBtn').onclick=async()=>{cameraStop();resetShelfPhotoDraft();await sb.auth.signOut({scope:'local'});location.reload()};
 document.addEventListener('visibilitychange',async()=>{if(document.hidden&&(stream||cameraStarting))cameraStop('تم إيقاف الكاميرا تلقائياً عند إخفاء التطبيق.');const ok=await touchPresence(document.hidden?'idle':'online');if(ok)await queueCount()});window.addEventListener('pagehide',()=>{cameraStop('تم إيقاف الكاميرا عند مغادرة التطبيق.');resetShelfPhotoDraft()});window.addEventListener('online',()=>{$('syncState').textContent='● اتصال مباشر';$('syncState').classList.remove('off');updateShelfCameraAvailability();touchPresence('online').then(async ok=>{if(ok){await queueCount();await syncQueue();if(session?.status==='active'&&member?.status==='active'&&!localPaused)$('saveBtn').disabled=false}})});window.addEventListener('offline',()=>{$('syncState').textContent='● وضع دون اتصال';$('syncState').classList.add('off');updateShelfCameraAvailability()});
 document.querySelectorAll('#counterBottomNav button[data-tab]').forEach(button=>button.addEventListener('click',()=>openCounterTab(button.dataset.tab)));
+$('refreshMyLogBtn').onclick=()=>loadMyLog(true);
+$('myLogCards').addEventListener('click',event=>{const card=event.target.closest('[data-mylog-product]');if(card)openMyLogDetail(card.dataset.mylogProduct,card.dataset.mylogLocation)});
+$('myLogDetailClose').onclick=closeMyLogDetail;
+$('myLogDetailModal').addEventListener('click',event=>{if(event.target===$('myLogDetailModal')){closeMyLogDetail();return}const button=event.target.closest('[data-mylog-action]');if(button)myLogStageAction(button.dataset.mylogAction).catch(error=>{console.warn('My Log action setup failed',error);toast('تعذر تجهيز التعديل.',true)})});
+$('myLogSaveActions').onclick=()=>saveMyLogActions();
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('myLogDetailModal').classList.contains('hidden'))closeMyLogDetail()});
 
 $('refreshRecounts').onclick=loadRecountTasks;$('recountTasksDisclosure').addEventListener('toggle',()=>{if($('recountTasksDisclosure').open)loadRecountTasks()});$('openCompletedFromTodayBtn').onclick=openCompletedWorkspace;$('refreshCompletedOperations').onclick=loadCompletedOperations;$('completedOperationsList').addEventListener('click',event=>{const button=event.target.closest('[data-completed-session]');if(button)openCompletedResults(button.dataset.completedSession)});$('completedResultsBackBtn').onclick=()=>{$('completedResultsPanel').classList.add('hidden');$('completedOperationsPanel').classList.remove('hidden');completedSelectedSession=null};$('completedLoadMoreBtn').onclick=()=>loadCompletedResultsPage(false);$('accountLogoutBtn').onclick=()=>$('headerLogoutBtn').click();
 initCounterInstall();
