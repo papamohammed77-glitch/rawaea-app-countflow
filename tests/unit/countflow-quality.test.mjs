@@ -3521,7 +3521,7 @@ test("Counter current-session My Log uses grouped member aggregates; legacy aggr
   assert.match(source,/count_get_counter_my_log/);
   assert.match(source,/async function loadMyLog\(force=false\)/);
   const myLogStart=source.indexOf("async function loadMyLog(force=false)");
-  const myLogEnd=source.indexOf("function closeMyLogDetail()",myLogStart);
+  const myLogEnd=source.indexOf("function closeMyLogDetail(",myLogStart);
   assert.ok(myLogEnd>myLogStart);
   assert.doesNotMatch(source.slice(myLogStart,myLogEnd),/count_get_counter_cart_page|count_get_counter_cart_totals|from\('count_entries'\)/);
   const completedStart=source.indexOf("async function loadCompletedResultsPage(");
@@ -3683,7 +3683,7 @@ test('Counter My Log displays private effective cards and never reads individual
   assert.ok(source.includes("#fef3c7"));
   assert.ok(source.includes("#dc2626"));
   const start=source.indexOf("async function loadMyLog(force=false)");
-  const end=source.indexOf("function closeMyLogDetail()",start);
+  const end=source.indexOf("function closeMyLogDetail(",start);
   assert.ok(end>start);
   assert.doesNotMatch(source.slice(start,end),/from\('count_entries'\)/);
   assert.ok(source.includes("data-mylog-action=\"bulk\""));
@@ -4046,7 +4046,7 @@ test("Account-active RLS policies use the authenticated-user wrapper without exp
 test("Counter My Log uses the member-scoped aggregate instead of reading individual count rows", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("async function loadMyLog(force=false)");
-  const end = counter.indexOf("function closeMyLogDetail()", start);
+  const end = counter.indexOf("function closeMyLogDetail(", start);
   assert.ok(start >= 0 && end > start);
   const loader = counter.slice(start, end);
   assert.match(loader, /count_get_counter_my_log/);
