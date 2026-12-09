@@ -3279,7 +3279,8 @@ test("counter item and location barcode inputs are independent and the current-s
   assert.ok(source.includes("counterUnitByBarcode(matched,code)"));
   assert.ok(!source.includes("const scannedLocation=(locations||[])"));
   assert.ok(source.includes("cameraTarget==='location'"));
-  assert.ok(source.includes('id="counterCart"'));
+  assert.ok(source.includes('id="myLogPlaceholder"'));
+  assert.ok(!source.includes('id="counterCart"'));
   assert.ok(source.includes("async function loadMoreCounterCart()"));
   assert.ok(source.includes("count_get_counter_cart_page"));
   assert.ok(source.includes("p_after_location_order_key:cursor.location_order_key"));
@@ -3503,7 +3504,7 @@ test("expected balance is removed immediately when session, membership or approv
 });
 
 
-test("Counter cart quantity totals cover the entire member session in canonical base units", () => {
+test("Counter legacy base-unit aggregate helpers remain while the old cart UI is hidden", () => {
   const source = read("countflow.html");
   const migrationV1 = read("database/migrations/20261205031033_countflow_counter_cart_session_unit_totals_v1.sql");
   const migrationV2 = read("database/migrations/20261205033142_countflow_counter_cart_totals_base_unit_canonical_v2.sql");
@@ -3514,7 +3515,10 @@ test("Counter cart quantity totals cover the entire member session in canonical 
   assert.ok(source.includes("counterCartLocalConversionError"));
   assert.ok(source.includes("counterQuantityToBaseUnit"));
   assert.ok(source.includes("const localRows=pending.map"));
-  assert.ok(source.includes("إجمالي الجلسة بوحدات الأساس"));
+  assert.ok(source.includes('id="myLogPlaceholder"'));
+  assert.ok(!source.includes('id="counterCart"'));
+  assert.ok(source.includes("async function renderCounterCart()"));
+  assert.ok(!source.includes("await renderCounterCart()"));
   assert.match(migrationV1, /LANGUAGE plpgsql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
   assert.match(migrationV2, /SELECT p\.base_unit[\s\S]*?sum\(e\.base_quantity\)/);
   assert.match(migrationV2, /JOIN public\.count_products AS p[\s\S]*?p\.project_id = e\.project_id/);
