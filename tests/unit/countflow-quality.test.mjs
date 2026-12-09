@@ -3721,13 +3721,13 @@ test('Counter My Log details support Bulk, piece additions, registered units and
   const source=read("countflow.html");
   assert.ok(source.includes('id="myLogCards"'));
   assert.ok(source.includes('id="myLogDetailModal"'));
-  assert.ok(source.includes('id="myLogSaveActions"'));
+  assert.doesNotMatch(source,/myLogSaveActions|saveMyLogActions|myLogActionDrafts/);
   assert.ok(source.includes('data-mylog-action="bulk"'));
   assert.ok(source.includes('data-mylog-action="piece"'));
   assert.ok(source.includes('data-mylog-action="unit"'));
   assert.ok(source.includes('data-mylog-action="delete"'));
-  assert.ok(source.includes("counterUnitRows(item).some(candidate=>candidate.name===unit)"));
-  assert.ok(source.includes("correction_action:action==='delete'?'delete_card':'bulk_replace'"));
+  assert.ok(source.includes("counterUnitRows(item).find(unit=>!unit.isBase&&unit.name===inputUnit)"));
+  assert.ok(source.includes("correction_action:action"));
   assert.ok(source.includes("count_record_correction_entry"));
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.(?:update|delete)\s*\(/);
 });
@@ -4056,12 +4056,12 @@ test("Counter My Log uses the member-scoped aggregate instead of reading individ
   assert.match(counter, /buildMyLogViewModel/);
   assert.match(counter, /my-log-shelf-group/);
   assert.match(counter, /count_record_correction_entry/);
-  assert.doesNotMatch(counter, /myLogCards'\)\.addEventListener\('click'/);
+  assert.match(counter, /myLogCards'\)\.addEventListener\('click'/);
 });
 test("Counter Bulk and card deletion are append-only correction events", () => {
   const counter = read("countflow.html");
   assert.match(counter, /rpcName='count_record_correction_entry'/);
-  assert.match(counter, /correction_action:action==='delete'\?'delete_card':'bulk_replace'/);
+  assert.match(counter, /correction_action:action/);
   assert.match(counter, /entry_kind:'correction'/);
   assert.doesNotMatch(counter, /\.from\('count_entries'\)\.(update|delete)\(/);
 });
@@ -4142,3 +4142,32 @@ test("Counter My Log highlights every repeated product card across three locatio
   assert.equal((html.match(/⚠️/g) || []).length, 3,
     "The warning icon must appear only on repeated product cards");
 });
+
+test("Counter My Log correction queue payload maps every supported reason to an append-only event", () => {
+  const source=read("countflow.html"),start=source.indexOf("function buildMyLogCorrectionQueueEvent("),end=source.indexOf("async function createCorrectionEvent(",start);
+  assert.ok(start>=0&&end>start);
+  const helper=source.slice(start,end),build=vm.runInNewContext("(()=>{"+helper+";return buildMyLogCorrectionQueueEvent})()");
+  const common={clientEventId:"evt-1",createdAt:"2026-12-10T12:00:00.000Z",projectId:"project-1",memberId:"member-1",sessionId:"session-1",deviceId:"device-1",productId:"product-1",locationId:"shelf-1",baseUnit:"قطعة",scanCode:"1001"};
+  const bulk=build({...common,reason:"BULK_EDIT",quantityDelta:-3,targetQuantity:7});
+  assert.equal(bulk.entry_kind,"correction");assert.equal(bulk.correction_action,"bulk_replace");assert.equal(bulk.correction_target_quantity,7);assert.equal(bulk.quantity,-3);
+  const piece=build({...common,reason:"ADD_PIECE",quantityDelta:2,inputQuantity:2,inputUnit:"قطعة"});
+  assert.equal(piece.correction_action,"add_piece");assert.equal(piece.correction_target_quantity,null);assert.equal(piece.correction_input_quantity,2);assert.equal(piece.unit,"قطعة");
+  const carton=build({...common,reason:"ADD_UNIT",quantityDelta:24,inputQuantity:2,inputUnit:"كرتونة",factorToBase:12});
+  assert.equal(carton.correction_action,"add_unit");assert.equal(carton.correction_input_quantity,2);assert.equal(carton.correction_input_unit,"كرتونة");assert.equal(carton.quantity,2);assert.equal(carton.unit,"كرتونة");
+  const deleted=build({...common,reason:"DELETE_CARD",quantityDelta:-7,targetQuantity:0});
+  assert.equal(deleted.correction_action,"delete_card");assert.equal(deleted.correction_target_quantity,0);
+  assert.throws(()=>build({...common,reason:"ADD_UNIT",quantityDelta:1,inputQuantity:1,inputUnit:"قطعة",factorToBase:1}),/ADD_UNIT_FACTOR_MISMATCH/);
+  assert.throws(()=>build({...common,reason:"UNREGISTERED",quantityDelta:1}),/INVALID_MY_LOG_CORRECTION_REASON/);
+});
+
+test("Counter My Log view model omits zero and negative effective totals after correction", () => {
+  const source=read("countflow.html"),start=source.indexOf("function buildMyLogViewModel("),end=source.indexOf("function myLogUnitBreakdownText(",start);
+  assert.ok(start>=0&&end>start);
+  const helper=source.slice(start,end),build=vm.runInNewContext("(()=>{"+helper+";return buildMyLogViewModel})()");
+  const locations=[{id:"site-1",name:"الموقع",code:"S",location_type:"warehouse",parent_id:null,sort_order:1},{id:"shelf-1",name:"رف 1",code:"S1",location_type:"shelf",parent_id:"site-1",sort_order:1}];
+  const rows=[{product_id:"deleted",location_id:"shelf-1",counted_qty:0},{product_id:"negative",location_id:"shelf-1",counted_qty:-2},{product_id:"active",location_id:"shelf-1",counted_qty:4}];
+  const products={deleted:{id:"deleted",name:"محذوف"},negative:{id:"negative",name:"سالب"},active:{id:"active",name:"باقٍ"}};
+  const groups=JSON.parse(JSON.stringify(build(rows,products,locations,[locations[0]])));
+  assert.equal(groups.length,1);assert.deepEqual(groups[0].shelves[0].cards.map(card=>card.row.product_id),["active"]);
+});
+

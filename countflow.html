@@ -251,7 +251,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 </div></div>
 <div id="myLogDetailModal" class="my-log-modal hidden" role="presentation"><section class="my-log-dialog" role="dialog" aria-modal="true" aria-labelledby="myLogDetailTitle">
  <div class="my-log-dialog-head"><strong id="myLogDetailTitle">تفاصيل الصنف</strong><button type="button" class="soft" id="myLogDetailClose" aria-label="إغلاق التفاصيل">إغلاق</button></div>
- <div id="myLogDetailContent"></div><div class="my-log-dialog-foot"><small id="myLogDraftStatus" class="my-log-draft-status">لا توجد تعديلات معلقة.</small><button type="button" class="primary" id="myLogSaveActions" disabled>حفظ التعديلات</button></div>
+ <div id="myLogDetailContent"></div><div class="my-log-dialog-foot"><small id="myLogDraftStatus" class="my-log-draft-status" role="status" aria-live="polite">اختر إجراءً؛ سيُنشأ حدث تصحيح مستقل.</small></div>
 </section></div>
  <div id="tab-completed" class="hidden">
  <div id="completedOperationsPanel" class="panel">
@@ -398,7 +398,7 @@ function initCounterInstall(){
   if(button){event.preventDefault();requestCounterInstall()}
  });
 }
-let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='unified',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionDrafts=[],expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
+let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='unified',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionInFlight=false,expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
 let queueReportPromise=null,queueReportRequested=false;
@@ -566,7 +566,7 @@ async function syncQueue(){
   let rpcName,args;
   if(x.entry_kind==='correction'||x.correction_action){
    rpcName='count_record_correction_entry';
-   args={p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_target_quantity:Number(x.correction_target_quantity),p_correction_action:x.correction_action,p_client_event_id:x.client_event_id,p_device_id:x.device_id};
+   args={p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_target_quantity:x.correction_target_quantity===null||x.correction_target_quantity===undefined?null:Number(x.correction_target_quantity),p_correction_action:x.correction_action,p_client_event_id:x.client_event_id,p_device_id:x.device_id,p_input_quantity:x.correction_input_quantity===null||x.correction_input_quantity===undefined?null:Number(x.correction_input_quantity),p_input_unit:x.correction_input_unit||null};
   }else{
    rpcName=x.recount_task_id?'count_record_recount_entry':'count_record_entry';
    args=x.recount_task_id?{p_task_id:x.recount_task_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note}:{p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note};
@@ -1706,9 +1706,20 @@ async function loadMoreCounterCart(){
 }
 
 function myLogLocationPath(locationId){
- const byId=new Map((allLocations||[]).map(row=>[row.id,row]));const chain=[],visited=new Set();let current=byId.get(locationId);
- while(current&&!visited.has(current.id)&&chain.length<24){visited.add(current.id);const rank=Math.trunc(Number(current.sort_order)||0)+2147483648;chain.push({key:String(rank).padStart(10,'0')+':'+String(current.code||'').toLowerCase()+':'+current.id,name:current.name||current.code||'موقع'});current=byId.get(current.parent_id)}
- chain.reverse();return {key:chain.map(row=>row.key).join('/'),label:chain.map(row=>row.name).join(' / ')||'موقع غير محدد'};
+ const byId=new Map((allLocations||[]).map(row=>[row.id,row]));
+ const chain=[],visited=new Set();let current=byId.get(locationId);
+ while(current&&!visited.has(current.id)&&chain.length<24){
+  visited.add(current.id);const rank=Math.trunc(Number(current.sort_order)||0)+2147483648;
+  chain.push({id:current.id,parent_id:current.parent_id,location_type:current.location_type,name:current.name||current.code||'موقع',key:String(rank).padStart(10,'0')+':'+String(current.code||'').toLowerCase()+':'+current.id});
+  current=byId.get(current.parent_id);
+ }
+ chain.reverse();
+ const siteTypes=new Set(['site','branch','store','warehouse','market','hypermarket']),knownSites=new Set((counterSites||[]).map(row=>row.id));
+ let siteIndex=chain.findIndex(row=>knownSites.has(row.id));
+ if(siteIndex<0)siteIndex=chain.findIndex(row=>siteTypes.has(String(row.location_type||'').toLowerCase()));
+ if(siteIndex<0&&chain.length>1)siteIndex=0;
+ const site=siteIndex>=0?chain[siteIndex]:null,shelfNodes=siteIndex>=0?chain.slice(siteIndex+1):chain.slice(-1);
+ return {label:chain.map(row=>row.name).join(' / ')||'موقع غير محدد',siteLabel:site?.name||'موقع غير محدد',shelfLabel:shelfNodes.map(row=>row.name).filter(Boolean).join(' / ')||'رف غير محدد'};
 }
 async function hydrateMyLogProducts(rows){
  const ids=[...new Set((rows||[]).map(row=>row.product_id).filter(Boolean))];
@@ -1739,6 +1750,8 @@ function buildMyLogViewModel(rows,productsById,locationRows,siteRows){
  const siteMap=new Map(),seenCards=new Set();
  for(const row of Array.isArray(rows)?rows:[]){
   if(!row?.product_id)continue;
+  const effectiveTotal=Number(row.counted_qty);
+  if(row.counted_qty!==null&&row.counted_qty!==undefined&&Number.isFinite(effectiveTotal)&&effectiveTotal<=0)continue;
   const place=describe(row.location_id),siteKey=place.siteId+'|'+place.siteKey;
   let site=siteMap.get(siteKey);
   if(!site){site={siteId:place.siteId,siteLabel:place.siteLabel,key:place.siteKey,shelves:[],shelfMap:new Map()};siteMap.set(siteKey,site)}
@@ -1785,30 +1798,127 @@ async function loadMyLog(force=false){
  if(error){console.warn('count_get_counter_my_log failed',error);box.innerHTML='<div class="my-log-empty">تعذر تحميل السجل المجمّع. لم يتم عرض الإدخالات الفردية بديلاً عنه.</div>';toast('تعذر تحديث سجلك. تحقق من الاتصال.',true);await renderMyLogPending();return}
  myLogRows=Array.isArray(data)?data:[];myLogLoadedFor=key;await hydrateMyLogProducts(myLogRows);renderMyLog();await renderMyLogPending();
 }
-function closeMyLogDetail(){ $('myLogDetailModal').classList.add('hidden');myLogSelected=null;myLogActionDrafts=[];$('myLogSaveActions').disabled=true;$('myLogDraftStatus').textContent='لا توجد تعديلات معلقة.'}
+function closeMyLogDetail(force=false){
+ if(myLogActionInFlight&&!force)return;
+ $('myLogDetailModal').classList.add('hidden');myLogSelected=null;
+ $('myLogDraftStatus').textContent='لا توجد تعديلات معلقة.';
+}
 function renderMyLogDetail(){
- if(!myLogSelected)return;const {row,item}=myLogSelected,box=$('myLogDetailContent'),alternates=counterUnitRows(item).filter(unit=>!unit.isBase);
- let rows=row.unit_breakdown||[];if(typeof rows==='string'){try{rows=JSON.parse(rows)}catch(_){rows=[]}}if(!Array.isArray(rows))rows=[];
- const tbody=rows.map(unit=>'<tr><td>'+esc(unit.unit||'وحدة')+(unit.entry_kind==='correction'?' · تصحيح':'')+'</td><td>'+Number(unit.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.factor_to_base||1).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.base_quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td></tr>').join('');
- const editable=session?.status==='active'&&member?.status==='active'&&deviceReady&&!localPaused,place=myLogLocationPath(row.location_id);
- box.innerHTML='<div class="my-log-detail-product"><img src="'+esc(myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK)+'" alt="'+esc(item.name||'صورة الصنف')+'"><div><strong>'+esc(item.name||item.sku||'صنف')+'</strong><small>الباركود: '+esc(item.barcode||'—')+'</small><small>الوحدة الأساسية: '+esc(item.base_unit||'—')+'</small><small>الموقع / الرف: '+esc(place.label)+'</small></div></div><table class="my-log-unit-table"><thead><tr><th>الوحدة / الحدث</th><th>الكمية</th><th>المعامل</th><th>الإجمالي بالأساس</th></tr></thead><tbody>'+(tbody||'<tr><td colspan="4">لا توجد تفاصيل وحدات.</td></tr>')+'</tbody></table><div class="my-log-readonly">الإجمالي النهائي: <b>'+Number(row.counted_qty||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+esc(row.base_unit||item.base_unit||'')+'</b></div>'+
- (editable?'<div class="my-log-action-grid"><div class="my-log-action"><label for="myLogBulkQuantity">استبدال الإجمالي (Bulk)</label><input id="myLogBulkQuantity" type="number" min="0" max="999999999" step="any" value="'+esc(String(row.counted_qty||0))+'"><button type="button" class="soft" data-mylog-action="bulk">تجهيز الإجمالي الجديد</button></div><div class="my-log-action"><label for="myLogPieceQuantity">إضافة بالقطعة</label><input id="myLogPieceQuantity" type="number" min="0.000001" max="999999999" step="any" value="1"><button type="button" class="soft" data-mylog-action="piece">+ إضافة كمية</button></div><div class="my-log-action"><label for="myLogExtraUnit">إضافة وحدة مسجلة</label><select id="myLogExtraUnit">'+(alternates.length?alternates.map(unit=>'<option value="'+esc(unit.name)+'">'+esc(unit.name)+' × '+Number(unit.factor_to_base).toLocaleString('ar-EG')+'</option>').join(''):'<option value="">لا توجد وحدات مسجلة</option>')+'</select><input id="myLogExtraQuantity" type="number" min="0.000001" max="999999999" step="any" value="1"><button type="button" class="soft" data-mylog-action="unit" '+(!alternates.length?'disabled':'')+'>+ إضافة وحدة</button></div><div class="my-log-action"><label>حذف البطاقة</label><small class="muted">سيُسجل تصحيح إلى صفر، دون حذف الأحداث السابقة.</small><button type="button" class="danger" data-mylog-action="delete">حذف البطاقة</button></div></div>':'<div class="my-log-readonly">السجل للقراءة فقط في هذه الحالة.</div>');
+ if(!myLogSelected)return;
+ const {row,item}=myLogSelected,box=$('myLogDetailContent'),alternates=counterUnitRows(item).filter(unit=>!unit.isBase);
+ let rows=row.unit_breakdown||[];
+ if(typeof rows==='string'){try{rows=JSON.parse(rows)}catch(_){rows=[]}}
+ if(!Array.isArray(rows))rows=[];
+ const tbody=rows.map(unit=>'<tr><td>'+esc(unit.unit||'وحدة')+(unit.entry_kind==='correction'?' · تصحيح '+esc(unit.correction_action||''):'')+'</td><td>'+Number(unit.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.factor_to_base||1).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.base_quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td></tr>').join('');
+ const editable=session?.status==='active'&&member?.status==='active'&&deviceReady&&!localPaused&&!!row.location_id,place=myLogLocationPath(row.location_id),total=Number(row.counted_qty||0),base=String(row.base_unit||item.base_unit||'');
+ const precision=counterProductDecimalPrecision(item),step=precision===0?'1':String(1/Math.pow(10,precision));
+ box.innerHTML='<div class="my-log-detail-product"><img src="'+esc(myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK)+'" alt="'+esc(item.name||'صورة الصنف')+'"><div><strong>'+esc(item.name||item.sku||'صنف')+'</strong><small>الباركود: '+esc(item.barcode||'—')+'</small><small>الوحدة الأساسية: '+esc(base||'—')+'</small><small>الموقع: '+esc(place.siteLabel)+'</small><small>الرف: '+esc(place.shelfLabel)+'</small></div></div>'+
+ '<table class="my-log-unit-table"><thead><tr><th>الوحدة / الحدث</th><th>الكمية</th><th>المعامل</th><th>الإجمالي بالأساس</th></tr></thead><tbody>'+(tbody||'<tr><td colspan="4">لا توجد تفاصيل وحدات.</td></tr>')+'</tbody></table>'+
+ '<div class="my-log-readonly">الإجمالي النهائي: <b>'+total.toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+esc(base)+'</b></div>'+
+ (editable?'<div class="my-log-action-grid">'+
+ '<div class="my-log-action"><label for="myLogBulkQuantity">استبدال الإجمالي (Bulk)</label><input id="myLogBulkQuantity" type="number" min="0" max="999999999" step="'+step+'" value="'+esc(String(total))+'"><button type="button" class="soft" data-mylog-action="bulk">تطبيق</button></div>'+
+ '<div class="my-log-action"><label for="myLogPieceQuantity">إضافة بالقطعة ('+esc(base)+')</label><input id="myLogPieceQuantity" type="number" min="'+step+'" max="999999999" step="'+step+'" value="1"><button type="button" class="soft" data-mylog-action="piece">إضافة</button></div>'+
+ '<div class="my-log-action"><label for="myLogExtraUnit">إضافة وحدة مسجلة</label><select id="myLogExtraUnit">'+(alternates.length?alternates.map(unit=>'<option value="'+esc(unit.name)+'">'+esc(unit.name)+' × '+Number(unit.factor_to_base).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</option>').join(''):'<option value="">لا توجد وحدات مسجلة</option>')+'</select><input id="myLogExtraQuantity" type="number" min="'+step+'" max="999999999" step="'+step+'" value="1"><button type="button" class="soft" data-mylog-action="unit" '+(!alternates.length?'disabled':'')+'>إضافة</button></div>'+
+ '<div class="my-log-action"><label>حذف البطاقة</label><small class="muted">سيُسجل تصحيح إلى صفر، دون حذف الأحداث السابقة.</small><button type="button" class="danger" data-mylog-action="delete">حذف البطاقة</button></div></div>':
+ '<div class="my-log-readonly">السجل للقراءة فقط في هذه الحالة أو لأن الموقع غير محدد.</div>');
 }
-function stageMyLogEvent(event){if(!myLogSelected||!event)return;if(event.entry_kind==='correction'&&myLogActionDrafts.some(item=>item.entry_kind==='correction')){toast('يوجد تصحيح مجهز لهذه البطاقة بالفعل.',true);return}myLogActionDrafts.push(event);$('myLogDraftStatus').textContent=myLogActionDrafts.length+' حدث جاهز للحفظ.';$('myLogSaveActions').disabled=false}
+function buildMyLogCorrectionQueueEvent(data){
+ const actions={BULK_EDIT:'bulk_replace',ADD_PIECE:'add_piece',ADD_UNIT:'add_unit',DELETE_CARD:'delete_card'},action=actions[data.reason];
+ if(!action)throw new Error('INVALID_MY_LOG_CORRECTION_REASON');
+ const addition=action==='add_piece'||action==='add_unit',targetAction=!addition;
+ const delta=Number(data.quantityDelta),target=Number(data.targetQuantity),inputQuantity=Number(data.inputQuantity);
+ const baseUnit=String(data.baseUnit||'').trim(),inputUnit=String(data.inputUnit||'').trim();
+ if(!Number.isFinite(delta))throw new Error('INVALID_MY_LOG_CORRECTION_DELTA');
+ if(!baseUnit)throw new Error('BASE_UNIT_REQUIRED');
+ if(targetAction&&(!Number.isFinite(target)||target<0||target>999999999))throw new Error('INVALID_MY_LOG_TARGET');
+ if(data.reason==='DELETE_CARD'&&target!==0)throw new Error('DELETE_CARD_TARGET_MUST_BE_ZERO');
+ if(addition&&(!Number.isFinite(inputQuantity)||inputQuantity<=0||inputQuantity>999999999||!inputUnit))throw new Error('INVALID_MY_LOG_ADDITION');
+ if(data.reason==='ADD_PIECE'&&(inputUnit!==baseUnit||Math.abs(delta-inputQuantity)>1e-7))throw new Error('ADD_PIECE_MUST_USE_BASE_UNIT');
+ if(data.reason==='ADD_UNIT'){
+  const factor=Number(data.factorToBase);
+  if(inputUnit===baseUnit||!Number.isFinite(factor)||factor<=0||Math.abs(delta-inputQuantity*factor)>1e-7)throw new Error('ADD_UNIT_FACTOR_MISMATCH');
+ }
+ return {client_event_id:data.clientEventId,project_id:data.projectId,member_id:data.memberId,session_id:data.sessionId,product_id:data.productId,location_id:data.locationId,device_id:data.deviceId,scan_code:data.scanCode||null,created_at:data.createdAt,entry_kind:'correction',correction_action:action,correction_target_quantity:targetAction?target:null,correction_input_quantity:addition?inputQuantity:null,correction_input_unit:addition?inputUnit:null,quantity:addition?inputQuantity:delta,unit:addition?inputUnit:baseUnit,note:'CountFlow My Log correction: '+data.reason};
+}
+async function createCorrectionEvent(productId,locationId,shelfId,quantityDelta,reason,details={}){
+ if(!myLogSelected||myLogSelected.item.id!==productId||myLogSelected.row.location_id!==locationId)throw new Error('MY_LOG_CARD_CONTEXT_CHANGED');
+ if(!locationId||String(shelfId)!==String(locationId))throw new Error('MY_LOG_SHELF_LOCATION_MISMATCH');
+ if(!project||!session||session.status!=='active'||!member||member.status!=='active'||!deviceId||!deviceReady||localPaused)throw new Error('COUNTER_CORRECTION_NOT_ALLOWED');
+ const item=myLogSelected.item,row=myLogSelected.row,baseUnit=String(item.base_unit||'').trim();
+ if(!baseUnit)throw new Error('BASE_UNIT_REQUIRED');
+ const precision=counterProductDecimalPrecision(item),scale=Math.pow(10,precision),current=Number(row.counted_qty||0),delta=Number(quantityDelta);
+ if(!Number.isFinite(delta)||Math.abs(delta*scale-Math.round(delta*scale))>1e-7)throw new Error('QUANTITY_PRECISION_EXCEEDED');
+ let factorToBase=1,inputUnit=baseUnit,inputQuantity=null,targetQuantity=null;
+ if(reason==='BULK_EDIT'){
+  targetQuantity=Number(details.targetQuantity);
+  if(!Number.isFinite(targetQuantity)||targetQuantity<0||targetQuantity>999999999||Math.abs((targetQuantity-current)-delta)>1e-7)throw new Error('INVALID_BULK_TARGET');
+ }else if(reason==='DELETE_CARD'){targetQuantity=0;if(Math.abs(delta+current)>1e-7)throw new Error('INVALID_DELETE_CARD_DELTA')}
+ else if(reason==='ADD_PIECE'){inputQuantity=Number(details.inputQuantity);if(!Number.isFinite(inputQuantity)||inputQuantity<=0||Math.abs(delta-inputQuantity)>1e-7)throw new Error('INVALID_PIECE_QUANTITY')}
+ else if(reason==='ADD_UNIT'){
+  inputQuantity=Number(details.inputQuantity);inputUnit=String(details.inputUnit||'').trim();
+  const registered=counterUnitRows(item).find(unit=>!unit.isBase&&unit.name===inputUnit);
+  if(!registered)throw new Error('UNIT_NOT_REGISTERED_FOR_PRODUCT');
+  factorToBase=Number(registered.factor_to_base);
+  if(!Number.isFinite(inputQuantity)||inputQuantity<=0||!Number.isFinite(factorToBase)||factorToBase<=0||Math.abs(delta-inputQuantity*factorToBase)>1e-7)throw new Error('INVALID_REGISTERED_UNIT_QUANTITY');
+ }else throw new Error('INVALID_MY_LOG_CORRECTION_REASON');
+ if(inputQuantity!==null&&Math.abs(inputQuantity*scale-Math.round(inputQuantity*scale))>1e-7)throw new Error('QUANTITY_PRECISION_EXCEEDED');
+ const event=buildMyLogCorrectionQueueEvent({clientEventId:id(),createdAt:new Date().toISOString(),projectId:project.id,memberId:member.id,sessionId:session.id,deviceId,productId,locationId,quantityDelta:delta,reason,baseUnit,targetQuantity,inputQuantity,inputUnit,factorToBase,scanCode:item.barcode||item.sku||null});
+ await queuePut(event);await syncQueue();
+ const remaining=(await queueAll()).find(entry=>entry.client_event_id===event.client_event_id);
+ if(remaining?.sync_error)throw new Error(remaining.sync_error);
+ await queueCount();
+ return {synced:!remaining,queued:!!remaining,eventId:event.client_event_id};
+}
 async function myLogStageAction(action){
- if(!myLogSelected||session?.status!=='active'||member?.status!=='active'||!deviceReady||localPaused){toast('التعديل يتطلب عملية نشطة وجهازاً معتمداً.',true);return}
- const {row,item}=myLogSelected,base=String(item.base_unit||'').trim();if(!base){toast('لا توجد وحدة أساسية مسجلة.',true);return}
- const common={client_event_id:id(),project_id:project.id,member_id:member.id,session_id:session.id,product_id:item.id,location_id:row.location_id,device_id:deviceId,scan_code:item.barcode||item.sku||null,note:'CountFlow My Log adjustment'};
- if(action==='bulk'||action==='delete'){if(myLogActionDrafts.some(event=>event.entry_kind==='correction'))return;let target=0;if(action==='bulk'){target=Number($('myLogBulkQuantity').value);if(!Number.isFinite(target)||target<0||target>999999999){toast('أدخل إجمالياً صحيحاً غير سالب.',true);return}}else if(!await confirmCounterAction({icon:'warning',title:'حذف البطاقة من سجلك؟',text:'ستبقى كل الأحداث السابقة ويُسجل تصحيح إلى صفر.',confirmButtonText:'تأكيد',cancelButtonText:'رجوع'}))return;stageMyLogEvent({...common,entry_kind:'correction',correction_action:action==='delete'?'delete_card':'bulk_replace',correction_target_quantity:target,quantity:target,unit:base})}
- else{let quantity=1,unit=base;if(action==='piece')quantity=Number($('myLogPieceQuantity').value);else if(action==='unit'){quantity=Number($('myLogExtraQuantity').value);unit=$('myLogExtraUnit').value}if(!Number.isFinite(quantity)||quantity<=0||quantity>999999999){toast('أدخل كمية صحيحة.',true);return}if(!counterUnitRows(item).some(candidate=>candidate.name===unit)){toast('الوحدة المختارة غير مسجلة لهذا الصنف.',true);return}stageMyLogEvent({...common,quantity,unit})}
+ if(!myLogSelected||myLogActionInFlight)return;
+ if(session?.status!=='active'||member?.status!=='active'||!deviceReady||localPaused){toast('التعديل يتطلب عملية نشطة وجهازاً معتمداً.',true);return}
+ const {row,item}=myLogSelected,productId=item.id,locationId=row.location_id,shelfId=locationId,base=String(item.base_unit||'').trim(),current=Number(row.counted_qty||0);
+ if(!base||!Number.isFinite(current)||current<0){toast('بيانات الوحدة أو الإجمالي غير صالحة.',true);return}
+ const precision=counterProductDecimalPrecision(item),scale=Math.pow(10,precision),validPrecision=value=>Number.isFinite(value)&&Math.abs(value*scale-Math.round(value*scale))<=1e-7;
+ let reason='',delta=0,details={};
+ if(action==='bulk'){
+  const target=Number($('myLogBulkQuantity').value);
+  if(!Number.isFinite(target)||target<0||target>999999999||!validPrecision(target)){toast('أدخل إجمالياً صحيحاً ضمن دقة الصنف.',true);return}
+  delta=target-current;if(Math.abs(delta)<1e-9){toast('الإجمالي لم يتغير؛ لم يتم إنشاء حدث تصحيح.');return}
+  reason='BULK_EDIT';details={targetQuantity:target};
+ }else if(action==='piece'){
+  const quantity=Number($('myLogPieceQuantity').value);
+  if(!Number.isFinite(quantity)||quantity<=0||quantity>999999999||!validPrecision(quantity)){toast('أدخل كمية إضافة صحيحة بالوحدة الأساسية.',true);return}
+  reason='ADD_PIECE';delta=quantity;details={inputQuantity:quantity,inputUnit:base};
+ }else if(action==='unit'){
+  const quantity=Number($('myLogExtraQuantity').value),unitName=$('myLogExtraUnit').value,registered=counterUnitRows(item).find(unit=>!unit.isBase&&unit.name===unitName);
+  if(!registered){toast('اختر وحدة بديلة مسجلة لهذا الصنف.',true);return}
+  const factor=Number(registered.factor_to_base);
+  if(!Number.isFinite(quantity)||quantity<=0||quantity>999999999||!validPrecision(quantity)||!Number.isFinite(factor)||factor<=0){toast('أدخل كمية صحيحة بالوحدة المسجلة.',true);return}
+  reason='ADD_UNIT';delta=quantity*factor;details={inputQuantity:quantity,inputUnit:registered.name,factorToBase:factor};
+ }else if(action==='delete'){
+  if(!await confirmCounterAction({icon:'warning',title:'حذف البطاقة من سجلك؟',text:'ستبقى كل الأحداث السابقة وسيُسجل تصحيح سالب يعادل الإجمالي الحالي.',confirmButtonText:'تأكيد الحذف',cancelButtonText:'رجوع'}))return;
+  reason='DELETE_CARD';delta=-current;details={targetQuantity:0};
+ }else return;
+ if(!locationId){toast('لا يمكن تصحيح بطاقة دون موقع/رف محدد.',true);return}
+ myLogActionInFlight=true;
+ const controls=[...$('myLogDetailContent').querySelectorAll('[data-mylog-action]')];controls.forEach(button=>button.disabled=true);$('myLogDetailClose').disabled=true;
+ $('myLogDraftStatus').textContent='جارٍ حفظ حدث التصحيح ومزامنته…';
+ try{
+  const result=await createCorrectionEvent(productId,locationId,shelfId,delta,reason,details);
+  closeMyLogDetail(true);await loadMyLog(true);
+  toast(result.synced?'تم تطبيق التصحيح وتحديث الإجمالي.':'حُفظ التصحيح على الجهاز؛ سيُحدّث الإجمالي بعد المزامنة.');
+ }catch(error){
+  $('myLogDraftStatus').textContent='تعذر حفظ التصحيح؛ لم نغلق التفاصيل.';toast(friendlyErrorMessage(error),true);throw error;
+ }finally{
+  myLogActionInFlight=false;$('myLogDetailClose').disabled=false;
+  if(!$('myLogDetailModal').classList.contains('hidden'))$('myLogDetailContent').querySelectorAll('[data-mylog-action]').forEach(button=>button.disabled=false);
+ }
 }
-async function saveMyLogActions(){
- if(!myLogActionDrafts.length||!session||session.status!=='active'||!deviceReady){toast('تعذر الحفظ في حالة الجلسة الحالية.',true);return}
- const drafts=[...myLogActionDrafts];$('myLogSaveActions').disabled=true;try{for(const event of drafts)await queuePut(event);myLogActionDrafts=[];closeMyLogDetail();await queueCount();const synced=await syncQueue();toast(synced?'تم حفظ التعديلات ومزامنتها.':'حُفظت التعديلات محلياً وتنتظر المزامنة.');await loadMyLog(true)}catch(error){console.warn('My Log save failed',error);$('myLogSaveActions').disabled=false;toast(friendlyErrorMessage(error),true)}
+async function openMyLogDetail(productId,locationId,shelfId){
+ const row=myLogRows.find(entry=>entry.product_id===productId&&entry.location_id===locationId),item=myLogProducts[productId];
+ if(!row||!item)return;
+ myLogSelected={row,item,shelfId:shelfId||locationId};renderMyLogDetail();
+ $('myLogDraftStatus').textContent='اختر إجراءً؛ سيُنشأ حدث تصحيح مستقل.';
+ $('myLogDetailModal').classList.remove('hidden');$('myLogDetailClose').focus();
 }
-async function openMyLogDetail(productId,locationId){const row=myLogRows.find(entry=>entry.product_id===productId&&entry.location_id===locationId),item=myLogProducts[productId];if(!row||!item)return;myLogSelected={row,item};myLogActionDrafts=[];renderMyLogDetail();$('myLogDraftStatus').textContent='لا توجد تعديلات معلقة.';$('myLogSaveActions').disabled=true;$('myLogDetailModal').classList.remove('hidden')}
-
 async function loadHistory(){return loadMyLog(true)}
+
 async function handleMemberBroadcast(msg){
  const p=msg.payload||msg,table=p.table||p.data?.table,row=p.record||p.new||p.data?.record||p.old||p.data?.old;
  if(!row)return;
@@ -1966,11 +2076,10 @@ $('findUnifiedBtn').onclick=findProduct;$('findUnifiedBtn').onclick=findLocation
 document.addEventListener('visibilitychange',async()=>{if(document.hidden&&(stream||cameraStarting))cameraStop('تم إيقاف الكاميرا تلقائياً عند إخفاء التطبيق.');const ok=await touchPresence(document.hidden?'idle':'online');if(ok)await queueCount()});window.addEventListener('pagehide',()=>{cameraStop('تم إيقاف الكاميرا عند مغادرة التطبيق.');resetShelfPhotoDraft()});window.addEventListener('online',()=>{$('syncState').textContent='● اتصال مباشر';$('syncState').classList.remove('off');updateShelfCameraAvailability();touchPresence('online').then(async ok=>{if(ok){await queueCount();await syncQueue();if(session?.status==='active'&&member?.status==='active'&&!localPaused)$('saveBtn').disabled=false}})});window.addEventListener('offline',()=>{$('syncState').textContent='● وضع دون اتصال';$('syncState').classList.add('off');updateShelfCameraAvailability()});
 document.querySelectorAll('#counterBottomNav button[data-tab]').forEach(button=>button.addEventListener('click',()=>openCounterTab(button.dataset.tab)));
 $('refreshMyLogBtn').onclick=()=>loadMyLog(true);
-// Card details are intentionally deferred to task 4; task 2 cards are display-only.
-$('myLogDetailClose').onclick=closeMyLogDetail;
-$('myLogDetailModal').addEventListener('click',event=>{if(event.target===$('myLogDetailModal')){closeMyLogDetail();return}const button=event.target.closest('[data-mylog-action]');if(button)myLogStageAction(button.dataset.mylogAction).catch(error=>{console.warn('My Log action setup failed',error);toast('تعذر تجهيز التعديل.',true)})});
-$('myLogSaveActions').onclick=()=>saveMyLogActions();
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('myLogDetailModal').classList.contains('hidden'))closeMyLogDetail()});
+$('myLogCards').addEventListener('click',event=>{const card=event.target.closest('.my-log-card[data-mylog-product]');if(!card)return;openMyLogDetail(card.dataset.mylogProduct,card.dataset.mylogLocation,card.dataset.shelfId).catch(error=>{console.warn('My Log detail open failed',error);toast('تعذر فتح تفاصيل البطاقة.',true)})});
+$('myLogDetailClose').onclick=()=>closeMyLogDetail();
+$('myLogDetailModal').addEventListener('click',event=>{if(event.target===$('myLogDetailModal')){closeMyLogDetail();return}const button=event.target.closest('[data-mylog-action]');if(button)myLogStageAction(button.dataset.mylogAction).catch(error=>{console.warn('My Log correction failed',error);toast(friendlyErrorMessage(error),true)})});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!myLogActionInFlight&&!$('myLogDetailModal').classList.contains('hidden'))closeMyLogDetail()});
 
 $('refreshRecounts').onclick=loadRecountTasks;$('recountTasksDisclosure').addEventListener('toggle',()=>{if($('recountTasksDisclosure').open)loadRecountTasks()});$('openCompletedFromTodayBtn').onclick=openCompletedWorkspace;$('refreshCompletedOperations').onclick=loadCompletedOperations;$('completedOperationsList').addEventListener('click',event=>{const button=event.target.closest('[data-completed-session]');if(button)openCompletedResults(button.dataset.completedSession)});$('completedResultsBackBtn').onclick=()=>{$('completedResultsPanel').classList.add('hidden');$('completedOperationsPanel').classList.remove('hidden');completedSelectedSession=null};$('completedLoadMoreBtn').onclick=()=>loadCompletedResultsPage(false);$('accountLogoutBtn').onclick=()=>$('headerLogoutBtn').click();
 initCounterInstall();
