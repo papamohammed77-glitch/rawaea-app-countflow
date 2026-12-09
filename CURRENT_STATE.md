@@ -1,3 +1,49 @@
+# LVE-2026-12-09-TASK1 — إعادة تسمية «السلة» إلى «سجلي» وإخفاء العرض الفردي
+
+**الحالة:** SOURCE CLEANUP IMPLEMENTED + STATIC CHECKS PASS + UNIT/SOURCE/BUILD STEP PASS؛ Counter E2E وGlobal Playwright shell check ما زالا IN PROGRESS.
+**التاريخ:** 9 ديسمبر 2026 — Africa/Cairo
+**Repository:** papamohammed77-glitch/rawaea-app-countflow
+**Branch:** main only
+**Starting HEAD:** `99e7240a8751365a6a6cf7cd1ab27df593732973`
+**Latest code/test SHA:** `03f72191ecce6590165de81ef44af7d315308971`
+**التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-09-TASK1.md`
+
+## آخر نقطة مثبتة — المهمة 1 من 9
+- CODE VERIFIED: التبويب الثالث أصبح «سجلي»، ومحتواه placeholder فقط بالنص «سيتم بناء البطاقات المجمعة في المهمة 2.»
+- CODE VERIFIED: أزيلت واجهة الإدخالات الفردية `counterCart` و`historyList`، ومحددات CSS الخاصة بالسلة، واستدعاءات العرض القديمة وربط الأحداث بعناصر DOM المحذوفة.
+- CODE VERIFIED: تم الإبقاء على تعريف `renderCounterCart()` و`renderCounterResults()` دون استدعاء.
+- CODE VERIFIED: لا تغيير في منطق العد أو قاعدة البيانات أو `count_entries`.
+- CODE VERIFIED: التغييرات السابقة الخاصة بـ append-only corrections و`count_get_counter_my_log` موجودة في commits `9a93a9df37eb75433ee8d6a7df7db6d8ceb870d6` و`99e7240a8751365a6a6cf7cd1ab27df593732973`؛ لم تُكرر.
+- CODE VERIFIED: الفرع الوحيد هو `main`.
+
+## الاختبارات
+- Static source checks: PASS.
+- Quality Gate #906 / run `48371052601`: Deno type-check PASS، application scripts + streamed XLSX + Unit/source step PASS، Pages build PASS؛ Playwright discovery/public shell ما زال IN PROGRESS.
+- Counter Quality #147 / run `48371053168`: Chromium install IN PROGRESS؛ Unit/E2E لم تكتمل بعد.
+- انكشفت عقدتا Unit قديمتان في المحاولة السابقة، وتم تحديثهما في commit `03f72191ecce6590165de81ef44af7d315308971`. لا تعتمد نتيجة CI السابقة كقبول نهائي.
+- التفاصيل في `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-09-TASK1.md`.
+
+## الملفات المعدلة
+- `countflow.html`
+- `tests/unit/countflow-quality.test.mjs`
+- `tests/e2e/smoke.spec.ts`
+- `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-09-TASK1.md`
+- `CURRENT_STATE.md`
+
+## الحوكمة والبيانات
+- لم أعدل `count_entries` أو أي جدول/RPC/Migration.
+- لم أجرِ DML أو عمليات كتابة إلى rawaea-staging.
+- لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
+
+## نقطة التوقف والتسليم
+- المهمة 1: مصدر الواجهة والتنظيف واختبارات Unit: COMPLETED.
+- بوابة Counter Playwright E2E وGlobal Playwright shell check: OPEN / IN PROGRESS.
+- المهمة 2: NOT STARTED.
+- آخر SHA للكود والاختبارات: `03f72191ecce6590165de81ef44af7d315308971` على `main`.
+- الخطوة التالية: راجع run IDs في التقرير. لا تبدأ المهمة 2 قبل نجاح/تسوية بوابة المهمة 1.
+
+---
+
 # LVE-847 — استعادة دخول Admin وإصلاح سياسات RLS والتحقق من Counter
 
 **الحالة:** CODE + DATABASE POLICY FIX + UNIT + PLAYWRIGHT + GLOBAL CI PASS؛ القبول التشغيلي بحساب/عملية/كاميرا حقيقية OPEN.  
