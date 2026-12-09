@@ -148,10 +148,10 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 .counter-search-status{display:block;margin-top:5px;color:var(--muted,#64748b);font-size:10px;line-height:1.6}
 @media(prefers-reduced-motion:reduce){.counter-search-result{scroll-behavior:auto}}
 
-.my-log-groups{display:grid;gap:13px}.my-log-group{display:grid;gap:8px}.my-log-group-head{display:flex;justify-content:space-between;gap:8px;padding:2px 3px;color:#334155;font-size:12px;font-weight:900}
-.my-log-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.my-log-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-width:0;width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:15px;background:#fff;text-align:right;color:#172033;cursor:pointer}
-.my-log-card.duplicate-card{background:#fef3c7;border:2px solid #dc2626}.my-log-card img{width:64px;height:64px;border-radius:11px;object-fit:cover;background:#f1f5f9}.my-log-card-main{display:grid;gap:4px;min-width:0}.my-log-card-main strong{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
-.my-log-card-main small{font-size:10px;color:#64748b;line-height:1.5;overflow-wrap:anywhere}.my-log-card-total{font-size:17px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums}.my-log-card-breakdown{font-size:10px;color:#475569;line-height:1.6}.my-log-warning{color:#b91c1c;margin-inline-start:4px}
+.my-log-groups{display:grid;gap:14px}.my-log-group{display:grid;gap:10px;min-width:0}.my-log-group-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 11px;color:#1e293b;background:#f1f5f9;border-inline-start:3px solid #2563eb;border-radius:10px;font-size:12px;font-weight:900}.my-log-group-head small{font-size:10px;font-weight:700;color:#64748b}
+.my-log-shelf-group{display:grid;gap:8px;padding-inline:9px;min-width:0}.my-log-shelf-head{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 3px;color:#475569;font-size:11px;font-weight:900}.my-log-shelf-head small{font-size:10px;font-weight:700;color:#94a3b8}
+.my-log-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.my-log-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-width:0;width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:15px;background:#fff;text-align:right;color:#172033;cursor:pointer}.my-log-card img{width:64px;height:64px;border-radius:11px;object-fit:cover;background:#f1f5f9}.my-log-card-main{display:grid;gap:4px;min-width:0}.my-log-card-main strong{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.my-log-card-main small{font-size:10px;color:#64748b;line-height:1.5;overflow-wrap:anywhere}.my-log-card-location{font-size:10px;color:#64748b;line-height:1.6;overflow-wrap:anywhere}.my-log-card-total{font-size:17px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums}.my-log-card-breakdown{font-size:10px;color:#475569;line-height:1.6}
 .my-log-pending{padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:11px}.my-log-empty{padding:28px 14px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:15px;background:#fff}
 .my-log-modal{position:fixed;inset:0;z-index:1250;display:grid;place-items:center;padding:12px;background:rgba(15,23,42,.55)}.my-log-modal.hidden{display:none}.my-log-dialog{width:min(620px,100%);max-height:min(88dvh,820px);overflow:auto;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.3);padding:15px}
 .my-log-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #e2e8f0}.my-log-detail-product{display:grid;grid-template-columns:94px minmax(0,1fr);gap:12px;align-items:center;margin:12px 0}
@@ -1717,19 +1717,58 @@ async function hydrateMyLogProducts(rows){
  const all=[...paths.keys()];
  for(let offset=0;offset<all.length;offset+=50){const batch=all.slice(offset,offset+50);try{const {data,error}=await sb.storage.from('counting-product-images').createSignedUrls(batch,3600);if(error)throw error;const map=new Map((data||[]).filter(row=>row?.path).map(row=>[String(row.path),row.signedUrl||row.signedURL||'']));for(const path of batch)for(const id of paths.get(path)||[])myLogImageUrls[id]=map.get(path)||''}catch(error){console.warn('My Log image resolution failed',error);for(const path of batch)for(const id of paths.get(path)||[])myLogImageUrls[id]=''}}
 }
+function buildMyLogViewModel(rows,productsById,locationRows,siteRows){
+ const byId=new Map((locationRows||[]).filter(row=>row?.id).map(row=>[row.id,row]));
+ const siteIds=new Set((siteRows||[]).filter(row=>row?.id).map(row=>row.id));
+ const siteTypes=new Set(['site','branch','store','warehouse','market','hypermarket']);
+ const token=row=>String(Math.trunc(Number(row?.sort_order)||0)+2147483648).padStart(10,'0')+':'+String(row?.code||'').toLowerCase()+':'+String(row?.id||'');
+ const describe=locationId=>{
+  const chain=[],visited=new Set();let node=byId.get(locationId);
+  while(node&&!visited.has(node.id)&&chain.length<24){visited.add(node.id);chain.push({id:node.id,parent_id:node.parent_id,location_type:node.location_type,name:node.name||node.code||'موقع',key:token(node)});node=byId.get(node.parent_id)}
+  chain.reverse();
+  let siteIndex=chain.findIndex(row=>siteIds.has(row.id));
+  if(siteIndex<0)siteIndex=chain.findIndex(row=>siteTypes.has(String(row.location_type||'').toLowerCase()));
+  if(siteIndex<0&&chain.length>1)siteIndex=0;
+  const site=siteIndex>=0?chain[siteIndex]:null;
+  const shelfNodes=siteIndex>=0?chain.slice(siteIndex+1):chain.slice(-1);
+  const siteLabel=site?.name||site?.code||'موقع غير محدد';
+  const shelfLabel=shelfNodes.map(row=>row.name||row.code).filter(Boolean).join(' / ')||'رف غير محدد';
+  return {siteId:site?.id||'__unknown_site__',siteLabel,siteKey:site?chain.slice(0,siteIndex+1).map(row=>row.key).join('/'):'~:'+siteLabel,shelfId:locationId||'__unknown_shelf__',shelfLabel,shelfKey:shelfNodes.map(row=>row.key).join('/')||String(locationId||'~')};
+ };
+ const siteMap=new Map(),seenCards=new Set();
+ for(const row of Array.isArray(rows)?rows:[]){
+  if(!row?.product_id)continue;
+  const place=describe(row.location_id),siteKey=place.siteId+'|'+place.siteKey;
+  let site=siteMap.get(siteKey);
+  if(!site){site={siteId:place.siteId,siteLabel:place.siteLabel,key:place.siteKey,shelves:[],shelfMap:new Map()};siteMap.set(siteKey,site)}
+  let shelf=site.shelfMap.get(place.shelfId);
+  if(!shelf){shelf={shelfId:place.shelfId,shelfLabel:place.shelfLabel,key:place.shelfKey,cards:[]};site.shelfMap.set(place.shelfId,shelf);site.shelves.push(shelf)}
+  const cardKey=String(row.product_id)+'|'+String(row.location_id||'');
+  if(seenCards.has(cardKey))continue;
+  seenCards.add(cardKey);
+  const item=(productsById||{})[row.product_id]||{};
+  shelf.cards.push({row,item,place,name:item.name||item.sku||'صنف بدون اسم'});
+ }
+ const collate=(a,b)=>a.key.localeCompare(b.key)||String(a.siteLabel||a.shelfLabel||'').localeCompare(String(b.siteLabel||b.shelfLabel||''),'ar');
+ const groups=[...siteMap.values()].sort(collate);
+ for(const site of groups){site.shelves.sort(collate);for(const shelf of site.shelves)shelf.cards.sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar')||String(a.row.product_id).localeCompare(String(b.row.product_id)))}
+ return groups;
+}
+function myLogUnitBreakdownText(row){
+ let units=row?.unit_breakdown||[];if(typeof units==='string'){try{units=JSON.parse(units)}catch(_){units=[]}}if(!Array.isArray(units))units=[];
+ return units.map(unit=>{
+  const quantity=Number(unit?.quantity||0),factor=Number(unit?.factor_to_base||1),baseQuantity=Number(unit?.base_quantity||0);
+  if(!Number.isFinite(quantity)||!Number.isFinite(baseQuantity))return '';
+  return quantity.toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+String(unit?.unit||'وحدة')+' × '+(Number.isFinite(factor)?factor:1).toLocaleString('ar-EG',{maximumFractionDigits:6})+' = '+baseQuantity.toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+String(row?.base_unit||'وحدة')+(unit?.entry_kind==='correction'?' · تصحيح':'');
+ }).filter(Boolean).join(' + ')||'لا يوجد تفصيل وحدات';
+}
 function renderMyLog(){
  const box=$('myLogCards');if(!box)return;if(!session||!member){box.innerHTML='<div class="my-log-empty">افتح عملية جرد مسندة إليك لعرض سجلك.</div>';return}
- const positions=new Map();for(const row of myLogRows){if(!positions.has(row.product_id))positions.set(row.product_id,new Set());positions.get(row.product_id).add(row.location_id)}
- const ordered=[...myLogRows].sort((a,b)=>{const aa=myLogLocationPath(a.location_id),bb=myLogLocationPath(b.location_id);return aa.key.localeCompare(bb.key)||String(myLogProducts[a.product_id]?.name||'').localeCompare(String(myLogProducts[b.product_id]?.name||''),'ar')});
- const groups=[];let current=null;
- for(const row of ordered){const place=myLogLocationPath(row.location_id);if(!current||current.key!==place.key){current={key:place.key,label:place.label,cards:[]};groups.push(current)}
-  const item=myLogProducts[row.product_id]||{},duplicate=(positions.get(row.product_id)?.size||0)>1,total=Number(row.counted_qty||0),base=String(row.base_unit||item.base_unit||'وحدة'),name=item.name||item.sku||'صنف بدون اسم';
-  let units=row.unit_breakdown||[];if(typeof units==='string'){try{units=JSON.parse(units)}catch(_){units=[]}}if(!Array.isArray(units))units=[];
-  const summary=units.map(unit=>Number(unit.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+String(unit.unit||'وحدة')+' = '+Number(unit.base_quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+base+(unit.entry_kind==='correction'?' · تصحيح':'')).join(' · ')||'لا يوجد تفصيل وحدات';
-  const image=myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK;
-  current.cards.push('<button type="button" class="my-log-card'+(duplicate?' duplicate-card':'')+'" data-mylog-product="'+esc(row.product_id)+'" data-mylog-location="'+esc(row.location_id)+'"><img src="'+esc(image)+'" alt="'+esc(name)+'" loading="lazy" onerror="this.onerror=null;this.src=\''+PRODUCT_IMAGE_FALLBACK+'\'"><span class="my-log-card-main"><strong>'+esc(name)+(duplicate?'<span class="my-log-warning" aria-label="الصنف مكرر في أكثر من موقع">⚠️</span>':'')+'</strong><small>'+esc(item.barcode||'بدون باركود')+'</small><span class="my-log-card-total">'+(Number.isFinite(total)?total.toLocaleString('ar-EG',{maximumFractionDigits:6}):'—')+' '+esc(base)+'</span><small class="my-log-card-breakdown">'+esc(summary)+'</small></span></button>');
- }
- box.innerHTML=groups.length?groups.map(group=>'<section class="my-log-group"><div class="my-log-group-head"><span>'+esc(group.label)+'</span><span>'+group.cards.length.toLocaleString('ar-EG')+' صنف</span></div><div class="my-log-cards">'+group.cards.join('')+'</div></section>').join(''):'<div class="my-log-empty">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>';
+ const groups=buildMyLogViewModel(myLogRows,myLogProducts,allLocations,counterSites);
+ box.innerHTML=groups.length?groups.map(site=>'<section class="my-log-group" data-site-id="'+esc(site.siteId)+'"><div class="my-log-group-head"><span>الموقع: '+esc(site.siteLabel)+'</span><small>'+site.shelves.length.toLocaleString('ar-EG')+' رفوف · '+site.shelves.reduce((sum,shelf)=>sum+shelf.cards.length,0).toLocaleString('ar-EG')+' صنف</small></div>'+site.shelves.map(shelf=>'<section class="my-log-shelf-group" data-shelf-id="'+esc(shelf.shelfId)+'"><div class="my-log-shelf-head"><span>الرف: '+esc(shelf.shelfLabel)+'</span><small>'+shelf.cards.length.toLocaleString('ar-EG')+' صنف</small></div><div class="my-log-cards">'+shelf.cards.map(card=>{
+  const {row,item,place}=card,total=Number(row.counted_qty||0),base=String(row.base_unit||item.base_unit||'وحدة'),image=myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK,summary=myLogUnitBreakdownText({...row,base_unit:base});
+  return '<button type="button" class="my-log-card" data-mylog-product="'+esc(row.product_id)+'" data-mylog-location="'+esc(row.location_id)+'" data-product-id="'+esc(row.product_id)+'" data-location-id="'+esc(row.location_id)+'" data-shelf-id="'+esc(place.shelfId)+'"><img src="'+esc(image)+'" alt="'+esc(card.name)+'" loading="lazy" onerror="this.onerror=null;this.src=\\''+PRODUCT_IMAGE_FALLBACK+'\\'"><span class="my-log-card-main"><strong>'+esc(card.name)+'</strong><small>'+esc(item.barcode||'بدون باركود')+'</small><small class="my-log-card-location">الموقع: '+esc(place.siteLabel)+' · الرف: '+esc(place.shelfLabel)+'</small><span class="my-log-card-total">'+(Number.isFinite(total)?total.toLocaleString('ar-EG',{maximumFractionDigits:6}):'—')+' '+esc(base)+'</span><small class="my-log-card-breakdown">التفصيل: '+esc(summary)+'</small></span></button>';
+ }).join('')+'</div></section>').join('')+'</section>').join(''):'<div class="my-log-empty">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>';
 }
 async function renderMyLogPending(){
  const box=$('myLogPendingSummary');if(!box)return;if(!session||!member){box.innerHTML='';return}
@@ -1739,6 +1778,7 @@ async function loadMyLog(force=false){
  const box=$('myLogCards');if(!box)return;if(!session||!member||!deviceId){myLogRows=[];myLogLoadedFor=null;renderMyLog();return}
  const key=[project.id,session.id,member.id,deviceId].join(':');if(myLogLoadedFor===key&&!force){renderMyLog();await renderMyLogPending();return}
  box.innerHTML='<div class="my-log-empty">جارٍ تحميل سجلك…</div>';
+ // Member-scoped effective aggregate: the session-wide RPC includes other counters and is not a personal log.
  const {data,error}=await sb.rpc('count_get_counter_my_log',{p_session_id:session.id,p_device_id:deviceId});
  if(error){console.warn('count_get_counter_my_log failed',error);box.innerHTML='<div class="my-log-empty">تعذر تحميل السجل المجمّع. لم يتم عرض الإدخالات الفردية بديلاً عنه.</div>';toast('تعذر تحديث سجلك. تحقق من الاتصال.',true);await renderMyLogPending();return}
  myLogRows=Array.isArray(data)?data:[];myLogLoadedFor=key;await hydrateMyLogProducts(myLogRows);renderMyLog();await renderMyLogPending();
@@ -1924,7 +1964,7 @@ $('findUnifiedBtn').onclick=findProduct;$('findUnifiedBtn').onclick=findLocation
 document.addEventListener('visibilitychange',async()=>{if(document.hidden&&(stream||cameraStarting))cameraStop('تم إيقاف الكاميرا تلقائياً عند إخفاء التطبيق.');const ok=await touchPresence(document.hidden?'idle':'online');if(ok)await queueCount()});window.addEventListener('pagehide',()=>{cameraStop('تم إيقاف الكاميرا عند مغادرة التطبيق.');resetShelfPhotoDraft()});window.addEventListener('online',()=>{$('syncState').textContent='● اتصال مباشر';$('syncState').classList.remove('off');updateShelfCameraAvailability();touchPresence('online').then(async ok=>{if(ok){await queueCount();await syncQueue();if(session?.status==='active'&&member?.status==='active'&&!localPaused)$('saveBtn').disabled=false}})});window.addEventListener('offline',()=>{$('syncState').textContent='● وضع دون اتصال';$('syncState').classList.add('off');updateShelfCameraAvailability()});
 document.querySelectorAll('#counterBottomNav button[data-tab]').forEach(button=>button.addEventListener('click',()=>openCounterTab(button.dataset.tab)));
 $('refreshMyLogBtn').onclick=()=>loadMyLog(true);
-$('myLogCards').addEventListener('click',event=>{const card=event.target.closest('[data-mylog-product]');if(card)openMyLogDetail(card.dataset.mylogProduct,card.dataset.mylogLocation)});
+// Card details are intentionally deferred to task 4; task 2 cards are display-only.
 $('myLogDetailClose').onclick=closeMyLogDetail;
 $('myLogDetailModal').addEventListener('click',event=>{if(event.target===$('myLogDetailModal')){closeMyLogDetail();return}const button=event.target.closest('[data-mylog-action]');if(button)myLogStageAction(button.dataset.mylogAction).catch(error=>{console.warn('My Log action setup failed',error);toast('تعذر تجهيز التعديل.',true)})});
 $('myLogSaveActions').onclick=()=>saveMyLogActions();

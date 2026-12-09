@@ -3664,9 +3664,11 @@ test('Counter My Log displays private effective cards and never reads individual
   assert.ok(source.includes("async function loadMyLog(force=false)"));
   assert.ok(source.includes("count_get_counter_my_log"));
   assert.ok(source.includes("function renderMyLog()"));
-  assert.ok(source.includes("duplicate-card"));
-  assert.ok(source.includes("#fef3c7"));
-  assert.ok(source.includes("#dc2626"));
+  assert.ok(source.includes("buildMyLogViewModel"));
+  assert.ok(source.includes("my-log-shelf-group"));
+  assert.ok(source.includes("my-log-card-location"));
+  assert.ok(!source.includes("duplicate-card"));
+  assert.ok(!source.includes("my-log-warning"));
   const start=source.indexOf("async function loadMyLog(force=false)");
   const end=source.indexOf("function closeMyLogDetail()",start);
   assert.ok(end>start);
@@ -4038,8 +4040,10 @@ test("Counter My Log uses the member-scoped aggregate instead of reading individ
   assert.match(loader, /p_session_id:session\.id,p_device_id:deviceId/);
   assert.doesNotMatch(loader, /from\('count_entries'\)/);
   assert.match(counter, /function renderMyLog\(\)/);
-  assert.match(counter, /duplicate-card/);
+  assert.match(counter, /buildMyLogViewModel/);
+  assert.match(counter, /my-log-shelf-group/);
   assert.match(counter, /count_record_correction_entry/);
+  assert.doesNotMatch(counter, /myLogCards'\)\.addEventListener\('click'/);
 });
 test("Counter Bulk and card deletion are append-only correction events", () => {
   const counter = read("countflow.html");
@@ -4047,4 +4051,32 @@ test("Counter Bulk and card deletion are append-only correction events", () => {
   assert.match(counter, /correction_action:action==='delete'\?'delete_card':'bulk_replace'/);
   assert.match(counter, /entry_kind:'correction'/);
   assert.doesNotMatch(counter, /\.from\('count_entries'\)\.(update|delete)\(/);
+});
+
+test("Counter My Log groups effective rows by site then shelf then product", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function buildMyLogViewModel(");
+  const end=source.indexOf("function myLogUnitBreakdownText(",start);
+  assert.ok(start>=0&&end>start);
+  const helper=source.slice(start,end);
+  const build=vm.runInNewContext("(()=>{"+helper+";return buildMyLogViewModel})()");
+  const locationRows=[
+    {id:"site-b",name:"الموقع ب",code:"B",location_type:"market",parent_id:null,sort_order:2},
+    {id:"shelf-b1",name:"B1",code:"B1",location_type:"shelf",parent_id:"site-b",sort_order:1},
+    {id:"site-a",name:"الموقع أ",code:"A",location_type:"warehouse",parent_id:null,sort_order:1},
+    {id:"shelf-a2",name:"A2",code:"A2",location_type:"shelf",parent_id:"site-a",sort_order:2},
+    {id:"shelf-a1",name:"A1",code:"A1",location_type:"shelf",parent_id:"site-a",sort_order:1}
+  ];
+  const products={p1:{id:"p1",name:"تفاح",base_unit:"قطعة"},p2:{id:"p2",name:"مياه",base_unit:"قطعة"},p3:{id:"p3",name:"أرز",base_unit:"قطعة"}};
+  const rows=[
+    {product_id:"p3",location_id:"shelf-b1"},
+    {product_id:"p3",location_id:"shelf-a2"},
+    {product_id:"p2",location_id:"shelf-a1"},
+    {product_id:"p1",location_id:"shelf-a1"}
+  ];
+  const groups=JSON.parse(JSON.stringify(build(rows,products,locationRows,locationRows.filter(row=>row.location_type==="market"||row.location_type==="warehouse"))));
+  assert.deepEqual(groups.map(site=>site.siteLabel),["الموقع أ","الموقع ب"]);
+  assert.deepEqual(groups[0].shelves.map(shelf=>shelf.shelfLabel),["A1","A2"]);
+  assert.deepEqual(groups[0].shelves[0].cards.map(card=>card.name),["تفاح","مياه"]);
+  assert.deepEqual(groups[1].shelves[0].cards.map(card=>card.name),["أرز"]);
 });
