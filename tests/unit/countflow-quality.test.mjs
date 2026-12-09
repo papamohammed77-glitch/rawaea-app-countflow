@@ -299,18 +299,18 @@ test("Counter planned assignments remain gated while the unified barcode resolve
 
 
 test("planned assignments cannot enter the Counter workbench and active-session switches clear the previous context", () => {
-  const counter = read("countflow.html");
-  const start = counter.indexOf("async function activateAssignedSession(next)");
-  const end = counter.indexOf("async function activateMembership", start);
-  assert.ok(start >= 0 && end > start);
-  const activate = counter.slice(start, end);
-  const plannedGuard = activate.indexOf("if(next.status==='planned')");
-  const resetContext = activate.indexOf("counterCartProducts={};counterCartImageUrls={};counterCartLocations={};counterCartServerTotalsByUnit={}");
-  assert.ok(plannedGuard >= 0 && resetContext > plannedGuard, "planned sessions must be refused before any workbench context is changed");
-  assert.match(activate.slice(plannedGuard, resetContext), /toast\([^;]*العملية مجدولة[^;]*\);return/);
-  assert.match(activate, /counterCartProducts=\{\};counterCartImageUrls=\{\};counterCartLocations=\{\};counterCartServerTotalsByUnit=\{\}/);
-  assert.match(counter, /async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
-  const todayCardRenderer = counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
+  const counter=read("countflow.html");
+  const activateStart=counter.indexOf("async function activateAssignedSession(next)");
+  const activateEnd=counter.indexOf("async function activateMembership",activateStart);
+  assert.ok(activateStart>=0&&activateEnd>activateStart);
+  const activate=counter.slice(activateStart,activateEnd);
+  const plannedGuard=activate.indexOf("if(next.status==='planned')");
+  const firstContextMutation=activate.indexOf("cameraStop()");
+  assert.ok(plannedGuard>=0&&firstContextMutation>plannedGuard,"planned sessions must be refused before the current workbench context changes");
+  assert.match(activate.slice(plannedGuard,firstContextMutation),/toast\([^;]*العملية مجدولة[^;]*\);return/);
+  assert.match(activate,/cameraStop\(\);resetShelfPhotoDraft\(\);session=next/);
+  assert.match(counter,/async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
+  const todayCardRenderer=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
   assert.ok(todayCardRenderer.includes("data-open-session="));
   assert.ok(todayCardRenderer.includes("(planned?'disabled aria-disabled=\"true\"':'')"));
 });
