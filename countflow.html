@@ -414,7 +414,7 @@ function updateCounterSaveState(){const paused=!!localPaused,allowed=session?.st
  $('pauseCounterBtn').classList.toggle('hidden',paused);
  $('resumeCounterBtn').classList.toggle('hidden',!paused);
  $('counterPausedNote').classList.toggle('hidden',!paused);
- $('counterCartStatus').textContent=!session?'لا توجد عملية':paused?'متوقف على هذا الجهاز':'متصل بالعملية';
+ // LVE-2026-12-09: removed stale reference to the deleted cart-only status node.
  $('pauseCounterBtn').disabled=!session||session.status!=='active'||member?.status!=='active'||!deviceReady;
  $('resumeCounterBtn').disabled=!session||session.status!=='active'||member?.status!=='active'||!deviceReady;
 }
