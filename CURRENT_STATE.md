@@ -2,48 +2,48 @@
 
 - **الحالة:** COMPLETED — توحيد الحقل، التوجيه حسب النوع، اختيار الوحدة البديلة، واختبارات المصدر مكتملة. قبول E2E التشغيلي ببيانات حقيقية غير متحقق لأن قاعدة البيئة لا تحتوي جلسة أو منتجات أو إدخالات؛ مرحلتا Browser E2E/Playwright ما زالتا قيد التشغيل عند توثيق هذا الإصدار.
 - **التاريخ:** 2026-12-10.
-- **المستودع:** \`papamohammed77-glitch/rawaea-app-countflow\`.
-- **الفرع:** \`main\` فقط؛ لم يُنشأ أي فرع.
-- **نقطة البداية:** \`51b8a9be4dd5aff6bdaa1aff3f6e0521f70e778c\`.
-- **Commits المهمة:** \`a838441cde5807ed2cf408ea7459fb472a3e62f9\` (توحيد resolver والواجهة والكاميرا)، \`855db24e662eeaaea266ff577867006690405e4c\` (حذف findProduct القديم المكرر)، \`5346b890a280dfca63e3308f3e17d27cebc13910\` (تحديث عقود الكاميرا والحقل)، \`5040505639018787c47af3d5f570c172e09b74d0\` (اختبارات التصنيف)، \`902957a4d2685978c3c100630528d93cb990b43b\` (إضافة قائمة الوحدة وتحديث الاختبارات)، \`e00b843649dc4c3a3f7ed03cc9ae8842eeab9bf9\` (تحديث اختبار رفض الجلسة المجدولة).
-- **آخر HEAD للكود والاختبارات:** \`e00b843649dc4c3a3f7ed03cc9ae8842eeab9bf9\`.
+- **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`.
+- **الفرع:** `main` فقط؛ لم يُنشأ أي فرع.
+- **نقطة البداية:** `51b8a9be4dd5aff6bdaa1aff3f6e0521f70e778c`.
+- **Commits المهمة:** `a838441cde5807ed2cf408ea7459fb472a3e62f9` (توحيد resolver والواجهة والكاميرا)، `855db24e662eeaaea266ff577867006690405e4c` (حذف findProduct القديم المكرر)، `5346b890a280dfca63e3308f3e17d27cebc13910` (تحديث عقود الكاميرا والحقل)، `5040505639018787c47af3d5f570c172e09b74d0` (اختبارات التصنيف)، `902957a4d2685978c3c100630528d93cb990b43b` (إضافة قائمة الوحدة وتحديث الاختبارات)، `e00b843649dc4c3a3f7ed03cc9ae8842eeab9bf9` (تحديث اختبار رفض الجلسة المجدولة).
+- **آخر HEAD للكود والاختبارات:** `e00b843649dc4c3a3f7ed03cc9ae8842eeab9bf9`.
 - **المهمة التالية:** المهمة 6 (فرض التسلسل: موقع ← رف ← صنف). لم يبدأ تنفيذها.
 
 ## ملخص التنفيذ المثبت
-- حقل إدخال باركود واحد ظاهر: \`unifiedBarcode\`، بعبارة واضحة «امسح باركود الرف أو الصنف أو الوحدة».
-- زر قارئ باركود واحد: \`cameraBtn\`. يستخدم مسار الكاميرا الموحد، ويمرر الرمز إلى \`handleUnifiedBarcodeEntry\` ثم \`resolveBarcode\`.
-- حُذفت المراجع الفعلية للحقول والأزرار القديمة: \`locationBarcode\` و\`locationCameraBtn\` و\`findLocationBtn\`، وأزيلت دالة \`findLocation\` ونسخة \`findProduct\` القديمة التي كانت تتجاوز resolver وتستعلم عن العمود الخاطئ \`unifiedBarcode\`.
-- بقي زر \`shelf-camera-button\` لالتقاط **صورة فوتوغرافية للرف** فقط؛ ليس قارئ باركود ثانياً ولا يوجه أو يقرأ الرموز.
-- أصبح \`resolveBarcode(code, options)\` يعيد تصنيفاً typed:
-  - \`location\`: يطابق \`count_locations.code\` ضمن المواقع المسموح بها المحملة من إسناد العضو الحالي. يميز موقع الفرع/المخزن من الرف، ويحدّث الموقع والـbreadcrumb/chips.
-  - \`unit\`: يبحث في \`count_products.units\` JSONB بواسطة \`barcode\` ثم يطابق الوحدة المسجلة ومعاملها ويعيد الصنف التابع لها.
-  - \`product\`: يبحث في \`count_products.barcode\`، مع إبقاء مسار SKU اليدوي الحالي.
+- حقل إدخال باركود واحد ظاهر: `unifiedBarcode`، بعبارة واضحة «امسح باركود الرف أو الصنف أو الوحدة».
+- زر قارئ باركود واحد: `cameraBtn`. يستخدم مسار الكاميرا الموحد، ويمرر الرمز إلى `handleUnifiedBarcodeEntry` ثم `resolveBarcode`.
+- حُذفت المراجع الفعلية للحقول والأزرار القديمة: `locationBarcode` و`locationCameraBtn` و`findLocationBtn`، وأزيلت دالة `findLocation` ونسخة `findProduct` القديمة التي كانت تتجاوز resolver وتستعلم عن العمود الخاطئ `unifiedBarcode`.
+- بقي زر `shelf-camera-button` لالتقاط **صورة فوتوغرافية للرف** فقط؛ ليس قارئ باركود ثانياً ولا يوجه أو يقرأ الرموز.
+- أصبح `resolveBarcode(code, options)` يعيد تصنيفاً typed:
+  - `location`: يطابق `count_locations.code` ضمن المواقع المسموح بها المحملة من إسناد العضو الحالي. يميز موقع الفرع/المخزن من الرف، ويحدّث الموقع والـbreadcrumb/chips.
+  - `unit`: يبحث في `count_products.units` JSONB بواسطة `barcode` ثم يطابق الوحدة المسجلة ومعاملها ويعيد الصنف التابع لها.
+  - `product`: يبحث في `count_products.barcode`، مع إبقاء مسار SKU اليدوي الحالي.
   - غير معروف: يعرض SweetAlert2 برسالة «الباركود غير معروف. تأكد من مسحه بشكل صحيح.» عند الإدخال اليدوي الذي لا يطابق نتائج بحث الاسم.
-- **المخطط الفعلي المؤكد:** لا يوجد عمود \`barcode\` في \`count_locations\`؛ كود الموقع هو \`code\`. لا يوجد جدول \`count_product_units\`; الوحدات البديلة معرفة في \`count_products.units\` (JSONB). لم يُنشأ جدول أو عمود أو RPC.
-- أضيف عنصر واجهة فعلي \`select#unit\` و\`#unitConversionHint\` داخل بطاقة الصنف؛ كانت دالة الرسم السابقة تستدعي قائمة وحدة غير موجودة في HTML. الآن يتم عرض جميع الوحدات المسجلة، ويُختار تلقائياً الخيار الذي طابقه باركود الوحدة.
-- مسار الحفظ لا يزال يرسل الكمية الخام والوحدة المختارة إلى RPC الحفظ الخادمي؛ لا تحويل محلي جديد ولا تغيير لمنطق \`count_entries\`.
+- **المخطط الفعلي المؤكد:** لا يوجد عمود `barcode` في `count_locations`؛ كود الموقع هو `code`. لا يوجد جدول `count_product_units`; الوحدات البديلة معرفة في `count_products.units` (JSONB). لم يُنشأ جدول أو عمود أو RPC.
+- أضيف عنصر واجهة فعلي `select#unit` و`#unitConversionHint` داخل بطاقة الصنف؛ كانت دالة الرسم السابقة تستدعي قائمة وحدة غير موجودة في HTML. الآن يتم عرض جميع الوحدات المسجلة، ويُختار تلقائياً الخيار الذي طابقه باركود الوحدة.
+- مسار الحفظ لا يزال يرسل الكمية الخام والوحدة المختارة إلى RPC الحفظ الخادمي؛ لا تحويل محلي جديد ولا تغيير لمنطق `count_entries`.
 - لم يُفرض تسلسل الموقع ← الرف ← الصنف. يمكن التعرف على منتج أو وحدة قبل اختيار الموقع؛ تحقق الحفظ الحالي من الموقع باقٍ كما كان، وفرض التسلسل مؤجل للمهمة 6.
 
 ## نتائج التحقق
-- **Source verified:** معرّف واحد \`unifiedBarcode\` ومعرّف قارئ واحد \`cameraBtn\`; لا وجود في \`countflow.html\` لمراجع \`locationBarcode\`, \`locationCameraBtn\`, \`findLocationBtn\`, \`cameraTarget\`, \`findLocation()\`, أو استعلام \`count_products.unifiedBarcode\`.
+- **Source verified:** معرّف واحد `unifiedBarcode` ومعرّف قارئ واحد `cameraBtn`; لا وجود في `countflow.html` لمراجع `locationBarcode`, `locationCameraBtn`, `findLocationBtn`, `cameraTarget`, `findLocation()`, أو استعلام `count_products.unifiedBarcode`.
 - **Typed resolver tests:** اختبارات معزولة تغطي الموقع/الرف أولاً، الوحدة المسجلة ثانياً، الصنف ثالثاً، الرمز غير المعروف، واستخدام الحقول الفعلية. الاختبار يقرأ mock في الذاكرة ولا ينشئ بيانات في Supabase.
 - **Unit selector tests:** تؤكد اختيار الوحدة البديلة التي عثر عليها الـresolver، عرض معامل التحويل، وبقاء وحدة الحفظ raw مع اعتماد التحويل الخادمي.
-- **CI run 936** (ID \`48433901603\`): Type-check لـEdge Functions PASS، application scripts/source tests PASS، Cloudflare Pages build PASS؛ Playwright discovery/public shell كان IN_PROGRESS عند وقت التوثيق.
-- **CI run 177** (ID \`48433901532\`): Chromium install PASS، Counter unit/source-contract tests PASS؛ Browser E2E كان IN_PROGRESS عند وقت التوثيق.
-- **Database read-only check:** \`count_entries=0\`, \`count_sessions=0\`, \`count_products=0\`. لم تُنفذ أي عملية INSERT/UPDATE/DELETE/DDL أو migration؛ المهمة لا تتطلب تغييرات قاعدة بيانات.
+- **CI run 936** (ID `48433901603`): Type-check لـEdge Functions PASS، application scripts/source tests PASS، Cloudflare Pages build PASS؛ Playwright discovery/public shell كان IN_PROGRESS عند وقت التوثيق.
+- **CI run 177** (ID `48433901532`): Chromium install PASS، Counter unit/source-contract tests PASS؛ Browser E2E كان IN_PROGRESS عند وقت التوثيق.
+- **Database read-only check:** `count_entries=0`, `count_sessions=0`, `count_products=0`. لم تُنفذ أي عملية INSERT/UPDATE/DELETE/DDL أو migration؛ المهمة لا تتطلب تغييرات قاعدة بيانات.
 
 ## حدود القبول
 - **CONFIRMED:** بنية الحقل الموحد والـresolver وترتيب الأولوية والاختيار التلقائي للوحدة مسجلة بالكود والاختبارات.
-- **CONFIRMED:** أعمدة الاستعلام المستخدمة مطابقة للمخطط الفعلي؛ لم يُفترض وجود \`count_product_units\` أو \`count_locations.barcode\`.
+- **CONFIRMED:** أعمدة الاستعلام المستخدمة مطابقة للمخطط الفعلي؛ لم يُفترض وجود `count_product_units` أو `count_locations.barcode`.
 - **UNVERIFIED:** قبول E2E حقيقي لقراءة باركود منتج/وحدة/موقع من جهاز فعلي؛ قاعدة البيئة الحالية خالية من الجلسات والمنتجات والإدخالات.
 - **IN PROGRESS AT REPORT TIME:** Browser E2E/Playwright في CI؛ لم يتم ادعاء نجاحهما قبل ظهور نتيجة نهائية.
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
 - المهمة التالية فقط: **المهمة 6 — فرض التسلسل: موقع ← رف ← صنف**. لا تبدأ أي جزء منها ضمن المهمة 5.
-- اقرأ أحدث \`CURRENT_STATE.md\` وهذا التقرير وافحص HEAD/CI قبل أي تعديل.
-- لا تكرر مهمة توحيد الحقل ولا تعِد \`findLocation\` أو قارئ باركود ثانياً.
+- اقرأ أحدث `CURRENT_STATE.md` وهذا التقرير وافحص HEAD/CI قبل أي تعديل.
+- لا تكرر مهمة توحيد الحقل ولا تعِد `findLocation` أو قارئ باركود ثانياً.
 - عند تنفيذ المهمة 6، احتفظ بالـresolver typed؛ أضف سياسة التسلسل في طبقة توجيه الإدخال والحفظ فقط وفق الدستور، دون تغيير ترتيب اكتشاف الأنواع أو إنشاء schema objects.
-- استمر في عدم تعديل سجلات \`count_entries\` السابقة؛ لا توجد أي قاعدة بيانات مطلوبة لهذه المهمة.
+- استمر في عدم تعديل سجلات `count_entries` السابقة؛ لا توجد أي قاعدة بيانات مطلوبة لهذه المهمة.
 
 
 # LVE-2026-12-10-TASK4 — تفاصيل بطاقة «سجلي» وأحداث التصحيح
@@ -565,12 +565,12 @@
 
 **التاريخ:** 7 ديسمبر 2026  
 **الحالة:** DEPLOYED — Cloudflare Pages build SUCCESS؛ اختبارات GitHub Actions غير مشغّلة على هذا SHA، ولا يُعلن اكتمال E2E.  
-**المستودع/الفرع:** \`papamohammed77-glitch/rawaea-app-countflow\` / \`main\` فقط.  
-**قاعدة البيانات:** \`rawaea-staging\` فقط، فحص قراءة فقط.
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**قاعدة البيانات:** `rawaea-staging` فقط، فحص قراءة فقط.
 
 ## نقطة الاستلام والتحقيق
-- **CODE VERIFIED:** رأس main قبل التعديل \`1548e289ea83b80ea9e84d0941962e10e6427720\`.
-- **CODE VERIFIED:** شريط التنقل ذي الوجهات الخمس كان داخل \`#counterWorkbench\`. وكان \`paintCounterTab('today')\` يخفي \`#counterWorkbench\`، فيختفي الشريط معه. أُغلق wrapper الخاص بالـ workbench قبل الشريط؛ بقيت Today وجهة الدخول الأولى والوجهات الخمس هي: اليوم، الجرد، السلة، العمليات المكتملة، حسابي.
+- **CODE VERIFIED:** رأس main قبل التعديل `1548e289ea83b80ea9e84d0941962e10e6427720`.
+- **CODE VERIFIED:** شريط التنقل ذي الوجهات الخمس كان داخل `#counterWorkbench`. وكان `paintCounterTab('today')` يخفي `#counterWorkbench`، فيختفي الشريط معه. أُغلق wrapper الخاص بالـ workbench قبل الشريط؛ بقيت Today وجهة الدخول الأولى والوجهات الخمس هي: اليوم، الجرد، السلة، العمليات المكتملة، حسابي.
 - **CODE VERIFIED:** Today view يعرض عمليات اليوم، عمليات مستمرة من أيام سابقة، وعمليات غير محددة الموعد، ويحترم موعد العملية وحالة المشرف. لم يُعد بناء منطق الإسناد.
 - **CODE VERIFIED:** cameraStart كان يحمل قارئ ZXing/يجرب BarcodeDetector قبل طلب getUserMedia. أُعيد الترتيب لطلب الكاميرا أولاً، وإظهار الفيديو والحالة، ثم تهيئة القارئ. عند فشل القارئ تبقى الكاميرا مفتوحة مع رسالة إدخال يدوي/إعادة المحاولة.
 - **CODE VERIFIED:** اشتراك Realtime كان يتعامل مع INSERT وUPDATE فقط؛ أضيف DELETE إلى قناة العضو الخاصة كي تتم إعادة التحقق من الإسناد المسحوب.
@@ -1731,13 +1731,13 @@ LVE-817 مكتمل على main. لا تكرر تغيير زر الإنشاء أ�
 
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow  
 **الفرع الوحيد:** main  
-**آخر HEAD مثبت:** \`0017f61965c909de2e038aa362664b8f026bc45e\`  
+**آخر HEAD مثبت:** `0017f61965c909de2e038aa362664b8f026bc45e`  
 **قاعدة البيانات الوحيدة:** rawaea-staging / hfzznsiprnwkpayskzhu  
 **ملفات المصدر النهائية:**
-- \`countflow-admin.html\`: \`f0af2b479bd33f99f462f30132ce3ff940a63fa9\`
-- \`functions/counting-export-session/index.ts\`: \`5c276030a64fa8d290e5ad778063c7edf419f635\`
-- \`tests/unit/countflow-quality.test.mjs\`: \`87350ecc9144bf624aec563769395a480be7131c\`
-- \`tests/operations-task-create-rollback.sql\`: \`2c6361a0b688655dfbbc1f7a6981877eab63e14c\`
+- `countflow-admin.html`: `f0af2b479bd33f99f462f30132ce3ff940a63fa9`
+- `functions/counting-export-session/index.ts`: `5c276030a64fa8d290e5ad778063c7edf419f635`
+- `tests/unit/countflow-quality.test.mjs`: `87350ecc9144bf624aec563769395a480be7131c`
+- `tests/operations-task-create-rollback.sql`: `2c6361a0b688655dfbbc1f7a6981877eab63e14c`
 
 ### رحلة المستخدم بعد التنقية
 - قائمة التنقل تعرض مدخلاً واحداً: **إدارة العمليات**. أقسام المشاريع والجلسات القديمة باقية مخفية في DOM للتوافق؛ لم تحذف جداول أو سجلات.
@@ -1751,35 +1751,35 @@ LVE-817 مكتمل على main. لا تكرر تغيير زر الإنشاء أ�
 - أزرار Excel وCSV ونتائج العميل مخفية عن مديري العملاء. Edge Function تفرض مالك المنصة خادمياً كذلك، فلا يعتمد التفويض على إخفاء عناصر HTML.
 
 ### سلامة نموذج البيانات والصلاحيات
-- مساحة العميل الدائمة: \`count_projects\`. مهمة الجرد: \`count_sessions\`. الفرع: \`count_locations\`. لم تنشأ جداول متوازية أو ملخصات بديلة.
-- RPC \`count_create_task_for_client\` ينشئ/يعيد استخدام مساحة العميل والفرع والمهمة ولقطات الفريق في معاملة واحدة.
+- مساحة العميل الدائمة: `count_projects`. مهمة الجرد: `count_sessions`. الفرع: `count_locations`. لم تنشأ جداول متوازية أو ملخصات بديلة.
+- RPC `count_create_task_for_client` ينشئ/يعيد استخدام مساحة العميل والفرع والمهمة ولقطات الفريق في معاملة واحدة.
 - مساحة وحيدة قديمة يعاد استخدامها؛ المساحات التاريخية المتعددة لا تُدمج تلقائياً، وتُمنع المهمة الجديدة حتى وجود مساحة قانونية واضحة.
 - لا ينشئ إنشاء المهمة أي كمية أو حركة مخزون أو ترحيل محاسبي.
-- دوال الإنشاء SECURITY DEFINER و\`search_path=''\` وتنفذ للمستخدم المصادق فقط؛ صلاحيات العميل الحالية هي التي تحكم إنشاء المهمة وإدارة الفرع والفريق.
-- ترحيلا \`20261201142128\` و\`20261201142722\` سبق تطبيقهما في Supabase، ومصدراهما موثقان في \`database/migrations/\` وREADME.
-- \`counting-export-session\` الإصدار الحي **18 / ACTIVE**، و\`verify_jwt=true\`. SHA للمصدر الحي يطابق ملف GitHub على \`main\` تماماً. الخادم يرفض غير مالك المنصة قبل إنشاء سجل التصدير.
+- دوال الإنشاء SECURITY DEFINER و`search_path=''` وتنفذ للمستخدم المصادق فقط؛ صلاحيات العميل الحالية هي التي تحكم إنشاء المهمة وإدارة الفرع والفريق.
+- ترحيلا `20261201142128` و`20261201142722` سبق تطبيقهما في Supabase، ومصدراهما موثقان في `database/migrations/` وREADME.
+- `counting-export-session` الإصدار الحي **18 / ACTIVE**، و`verify_jwt=true`. SHA للمصدر الحي يطابق ملف GitHub على `main` تماماً. الخادم يرفض غير مالك المنصة قبل إنشاء سجل التصدير.
 
 ### تصدير نتائج العميل
-- لا يقبل \`client_balance\` إلا مهمة حالتها \`completed\` وآخر تسوية حالتها \`approved\`.
+- لا يقبل `client_balance` إلا مهمة حالتها `completed` وآخر تسوية حالتها `approved`.
 - يستخرج المنتجات حصراً من مواضع لها كمية معدودة صريحة في هذه المهمة. العدد صفر نتيجة صحيحة؛ null/undefined ليست صفراً.
 - لا يدرج أصنافاً أو مواضع لم تُعد، ولا أرصدة من مهام سابقة، ولا أرصدة دفترية متوقعة.
 - المصنف يتضمن ملخص المهمة ونتائج الأصناف ومواضع الجرد، ويشمل SKU والباركود والوحدة والكمية والتكلفة المتاحة وقيمة مشتقة موضحة بأنها ليست تقييماً محاسبياً، والصور الآمنة ضمن حدود الحجم والنوع.
 - تصدير Excel التشغيلي وCSV الكامل يظل مساراً منفصلاً كما كان، وتظل صلاحياته محصورة في المالك.
 
 ### الاختبارات المثبتة
-- **Quality Gate 578 — SUCCESS** على HEAD \`0017f61965c909de2e038aa362664b8f026bc45e\`:
+- **Quality Gate 578 — SUCCESS** على HEAD `0017f61965c909de2e038aa362664b8f026bc45e`:
   - Deno check لمصدري Edge Functions: PASS.
   - Node source/quality suite: **144/144 PASS، صفر فشل**.
   - Cloudflare Pages allowlisted build: PASS.
   - Playwright test discovery: 6 اختبارات مكتشفة.
-  - Playwright Production public shell: **3/3 PASS**؛ تشمل مطابقة \`build-info.json\` مع SHA \`0017f619...\`، عرض RTL على الهاتف، وشاشة دخول المالك غير المصادق.
-- **SQL E2E الفعلي:** شُغّل ملف \`tests/operations-task-create-rollback.sql\` من المستودع كما هو. النتيجة داخل المعاملة: PASS — مساحة عميل واحدة بعد استدعاء الضمان مرتين، مهمتان مستقلتان على الفرع نفسه، فرع واحد، صفان في \`count_operation_overview\`، دورة planned/active/paused/resumed، ورفض الفرع الفارغ. انتهى النص بـROLLBACK.
-- **QA cleanup:** استعلام ما بعد الاختبار أثبت \`qa_clients=0\`, \`qa_projects=0\`, \`qa_sessions=0\`, \`qa_locations=0\`. لم تبقَ بيانات اختبار.
-- **Production/Main parity:** اختبار Playwright قرأ Production وتأكد من SHA الحالي نفسه \`0017f619...\`; النشر التلقائي من main مثبت.
-- **Governance:** قائمة الفروع على GitHub تعرض \`main\` فقط.
+  - Playwright Production public shell: **3/3 PASS**؛ تشمل مطابقة `build-info.json` مع SHA `0017f619...`، عرض RTL على الهاتف، وشاشة دخول المالك غير المصادق.
+- **SQL E2E الفعلي:** شُغّل ملف `tests/operations-task-create-rollback.sql` من المستودع كما هو. النتيجة داخل المعاملة: PASS — مساحة عميل واحدة بعد استدعاء الضمان مرتين، مهمتان مستقلتان على الفرع نفسه، فرع واحد، صفان في `count_operation_overview`، دورة planned/active/paused/resumed، ورفض الفرع الفارغ. انتهى النص بـROLLBACK.
+- **QA cleanup:** استعلام ما بعد الاختبار أثبت `qa_clients=0`, `qa_projects=0`, `qa_sessions=0`, `qa_locations=0`. لم تبقَ بيانات اختبار.
+- **Production/Main parity:** اختبار Playwright قرأ Production وتأكد من SHA الحالي نفسه `0017f619...`; النشر التلقائي من main مثبت.
+- **Governance:** قائمة الفروع على GitHub تعرض `main` فقط.
 
 ### بيانات البيئة وحدود E2E التفاعلي
-استعلام واحد على \`rawaea-staging\` أثبت أن الوضع الحالي فارغ من بيانات الأعمال:
+استعلام واحد على `rawaea-staging` أثبت أن الوضع الحالي فارغ من بيانات الأعمال:
 - العملاء 0، مساحات العملاء 0، المهام 0، المواقع 0.
 - أصناف المشاريع 0، أصناف الدليل 0، الأعضاء 0، صفوف عرض العمليات 0.
 - حساب مالك المنصة المؤكد 1.
@@ -1787,13 +1787,13 @@ LVE-817 مكتمل على main. لا تكرر تغيير زر الإنشاء أ�
 وبناءً عليه:
 - ظهور سجل فارغ في Admin هو انعكاس لحالة قاعدة البيانات الفعلية، وليس نقص بيانات يمكن ملؤه ببيانات تخمينية.
 - المتصفح المتاح في هذه الجلسة يسمح بقراءة التبويب فقط، ولا يتيح النقر والتفاعل.
-- اختبارات المشرف والمندوب في \`tests/e2e/smoke.spec.ts\` تتطلب حسابي اختبار حقيقيين وعضويات وموقعاً وباركوداً صالحين عبر متغيرات بيئة. هذه المتغيرات غير متوفرة؛ لا يمكن اعتبار تلك الاختبارات Passed.
+- اختبارات المشرف والمندوب في `tests/e2e/smoke.spec.ts` تتطلب حسابي اختبار حقيقيين وعضويات وموقعاً وباركوداً صالحين عبر متغيرات بيئة. هذه المتغيرات غير متوفرة؛ لا يمكن اعتبار تلك الاختبارات Passed.
 - لم يُنشأ عميل أو مهمة تشغيلية دائمة لمجرد الاختبار، ولم يُنزّل ملف XLSX فعلي؛ لذلك تبقى سلامة المصنف الفعلي والصور في بيانات مهمة حقيقية غير مثبتة تفاعلياً، رغم اجتياز فحص المصدر والـDeno والاختبارات البنيوية.
 - لا يوجد اختبار Admin authenticated dynamic في CI الحالي؛ اختبار Production يثبت shell وbuild-info parity فقط.
 - لا يمكن ادعاء اكتمال E2E الكامل للمشرف/المندوب/تنزيل XLSX قبل توفر بيانات اعتماد وبيانات فعلية أو بيئة اختبار تفاعلية مصرح بها.
 
 ### توصيات المرحلة التالية وتسليم الاستمرارية
-1. عند إضافة عميل حقيقي في \`rawaea-staging\`، افتح Admin بحساب المالك ونفذ رحلة إنشاء المهمة: عميل، فرع، اسم، نوع، موعد؛ ثم تحقق من إعادة فتحها وإسناد الفريق والأفراد داخل تفاصيل المهمة.
+1. عند إضافة عميل حقيقي في `rawaea-staging`، افتح Admin بحساب المالك ونفذ رحلة إنشاء المهمة: عميل، فرع، اسم، نوع، موعد؛ ثم تحقق من إعادة فتحها وإسناد الفريق والأفراد داخل تفاصيل المهمة.
 2. نفّذ اختبار المشرف والمندوب فقط بعد توفير حسابات اختبار معتمدة، عضويات نشطة، موقع، وباركود صالحين؛ اختبار مسح الباركود الحالي لا يحفظ، فلا تضغط حفظ أثناء اختبار القراءة فقط.
 3. بعد إتمام مهمة حقيقية أو سيناريو اختبار مصرح به واعتماد آخر تسوية، نزّل Client Balance XLSX وافحص الأوراق الثلاث، الباركود والوحدة والكمية والصفر والتكلفة والصورة، وتأكد عدم ظهور صفوف مهام سابقة أو غير معدودة.
 4. راجع العملاء أصحاب أكثر من مساحة قديمة قبل اعتماد مهام جديدة لهم؛ لا تنقل أو تدمج بيانات تلقائياً.
@@ -2928,16 +2928,16 @@ Phase 3: resume the same QA90K import batch in bounded 1,000-row commits, verify
 
 **Last Verified Event:** 25 نوفمبر 2026 — Africa/Cairo  
 **Repository:** papamohammed77-glitch/rawaea-app-countflow — **Branch:** main  
-**HEAD الذي اجتاز CI:** \`e2ade95dda70d954e7aeb2466adf5db5484d8f1b\`  
+**HEAD الذي اجتاز CI:** `e2ade95dda70d954e7aeb2466adf5db5484d8f1b`  
 **الحالة:** RESOLVED — SOURCE AND CI VERIFIED  
-**التقرير:** \`Reports/LVE-2026-11-25-782_ADMIN_TAB_BOOT_FAILURE.md\`  
+**التقرير:** `Reports/LVE-2026-11-25-782_ADMIN_TAB_BOOT_FAILURE.md`  
 **CI:** [Run #368](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/45702250074) — SUCCESS  
 **الاختبارات:** 92 passed / 0 failed؛ Playwright production login shell: 3 passed  
-**Service Worker:** \`countflow-sw-20261125-9\`
+**Service Worker:** `countflow-sw-20261125-9`
 
-**السبب الجذري:** ربط أزرار الاستيراد العالمي في \`countflow-admin.html\` كان يستدعي \`previewGlobalCatalogImport\` و\`commitGlobalCatalogImport\` و\`resetGlobalCatalogImport\` دون تعريف أي منها. أدى ReferenceError أثناء تنفيذ IIFE إلى إيقاف التهيئة قبل تسجيل مستمعي تبويبات القائمة.
+**السبب الجذري:** ربط أزرار الاستيراد العالمي في `countflow-admin.html` كان يستدعي `previewGlobalCatalogImport` و`commitGlobalCatalogImport` و`resetGlobalCatalogImport` دون تعريف أي منها. أدى ReferenceError أثناء تنفيذ IIFE إلى إيقاف التهيئة قبل تسجيل مستمعي تبويبات القائمة.
 
-**الإصلاح:** استعادة الدوال الثلاث ومسار التطبيع/المعاينة/الاستيراد المتدفق؛ استخدام RPC \`count_upsert_catalog_products_chunk\` الحالي بحد 500 صف و90,000 صف للملف؛ تحديث اختبارات توقيعات UOM القديمة؛ وإصدار Service Worker جديد لإبطال نسخة Shell المخزنة السابقة.
+**الإصلاح:** استعادة الدوال الثلاث ومسار التطبيع/المعاينة/الاستيراد المتدفق؛ استخدام RPC `count_upsert_catalog_products_chunk` الحالي بحد 500 صف و90,000 صف للملف؛ تحديث اختبارات توقيعات UOM القديمة؛ وإصدار Service Worker جديد لإبطال نسخة Shell المخزنة السابقة.
 
 **التحقق:** تعريف واحد لكل handler؛ ربط الأزرار قائم؛ CI وDeno وNode tests وبناء Pages وPlaywright نجحوا. التحقق البصري من جلسة Admin مصادق عليها ما زال بانتظار المالك.
 
@@ -3035,56 +3035,56 @@ Phase 3: resume the same QA90K import batch in bounded 1,000-row commits, verify
 
 **Last Verified Event:** 25 نوفمبر 2026 — Africa/Cairo  
 **المستودع:** papamohammed77-glitch/rawaea-app-countflow — **الفرع:** main  
-**نقطة الأساس:** \`bf488c8c987c647cbf315d495ac22ca8bc8c6f7d\`  
-**آخر التزام برمجي اجتاز CI:** \`c58888a6fa1362594aea081d2d5d0b1f824691d2\`  
-**التقرير:** \`Reports/LVE-2026-11-25-779_USER_FIRST_CLIENT_PRODUCT_DIRECTORY.md\`  
+**نقطة الأساس:** `bf488c8c987c647cbf315d495ac22ca8bc8c6f7d`  
+**آخر التزام برمجي اجتاز CI:** `c58888a6fa1362594aea081d2d5d0b1f824691d2`  
+**التقرير:** `Reports/LVE-2026-11-25-779_USER_FIRST_CLIENT_PRODUCT_DIRECTORY.md`  
 **GitHub Actions:** [Run 45668767858 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/45668767858)  
-**Service Worker:** \`countflow-sw-20261125-7\`  
+**Service Worker:** `countflow-sw-20261125-7`  
 **الحالة:** CODE IMPLEMENTED / CI PASS / PUBLIC SHELL PARITY PASS / AUTHENTICATED UI ACCEPTANCE OPEN
 
 ### الحكم التنفيذي
 أضيف بروتوكول دائم يلزم جميع المساعدين والوكلاء بتصميم الرحلة من منظور المستخدم وتحليل المصدر الفعلي قبل التعديل. دُمج دليل الأصناف في مدخل تنقل واحد بثلاثة نطاقات منفصلة، وأصبح كود العميل مولداً تلقائياً ومتتابعاً، مع احتفاظه بالمعاينة الظاهرة ومعالجة تعارض Unique. أزيلت حدود 500/1000 الثابتة من جلب مديري العملاء واستبدلت بصفحات متتابعة.
 
 ### البروتوكول الحاكم
-- \`USER_FIRST_ENGINEERING_PROTOCOL.md\`: البروتوكول الملزم لتصميم رحلة المستخدم، تقليل الإدخال اليدوي، جمع نقاط التنقل المتصلة، وإبقاء الكيانات والصلاحيات منفصلة.
-- \`AGENTS.md\`: يلزم كل مساعد/وكيل بقراءة البروتوكول وCURRENT_STATE والكود والعقود قبل العمل.
-- تم ربطه في \`ARCHITECTURE.md\` و\`README.md\`.
+- `USER_FIRST_ENGINEERING_PROTOCOL.md`: البروتوكول الملزم لتصميم رحلة المستخدم، تقليل الإدخال اليدوي، جمع نقاط التنقل المتصلة، وإبقاء الكيانات والصلاحيات منفصلة.
+- `AGENTS.md`: يلزم كل مساعد/وكيل بقراءة البروتوكول وCURRENT_STATE والكود والعقود قبل العمل.
+- تم ربطه في `ARCHITECTURE.md` و`README.md`.
 - البروتوكول تابع للحوكمة الأمنية؛ لا يلغي منع تغييرات Supabase أو الكتابة الحية دون موافقة منفصلة.
 
 ### دليل العملاء
 - تغير اسم التنقل وعنوان القسم إلى «دليل العملاء».
-- كود العميل يولد تلقائياً بصيغة \`CLIENT-000001\` وما يليها، ويظهر للقراءة فقط.
+- كود العميل يولد تلقائياً بصيغة `CLIENT-000001` وما يليها، ويظهر للقراءة فقط.
 - generator يقرأ أكواد العملاء على صفحات خادمية 500، ويأخذ أعلى suffix.
 - عند تعارض Unique يُعاد توليد الكود وتحديث القيمة المرئية للمستخدم، حتى 5 محاولات.
 - تحرير العميل لا يغير الكود الثابت بعد الإنشاء.
-- جلب أسماء/عضويات المديرين والبحث عن المديرين أصبح بصفحات \`range()\` حجمها 500 دون \`limit(500/1000)\` يقتطع النتائج.
+- جلب أسماء/عضويات المديرين والبحث عن المديرين أصبح بصفحات `range()` حجمها 500 دون `limit(500/1000)` يقتطع النتائج.
 - لم تتغير واجهة Edge أو حسابات Auth أو مخطط العملاء.
 
 ### الأصناف
-- مدخل رئيسي واحد فقط: \`data-tab="products"\` بعنوان «الأصناف».
-- قسم داخلي «الدليل العالمي» — \`count_catalog_products\`.
-- قسم داخلي «مواءمات المؤسسة» — \`count_client_products\`.
-- قسم داخلي «أصناف التكليف» — \`count_products\`.
+- مدخل رئيسي واحد فقط: `data-tab="products"` بعنوان «الأصناف».
+- قسم داخلي «الدليل العالمي» — `count_catalog_products`.
+- قسم داخلي «مواءمات المؤسسة» — `count_client_products`.
+- قسم داخلي «أصناف التكليف» — `count_products`.
 - نُقل محتوى أصناف ملف التكليف واستيراد Excel/CSV إلى نفس التبويب، مع رسالة نطاق واضحة عند عدم اختيار تكليف.
-- لم تُدمج الجداول أو الصلاحيات. ربط الصنف بالتكليف يظل عبر RPC الحالية \`count_attach_catalog_product\`.
-- مرجع UX: ERP \`RW_Items\` كما هو موثق في LVE-776؛ Blob SHA للمرجع \`00456494de918b36fc6792bef302319a9f65605d\`. لم يُعدل ERP.
+- لم تُدمج الجداول أو الصلاحيات. ربط الصنف بالتكليف يظل عبر RPC الحالية `count_attach_catalog_product`.
+- مرجع UX: ERP `RW_Items` كما هو موثق في LVE-776؛ Blob SHA للمرجع `00456494de918b36fc6792bef302319a9f65605d`. لم يُعدل ERP.
 
 ### تحقق Supabase — SELECT فقط
 - RLS enabled على: count_clients, count_client_members, count_client_audit_log, count_catalog_products, count_client_products, count_products.
-- \`count_clients.code\` لا يملك Sequence أو Default؛ يوجد Unique index \`count_clients_code_uq\`.
+- `count_clients.code` لا يملك Sequence أو Default؛ يوجد Unique index `count_clients_code_uq`.
 - عدد سجلات العملاء في rawaea-staging لحظة القراءة: 0؛ لذلك أول كود هناك CLIENT-000001. لا يثبت ذلك عدد سجلات الإنتاج.
 - تأكدت قيود تفرد مواءمة الصنف لكل مؤسسة وتفرد صنف المشروع ضمن project_id.
 - استعلام عام أحصى 65 جدولاً في public دون RLS؛ تم تسجيل ذلك كمخاطر تتطلب مراجعة مالك منفصلة، دون تعديل.
 - لا DDL/DML/Migration/RLS/GRANT/RPC/Trigger/Edge deploy أو كتابة تجريبية.
 
 ### الالتزامات والملفات
-- \`218fd473cd7256e3d62cafecf48122f325f13850\` — توحيد الأصناف، مولد الكود، وبروتوكول المساعدين.
-- \`c58888a6fa1362594aea081d2d5d0b1f824691d2\` — تصحيح توقعات الاختبارات وتحسين معاينة الكود وإعادة المحاولة.
-- countflow-admin.html SHA: \`a2ab1b2074ce21217c669da93c178208587be39f\`.
-- tests/unit/countflow-quality.test.mjs SHA: \`da09c4c89427111f3c629c8ed182ee601d77c1fc\`.
-- USER_FIRST_ENGINEERING_PROTOCOL.md SHA: \`62bc9acf753e5e34942838054d9f43ccbc185711\`.
-- AGENTS.md SHA: \`811d64189e79f443e4669c380450129098ce7e55\`.
-- countflow-sw.js SHA: \`e56f080d7197312957f1cc0f88288bbd289540aa\`.
+- `218fd473cd7256e3d62cafecf48122f325f13850` — توحيد الأصناف، مولد الكود، وبروتوكول المساعدين.
+- `c58888a6fa1362594aea081d2d5d0b1f824691d2` — تصحيح توقعات الاختبارات وتحسين معاينة الكود وإعادة المحاولة.
+- countflow-admin.html SHA: `a2ab1b2074ce21217c669da93c178208587be39f`.
+- tests/unit/countflow-quality.test.mjs SHA: `da09c4c89427111f3c629c8ed182ee601d77c1fc`.
+- USER_FIRST_ENGINEERING_PROTOCOL.md SHA: `62bc9acf753e5e34942838054d9f43ccbc185711`.
+- AGENTS.md SHA: `811d64189e79f443e4669c380450129098ce7e55`.
+- countflow-sw.js SHA: `e56f080d7197312957f1cc0f88288bbd289540aa`.
 
 ### التحقق
 - Node: **87 PASS / 0 FAIL / 0 SKIPPED**.
@@ -3092,7 +3092,7 @@ Phase 3: resume the same QA90K import batch in bounded 1,000-row commits, verify
 - Cloudflare Pages allowlisted build: PASS.
 - Playwright discovery: PASS.
 - Playwright production login shell: **3/3 PASS**.
-- Pages Production SHA parity مع \`c58888a\`: PASS.
+- Pages Production SHA parity مع `c58888a`: PASS.
 - هذه الاختبارات لا تثبت قبول الصفحات الداخلية بعد تسجيل الدخول.
 
 ### القبول المفتوح والمخاطر
@@ -5002,18 +5002,18 @@ Read the full Constitution, full CURRENT_STATE, latest three execution reports L
 
 ## LVE-829 — Phase 2A completed: assignment-only access and simplified Counter UI
 
-**Date:** 2026-12-05 — Africa/Cairo. **Repository:** \`papamohammed77-glitch/rawaea-app-countflow\`, \`main\` only.  
-**Phase:** 2A COMPLETED. **Full diagnostic:** \`Reports/GAP_ANALYSIS_COUNTER_SIMPLIFICATION_LVE-829.md\`.
+**Date:** 2026-12-05 — Africa/Cairo. **Repository:** `papamohammed77-glitch/rawaea-app-countflow`, `main` only.  
+**Phase:** 2A COMPLETED. **Full diagnostic:** `Reports/GAP_ANALYSIS_COUNTER_SIMPLIFICATION_LVE-829.md`.
 
-- Counter operations now come only from the signed-in active member's own \`count_assignments\`; sessions are loaded by those IDs only. No implicit latest project session.
+- Counter operations now come only from the signed-in active member's own `count_assignments`; sessions are loaded by those IDs only. No implicit latest project session.
 - No assignment means no active operation, no location list, and Save is disabled. Multiple assigned sessions get an explicit selector.
 - Realtime session/assignment changes re-resolve the user's actual assignments before switching.
-- \`count_get_assignment_scope\` is called before location access. The UI loads assigned IDs and parent locations only; a NULL location assignment is the only all-location grant.
+- `count_get_assignment_scope` is called before location access. The UI loads assigned IDs and parent locations only; a NULL location assignment is the only all-location grant.
 - Counter tabs reduced to count, recounts, and history. Header logout. Gamification/peer leaderboard removed from Counter UI, but server records/RPC remain intact.
 - Note, evidence and shelf-camera controls are collapsed as optional details. Expected balance remains display-only; no copy-expected action. Unified SweetAlert confirmation. Fast mode quantity focus after scan.
 - Two staging migrations applied and included in repository:
-  - \`20261205180037_countflow_counter_assignment_only_cart_order_lve_829\`
-  - \`20261205181037_countflow_counter_assignment_scope_read_hardening_lve_829\`
+  - `20261205180037_countflow_counter_assignment_only_cart_order_lve_829`
+  - `20261205181037_countflow_counter_assignment_scope_read_hardening_lve_829`
 - Append-only count records, offline queue/drafts, pause/resume, device approval, barcode/unit conversions remain unchanged.
 - Live RLS policies were re-read after migrations. Structural source check: assignment gate present; no gamification/expected-copy/native confirm; exactly 3 visible tab buttons.
 - No QA sessions/members/products/entries created. Real authenticated task E2E remains blocked by zero staging assignments/devices; mocked E2E is Phase 2B.
