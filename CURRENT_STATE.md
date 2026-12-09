@@ -5377,3 +5377,48 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 **قرار الإغلاق:** COMPLETED للسبب الجذري والإصلاح وقاعدة البيانات والاختبارات الآلية. قبول تسجيل الدخول الحي للحساب المبلغ عنه يبقى تحققاً تشغيلياً لاحقاً، وليس ادعاءً تم اختباره.  
 **آخر نقطة مثبتة:** Final tested SHA `39cfbdc84390c60c93901e636419e128b7bf9a24`، والـCI workflowين SUCCESS.  
 **لم أترك أي فرع أو بيانات اختبار أو ملفات مؤقتة.**
+
+
+
+## LVE-2026-12-09-COUNTER-REBUILD
+**الحالة: IN_PROGRESS — غير معتمد للتسليم.**
+**آخر HEAD موثق قبل تحديث الحالة:** `297f2bd616a1a84475afbf050db8315be77e9872`
+**النطاق:** `countflow.html` فقط، في مستودع CountFlow الرسمي وعلى `main`. لم يتم تعديل تطبيق النظام الأم أو تطبيق المشرف.
+
+### ما ثبت تنفيذه
+- إزالة عرض الإدخالات الفردية القديم من مسار «سجلي» واستبداله بواجهة بطاقات مبنية على `count_get_counter_my_log(p_session_id, p_device_id)`، مع إبقاء الاستعلام ضمن صلاحية العداد/عضويته.
+- إضافة تفاصيل البطاقة: إجمالي الوحدة الأساسية، تفصيل الوحدات، Bulk، إضافة بالقطعة، ووحدة إضافية من وحدات المنتج المسجلة، مع إجراء حذف منطقي للبطاقة عن طريق تصحيح إلى صفر.
+- توصيل أحداث التصحيح في طابور الجهاز بـ `count_record_correction_entry`، مع ترتيب الأحداث زمنياً وإدراج حقول التصحيح في بصمة الطابور.
+- إبقاء `count_entries` append-only: لا توجد في التغييرات تعليمات UPDATE أو DELETE مباشرة على الجدول.
+- تأكيد وجود RPCs التجميع والتصحيح في قاعدة البيانات الحالية؛ لم تُنشأ جداول أو migrations جديدة.
+- إزالة مراجع الواجهة القديمة التي كانت تُبقي «السلة» ونتائج الإدخالات الفردية في تطبيق العداد، مع إبقاء RPCs القديمة المستخدمة حصراً لعرض العمليات المكتملة.
+
+### ما لم يُعتمد بعد
+- المرحلة 1: التنفيذ الأساسي موجود، لكن بوابة Unit/E2E لم تثبت نجاحاً كاملاً بعد؛ لا تُعلن مكتملة.
+- المرحلة 2: توحيد حقل الباركود وتسلسل الموقع/الرف/الصنف قيد الإصلاح والتحقق. يجب اجتياز فحص DOM الفعلي، وعدم وجود معرفات مكررة/مراجع مفقودة، والتحقق من أن عمود قاعدة البيانات المستخدم للباركود هو `barcode` وليس `unifiedBarcode`.
+- المرحلة 3: لم تُعتمد؛ لا تزال مراجعة شريط الحالة والشل وإزالة مؤشرات الحالة القديمة مطلوبة.
+- المرحلة 4: لم تُعتمد؛ يلزم تحديث جميع اختبارات Unit وPlaywright وتشغيل CI حتى نجاح كامل.
+
+### حالة تشغيلات CI عند هذا التحديث
+- `CountFlow Counter Quality` — run `48418882572`, SHA `297f2bd616a1a84475afbf050db8315be77e9872`, status `completed`, conclusion `failure`, created `2026-12-09T22:19:06Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48418882572
+- `CountFlow quality gate` — run `48418882362`, SHA `297f2bd616a1a84475afbf050db8315be77e9872`, status `completed`, conclusion `failure`, created `2026-12-09T22:19:06Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48418882362
+- `CountFlow quality gate` — run `48418607387`, SHA `ec78829fbf1aec673cb9c76ad5788a8b491087ec`, status `completed`, conclusion `failure`, created `2026-12-09T22:17:35Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48418607387
+- `CountFlow Counter Quality` — run `48418607369`, SHA `ec78829fbf1aec673cb9c76ad5788a8b491087ec`, status `completed`, conclusion `failure`, created `2026-12-09T22:17:35Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48418607369
+- `CountFlow quality gate` — run `48418537030`, SHA `818a6156ef909490a3338db45c6c91679a75d1ac`, status `completed`, conclusion `failure`, created `2026-12-09T22:17:11Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48418537030
+- `CountFlow Counter Quality` — run `48418536935`, SHA `818a6156ef909490a3338db45c6c91679a75d1ac`, status `completed`, conclusion `failure`, created `2026-12-09T22:17:11Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48418536935
+- `CountFlow quality gate` — run `48417899923`, SHA `15572f6720be7e6e4cf4982ba7ee1e5458c5b9fc`, status `completed`, conclusion `failure`, created `2026-12-09T22:13:59Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48417899923
+- `CountFlow Counter Quality` — run `48417899537`, SHA `15572f6720be7e6e4cf4982ba7ee1e5458c5b9fc`, status `completed`, conclusion `failure`, created `2026-12-09T22:13:59Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48417899537
+- `CountFlow Counter Quality` — run `48416519748`, SHA `742b9f37f97e2ee89406f6a1da47667539c61c2b`, status `completed`, conclusion `failure`, created `2026-12-09T22:06:11Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48416519748
+- `CountFlow quality gate` — run `48416519648`, SHA `742b9f37f97e2ee89406f6a1da47667539c61c2b`, status `completed`, conclusion `failure`, created `2026-12-09T22:06:11Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48416519648
+- `CountFlow Counter Quality` — run `48415979352`, SHA `6cdd264b31eb01669030919fa98cfc39967137f4`, status `completed`, conclusion `failure`, created `2026-12-09T22:03:19Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48415979352
+- `CountFlow quality gate` — run `48415979334`, SHA `6cdd264b31eb01669030919fa98cfc39967137f4`, status `completed`, conclusion `failure`, created `2026-12-09T22:03:19Z` — https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48415979334
+
+### ضوابط السلامة والبيانات
+- لم تُنفذ أي كتابة SQL أو تغيير schema على قاعدة staging.
+- لم تُنشأ بيانات QA دائمة في Supabase؛ اختبارات Playwright تستخدم fixtures محلية mock.
+- لم يُنشأ فرع Git جديد؛ العمل على `main` فقط.
+- لا يُعلن أن E2E اجتاز 100% حتى تثبت نتيجة CI خضراء مرتبطة بآخر commit.
+
+### آخر نقطة مثبتة والخطوة التالية
+آخر نقطة مثبتة: إعادة بناء My Log وإدخال ربط أولي للمسح الموحد في `countflow.html`، مع وجود بوابات تحقق واختبارات غير مكتملة.
+الخطوة التالية: تدقيق DOM/JS للمرحلة 2، إصلاح جميع معرفات الحقول والـhandlers، تحديث fixtures التي تمثل موقعاً رئيسياً وأرففاً مسندة، ثم تشغيل Unit وPlaywright قبل الانتقال إلى المرحلة 3.
