@@ -397,7 +397,7 @@ function initCounterInstall(){
   if(button){event.preventDefault();requestCounterInstall()}
  });
 }
-let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='unified',fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionDrafts=[],expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
+let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,locations=[],allLocations=[],entries=[],stream=null,detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,deviceReady=false,localPaused=false,cameraTarget='unified',counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionDrafts=[],expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={};
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
 let queueReportPromise=null,queueReportRequested=false;
@@ -1538,6 +1538,183 @@ async function openCompletedWorkspace(){
  deviceId=deviceId||bindDeviceIdentity(member,project);session=null;deviceReady=false;localPaused=false;
  $('sessionName').textContent='سجل العمليات المكتملة';$('sessionStatus').textContent='قراءة فقط';$('workbenchOperationLabel').textContent='سجل عملياتك المكتملة';
  updateCounterSaveState();return openCounterTab('completed');
+}
+
+/* Retained legacy render helpers: intentionally dormant because their cart DOM was removed. */
+function counterLocationPath(locationId){
+ const byId=new Map([...(allLocations||[]),...Object.values(counterCartLocations||{})].map(row=>[row.id,row]));
+ const chain=[],visited=new Set();let current=byId.get(locationId);
+ while(current&&!visited.has(current.id)&&chain.length<24){
+  visited.add(current.id);
+  const order=Math.trunc(Number(current.sort_order)||0)+2147483648;
+  chain.push({key:String(order).padStart(10,'0')+':'+String(current.code||'').toLowerCase()+':'+current.id,name:current.name||current.code||'موقع'});
+  current=byId.get(current.parent_id);
+ }
+ chain.reverse();
+ return {key:chain.map(x=>x.key).join('/'),label:chain.map(x=>x.name).join(' / ')||byId.get(locationId)?.name||'موقع غير محدد'};
+}
+
+async function hydrateCounterCartDetails(rows,reset=false){
+ if(reset){counterCartProducts={};counterCartImageUrls={};counterCartLocations={...Object.fromEntries((allLocations||[]).map(x=>[x.id,x]))}}
+ const pids=[...new Set((rows||[]).map(x=>x.product_id).filter(id=>id&&!counterCartProducts[id]))];
+ for(let offset=0;offset<pids.length;offset+=200){
+  const {data,error}=await sb.from('count_products').select('id,sku,name,barcode,base_unit,units,image_url,catalog_product_id').in('id',pids.slice(offset,offset+200));
+  if(error)throw error;
+  for(const item of data||[])counterCartProducts[item.id]=item;
+ }
+ await hydrateCounterCartImageUrls([...new Set((rows||[]).map(x=>x.product_id).filter(Boolean))]);
+ let frontier=[...new Set((rows||[]).map(x=>x.location_id).filter(id=>id&&!counterCartLocations[id]))];
+ for(let depth=0;frontier.length&&depth<24;depth++){
+  const next=[];
+  for(let offset=0;offset<frontier.length;offset+=200){
+   const {data,error}=await sb.from('count_locations').select('id,code,name,sort_order,parent_id')
+    .eq('project_id',project.id).in('id',frontier.slice(offset,offset+200));
+   if(error)throw error;
+   for(const place of data||[]){
+    if(!counterCartLocations[place.id])counterCartLocations[place.id]=place;
+    if(place.parent_id&&!counterCartLocations[place.parent_id])next.push(place.parent_id);
+   }
+  }
+  frontier=[...new Set(next)];
+ }
+}
+
+async function hydrateCounterCartImageUrls(productIds){
+ const ownersByPath=new Map();
+ for(const productId of [...new Set(productIds||[])]){
+  const item=counterCartProducts[productId];
+  if(!item||Object.prototype.hasOwnProperty.call(counterCartImageUrls,productId))continue;
+  const reference=String(item.image_url||'').trim();
+  if(!reference){counterCartImageUrls[productId]='';continue}
+  const external=safeExternalProductImageUrl(reference);
+  if(external){counterCartImageUrls[productId]=external;continue}
+  if(!isProjectProductImagePath(reference,project?.id,item.catalog_product_id)){counterCartImageUrls[productId]='';continue}
+  if(!ownersByPath.has(reference))ownersByPath.set(reference,[]);
+  ownersByPath.get(reference).push(productId);
+ }
+ const paths=[...ownersByPath.keys()];
+ for(let offset=0;offset<paths.length;offset+=50){
+  const batch=paths.slice(offset,offset+50);
+  try{
+   const {data,error}=await sb.storage.from('counting-product-images').createSignedUrls(batch,3600);
+   if(error)throw error;
+   const signedRows=Array.isArray(data)?data:[];
+   const byPath=new Map(signedRows.filter(x=>x?.path).map(x=>[String(x.path),x]));
+   batch.forEach((path,index)=>{
+    const signed=byPath.get(path)||signedRows[index],url=String(signed?.signedUrl||signed?.signedURL||'');
+    for(const id of ownersByPath.get(path)||[])counterCartImageUrls[id]=url;
+   });
+  }catch(error){
+   console.warn('Counter result image signing failed',error);
+   for(const path of batch)for(const id of ownersByPath.get(path)||[])counterCartImageUrls[id]='';
+  }
+ }
+}
+
+function renderCounterResults(){
+ const box=$('historyList');if(!box)return;
+ const groups=[];let active=null;
+ for(const row of counterCartRows||[]){
+  const place=counterLocationPath(row.location_id);
+  const key=String(row.location_order_key||place.key||row.location_id||'~');
+  if(!active||active.key!==key){active={key,label:place.label||'موقع غير محدد',cards:[]};groups.push(active)}
+  const item=counterCartProducts[row.product_id]||{},name=item.name||item.sku||row.scan_code||'صنف بدون اسم';
+  const image=counterCartImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK;
+  const barcode=item.barcode||row.scan_code||'—';
+  const scanned=row.scan_code&&row.scan_code!==barcode&&row.scan_code!==item.sku?row.scan_code:'';
+  const quantity=Number(row.quantity);
+  const qtyText=Number.isFinite(quantity)?quantity.toLocaleString('ar-EG',{maximumFractionDigits:6}):'—';
+  const countedDate=row.counted_at?new Date(row.counted_at):null;
+  const countedAt=countedDate&&!Number.isNaN(countedDate.getTime())?countedDate.toLocaleString('ar-EG'):'—';
+  active.cards.push(
+   '<article class="counter-result-card" data-entry-id="'+esc(row.id)+'" data-product-id="'+esc(row.product_id)+'" data-location-id="'+esc(row.location_id||'')+'">'+
+    '<div class="counter-result-media"><img src="'+esc(image)+'" alt="'+esc(name)+'" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=\''+PRODUCT_IMAGE_FALLBACK+'\'"></div>'+
+    '<div class="counter-result-body"><strong class="counter-result-name">'+esc(name)+'</strong>'+
+     '<div class="counter-result-code">الباركود: '+esc(barcode)+'</div>'+
+     (item.sku?'<div class="counter-result-code">SKU: '+esc(item.sku)+'</div>':'')+
+     (scanned?'<div class="counter-result-code">رمز المسح: '+esc(scanned)+'</div>':'')+
+     '<div class="counter-result-meta"><span>الوحدة: '+esc(row.unit||item.base_unit||'غير محددة')+'</span></div>'+
+     '<div class="counter-result-qty"><strong>'+qtyText+'</strong><span>'+esc(row.unit||item.base_unit||'وحدة')+'</span></div>'+
+     '<small class="counter-result-time">'+countedAt+'</small></div></article>'
+  );
+ }
+ box.innerHTML=groups.length?groups.map(group=>
+  '<section class="counter-result-group" data-location-group="'+esc(group.key)+'">'+
+   '<div class="counter-result-group-head"><strong>'+esc(group.label)+'</strong><small>'+group.cards.length.toLocaleString('ar-EG')+' نتيجة</small></div>'+
+   '<div class="counter-result-grid">'+group.cards.join('')+'</div></section>'
+ ).join(''):(!session||!member?'<div class="muted" style="font-size:12px;text-align:center;padding:18px">لا توجد عملية جرد لعرض السجل.</div>':'<div class="muted" style="font-size:12px;text-align:center;padding:18px">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>');
+ const loaded=counterCartRows?.length||0,total=Number(counterCartTotal||0);
+ $('historyRangeLabel').textContent=total?'عرض '+String(loaded)+' من '+String(total)+' إدخال':'لا توجد إدخالات بعد';
+ const button=$('loadMoreHistoryBtn');
+ if(button){button.disabled=!counterCartCursor||loaded>=total;button.textContent=loaded>=total?'تم تحميل النتائج':'تحميل نتائج أخرى'}
+}
+
+async function renderCounterCart(){
+ const box=$('counterCartItems');if(!box)return;
+ const all=await queueAll().catch(()=>[]);
+ const pending=session&&member?all.filter(x=>x.project_id===project.id&&x.member_id===member.id&&x.device_id===deviceId&&x.session_id===session.id):[];
+ await hydrateCounterCartDetails(pending,false);
+ const html=[];
+ if(product){
+  const selected=locations.find(x=>x.id===$('location').value),place=counterLocationPath(selected?.id);
+  html.push('<div class="counter-cart-group-title draft-group">المسودة الحالية</div>');
+  html.push('<div class="counter-cart-item draft"><strong>'+esc(product.name||product.sku||'صنف')+'</strong><small>'+esc(place.label||'لم يحدد الموقع')+' · '+esc($('unit').value||product.base_unit)+'</small><div class="cart-qty">'+Number($('quantity').value||0).toLocaleString('ar-EG')+' '+esc($('unit').value||product.base_unit)+'</div></div>');
+ }
+ const pendingSorted=[...pending].sort((a,b)=>counterLocationPath(a.location_id).key.localeCompare(counterLocationPath(b.location_id).key)||String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.client_event_id||'').localeCompare(String(b.client_event_id||'')));
+ if(pendingSorted.length){
+  html.push('<div class="counter-cart-group-title pending-group">بانتظار المزامنة</div>');
+  let pendingKey=null;
+  for(const row of pendingSorted){
+   const place=counterLocationPath(row.location_id);
+   if(place.key!==pendingKey){html.push('<div class="counter-cart-location-heading"><span>الموقع / الرف</span><strong>'+esc(place.label)+'</strong></div>');pendingKey=place.key}
+   const item=counterCartProducts[row.product_id]||{};
+   html.push('<div class="counter-cart-item pending"><strong>'+esc(item.name||item.sku||row.scan_code||'عملية عد محلية')+'</strong><small>بانتظار المزامنة · '+esc(row.unit||'وحدة')+'</small><div class="cart-qty">'+Number(row.quantity||0).toLocaleString('ar-EG')+' '+esc(row.unit||'وحدة')+'</div></div>');
+  }
+ }
+ let savedKey=null;
+ for(const row of counterCartRows){
+  const place=counterLocationPath(row.location_id),groupKey=row.location_order_key||place.key||String(row.location_id||'~');
+  if(groupKey!==savedKey){html.push('<div class="counter-cart-location-heading"><span>الموقع / الرف</span><strong>'+esc(place.label)+'</strong></div>');savedKey=groupKey}
+  const item=counterCartProducts[row.product_id]||{};
+  html.push('<div class="counter-cart-item"><strong>'+esc(item.name||row.scan_code||'صنف')+'</strong><small>'+esc(item.sku||row.scan_code||'')+' · '+new Date(row.counted_at).toLocaleString('ar-EG')+'</small><div class="cart-qty">'+Number(row.quantity||0).toLocaleString('ar-EG')+' '+esc(row.unit||'وحدة')+'</div></div>');
+ }
+ box.innerHTML=html.join('')||'<div class="muted" style="font-size:12px;text-align:center;padding:16px">لم يتم تسجيل عمليات في هذه الجلسة بعد.</div>';
+ const units={...counterCartServerTotalsByUnit};let localConversionError=false;
+ const localRows=pending.map(row=>({row,item:counterCartProducts[row.product_id]}));
+ if(product)localRows.push({row:{quantity:$('quantity').value,unit:$('unit').value||product.base_unit},item:product});
+ for(const entry of localRows){const converted=counterQuantityToBaseUnit(entry.row,entry.item);if(!converted){localConversionError=true;continue}units[converted.unit]=(units[converted.unit]||0)+converted.quantity}
+ counterCartLocalConversionError=localConversionError;
+ $('cartSavedCount').textContent=Number(counterCartTotal||0).toLocaleString('ar-EG');
+ $('cartPendingCount').textContent=String(pending.length);
+ $('cartQuantitySummary').textContent=Object.keys(units).length?Object.entries(units).sort(([a],[b])=>a.localeCompare(b)).map(([u,q])=>Number(q).toLocaleString('ar-EG',{maximumFractionDigits:14})+' '+u).join(' · '):'—';
+ $('cartTotalsState').textContent=counterCartTotalsError?'تعذر تحديث إجمالي السجلات المثبتة؛ المعروض حالياً يشمل الطابور والمسودة فقط.':counterCartLocalConversionError?'تعذر تحويل عملية محلية أو مسودة إلى وحدة الأساس؛ راجع بيانات وحدة الصنف قبل الاعتماد.':counterCartTotalsLoadedAt?'كل السجلات المثبتة والطابور المحلي والمسودة الحالية معروضة بوحدة الأساس لكل صنف.':'لا توجد إجماليات مثبتة محملة لهذه الجلسة بعد.';
+ $('cartRangeLabel').textContent=counterCartTotal?'عرض '+counterCartRows.length+' من '+counterCartTotal+' إدخال':'لا توجد إدخالات بعد';
+ $('loadMoreCartBtn').disabled=!counterCartCursor||counterCartRows.length>=counterCartTotal;
+ $('loadMoreCartBtn').textContent=counterCartRows.length>=counterCartTotal?'تم تحميل الكل':'تحميل المزيد حسب الموقع';
+}
+
+async function loadMoreCounterCart(){
+ if(!counterCartCursor||counterCartRows.length>=counterCartTotal||!session||!member)return;
+ const buttons=[$('loadMoreCartBtn'),$('loadMoreHistoryBtn')].filter(Boolean);
+ buttons.forEach(button=>{button.disabled=true;button.textContent='جارٍ التحميل…'});
+ const cursor=counterCartCursor;
+ const {data,error}=await sb.rpc('count_get_counter_cart_page',{
+  p_session_id:session.id,p_device_id:deviceId,p_after_location_order_key:cursor.location_order_key,
+  p_after_counted_at:cursor.counted_at,p_after_entry_id:cursor.id,p_limit:40
+ });
+ if(error){
+  console.warn('Counter ordered cart page failed',error);toast('تعذر تحميل المزيد حسب ترتيب الموقع.',true);
+  buttons.forEach(button=>{button.disabled=false;button.textContent='إعادة المحاولة'});return;
+ }
+ const rows=data||[];
+ if(!rows.length){counterCartCursor=null;counterCartTotal=counterCartRows.length;return}
+ const loaded=new Set(counterCartRows.map(x=>x.id));
+ if(rows.some(x=>loaded.has(x.id))){
+  toast('توقف تحميل الصفحة لمنع تكرار نتيجة الجرد.',true);
+  buttons.forEach(button=>{button.disabled=false;button.textContent='إعادة المحاولة'});return;
+ }
+ const last=rows[rows.length-1];counterCartRows.push(...rows);counterCartOffset=counterCartRows.length;
+ await hydrateCounterCartDetails(rows,false);
 }
 
 function myLogLocationPath(locationId){
