@@ -3279,7 +3279,7 @@ test("counter item and location barcode inputs are independent and the current-s
   assert.ok(source.includes("counterUnitByBarcode(matched,code)"));
   assert.ok(!source.includes("const scannedLocation=(locations||[])"));
   assert.ok(source.includes("cameraTarget==='location'"));
-  assert.ok(source.includes('id="myLogPlaceholder"'));
+  assert.ok(source.includes('id="myLogCards"'));
   assert.ok(!source.includes('id="counterCart"'));
   assert.ok(source.includes("async function loadMoreCounterCart()"));
   assert.ok(source.includes("count_get_counter_cart_page"));
@@ -3672,19 +3672,26 @@ test("CountFlow service worker invalidates old field-app shells after the member
 });
 
 
-test('Counter My Log keeps the legacy renderer dormant until grouped cards are implemented', () => {
+test('Counter My Log displays private effective cards and never reads individual events', () => {
   const source = read("countflow.html");
-  const tab = source.match(/<div id="tab-history" class="hidden">[\s\S]*?<\/div>/)?.[0] || "";
-  assert.match(source, /async function renderCounterCart\(\)/);
-  assert.match(tab, /id="myLogPlaceholder"/);
-  assert.match(tab, /سيتم بناء البطاقات المجمعة في المهمة 2/);
-  assert.doesNotMatch(tab, /counterCart|historyList|counter-result-card|count_entries/);
-  const openTab = source.match(/async function openCounterTab\(tab\)\{[\s\S]*?\n\}/)?.[0] || "";
-  assert.doesNotMatch(openTab, /loadHistory\(/);
-  assert.doesNotMatch(source, /await renderCounterCart\(\)/);
-  assert.doesNotMatch(source, /await renderCounterResults\(\)/);
+  assert.ok(source.includes('id="myLogCards"'));
+  assert.ok(source.includes('id="myLogDetailModal"'));
+  assert.ok(source.includes("async function loadMyLog(force=false)"));
+  assert.ok(source.includes("count_get_counter_my_log"));
+  assert.ok(source.includes("function renderMyLog()"));
+  assert.ok(source.includes("duplicate-card"));
+  assert.ok(source.includes("#fef3c7"));
+  assert.ok(source.includes("#dc2626"));
+  const start=source.indexOf("async function loadMyLog(force=false)");
+  const end=source.indexOf("function closeMyLogDetail()",start);
+  assert.ok(end>start);
+  assert.doesNotMatch(source.slice(start,end),/from\('count_entries'\)/);
+  assert.ok(source.includes("data-mylog-action=\"bulk\""));
+  assert.ok(source.includes("data-mylog-action=\"piece\""));
+  assert.ok(source.includes("data-mylog-action=\"unit\""));
+  assert.ok(source.includes("data-mylog-action=\"delete\""));
+  assert.ok(source.includes("count_record_correction_entry"));
 });
-
 test('Counter operation and location access fail closed without an explicit assignment', () => {
   const source = read("countflow.html");
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
@@ -3710,16 +3717,20 @@ test('Counter result cart keeps each product/location count row independent', ()
 });
 
 
-test('Counter My Log exposes only the Task 2 grouped-card placeholder', () => {
-  const source = read("countflow.html");
-  const tab = source.match(/<div id="tab-history" class="hidden">[\s\S]*?<\/div>/)?.[0] || "";
-  assert.match(tab, /id="myLogPlaceholder"/);
-  assert.match(tab, /سيتم بناء البطاقات المجمعة في المهمة 2/);
-  assert.doesNotMatch(tab, /counterCart|counterCartItems|cartSavedCount|historyList|counter-result-card/);
-  assert.doesNotMatch(source, /<span>السلة<\/span>|سلة العملية الحالية/);
-  assert.match(source, /function renderCounterResults\(\)/);
+test('Counter My Log details support Bulk, piece additions, registered units and append-only deletion', () => {
+  const source=read("countflow.html");
+  assert.ok(source.includes('id="myLogCards"'));
+  assert.ok(source.includes('id="myLogDetailModal"'));
+  assert.ok(source.includes('id="myLogSaveActions"'));
+  assert.ok(source.includes('data-mylog-action="bulk"'));
+  assert.ok(source.includes('data-mylog-action="piece"'));
+  assert.ok(source.includes('data-mylog-action="unit"'));
+  assert.ok(source.includes('data-mylog-action="delete"'));
+  assert.ok(source.includes("counterUnitRows(item).some(candidate=>candidate.name===unit)"));
+  assert.ok(source.includes("correction_action:action==='delete'?'delete_card':'bulk_replace'"));
+  assert.ok(source.includes("count_record_correction_entry"));
+  assert.doesNotMatch(source,/\.from\('count_entries'\)\.(?:update|delete)\s*\(/);
 });
-
 test('Counter location navigation remains available but is secondary and collapsed by default', () => {
   const source = read("countflow.html");
   assert.match(source, /<details class="loc-nav-more">[\s\S]*?<summary>تغيير الموقع من القائمة<\/summary>/);
