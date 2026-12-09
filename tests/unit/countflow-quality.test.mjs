@@ -536,8 +536,9 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   const counter = read("countflow.html");
   assert.ok(counter.includes('id="cameraStage"'), "Missing bounded camera preview container");
   assert.match(counter, /font-awesome\/7\.3\.1\/css\/all\.min\.css/);
-  assert.match(counter, /id="cameraBtn"[^>]*aria-label="فتح كاميرا كود الصنف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
-  assert.match(counter, /id="locationCameraBtn"[^>]*aria-label="فتح كاميرا كود الموقع"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+  assert.match(counter, /id="cameraBtn"[^>]*aria-label="فتح كاميرا الباركود الموحد"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+  assert.equal((counter.match(/id="cameraBtn"/g)||[]).length,1);
+  assert.doesNotMatch(counter,/id="locationCameraBtn"/);
   assert.match(counter, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
   assert.doesNotMatch(counter, /امسح كود الموقع أولاً، ثم باركود الصنف|امسح كود الموقع أولاً ثم الصنف|تكرار مسح الصنف يزيد الكمية تلقائياً|الكاميرا متوقفة\. يمكنك استخدام قارئ باركود/);
   assert.match(counter, /id="shelf-camera-hint" class="sr-only shelf-camera-hint"/);
@@ -604,9 +605,9 @@ test("Counter camera serializes decoded lookups and cancels stale results after 
   const counter = read("countflow.html");
   assert.match(counter, /let scanning=false,[\s\S]*?cameraLookupBusy=false/);
   assert.match(counter, /async function handleCameraCode\(raw\)[\s\S]*?cameraLookupBusy\|\|code===lastCameraCode/);
-  assert.match(counter, /findProduct\(\{source:'camera',isCurrent:\(\)=>attempt===cameraAttemptId&&!!stream\}\)/);
+  assert.match(counter, /handleUnifiedBarcodeEntry\(\{source:'camera',code,isCurrent:\(\)=>attempt===cameraAttemptId&&!!stream\}\)/);
   assert.match(counter, /cameraLookupBusy=false;\s*scanning=false;\s*const activeStream=stream/);
-  assert.match(counter, /source==='camera'\)\{toast\('لم يتم العثور على الصنف بهذا الباركود/);
+  assert.match(counter, /الباركود غير معروف\. تأكد من مسحه بشكل صحيح/);
 });
 
 test("operation importer does not throw when a staging RPC succeeds and keeps completion text valid", () => {
@@ -1940,7 +1941,8 @@ test("Barcode entry supports camera scan, external scanner, manual entry and aut
  assert.match(admin,/function generateInternalItemBarcode\(/);
  assert.match(admin,/if\(method==='mass'&&!String\(\$\('itemBarcode'\)\.value\|\|''\)\.trim\(\)\)/);
  assert.match(admin,/id="itemBarcode" required inputmode="text"/);
- assert.match(counter,/eq\('barcode',code\)/);
+ assert.match(counter,/\.eq\('barcode',String\(code\)\.trim\(\)\)/);
+ assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
 });
 
@@ -2122,6 +2124,8 @@ test("LVE-790: counter resolves alternate-unit barcodes and sends raw quantity p
  renderSandbox.renderCounterUnits(product,"كرتونة");
  assert.match(elements.unit.innerHTML,/كرتونة — 1 كرتونة = 12 قطعة · باركود: BOX-12/);
  assert.match(elements.unit.innerHTML,/باكيت — 1 باكيت = 6 قطعة · باركود: PACK-6/);
+ assert.equal(elements.unit.value,"كرتونة");
+ assert.equal(elements.unit.disabled,false);
 });
 
 
@@ -3272,13 +3276,15 @@ test("member directory reports main-system screen scopes separately from app lau
 
 test("counter item and location barcode inputs are independent and the current-session cart is read-only for committed records", () => {
   const source = read("countflow.html");
-  assert.ok(source.includes('id="locationBarcode"'));
-  assert.ok(source.includes('id="findLocationBtn"'));
-  assert.ok(source.includes('id="locationCameraBtn"'));
-  assert.ok(source.includes("async function findLocation()"));
-  assert.ok(source.includes("counterUnitByBarcode(matched,code)"));
+  assert.ok(source.includes('id="unifiedBarcode"'));
+  assert.equal((source.match(/id="unifiedBarcode"/g)||[]).length,1);
+  assert.ok(source.includes('id="findUnifiedBtn"'));
+  assert.ok(source.includes('id="cameraBtn"'));
+  assert.doesNotMatch(source,/id="locationCameraBtn"/);
+  assert.ok(source.includes("async function resolveBarcode(code,options={})"));
+  assert.ok(source.includes("counterUnitRows(item).filter(unit=>!unit.isBase&&normalizeCounterBarcode(unit.barcode)===normalized)"));
   assert.ok(!source.includes("const scannedLocation=(locations||[])"));
-  assert.ok(source.includes("cameraTarget==='location'"));
+  assert.ok(source.includes("handleUnifiedBarcodeEntry({source:'camera',code"));
   assert.ok(source.includes('id="myLogCards"'));
   assert.ok(!source.includes('id="counterCart"'));
   assert.ok(source.includes("async function loadMoreCounterCart()"));
@@ -3697,7 +3703,7 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|paused/);
-  assert.match(source, /\['barcode','locationBarcode','findBtn','findLocationBtn','locationCameraBtn','cameraBtn','location','unit','quantity','note','plus','minus','evidenceFile'\]/);
+  assert.match(source, /\['unifiedBarcode','findUnifiedBtn','cameraBtn','location','unit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /افتح عملية نشطة مسندة إليك من «عمليات اليوم» لتمكين حقول العد والكاميرا/);
   assert.match(source, /scope\?\.has_assignments!==true/);
   assert.match(source, /لا توجد عملية جرد مسندة إليك حالياً/);
@@ -3736,7 +3742,7 @@ test('Counter location navigation remains available but is secondary and collaps
   assert.match(source, /<details class="loc-nav-more">[\s\S]*?<summary>تغيير الموقع من القائمة<\/summary>/);
   assert.match(source, /id="locSiblings"/);
   assert.match(source, /id="locChildren"/);
-  assert.match(source, /<input id="locationBarcode"/);
+  assert.match(source, /<input id="unifiedBarcode"/);
 });
 
 
