@@ -416,7 +416,7 @@ function roleLabel(role){return ({counter:'مندوب الجرد',supervisor:'م
 function toast(s,bad=false){$('toast').textContent=s;$('toast').classList.toggle('bad',!!bad);$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3200)}
 function id(){return crypto.randomUUID()}
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('queue'))d.createObjectStore('queue',{keyPath:'client_event_id'});if(!d.objectStoreNames.contains('counter_state'))d.createObjectStore('counter_state',{keyPath:'key'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function queuePut(x){const d=await db();await new Promise((ok,no)=>{const t=d.transaction('queue','readwrite');t.objectStore('queue').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close();await queueCount()}
+async function queuePut(x){const value={...x,created_at:x.created_at||new Date().toISOString()};const d=await db();await new Promise((ok,no)=>{const t=d.transaction('queue','readwrite');t.objectStore('queue').put(value);t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close();await queueCount()}
 async function queueAll(){const d=await db();const a=await new Promise((ok,no)=>{const r=d.transaction('queue').objectStore('queue').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});d.close();return a}
 async function queueDelete(key){const d=await db();await new Promise(ok=>{const t=d.transaction('queue','readwrite');t.objectStore('queue').delete(key);t.oncomplete=ok});d.close()}
 function counterStateKey(){return project?.id&&session?.id&&member?.id&&deviceId?[project.id,session.id,member.id,deviceId].join(':'):null}
@@ -645,7 +645,10 @@ async function reportDeviceQueue(){
     quantity:String(x.quantity??''),
     unit:String(x.unit??''),
     scan_code:String(x.scan_code||''),
-    note:String(x.note||'')
+    note:String(x.note||''),
+    entry_kind:String(x.entry_kind||'count'),
+    correction_action:String(x.correction_action||''),
+    correction_target_quantity:String(x.correction_target_quantity??'')
    })).sort((a,b)=>a.client_event_id.localeCompare(b.client_event_id));
    const digest=canonicalQueue.length?Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(canonicalQueue)))),v=>v.toString(16).padStart(2,'0')).join(''):null;
    const {data,error}=await sb.rpc('count_report_device_queue',{p_session_id:session.id,p_device_id:deviceId,p_pending_count:rows.length,p_queue_digest:digest});
@@ -708,7 +711,7 @@ async function syncQueue(){
  const all=await queueAll();
  const deviceRows=all.filter(x=>x.project_id===projectId&&x.member_id===memberId&&x.device_id===device);
  const currentRows=deviceRows.filter(x=>x.session_id===sessionId);
- const pending=currentRows.filter(x=>!x.sync_error);
+ const pending=currentRows.filter(x=>!x.sync_error).sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||''))||String(a.client_event_id||'').localeCompare(String(b.client_event_id||'')));
  if(!pending.length){await queueCount();return true;}
  const {data:serverSession,error:sessionError}=await sb.from('count_sessions').select('status').eq('id',sessionId).eq('project_id',projectId).maybeSingle();
  if(sessionError||!serverSession){
@@ -722,8 +725,15 @@ async function syncQueue(){
  }
  let synced=0;
  for(const x of pending){
-  const args=x.recount_task_id?{p_task_id:x.recount_task_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note}:{p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note};
-  const {error}=await sb.rpc(x.recount_task_id?'count_record_recount_entry':'count_record_entry',args);
+  let rpcName,args;
+  if(x.entry_kind==='correction'||x.correction_action){
+   rpcName='count_record_correction_entry';
+   args={p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_target_quantity:Number(x.correction_target_quantity),p_correction_action:x.correction_action,p_client_event_id:x.client_event_id,p_device_id:x.device_id};
+  }else{
+   rpcName=x.recount_task_id?'count_record_recount_entry':'count_record_entry';
+   args=x.recount_task_id?{p_task_id:x.recount_task_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note}:{p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note};
+  }
+  const {error}=await sb.rpc(rpcName,args);
   if(error){
    console.warn('count sync',error);
    const transient=!error.status||error.status===0||error.status===401||error.status>=500||/network|fetch|timeout/i.test(error.message||'');
@@ -1630,7 +1640,7 @@ async function openCompletedWorkspace(){
 }
 
 function myLogLocationPath(locationId){
- const byId=new Map([...(allLocations||[]),...locations||[]].map(row=>[row.id,row]));const chain=[],visited=new Set();let current=byId.get(locationId);
+ const byId=new Map((allLocations||[]).map(row=>[row.id,row]));const chain=[],visited=new Set();let current=byId.get(locationId);
  while(current&&!visited.has(current.id)&&chain.length<24){visited.add(current.id);const rank=Math.trunc(Number(current.sort_order)||0)+2147483648;chain.push({key:String(rank).padStart(10,'0')+':'+String(current.code||'').toLowerCase()+':'+current.id,name:current.name||current.code||'موقع'});current=byId.get(current.parent_id)}
  chain.reverse();return {key:chain.map(row=>row.key).join('/'),label:chain.map(row=>row.name).join(' / ')||'موقع غير محدد'};
 }
