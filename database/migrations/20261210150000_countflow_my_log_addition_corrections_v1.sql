@@ -305,4 +305,4 @@ GRANT EXECUTE ON FUNCTION public.count_record_correction_entry(uuid,uuid,uuid,nu
   TO authenticated;
 
 COMMENT ON FUNCTION public.count_record_correction_entry(uuid,uuid,uuid,numeric,text,uuid,text,numeric,text)
-  IS 'Append-only My Log correction/addition. Computes base-unit deltas under a lock, validates unit definitions server-side and never updates or deletes count_entries.';
+  IS 'Append-only My Log correction and addition events. Computes base-unit deltas under an advisory position lock, validates units server-side, and never updates or deletes count_entries.';
