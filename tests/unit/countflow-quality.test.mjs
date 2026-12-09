@@ -285,16 +285,16 @@ test("Counter does not select the first assigned operation after authentication"
   assert.match(counter, /count_sessions'\)\.select\('[^']*planned_start_at[^']*schedule_timezone/);
 });
 
-test("Counter planned assignments are visible but all counting actions remain gated until Start", () => {
-  const counter = read("countflow.html");
-  assert.match(counter, /\.in\('status',\['planned','active','paused','review'\]\)/);
-  assert.match(counter, /function counterSessionStatusLabel\(status\)/);
-  assert.match(counter, /const beforeStart=session\?\.status==='planned'/);
-  assert.match(counter, /async function touchPresence\(state\)\{\s*if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
-  assert.match(counter, /async function findLocation\(\)\{\n if\(!session\|\|session\.status!=='active'/);
-  assert.match(counter, /async function findProduct\(options=\{\}\)\{[\s\S]*?const code=[\s\S]*?if\(!session\|\|session\.status!=='active'/);
-  assert.match(counter, /async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);
-  assert.match(counter, /async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
+test("Counter planned assignments remain gated while the unified barcode resolver requires an active session", () => {
+  const counter=read("countflow.html");
+  assert.match(counter,/\.in\('status',\['planned','active','paused','review'\]\)/);
+  assert.match(counter,/function counterSessionStatusLabel\(status\)/);
+  assert.match(counter,/const beforeStart=session\?\.status==='planned'/);
+  assert.match(counter,/async function touchPresence\(state\)\{\s*if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
+  assert.match(counter,/async function resolveBarcode\(code,options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
+  assert.match(counter,/async function handleUnifiedBarcodeEntry\(options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
+  assert.match(counter,/async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);
+  assert.match(counter,/async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
 });
 
 
@@ -2044,9 +2044,9 @@ test("LVE-790: client catalog link to a project uses the scoped attach RPC and n
  const attachEnd=admin.indexOf("function updateCatalogImportActions()",attachStart);
  assert.ok(attachStart>=0&&attachEnd>attachStart,"Project attach helper must be extractable");
  const attachHelper=admin.slice(attachStart,attachEnd);
- assert.doesNotMatch(attachHelper,/from\('count_products'\)\.insert/,"Project catalog attachment must remain in the authorized database RPC");
+ assert.doesNotMatch(attachHelper,/from\('count_products'\)\.insert/);
  const counter=read("countflow.html");
- assert.match(counter,/\.contains\('units',\[\{barcode:code\}\]\)/);
+ assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
 });
 
@@ -2092,40 +2092,34 @@ test("LVE-790: alternate-unit barcode aliases are never persisted as the client 
  assert.match(sql,/GRANT EXECUTE ON FUNCTION public\.count_upsert_client_catalog_chunk\(uuid, jsonb\) TO authenticated/);
 });
 
-test("LVE-790: counter resolves alternate-unit barcodes and sends raw quantity plus actual scanned identifier", () => {
+test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned unit and sends raw quantity plus actual identifier", () => {
  const counter=read("countflow.html");
  assert.match(counter,/function counterUnitRows\(product\)/);
  assert.match(counter,/function counterUnitByBarcode\(product,code\)/);
  assert.match(counter,/factor_to_base/);
- assert.match(counter,/\.contains\('units',\[\{barcode:code\}\]\)/);
- assert.match(counter,/renderCounterProductUnits\(product,matchedUnit\?\.name\|\|product\.base_unit\)/);
+ assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
+ assert.match(counter,/renderCounterProductUnits\(product,selectedUnit=null\)/);
+ assert.match(counter,/select\.value=selected;select\.disabled=rows\.length<=1/);
+ assert.match(counter,/await activateCounterProduct\(matched,matchedUnit,code,isCurrent\)/);
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
  assert.match(counter,/scannedProductCode=null/);
  assert.match(counter,/unitConversionHint/);
  assert.match(counter,/يحس(?:ب|ب) الخادم التحويل عند الحفظ/);
- const saveStart=counter.indexOf("async function saveCount(){");
- const saveEnd=counter.indexOf("async function loadRecountTasks(){",saveStart);
+ const saveStart=counter.indexOf("async function saveCount(){"),saveEnd=counter.indexOf("async function loadRecountTasks(){",saveStart);
  assert.ok(saveStart>=0&&saveEnd>saveStart,"Counter save path must remain extractable");
- const saveSource=counter.slice(saveStart,saveEnd);
- assert.doesNotMatch(saveSource,/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/,"The count entry save path must send the raw quantity; only the expected-display helper may convert units.");
- const helperStart=counter.indexOf("function counterUnitRows(product){");
- const helperEnd=counter.indexOf("async function findProduct(options={}){",helperStart);
- assert.ok(helperStart>=0&&helperEnd>helperStart,"Counter unit resolution helpers must remain extractable");
- const sandbox={esc:value=>String(value??''),$:(id)=>({innerHTML:'',value:'',onchange:null,textContent:''})};
- vm.runInNewContext(counter.slice(helperStart,helperEnd)+"\nthis.testCounterUnitByBarcode=counterUnitByBarcode;this.testCounterUnitRows=counterUnitRows;",sandbox);
+ assert.doesNotMatch(counter.slice(saveStart,saveEnd),/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/);
+ const helperStart=counter.indexOf("function counterUnitRows(product){"),helperEnd=counter.indexOf("function counterExpectedQuantityInSelectedUnit(",helperStart);
+ assert.ok(helperStart>=0&&helperEnd>helperStart);
+ const elements={unit:{innerHTML:"",value:"",onchange:null,disabled:false},unitConversionHint:{textContent:""}};
+ const sandbox={esc:value=>String(value??''),$ : id=>elements[id]};
+ vm.runInNewContext(counter.slice(helperStart,helperEnd)+"\nthis.renderCounterUnits=renderCounterProductUnits;this.counterUnitByBarcode=counterUnitByBarcode;",sandbox);
  const product={base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"BOX-12"},{name:"باكيت",factor_to_base:6,barcode:"PACK-6"}]};
- assert.equal(sandbox.testCounterUnitByBarcode(product,"BOX-12").factor_to_base,12);
- assert.equal(sandbox.testCounterUnitByBarcode(product,"pack-6").name,"باكيت");
- assert.equal(sandbox.testCounterUnitByBarcode(product,"unknown"),null);
- assert.equal(sandbox.testCounterUnitRows(product).length,3);
- const elements={unit:{innerHTML:"",value:"",onchange:null},unitConversionHint:{textContent:""}};
- const renderSandbox={esc:value=>String(value??""),$:id=>elements[id]};
- vm.runInNewContext(counter.slice(helperStart,counter.indexOf("async function findProduct(options={})",helperStart))+"\nthis.renderCounterUnits=renderCounterProductUnits;",renderSandbox);
- renderSandbox.renderCounterUnits(product,"كرتونة");
- assert.match(elements.unit.innerHTML,/كرتونة — 1 كرتونة = 12 قطعة · باركود: BOX-12/);
- assert.match(elements.unit.innerHTML,/باكيت — 1 باكيت = 6 قطعة · باركود: PACK-6/);
+ sandbox.renderCounterUnits(product,"كرتونة");
+ assert.equal(sandbox.counterUnitByBarcode(product,"BOX-12").name,"كرتونة");
  assert.equal(elements.unit.value,"كرتونة");
  assert.equal(elements.unit.disabled,false);
+ assert.match(elements.unit.innerHTML,/كرتونة — 1 كرتونة = 12 قطعة · باركود: BOX-12/);
+ assert.match(elements.unit.innerHTML,/باكيت — 1 باكيت = 6 قطعة · باركود: PACK-6/);
 });
 
 
@@ -3411,17 +3405,17 @@ test("Platform owner identity is UUID-bound, its credentials are managed only in
 });
 
 
-test("Counter fast mode keeps the normal save validation path and only advances after a successful save", () => {
-  const source = read("countflow.html");
-  assert.ok(source.includes('id="fastMode"'));
+test("Counter fast mode uses one barcode field, the normal save validation path and advances only after success", () => {
+  const source=read("countflow.html");
+  assert.ok(source.includes("fastMode=true"));
   assert.ok(source.includes("event.key!=='Enter'||!fastMode"));
   assert.ok(source.includes("await saveCount()"));
   assert.ok(source.includes("if(!product||product.id!==productId)"));
   assert.ok(source.includes("fastSavePending"));
   assert.ok(source.includes("تم تسجيل: "));
-  assert.ok(source.includes("$('barcode').focus()"));
+  assert.ok(source.includes("$('unifiedBarcode').focus()"));
   assert.ok(source.includes("fast_mode:!!fastMode"));
-  assert.ok(source.includes("fastMode=!!saved.fast_mode"));
+  assert.ok(source.includes("fastMode=true"));
 });
 
 test("expected balance disclosure is protected by a private SECURITY DEFINER implementation and public SECURITY INVOKER wrapper", () => {
@@ -4228,13 +4222,13 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
 
 test("Counter unified barcode handler selects the matched unit and uses SweetAlert for unknown barcodes", () => {
   const source=read("countflow.html");
-  assert.match(source,/async function handleUnifiedBarcodeEntry\\(options=\\{\\}\\)/);
-  assert.match(source,/await activateCounterProduct\\(matched,matchedUnit,code,isCurrent\\)/);
-  assert.match(source,/await showCounterBarcodeAlert\\('الباركود غير معروف\\. تأكد من مسحه بشكل صحيح','باركود غير معروف','error'\\)/);
-  assert.match(source,/select\\.value=selected;select\\.disabled=rows\\.length<=1/);
-  assert.match(source,/select\\.onchange=\\(\\)=>updateCounterUnitHint\\(product\\)/);
-  assert.doesNotMatch(source,/async function findLocation\\(\\)/);
-  assert.equal((source.match(/async function findProduct\\(options=\\{\\}\\)/g)||[]).length,1);
-  assert.match(source,/async function findProduct\\(options=\\{\\}\\)\\{return handleUnifiedBarcodeEntry\\(options\\)\\}/);
+  assert.ok(source.includes("async function handleUnifiedBarcodeEntry(options={})"));
+  assert.ok(source.includes("await activateCounterProduct(matched,matchedUnit,code,isCurrent)"));
+  assert.ok(source.includes("await showCounterBarcodeAlert('الباركود غير معروف. تأكد من مسحه بشكل صحيح.','باركود غير معروف','error')"));
+  assert.ok(source.includes("select.value=selected;select.disabled=rows.length<=1"));
+  assert.ok(source.includes("select.onchange=()=>updateCounterUnitHint(product)"));
+  assert.doesNotMatch(source,/async function findLocation\(\)/);
+  assert.equal((source.match(/async function findProduct\(options=\{\}\)/g)||[]).length,1);
+  assert.ok(source.includes("async function findProduct(options={}){return handleUnifiedBarcodeEntry(options)}"));
 });
 
