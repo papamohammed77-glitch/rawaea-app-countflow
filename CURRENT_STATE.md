@@ -1,48 +1,69 @@
-# LVE-2026-12-09-TASK1 — إعادة تسمية «السلة» إلى «سجلي» وإخفاء العرض الفردي
+# LVE-2026-12-10-TASK1 — تسوية تنظيف «السلة» وإبقاء «سجلي»
 
-**الحالة:** SOURCE CLEANUP IMPLEMENTED + STATIC CHECKS PASS + UNIT/SOURCE/BUILD STEP PASS؛ Counter E2E وGlobal Playwright shell check ما زالا IN PROGRESS.
-**التاريخ:** 9 ديسمبر 2026 — Africa/Cairo
+**الحالة:** CLEANUP CORE VERIFIED؛ شرط placeholder الحرفي مستبدل مسبقاً بواجهة My Log المجمعة الموجودة على main؛ لم يتم عكس التنفيذ المتقدم.
+**التاريخ:** 10 ديسمبر 2026 — Africa/Cairo
 **Repository:** papamohammed77-glitch/rawaea-app-countflow
 **Branch:** main only
-**Starting HEAD:** `99e7240a8751365a6a6cf7cd1ab27df593732973`
-**Latest code/test SHA:** `03f72191ecce6590165de81ef44af7d315308971`
-**التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-09-TASK1.md`
+**Source HEAD at verification:** ec78829fbf1aec673cb9c76ad5788a8b491087ec
+**Prior cleanup commit:** 742b9f37f97e2ee89406f6a1da47667539c61c2b
+**Pre-existing grouped My Log implementation:** 6f99616c68074798546b1697ee0c5ce8d4c0bde9
+**Concurrent barcode/shelf-sequence commit (not modified in this task):** 15572f6720be7e6e4cf4982ba7ee1e5458c5b9fc
+**التقرير:** Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-TASK1.md
 
 ## آخر نقطة مثبتة — المهمة 1 من 9
-- CODE VERIFIED: التبويب الثالث أصبح «سجلي»، ومحتواه placeholder فقط بالنص «سيتم بناء البطاقات المجمعة في المهمة 2.»
-- CODE VERIFIED: أزيلت واجهة الإدخالات الفردية `counterCart` و`historyList`، ومحددات CSS الخاصة بالسلة، واستدعاءات العرض القديمة وربط الأحداث بعناصر DOM المحذوفة.
-- CODE VERIFIED: تم الإبقاء على تعريف `renderCounterCart()` و`renderCounterResults()` دون استدعاء.
-- CODE VERIFIED: لا تغيير في منطق العد أو قاعدة البيانات أو `count_entries`.
-- CODE VERIFIED: التغييرات السابقة الخاصة بـ append-only corrections و`count_get_counter_my_log` موجودة في commits `9a93a9df37eb75433ee8d6a7df7db6d8ceb870d6` و`99e7240a8751365a6a6cf7cd1ab27df593732973`؛ لم تُكرر.
-- CODE VERIFIED: الفرع الوحيد هو `main`.
 
-## الاختبارات
-- Static source checks: PASS.
-- Quality Gate #906 / run `48371052601`: Deno type-check PASS، application scripts + streamed XLSX + Unit/source step PASS، Pages build PASS؛ Playwright discovery/public shell ما زال IN PROGRESS.
-- Counter Quality #147 / run `48371053168`: Chromium install IN PROGRESS؛ Unit/E2E لم تكتمل بعد.
-- انكشفت عقدتا Unit قديمتان في المحاولة السابقة، وتم تحديثهما في commit `03f72191ecce6590165de81ef44af7d315308971`. لا تعتمد نتيجة CI السابقة كقبول نهائي.
-- التفاصيل في `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-09-TASK1.md`.
+- CODE VERIFIED: التنقل الثالث في countflow.html هو «سجلي» ويستخدم data-tab="history".
+- CODE VERIFIED: لا يظهر النص «السلة» أو «سلة» في HTML المعروض للمستخدم.
+- CODE VERIFIED: لا توجد عناصر HTML بخصائص id أو class أو data-* تحمل اسم cart، ولا توجد محددات CSS قديمة تبدأ بـ .counter-cart أو .cart-.
+- CODE VERIFIED: لا توجد قائمة إدخالات فردية في تبويب «سجلي». واجهة التبويب الحالية تعرض البطاقات المجمعة myLogCards، مع تفاصيل البطاقة؛ هذا التنفيذ كان موجوداً على main قبل هذه المهمة ولا ينتمي إلى تعديلها.
+- CODE VERIFIED: تعريفات renderCounterCart() وrenderCounterResults() وloadMoreCounterCart() محفوظة كدوال خاملة، وعدد الاستدعاءات لكل منها صفر؛ لا يوجد عنصر DOM يعيد إظهار السلة.
+- PRE-EXISTING CONFLICT: النص المؤقت الحرفي «سيتم بناء البطاقات المجمعة في المهمة 2.» غير موجود في HEAD الحالي، لأن واجهة البطاقات المجمعة كانت قد نُفذت مسبقاً. إضافة هذا النص كواجهة بديلة أو إخفاء البطاقات القائمة سيعكس عملاً سابقاً ويكسر اختبارات My Log الحالية؛ لم أقم بذلك.
+- PRE-EXISTING CONFLICT: دوال العرض القديمة كانت قد حُذفت في commit 742b9f37 قبل بدء هذه المهمة. أُعيدت تعريفاتها الخاملة من snapshot سابق دون أي استدعاء، مع الإبقاء على محلل مسار الموقع الموجود حالياً ومنع تكرار تعريفه.
+- CODE VERIFIED: لم أعدل مسار المسح الموحد أو تسلسل الموقع/الرف في commit 15572f67؛ هذا تغيير متزامن خارج نطاق المهمة الحالية.
 
-## الملفات المعدلة
-- `countflow.html`
-- `tests/unit/countflow-quality.test.mjs`
-- `tests/e2e/smoke.spec.ts`
-- `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-09-TASK1.md`
-- `CURRENT_STATE.md`
+## نطاق التعديل في هذه المهمة
 
-## الحوكمة والبيانات
-- لم أعدل `count_entries` أو أي جدول/RPC/Migration.
-- لم أجرِ DML أو عمليات كتابة إلى rawaea-staging.
-- لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة.
+- countflow.html: استعادة تعريفات المساعدات القديمة كدوال غير مستدعاة، وإزالة تعريف مكرر واحد لمحلل مسار الموقع.
+- لا تعديل على HTML الحالي للبطاقات المجمعة أو طريقة جلبها أو التعديل عليها.
+- لا تعديل على اختبارات E2E أو Unit في هذه المهمة؛ فهي تتضمن اختبارات للواجهة المجمعة وللتغييرات المتزامنة في المسح.
 
-## نقطة التوقف والتسليم
-- المهمة 1: مصدر الواجهة والتنظيف واختبارات Unit: COMPLETED.
-- بوابة Counter Playwright E2E وGlobal Playwright shell check: OPEN / IN PROGRESS.
-- المهمة 2: NOT STARTED.
-- آخر SHA للكود والاختبارات: `03f72191ecce6590165de81ef44af7d315308971` على `main`.
-- الخطوة التالية: راجع run IDs في التقرير. لا تبدأ المهمة 2 قبل نجاح/تسوية بوابة المهمة 1.
+## الاختبارات والأدلة
 
----
+- STATIC SOURCE CHECK: PASS — التبويب الثالث «سجلي»، لا نص سلة في HTML، لا cart DOM attributes، لا cart CSS قديم.
+- LEGACY FUNCTION CHECK: PASS — تعريف واحد لكل من renderCounterCart() وrenderCounterResults() وloadMoreCounterCart()؛ التعريف فقط بلا أي استدعاء.
+- GROUPED MY LOG CHECK: CODE VERIFIED — myLogCards وloadMyLog() وRPC count_get_counter_my_log موجودة في المصدر السابق على هذه المهمة.
+- CI عند HEAD السابق 15572f67: Quality Gate run 48417899923 وCounter Quality run 48417899537 انتهيا بالفشل في مرحلة source/unit؛ أبلغ كل منهما عن 232 اختباراً ناجحاً و13 فاشلاً من 245. لذلك لا أعتمد E2E أو Quality Gate كنجاح.
+- CI عند source HEAD ec78829: Quality Gate run 48418607387 وCounter Quality run 48418607369 كانا قيد التنفيذ وقت كتابة هذا التقرير؛ لا أصفهما بالنجاح قبل صدور النتيجة.
+- لم تُجرَ اختبارات اتصال حي على حساب عداد أو عملية جرد فعلية.
+
+## قاعدة البيانات والحوكمة
+
+- لم أنفذ أي DML أو DDL أو RPC كتابة في Supabase.
+- لم أعدل count_entries أو أي جدول أو سياسة أو Migration.
+- لم أنشئ فرعاً؛ العمل كله على main.
+- لم أنشئ بيانات QA_ أو ملفات مؤقتة أو مستودعات/فروع اختبارية.
+- إصلاحات الدخول والماسح الموحد الموجودة مسبقاً لم تُعدّل ضمن هذه المهمة.
+
+## التقييم الذاتي
+
+| السؤال | النتيجة |
+|---|---|
+| هل قُرئت التعليمات والدستور وحالة المشروع والمصادر السبعة؟ | نعم؛ روجعت المصادر مع اعتماد الملف الحي مرجعاً نهائياً عند اختلاف snapshots |
+| هل أصبح اسم التبويب الثالث «سجلي»؟ | نعم |
+| هل اختفت واجهة الإدخالات الفردية القديمة؟ | نعم |
+| هل بقيت تعريفات الدوال القديمة دون استدعاء؟ | نعم، أعيدت التعريفات الخاملة؛ الاستدعاءات صفر |
+| هل تظهر الرسالة المؤقتة حرفياً؟ | لا؛ واجهة البطاقات المجمعة موجودة مسبقاً على main، وسُجل ذلك كتعارض نطاق لا كإنجاز |
+| هل تغير المنطق النشط أو قاعدة البيانات بهذه المهمة؟ | لا |
+| هل نجحت كل بوابات CI؟ | لا؛ البوابات السابقة فشلت، والبوابات الأحدث كانت قيد التنفيذ وقت التقرير |
+| هل أُنشئ فرع أو بيانات تجريبية؟ | لا |
+
+## توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. اعتبر تنظيف التبويب من عرض السلة القديمة متحققاً في المصدر الحالي؛ لا تُعد إنشاء قائمة إدخالات فردية.
+2. قبل تنفيذ أي عمل جديد تحت عنوان «المهمة 2 — البطاقات المجمعة»، راجع الموجود فعلياً: myLogCards وrenderMyLog() وcount_get_counter_my_log وتفاصيل البطاقة. لا تنشئ نسخة ثانية من الموجود.
+3. شرط placeholder في نص المهمة لم يعد متوافقاً مع المصدر المتقدم. لا تُخفِ البطاقات المجمعة ولا تُظهر نصاً يقول إنها لم تُبنَ قبل قرار نطاق صريح.
+4. تعالج إخفاقات Unit/Source CI عند HEAD ec78829 في نطاقها الصحيح، وبالأخص توافق اختبارات barcode/location مع الواجهة الموحدة؛ لا تخلطها مع تنظيف «السلة».
+5. لم يبدأ تنفيذ أي عمل إضافي على المهام 2–9 في هذه المهمة.
 
 # LVE-847 — استعادة دخول Admin وإصلاح سياسات RLS والتحقق من Counter
 
