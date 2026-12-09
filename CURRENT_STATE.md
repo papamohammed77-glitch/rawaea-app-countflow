@@ -1,3 +1,37 @@
+# LVE-2026-12-10-TASK3 — تمييز البطاقات المتعددة في «سجلي»
+
+**الحالة:** CODE IMPLEMENTED؛ اختبارات المصدر/الوحدة أضيفت؛ CI بعد commit قيد التحقق؛ قبول E2E الحي OPEN.
+**التاريخ:** 10 ديسمبر 2026 — Africa/Cairo
+**Repository:** papamohammed77-glitch/rawaea-app-countflow
+**Branch:** main only
+**Base HEAD before task:** 28de1e2a2be3802053151e3bbfe623fba5c04dbb
+**التقرير:** Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-TASK3.md
+
+## آخر نقطة مثبتة — المهمة 3 من 9
+
+- CODE VERIFIED: بعد تكوين مجموعات المهمة 2، يحسب `renderMyLog()` عدد بطاقات كل `product_id` عبر المواقع والأرفف.
+- CODE VERIFIED: جميع بطاقات الصنف الموجود في أكثر من موقع/رف تحمل `duplicate-card`؛ الصنف الفريد لا يحملها.
+- CODE VERIFIED: خلفية البطاقة المتعددة `#fef3c7`، الحد `2px solid #dc2626`، وأيقونة ⚠️ بجانب الاسم للبطاقات المتعددة فقط.
+- CODE VERIFIED: لم يتغير تجميع المهمة 2 أو ترتيبه أو RPC الشخصي.
+- CODE VERIFIED: لم يتم توصيل فتح تفاصيل البطاقة؛ المهمة 4 لم تبدأ.
+- DATABASE VERIFIED: لم يحدث DDL/DML/Migration أو تعديل RPC/RLS أو كتابة إلى `count_entries`.
+- TEST VERIFIED: أضيف اختبار بذاكرة فقط لصنف يظهر في ثلاثة أرفف/موقعين وآخر يظهر مرة واحدة؛ CI الجديد قيد التحقق.
+- DOCUMENT ONLY: لقطات الأقسام 1–7 أقدم من الكود الحي ولا تمثل نسخة مطابقة له.
+- **المهمة 3 منفذة برمجياً؛ المهمة 4 لم تبدأ.**
+- **الملفات المعدلة:** `countflow.html`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-TASK3.md`.
+- **SHA الأساس:** `28de1e2a2be3802053151e3bbfe623fba5c04dbb`؛ الفرع `main`.
+- **لا فروع أو بيانات تجريبية أو ملفات مؤقتة متروكة.**
+
+## توصيات المرحلة التالية وتسليم الاستمرارية
+
+- اقرأ تقرير المهمة 3 أولاً، ثم تحقق من SHA الحالي وجرد الفروع ونتائج CI بعد commit.
+- لا تعِد تعديل خوارزمية التكرار إلا بدليل regression أو فشل الاختبار الجديد.
+- المهمة التالية هي 4: مراجعة عقد فتح التفاصيل ودوال Bulk/الإضافة/التصحيح append-only قبل توصيلها.
+- القبول الحي للعرض يبقى OPEN حتى تتوفر جلسة وأصناف ومواقع مصرح بفحصها.
+- لا تغييرات على `count_entries`؛ لا cleanup لبيانات أو Storage objects مطلوب لهذه المهمة.
+
+---
+
 # LVE-2026-12-10-TASK2 — بناء البطاقات المجمعة في «سجلي»
 
 **الحالة:** COMPLETED — CODE + SOURCE/UNIT CONTRACTS؛ LIVE DATA E2E OPEN لعدم وجود جلسات/إدخالات/أصناف على staging.

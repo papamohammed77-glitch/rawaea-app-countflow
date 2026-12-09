@@ -3678,8 +3678,10 @@ test('Counter My Log displays private effective cards and never reads individual
   assert.ok(source.includes("buildMyLogViewModel"));
   assert.ok(source.includes("my-log-shelf-group"));
   assert.ok(source.includes("my-log-card-location"));
-  assert.ok(!source.includes("duplicate-card"));
-  assert.ok(!source.includes("my-log-warning"));
+  assert.ok(source.includes("duplicate-card"));
+  assert.ok(source.includes("my-log-warning"));
+  assert.ok(source.includes("#fef3c7"));
+  assert.ok(source.includes("#dc2626"));
   const start=source.indexOf("async function loadMyLog(force=false)");
   const end=source.indexOf("function closeMyLogDetail()",start);
   assert.ok(end>start);
@@ -4090,4 +4092,53 @@ test("Counter My Log groups effective rows by site then shelf then product", () 
   assert.deepEqual(groups[0].shelves.map(shelf=>shelf.shelfLabel),["A1","A2"]);
   assert.deepEqual(groups[0].shelves[0].cards.map(card=>card.name),["تفاح","مياه"]);
   assert.deepEqual(groups[1].shelves[0].cards.map(card=>card.name),["أرز"]);
+});
+
+
+test("Counter My Log highlights every repeated product card across three locations and leaves unique products plain", () => {
+  const source = read("countflow.html");
+  const start = source.indexOf("function buildMyLogViewModel(");
+  const end = source.indexOf("async function renderMyLogPending(", start);
+  assert.ok(start >= 0 && end > start, "My Log view-model and renderer must remain a bounded display path");
+  const renderer = source.slice(start, end);
+  const box = { innerHTML: "" };
+  const locationRows = [
+    { id: "site-a", name: "مخزن أ", code: "A", location_type: "warehouse", parent_id: null, sort_order: 1 },
+    { id: "shelf-a1", name: "A1", code: "A1", location_type: "shelf", parent_id: "site-a", sort_order: 1 },
+    { id: "shelf-a2", name: "A2", code: "A2", location_type: "shelf", parent_id: "site-a", sort_order: 2 },
+    { id: "site-b", name: "ماركت ب", code: "B", location_type: "market", parent_id: null, sort_order: 2 },
+    { id: "shelf-b1", name: "B1", code: "B1", location_type: "shelf", parent_id: "site-b", sort_order: 1 }
+  ];
+  const rows = [
+    { product_id: "p-duplicate", location_id: "shelf-a1", counted_qty: 12, base_unit: "قطعة", unit_breakdown: [] },
+    { product_id: "p-duplicate", location_id: "shelf-a2", counted_qty: 7, base_unit: "قطعة", unit_breakdown: [] },
+    { product_id: "p-duplicate", location_id: "shelf-b1", counted_qty: 4, base_unit: "قطعة", unit_breakdown: [] },
+    { product_id: "p-unique", location_id: "shelf-a1", counted_qty: 3, base_unit: "قطعة", unit_breakdown: [] }
+  ];
+  const products = {
+    "p-duplicate": { id: "p-duplicate", name: "صنف متعدد", barcode: "1001", base_unit: "قطعة" },
+    "p-unique": { id: "p-unique", name: "صنف فريد", barcode: "1002", base_unit: "قطعة" }
+  };
+  const context = {
+    $: id => id === "myLogCards" ? box : null,
+    session: { id: "session-1" },
+    member: { id: "member-1" },
+    myLogRows: rows,
+    myLogProducts: products,
+    allLocations: locationRows,
+    counterSites: locationRows.filter(row => row.location_type === "warehouse" || row.location_type === "market"),
+    myLogImageUrls: {},
+    PRODUCT_IMAGE_FALLBACK: "fallback.png",
+    esc: value => String(value)
+  };
+  vm.runInNewContext(renderer + "\nrenderMyLog();", context);
+  const html = box.innerHTML;
+  assert.equal((html.match(/class="my-log-card duplicate-card"/g) || []).length, 3,
+    "Every card for the product present in three locations must be highlighted");
+  assert.equal((html.match(/class="my-log-card"/g) || []).length, 1,
+    "A product present in one location must remain unhighlighted");
+  assert.equal((html.match(/class="my-log-warning"/g) || []).length, 3,
+    "Every duplicated card must display its warning icon");
+  assert.equal((html.match(/⚠️/g) || []).length, 3,
+    "The warning icon must appear only on repeated product cards");
 });
