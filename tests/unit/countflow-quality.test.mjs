@@ -3504,38 +3504,23 @@ test("expected balance is removed immediately when session, membership or approv
 });
 
 
-test("Counter legacy base-unit aggregate helpers remain while the old cart UI is hidden", () => {
-  const source = read("countflow.html");
-  const migrationV1 = read("database/migrations/20261205031033_countflow_counter_cart_session_unit_totals_v1.sql");
-  const migrationV2 = read("database/migrations/20261205033142_countflow_counter_cart_totals_base_unit_canonical_v2.sql");
-  assert.ok(source.includes("count_get_counter_cart_totals"));
-  assert.ok(source.includes("counterCartServerTotalsByUnit"));
-  assert.ok(source.includes("counterCartTotalsLoadedAt"));
-  assert.ok(source.includes("counterCartTotalsError"));
-  assert.ok(source.includes("counterCartLocalConversionError"));
-  assert.ok(source.includes("counterQuantityToBaseUnit"));
-  assert.ok(source.includes("const localRows=pending.map"));
-  assert.ok(source.includes('id="myLogCards"'));
-  assert.ok(!source.includes('id="counterCart"'));
-  assert.ok(source.includes("async function renderCounterCart()"));
-  assert.ok(!source.includes("await renderCounterCart()"));
-  assert.match(migrationV1, /LANGUAGE plpgsql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
-  assert.match(migrationV2, /SELECT p\.base_unit[\s\S]*?sum\(e\.base_quantity\)/);
-  assert.match(migrationV2, /JOIN public\.count_products AS p[\s\S]*?p\.project_id = e\.project_id/);
-  assert.match(migrationV2, /GROUP BY p\.base_unit/);
-  assert.doesNotMatch(migrationV2, /sum\(e\.quantity\)/);
-  assert.match(migrationV2, /counting_private\.has_project_permission\(m\.project_id, 'count\.entry\.create'\)/);
-  assert.match(migrationV2, /d\.device_id = p_device_id[\s\S]*?d\.status = 'active'/);
-  assert.match(migrationV2, /REVOKE ALL ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*FROM PUBLIC, anon, service_role/);
-  assert.match(migrationV2, /GRANT EXECUTE ON FUNCTION public\.count_get_counter_cart_totals[\s\S]*TO authenticated/);
-  const guard = read("tests/countflow_counter_cart_totals_rpc_acl.sql");
-  assert.match(guard, /COUNTER_CART_TOTALS_MUST_BE_INVOKER/);
-  assert.match(guard, /COUNTER_CART_TOTALS_ACL_INVALID/);
-  assert.match(guard, /count_entries_read/);
-  assert.match(guard, /COUNTER_CART_TOTALS_NOT_BASE_UNIT_NORMALIZED/);
-  assert.doesNotMatch(guard, /\b(INSERT|UPDATE|DELETE|TRUNCATE)\s+INTO?\b/i);
+test("Counter current-session My Log uses grouped member aggregates; legacy aggregate RPCs are history-only", () => {
+  const source=read("countflow.html");
+  assert.doesNotMatch(source,/counterCart|counter-cart|renderCounterCart|renderCounterResults|loadMoreCounterCart|historyList/);
+  assert.match(source,/count_get_counter_my_log/);
+  assert.match(source,/async function loadMyLog\(force=false\)/);
+  const myLogStart=source.indexOf("async function loadMyLog(force=false)");
+  const myLogEnd=source.indexOf("function closeMyLogDetail()",myLogStart);
+  assert.ok(myLogEnd>myLogStart);
+  assert.doesNotMatch(source.slice(myLogStart,myLogEnd),/count_get_counter_cart_page|count_get_counter_cart_totals|from\('count_entries'\)/);
+  const completedStart=source.indexOf("async function loadCompletedResultsPage(");
+  const completedEnd=source.indexOf("function ",completedStart+20);
+  assert.ok(completedEnd>completedStart);
+  const completed=source.slice(completedStart,completedEnd);
+  assert.match(completed,/count_get_counter_cart_page/);
+  assert.match(completed,/count_get_counter_cart_totals/);
+  assert.match(completed,/completedRows/);
 });
-
 test("local pending quantities convert by each product's own UoM factor before they are totalled", () => {
   const source = read("countflow.html");
   const start = source.indexOf("function counterUnitRows(product){");

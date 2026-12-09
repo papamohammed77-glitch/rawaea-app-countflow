@@ -1470,8 +1470,8 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     }
     await nav.locator('button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
-    await expect(page.locator("#counterCart")).toBeVisible();
-    await expect(page.locator("#counterCart")).toHaveCount(0);
+    await expect(page.locator("#myLogCards")).toBeVisible();
+    await expect(page.locator("#myLogCards .my-log-card")).toHaveCount(0);
     await nav.locator('button[data-tab="completed"]').click();
     await expect(page.locator("#tab-completed")).toBeVisible();
     await expect(page.locator("#completedOperationsList")).toContainText("لا توجد عمليات مكتملة");
@@ -1838,7 +1838,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#quantity")).toHaveValue("2");
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#counterCart")).toBeVisible();
+    await expect(page.locator("#myLogCards")).toBeVisible();
     await page.locator('#counterBottomNav button[data-tab="count"]').click();
     page.once("dialog", dialog => dialog.accept());
     await page.locator("#clearCounterDraftBtn").click();
