@@ -1352,7 +1352,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#tab-recounts")).toBeVisible();
     await nav.locator('button[data-tab="history"]').click();
     await expect(page.locator("#tab-history")).toBeVisible();
-    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
+    await expect(page.locator("#myLogCards")).toBeVisible();
     await nav.locator('button[data-tab="completed"]').click();
     await expect(page.locator("#tab-completed")).toBeVisible();
     await nav.locator('button[data-tab="account"]').click();
@@ -1676,7 +1676,7 @@ test.describe("CountFlow counter local unit totals", () => {
     await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","auto");
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 10000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
+    await expect(page.locator("#myLogCards")).toBeVisible();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
     expect(await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry").length)).toBe(0);
   });
@@ -1786,8 +1786,7 @@ test.describe("CountFlow counter", () => {
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#counterCart")).toBeVisible();
-    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
+    await expect(page.locator("#myLogCards .my-log-card")).toBeVisible();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
     const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries[0]);
     expect(saved.quantity).toBe(3);

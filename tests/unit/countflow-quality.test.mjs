@@ -3515,7 +3515,7 @@ test("Counter legacy base-unit aggregate helpers remain while the old cart UI is
   assert.ok(source.includes("counterCartLocalConversionError"));
   assert.ok(source.includes("counterQuantityToBaseUnit"));
   assert.ok(source.includes("const localRows=pending.map"));
-  assert.ok(source.includes('id="myLogPlaceholder"'));
+  assert.ok(source.includes('id="myLogCards"'));
   assert.ok(!source.includes('id="counterCart"'));
   assert.ok(source.includes("async function renderCounterCart()"));
   assert.ok(!source.includes("await renderCounterCart()"));
