@@ -3506,7 +3506,18 @@ test("expected balance is removed immediately when session, membership or approv
 
 test("Counter current-session My Log uses grouped member aggregates; legacy aggregate RPCs are history-only", () => {
   const source=read("countflow.html");
-  assert.doesNotMatch(source,/counterCart|counter-cart|renderCounterCart|renderCounterResults|loadMoreCounterCart|historyList/);
+  const styleStart=source.indexOf("<style>"),styleEnd=source.indexOf("</style>",styleStart);
+  assert.ok(styleStart>=0&&styleEnd>styleStart);
+  const styles=source.slice(styleStart,styleEnd);
+  assert.doesNotMatch(styles,/\.counter-cart|\.cart-/);
+  const markupEnd=source.lastIndexOf("<script>");
+  assert.ok(markupEnd>0);
+  const staticMarkup=source.slice(0,markupEnd);
+  assert.doesNotMatch(staticMarkup,/id=["'][^"']*counterCart|class=["'][^"']*counter-cart/);
+  for(const name of ["renderCounterCart","renderCounterResults","loadMoreCounterCart"]){
+    const occurrences=[...source.matchAll(new RegExp("\\b"+name+"\\s*\\(","g"))];
+    assert.equal(occurrences.length,1,name+" must remain a dormant definition without call sites");
+  }
   assert.match(source,/count_get_counter_my_log/);
   assert.match(source,/async function loadMyLog\(force=false\)/);
   const myLogStart=source.indexOf("async function loadMyLog(force=false)");

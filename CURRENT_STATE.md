@@ -27,6 +27,10 @@
 
 ## بوابات الجودة
 
+- CI at app commit `19f007cc9e96c129abab76079791c76f1340d55f`: CountFlow quality gate run `48422146596` FAILURE; Counter Quality run `48422146539` FAILURE.
+- JavaScript syntax-check test passed after removal of the malformed inline image fallback handler. Focused hierarchy Unit test `Counter My Log groups effective rows by site then shelf then product` passed (test 246).
+- CI still had 11/246 failures. One was stale test #210 conflicting with the task-1 requirement to retain dormant legacy helpers; this commit aligns that assertion with the required inactive declarations and checks absence of old CSS/static markup. Other 10 failures concern unrelated assignment, scanner/barcode, fast-mode and location-navigation contracts. Playwright browser E2E was skipped because the Unit/source gate failed.
+
 - أضيف Unit test للترتيب الهرمي؛ نتائج CI ستوثق بعد تنفيذ GitHub Actions على commit المهمة.
 - Live database E2E: OPEN — لا توجد بيانات تشغيلية حقيقية، ولم تُنشأ بيانات QA.
 

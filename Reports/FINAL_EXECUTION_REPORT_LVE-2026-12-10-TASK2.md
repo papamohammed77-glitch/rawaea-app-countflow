@@ -35,6 +35,11 @@
 
 ## 5. الاختبارات وحدود التحقق
 
+- CI at application commit `19f007cc9e96c129abab76079791c76f1340d55f`: `CountFlow quality gate` run `48422146596` FAILURE and `CountFlow Counter Quality` run `48422146539` FAILURE.
+- The repository-wide JavaScript syntax check passed after a malformed image inline handler was removed. The new focused hierarchy test passed as test `246`.
+- The 11 remaining failures included an obsolete test #210 that rejected the dormant legacy helper definitions preserved by task 1. The test is corrected in this documentation/test follow-up to assert those definitions appear once and are not invoked, while their old CSS/static DOM stays absent. Ten other failures concern unrelated assignment, scanner/barcode, fast-mode and location-navigation checks; they were not modified in task 2.
+- Playwright browser E2E was skipped because the Unit/source gate did not pass. No live E2E was possible with the empty staging dataset.
+
 - تحديث Source contracts لتتحقق من التجميع الهرمي وغياب تمييز التكرار وربط التفاصيل المؤجل.
 - إضافة Unit test ببيانات في الذاكرة للتحقق من ترتيب موقعين، وأرفف متعددة، وترتيب الأصناف داخل الرف.
 - قاعدة staging كانت خالية وقت الفحص: `count_entries=0`, `count_sessions=0`, `count_products=0`. لذلك القبول التشغيلي الحيّ مع حساب عدّاد وصور أصناف فعلية OPEN / NOT TESTABLE دون بيانات تشغيلية.
