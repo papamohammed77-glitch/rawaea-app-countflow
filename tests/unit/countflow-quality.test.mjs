@@ -407,7 +407,7 @@ test("device queue barrier digest includes canonical count payload, not identifi
   const end = counter.indexOf("async function queueCount()", start);
   assert.ok(start >= 0 && end > start);
   const reporter = counter.slice(start, end);
-  for (const key of ["client_event_id", "project_id", "session_id", "member_id", "device_id", "product_id", "location_id", "recount_task_id", "quantity", "unit", "scan_code", "note"]) {
+  for (const key of ["client_event_id", "project_id", "session_id", "member_id", "device_id", "product_id", "location_id", "recount_task_id", "quantity", "unit", "scan_code", "note", "entry_kind", "correction_action", "correction_target_quantity"]) {
     assert.ok(reporter.includes(key), "queue digest must include " + key);
   }
   assert.ok(reporter.includes(".sort((a,b)=>a.client_event_id.localeCompare(b.client_event_id))"));
@@ -4030,4 +4030,25 @@ test("Account-active RLS policies use the authenticated-user wrapper without exp
  assert.match(migration,/COUNTFLOW_GENERIC_ACCOUNT_HELPER_MUST_REMAIN_PRIVATE/);
  assert.match(migration,/ALTER POLICY/);
  assert.doesNotMatch(migration,/GRANT EXECUTE ON FUNCTION counting_private\.is_countflow_account_active/);
+});
+
+test("Counter My Log uses the member-scoped aggregate instead of reading individual count rows", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("async function loadMyLog(force=false)");
+  const end = counter.indexOf("function closeMyLogDetail()", start);
+  assert.ok(start >= 0 && end > start);
+  const loader = counter.slice(start, end);
+  assert.match(loader, /count_get_counter_my_log/);
+  assert.match(loader, /p_session_id:session\.id,p_device_id:deviceId/);
+  assert.doesNotMatch(loader, /from\('count_entries'\)/);
+  assert.match(counter, /function renderMyLog\(\)/);
+  assert.match(counter, /duplicate-card/);
+  assert.match(counter, /count_record_correction_entry/);
+});
+test("Counter Bulk and card deletion are append-only correction events", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /rpcName='count_record_correction_entry'/);
+  assert.match(counter, /correction_action:action==='delete'\?'delete_card':'bulk_replace'/);
+  assert.match(counter, /entry_kind:'correction'/);
+  assert.doesNotMatch(counter, /\.from\('count_entries'\)\.(update|delete)\(/);
 });

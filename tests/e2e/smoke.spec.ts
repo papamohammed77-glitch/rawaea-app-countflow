@@ -1019,6 +1019,33 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
           badges: [], leaderboard: [],
         }, error: null };
         if (name === "count_get_counter_expected_balance") return { data: [{ expected_quantity: 48, unit: "pcs" }], error: null };
+        if (name === "count_get_counter_my_log") {
+          const ownRows = tables.count_entries.filter(row => row.session_id === args?.p_session_id && row.member_id === member.id);
+          const groups = new Map<string, any>();
+          for (const row of ownRows) {
+            const key = row.product_id + ":" + row.location_id;
+            const item = tables.count_products.find((candidate: any) => candidate.id === row.product_id);
+            const baseUnit = String(item?.base_unit || "pcs");
+            const current = groups.get(key) || { product_id: row.product_id, location_id: row.location_id, base_unit: baseUnit, counted_qty: 0, event_count: 0, last_event_at: null, unit_breakdown: [] };
+            const quantity=Number(row.quantity??0),factor=Number(row.unit_factor_to_base??1),baseQuantity=Number(row.base_quantity??quantity*factor);
+            current.counted_qty+=baseQuantity;current.event_count+=1;current.last_event_at=String(row.counted_at||new Date().toISOString());
+            const unitKey=[row.unit||baseUnit,factor,row.entry_kind||"count",row.correction_action||""].join("|");
+            let detail=current.unit_breakdown.find((unit:any)=>unit.key===unitKey);
+            if(!detail){detail={key:unitKey,unit:row.unit||baseUnit,quantity:0,factor_to_base:factor,base_quantity:0,events:0,entry_kind:row.entry_kind||"count",correction_action:row.correction_action||null};current.unit_breakdown.push(detail)}
+            detail.quantity+=quantity;detail.base_quantity+=baseQuantity;detail.events+=1;groups.set(key,current);
+          }
+          return {data:[...groups.values()].map((row:any)=>({...row,unit_breakdown:row.unit_breakdown.map(({key,...unit}:any)=>unit)})),error:null};
+        }
+        if (name === "count_record_correction_entry") {
+          const item=tables.count_products.find((candidate:any)=>candidate.id===args.p_product_id);
+          const existing=tables.count_entries.find((row:any)=>row.session_id===args.p_session_id&&row.client_event_id===args.p_client_event_id);
+          if(existing)return {data:{id:existing.id},error:null};
+          const current=tables.count_entries.filter((row:any)=>row.session_id===args.p_session_id&&row.member_id===member.id&&row.product_id===args.p_product_id&&row.location_id===args.p_location_id).reduce((sum:number,row:any)=>sum+Number(row.base_quantity??row.quantity??0),0);
+          const target=Number(args.p_target_quantity),delta=target-current;
+          const entry={id:"qa-counter-correction-"+(tables.count_entries.length+1),client_event_id:args.p_client_event_id,project_id:project.id,session_id:session.id,member_id:member.id,product_id:args.p_product_id,location_id:args.p_location_id,quantity:delta,unit:item?.base_unit||"pcs",unit_factor_to_base:1,base_quantity:delta,scan_code:item?.barcode||null,device_id:args.p_device_id,entry_kind:"correction",correction_action:args.p_correction_action,correction_target_quantity:target,counted_at:new Date().toISOString()};
+          tables.count_entries.push(entry);
+          return {data:{id:entry.id},error:null};
+        }
         if (name === "count_get_counter_cart_page") {
           const locationOrder = new Map([[location.id, "0000000001:qa_loc_a1"], [secondLocation.id, "0000000002:qa_loc_a2"]]);
           let rows = tables.count_entries
@@ -1576,21 +1603,51 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
   });
 
-  test("My Log hides legacy individual count rows until grouped cards are built in Task 2", async ({ page }) => {
-    await installMockCounterSession(page, 45);
+  test("My Log shows aggregated product-location cards and duplicate highlighting", async ({ page }) => {
+    await installMockCounterSession(page, 8);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
-    await expect(page.locator("#tab-history")).toBeVisible();
-    await expect(page.locator("#myLogPlaceholder")).toContainText("سيتم بناء البطاقات المجمعة في المهمة 2.");
-    await expect(page.locator("#counterCart")).toHaveCount(0);
-    await expect(page.locator("#counterCartItems")).toHaveCount(0);
-    await expect(page.locator("#historyList")).toHaveCount(0);
-    await expect(page.locator("#tab-history .counter-result-card")).toHaveCount(0);
-    await expect(page.locator("#tab-history")).not.toContainText("السلة");
+    await expect(page.locator("#myLogCards .my-log-card")).toHaveCount(4);
+    await expect(page.locator("#myLogCards .duplicate-card")).toHaveCount(4);
+    const first=page.locator("#myLogCards .my-log-card").first();
+    await expect(first).toContainText("QA Test Item");
+    await expect(first.locator(".my-log-card-total")).toContainText("pcs");
+    const style=await first.evaluate(element=>({background:getComputedStyle(element).backgroundColor,border:getComputedStyle(element).borderTopColor,width:getComputedStyle(element).borderTopWidth}));
+    expect(style.background).toBe("rgb(254, 243, 199)");
+    expect(style.border).toBe("rgb(220, 38, 38)");
+    expect(style.width).toBe("2px");
+    await expect(first).toContainText("⚠️");
+    await first.click();
+    await expect(page.locator("#myLogDetailModal")).toBeVisible();
+    await expect(page.locator("#myLogDetailContent")).toContainText("الباركود:");
+    await expect(page.locator("#myLogDetailContent")).toContainText("الإجمالي النهائي");
+  });
+
+  test("My Log Bulk replacement appends correction and preserves the original events", async ({ page }) => {
+    await installMockCounterSession(page, 4);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
+    await page.locator("#myLogCards .my-log-card").first().click();
+    await page.locator("#myLogBulkQuantity").fill("17");
+    await page.locator('[data-mylog-action="bulk"]').click();
+    await expect(page.locator("#myLogDraftStatus")).toContainText("1 حدث");
+    const before=await page.evaluate(()=>(window as any).__countflowMockTables.count_entries.map((row:any)=>({id:row.id,quantity:row.quantity})));
+    await page.locator("#myLogSaveActions").click();
+    await expect(page.locator("#myLogDetailModal")).toBeHidden();
+    const state=await page.evaluate(() => ({calls:(window as any).__countflowMockCalls,rows:(window as any).__countflowMockTables.count_entries}));
+    const correction=state.calls.find((call:any)=>call.name==="count_record_correction_entry");
+    expect(correction).toBeTruthy();
+    expect(correction.args).toMatchObject({p_target_quantity:17,p_correction_action:"bulk_replace"});
+    expect(state.rows.filter((row:any)=>row.entry_kind==="correction")).toHaveLength(1);
+    expect(state.rows.slice(0,before.length).map((row:any)=>({id:row.id,quantity:row.quantity}))).toEqual(before);
   });
 });
 
