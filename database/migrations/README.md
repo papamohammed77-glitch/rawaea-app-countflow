@@ -1,3 +1,8 @@
+The latest successful code verification was run against commit `c1cfb96cc1c5882939d1508c3192a16e41186fab`:
+- CountFlow quality gate run `48645235785`: 271 source/unit PASS, 48 Playwright PASS, 4 protected-secret tests skipped; SUCCESS.
+- CountFlow Counter Quality run `48645235479`: 271 source/unit PASS, 46 Playwright PASS, 5 protected-secret tests skipped; SUCCESS.
+Deno type-check, XLSX/source validation, Cloudflare Pages build and public production shell parity passed. Field scanner/camera acceptance remains a separate unverified operational test.
+
 ## 2026-12-10 — LVE-847 Unknown field intake and delayed approval
 
 Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`). CountFlow only.

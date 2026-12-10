@@ -1,17 +1,35 @@
-# LVE-2026-12-10-PENDING-UNKNOWN-INTAKE — IMPLEMENTED / CI BLOCKED
+# LVE-2026-12-10-PENDING-UNKNOWN-INTAKE — COMPLETED (AUTOMATED VERIFICATION)
 
-- **الحالة:** IMPLEMENTED — تطبيق العداد والمراقب والبنية الخلفية واختبارات المصدر جاهزة؛ تشغيل بوابتي CI على commit التسليم مطلوب قبل وضع COMPLETED.
+- **الحالة:** COMPLETED — مسار الاستقبال المجهول/الاعتماد المؤجل منفذ، اختبارات SQL rollback ناجحة، بوابتا CI ناجحتان، وPlaywright/Cloudflare Pages production shell verified.
+- **آخر commit للكود الذي اجتاز البوابتين:** `c1cfb96cc1c5882939d1508c3192a16e41186fab` على `main`.
 - **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`؛ `main` فقط.
 - **Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`)؛ لم يتغير SMART ERP أو RAWAEA ERP.
-- **النطاق:** `countflow.html`، `countflow-control.html`، RPC/RLS والجداول الخاصة بالاستكمال، اختبارات SQL rollback وPlaywright.
-- **آخر نقطة مثبتة:** جميع ترحيلات الاستكمال الميداني ووحدة الاعتماد مطبقة. اجتازت اختبارات SQL rollback الالتقاط والإدخال المجهول، idempotency، اعتماد المراجع دون صلاحية العد العامة، الإسناد الهرمي، اختيار الأب، حاجز المراجعة والإكمال، وتحويل وحدة الاعتماد.
-- **بيانات QA دائمة:** صفر؛ اختبارات الخادم داخل معاملات `BEGIN/ROLLBACK`.
-- **Commit التنفيذ:** `26c3b1ca143140b551c1c904a16cb3c6586d2d26`.
+- **اختبارات الخادم:** `tests/countflow-pending-intake-rollback.sql` — PASS داخل `BEGIN/ROLLBACK`.
+- **بيانات QA دائمة بعد الاختبارات:** صفر في pending/resolutions/aliases/entries/sessions/assignments/devices/locations/products.
 - **تقرير التنفيذ:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-PENDING-UNKNOWN-INTAKE.md`.
-- **CI السابق على commit `26c3b1c`:** Counter Quality `48641164249` وQuality Gate `48641164511`؛ كلاهما فشل في خطوة unit/source tests قبل Playwright. سجل الوحدات: 261 PASS / 7 FAIL من 268.
-- **سبب الفشل المحدد:** أربعة عقود قديمة لم تتبع تغييرات السياق/الحقل المعطل ورسائل المسودة، عقدان توقعا رفض الباركود المجهول بدل حفظه pending، اختبار Date مرر كائنًا لا constructor، واختبار queue-order طابق اسم متغير داخليًا بدل عقد الترتيب.
-- **التصحيح:** تم تعديل assertions السبعة فقط؛ منطق التطبيق وRPC لم يتغير. تنتظر البوابات إعادة التشغيل على commit المتابعة.
-- **المتبقي:** تشخيص فشل CI وإعادته إلى PASS، ثم قبول ميداني على ماسح/كاميرا حقيقيين؛ لم يُعلن القبول الميداني الفعلي.
+
+## نتائج CI النهائية على كود c1cfb96
+
+| البوابة | Run ID | Unit / Source | Playwright | النتيجة |
+|---|---:|---:|---:|---|
+| CountFlow quality gate | `48645235785` | 271 PASS / 0 FAIL / 0 SKIP | 48 PASS / 4 SKIPPED | SUCCESS |
+| CountFlow Counter Quality | `48645235479` | 271 PASS / 0 FAIL / 0 SKIP | 46 PASS / 5 SKIPPED | SUCCESS |
+
+- Deno Edge Function type-check: PASS.
+- Application script/XLSX validation: PASS.
+- Cloudflare Pages allowlisted build: PASS.
+- Playwright test discovery + public production shell parity: PASS.
+- تخطّت البوابات بعض سيناريوهات browser المشروطة بأسرار CI المحمية؛ لم تُحسب هذه السيناريوهات ضمن PASS، وتظل غير مثبتة في هذا التشغيل.
+- آخر commit خاص بالكود الذي اختُبر أعلاه هو `c1cfb96`. أي commit توثيقي لاحق لا يغير ملفات التطبيق أو SQL.
+
+## حدود القبول
+
+- **CODE + DATABASE + AUTOMATED E2E: VERIFIED.**
+- **PROTECTED-SECRET AUTH FLOWS: SKIPPED / UNVERIFIED** في عدد محدود من اختبارات Playwright المشروطة بأسرار المستودع.
+- **FIELD ACCEPTANCE: UNVERIFIED** — لا يُدّعى اختبار ماسح/كاميرا فعلية أو وردية جرد حقيقية.
+- لم تُجرَ تغييرات دائمة على بيانات تشغيلية أو أرصدة جرد؛ جميع fixtures الخادمية اختُبرت داخل rollback.
+
+---
 
 ## العقد المنفذ
 - الباركود المعروف يبقى على المسار الطبيعي.
