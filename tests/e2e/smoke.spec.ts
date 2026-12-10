@@ -235,14 +235,14 @@ function ean13(serial: number) {
   return base + String((10 - (sum % 10)) % 10);
 }
 
-async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false) {
+async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
-  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean }) => {
-    const { configureOwnerWorkflow, configureSupervisorWorkspace } = options;
+  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean }) => {
+    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario } = options;
     const client = {
       id: "00000000-0000-4000-8000-000000000011",
       code: "QA-CARREFOUR",
@@ -575,22 +575,67 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             id: "00000000-0000-4000-8000-000000000181", project_id: project.id,
             code: "QA-BR-01", name: "فرع QA", location_type: "branch", parent_id: null, sort_order: 1,
           };
+          const site = {
+            id: "00000000-0000-4000-8000-000000000185", project_id: project.id,
+            code: "QA-SITE-01", name: "ماركت QA", location_type: "site", parent_id: location.id, sort_order: 1,
+          };
+          const shelf = {
+            id: "00000000-0000-4000-8000-000000000186", project_id: project.id,
+            code: "QA-SHELF-01", name: "رف A1", location_type: "shelf", parent_id: site.id, sort_order: 1,
+          };
+          const outsideBranch = {
+            id: "00000000-0000-4000-8000-000000000187", project_id: project.id,
+            code: "QA-BR-02", name: "فرع خارج النطاق", location_type: "branch", parent_id: null, sort_order: 2,
+          };
+          const outsideShelf = {
+            id: "00000000-0000-4000-8000-000000000188", project_id: project.id,
+            code: "QA-SHELF-OUT", name: "رف خارج النطاق", location_type: "shelf", parent_id: outsideBranch.id, sort_order: 1,
+          };
           state.tables.count_members.push(replacement);
-          state.tables.count_locations = [location];
+          state.tables.count_locations = [location, site, shelf, outsideBranch, outsideShelf];
+          session.site_location_id = site.id;
+          if (configureSupervisorScopeScenario) {
+            const secondBranch = {
+              id: "QA_SCOPE_BRANCH_2", project_id: project.id, code: "QA-BR-03",
+              name: "فرع العملية الثانية", location_type: "branch", parent_id: null, sort_order: 3,
+            };
+            const secondSite = {
+              id: "QA_SCOPE_SITE_2", project_id: project.id, code: "QA-SITE-02",
+              name: "مخزن العملية الثانية", location_type: "site", parent_id: secondBranch.id, sort_order: 1,
+            };
+            const secondShelf = {
+              id: "QA_SCOPE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
+              name: "رف C2", location_type: "shelf", parent_id: secondSite.id, sort_order: 1,
+            };
+            state.tables.count_locations.push(secondBranch, secondSite, secondShelf);
+            state.tables.count_sessions.push({
+              ...session, id: "QA_SCOPE_SESSION_2", name: "QA Second Scoped Session",
+              operation_code: "QA-SCOPE-02", status: "planned",
+              branch_location_id: secondBranch.id, site_location_id: secondSite.id,
+              planned_start_at: new Date().toISOString(), started_at: null, closed_at: null,
+              created_at: new Date().toISOString(),
+            }, {
+              ...session, id: "QA_SCOPE_SESSION_LEGACY", name: "QA Legacy Unscoped Session",
+              operation_code: "QA-SCOPE-LEGACY", status: "planned",
+              branch_location_id: null, site_location_id: null,
+              planned_start_at: new Date().toISOString(), started_at: null, closed_at: null,
+              created_at: new Date().toISOString(),
+            });
+          }
           session.status = "paused";
           session.planned_start_at = new Date(Date.now() - 60 * 60 * 1000).toISOString();
           session.started_at = session.planned_start_at;
           session.schedule_timezone = "Africa/Cairo";
           session.branch_location_id = location.id;
-          session.site_location_id = null;
+          session.site_location_id = site.id;
           state.tables.count_assignments = [{
             id: "QA_ASSIGNMENT_1", project_id: project.id, session_id: session.id,
-            member_id: primary.id, location_id: location.id, status: "active",
+            member_id: primary.id, location_id: site.id, status: "active",
             assigned_at: new Date(Date.now() - 30 * 60 * 1000).toISOString(),
           }];
           state.tables.count_entries = [{
             id: "QA_ENTRY_KEEP_1", project_id: project.id, session_id: session.id,
-            member_id: primary.id, product_id: "QA_PRODUCT_KEEP_1", location_id: location.id,
+            member_id: primary.id, product_id: "QA_PRODUCT_KEEP_1", location_id: site.id,
             quantity: 5, unit: "pcs", scan_code: "QA_SCAN_1", counted_at: new Date().toISOString(),
           }];
           state.tables.count_products = [];
@@ -652,7 +697,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
     
     }
-  }, { configureOwnerWorkflow, configureSupervisorWorkspace });
+  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario });
 }
 
 function requireEnv(...values: string[]) {
@@ -678,6 +723,41 @@ test.describe("CountFlow supervisor", () => {
     await expect(page.locator('[data-tab="kpis"]')).toBeVisible();
     await expect(page.locator("#installApp")).toBeVisible();
   });
+});
+
+test("Supervisor assignment locations stay inside the selected operation site and refresh when operations change", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('[data-tab="team"]').click();
+  const firstOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => ({
+    value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
+  })));
+  expect(firstOptions.map(option => option.value)).toEqual([
+    "", "00000000-0000-4000-8000-000000000185", "00000000-0000-4000-8000-000000000186",
+  ]);
+  expect(firstOptions.some(option => option.label.includes("فرع خارج النطاق") || option.label.includes("رف خارج النطاق"))).toBe(false);
+  await expect(page.locator("#assignLocationScopeHint")).toContainText("ماركت QA");
+  await page.locator("#monitorSessionSelect").selectOption("QA_SCOPE_SESSION_2");
+  await expect(page.locator("#teamSessionStatus")).toContainText("مخططة");
+  const secondOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => ({
+    value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
+  })));
+  expect(secondOptions.map(option => option.value)).toEqual(["", "QA_SCOPE_SITE_2", "QA_SCOPE_SHELF_2"]);
+  expect(secondOptions.some(option => option.label.includes("ماركت QA") || option.label.includes("رف خارج النطاق"))).toBe(false);
+  await expect(page.locator("#assignLocationScopeHint")).toContainText("مخزن العملية الثانية");
+  await page.locator("#monitorSessionSelect").selectOption("QA_SCOPE_SESSION_LEGACY");
+  const legacyOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
+  expect(legacyOptions).toContain("00000000-0000-4000-8000-000000000187");
+  expect(legacyOptions).toContain("00000000-0000-4000-8000-000000000188");
+  await expect(page.locator("#assignLocationScopeHint")).toContainText("عملية قديمة بلا موقع محدد");
+  await expect(page.locator("#assignMember")).toBeEnabled();
+  await expect(page.locator("#assignLocation")).toBeEnabled();
 });
 
 test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
