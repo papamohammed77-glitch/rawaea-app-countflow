@@ -1,3 +1,38 @@
+# LVE-2026-12-10-ASSIGNMENT-SUBTREE-INTEGRATION — COMPLETED
+
+- **الحالة:** COMPLETED — توحيد الإسناد الهرمي عبر تطبيق المشرف والعداد وRLS وRPC وStorage.
+- **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`؛ `main` فقط.
+- **Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+- **كود التطبيق وE2E:** `418ea9b93f112bdb516b175e4b9d2be7ad1f3631`.
+- **مصادر ترحيلات Supabase المستعادة:** `ee687f12329b034be84a8f8e6e19609f6aa492a7`.
+- **ملفات اختبارات rollback:** `b5e3992ac8eae263129d20476c59004bd2441002`.
+- **التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-ASSIGNMENT-SUBTREE-INTEGRATION.md`.
+
+## التشخيص والإغلاق
+كانت واجهة المشرف تسمح بالإسناد إلى موقع أب، بينما محرك قاعدة البيانات لا يوسع الإسناد إلى الأبناء؛ لذلك لم يكن الرف التابع مضمون الظهور أو قابلية العد. كما كانت حواجز الإسناد المتداخل والمستويات التجميعية، وقراءة/رفع صور الرفوف والأدلة، وACL الفعلية للـRPC، وسياسات RLS تعاني من عدم اتساق بين الطبقات.
+
+العقد بعد الإصلاح: الموقع المسند وأبناؤه للكتابة والقراءة الفعالة؛ الأسلاف للتنقل فقط؛ الأشقاء وخارج العملية ممنوعون؛ العقدة ذات الأبناء ليست رفاً نهائياً؛ الإسنادات المتداخلة تُرفض بخادم قاعدة البيانات مع advisory lock؛ والنتائج المكتملة تظل قابلة للقراءة بعد إبطال الجهاز إذا كان الإسناد `done`.
+
+## التغييرات
+- `countflow.html`: تحميل نطاق الإسناد الهرمي، فصل الأسلاف للتنقل، وقصر العدّ على الرف النهائي.
+- `Countflow-supervisor.html`: منع تداخل نطاقات الإسناد قبل الإرسال.
+- Supabase: إصلاح ACL للـauthenticated invoker RPCs، فك RLS recursion، إصلاح `INSERT RETURNING`، تقييد سجل العدّ والأدلة وصور الرفوف وStorage.
+- `database/migrations/`: استعادة ثمانية مصادر ترحيل مطبقة في 10 ديسمبر إلى Git.
+- اختبارات rollback قابلة للتشغيل أضيفت في `tests/countflow-authenticated-counter-rollback.sql` و`tests/countflow-completed-results-rollback.sql` و`tests/countflow-hierarchical-storage-rollback.sql`.
+
+## النتائج المثبتة
+- Counter Quality run `48611839653`: 258 اختبار وحدة/عقد مصدر PASS؛ Playwright 45 PASS / 5 SKIPPED / 0 FAIL.
+- Quality Gate run `48611839580`: SUCCESS؛ Deno وXLSX وCloudflare Pages وproduction shell parity PASS.
+- ملفات rollback التي نُفذت من Git: 9/9 + 5/5 + 5/5 = **19/19 PASS**.
+- بعد rollback: 0 QA locations/sessions/products/entries/images/shelf images/devices/assignments/reconciliation runs/Storage objects.
+- 39/39 جدول CountFlow في public لديه RLS. ACL للـhelpers الاعتباطية مغلق عن anon/authenticated؛ RPCs الرئيسية للعداد بقيت SECURITY INVOKER.
+
+## الحالة المتبقية
+- **UNVERIFIED:** اختبار جهاز/ماسح باركود/كاميرا ووردية ميدانية فعلية. لا تحتوي staging الآن جلسات أو أصنافاً أو تكليفات تشغيل دائمة؛ لذلك لا أدعي قبولاً ميدانياً.
+- تحذيرات Security Advisor العامة التي تخص دوال/جداول النظام الآخر لم تُلمس. لم يجر إلغاء grants جماعي ولا تعديل على RAWAEA ERP.
+
+---
+
 # LVE-2026-12-10-SUPERVISOR-ASSIGNMENT-SCOPE — COMPLETED
 
 - **الحالة:** COMPLETED — إصلاح نطاق قائمة الإسناد في تطبيق المشرف، واختبار التكامل مع عملية متعددة المواقع، والتحقق من بوابتي CI.

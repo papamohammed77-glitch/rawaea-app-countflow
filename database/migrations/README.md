@@ -1,3 +1,36 @@
+## 2026-12-10 — LVE Assignment subtree and authenticated RLS/Storage integration
+
+Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`). CountFlow scope only.
+
+The following live migrations were reconciled against `supabase_migrations.schema_migrations` and their SQL sources are tracked in this repository:
+
+| Version | Applied migration | Source |
+|---|---|---|
+| `20261210121353` | `countflow_counter_assigned_subtree_scope_v1` | `20261210121353_countflow_counter_assigned_subtree_scope_v1.sql` |
+| `20261210121827` | `countflow_assignment_overlap_serialization_v1` | `20261210121827_countflow_assignment_overlap_serialization_v1.sql` |
+| `20261210123549` | `countflow_counter_entry_image_rls_scope_v1` | `20261210123549_countflow_counter_entry_image_rls_scope_v1.sql` |
+| `20261210124152` | `countflow_counter_authenticated_invoker_helpers_v1` | `20261210124152_countflow_counter_authenticated_invoker_helpers_v1.sql` |
+| `20261210175414` | `countflow_break_counter_rls_recursion_v1` | `20261210175414_countflow_break_counter_rls_recursion_v1.sql` |
+| `20261210175859` | `countflow_entry_returning_rls_predicate_v1` | `20261210175859_countflow_entry_returning_rls_predicate_v1.sql` |
+| `20261210180531` | `countflow_revoke_obsolete_entry_read_helper_v1` | `20261210180531_countflow_revoke_obsolete_entry_read_helper_v1.sql` |
+| `20261210180827` | `countflow_hierarchical_shelf_image_storage_v1` | `20261210180827_countflow_hierarchical_shelf_image_storage_v1.sql` |
+
+These are source copies for migrations already applied to staging. Do not reapply blindly; reconcile the live migration ledger first.
+
+### Rollback suites
+- `tests/countflow-authenticated-counter-rollback.sql`: **9/9 PASS** under the real `authenticated` role.
+- `tests/countflow-completed-results-rollback.sql`: **5/5 PASS** through pause, queue acknowledgment, reconciliation, review, completion and device revocation.
+- `tests/countflow-hierarchical-storage-rollback.sql`: **5/5 PASS** for descendant shelf photo upload, sibling-scope denial, evidence upload, and historical image read after completion/revocation.
+
+All three files were fetched from Git and executed against staging; each finishes with ROLLBACK. Post-run checks returned zero QA rows and Storage objects.
+
+### Final contract
+An assigned location grants its own node and descendants within the operation root; ancestors are navigation-only; siblings/out-of-operation nodes are excluded. A container cannot be used as a final count shelf. Parent/child assignment overlaps are rejected server-side under transaction advisory lock. Counter entry/evidence/shelf image RLS and Storage policies use the same hierarchical assignment helpers. Completed sessions remain historically readable for done assignments after device revocation.
+
+Main execution report: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-ASSIGNMENT-SUBTREE-INTEGRATION.md`.
+
+---
+
 ## 2026-12-08 — LVE-845 Supervisor assignment rotation
 
 Tracked source: `20261208000226_countflow_supervisor_team_rotation_v1.sql`.
