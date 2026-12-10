@@ -266,9 +266,24 @@ function renderAssignedRoster(){
  const rows=[...grouped.values()];
  $('membersList').innerHTML=rows.map(x=>'<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(x.member.display_name||x.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(x.member.role))+' · '+esc(x.scopes.join(' / '))+'</small></div></div>').join('')||'<div class="heat-empty">لا يوجد أعضاء مسندون لهذه العملية.</div>';
 }
+function supervisorLocationDescendantOrSelf(locationId,ancestorId){
+ if(!locationId||!ancestorId)return false;
+ const byId=new Map(locationRows.map(row=>[String(row.id),row]));
+ let current=byId.get(String(locationId));const visited=new Set();
+ while(current&&!visited.has(String(current.id))){
+  if(String(current.id)===String(ancestorId))return true;
+  visited.add(String(current.id));current=byId.get(String(current.parent_id||''))||null;
+ }
+ return false;
+}
+function supervisorAssignmentScopesOverlap(leftId,rightId){
+ if(!leftId||!rightId)return true;
+ return supervisorLocationDescendantOrSelf(leftId,rightId)||supervisorLocationDescendantOrSelf(rightId,leftId);
+}
 function replacementCandidates(memberId,locationId){
- const scope=locationId||null;
- return countCapableMembers.filter(candidate=>candidate.id!==memberId&&!assignmentRows.some(a=>a.member_id===candidate.id&&['assigned','active','done'].includes(a.status)&&(scope===null||a.location_id===null||a.location_id===scope)));
+ return countCapableMembers.filter(candidate=>candidate.id!==memberId&&!assignmentRows.some(a=>
+  a.member_id===candidate.id&&['assigned','active','paused','done'].includes(a.status)
+  &&supervisorAssignmentScopesOverlap(locationId||null,a.location_id||null)));
 }
 function openRotationModal(memberId,locationId){
  if(!session||!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.',true);
@@ -540,7 +555,7 @@ $('assignTask').onclick=async()=>{
  if(locationId&&!assignableLocationsForSession().some(row=>String(row.id)===String(locationId)))return toast('الموقع خارج نطاق العملية المحدد؛ اختر موقعاً تابعاً لها.',true);
  const existing=assignmentRows.find(x=>x.member_id===memberId&&(x.location_id||null)===locationId);
  if(existing&&['assigned','active','done'].includes(existing.status))return toast('هذا العضو مسند بالفعل إلى النطاق المحدد.',true);
- const overlapping=assignmentRows.some(x=>x.member_id===memberId&&['assigned','active','done'].includes(x.status)&&(locationId===null||x.location_id===null||x.location_id===locationId));
+ const overlapping=assignmentRows.some(x=>x.member_id===memberId&&x.id!==existing?.id&&['assigned','active','paused','done'].includes(x.status)&&supervisorAssignmentScopesOverlap(locationId,x.location_id||null));
  if(overlapping)return toast('هذا العضو مسند بالفعل إلى نطاق متداخل في العملية.',true);
  let error=null;
  if(existing?.status==='paused')({error}=await sb.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,p_action:'resume',p_replacement_member_id:null}));

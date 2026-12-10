@@ -1030,6 +1030,7 @@ function counterScanSequenceState(siteId='',shelfId=''){
  if(!shelfId)return 1;
  const shelf=(locations||[]).find(row=>row.id===shelfId);
  if(!shelf||counterIsSiteLocation(shelf)||!counterIsDescendantOf(shelf.id,site.id))return 1;
+ if((allLocations||[]).some(row=>row.parent_id===shelf.id))return 1;
  return 2;
 }
 function getCounterScanSequenceState(){return counterScanSequenceState(selectedCounterSiteId||$('counterSite')?.value||'',activeCounterShelfId||$('location')?.value||'')}
@@ -1047,7 +1048,7 @@ function renderCounterShelves(preferredId=null){
  const siteId=$('counterSite')?.value||'';const select=$('location');if(!select)return [];
  const allowed=(locations||[]).filter(row=>siteId&&counterIsDescendantOf(row.id,siteId)&&!counterIsSiteLocation(row));
  const leaves=allowed.filter(row=>!(allLocations||[]).some(child=>child.parent_id===row.id));
- const options=leaves.length?leaves:allowed,previous=preferredId||select.value;
+ const options=leaves,previous=preferredId||select.value;
  select.innerHTML='<option value="">اختر الرف</option>'+options.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name)+' · '+esc(row.code||'')+'</option>').join('');
  select.disabled=!siteId||!options.length;if(previous&&options.some(row=>row.id===previous))select.value=previous;else select.value='';
  return options;
@@ -1094,12 +1095,48 @@ async function loadLocations(){
   const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order').eq('project_id',project.id).in('id',ids.slice(offset,offset+200));
   if(error){console.warn('Counter assigned locations load failed',error);toast('تعذر تحميل المواقع المسندة. حاول مرة أخرى.',true);return false}assigned.push(...(data||[]));
  }}
- const byId=new Map(assigned.map(x=>[x.id,x]));let frontier=[...new Set(assigned.map(x=>x.parent_id).filter(x=>x&&!byId.has(x)))];
- for(let depth=0;frontier.length&&depth<24;depth++){const next=[];for(let off=0;off<frontier.length;off+=200){
-  const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order').eq('project_id',project.id).in('id',frontier.slice(off,off+200));
-  if(error){console.warn('Counter parent location lookup failed',error);toast('تعذر التحقق من مسار الموقع المسند. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}for(const x of data||[])if(!byId.has(x.id)){byId.set(x.id,x);if(x.parent_id&&!byId.has(x.parent_id))next.push(x.parent_id)}
- }frontier=[...new Set(next)]}
- locations=assigned;allLocations=[...byId.values()];
+ const assignedRoots=[...assigned],byId=new Map(assignedRoots.map(x=>[x.id,x]));
+ const assignedLocationIds=new Set(assignedRoots.map(x=>x.id));
+ if(!scope.all_locations){
+  // Each explicit assignment is a subtree root. RLS exposes only its descendants plus ancestor navigation rows.
+  let descendantFrontier=[...assignedLocationIds];
+  for(let depth=0;descendantFrontier.length&&depth<25;depth++){
+   const next=[];
+   for(let off=0;off<descendantFrontier.length;off+=100){
+    let pageOffset=0;
+    while(true){
+     const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order')
+      .eq('project_id',project.id).in('parent_id',descendantFrontier.slice(off,off+100))
+      .order('sort_order').order('id').range(pageOffset,pageOffset+999);
+     if(error){console.warn('Counter assigned descendant lookup failed',error);toast('تعذر تحميل الرفوف التابعة للإسناد. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}
+     const rows=data||[];
+     for(const row of rows){
+      if(!byId.has(row.id))byId.set(row.id,row);
+      if(!assignedLocationIds.has(row.id)){assignedLocationIds.add(row.id);next.push(row.id)}
+     }
+     if(rows.length<1000)break;
+     pageOffset+=1000;
+    }
+   }
+   descendantFrontier=[...new Set(next)];
+  }
+  if(descendantFrontier.length){toast('شجرة المواقع أعمق من الحد الآمن للتحميل. أوقفنا الحفظ حتى مراجعة هيكل المواقع.',true);$('saveBtn').disabled=true;return false}
+ }
+ // Ancestors are loaded separately for breadcrumbs only; they do not expand the writable assignment.
+ let ancestorFrontier=[...new Set(assignedRoots.map(x=>x.parent_id).filter(x=>x&&!byId.has(x)))];
+ for(let depth=0;ancestorFrontier.length&&depth<24;depth++){
+  const next=[];
+  for(let off=0;off<ancestorFrontier.length;off+=200){
+   const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order')
+    .eq('project_id',project.id).in('id',ancestorFrontier.slice(off,off+200));
+   if(error){console.warn('Counter parent location lookup failed',error);toast('تعذر التحقق من مسار الموقع المسند. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}
+   for(const row of data||[])if(!byId.has(row.id)){byId.set(row.id,row);if(row.parent_id&&!byId.has(row.parent_id))next.push(row.parent_id)}
+  }
+  ancestorFrontier=[...new Set(next)];
+ }
+ if(ancestorFrontier.length){toast('تعذر التحقق من اكتمال مسار الموقع. أوقفنا الحفظ.',true);$('saveBtn').disabled=true;return false}
+ locations=[...byId.values()].filter(row=>assignedLocationIds.has(row.id));
+ allLocations=[...byId.values()];
  $('assignmentHint').textContent=scope.all_locations?'تم إسناد العملية إليك على مستوى جميع مواقعها.':'تظهر لك المواقع المسندة إليك فقط؛ بقية مواقع المشروع غير متاحة في هذا التطبيق.';
  const saved=productLocationId||$('location').value;
  renderCounterSites(null,saved||null);
@@ -1380,6 +1417,7 @@ async function applyCounterLocation(locationId){
  const selected=locations.find(row=>row.id===locationId);if(!selected){toast('الرف المحدد غير متاح ضمن مواقع الجرد المصرح بها.',true);return false}
  const siteId=selectedCounterSiteId||$('counterSite').value||'';if(!siteId){await showCounterBarcodeAlert('Please select a location first.','Location required','warning');return false}
  if(!counterIsDescendantOf(selected.id,siteId)||counterIsSiteLocation(selected)){toast('الرف غير تابع للموقع المحدد أو غير متاح ضمن إسنادك.',true);return false}
+ if((allLocations||[]).some(row=>row.parent_id===selected.id)){await showCounterBarcodeAlert('هذا مستوى تجميعي وليس رفاً نهائياً. امسح باركود الرف التابع له.','اختر رفاً نهائياً','warning');return false}
  if(activeCounterShelfId&&activeCounterShelfId!==selected.id){$('location').value=activeCounterShelfId;updateCounterScanSequenceUI();toast('Finish Shelf before scanning or selecting another shelf.',true);return false}
  if(product&&productLocationId&&productLocationId!==selected.id){$('location').value=productLocationId;const original=locations.find(row=>row.id===productLocationId);$('locationScanState').textContent=original?'الرف النشط: '+original.name+' · '+original.code:'يوجد صنف غير محفوظ على رف آخر';renderLocationNavigation();toast('يوجد صنف غير محفوظ على رف آخر. احفظه أو امسح المسودة قبل تغيير الرف.',true);return false}
  $('location').value=selected.id;activeCounterShelfId=selected.id;if(product&&!productLocationId)productLocationId=selected.id;$('unifiedBarcode').value='';updateCounterScanSequenceUI();renderLocationNavigation();updateShelfCameraAvailability();await persistCounterDraft();await loadCounterExpectedBalance();toast('تم تحديد الرف: '+selected.name);return true;

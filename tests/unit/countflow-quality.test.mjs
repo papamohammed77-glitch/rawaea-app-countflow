@@ -3321,15 +3321,19 @@ test("Counter scan sequence maps only valid site/shelf context to its three stat
   const end=source.indexOf("function getCounterScanSequenceState(",start);
   assert.ok(start>=0&&end>start);
   const helper=source.slice(start,end);
+  const allLocations:any[]=[];
   const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
     counterSites:[{id:"site-1",location_type:"warehouse"}],
     locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"},{id:"other-shelf",location_type:"shelf",parent_id:"site-2"}],
+    allLocations,
     counterIsSiteLocation:row=>["site","branch","store","warehouse","market","hypermarket"].includes(String(row?.location_type||"").toLowerCase()),
     counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
   });
   assert.equal(state("",""),0);
   assert.equal(state("site-1",""),1);
   assert.equal(state("site-1","shelf-1"),2);
+  allLocations.push({id:"qa-child-under-shelf",parent_id:"shelf-1"});
+  assert.equal(state("site-1","shelf-1"),1,"A hierarchy container cannot satisfy the final shelf step");
   assert.equal(state("site-1","other-shelf"),1);
 });
 
@@ -3827,6 +3831,29 @@ test('Counter My Log displays private effective cards and never reads individual
   assert.ok(source.includes("data-mylog-action=\"delete\""));
   assert.ok(source.includes("count_record_correction_entry"));
 });
+test("Counter explicit location assignments expand only descendant shelves and keep ancestor rows navigation-only", () => {
+ const counter=read("countflow.html");
+ assert.match(counter,/assignedRoots=\[\.\.\.assigned\]/);
+ assert.match(counter,/\.in\('parent_id',descendantFrontier/);
+ assert.match(counter,/locations=\[\.\.\.byId\.values\(\)\]\.filter\(row=>assignedLocationIds\.has\(row\.id\)\)/);
+ assert.match(counter,/if\(\(allLocations\|\|\[\]\)\.some\(row=>row\.parent_id===shelf\.id\)\)return 1/);
+ assert.match(counter,/هذا مستوى تجميعي وليس رفاً نهائياً/);
+ const migration=read("database/migrations/20261210121353_countflow_counter_assigned_subtree_scope_v1.sql");
+ const serialized=read("database/migrations/20261210121827_countflow_assignment_overlap_serialization_v1.sql");
+ for(const fragment of ["is_location_descendant_or_self","member_has_location_assignment","member_can_read_location_assignment","counter_can_read_location","count_assignments_no_overlapping_scope","COUNT_ASSIGNMENT_SCOPE_OVERLAP"]) assert.ok(migration.includes(fragment),"Missing subtree-scope contract: "+fragment);
+ assert.ok(migration.includes("counting_private.member_can_read_location_assignment(p_session_id,v_member_id,e.location_id)"));
+ assert.ok(serialized.includes("pg_advisory_xact_lock"));
+ assert.match(migration,/a\.status IN \('assigned','active','paused','done'\)/);
+});
+test("Supervisor replacement and direct assignments reject any hierarchical scope overlap", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ assert.match(supervisor,/function supervisorLocationDescendantOrSelf\(/);
+ assert.match(supervisor,/function supervisorAssignmentScopesOverlap\(/);
+ assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId\|\|null,a\.location_id\|\|null\)/);
+ assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId,x\.location_id\|\|null\)/);
+ assert.match(supervisor,/\['assigned','active','paused','done'\]/);
+});
+
 test('Counter operation and location access fail closed without an explicit assignment', () => {
   const source = read("countflow.html");
   assert.match(source, /loadAssignedSessionsForCurrentMember/);

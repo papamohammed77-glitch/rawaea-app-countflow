@@ -898,7 +898,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
   }, { membershipMode, accountRoleAccess });
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -941,7 +941,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var container=document.createElement("div");container.className="swal2-container swal2-center swal2-backdrop-show";container.style.cssText="position:fixed;inset:0;display:grid;place-items:center;z-index:1300;pointer-events:auto;visibility:visible;opacity:1";var popup=document.createElement("div");popup.className="swal2-popup swal2-modal swal2-show";popup.style.cssText="display:flex;visibility:visible;opacity:1";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){container.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);container.appendChild(popup);document.body.appendChild(container);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned" }) => {
     const seedEntries = options.seedEntries;
     const membershipMode = options.membershipMode;
     const assignmentMode = options.assignmentMode;
@@ -1012,6 +1012,19 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
         counted_at: new Date(Date.UTC(2026, 11, 5, 0, 0, index)).toISOString(),
         revision: 1, count_round: 1,
       });
+    }
+    let assignmentScope:any = assignmentMode==="none"
+      ? {has_assignments:false,all_locations:false,location_ids:[]}
+      : {has_assignments:true,all_locations:false,location_ids:[location.id,secondLocation.id]};
+    if(assignmentMode==="hierarchical"){
+      const assignedDepartment={id:"qa-counter-department",project_id:project.id,parent_id:site.id,location_type:"department",code:"QA_DEPT_ASSIGNED",name:"القسم المسند",sort_order:1};
+      const assignedShelf={id:"qa-counter-assigned-shelf",project_id:project.id,parent_id:assignedDepartment.id,location_type:"shelf",code:"QA_SHELF_ASSIGNED",name:"رف داخل القسم المسند",sort_order:1};
+      const siblingDepartment={id:"qa-counter-sibling-department",project_id:project.id,parent_id:site.id,location_type:"department",code:"QA_DEPT_SIBLING",name:"قسم غير مسند",sort_order:2};
+      const siblingShelf={id:"qa-counter-sibling-shelf",project_id:project.id,parent_id:siblingDepartment.id,location_type:"shelf",code:"QA_SHELF_SIBLING",name:"رف خارج الإسناد",sort_order:1};
+      session.site_location_id=site.id;
+      tables.count_locations=[site,assignedDepartment,assignedShelf,siblingDepartment,siblingShelf];
+      tables.count_assignments=[{id:"qa-counter-parent-assignment",project_id:project.id,session_id:session.id,member_id:member.id,location_id:assignedDepartment.id,status:"assigned"}];
+      assignmentScope={has_assignments:true,all_locations:false,location_ids:[assignedDepartment.id]};
     }
     const calls: any[] = [];
     const queryCalls: any[] = [];
@@ -1094,7 +1107,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       rpc: async (name: string, args: any) => {
         calls.push({ name, args });
         if (name === "count_my_project_app_memberships") return { data: membershipMode === "active" ? [{ ...member }] : [], error: null };
-        if (name === "count_get_assignment_scope") return { data: { has_assignments: true, all_locations: false, location_ids: [location.id, secondLocation.id] }, error: null };
+        if (name === "count_get_assignment_scope") return { data: assignmentScope, error: null };
         if (name === "count_touch_presence") return { data: { ok: true, session_status: "active", device_status: "active" }, error: null };
         if (name === "count_report_device_queue") return { data: { session_status: "active", pending_queue_count: args?.p_pending_count || 0 }, error: null };
         if (name === "count_get_gamification_snapshot") return { data: {
@@ -1556,6 +1569,37 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#location")).toHaveValue("");
     await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الموقع");
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+  });
+
+  test("Counter loads descendant shelves for a department assignment without exposing sibling shelves", async ({ page }) => {
+    await installMockCounterSession(page,0,"active","hierarchical");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+    await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
+    const options=await page.locator("#location option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
+    expect(options).toContain("qa-counter-assigned-shelf");
+    expect(options).not.toContain("qa-counter-department");
+    expect(options).not.toContain("qa-counter-sibling-shelf");
+    expect(options).not.toContain("qa-counter-sibling-department");
+    await page.locator("#unifiedBarcode").fill("QA_DEPT_ASSIGNED");
+    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator(".swal2-popup")).toBeVisible();
+    await expect(page.locator(".swal2-html-container")).toContainText("مستوى تجميعي");
+    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("#location")).toHaveValue("");
+    await page.locator("#unifiedBarcode").fill("QA_SHELF_ASSIGNED");
+    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator("#location")).toHaveValue("qa-counter-assigned-shelf");
+    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder","امسح باركود الصنف");
+    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
+    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    expect(await page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
 
   test("Counter bottom navigation follows ERP operational-app layout on mobile and desktop", async ({ page }) => {
