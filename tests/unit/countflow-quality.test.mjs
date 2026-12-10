@@ -3287,25 +3287,32 @@ test("member directory reports main-system screen scopes separately from app lau
 });
 
 
-test("counter item and location barcode inputs are independent and the current-session cart is read-only for committed records", () => {
-  const source = read("countflow.html");
-  assert.ok(source.includes('id="unifiedBarcode"'));
-  assert.equal((source.match(/id="unifiedBarcode"/g)||[]).length,1);
-  assert.ok(source.includes('id="findUnifiedBtn"'));
-  assert.ok(source.includes('id="cameraBtn"'));
-  assert.doesNotMatch(source,/id="locationCameraBtn"/);
+test("Counter uses one unified barcode field; My Log is separate from completed-result history", () => {
+  const source=read("countflow.html");
+  const markup=source.slice(0,source.lastIndexOf("<script>"));
+  assert.equal((markup.match(/id="unifiedBarcode"/g)||[]).length,1,"Exactly one barcode input is visible in the counter.");
+  for(const obsoleteId of ["locationBarcode","barcode","locationCameraBtn","findLocationBtn","findBtn"]) {
+    assert.equal((markup.match(new RegExp('id="'+obsoleteId+'"',"g"))||[]).length,0,"Obsolete scanner control remains: "+obsoleteId);
+  }
+  assert.ok(markup.includes('id="findUnifiedBtn"'));
+  assert.ok(markup.includes('id="cameraBtn"'));
+  assert.ok(markup.includes('id="myLogCards"'));
+  assert.ok(!markup.includes('id="counterCart"'));
   assert.ok(source.includes("async function resolveBarcode(code,options={})"));
+  assert.ok(source.includes("async function handleUnifiedBarcodeEntry(options={})"));
   assert.ok(source.includes("counterUnitRows(item).filter(unit=>!unit.isBase&&normalizeCounterBarcode(unit.barcode)===normalized)"));
-  assert.ok(!source.includes("const scannedLocation=(locations||[])"));
   assert.ok(source.includes("handleUnifiedBarcodeEntry({source:'camera',code"));
-  assert.ok(source.includes('id="myLogCards"'));
-  assert.ok(!source.includes('id="counterCart"'));
-  assert.ok(source.includes("async function loadMoreCounterCart()"));
-  assert.ok(source.includes("count_get_counter_cart_page"));
-  assert.ok(source.includes("p_after_location_order_key:cursor.location_order_key"));
-  assert.ok(source.includes("p_after_counted_at:cursor.counted_at"));
-  assert.ok(source.includes("p_after_entry_id:cursor.id"));
-  assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
+  const myLogStart=source.indexOf("async function loadMyLog(force=false)");
+  const myLogEnd=source.indexOf("function closeMyLogDetail(",myLogStart);
+  assert.ok(myLogStart>=0&&myLogEnd>myLogStart);
+  assert.doesNotMatch(source.slice(myLogStart,myLogEnd),/count_get_counter_cart_page|count_get_counter_cart_totals|from\('count_entries'\)/,
+    "My Log reads the member-scoped effective aggregate, not raw entries or completed-result history.");
+  const completedStart=source.indexOf("async function loadCompletedResultsPage(");
+  const completedEnd=source.indexOf("function ",completedStart+20);
+  assert.ok(completedStart>=0&&completedEnd>completedStart);
+  assert.match(source.slice(completedStart,completedEnd),/count_get_counter_cart_page/);
+  assert.match(source.slice(completedStart,completedEnd),/count_get_counter_cart_totals/);
+  assert.doesNotMatch(source,/from\('count_entries'\)\.delete\(/);
 });
 
 test("Counter scan sequence maps only valid site/shelf context to its three states", () => {
@@ -3337,7 +3344,10 @@ test("Counter scan gates, reset controls, and save boundary follow Location → 
   assert.match(source,/input\.placeholder=labels\[state\]/);
   assert.ok(source.includes('id="finishShelfBtn"'));
   assert.ok(source.includes('id="changeLocationBtn"'));
-  assert.ok(source.includes('placeholder="Scan Location Barcode"'));
+  assert.match(source,/const labels=\{0:'امسح باركود الموقع',1:'امسح باركود الرف',2:'امسح باركود الصنف'\}/);
+  assert.ok(source.includes('placeholder="امسح باركود الموقع"'));
+  assert.match(source,/input\.placeholder=labels\[state\]/);
+  assert.match(source,/input\.setAttribute\('aria-label',labels\[state\]\)/);
   assert.doesNotMatch(source,/nearestSite=ancestors/);
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.update\(/);
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.delete\(/);
@@ -3356,6 +3366,56 @@ test("counter pause and resume use a separate project-session-member-device Inde
   assert.ok(source.includes("لن يتم حذف أي عملية محفوظة أو بانتظار المزامنة"));
   assert.ok(source.includes("!localPaused"));
   assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
+});
+test("Task 8 unified status renderer covers connection, sync and session states", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function renderCounterStatus(state={}){");
+  const end=source.indexOf("function db(){",start);
+  assert.ok(start>=0&&end>start,"The unified renderer must remain independently testable.");
+  const rendererSource=source.slice(start,end);
+  const element=()=>({textContent:"",dataset:{},value:"",classList:{toggle(name,enabled){this[name]=!!enabled}}});
+  const elements={
+    counterStatusBar:element(),counterConnectionDot:element(),counterConnectionLabel:element(),
+    counterSyncLabel:element(),counterSessionLabel:element(),counterShellOperationName:element(),
+    counterShellLocation:element(),counterSite:element(),location:element()
+  };
+  const context={
+    $:id=>elements[id]||null,
+    document:{querySelector:()=>null},
+    navigator:{onLine:true},
+    counterQueuePendingCount:0,counterQueueRejectedCount:0,product:null,
+    counterBusyReasons:new Set(),fastSavePending:false,cameraStarting:false,cameraLookupBusy:false,
+    localPaused:false,session:{status:"active",name:"QA operation"},member:{status:"active"},deviceReady:true,
+    counterSites:[],locations:[],selectedCounterSiteId:null,activeCounterShelfId:null
+  };
+  const render=vm.runInNewContext("(()=>{"+rendererSource+";return renderCounterStatus})()",context);
+  const clean={online:true,pending:0,rejected:0,draft:false};
+  render(clean);
+  assert.equal(elements.counterConnectionLabel.textContent,"متصل");
+  assert.equal(elements.counterSyncLabel.textContent,"Committed");
+  assert.equal(elements.counterSyncLabel.dataset.status,"Committed");
+  assert.equal(elements.counterSessionLabel.textContent,"جاهز");
+  assert.equal(elements.counterSessionLabel.dataset.status,"ready");
+  assert.equal(elements.counterStatusBar.dataset.connection,"online");
+  render({...clean,draft:true});
+  assert.equal(elements.counterSyncLabel.textContent,"Draft");
+  render({...clean,pending:2});
+  assert.equal(elements.counterSyncLabel.textContent,"Queued");
+  render({...clean,pending:2,rejected:1});
+  assert.equal(elements.counterSyncLabel.textContent,"Rejected","Rejected work takes precedence over queued entries.");
+  context.counterBusyReasons.add("scan");
+  render(clean);
+  assert.equal(elements.counterSessionLabel.textContent,"مشغول");
+  assert.equal(elements.counterSessionLabel.dataset.status,"busy");
+  context.counterBusyReasons.clear();
+  context.localPaused=true;
+  render(clean);
+  assert.equal(elements.counterSessionLabel.textContent,"متوقف");
+  assert.equal(elements.counterSessionLabel.dataset.status,"paused");
+  render({...clean,online:false});
+  assert.equal(elements.counterConnectionLabel.textContent,"غير متصل");
+  assert.equal(elements.counterConnectionDot.classList["is-offline"],true);
+  assert.equal(elements.counterStatusBar.dataset.connection,"offline");
 });
 
 
@@ -3761,14 +3821,16 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|paused/);
   assert.match(source, /\['counterSite','unifiedBarcode','findUnifiedBtn','cameraBtn','fastMode','location','unit','quantity','note','plus','minus','evidenceFile'\]/);
-  assert.match(source, /افتح عملية نشطة مسندة إليك من «عمليات اليوم» لتمكين حقول العد والكاميرا/);
+  assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
+  assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
+  assert.match(source, /\$\('openTodayBtn'\)\.onclick=\(\)=>openCounterTab\('today'\)/);
   assert.match(source, /scope\?\.has_assignments!==true/);
   assert.match(source, /لا توجد عملية جرد مسندة إليك حالياً/);
   assert.match(source, /loadAssignedSessionsForCurrentMember\(\)/);
   assert.doesNotMatch(source, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshGamification/);
 });
 
-test('Counter result cart keeps each product/location count row independent', () => {
+test('Completed counter results keep each product/location count row independent', () => {
   const source = read("countflow.html");
   assert.match(source, /function counterLocationPath\(locationId\)/);
   assert.doesNotMatch(source, /async function counterLocationPath\(locationId\)/);
@@ -4156,6 +4218,36 @@ test("Counter My Log groups effective rows by site then shelf then product", () 
   assert.deepEqual(groups[0].shelves[0].cards.map(card=>card.name),["تفاح","مياه"]);
   assert.deepEqual(groups[1].shelves[0].cards.map(card=>card.name),["أرز"]);
 });
+test("Counter My Log creates one product-location-shelf card and preserves server totals in base units", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function buildMyLogViewModel(");
+  const end=source.indexOf("function myLogUnitBreakdownText(",start);
+  assert.ok(start>=0&&end>start);
+  const build=vm.runInNewContext("(()=>{"+source.slice(start,end)+";return buildMyLogViewModel})()");
+  const locations=[
+    {id:"site-1",name:"الموقع",code:"S",location_type:"warehouse",parent_id:null,sort_order:1},
+    {id:"shelf-1",name:"رف 1",code:"S1",location_type:"shelf",parent_id:"site-1",sort_order:1},
+    {id:"shelf-2",name:"رف 2",code:"S2",location_type:"shelf",parent_id:"site-1",sort_order:2}
+  ];
+  const products={p1:{id:"p1",name:"صنف أ",base_unit:"pcs"},p2:{id:"p2",name:"صنف ب",base_unit:"pcs"}};
+  const rows=[
+    {product_id:"p1",location_id:"shelf-1",counted_qty:24,base_unit:"pcs"},
+    {product_id:"p1",location_id:"shelf-2",counted_qty:12,base_unit:"pcs"},
+    {product_id:"p2",location_id:"shelf-1",counted_qty:20,base_unit:"pcs"}
+  ];
+  const groups=JSON.parse(JSON.stringify(build(rows,products,locations,[locations[0]])));
+  const cards=groups.flatMap(site=>site.shelves.flatMap(shelf=>shelf.cards));
+  assert.equal(cards.length,3,"One visible card is produced for each unique product/location shelf key.");
+  const totals=new Map(cards.map(card=>[card.row.product_id+"|"+card.row.location_id,{
+    quantity:card.row.counted_qty,unit:card.row.base_unit
+  }]));
+  assert.deepEqual([...totals.entries()].sort(),[
+    ["p1|shelf-1",{quantity:24,unit:"pcs"}],
+    ["p1|shelf-2",{quantity:12,unit:"pcs"}],
+    ["p2|shelf-1",{quantity:20,unit:"pcs"}]
+  ]);
+});
+
 
 
 test("Counter My Log highlights every repeated product card across three locations and leaves unique products plain", () => {
