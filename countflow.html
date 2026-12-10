@@ -1450,7 +1450,7 @@ async function activateCounterProduct(matched,matchedUnit=null,scanCode=null,isC
  if(!matched||!isCurrent())return false;
  if(!activeRecountTask&&getCounterScanSequenceState()!==2){await showCounterBarcodeAlert(getCounterScanSequenceState()===0?'Please select a location first.':'Please scan a shelf barcode first.','Scan sequence required','warning');return false}
  clearCounterSmartSearch();
- product=matched;productLocationId=$('location').value||null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');
+ product=matched;productLocationId=$('location').value||null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');updateCounterScanSequenceUI();
  scannedProductCode=scanCode||null;applyCounterProductPrecision(product);
  $('emptyProduct').classList.add('hidden');$('productInfo').classList.remove('hidden');
  $('productName').textContent=product.name||product.sku||product.barcode||'صنف بدون اسم';

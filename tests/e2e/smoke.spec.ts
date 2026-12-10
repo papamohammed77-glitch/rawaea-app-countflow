@@ -1793,6 +1793,9 @@ test.describe("CountFlow counter", () => {
 
     await page.locator("#unifiedBarcode").fill("QA_INVALID_LOC");
     await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator(".swal2-popup")).toBeVisible();
+    await expect(page.locator(".swal2-html-container")).toContainText("الباركود غير معروف");
+    await page.locator(".swal2-confirm").click();
     await expect(page.locator("#location")).toHaveValue("");
     await selectCounterSiteAndShelf(page);
 
