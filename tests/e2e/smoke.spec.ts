@@ -1226,6 +1226,11 @@ async function selectCounterSiteAndShelf(page: Page, shelfCode = "QA_LOC_A1") {
   const shelfId = shelfCode === "QA_LOC_A2" ? "qa-counter-location-2" : "qa-counter-location";
   await page.locator("#unifiedBarcode").fill("QA_SITE_MAIN");
   await page.locator("#unifiedBarcode").press("Enter");
+    console.log("QA_HIERARCHICAL_FIXTURE",JSON.stringify(await page.evaluate(()=>({
+      session:(window as any).__countflowMockTables.count_sessions[0],
+      locations:(window as any).__countflowMockTables.count_locations,
+      queries:(window as any).__countflowMockQueryCalls.filter((call:any)=>call.table==="count_locations")
+    }))));
   await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
   await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الرف");
   await page.locator("#unifiedBarcode").fill(shelfCode);
