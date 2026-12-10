@@ -1,3 +1,75 @@
+# LVE-2026-12-10-TASK9 — Test Suite Alignment and E2E Closure
+
+- **الحالة:** COMPLETED — انتهت المهام 1–9؛ Unit/Source وCounter Browser E2E وQuality Gate وProduction Shell E2E ناجحة.
+- **التاريخ:** 2026-12-10 — Africa/Cairo.
+- **المستودع:** papamohammed77-glitch/rawaea-app-countflow — تطبيق CountFlow المستقل.
+- **الفرع:** main فقط؛ تم التحقق من وجود فرع واحد وعدم إنشاء Branch أو Pull Request.
+- **نقطة الاستلام:** b279527de50001de93bb48f0413380229e1b0d8b (مواءمة أولية لاختبارات Tasks 1–8).
+- **التزامات Task 9 التطبيقية:** 6afd286f332e4529f633c3ea41ae02dc74506d68؛ f54cddfe833e0a4739eb4c0f5ea91fa5829ca19f؛ 391cd6991a7541712fcf100a1e19a52084b0764e.
+- **الملفات البرمجية/الاختبارية النهائية:** countflow.html؛ tests/unit/countflow-quality.test.mjs؛ tests/e2e/smoke.spec.ts.
+- **تقرير التنفيذ:** Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-TASK9.md.
+- **نقطة تحقق CI:** Counter Quality run 48472343528؛ Quality Gate run 48472343497؛ كلاهما success على التزام التطبيق 391cd6991a7541712fcf100a1e19a52084b0764e.
+
+## الملخص التنفيذي والتنفيذ المثبت
+
+- أُعيدت مواءمة اختبارات تسلسل Location → Shelf → Item مع الـplaceholders العربية الديناميكية بدل النصوص الإنجليزية القديمة، مع إبقاء اختبارات منع مسح الصنف قبل الموقع/الرف وإعادة ضبط السياق.
+- تم تحديث اختبار عدم وجود إسناد ليحمي الحالة المختصرة الحالية وزر «عملياتي» وToday، كما تم تحديث اختبار Today لاسم العملية داخل الغلاف الجديد وزر openTodayBtn بدلاً من معرفات Workbench القديمة.
+- عُدّلت خطوات الاختبار التي تستخدم أدوات إدارة الجلسة لفتح details.counter-session-controls أولاً قبل الضغط على أدوات المسح/الإيقاف/الاستئناف.
+- تحوّل التحقق من التوقف إلى counterSessionLabel = متوقف، مع إثبات بقاء counterPausedNote مخفياً.
+- عُدّلت محددات تسجيل الخروج إلى headerLogoutBtn، وأزيلت جميع مراجع E2E لمعرفات الغلاف القديمة: sessionName وworkbenchOperationLabel وbackToTodayBtn وlogoutBtn وprojectName.
+- أضيف عقد Unit يثبت بقاء تعليمات Fast Scan بالعربية بعد تحديث JavaScript، وإخفاء ملاحظة التوقف القديمة، وارتفاع طبقة SweetAlert عن نافذة تفاصيل «سجلي».
+- أُصلح مصدر فعلي في countflow.html: كانت updateCounterFastScanUI تستبدل التعليمات العربية بنص إنجليزي قديم؛ أصبحت الرسالة الديناميكية «العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي».»، وأصبحت رسالة الوضع الاختياري عربية.
+- أُصلح ترتيب الطبقات: كانت SweetAlert على z-index 1200 بينما نافذة تفاصيل My Log أعلى منها؛ رُفعت طبقة SweetAlert إلى 1300 لمنع حجب زر التأكيد.
+- أُصلح Mock SweetAlert في Playwright ليحاكي حاوية النافذة الفعلية وأصناف العرض swal2-show وswal2-backdrop-show، مع حالة عرض صريحة؛ هذا أغلق ستة إخفاقات متزامنة كانت ناتجة عن نافذة Mock مخفية.
+- احتُفظ بعقود تصحيح My Log التي تختبر Bulk وadd_piece وadd_unit وdelete_card كأحداث تصحيح Append-only، وتتحقق من بقاء صفوف العد الأصلية كما هي.
+
+## تغطية السلوك الجديد
+
+- **البطاقات المجمعة:** Unit contract يثبت بطاقة واحدة لكل product + location + shelf وإجمالي وحدة الأساس؛ وPlaywright يثبت إجماليات البطاقات المجمعة.
+- **التكرارات:** Unit وPlaywright يختبران تمييز كل بطاقات الصنف المكرر عبر مواقع مختلفة، بالخلفية الصفراء والحد الأحمر وعلامة التحذير، مع بقاء الصنف غير المكرر دون تمييز.
+- **تفاصيل البطاقة:** Playwright يختبر Bulk replace وإضافة قطعة وإضافة وحدة بديلة بمعامل التحويل وحذف البطاقة؛ ويتحقق من أنواع الأحداث bulk_replace وadd_piece وadd_unit وdelete_card، ومن عدم تغيير أحداث العد الأصلية.
+- **الحقل الموحد والـresolver:** Unit/E2E يختبران وجود unifiedBarcode واحد وresolveBarcode لتصنيف الموقع/الرف/الصنف/الوحدة والباركود غير المعروف.
+- **آلة الحالات:** E2E يرفض الصنف قبل الموقع والرف، ويفحص placeholders في الحالات الثلاث، ويختبر إنهاء الرف وتغيير الموقع.
+- **Fast Scan:** الوضع ON افتراضياً؛ باركود الوحدة البديلة مرفوض؛ باركود الصنف الأساسي يفتح الصنف؛ الحفظ يرسل وحدة الأساس؛ وتبقى الوحدات البديلة والتحويلات متاحة عند OFF.
+- **شريط الحالة الموحد:** Playwright يختبر الاتصال وحالات الجلسة جاهز/مشغول/متوقف وحالات Sync Draft/Queued/Committed/Rejected، ويثبت عدم إظهار ملاحظة توقف ثانية.
+
+## جرد الاختبارات
+
+- **32 ملف اختبار/دعم** في شجرة المستودع: 27 ملف SQL (rollback/ACL/integrity verification)، وملف Unit واحد، وملف Playwright smoke واحد، وثلاثة ملفات دعم E2E (README وpackage وPlaywright config).
+- لا توجد اختبارات متبقية تطلب واجهة السلة القديمة أو بطاقات My Log للقراءة فقط أو حقلي مسح منفصلين. اختبار locationBarcode الوحيد يتحقق صراحةً من غياب معرف المسح القديم ووجود unifiedBarcode واحد.
+- اختبارات read-only الخاصة بتطبيق المراقبة/المشرف ونتائج العمليات المكتملة وصلاحيات العرض بقيت لأنها نطاقات منفصلة وصحيحة؛ لا تحمي تصميم بطاقات My Log القديم.
+- إشارات Global Catalog المتبقية تحرس إزالة مسار الاستيراد القديم أو تخص تدفقات استيراد أخرى صحيحة؛ لا تعيد زر الاستيراد المحذوف.
+- تعريفات cart/RPC التاريخية المتبقية خاضعة لاختبارات تثبت عدم وجود DOM/CSS مرئي أو call sites لها في تجربة My Log الحالية؛ وتبقى RPCs سجل النتائج المكتملة في نطاقها الصحيح.
+
+## نتائج الاختبارات النهائية
+
+- **Unit/Source:** 256 tests؛ 256 pass؛ 0 fail؛ 0 skipped — PASS.
+- **Counter Quality / Browser E2E:** 48 tests؛ 43 passed؛ 5 skipped؛ 0 failed — PASS. التخطي مشروط بـrequireEnv عند غياب متغيرات بيئة حسابات الاختبار المحمية.
+- **Quality Gate / Production Playwright:** 48 tests؛ 44 passed؛ 4 skipped؛ 0 failed — PASS.
+- **Deno Edge Function type-check:** PASS.
+- **Cloudflare Pages build:** PASS.
+- **Production deployment parity:** PASS؛ اختبار مطابقة Pages Production أثبت أن النسخة المنشورة تطابق التزام التطبيق 391cd6991a7541712fcf100a1e19a52084b0764e.
+- **روابط التشغيل:** https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48472343528 وhttps://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/48472343497.
+
+## سلامة البيانات وحدود التحقق
+
+- **CONFIRMED / CODE VERIFIED:** لا يوجد في countflow.html استدعاء مباشر إلى .from('count_entries').update() أو .delete()؛ لم تتغير حدود الكتابة أو مسارات التسجيل.
+- **CONFIRMED:** أحداث تصحيح My Log تمر عبر مسار RPC التصحيح Append-only القائم؛ E2E يتحقق من عدم تغيير أحداث العد الأصلية.
+- **CONFIRMED:** لم تُنشأ جداول/أعمدة/RPCs/migrations، ولم تُجرَ أي كتابة بيانات اختبار إلى Supabase.
+- **CONFIRMED:** لم يُنشأ فرع أو PR؛ الفرع الوحيد هو main.
+- **NOT RUN / DOCUMENT ONLY:** ملفات SQL الـ27 لم تُنفّذ على rawaea-staging في هذه المهمة؛ تتضمن اختبارات rollback/import/ACL وقد تنفذ معاملات قاعدة بيانات، ولم يكن من الآمن اعتبار وجودها تنفيذاً على بيئة البيانات الحية.
+- **UNVERIFIED:** اختبار جهاز فعلي وكاميرا فعلية على هاتف/قارئ باركود مادي؛ اختبارات المتصفح تستخدم Mock للكاميرا ومسارات البيانات.
+- **DOCUMENT ONLY / CONFLICT:** ملفات Reports/countflow_sections/section_01.md إلى section_07.md لقطات تاريخية من مصدر أقدم، وتحتوي معرفات/مسارات قديمة مثل الماسحات المنفصلة وعناصر cart؛ لا تُستخدم لإرجاع تلك السلوكيات. المصدر الحالي وتقارير LVE الأحدث هي مرجع التنفيذ.
+- لا تدّعي هذه المهمة نجاح SQL rollback أو اختبار جهاز فعلي؛ ما نجح هو Unit/Source وCounter Browser E2E وProduction Quality Gate المحددة أعلاه.
+
+## توصيات المرحلة التالية وتسليم الاستمرارية
+
+- **أُغلقت الخطة 1–9؛ لا توجد Task 10 ضمن الخطة.** نقطة التسليم الحالية هي هذا السجل وتقرير Task 9 وآخر main.
+- المرحلة المناسبة بعد المراجعة النهائية هي قبول المالك على جهاز حقيقي: دخول حساب عدّار فعلي، اختيار عملية مسندة، مسح الموقع ثم الرف ثم الصنف، اختبار Fast Scan والكاميرا، ثم مراجعة «سجلي» وتصحيحات البطاقة دون إدخال بيانات اختبار دائمة.
+- لا تشغّل ملفات SQL rollback/import على rawaea-staging إلا بعد تثبيت نافذة اختبار مستقلة وخطة تنظيف قابلة للتحقق، وبما لا يمس count_entries أو السجلات الحقيقية.
+- احتفظ بقيد count_entries Append-only؛ لا تعد إلى cart UI أو barcode inputs المنفصلة أو رسائل الحالة المطولة في الغلاف، ولا تُعد بناء Tasks 1–9 من الصفر.
+
+---
 # LVE-2026-12-10-TASK8 — Unified Status Bar + Thin Shell
 
 - **الحالة:** COMPLETED — مكوّن حالة واحد وغلاف رفيع مطبقان على `countflow.html` في `main`. جميع حالات الاتصال/المزامنة/الجلسة مربوطة بمصادر الحالة الحالية.
