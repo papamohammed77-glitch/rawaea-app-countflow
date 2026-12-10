@@ -1,3 +1,51 @@
+# LVE-2026-12-10-TASK7 — Fast Scan: الوحدة الأساسية فقط
+
+- **الحالة:** COMPLETED — كود Task 7 واختبارات المصدر/الوحدة واختبار Fast Scan المخصص ناجحة. بوابتا CI الكليتان غير خضراوين بسبب إخفاق اختبار My Log Bulk السابق على هذه المهمة؛ لا يُسجل نجاح كلي غير مثبت.
+- **التاريخ:** 2026-12-10 — Africa/Cairo.
+- **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`.
+- **الفرع:** `main` فقط؛ لا فرع أو Pull Request.
+- **نقطة البداية:** `81c7b2df851e022826d890927d42ed936c8c416d` (نهاية Task 6).
+- **التزامات التنفيذ:** `953be0038677fbf4d09491fae45a56a42734d378` (تطبيق Fast Scan واختباراته)، ثم `6e1946156b59ed1ae60fbc660fd184eed785ea0a` (تحديث عقد اختبار قفل عناصر التحكم ليشمل مفتاح Fast Scan).
+- **التقرير التفصيلي:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-TASK7.md`.
+- **الملفات البرمجية المعدلة:** `countflow.html`, `tests/e2e/smoke.spec.ts`, `tests/unit/countflow-quality.test.mjs`.
+- **المهمة التالية:** Task 8 — Unified status bar + thin shell. لم يبدأ Task 8 أو Task 9.
+
+## ملخص التنفيذ المثبت
+
+- أُضيف مفتاح Fast Scan فعلي ومرئي ومفعّل افتراضياً، مع شارة `ON · BASE UNIT ONLY` ورسالة تشرح أن الإدخال في الوحدة الأساسية وأن الكراتين/الصناديق تُضاف لاحقاً من «سجلي».
+- عند ON، يختفي حقل الوحدة بالكامل (`unitField`)، وتُضبط قيمة الوحدة الداخلية على `product.base_unit` ويُعطّل اختيار الوحدة. عند OFF يبقى اختيار الوحدات البديلة متاحاً.
+- بعد حواجز تسلسل Task 6 (الموقع ثم الرف)، يرفض `handleUnifiedBarcodeEntry` نتيجة resolver من النوع `unit` أثناء Fast Scan برسالة SweetAlert2: `In Fast Scan mode, only base unit items can be scanned. Use 'سجلي' to add alternative units.` ولا يُفعّل الصنف أو يُنشئ العد من هذا المسح.
+- أُضيف حارس داخل `activateCounterProduct` كطبقة حماية ثانية. وتبقى أخطاء غياب الموقع/الرف في Task 6 أسبق من رسالة Fast Scan.
+- يحدد مسار الحفظ `unitToSave=fastMode?baseUnit:selectedUnit` ويرفض حالة عدم تطابق الوحدة مع `base_unit` عندما يكون Fast Scan ON؛ لا يجري تحويل كمية على الجهاز.
+- يُحفظ اختيار الوضع في `fast_mode` ويُستعاد. الوضع الافتراضي للمسودات القديمة التي لا تحتوي الحقل هو ON. المسودة القديمة التي تحمل وحدة بديلة رغم fast_mode=true تُستعاد في وضع OFF مع تنبيه، دون تغيير الكمية أو تفسيرها كوحدة أساسية.
+- لم يتغير منطق «سجلي» أو أحداث التصحيح؛ تظل الوحدات البديلة قابلة للإضافة/التصحيح هناك.
+
+## الاختبارات ونتائج CI
+
+- **Unit/source contracts:** PASS في Counter Quality run `184` على commit `6e1946156b59ed1ae60fbc660fd184eed785ea0a`.
+- **Fast Scan dedicated E2E:** PASS. يبدأ الوضع ON؛ يرفض `QA_CASE_12` (باركود وحدة بديلة) دون فتح الصنف أو إنشاء count؛ يقبل `QA_EAN_001` (باركود الصنف الأساسي)، ويخفي/يعطّل حقل الوحدة؛ إدخال `48` والضغط Enter يسجل mock row بالقيم `quantity=48`, `unit=pcs`, `base_quantity=48` عبر `count_record_entry`.
+- **Optional unit mode E2E:** PASS. اختبارات التحويل القديمة تعمل بعد إطفاء Fast Scan، ويُستعاد وضع OFF من المسودة.
+- **Counter Browser E2E:** 41 passed، 1 failed، 5 skipped. الإخفاق الوحيد هو اختبار `My Log Bulk replacement appends correction and preserves the original events`، الذي يتوقع `1 حدث` في `#myLogDraftStatus` ثم تظهر `لا توجد تعديلات معلقة.`. هذا الإخفاق موجود في تشغيلات ما قبل Task 7؛ لم يُلمس «سجلي» لأنه خارج النطاق.
+- **Quality gate run 943:** Type-check PASS، اختبارات التطبيق/الاستيراد PASS، Cloudflare Pages build PASS، واختبار production shell parity PASS. فشل Playwright للواجهة المنشورة بسبب اختبار My Log Bulk نفسه؛ 42 passed، 1 failed، 4 skipped.
+- **CI overall:** NOT GREEN بسبب اختبار My Log Bulk السابق غير المحلول. تشغيل Counter: `48440568748`. تشغيل Quality: `48440568717`.
+- **Real device / production count E2E:** UNVERIFIED؛ اختبار Fast Scan استخدم Mock داخل Playwright، ولم ينفذ عمليات كتابة في قاعدة الإنتاج.
+
+## سلامة البيانات والنطاق
+
+- لم يُعدّل `count_entries`؛ لا يوجد في `countflow.html` `.from('count_entries').update()` أو `.delete()`. مسار التسجيل القائم محفوظ.
+- لا جداول أو أعمدة أو migrations أو RPCs جديدة، ولا كتابة على Supabase خلال المهمة.
+- لم تُعدل «سجلي» أو تطبيق المشرف/الإدارة أو مستودع RAWAEA ERP.
+- لا توجد بيانات اختبار دائمة؛ بيانات Fast Scan E2E ضمن Mock فقط.
+
+## توصيات المرحلة التالية وتسليم الاستمرارية
+
+- المهمة التالية فقط: **Task 8 — Unified status bar + thin shell**.
+- ابدأ من أحدث HEAD على `main`، واقرأ هذا السجل والتقرير قبل تعديل أي كود.
+- لا تُعد تنفيذ Fast Scan. حافظ على ON الافتراضي، والوحدة الأساسية فقط في هذا الوضع، وعلى إتاحة الوحدات البديلة في OFF أو ضمن «سجلي».
+- حافظ على أولوية Task 6: حالة الموقع/الرف تُتحقق قبل رسالة رفض الوحدة البديلة.
+- لا توسّع Task 8 لإصلاح My Log Bulk إلا بتكليف مستقل. الإخفاق موثق قبل Task 7؛ كود «سجلي» لم يتغير في هذه المهمة.
+- لا تعدّل `count_entries` (append-only)، ولا تضف schema objects أو بيانات اختبار دائمة.
+- اترك Task 9 دون بدء.
 # LVE-2026-12-10-TASK6 — فرض التسلسل الإلزامي للموقع ← الرف ← الصنف
 
 - **الحالة:** COMPLETED — أُنفذت انتقالات الحالات الثلاث وحواجز المسح والبحث والحفظ، وأضيفت اختبارات Unit وE2E مخصصة. نتائج CI للالتزام الجديد تُفحص بعد الدفع؛ لا يُدّعى نجاحها قبل ظهور النتيجة.
