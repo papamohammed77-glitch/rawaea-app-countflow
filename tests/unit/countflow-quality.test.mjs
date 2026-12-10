@@ -3321,7 +3321,7 @@ test("Counter scan sequence maps only valid site/shelf context to its three stat
   const end=source.indexOf("function getCounterScanSequenceState(",start);
   assert.ok(start>=0&&end>start);
   const helper=source.slice(start,end);
-  const allLocations:any[]=[];
+  const allLocations=[];
   const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
     counterSites:[{id:"site-1",location_type:"warehouse"}],
     locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"},{id:"other-shelf",location_type:"shelf",parent_id:"site-2"}],
