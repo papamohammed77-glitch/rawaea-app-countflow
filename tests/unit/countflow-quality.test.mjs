@@ -4583,3 +4583,44 @@ test("Pending field unit remains immutable while the auditor chooses a validated
   assert.ok(snapshot.includes("p_approved_unit text DEFAULT NULL::text"));
   assert.ok(snapshot.includes("v_approved_unit"));
 });
+
+
+test("Control session opener loads pending intakes and team data in the active project", () => {
+  const source=read("countflow-control.html");
+  const declarations=source.match(/async function openSession\(id\)/g)||[];
+  assert.equal(declarations.length,1,"There must be only one session opener; duplicate declarations silently override pending-data loading.");
+  const start=source.indexOf("async function openSession(id){");
+  const end=source.indexOf("async function findProductIds(term){",start);
+  assert.ok(start>=0&&end>start);
+  const opener=source.slice(start,end);
+  assert.ok(opener.includes("loadSessionTeam()"));
+  assert.ok(opener.includes("loadPendingIntakes()"));
+});
+
+test("Counter coalesces overlapping reconnect and user-triggered queue synchronization", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("const syncQueueCore=syncQueue;");
+  const end=source.indexOf("async function touchPresence(",start);
+  assert.ok(start>=0&&end>start);
+  const wrapper=source.slice(start,end);
+  assert.ok(wrapper.includes("let syncQueueInFlight=null"));
+  assert.ok(wrapper.includes("if(syncQueueInFlight)return syncQueueInFlight"));
+  assert.ok(wrapper.includes("syncQueueInFlight=running"));
+  assert.ok(wrapper.includes("syncQueueInFlight===running"));
+});
+
+test("Unknown location regression E2E verifies pending capture instead of expecting a rejection alert", () => {
+  const source=read("tests/e2e/smoke.spec.ts");
+  const start=source.indexOf('test("mock-only Counter E2E covers alternative-unit barcode');
+  const end=source.indexOf('test("six-tab navigation',start);
+  assert.ok(start>=0&&end>start);
+  const testBlock=source.slice(start,end);
+  assert.ok(testBlock.includes('QA_INVALID_LOC'));
+  assert.ok(testBlock.includes('unknownIntakeBadge'));
+  assert.ok(testBlock.includes('count_pending_intakes'));
+  assert.ok(!testBlock.includes('الباركود غير معروف'));
+  const reconnectStart=source.indexOf('test("Counter preserves unknown site');
+  const reconnectEnd=source.indexOf('test("six-tab navigation',reconnectStart);
+  const reconnect=source.slice(reconnectStart,reconnectEnd);
+  assert.ok(!reconnect.includes('dispatchEvent(new Event("online"))'));
+});

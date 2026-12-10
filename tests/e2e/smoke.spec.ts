@@ -2126,9 +2126,13 @@ test.describe("CountFlow counter", () => {
 
     await page.locator("#unifiedBarcode").fill("QA_INVALID_LOC");
     await page.locator("#unifiedBarcode").press("Enter");
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("الباركود غير معروف");
-    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("#unknownIntakeBadge")).toContainText("الموقع غير معروف");
+    await expect.poll(() => page.evaluate(() =>
+      (window as any).__countflowMockTables.count_pending_intakes.filter((row:any)=>row.scan_code==="QA_INVALID_LOC").length
+    )).toBe(1);
+    // The pending request is preserved for review; start the known-location flow explicitly.
+    await page.locator("#changeLocationBtn").click();
+    await expect(page.locator("#unknownIntakeBadge")).toBeHidden();
     await expect(page.locator("#location")).toHaveValue("");
     await selectCounterSiteAndShelf(page);
     await page.locator("#fastMode").uncheck();
@@ -2472,7 +2476,7 @@ test("Counter preserves unknown site, shelf and product captures offline, then s
   expect(offlineState.pending[2].p_unit).toBe("كرتونة");
 
   await page.context().setOffline(false);
-  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  // BrowserContext emits the online event. Do not synthesize a second event: the app owns reconnect scheduling.
   await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_pending_intakes.length)).toBe(3);
   const synced = await page.evaluate(() => ({
     pending: (window as any).__countflowMockTables.count_pending_intakes,

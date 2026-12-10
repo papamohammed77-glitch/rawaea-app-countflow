@@ -713,11 +713,18 @@ async function syncQueue(){
  if(synced){try{localStorage.setItem('countflow-last-successful-sync:'+projectId+':'+memberId+':'+device,String(Date.now()))}catch(_){}toast('تمت مزامنة '+synced+' عملية');await loadHistory();await loadRecountTasks();}
  return synced===pending.length;
 }
+let syncQueueInFlight=null;
 const syncQueueCore=syncQueue;
 syncQueue=async function(...args){
+ if(syncQueueInFlight)return syncQueueInFlight;
  setCounterBusy('sync',true);
- try{return await syncQueueCore(...args)}
- finally{setCounterBusy('sync',false)}
+ const running=(async()=>syncQueueCore(...args))();
+ syncQueueInFlight=running;
+ try{return await running}
+ finally{
+  if(syncQueueInFlight===running)syncQueueInFlight=null;
+  setCounterBusy('sync',false);
+ }
 };
 
 async function touchPresence(state){
