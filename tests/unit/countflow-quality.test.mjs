@@ -3289,6 +3289,41 @@ test("counter item and location barcode inputs are independent and the current-s
   assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
 });
 
+test("Counter scan sequence maps only valid site/shelf context to its three states", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function counterScanSequenceState(");
+  const end=source.indexOf("function getCounterScanSequenceState(",start);
+  assert.ok(start>=0&&end>start);
+  const helper=source.slice(start,end);
+  const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
+    counterSites:[{id:"site-1",location_type:"warehouse"}],
+    locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"},{id:"other-shelf",location_type:"shelf",parent_id:"site-2"}],
+    counterIsSiteLocation:row=>["site","branch","store","warehouse","market","hypermarket"].includes(String(row?.location_type||"").toLowerCase()),
+    counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
+  });
+  assert.equal(state("",""),0);
+  assert.equal(state("site-1",""),1);
+  assert.equal(state("site-1","shelf-1"),2);
+  assert.equal(state("site-1","other-shelf"),1);
+});
+
+test("Counter scan gates, reset controls, and save boundary follow Location → Shelf → Item", () => {
+  const source=read("countflow.html");
+  assert.match(source,/Please select a location first\./);
+  assert.match(source,/Please scan a shelf barcode first\./);
+  assert.match(source,/activeCounterShelfId&&activeCounterShelfId!==selected\.id/);
+  assert.match(source,/async function finishCounterShelf\(/);
+  assert.match(source,/async function changeCounterLocation\(/);
+  assert.match(source,/function updateCounterScanSequenceUI\(/);
+  assert.match(source,/input\.placeholder=labels\[state\]/);
+  assert.ok(source.includes('id="finishShelfBtn"'));
+  assert.ok(source.includes('id="changeLocationBtn"'));
+  assert.ok(source.includes('placeholder="Scan Location Barcode"'));
+  assert.doesNotMatch(source,/nearestSite=ancestors/);
+  assert.doesNotMatch(source,/\.from\('count_entries'\)\.update\(/);
+  assert.doesNotMatch(source,/\.from\('count_entries'\)\.delete\(/);
+});
+
 test("counter pause and resume use a separate project-session-member-device IndexedDB snapshot", () => {
   const source = read("countflow.html");
   assert.ok(source.includes("indexedDB.open(DB,2)"));
