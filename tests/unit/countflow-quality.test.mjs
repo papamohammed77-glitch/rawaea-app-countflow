@@ -308,7 +308,7 @@ test("planned assignments cannot enter the Counter workbench and active-session 
   const firstContextMutation=activate.indexOf("cameraStop()");
   assert.ok(plannedGuard>=0&&firstContextMutation>plannedGuard,"planned sessions must be refused before the current workbench context changes");
   assert.match(activate.slice(plannedGuard,firstContextMutation),/toast\([^;]*العملية مجدولة[^;]*\);return/);
-  assert.match(activate,/cameraStop\(\);resetShelfPhotoDraft\(\);session=next/);
+  assert.match(activate,/cameraStop\(\);resetShelfPhotoDraft\(\);pendingSiteIntakeId=null;pendingShelfIntakeId=null;pendingIntakeDraft=null;session=next/);
   assert.match(counter,/async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
   const todayCardRenderer=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
   assert.ok(todayCardRenderer.includes("data-open-session="));
@@ -607,7 +607,9 @@ test("Counter camera serializes decoded lookups and cancels stale results after 
   assert.match(counter, /async function handleCameraCode\(raw\)[\s\S]*?cameraLookupBusy\|\|code===lastCameraCode/);
   assert.match(counter, /handleUnifiedBarcodeEntry\(\{source:'camera',code,isCurrent:\(\)=>attempt===cameraAttemptId&&!!stream\}\)/);
   assert.match(counter, /cameraLookupBusy=false;\s*scanning=false;\s*const activeStream=stream/);
-  assert.match(counter, /الباركود غير معروف\. تأكد من مسحه بشكل صحيح/);
+  assert.match(counter,/handleCameraCode\(raw\)[\s\S]*?handleUnifiedBarcodeEntry\(\{source:'camera',code,isCurrent:/);
+  assert.match(counter,/captureUnknownLocationBarcode\(code,sequenceAtStart\)/);
+  assert.match(counter,/beginUnknownProductDraft\(code\)/);
 });
 
 test("operation importer does not throw when a staging RPC succeeds and keeps completion text valid", () => {
@@ -3367,7 +3369,7 @@ test("counter pause and resume use a separate project-session-member-device Inde
   assert.ok(source.includes("async function resumeCounter()"));
   assert.ok(source.includes("await restoreCounterDraft()"));
   assert.ok(source.includes("async function clearCounterDraft()"));
-  assert.ok(source.includes("لن يتم حذف أي عملية محفوظة أو بانتظار المزامنة"));
+  assert.ok(source.includes("لن يتم حذف أي طلب مجهول محفوظ أو عملية بانتظار المزامنة"));
   assert.ok(source.includes("!localPaused"));
   assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
 });
@@ -3859,7 +3861,7 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|paused/);
-  assert.match(source, /\['counterSite','unifiedBarcode','findUnifiedBtn','cameraBtn','fastMode','location','unit','quantity','note','plus','minus','evidenceFile'\]/);
+  assert.match(source, /\['counterSite','unifiedBarcode','findUnifiedBtn','cameraBtn','fastMode','location','unit','pendingIntakeUnit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
   assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
   assert.match(source, /\$\('openTodayBtn'\)\.onclick=\(\)=>openCounterTab\('today'\)/);
@@ -4442,7 +4444,6 @@ test("Counter pending intake queue payload preserves typed unknown entity contex
   const build=vm.runInNewContext("(()=>{"+helper+";return buildCounterPendingIntakeQueueEvent})()",{
     id:()=>"event-unknown-1",
     session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",
-    Date:{now:()=>Date.UTC(2026,11,10,10,0,0)}
   });
   const event=build("product","6221000998877",{
     p_site_intake_id:"site-intake-1",p_shelf_intake_id:"shelf-intake-1",
@@ -4550,7 +4551,8 @@ test("Counter queue persists an atomic insertion order for dependent offline int
   assert.ok(source.includes("createObjectStore('queue_meta',{keyPath:'key'})"));
   assert.ok(source.includes("queue_order:order"));
   assert.match(source,/Number\(a\.queue_order\|\|0\)-Number\(b\.queue_order\|\|0\)/);
-  assert.ok(source.includes("const prior=Math.max(0,Number(value.queue_order)||0)"));
+  assert.ok(source.includes("prior=Math.max(0,Number(value.queue_order)||0)"));
+  assert.ok(source.includes("order=prior||current+1"));
 });
 
 

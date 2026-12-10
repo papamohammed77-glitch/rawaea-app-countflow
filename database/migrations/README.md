@@ -21,6 +21,7 @@ The auditor resolves dependencies in order. The server-side approval resolver ve
 
 ### Current-schema reference
 `20261210_countflow_pending_unknown_intake_current_snapshot.sql` is a cumulative schema/function reference, not a numbered migration or an executable update for an already initialized database.
+The applied source for the final approval-unit migration is tracked at `20261210202239_countflow_pending_intake_approved_unit_override_v1.sql`. It is already applied on `rawaea-staging`; do not reapply it there.
 
 ### Verification artifacts
 - `tests/countflow-pending-intake-rollback.sql`: rollback-only server tests for capture, idempotency, no early posting, auditor-only approval, original-counter attribution, raw/approved unit split, aliases, subtree scope, shelf parent and lifecycle barrier.
