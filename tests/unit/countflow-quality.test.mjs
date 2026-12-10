@@ -4590,8 +4590,8 @@ test("Control session opener loads pending intakes and team data in the active p
   const declarations=source.match(/async function openSession\(id\)/g)||[];
   assert.equal(declarations.length,1,"There must be only one session opener; duplicate declarations silently override pending-data loading.");
   const start=source.indexOf("async function openSession(id){");
-  const end=source.indexOf("async function findProductIds(term){",start);
-  assert.ok(start>=0&&end>start);
+  const end=source.indexOf("\\n $('loginButton').onclick=",start);
+  assert.ok(start>=0&&end>start,"The active openSession implementation must be found before event binding.");
   const opener=source.slice(start,end);
   assert.ok(opener.includes("loadSessionTeam()"));
   assert.ok(opener.includes("loadPendingIntakes()"));
@@ -4599,7 +4599,7 @@ test("Control session opener loads pending intakes and team data in the active p
 
 test("Counter coalesces overlapping reconnect and user-triggered queue synchronization", () => {
   const source=read("countflow.html");
-  const start=source.indexOf("const syncQueueCore=syncQueue;");
+  const start=source.indexOf("let syncQueueInFlight=null;");
   const end=source.indexOf("async function touchPresence(",start);
   assert.ok(start>=0&&end>start);
   const wrapper=source.slice(start,end);
