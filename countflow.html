@@ -124,8 +124,8 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 .counter-bottom-nav button i{font-size:19px;line-height:1}
 .counter-bottom-nav button span{display:block;max-width:100%;text-align:center;white-space:normal;overflow-wrap:anywhere}
 .counter-bottom-nav button.active{background:transparent;color:#2563eb}
-/* Keep modal dialogs above the operational navigation. */
-.swal2-container{z-index:1200!important}
+/* SweetAlert confirmations must layer above My Log detail dialogs and bottom navigation. */
+.swal2-container{z-index:1300!important}
 .counter-bottom-nav button:active{transform:scale(.96)}
 .counter-bottom-nav button:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 @media(max-width:380px){.counter-bottom-nav button{font-size:9px}.counter-bottom-nav button i{font-size:16px}}
@@ -1313,8 +1313,8 @@ function updateCounterFastScanUI(item=product){
   select.disabled=!!(enabled||!item||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||localPaused);
  }
  if(hint)hint.textContent=enabled
-  ?'Fast Scan: enter quantity in '+(item?.base_unit||'the base unit')+'. For cartons/boxes, use \'سجلي\' after scanning.'
-  :'Fast Scan is OFF: choose a registered unit for this count. My Log (سجلي) remains available for later card corrections.';
+  ?'العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي».'
+  :'الوضع الاختياري: اختر وحدة مسجلة لهذا العد؛ وتظل «سجلي» متاحة لتصحيح الكميات لاحقاً.';
  return enabled;
 }
 async function handleCounterFastModeChange(){

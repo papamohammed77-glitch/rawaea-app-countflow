@@ -859,7 +859,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
-    body: `window.Swal={fire:function(options){return new Promise(function(resolve){var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){popup.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);document.body.appendChild(popup);});}};`,
+    body: `window.Swal={fire:function(options){return new Promise(function(resolve){var container=document.createElement("div");container.className="swal2-container";container.style.cssText="position:fixed;inset:0;display:grid;place-items:center;z-index:1300;pointer-events:auto";var popup=document.createElement("div");popup.className="swal2-popup";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){container.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);container.appendChild(popup);document.body.appendChild(container);});}};`,
   }));
   await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned" }) => {
     const seedEntries = options.seedEntries;
@@ -1288,7 +1288,8 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات جرد مسندة إليك حالياً");
     await expect(page.locator("#counterWorkbench")).toBeHidden();
     await expect(page.locator("#saveBtn")).toBeDisabled();
-    await expect(page.locator("#projectName")).not.toContainText("QA Counter Workspace");
+    await expect(page.locator("#counterShellOperationName")).toHaveText("لا توجد عملية محددة");
+    await expect(page.locator("#counterShellOperationName")).not.toContainText("QA Counter Workspace");
     const mock = await page.evaluate(() => ({
       reads: (window as any).__countflowMockQueryCalls,
       calls: (window as any).__countflowMockCalls,
@@ -1354,11 +1355,10 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#counterWorkbench")).toBeHidden();
     await todayCard.locator("button[data-open-session]").click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
-    await expect(page.locator("#sessionName")).toHaveText("QA Active Today");
-    await expect(page.locator("#workbenchOperationLabel")).toHaveText("QA Active Today");
-    await page.locator("#backToTodayBtn").click();
+    await expect(page.locator("#counterShellOperationName")).toHaveText("QA Active Today");
+    await page.locator("#openTodayBtn").click();
     await expectCounterToday(page);
-    await expect(page.locator("#sessionName")).toHaveText("لا توجد عملية محددة");
+    await expect(page.locator("#counterShellOperationName")).toHaveText("لا توجد عملية محددة");
   });
 
   test("five Counter destinations switch independently and recount remains secondary", async ({ page }) => {
@@ -1461,6 +1461,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#changeLocationBtn")).toBeDisabled();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
 
+    await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#clearCounterDraftBtn").click();
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await page.locator(".swal2-confirm").click();
@@ -1782,7 +1783,10 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await card().click();
     await page.locator('[data-mylog-action="delete"]').click();
     await expect(page.locator(".swal2-popup")).toBeVisible();
-    await page.locator(".swal2-confirm").click();
+    const deleteConfirmation=page.locator(".swal2-container:visible");
+    await expect(deleteConfirmation).toBeVisible();
+    await expect(deleteConfirmation).toHaveCSS("z-index","1300");
+    await deleteConfirmation.locator(".swal2-confirm").click();
     await expect(card()).toHaveCount(0);
 
     const state=await page.evaluate(() => ({
@@ -1821,6 +1825,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#pauseCounterBtn").click();
     await expect(page.locator("#counterSessionLabel")).toHaveText("متوقف");
+    await expect(page.locator("#counterPausedNote")).toBeHidden();
     await page.locator("#resumeCounterBtn").click();
     await expect(page.locator("#counterSessionLabel")).toHaveText("جاهز");
 
@@ -1911,6 +1916,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#unit")).toHaveValue("pcs");
     await expect(page.locator("#quantity")).toHaveValue("1");
     page.once("dialog", dialog => dialog.accept());
+    await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#clearCounterDraftBtn").click();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
@@ -1995,8 +2001,10 @@ test.describe("CountFlow counter", () => {
 
     await expect(page.locator("#fastMode")).not.toBeChecked();
     await page.locator("#quantity").fill("3");
+    await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#pauseCounterBtn").click();
-    await expect(page.locator("#counterPausedNote")).toBeVisible();
+    await expect(page.locator("#counterSessionLabel")).toHaveText("متوقف");
+    await expect(page.locator("#counterPausedNote")).toBeHidden();
     const persistedDrafts = await page.evaluate(async () => await new Promise<any[]>((resolve, reject) => {
       const request = indexedDB.open("countflow-offline-v1", 2);
       request.onerror = () => reject(request.error);
@@ -2023,6 +2031,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#fastMode").evaluate((element: HTMLInputElement) => { element.checked = true; });
     await page.locator("#location").evaluate((element: HTMLSelectElement) => { element.value = "qa-counter-location-2"; });
     await page.locator("#resumeCounterBtn").click();
+    await expect(page.locator("#counterSessionLabel")).toHaveText("جاهز");
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#quantity")).toHaveValue("3");
     await expect(page.locator("#fastMode")).not.toBeChecked();
@@ -2064,7 +2073,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#loginBtn").click();
 
     await expectCounterLoggedIn(page, 20000);
-    await expect(page.locator("#logoutBtn")).toBeVisible();
+    await expect(page.locator("#headerLogoutBtn")).toBeVisible();
     await expect(page.locator("#tab-count")).toBeVisible();
     await expect(page.locator("#unifiedBarcode")).toBeVisible();
     await expect(page.locator("#location")).toBeVisible();
@@ -2096,10 +2105,13 @@ test.describe("CountFlow counter", () => {
     await page.locator("#unifiedBarcode").fill(productBarcode);
     await page.locator("#unifiedBarcode").press("Enter");
     await expect(page.locator("#quantity")).toHaveValue("2");
+    await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#pauseCounterBtn").click();
-    await expect(page.locator("#counterPausedNote")).toBeVisible();
+    await expect(page.locator("#counterSessionLabel")).toHaveText("متوقف");
+    await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#saveBtn")).toBeDisabled();
     await page.locator("#resumeCounterBtn").click();
+    await expect(page.locator("#counterSessionLabel")).toHaveText("جاهز");
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#quantity")).toHaveValue("2");
     await page.locator('#counterBottomNav button[data-tab="history"]').click();

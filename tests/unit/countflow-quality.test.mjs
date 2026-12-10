@@ -3541,6 +3541,18 @@ test("Task 7: Fast Scan defaults ON, rejects alternate-unit scans, hides unit ch
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.delete\(/);
 });
 
+
+test("Task 9: runtime Fast Scan guidance stays Arabic and legacy pause notice stays hidden", () => {
+  const source=read("countflow.html");
+  assert.ok(source.includes("العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي»."));
+  assert.doesNotMatch(source,/Fast Scan: enter quantity in/);
+  assert.ok(source.includes("$('counterPausedNote').classList.add('hidden');"),
+    "Only the unified status bar displays the paused session state.");
+  assert.ok(source.includes(".swal2-container{z-index:1300!important}"),
+    "SweetAlert confirmations must appear above My Log detail dialogs.");
+});
+
+
 test("expected balance disclosure is protected by a private SECURITY DEFINER implementation and public SECURITY INVOKER wrapper", () => {
   const source = read("countflow.html");
   const original = read("database/migrations/20261203170920_countflow_counter_expected_balance_scoped_read_v1.sql");
