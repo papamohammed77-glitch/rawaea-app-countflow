@@ -4414,16 +4414,21 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   assert.ok(calls.some(row=>row.units),"Unit lookup must query the existing units JSONB");
 });
 
-test("Counter unified barcode handler selects the matched unit and uses SweetAlert for unknown barcodes", () => {
+test("Counter unified barcode handler routes unknown codes into the pending intake ledger", () => {
   const source=read("countflow.html");
   assert.ok(source.includes("async function handleUnifiedBarcodeEntry(options={})"));
   assert.ok(source.includes("await activateCounterProduct(matched,matchedUnit,code,isCurrent)"));
-  assert.ok(source.includes("await showCounterBarcodeAlert('الباركود غير معروف. تأكد من مسحه بشكل صحيح.','باركود غير معروف','error')"));
+  assert.ok(source.includes("await captureUnknownLocationBarcode(code,sequenceAtStart)"));
+  assert.ok(source.includes("await beginUnknownProductDraft(code)"));
+  assert.ok(source.includes("async function savePendingIntakeDraft()"));
+  assert.ok(source.includes("if(pendingIntakeDraft)return savePendingIntakeDraft()"));
+  assert.ok(source.includes("rpcName='count_submit_pending_intake'"));
   assert.ok(source.includes("select.disabled=!!(fastMode||rows.length<=1"));
   assert.ok(source.includes("select.onchange=()=>updateCounterUnitHint(product)"));
   assert.doesNotMatch(source,/async function findLocation\(\)/);
   assert.equal((source.match(/async function findProduct\(options=\{\}\)/g)||[]).length,1);
   assert.ok(source.includes("async function findProduct(options={}){return handleUnifiedBarcodeEntry(options)}"));
+  assert.doesNotMatch(source,/async function handleUnifiedBarcodeEntry[\s\S]{0,3500}باركود غير معروف\. تأكد من مسحه بشكل صحيح/);
 });
 
 
