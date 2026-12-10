@@ -1743,6 +1743,7 @@ test.describe("CountFlow counter local unit totals", () => {
     await expectCounterLoggedIn(page);
 
     await selectCounterSiteAndShelf(page);
+    await page.locator("#fastMode").uncheck();
     await page.locator("#unifiedBarcode").fill("QA_CASE_12");
     await page.locator("#unifiedBarcode").press("Enter");
     await expect(page.locator("#unit")).toHaveValue("case");
@@ -1781,7 +1782,49 @@ test.describe("CountFlow counter", () => {
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
 
-  test("mock-only Counter E2E covers unit barcode, expected-unit conversion, pause/resume, discrepancy review and fast save", async ({ page }) => {
+  test("Fast Scan is ON by default, rejects alternative-unit barcodes, and saves product counts in the base unit", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+
+    await expect(page.locator("#fastMode")).toBeChecked();
+    await expect(page.locator("#fastModeBadge")).toHaveText("ON · BASE UNIT ONLY");
+    await expect(page.locator("#fastModeHint")).toContainText("For cartons/boxes, use 'سجلي' after scanning.");
+    await selectCounterSiteAndShelf(page);
+
+    await page.locator("#unifiedBarcode").fill("QA_CASE_12");
+    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator(".swal2-popup")).toBeVisible();
+    await expect(page.locator(".swal2-html-container")).toContainText("In Fast Scan mode, only base unit items can be scanned. Use 'سجلي' to add alternative units.");
+    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("#productInfo")).toBeHidden();
+    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+
+    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
+    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator("#productInfo")).toBeVisible();
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await expect(page.locator("#unit")).toHaveValue("pcs");
+    await expect(page.locator("#unit")).toBeDisabled();
+    await expect(page.locator("#unitField")).toBeHidden();
+    await expect(page.locator("#fastMode")).toBeChecked();
+
+    // The expected balance is 48 pcs; Enter must use the Fast Scan save path and persist the base unit.
+    await page.locator("#quantity").fill("48");
+    await page.locator("#quantity").press("Enter");
+    await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
+    const rows = await page.evaluate(() => (window as any).__countflowMockTables.count_entries);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ product_id: "qa-counter-product", quantity: 48, unit: "pcs", base_quantity: 48 });
+    const recordCalls = await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"));
+    expect(recordCalls).toHaveLength(1);
+    expect(recordCalls[0].args).toMatchObject({ p_quantity: 48, p_unit: "pcs", p_scan_code: "QA_EAN_001" });
+  });
+
+  test("mock-only Counter E2E covers alternative-unit barcode, expected-unit conversion, pause/resume and discrepancy review", async ({ page }) => {
     await installMockCounterSession(page);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -1798,6 +1841,7 @@ test.describe("CountFlow counter", () => {
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#location")).toHaveValue("");
     await selectCounterSiteAndShelf(page);
+    await page.locator("#fastMode").uncheck();
 
     await page.locator("#unifiedBarcode").fill("QA_CASE_12");
     await page.locator("#unifiedBarcode").press("Enter");
@@ -1816,7 +1860,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#matchExpectedBtn")).toHaveCount(0);
     await expect(page.locator("#quantity")).toHaveValue("1");
 
-    await page.locator("#fastMode").check();
+    await expect(page.locator("#fastMode")).not.toBeChecked();
     await page.locator("#quantity").fill("3");
     await page.locator("#pauseCounterBtn").click();
     await expect(page.locator("#counterPausedNote")).toBeVisible();
@@ -1838,22 +1882,22 @@ test.describe("CountFlow counter", () => {
     expect(persistedDrafts).toHaveLength(1);
     expect(persistedDrafts[0].paused).toBe(true);
     expect(persistedDrafts[0].quantity).toBe("3");
-    expect(persistedDrafts[0].fast_mode).toBe(true);
+    expect(persistedDrafts[0].fast_mode).toBe(false);
     expect(persistedDrafts[0].product_location_id).toBe("qa-counter-location");
 
     // Corrupt only visible form state; resume must rebuild it from IndexedDB.
     await page.locator("#quantity").evaluate((element: HTMLInputElement) => { element.value = "999"; });
-    await page.locator("#fastMode").evaluate((element: HTMLInputElement) => { element.checked = false; });
+    await page.locator("#fastMode").evaluate((element: HTMLInputElement) => { element.checked = true; });
     await page.locator("#location").evaluate((element: HTMLSelectElement) => { element.value = "qa-counter-location-2"; });
     await page.locator("#resumeCounterBtn").click();
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     await expect(page.locator("#quantity")).toHaveValue("3");
-    await expect(page.locator("#fastMode")).toBeChecked();
+    await expect(page.locator("#fastMode")).not.toBeChecked();
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
     await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "Scan Item Barcode");
     await expect(page.locator("#expectedPanel")).toBeVisible();
 
-    await page.locator("#quantity").press("Enter");
+    await page.locator("#saveBtn").click();
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await expect(page.locator(".swal2-title")).toContainText("تنبيه فرق");
     await expect(page.locator(".swal2-html-container")).toContainText("٣ case");
@@ -1865,7 +1909,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#productInfo")).toBeVisible();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
 
-    await page.locator("#quantity").press("Enter");
+    await page.locator("#saveBtn").click();
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });

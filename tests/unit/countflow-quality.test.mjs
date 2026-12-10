@@ -2099,7 +2099,7 @@ test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned uni
  assert.match(counter,/factor_to_base/);
  assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
  assert.match(counter,/renderCounterProductUnits\(product,selectedUnit=null\)/);
- assert.match(counter,/select\.value=selected;select\.disabled=rows\.length<=1/);
+ assert.match(counter,/select\.value=selected;select\.disabled=!!\(fastMode\|\|rows\.length<=1/);
  assert.match(counter,/await activateCounterProduct\(matched,matchedUnit,code,isCurrent\)/);
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
  assert.match(counter,/scannedProductCode=null/);
@@ -2110,8 +2110,15 @@ test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned uni
  assert.doesNotMatch(counter.slice(saveStart,saveEnd),/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/);
  const helperStart=counter.indexOf("function counterUnitRows(product){"),helperEnd=counter.indexOf("function counterExpectedQuantityInSelectedUnit(",helperStart);
  assert.ok(helperStart>=0&&helperEnd>helperStart);
- const elements={unit:{innerHTML:"",value:"",onchange:null,disabled:false},unitConversionHint:{textContent:""}};
- const sandbox={esc:value=>String(value??''),$ : id=>elements[id]};
+ const elements={
+  unit:{innerHTML:"",value:"",onchange:null,disabled:false},
+  unitConversionHint:{textContent:""},
+  unitField:{classList:{hidden:false,toggle(_name,value){this.hidden=!!value}}},
+  fastMode:{checked:false},
+  fastModeBadge:{dataset:{},textContent:""},
+  fastModeHint:{textContent:""}
+ };
+ const sandbox={esc:value=>String(value??''),$ : id=>elements[id],fastMode:false,session:{status:"active"},member:{status:"active"},localPaused:false};
  vm.runInNewContext(counter.slice(helperStart,helperEnd)+"\nthis.renderCounterUnits=renderCounterProductUnits;this.counterUnitByBarcode=counterUnitByBarcode;",sandbox);
  const product={base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"BOX-12"},{name:"باكيت",factor_to_base:6,barcode:"PACK-6"}]};
  sandbox.renderCounterUnits(product,"كرتونة");
@@ -2120,6 +2127,18 @@ test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned uni
  assert.equal(elements.unit.disabled,false);
  assert.match(elements.unit.innerHTML,/كرتونة — 1 كرتونة = 12 قطعة · باركود: BOX-12/);
  assert.match(elements.unit.innerHTML,/باكيت — 1 باكيت = 6 قطعة · باركود: PACK-6/);
+ assert.equal(elements.unitField.classList.hidden,false,"unit selector stays visible in optional unit mode");
+ sandbox.fastMode=true;
+ sandbox.renderCounterUnits(product,"كرتونة");
+ assert.equal(elements.unit.value,"قطعة","Fast Scan forces the base unit");
+ assert.equal(elements.unit.disabled,true,"Fast Scan disables unit selection");
+ assert.equal(elements.unitField.classList.hidden,true,"Fast Scan hides the complete unit field");
+ assert.equal(elements.fastModeBadge.textContent,"ON · BASE UNIT ONLY");
+ sandbox.fastMode=false;
+ sandbox.renderCounterUnits(product,"كرتونة");
+ assert.equal(elements.unit.value,"كرتونة","unit selection remains available only when Fast Scan is OFF");
+ assert.equal(elements.unit.disabled,false);
+ assert.equal(elements.unitField.classList.hidden,false);
 });
 
 
@@ -3440,17 +3459,26 @@ test("Platform owner identity is UUID-bound, its credentials are managed only in
 });
 
 
-test("Counter fast mode uses one barcode field, the normal save validation path and advances only after success", () => {
+test("Task 7: Fast Scan defaults ON, rejects alternate-unit scans, hides unit choice, and saves the base unit", () => {
   const source=read("countflow.html");
-  assert.ok(source.includes("fastMode=true"));
+  assert.ok(source.includes('id="fastMode" type="checkbox" checked'));
+  assert.ok(source.includes('id="fastModeBadge"'));
+  assert.ok(source.includes("function updateCounterFastScanUI("));
+  assert.ok(source.includes("async function handleCounterFastModeChange("));
+  assert.ok(source.includes("if(fastMode&&resolved.type==='unit')"));
+  assert.ok(source.includes("In Fast Scan mode, only base unit items can be scanned. Use 'سجلي' to add alternative units."));
+  assert.ok(source.includes('id="unitField"'));
+  assert.ok(source.includes("select.disabled=!!(fastMode||"));
+  assert.ok(source.includes("const selected=fastMode?product.base_unit:"));
+  assert.ok(source.includes("unitToSave=fastMode?baseUnit:selectedUnit"));
+  assert.ok(source.includes("unit:unitToSave"));
+  assert.ok(source.includes("fastMode=saved.fast_mode!==false"));
+  assert.ok(source.includes("if(fastMode&&(!baseUnit||selectedUnit.toLocaleLowerCase()!==baseUnit.toLocaleLowerCase()))"));
   assert.ok(source.includes("event.key!=='Enter'||!fastMode"));
   assert.ok(source.includes("await saveCount()"));
-  assert.ok(source.includes("if(!product||product.id!==productId)"));
-  assert.ok(source.includes("fastSavePending"));
-  assert.ok(source.includes("تم تسجيل: "));
-  assert.ok(source.includes("$('unifiedBarcode').focus()"));
   assert.ok(source.includes("fast_mode:!!fastMode"));
-  assert.ok(source.includes("fastMode=true"));
+  assert.doesNotMatch(source,/\.from\('count_entries'\)\.update\(/);
+  assert.doesNotMatch(source,/\.from\('count_entries'\)\.delete\(/);
 });
 
 test("expected balance disclosure is protected by a private SECURITY DEFINER implementation and public SECURITY INVOKER wrapper", () => {
@@ -4260,7 +4288,7 @@ test("Counter unified barcode handler selects the matched unit and uses SweetAle
   assert.ok(source.includes("async function handleUnifiedBarcodeEntry(options={})"));
   assert.ok(source.includes("await activateCounterProduct(matched,matchedUnit,code,isCurrent)"));
   assert.ok(source.includes("await showCounterBarcodeAlert('الباركود غير معروف. تأكد من مسحه بشكل صحيح.','باركود غير معروف','error')"));
-  assert.ok(source.includes("select.value=selected;select.disabled=rows.length<=1"));
+  assert.ok(source.includes("select.disabled=!!(fastMode||rows.length<=1"));
   assert.ok(source.includes("select.onchange=()=>updateCounterUnitHint(product)"));
   assert.doesNotMatch(source,/async function findLocation\(\)/);
   assert.equal((source.match(/async function findProduct\(options=\{\}\)/g)||[]).length,1);
