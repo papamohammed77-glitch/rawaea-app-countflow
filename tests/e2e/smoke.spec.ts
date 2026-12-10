@@ -2383,24 +2383,24 @@ test("CountFlow Control lists unknown field scans and resolves site, shelf and p
   await expect(page.locator("#sessionRows")).toContainText("QA Pending Session");
   await page.locator('#sessionRows [data-session="qa-pending-session"]').click();
   await expect(page.locator("#pendingIntakesPanel")).toBeVisible();
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("3");
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("٣");
   await expect(page.locator("#pendingIntakeRows")).toContainText("QA_UNKNOWN_BRANCH");
   await expect(page.locator("#pendingIntakeRows")).toContainText("QA_UNKNOWN_SHELF");
   await expect(page.locator("#pendingIntakeRows")).toContainText("QA_UNKNOWN_PRODUCT");
 
   await page.locator("#pendingNewName-qa-site-unknown").fill("فرع المعادي");
   await page.locator('[data-pending-create="qa-site-unknown"]').click();
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("2");
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("٢");
   await expect(page.locator("#pendingNewParent-qa-shelf-unknown")).toBeVisible();
   await expect(page.locator("#pendingNewParent-qa-shelf-unknown option")).toHaveCount(1);
   const approvedSiteId = await page.locator("#pendingNewParent-qa-shelf-unknown").inputValue();
   await page.locator("#pendingNewName-qa-shelf-unknown").fill("رف A1");
   await page.locator('[data-pending-create="qa-shelf-unknown"]').click();
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("1");
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("١");
   await page.locator("#pendingNewName-qa-product-unknown").fill("صنف تجريبي مجهول");
   await page.locator("#pendingNewUnit-qa-product-unknown").fill("كرتونة");
   await page.locator('[data-pending-create="qa-product-unknown"]').click();
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("0");
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("٠");
   await expect(page.locator("#pendingIntakeRows")).toContainText("تم الاعتماد وإضافة قيد العد");
   const result = await page.evaluate(() => ({
     resolutions:(window as any).__pendingMonitorTables.count_pending_intake_resolutions,
