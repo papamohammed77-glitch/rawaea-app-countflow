@@ -1,4 +1,4 @@
-# LVE-2026-12-10-PENDING-UNKNOWN-INTAKE — IMPLEMENTED / CI VERIFICATION PENDING
+# LVE-2026-12-10-PENDING-UNKNOWN-INTAKE — IMPLEMENTED / CI BLOCKED
 
 - **الحالة:** IMPLEMENTED — تطبيق العداد والمراقب والبنية الخلفية واختبارات المصدر جاهزة؛ تشغيل بوابتي CI على commit التسليم مطلوب قبل وضع COMPLETED.
 - **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`؛ `main` فقط.
@@ -6,7 +6,10 @@
 - **النطاق:** `countflow.html`، `countflow-control.html`، RPC/RLS والجداول الخاصة بالاستكمال، اختبارات SQL rollback وPlaywright.
 - **آخر نقطة مثبتة:** جميع ترحيلات الاستكمال الميداني ووحدة الاعتماد مطبقة. اجتازت اختبارات SQL rollback الالتقاط والإدخال المجهول، idempotency، اعتماد المراجع دون صلاحية العد العامة، الإسناد الهرمي، اختيار الأب، حاجز المراجعة والإكمال، وتحويل وحدة الاعتماد.
 - **بيانات QA دائمة:** صفر؛ اختبارات الخادم داخل معاملات `BEGIN/ROLLBACK`.
-- **المتبقي:** commit على main ثم تحقق Counter Quality وQuality Gate؛ لم يُعلن القبول الميداني الفعلي.
+- **Commit التنفيذ:** `26c3b1ca143140b551c1c904a16cb3c6586d2d26`.
+- **تقرير التنفيذ:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-10-PENDING-UNKNOWN-INTAKE.md`.
+- **CI:** Counter Quality `48641164249` وQuality Gate `48641164511` — فشل قبل اعتماد نتائج Playwright؛ التفاصيل الدقيقة للخطوة الفاشلة غير مثبتة في التقرير.
+- **المتبقي:** تشخيص فشل CI وإعادته إلى PASS، ثم قبول ميداني على ماسح/كاميرا حقيقيين؛ لم يُعلن القبول الميداني الفعلي.
 
 ## العقد المنفذ
 - الباركود المعروف يبقى على المسار الطبيعي.
