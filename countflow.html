@@ -2163,6 +2163,12 @@ async function handleMemberBroadcast(msg){
  }
  updateShelfCameraAvailability();
 }
+const handleMemberBroadcastCore=handleMemberBroadcast;
+handleMemberBroadcast=async function(...args){
+ try{return await handleMemberBroadcastCore(...args)}
+ finally{renderCounterStatus()}
+};
+
 let memberChannel=null;async function subscribe(){await sb.realtime.setAuth();if(memberChannel)await sb.removeChannel(memberChannel);memberChannel=sb.channel('countflow:member:'+member.id,{config:{private:true}}).on('broadcast',{event:'UPDATE'},handleMemberBroadcast).on('broadcast',{event:'INSERT'},handleMemberBroadcast).on('broadcast',{event:'DELETE'},handleMemberBroadcast).subscribe(()=>renderCounterStatus())}
 let scanning=false,lastCameraCode='',lastCameraSeen=0,lastScanFrameAt=0,cameraStarting=false,cameraAttemptId=0,cameraScanErrors=0,cameraLookupBusy=false;
 function setCameraState(state,message){
