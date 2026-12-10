@@ -3919,7 +3919,7 @@ test('Counter exposes one persistent five-destination navigation and keeps recou
  assert.match(source,/\.counter-bottom-nav button\.active\{[^}]*color:#2563eb/);
  assert.match(source,/padding:4px 4px max\(10px,env\(safe-area-inset-bottom\)\)/);
  assert.doesNotMatch(source,/@media\(min-width:720px\)\{\.counter-bottom-nav/);
- assert.match(source,/\.swal2-container\{z-index:1200!important\}/);
+ assert.match(source,/\.swal2-container\{z-index:1300!important\}/);
  assert.match(source,/function initCounterModalNavigationGuard\(\)/);
  assert.match(source,/activeCounterModalCount\+\+/);
  assert.match(source,/nav\.style\.setProperty\('pointer-events','none','important'\)/);
