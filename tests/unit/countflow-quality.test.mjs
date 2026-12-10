@@ -3760,7 +3760,7 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|paused/);
-  assert.match(source, /\['counterSite','unifiedBarcode','findUnifiedBtn','cameraBtn','location','unit','quantity','note','plus','minus','evidenceFile'\]/);
+  assert.match(source, /\['counterSite','unifiedBarcode','findUnifiedBtn','cameraBtn','fastMode','location','unit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /افتح عملية نشطة مسندة إليك من «عمليات اليوم» لتمكين حقول العد والكاميرا/);
   assert.match(source, /scope\?\.has_assignments!==true/);
   assert.match(source, /لا توجد عملية جرد مسندة إليك حالياً/);
