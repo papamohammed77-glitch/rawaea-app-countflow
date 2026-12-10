@@ -3843,7 +3843,7 @@ test("Counter explicit location assignments expand only descendant shelves and k
  for(const fragment of ["is_location_descendant_or_self","member_has_location_assignment","member_can_read_location_assignment","counter_can_read_location","count_assignments_no_overlapping_scope","COUNT_ASSIGNMENT_SCOPE_OVERLAP"]) assert.ok(migration.includes(fragment),"Missing subtree-scope contract: "+fragment);
  assert.ok(migration.includes("counting_private.member_can_read_location_assignment(p_session_id,v_member_id,e.location_id)"));
  assert.ok(serialized.includes("pg_advisory_xact_lock"));
- assert.match(migration,/a\.status IN \('assigned','active','paused','done'\)/);
+ assert.match(migration,/existing\.status IN \('assigned','active','paused','done'\)/);
 });
 test("Supervisor replacement and direct assignments reject any hierarchical scope overlap", () => {
  const supervisor=read("Countflow-supervisor.html");
