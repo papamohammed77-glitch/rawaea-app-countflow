@@ -16,6 +16,8 @@
 .table-scroll{overflow:auto;max-height:65vh;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{padding:11px 10px;text-align:right;border-bottom:1px solid #edf1f4;font-size:13px}th{position:sticky;top:0;background:#f5f8fa;color:#526779;z-index:1}tbody tr:hover{background:#f6fbfd}
 .pill{display:inline-flex;align-items:center;padding:4px 9px;border-radius:99px;background:#eaf5f5;color:#087e80;font-size:11px;font-weight:900}.pill.active{background:#e8f7ee;color:#166534}.pill.paused{background:#fff5dd;color:#92400e}.pill.review{background:#eff6ff;color:#1d4ed8}.empty{padding:28px;text-align:center;color:var(--muted)}.pager{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px}.pager-actions{display:flex;gap:7px}.thumb{width:42px;height:42px;border:1px solid var(--line);border-radius:9px;object-fit:cover;background:#f8fafc}.link{color:#1d4ed8;text-decoration:none;font-weight:800}.link:hover{text-decoration:underline}.tag{font-size:11px;color:#526779;background:#f0f4f7;border-radius:7px;padding:3px 6px}.session-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.session-card{border:1px solid var(--line);border-radius:13px;padding:12px;cursor:pointer;background:#fff;text-align:right}.session-card.selected{border-color:#2563eb;box-shadow:0 0 0 2px #2563eb1c;background:#f8fbff}.session-card:hover{border-color:#8ab5d8}.live-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800}.dot{width:8px;height:8px;border-radius:50%;background:#16a34a;display:inline-block}.split{display:grid;grid-template-columns:minmax(250px,350px) minmax(0,1fr);gap:14px}.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:60;max-width:min(92vw,560px);padding:12px 17px;border-radius:12px;background:var(--navy);color:#fff;box-shadow:0 10px 30px #102b3f35}.toast.bad{background:#9f2630}
 @media(max-width:900px){.split{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.top{align-items:flex-start}.brand small{display:block}.top-actions button{font-size:11px;padding:8px}.filters{grid-template-columns:1fr}.session-grid{grid-template-columns:1fr}.wrap{padding-top:12px}.kpi-value{font-size:22px}}
+.pending-intake-card{margin:10px 0;padding:13px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:13px;background:#fff7cc;color:#7f1d1d}.pending-intake-card.is-resolved{border-color:#16a34a;border-inline-start-color:#16a34a;background:#f0fdf4;color:#166534}.pending-intake-raw{font-weight:900;color:#991b1b;overflow-wrap:anywhere}.pending-intake-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px;color:#7f1d1d;font-size:11px}.pending-intake-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}.pending-intake-actions input{width:100%;min-width:0;padding:10px;border:1px solid #dc2626;border-radius:9px;background:#fff}.pending-intake-matches{display:grid;gap:5px;margin-top:8px}.pending-intake-match{width:100%;padding:8px 10px;text-align:right;border:1px solid #e2e8f0;border-radius:9px;background:#fff;color:#172033}.pending-intake-match small{display:block;color:#64748b}.pending-intake-create{display:grid;grid-template-columns:2fr 1fr auto;gap:7px;margin-top:8px}.pending-intake-create input,.pending-intake-create select{min-width:0;width:100%;padding:9px;border:1px solid #dc2626;border-radius:9px;background:#fff;color:#172033}.pending-intake-note{font-size:11px;line-height:1.7;color:#7f1d1d}.pending-intake-status{font-size:11px;font-weight:900;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#991b1b}.pending-intake-status.is-resolved{background:#dcfce7;color:#166534}.pending-intake-duplicate{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:3px 7px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:10px;font-weight:900}
+@media(max-width:620px){.pending-intake-create{grid-template-columns:1fr}.pending-intake-actions{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -61,7 +63,11 @@
    <div class="table-scroll"><table><thead><tr><th>التاريخ والوقت</th><th>الصنف</th><th>الباركود / SKU</th><th>الموقع</th><th>المندوب</th><th>الكمية</th><th>الوحدة</th><th>كمية الأساس</th><th>الجولة / المراجعة</th><th>الصورة / الدليل</th><th>ملاحظة</th></tr></thead><tbody id="entryRows"><tr><td colspan="11" class="empty">اختر عملية جرد لمشاهدة البيانات.</td></tr></tbody></table></div>
    <div class="pager"><span id="entryPageInfo" class="muted small">—</span><div class="pager-actions"><button id="entryPrev" class="outline" type="button" disabled>السابق</button><button id="entryNext" class="outline" type="button" disabled>التالي</button></div></div>
   </div>
-<section class="panel" id="reconPanel">
+<section class="panel" id="pendingIntakesPanel">
+   <div class="bar"><div><h3 style="margin:0"><i class="fa-solid fa-triangle-exclamation"></i> سجلات ميدانية تحتاج استكمال</h3><small class="muted">الأصفر مع الخط الأحمر يعني أن المعلومة لم تكن معروفة عند المسح. هذه السجلات لا تدخل الرصيد المعتمد قبل الربط.</small></div><span class="pill" id="pendingIntakeCount">0</span></div>
+   <div id="pendingIntakeRows"><div class="empty">لا توجد سجلات مجهولة في هذه العملية.</div></div>
+  </section>
+  <section class="panel" id="reconPanel">
    <div class="bar"><div><h3 style="margin:0"><i class="fa-solid fa-scale-balanced"></i> نتائج التسوية والمراجعة</h3><small id="reconMeta" class="muted">آخر جولة للعملية المحددة</small></div><span id="reconStatus" class="pill">—</span></div>
    <div class="kpis">
     <div class="kpi"><div class="kpi-label">المواقع المتوقعة</div><div id="reconExpected" class="kpi-value">—</div></div>
@@ -86,7 +92,7 @@
  if(!CF||typeof CF.createClient!=='function'){document.getElementById('loginError').textContent='تعذر تحميل خدمات CountFlow الأساسية.';return}
  const sb=CF.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const $=id=>document.getElementById(id);
- const state={user:null,memberships:[],projects:[],project:null,sessions:[],session:null,locations:[],members:[],presence:[],devices:[],sessionPage:0,entryPage:0,reconPage:0,pageSize:100,totalEntries:0,totalReconLines:0,reconRun:null,detailLoading:false,projectChannel:null,sessionChannel:null,pollTimer:null,refreshTimer:null,searchTimer:null,requestToken:0};
+ const state={user:null,memberships:[],projects:[],project:null,sessions:[],session:null,locations:[],members:[],presence:[],devices:[],pendingIntakes:[],pendingResolutions:[],pendingSearchResults:{},sessionPage:0,entryPage:0,reconPage:0,pageSize:100,totalEntries:0,totalReconLines:0,reconRun:null,detailLoading:false,projectChannel:null,sessionChannel:null,pollTimer:null,refreshTimer:null,searchTimer:null,requestToken:0};
  const labels={planned:'مخططة',active:'قيد التنفيذ',paused:'متوقفة مؤقتاً',review:'قيد المراجعة',completed:'مكتملة',cancelled:'ملغاة',activeMember:'نشط',pausedMember:'موقوف مؤقتاً',removed:'مسحوبة',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض'};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const status=v=>labels[v]||v||'—';
@@ -94,7 +100,7 @@
  function friendly(error){const msg=String(error?.message||error||'');if(/network|fetch|timeout|503|502/i.test(msg))return 'تعذر الاتصال بالخدمة. سيعاد تحديث الشاشة عند عودة الاتصال.';if(/permission|row.level|policy|not allowed/i.test(msg))return 'ليس لديك صلاحية قراءة هذه البيانات.';return 'تعذر تحميل البيانات. أعد المحاولة.'}
  async function rows(table,columns,filters,order,pageSize=500){const all=[];let offset=0;while(true){let q=sb.from(table).select(columns);for(const f of filters||[])q=q[f.op](f.column,f.value);q=q.order(order||'id',{ascending:true}).range(offset,offset+pageSize-1);const {data,error}=await q;if(error)throw error;const page=data||[];all.push(...page);if(page.length<pageSize)return all;offset+=pageSize}}
  function stopRealtime(){clearInterval(state.pollTimer);clearTimeout(state.refreshTimer);if(state.projectChannel)sb.removeChannel(state.projectChannel).catch(()=>{});if(state.sessionChannel)sb.removeChannel(state.sessionChannel).catch(()=>{});state.projectChannel=null;state.sessionChannel=null}
- function scheduleRefresh(){clearTimeout(state.refreshTimer);state.refreshTimer=setTimeout(()=>{if(!document.hidden&&state.session)Promise.all([refreshMonitor(true),loadAlerts(),loadSessionTeam()]).catch(e=>console.warn(e))},450)}
+ function scheduleRefresh(){clearTimeout(state.refreshTimer);state.refreshTimer=setTimeout(()=>{if(!document.hidden&&state.session)Promise.all([refreshMonitor(true),loadAlerts(),loadSessionTeam(),loadPendingIntakes()]).catch(e=>console.warn(e))},450)}
  function subscribePrivate(topic){return sb.channel(topic,{config:{private:true}}).on('broadcast',{event:'*'},scheduleRefresh).subscribe(status=>{$('realtimeState').innerHTML=status==='SUBSCRIBED'?'<span class="dot"></span> مزامنة مباشرة':'<span class="dot" style="background:#d97706"></span> تحديث دوري'})}
  async function signOut(){stopRealtime();const {error}=await sb.auth.signOut();if(error)throw error;state.user=null;state.memberships=[];state.projects=[];state.project=null;state.session=null;$('appPanel').classList.add('hidden');$('noAccessPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('logout').classList.add('hidden');$('loginLogout').classList.add('hidden');$('loginError').textContent=''}
  async function acceptUser(user){
@@ -164,7 +170,7 @@
   $('selectedSessionName').textContent=session.name;$('selectedSessionMeta').textContent=state.project.name+' · '+state.project.code+' · '+new Date(session.created_at).toLocaleString('ar-EG');$('selectedSessionStatus').textContent=status(session.status);$('sessionMonitor').classList.remove('hidden');
   $('sessionRows').querySelectorAll('[data-session]').forEach(b=>b.classList.toggle('selected',b.dataset.session===id));
   state.sessionChannel=subscribePrivate('countflow:session:'+id);
-  await Promise.all([refreshMonitor(false),loadAlerts(),loadSessionTeam()]);
+  await Promise.all([refreshMonitor(false),loadAlerts(),loadSessionTeam(),loadPendingIntakes()]);
  }
  async function findProductIds(term){
   const safe=term.replace(/[%(),.]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);if(!safe)return null;
@@ -282,6 +288,124 @@ async function loadEntryPage(token){
   state.presence=presenceResult.data||[];state.devices=deviceResult.data||[];
   renderTeam();
  }
+
+
+ function isPendingLocationDescendant(locationId,ancestorId){
+  if(!locationId||!ancestorId)return false;
+  const byId=new Map((state.locations||[]).map(row=>[row.id,row]));
+  let current=byId.get(locationId);const seen=new Set();
+  while(current&&!seen.has(current.id)){
+   if(current.id===ancestorId)return true;
+   seen.add(current.id);current=byId.get(current.parent_id);
+  }
+  return false;
+ }
+ function pendingKindLabel(kind){return kind==='site'?'فرع / موقع':kind==='shelf'?'رف':'صنف'}
+ function pendingResolvedLabel(row,resolution){
+  if(resolution?.count_entry_id)return 'تم الاعتماد وإضافة قيد العد';
+  if(resolution?.resolved_location_id||resolution?.resolved_product_id)return 'تم ربط الكيان';
+  return row.scan_kind==='product'?(row.product_id?'صنف معروف · الموقع قيد الاستكمال':'صنف غير معروف · غير معتمد'):'كيان غير معروف · يحتاج استكمال';
+ }
+ function renderPendingIntakes(){
+  const box=$('pendingIntakeRows'),panel=$('pendingIntakesPanel');if(!box||!panel)return;
+  const resolutionMap=Object.fromEntries((state.pendingResolutions||[]).map(row=>[row.intake_id,row]));
+  const rows=state.pendingIntakes||[];
+  const duplicateCounts=new Map();
+  for(const row of rows){
+   const duplicateKey=[row.scan_kind,String(row.scan_code||'').trim().toLocaleLowerCase(),
+    row.site_parent_location_id||row.site_location_id||row.site_intake_id||'',
+    row.shelf_location_id||row.shelf_intake_id||''].join('|');
+   duplicateCounts.set(duplicateKey,(duplicateCounts.get(duplicateKey)||0)+1);
+  }
+  $('pendingIntakeCount').textContent=rows.filter(row=>!resolutionMap[row.id]).length.toLocaleString('ar-EG');
+  panel.classList.toggle('hidden',!rows.length);
+  if(!rows.length){box.innerHTML='<div class="empty">لا توجد سجلات مجهولة في هذه العملية.</div>';return}
+  box.innerHTML=rows.map(row=>{
+   const resolution=resolutionMap[row.id],resolved=!!resolution;
+   const duplicateKey=[row.scan_kind,String(row.scan_code||'').trim().toLocaleLowerCase(),
+    row.site_parent_location_id||row.site_location_id||row.site_intake_id||'',
+    row.shelf_location_id||row.shelf_intake_id||''].join('|');
+   const duplicateCount=duplicateCounts.get(duplicateKey)||0;
+   const duplicateLabel=duplicateCount>1?'<span class="pending-intake-duplicate"><i class="fa-solid fa-copy" aria-hidden="true"></i> مكرر ×'+duplicateCount+'</span>':'';
+   const rawName=row.scan_kind==='product'?(row.product_id?'صنف مرتبط جزئياً':'صنف غير معروف'):row.scan_kind==='site'?'فرع / موقع غير معروف':'رف غير معروف';
+   const resolvedSiteId=row.site_location_id||(row.site_intake_id&&resolutionMap[row.site_intake_id]?.resolved_location_id)||null;
+   const resolvedShelfId=row.shelf_location_id||(row.shelf_intake_id&&resolutionMap[row.shelf_intake_id]?.resolved_location_id)||null;
+   const missingPrerequisite=row.scan_kind==='shelf'?!resolvedSiteId:row.scan_kind==='product'?(!resolvedSiteId||!resolvedShelfId):false;
+   const parentChoices=row.scan_kind==='shelf'&&resolvedSiteId?(state.locations||[]).filter(location=>
+    isPendingLocationDescendant(location.id,resolvedSiteId)&&
+    !['shelf','bin'].includes(String(location.location_type||'').toLowerCase())
+   ):[];
+   const parentSelect=row.scan_kind==='shelf'&&resolvedSiteId
+    ?'<select id="pendingNewParent-'+esc(row.id)+'" aria-label="الموقع الأب للرف">'+parentChoices.map(location=>'<option value="'+esc(location.id)+'" '+(location.id===resolvedSiteId?'selected':'')+'>'+esc((location.code?location.code+' · ':'')+location.name)+'</option>').join('')+'</select>'
+    :'';
+   const context=[resolvedSiteId?'الموقع '+esc((state.locations.find(location=>location.id===resolvedSiteId)?.name)||resolvedSiteId):'الموقع يحتاج استكمالاً',resolvedShelfId?'الرف '+esc((state.locations.find(location=>location.id===resolvedShelfId)?.name)||resolvedShelfId):row.scan_kind==='product'?'الرف يحتاج استكمالاً':''].filter(Boolean).join(' · ');
+   const actions=resolved?'<div class="pending-intake-note">الربط: '+esc(resolution.resolved_location_id||resolution.resolved_product_id||'—')+' · '+esc(resolution.resolved_at?new Date(resolution.resolved_at).toLocaleString('ar-EG'):'')+' · الوحدة المعتمدة: '+esc(resolution.approved_unit||row.unit||'—')+'</div>':
+    missingPrerequisite?'<div class="pending-intake-note">يجب استكمال '+(row.scan_kind==='shelf'?'الفرع أو الموقع':'الفرع والرف')+' أولاً حتى لا ينشأ الكيان في نطاق غير صحيح.</div>':
+    '<div class="pending-intake-actions"><input id="pendingSearch-'+esc(row.id)+'" placeholder="ابحث عن كيان قائم بالباركود أو الكود أو الاسم" value="'+esc(row.scan_code||'')+'"><button class="outline" type="button" data-pending-search="'+esc(row.id)+'">بحث وربط</button></div><div class="pending-intake-matches" id="pendingMatches-'+esc(row.id)+'"></div><div class="pending-intake-create"><input id="pendingNewName-'+esc(row.id)+'" placeholder="اسم الكيان الصحيح أو الاسم الجديد">'+parentSelect+'<input id="pendingNewUnit-'+esc(row.id)+'" maxlength="40" placeholder="وحدة الاعتماد / الوحدة الأساسية" value="'+esc(row.unit||'')+'" '+(row.scan_kind==='product'?'':'disabled')+'><button class="primary" type="button" data-pending-create="'+esc(row.id)+'">إنشاء وربط</button></div><div class="pending-intake-note">اختر كياناً قائماً من البحث، أو أدخل اسماً صحيحاً لإنشاء كيان جديد. '+(row.scan_kind==='product'?'لن تدخل الكمية الرصيد إلا بعد استكمال الموقع والرف.':row.scan_kind==='shelf'?'حدد الأب التنظيمي الدقيق للرف قبل إنشائه.':'تأكد من ربط الفرع في موقعه الهرمي الصحيح.')+'</div>';
+   return '<article class="pending-intake-card '+(resolved?'is-resolved':'')+'" data-pending-card="'+esc(row.id)+'"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(rawName)+'</b><span>'+duplicateLabel+'<span class="pending-intake-status '+(resolved?'is-resolved':'')+'">'+esc(pendingResolvedLabel(row,resolution))+'</span></span></div><div class="pending-intake-raw">الباركود: '+esc(row.scan_code)+'</div><div class="pending-intake-meta"><span>النوع: '+esc(pendingKindLabel(row.scan_kind))+'</span><span>الكمية: '+(row.quantity===null||row.quantity===undefined?'—':Number(row.quantity).toLocaleString('ar-EG'))+'</span><span>الوحدة: '+esc(row.unit||'—')+'</span><span>التوقيت: '+new Date(row.counted_at||row.created_at).toLocaleString('ar-EG')+'</span></div><div class="pending-intake-note">العداد: '+esc(row.member_id)+' · الجهاز: '+esc(row.device_id)+' · '+esc(context)+'</div>'+actions+'</article>';
+  }).join('');
+ }
+ async function loadPendingIntakes(){
+  if(!state.session||!state.project)return;
+  const sessionId=state.session.id,projectId=state.project.id;
+  const {data,error}=await sb.from('count_pending_intakes').select('*').eq('project_id',projectId).eq('session_id',sessionId).order('created_at',{ascending:true}).limit(500);
+  if(error){console.warn('Pending intake monitor read failed',error);$('pendingIntakeRows').innerHTML='<div class="empty">تعذر تحميل السجلات المجهولة. تحقق من صلاحية قراءة المراقبة.</div>';return}
+  const rows=data||[],ids=rows.map(row=>row.id);let resolutions=[];
+  if(ids.length){const response=await sb.from('count_pending_intake_resolutions').select('intake_id,resolved_location_id,resolved_product_id,count_entry_id,resolved_by,resolved_at,resolution_note,approved_unit').in('intake_id',ids);if(response.error)throw response.error;resolutions=response.data||[]}
+  if(state.session?.id!==sessionId||state.project?.id!==projectId)return;
+  state.pendingIntakes=rows;state.pendingResolutions=resolutions;renderPendingIntakes();
+ }
+ async function searchPendingIntake(intakeId){
+  const row=(state.pendingIntakes||[]).find(item=>item.id===intakeId);if(!row)return;
+  const raw=String($('pendingSearch-'+intakeId)?.value||row.scan_code||'');
+  const term=raw.replace(/[%(),.]/g,' ').replace(/\\s+/g,' ').trim().slice(0,80)||row.scan_code;
+  if(!term){toast('أدخل باركوداً أو كوداً أو اسماً للبحث.',true);return}
+  const isProduct=row.scan_kind==='product';
+  let query;
+  if(isProduct)query=sb.from('count_products').select('id,sku,barcode,name,base_unit,catalog_product_id,is_active').eq('project_id',state.project.id).eq('is_active',true);
+  else query=sb.from('count_locations').select('id,code,name,location_type,parent_id').eq('project_id',state.project.id);
+  query=query.or(isProduct?'barcode.ilike.%'+term+'%,sku.ilike.%'+term+'%,name.ilike.%'+term+'%':'code.ilike.%'+term+'%,name.ilike.%'+term+'%').limit(20);
+  const {data,error}=await query;if(error)throw error;
+  state.pendingSearchResults[intakeId]=data||[];
+  const box=$('pendingMatches-'+intakeId);if(!box)return;
+  box.innerHTML=(data||[]).length?(data||[]).map(item=>'<button class="pending-intake-match" type="button" data-pending-choice="'+esc(intakeId)+'" data-entity-id="'+esc(item.id)+'"><b>'+esc(item.name||item.code||item.sku)+'</b><small>'+esc(item.barcode||item.code||item.sku||'—')+' · '+esc(item.base_unit||item.location_type||'كيان مسجل')+'</small></button>').join(''):'<div class="pending-intake-note">لا يوجد تطابق مسجل. يمكنك إنشاء كيان جديد بالاسم الصحيح.</div>';
+ }
+ async function applyPendingIntakeResolution(intakeId,choice){
+  const {data,error}=await sb.rpc('count_resolve_pending_intake',{
+   p_intake_id:intakeId,p_resolved_location_id:choice.locationId||null,
+   p_resolved_product_id:choice.productId||null,p_new_location:choice.newLocation||null,
+   p_new_product:choice.newProduct||null,p_resolution_note:choice.note||null,p_approved_unit:choice.approvedUnit||null
+  });
+  if(error)throw error;
+  toast(data?.status==='already_resolved'?'السجل سبق اعتماده.':'تم ربط السجل وتطبيق الكمية بعد اكتمال بياناته.');
+  if(choice.newLocation)await loadProjectResources();
+  await Promise.all([loadPendingIntakes(),refreshMonitor(true)]);
+ }
+ async function createPendingIntakeEntity(intakeId){
+  const row=(state.pendingIntakes||[]).find(item=>item.id===intakeId);if(!row)return;
+  const name=String($('pendingNewName-'+intakeId)?.value||'').trim();if(!name){toast('أدخل اسماً صحيحاً للكيان الجديد.',true);return}
+  if(row.scan_kind==='product'){
+   const unit=String($('pendingNewUnit-'+intakeId)?.value||row.unit||'').trim();if(!unit){toast('أدخل الوحدة الأساسية للصنف الجديد.',true);return}
+   await applyPendingIntakeResolution(intakeId,{newProduct:{name,base_unit:unit,category:null,units:[]},approvedUnit:unit});
+  }else if(row.scan_kind==='site'){
+   await applyPendingIntakeResolution(intakeId,{newLocation:{name,location_type:'branch'}});
+  }else{
+   const parentId=$('pendingNewParent-'+intakeId)?.value;
+   if(!parentId){toast('حدد الأب التنظيمي للرف قبل إنشائه.',true);return}
+   const parent=(state.locations||[]).find(location=>location.id===parentId);
+   if(!parent||!isPendingLocationDescendant(parentId,(
+     row.site_location_id||(row.site_intake_id&&state.pendingResolutions.find(item=>item.intake_id===row.site_intake_id)?.resolved_location_id)
+   ))){toast('الموقع الأب المختار خارج الفرع الذي جرى اعتماده.',true);return}
+   await applyPendingIntakeResolution(intakeId,{newLocation:{name,location_type:'shelf',parent_location_id:parentId}});
+  }
+ }
+ async function linkPendingIntakeEntity(intakeId,entityId){
+  const row=(state.pendingIntakes||[]).find(item=>item.id===intakeId),match=(state.pendingSearchResults[intakeId]||[]).find(item=>item.id===entityId);
+  if(!row||!match)return;
+  if(row.scan_kind==='product')await applyPendingIntakeResolution(intakeId,{productId:entityId,approvedUnit:String($('pendingNewUnit-'+intakeId)?.value||row.unit||'').trim()});
+  else await applyPendingIntakeResolution(intakeId,{locationId:entityId});
+ }
+
  async function loadAlerts(){if(!state.session)return;const {data,error}=await sb.from('count_alerts').select('id,alert_type,severity,status,title,created_at,details').eq('session_id',state.session.id).order('created_at',{ascending:false}).limit(50);if(error)throw error;$('alertRows').innerHTML=(data||[]).length?(data||[]).map(a=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+esc(a.title)+'</b> <span class="pill">'+esc(status(a.severity))+'</span><div class="muted small">'+esc(a.alert_type)+' · '+esc(status(a.status))+' · '+new Date(a.created_at).toLocaleString('ar-EG')+'</div></div>').join(''):'لا توجد تنبيهات في العملية المحددة.'}
  async function safeOpenSession(id){try{await openSession(id);await loadAlerts()}catch(e){toast(friendly(e),true)}}
  async function openSession(id){const s=state.sessions.find(x=>x.id===id);if(!s)return;if(state.sessionChannel)sb.removeChannel(state.sessionChannel).catch(()=>{});state.session=s;state.entryPage=0;state.requestToken++;$('productSearch').value='';$('locationFilter').value='';$('memberFilter').value='';$('selectedSessionName').textContent=s.name;$('selectedSessionMeta').textContent=state.project.name+' · '+state.project.code+' · '+new Date(s.created_at).toLocaleString('ar-EG');$('selectedSessionStatus').textContent=status(s.status);$('sessionMonitor').classList.remove('hidden');$('sessionRows').querySelectorAll('[data-session]').forEach(b=>b.classList.toggle('selected',b.dataset.session===id));state.sessionChannel=subscribePrivate('countflow:session:'+id);await Promise.all([refreshMonitor(false),loadAlerts()])}
@@ -303,7 +427,8 @@ async function loadEntryPage(token){
  $('productSearch').oninput=()=>{clearTimeout(state.searchTimer);state.searchTimer=setTimeout(reloadEntries,300)};
  $('clearEntryFilters').onclick=()=>{$('productSearch').value='';$('locationFilter').value='';$('memberFilter').value='';reloadEntries()};
  $('sessionRows').addEventListener('click',event=>{const b=event.target.closest('[data-session]');if(b)safeOpenSession(b.dataset.session)});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.session){Promise.all([refreshMonitor(true),loadAlerts(),loadSessionTeam()]).catch(e=>console.warn(e))}});
+ document.addEventListener('click',event=>{const target=event.target;if(!(target instanceof Element))return;const search=target.closest('[data-pending-search]'),choice=target.closest('[data-pending-choice]'),create=target.closest('[data-pending-create]');if(search){searchPendingIntake(search.dataset.pendingSearch).catch(e=>toast(friendly(e),true));return}if(choice){linkPendingIntakeEntity(choice.dataset.pendingChoice,choice.dataset.entityId).catch(e=>toast(friendly(e),true));return}if(create)createPendingIntakeEntity(create.dataset.pendingCreate).catch(e=>toast(friendly(e),true))});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&state.session){Promise.all([refreshMonitor(true),loadAlerts(),loadSessionTeam(),loadPendingIntakes()]).catch(e=>console.warn(e))}});
  authenticate();
 })();
 </script>

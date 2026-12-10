@@ -3359,7 +3359,7 @@ test("Counter scan gates, reset controls, and save boundary follow Location → 
 
 test("counter pause and resume use a separate project-session-member-device IndexedDB snapshot", () => {
   const source = read("countflow.html");
-  assert.ok(source.includes("indexedDB.open(DB,2)"));
+  assert.ok(source.includes("indexedDB.open(DB,3)"));
   assert.ok(source.includes("createObjectStore('queue',{keyPath:'client_event_id'})"));
   assert.ok(source.includes("createObjectStore('counter_state',{keyPath:'key'})"));
   assert.ok(source.includes("[project.id,session.id,member.id,deviceId].join(':')"));
@@ -4372,8 +4372,8 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   assert.ok(start>=0&&end>start,"Typed resolver source must be isolated");
   const resolverSource=counter.slice(start,end);
   const product={id:"p1",project_id:"project-1",sku:"SKU-1",barcode:"PRODUCT-1",name:"صنف تجريبي",base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"UNIT-12"}]};
-  const calls=[];
-  const fakeSb={from(table){
+  const calls=[],rpcCalls=[];
+  const fakeSb={rpc:async(name,args)=>{rpcCalls.push({name,args});return {data:null,error:null}},from(table){
     const filters={table};
     const query={
       select(){return query},
@@ -4426,3 +4426,153 @@ test("Counter unified barcode handler selects the matched unit and uses SweetAle
   assert.ok(source.includes("async function findProduct(options={}){return handleUnifiedBarcodeEntry(options)}"));
 });
 
+
+
+test("Counter pending intake queue payload preserves typed unknown entity context and idempotency", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function buildCounterPendingIntakeQueueEvent(");
+  const end=source.indexOf("async function queuePendingIntake(",start);
+  assert.ok(start>=0&&end>start,"Pending intake event builder must remain independently testable");
+  const helper=source.slice(start,end);
+  const build=vm.runInNewContext("(()=>{"+helper+";return buildCounterPendingIntakeQueueEvent})()",{
+    id:()=>"event-unknown-1",
+    session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",
+    Date:{now:()=>Date.UTC(2026,11,10,10,0,0)}
+  });
+  const event=build("product","6221000998877",{
+    p_site_intake_id:"site-intake-1",p_shelf_intake_id:"shelf-intake-1",
+    p_product_id:null,p_quantity:7,p_unit:"كرتونة",p_note:"عبوة مفتوحة"
+  });
+  assert.equal(event.entry_kind,"pending_intake");
+  assert.equal(event.client_event_id,"event-unknown-1");
+  assert.equal(event.pending_intake_args.p_intake_id,event.client_event_id);
+  assert.equal(event.pending_intake_args.p_scan_kind,"product");
+  assert.equal(event.pending_intake_args.p_scan_code,"6221000998877");
+  assert.equal(event.pending_intake_args.p_site_intake_id,"site-intake-1");
+  assert.equal(event.pending_intake_args.p_shelf_intake_id,"shelf-intake-1");
+  assert.equal(event.pending_intake_args.p_quantity,7);
+  assert.equal(event.pending_intake_args.p_unit,"كرتونة");
+  assert.equal(event.pending_intake_args.p_note,"عبوة مفتوحة");
+  assert.equal(event.product_id,undefined,"A pending row must not masquerade as an approved count entry");
+  assert.ok(event.pending_intake_args.p_counted_at);
+});
+
+test("Counter three-step scan context accepts saved unknown site and shelf IDs without inventing database locations", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function counterScanSequenceState(");
+  const end=source.indexOf("function getCounterScanSequenceState(",start);
+  assert.ok(start>=0&&end>start);
+  const helper=source.slice(start,end);
+  const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
+    counterSites:[{id:"site-1",location_type:"warehouse"}],
+    locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"}],
+    allLocations:[],
+    counterIsSiteLocation:row=>["site","warehouse"].includes(row.location_type),
+    counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
+  });
+  assert.equal(state("","",null,null),0);
+  assert.equal(state("","", "pending-site-1", null),1);
+  assert.equal(state("","", "pending-site-1", "pending-shelf-1"),2);
+  assert.equal(state("site-1","shelf-1",null,null),2);
+});
+
+test("Counter routes unresolved offline barcodes to the pending ledger instead of rejecting them", () => {
+  const source=read("countflow.html");
+  assert.ok(source.includes("PENDING_UNRESOLVED_OFFLINE"));
+  assert.ok(source.includes("await captureUnknownLocationBarcode(code,sequenceAtStart)"));
+  assert.ok(source.includes("await beginUnknownProductDraft(code)"));
+  assert.ok(source.includes("rpcName='count_submit_pending_intake'"));
+  assert.ok(source.includes("if(pendingIntakeDraft)return savePendingIntakeDraft()"));
+  assert.doesNotMatch(source,/async function handleUnifiedBarcodeEntry[\\s\\S]{0,2500}الباركود غير معروف\\. تأكد من مسحه بشكل صحيح/);
+});
+
+test("Control monitor displays pending field intakes and resolves them through the atomic server RPC", () => {
+  const source=read("countflow-control.html");
+  assert.ok(source.includes('id="pendingIntakesPanel"'));
+  assert.ok(source.includes("count_pending_intakes"));
+  assert.ok(source.includes("count_pending_intake_resolutions"));
+  assert.ok(source.includes("async function loadPendingIntakes()"));
+  assert.ok(source.includes("async function applyPendingIntakeResolution("));
+  assert.ok(source.includes("count_resolve_pending_intake"));
+  assert.ok(source.includes("p_new_location:choice.newLocation||null"));
+  assert.ok(source.includes("p_new_product:choice.newProduct||null"));
+  assert.ok(source.includes("data-pending-choice"));
+  assert.ok(source.includes('id="pendingNewParent-'));
+  assert.ok(source.includes("parent_location_id:parentId"));
+  assert.ok(source.includes("isPendingLocationDescendant(parentId,"));
+  assert.ok(source.includes("if(choice.newLocation)await loadProjectResources()"));
+});
+test("Control monitor requires a resolved site and explicit in-tree parent before creating an unknown shelf", () => {
+  const source=read("countflow-control.html");
+  assert.ok(source.includes("const missingPrerequisite=row.scan_kind==='shelf'?!resolvedSiteId"));
+  assert.ok(source.includes("const parentChoices=row.scan_kind==='shelf'&&resolvedSiteId?"));
+  assert.ok(source.includes("!['shelf','bin'].includes(String(location.location_type||'').toLowerCase())"));
+  assert.ok(source.includes("NEW_SHELF_PARENT_OUTSIDE_RESOLVED_SITE") || source.includes("parent_location_id:parentId"));
+});
+
+
+test("Counter resolves a previously approved project barcode alias without writing a new pending intake", async () => {
+  const counter=read("countflow.html");
+  const start=counter.indexOf("function normalizeCounterBarcode(");
+  const end=counter.indexOf("async function showCounterBarcodeAlert(",start);
+  assert.ok(start>=0&&end>start);
+  const resolverSource=counter.slice(start,end);
+  const product={id:"legacy-p1",sku:"LEGACY-1",barcode:"PRIMARY-1",name:"صنف قديم",category:null,base_unit:"قطعة",units:[],image_url:null,catalog_product_id:null};
+  const rpcCalls=[];
+  const queryCalls=[];
+  const fakeSb={
+    rpc:async(name,args)=>{rpcCalls.push({name,args});if(name==="count_resolve_product_barcode_alias"&&args.p_barcode==="ALIAS-OLD")return {data:product,error:null};return {data:null,error:null}},
+    from(table){const filters={table};const q={select(){return q},eq(k,v){filters[k]=v;return q},contains(k,v){filters[k]=v;return q},limit(){queryCalls.push({...filters});return Promise.resolve({data:[],error:null})}};return q}
+  };
+  const context={
+    session:{id:"session-1",status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,
+    counterSites:[],locations:[],allLocations:[],selectedCounterSiteId:null,
+    counterIsSiteLocation:()=>false,counterIsDescendantOf:()=>false,
+    counterUnitRows:()=>[], $:()=>({value:""})
+  };
+  const resolve=vm.runInNewContext("(()=>{"+resolverSource+";return resolveBarcode})()",context);
+  const result=await resolve("ALIAS-OLD");
+  assert.equal(result.type,"product");
+  assert.equal(result.data.product.id,"legacy-p1");
+  assert.equal(result.data.matchedBy,"pending-intake-alias");
+  assert.ok(rpcCalls.some(call=>call.name==="count_resolve_location_barcode_alias"));
+  assert.ok(rpcCalls.some(call=>call.name==="count_resolve_product_barcode_alias"&&call.args.p_barcode==="ALIAS-OLD"));
+  assert.ok(!queryCalls.some(call=>call.sku==="ALIAS-OLD"),"The approved alias must resolve before falling through to SKU search.");
+});
+test("Counter queue persists an atomic insertion order for dependent offline intake records", () => {
+  const source=read("countflow.html");
+  assert.ok(source.includes("indexedDB.open(DB,3)"));
+  assert.ok(source.includes("createObjectStore('queue_meta',{keyPath:'key'})"));
+  assert.ok(source.includes("queue_order:order"));
+  assert.match(source,/Number\(a\.queue_order\|\|0\)-Number\(b\.queue_order\|\|0\)/);
+  assert.ok(source.includes("const prior=Math.max(0,Number(value.queue_order)||0)"));
+});
+
+
+test("Control monitor flags repeated pending scans independently from unknown-entity styling", () => {
+  const source=read("countflow-control.html");
+  assert.ok(source.includes("const duplicateCounts=new Map()"));
+  assert.ok(source.includes("const duplicateCount=duplicateCounts.get(duplicateKey)||0"));
+  assert.ok(source.includes("pending-intake-duplicate"));
+  assert.ok(source.includes("مكرر ×"));
+  assert.ok(source.includes("pending-intake-card"));
+});
+
+test("Pending intake lifecycle barrier blocks review and completion while unresolved", () => {
+  const source=read("database/migrations/20261210_countflow_pending_unknown_intake_current_snapshot.sql");
+  assert.ok(source.includes("SESSION_HAS_UNRESOLVED_PENDING_INTAKES"));
+  assert.ok(source.includes("OLD.status IN ('active','paused') AND NEW.status='review'"));
+  assert.ok(source.includes("OLD.status IN ('active','paused','review') AND NEW.status='completed'"));
+  assert.ok(source.includes("NOT EXISTS (SELECT 1 FROM public.count_pending_intake_resolutions"));
+});
+
+test("Pending field unit remains immutable while the auditor chooses a validated approval unit", () => {
+  const monitor=read("countflow-control.html");
+  const snapshot=read("database/migrations/20261210_countflow_pending_unknown_intake_current_snapshot.sql");
+  assert.ok(monitor.includes("p_approved_unit:choice.approvedUnit||null"));
+  assert.ok(monitor.includes("approvedUnit:String($('pendingNewUnit-'+intakeId)?.value||row.unit||'').trim()"));
+  assert.ok(monitor.includes("الوحدة المعتمدة"));
+  assert.ok(snapshot.includes("approved_unit text"));
+  assert.ok(snapshot.includes("p_approved_unit text DEFAULT NULL::text"));
+  assert.ok(snapshot.includes("v_approved_unit"));
+});

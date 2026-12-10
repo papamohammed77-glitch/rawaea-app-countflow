@@ -1,3 +1,34 @@
+## 2026-12-10 — LVE-847 Unknown field intake and delayed approval
+
+Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`). CountFlow only.
+
+Unknown site/branch, shelf and product barcodes are accepted as append-only field intakes. Records preserve the raw scan, original counter, device, timestamp, quantity, raw unit and hierarchy context. Pending quantities are excluded from approved count totals.
+
+The auditor resolves dependencies in order. The server-side approval resolver verifies the original counter's final shelf assignment, links or creates actual entities, registers project-scoped barcode aliases and appends one count entry attributed to the original counter. The raw unit remains immutable; `approved_unit` is separately validated, stored in the resolution ledger and used for final count conversion. Session lifecycle blocks `review` and `completed` while an intake is unresolved.
+
+### Applied migration ledger — reconciled on staging; do not replay blindly
+| `20261210193935` | `countflow_pending_intake_capture_resolution_lve_847` |
+| `20261210194645` | `countflow_pending_intake_assignment_scope_direction_fix_v1` |
+| `20261210195856` | `countflow_pending_intake_legacy_product_barcode_alias_v1` |
+| `20261210200006` | `countflow_pending_intake_known_site_navigation_scope_v1` |
+| `20261210200037` | `countflow_pending_intake_resolved_shelf_descendant_scope_v1` |
+| `20261210200310` | `countflow_pending_intake_auditor_atomic_count_entry_v1` |
+| `20261210200645` | `countflow_pending_intake_product_alias_all_resolution_paths_v1` |
+| `20261210200754` | `countflow_pending_intake_alias_direct_access_deny_v1` |
+| `20261210201029` | `countflow_pending_intake_shelf_parent_selection_v1` |
+| `20261210201607` | `countflow_pending_intake_lifecycle_barrier_v1` |
+| `20261210202239` | `countflow_pending_intake_approved_unit_override_v1` |
+
+### Current-schema reference
+`20261210_countflow_pending_unknown_intake_current_snapshot.sql` is a cumulative schema/function reference, not a numbered migration or an executable update for an already initialized database.
+
+### Verification artifacts
+- `tests/countflow-pending-intake-rollback.sql`: rollback-only server tests for capture, idempotency, no early posting, auditor-only approval, original-counter attribution, raw/approved unit split, aliases, subtree scope, shelf parent and lifecycle barrier.
+- `tests/unit/countflow-quality.test.mjs`: source contracts for unknown intake, queue order, aliases, monitor, duplicate marker and approved-unit split.
+- `tests/e2e/smoke.spec.ts`: counter offline → reconnect and monitor branch → shelf → product approval sequences.
+
+---
+
 ## 2026-12-10 — LVE Assignment subtree and authenticated RLS/Storage integration
 
 Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`). CountFlow scope only.

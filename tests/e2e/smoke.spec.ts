@@ -995,7 +995,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     };
     const tables: Record<string, any[]> = {
       count_projects: projectVisibility === "hidden" ? [] : [project], count_sessions: [session], count_members: [member],
-      count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [],
+      count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [], count_pending_intakes: [],
       count_assignments: assignmentMode === "assigned" ? [
         { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
         { id: "qa-assignment-b", project_id: project.id, session_id: session.id, member_id: member.id, location_id: secondLocation.id, status: "assigned" },
@@ -1186,6 +1186,31 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
             totals.set(key, value);
           }
           return { data: [...totals.values()], error: null };
+        }
+        if (name === "count_resolve_location_barcode_alias") {
+          return navigator.onLine ? { data: null, error: null } : { data: null, error: { message: "Failed to fetch", status: 0 } };
+        }
+        if (name === "count_submit_pending_intake") {
+          const existing = tables.count_pending_intakes.find((row: any) => row.id === args.p_intake_id);
+          if (existing) return { data: existing, error: null };
+          if (args.p_site_intake_id && !tables.count_pending_intakes.some((row: any) => row.id === args.p_site_intake_id && row.scan_kind === "site")) {
+            return { data: null, error: { message: "PENDING_SITE_CONTEXT_NOT_FOUND", status: 400 } };
+          }
+          if (args.p_shelf_intake_id && !tables.count_pending_intakes.some((row: any) => row.id === args.p_shelf_intake_id && row.scan_kind === "shelf")) {
+            return { data: null, error: { message: "PENDING_SHELF_CONTEXT_NOT_FOUND", status: 400 } };
+          }
+          const row = {
+            id: args.p_intake_id, project_id: project.id, session_id: args.p_session_id,
+            member_id: member.id, device_id: args.p_device_id, client_event_id: args.p_intake_id,
+            scan_kind: args.p_scan_kind, scan_code: args.p_scan_code,
+            site_parent_location_id: args.p_site_parent_location_id || null,
+            site_location_id: args.p_site_location_id || null, site_intake_id: args.p_site_intake_id || null,
+            shelf_location_id: args.p_shelf_location_id || null, shelf_intake_id: args.p_shelf_intake_id || null,
+            product_id: args.p_product_id || null, quantity: args.p_quantity ?? null, unit: args.p_unit || null,
+            note: args.p_note || null, counted_at: args.p_counted_at, created_at: args.p_counted_at,
+          };
+          tables.count_pending_intakes.push(row);
+          return { data: row, error: null };
         }
         if (name === "count_record_entry") {
           const item = tables.count_products.find((candidate: any) => candidate.id === args.p_product_id);
@@ -2132,7 +2157,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#counterSessionLabel")).toHaveText("متوقف");
     await expect(page.locator("#counterPausedNote")).toBeHidden();
     const persistedDrafts = await page.evaluate(async () => await new Promise<any[]>((resolve, reject) => {
-      const request = indexedDB.open("countflow-offline-v1", 2);
+      const request = indexedDB.open("countflow-offline-v1", 3);
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const database = request.result;
@@ -2251,6 +2276,216 @@ test.describe("CountFlow counter", () => {
 });
 
 
+
+
+test("CountFlow Control lists unknown field scans and resolves site, shelf and product in dependency order", async ({ page }) => {
+  const project = { id: "qa-pending-project", name: "QA Pending Project", code: "QA-PEND", status: "active", created_at: "2026-12-10T08:00:00.000Z" };
+  const session = { id: "qa-pending-session", project_id: project.id, name: "QA Pending Session", status: "active", created_at: "2026-12-10T08:00:00.000Z", started_at: "2026-12-10T08:05:00.000Z" };
+  const member = { id: "qa-pending-auditor", project_id: project.id, user_id: "qa-pending-user", role: "auditor", status: "active", display_name: "QA Auditor", username: "qa-auditor" };
+  await page.route("**/countflow-core.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.CF_Core={createClient:function(){return window.__pendingMonitorMock;}};",
+  }));
+  await page.addInitScript(({ project, session, member }) => {
+    const user = { id: member.user_id, email: "qa.auditor@example.invalid", app_metadata: {}, user_metadata: {} };
+    const tables: Record<string, any[]> = {
+      count_projects: [project], count_sessions: [session], count_members: [member],
+      count_locations: [], count_entries: [], count_products: [], count_presence: [], count_devices: [],
+      count_alerts: [], count_control_reconciliation_runs: [],
+      count_pending_intakes: [
+        { id: "qa-site-unknown", project_id: project.id, session_id: session.id, member_id: member.id, device_id: "qa-device", scan_kind: "site", scan_code: "QA_UNKNOWN_BRANCH", counted_at: "2026-12-10T08:10:00.000Z", created_at: "2026-12-10T08:10:00.000Z", site_parent_location_id: null },
+        { id: "qa-shelf-unknown", project_id: project.id, session_id: session.id, member_id: member.id, device_id: "qa-device", scan_kind: "shelf", scan_code: "QA_UNKNOWN_SHELF", counted_at: "2026-12-10T08:11:00.000Z", created_at: "2026-12-10T08:11:00.000Z", site_intake_id: "qa-site-unknown" },
+        { id: "qa-product-unknown", project_id: project.id, session_id: session.id, member_id: member.id, device_id: "qa-device", scan_kind: "product", scan_code: "QA_UNKNOWN_PRODUCT", quantity: 7, unit: "كرتونة", counted_at: "2026-12-10T08:12:00.000Z", created_at: "2026-12-10T08:12:00.000Z", site_intake_id: "qa-site-unknown", shelf_intake_id: "qa-shelf-unknown" },
+      ],
+      count_pending_intake_resolutions: [],
+    };
+    const rpcCalls: any[] = [];
+    const query = (table: string) => {
+      const filters: any[] = [], orders: any[] = [];
+      let offset = 0, limit = Number.MAX_SAFE_INTEGER;
+      const run = () => {
+        let rows = [...(tables[table] || [])];
+        for (const f of filters) {
+          if (f.op === "eq") rows = rows.filter(row => row[f.column] === f.value);
+          if (f.op === "in") rows = rows.filter(row => (f.value || []).includes(row[f.column]));
+          if (f.op === "or") {
+            const fields = String(f.value).split(",").map(term => term.split(".")[0]);
+            rows = rows.filter(row => fields.some(field => String(row[field] || "").toLowerCase().includes(String(f.term || "").toLowerCase())));
+          }
+        }
+        for (const order of [...orders].reverse()) rows.sort((a,b) => String(a[order.column]||"").localeCompare(String(b[order.column]||""))*(order.ascending?1:-1));
+        return rows.slice(offset, offset + limit);
+      };
+      const builder: any = {};
+      builder.select = () => builder;
+      builder.eq = (column: string, value: any) => { filters.push({op:"eq",column,value}); return builder; };
+      builder.in = (column: string, value: any[]) => { filters.push({op:"in",column,value}); return builder; };
+      builder.order = (column: string, options: any = {}) => { orders.push({column,ascending:options.ascending!==false}); return builder; };
+      builder.range = (from: number, to: number) => { offset=from;limit=Math.max(0,to-from+1);return builder; };
+      builder.limit = (value: number) => { limit=value;return builder; };
+      builder.or = (value: string) => {
+        const first=String(value).split(",")[0]||"", parts=first.split(".ilike.%");
+        filters.push({op:"or",value,term:parts[1]?.replace(/%$/,"")||""});return builder;
+      };
+      builder.maybeSingle = async () => ({data:run()[0]||null,error:null});
+      builder.single = async () => ({data:run()[0]||null,error:null});
+      builder.then = (resolve: any, reject: any) => Promise.resolve({data:run(),error:null,count:(tables[table]||[]).length}).then(resolve,reject);
+      return builder;
+    };
+    const mock: any = {
+      auth: {
+        getSession: async () => ({data:{session:{user,access_token:"qa-token"}},error:null}),
+        signInWithPassword: async () => ({data:{user,session:{user,access_token:"qa-token"}},error:null}),
+        onAuthStateChange: () => ({data:{subscription:{unsubscribe(){}}}}),
+        signOut: async () => ({error:null}),
+      },
+      from: (table: string) => query(table),
+      rpc: async (name: string,args: any) => {
+        rpcCalls.push({name,args});
+        if(name==="count_my_project_app_memberships")return {data:[{...member}],error:null};
+        if(name==="count_resolve_pending_intake"){
+          const intake=tables.count_pending_intakes.find((row:any)=>row.id===args.p_intake_id);
+          let locationId=args.p_resolved_location_id||null;
+          if(args.p_new_location){
+            locationId="qa-created-location-"+args.p_intake_id;
+            tables.count_locations.push({
+              id:locationId,project_id:project.id,
+              parent_id:args.p_new_location.parent_location_id||intake?.site_parent_location_id||null,
+              code:intake?.scan_code||"QA_CREATED_LOCATION",name:args.p_new_location.name,
+              location_type:args.p_new_location.location_type,sort_order:1
+            });
+          }
+          const resolution={intake_id:args.p_intake_id,project_id:project.id,session_id:session.id,
+            resolved_location_id:locationId,resolved_product_id:args.p_resolved_product_id||null,
+            count_entry_id:args.p_new_product||args.p_resolved_product_id?"qa-approved-entry-"+args.p_intake_id:null,
+            approved_unit:args.p_approved_unit||intake?.unit||null,
+            resolved_by:user.id,resolved_at:new Date().toISOString()};
+          tables.count_pending_intake_resolutions.push(resolution);
+          return {data:{status:"resolved",...resolution},error:null};
+        }
+        return {data:[],error:null};
+      },
+      channel: () => ({on(){return this},subscribe(callback?:any){callback?.("SUBSCRIBED");return this}}),
+      removeChannel: async () => ({}),
+      storage:{from:()=>({createSignedUrls:async()=>({data:[],error:null}),createSignedUrl:async()=>({data:null,error:null})})},
+    };
+    (window as any).__pendingMonitorMock=mock;
+    (window as any).__pendingMonitorTables=tables;
+    (window as any).__pendingMonitorRpcCalls=rpcCalls;
+  }, { project, session, member });
+
+  await page.goto("/countflow-control.html");
+  await expect(page.locator("#appPanel")).toBeVisible({timeout:30000});
+  await expect(page.locator("#sessionRows")).toContainText("QA Pending Session");
+  await page.locator('#sessionRows [data-session="qa-pending-session"]').click();
+  await expect(page.locator("#pendingIntakesPanel")).toBeVisible();
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("3");
+  await expect(page.locator("#pendingIntakeRows")).toContainText("QA_UNKNOWN_BRANCH");
+  await expect(page.locator("#pendingIntakeRows")).toContainText("QA_UNKNOWN_SHELF");
+  await expect(page.locator("#pendingIntakeRows")).toContainText("QA_UNKNOWN_PRODUCT");
+
+  await page.locator("#pendingNewName-qa-site-unknown").fill("فرع المعادي");
+  await page.locator('[data-pending-create="qa-site-unknown"]').click();
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("2");
+  await expect(page.locator("#pendingNewParent-qa-shelf-unknown")).toBeVisible();
+  await expect(page.locator("#pendingNewParent-qa-shelf-unknown option")).toHaveCount(1);
+  const approvedSiteId = await page.locator("#pendingNewParent-qa-shelf-unknown").inputValue();
+  await page.locator("#pendingNewName-qa-shelf-unknown").fill("رف A1");
+  await page.locator('[data-pending-create="qa-shelf-unknown"]').click();
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("1");
+  await page.locator("#pendingNewName-qa-product-unknown").fill("صنف تجريبي مجهول");
+  await page.locator("#pendingNewUnit-qa-product-unknown").fill("كرتونة");
+  await page.locator('[data-pending-create="qa-product-unknown"]').click();
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("0");
+  await expect(page.locator("#pendingIntakeRows")).toContainText("تم الاعتماد وإضافة قيد العد");
+  const result = await page.evaluate(() => ({
+    resolutions:(window as any).__pendingMonitorTables.count_pending_intake_resolutions,
+    calls:(window as any).__pendingMonitorRpcCalls.filter((call:any)=>call.name==="count_resolve_pending_intake"),
+  }));
+  expect(result.resolutions).toHaveLength(3);
+  expect(result.calls[0].args.p_new_location.location_type).toBe("branch");
+  expect(result.calls[1].args.p_new_location.location_type).toBe("shelf");
+  expect(result.calls[1].args.p_new_location.parent_location_id).toBe(approvedSiteId);
+  expect(result.calls[2].args.p_new_product.base_unit).toBe("كرتونة");
+  expect(result.calls[2].args.p_approved_unit).toBe("كرتونة");
+  expect(result.resolutions[2].approved_unit).toBe("كرتونة");
+});
+
+
+test("Counter preserves unknown site, shelf and product captures offline, then syncs them without posting approved counts", async ({ page }) => {
+  await installMockCounterSession(page);
+  await page.goto("/countflow.html");
+  await page.locator("#email").fill("qa.counter@example.invalid");
+  await page.locator("#password").fill("qa-counter-password");
+  await page.locator("#loginBtn").click();
+  await expectCounterToday(page);
+  await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
+  await expect(page.locator("#counterWorkbench")).toBeVisible();
+  await page.context().setOffline(true);
+
+  await page.locator("#unifiedBarcode").fill("QA_UNKNOWN_SITE_01");
+  await page.locator("#unifiedBarcode").press("Enter");
+  await expect(page.locator("#unknownIntakeBadge")).toContainText("الموقع غير معروف");
+  await expect(page.locator("#queueCount")).toHaveText("1");
+
+  await page.locator("#unifiedBarcode").fill("QA_UNKNOWN_SHELF_01");
+  await page.locator("#unifiedBarcode").press("Enter");
+  await expect(page.locator("#locationScanState")).toContainText("الرف غير مسجل");
+  await expect(page.locator("#queueCount")).toHaveText("2");
+
+  await page.locator("#unifiedBarcode").fill("QA_UNKNOWN_PRODUCT_01");
+  await page.locator("#unifiedBarcode").press("Enter");
+  await expect(page.locator("#productInfo")).toBeVisible();
+  await expect(page.locator("#productName")).toHaveText("صنف غير معروف");
+  await expect(page.locator("#pendingUnitField")).toBeVisible();
+  await page.locator("#pendingIntakeUnit").fill("كرتونة");
+  await page.locator("#quantity").fill("7");
+  await page.locator("#saveBtn").click();
+  await expect(page.locator("#productInfo")).toBeHidden();
+  await expect(page.locator("#queueCount")).toHaveText("3");
+
+  const offlineState = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("countflow-offline-v1", 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise<any[]>((resolve, reject) => {
+      const request = db.transaction("queue").objectStore("queue").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return {
+      pending: rows.filter(row => row.entry_kind === "pending_intake").sort((a,b)=>Number(a.queue_order||0)-Number(b.queue_order||0)).map(row => ({...row.pending_intake_args,queue_order:row.queue_order})),
+      approvedEntries: (window as any).__countflowMockTables.count_entries.length,
+    };
+  });
+  expect(offlineState.pending).toHaveLength(3);
+  expect(offlineState.approvedEntries).toBe(0);
+  expect(offlineState.pending.map(row => row.p_scan_kind)).toEqual(["site", "shelf", "product"]);
+  expect(offlineState.pending.map(row => row.queue_order)).toEqual([...offlineState.pending.map(row => row.queue_order)].sort((a,b)=>a-b));
+  expect(offlineState.pending[1].p_site_intake_id).toBe(offlineState.pending[0].p_intake_id);
+  expect(offlineState.pending[2].p_site_intake_id).toBe(offlineState.pending[0].p_intake_id);
+  expect(offlineState.pending[2].p_shelf_intake_id).toBe(offlineState.pending[1].p_intake_id);
+  expect(offlineState.pending[2].p_quantity).toBe(7);
+  expect(offlineState.pending[2].p_unit).toBe("كرتونة");
+
+  await page.context().setOffline(false);
+  await page.evaluate(() => window.dispatchEvent(new Event("online")));
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_pending_intakes.length)).toBe(3);
+  const synced = await page.evaluate(() => ({
+    pending: (window as any).__countflowMockTables.count_pending_intakes,
+    approved: (window as any).__countflowMockTables.count_entries,
+    queueCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_submit_pending_intake"),
+    countCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"),
+  }));
+  expect(synced.pending.map((row: any) => row.scan_kind)).toEqual(["site", "shelf", "product"]);
+  expect(synced.approved).toHaveLength(0);
+  expect(synced.queueCalls).toHaveLength(3);
+  expect(synced.queueCalls.map((call:any)=>call.args.p_scan_kind)).toEqual(["site","shelf","product"]);
+  expect(synced.countCalls).toHaveLength(0);
+});
 
 test("six-tab navigation keeps role management separate from users for an isolated Owner session", async ({ page }) => {
   test.setTimeout(60000);

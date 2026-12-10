@@ -1,3 +1,43 @@
+# LVE-2026-12-10-PENDING-UNKNOWN-INTAKE — IMPLEMENTED / CI VERIFICATION PENDING
+
+- **الحالة:** IMPLEMENTED — تطبيق العداد والمراقب والبنية الخلفية واختبارات المصدر جاهزة؛ تشغيل بوابتي CI على commit التسليم مطلوب قبل وضع COMPLETED.
+- **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`؛ `main` فقط.
+- **Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`)؛ لم يتغير SMART ERP أو RAWAEA ERP.
+- **النطاق:** `countflow.html`، `countflow-control.html`، RPC/RLS والجداول الخاصة بالاستكمال، اختبارات SQL rollback وPlaywright.
+- **آخر نقطة مثبتة:** جميع ترحيلات الاستكمال الميداني ووحدة الاعتماد مطبقة. اجتازت اختبارات SQL rollback الالتقاط والإدخال المجهول، idempotency، اعتماد المراجع دون صلاحية العد العامة، الإسناد الهرمي، اختيار الأب، حاجز المراجعة والإكمال، وتحويل وحدة الاعتماد.
+- **بيانات QA دائمة:** صفر؛ اختبارات الخادم داخل معاملات `BEGIN/ROLLBACK`.
+- **المتبقي:** commit على main ثم تحقق Counter Quality وQuality Gate؛ لم يُعلن القبول الميداني الفعلي.
+
+## العقد المنفذ
+- الباركود المعروف يبقى على المسار الطبيعي.
+- الفرع/الموقع المجهول يُسجل كطلب `site`، والرف المجهول كطلب `shelf`، والصنف المجهول كطلب `product` يحتفظ بالكمية والوحدة الخام والسياق والباركود حتى عند غياب `product_id`.
+- الدفتران `count_pending_intakes` و`count_pending_intake_resolutions` append-only. لا تدخل كمية مجهولة في `count_entries` قبل اعتماد الصنف والفرع والرف.
+- لكل حدث `client_event_id` idempotent، وIndexedDB v3 يحفظ `queue_order` ذريًا حتى تُزامن طلبات الموقع ثم الرف ثم الصنف بترتيبها بعد عودة الاتصال.
+- المراجع يستخدم `count.pending.resolve` فقط؛ لا يُمنح `count.entry.create`. القيد النهائي يُسجل باسم العداد الأصلي مع الجهاز والوقت والباركود ومعرف الحدث.
+- وحدة الإدخال الميداني الخام لا تتغير. المراجع يستطيع اختيار `approved_unit` صالح للصنف، وتُحفظ منفصلة في سجل الاعتماد وتستخدم في معامل التحويل والكمية الأساسية.
+- aliases الباركود للموقع والصنف ضمن المشروع؛ جداول alias تمنع الوصول المباشر ويجري حلها عبر RPCs محددة النطاق.
+- تمييز الأصفر/الأحمر للمجهول مستقل عن شارة التكرار.
+- إنشاء الرف يتطلب اختيار الأب التنظيمي داخل الفرع ونطاق إسناد العداد. حاجز الخادم يمنع الانتقال إلى `review` أو `completed` مع أي طلب غير معتمد.
+
+## ترحيلات rawaea-staging المطبقة
+- `20261210193935` — `countflow_pending_intake_capture_resolution_lve_847`
+- `20261210194645` — `countflow_pending_intake_assignment_scope_direction_fix_v1`
+- `20261210195856` — `countflow_pending_intake_legacy_product_barcode_alias_v1`
+- `20261210200006` — `countflow_pending_intake_known_site_navigation_scope_v1`
+- `20261210200037` — `countflow_pending_intake_resolved_shelf_descendant_scope_v1`
+- `20261210200310` — `countflow_pending_intake_auditor_atomic_count_entry_v1`
+- `20261210200645` — `countflow_pending_intake_product_alias_all_resolution_paths_v1`
+- `20261210200754` — `countflow_pending_intake_alias_direct_access_deny_v1`
+- `20261210201029` — `countflow_pending_intake_shelf_parent_selection_v1`
+- `20261210201607` — `countflow_pending_intake_lifecycle_barrier_v1`
+- `20261210202239` — `countflow_pending_intake_approved_unit_override_v1`
+
+- مرجع المخطط التراكمي: `database/migrations/20261210_countflow_pending_unknown_intake_current_snapshot.sql` — مرجع توثيقي، ليس ترحيلًا لإعادة التطبيق.
+- اختبار الخادم: `tests/countflow-pending-intake-rollback.sql`.
+- اختبارات الواجهة: `tests/unit/countflow-quality.test.mjs` و`tests/e2e/smoke.spec.ts`.
+
+---
+
 # LVE-2026-12-10-ASSIGNMENT-SUBTREE-INTEGRATION — COMPLETED
 
 - **الحالة:** COMPLETED — توحيد الإسناد الهرمي عبر تطبيق المشرف والعداد وRLS وRPC وStorage.
