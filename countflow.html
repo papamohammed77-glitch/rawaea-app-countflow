@@ -1047,12 +1047,11 @@ function counterIsDescendantOf(locationId,ancestorId){
 }
 function counterScanSequenceState(siteId='',shelfId='',pendingSiteId=null,pendingShelfId=null){
  if(pendingShelfId)return 2;
- if(shelfId&&(siteId||pendingSiteId))return 2;
- if(pendingSiteId)return 1;
- const site=(counterSites||[]).find(row=>row.id===siteId);if(!site)return 0;
+ if(!siteId&&!pendingSiteId)return 0;
  if(!shelfId)return 1;
  const shelf=(locations||[]).find(row=>row.id===shelfId);
- if(!shelf||counterIsSiteLocation(shelf)||!counterIsDescendantOf(shelf.id,site.id))return 1;
+ if(!shelf||counterIsSiteLocation(shelf))return 1;
+ if(siteId&&!counterIsDescendantOf(shelf.id,siteId))return 1;
  if((allLocations||[]).some(row=>row.parent_id===shelf.id))return 1;
  return 2;
 }
@@ -1063,7 +1062,7 @@ function counterSearchStatus(stage=getCounterScanSequenceState()){return $(stage
 function updateCounterScanSequenceUI(){
  const state=getCounterScanSequenceState(),blocked=!session||session.status!=='active'||member?.status!=='active'||localPaused;
  const branch=$('branchBarcodeInput'),shelfInput=$('shelfBarcodeInput'),item=$('itemBarcodeInput');
- if(branch)branch.disabled=blocked;if(shelfInput)shelfInput.disabled=blocked||state===0;if(item)item.disabled=blocked||state!==2;
+ if(branch)branch.disabled=blocked||state!==0;if(shelfInput)shelfInput.disabled=blocked||state===0;if(item)item.disabled=blocked||state!==2;
  for(const [id,disabled] of [['branchFindBtn',blocked||state!==0],['branchCameraBtn',blocked||state!==0],['shelfFindBtn',blocked||state!==1],['shelfCameraBtn',blocked||state!==1],['itemFindBtn',blocked||state!==2],['itemCameraBtn',blocked||state!==2]]){const node=$(id);if(node)node.disabled=disabled}
  if(state!==0){$('branchSearchResults').classList.add('hidden');$('branchSearchStatus').classList.add('hidden')}
  if(state!==2){$('itemSearchResults').classList.add('hidden');$('itemSearchStatus').classList.add('hidden')}
@@ -1075,16 +1074,17 @@ function updateCounterScanSequenceUI(){
  renderCounterStatus();return state;
 }
 function renderCounterShelves(preferredId=null){
- const siteId=$('counterSite')?.value||'';const select=$('location');if(!select)return [];
+ const siteId=selectedCounterSiteId||$('counterSite')?.value||'';
  const allowed=(locations||[]).filter(row=>siteId&&counterIsDescendantOf(row.id,siteId)&&!counterIsSiteLocation(row));
- const leaves=allowed.filter(row=>!(allLocations||[]).some(child=>child.parent_id===row.id));
- const options=leaves,previous=preferredId||select.value;
- select.innerHTML='<option value="">اختر الرف</option>'+options.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name)+' · '+esc(row.code||'')+'</option>').join('');
- select.disabled=!siteId||!options.length;if(previous&&options.some(row=>row.id===previous))select.value=previous;else select.value='';
+ const options=allowed.filter(row=>!(allLocations||[]).some(child=>child.parent_id===row.id));
+ const previous=preferredId||$('location')?.value||activeCounterShelfId||'';
+ const selected=options.find(row=>row.id===previous)||null;
+ $('location').value=selected?.id||'';activeCounterShelfId=selected?.id||null;
+ if(selected)$('shelfBarcodeInput').value=selected.code||selected.name||'';
+ else if(!pendingShelfIntakeId)$('shelfBarcodeInput').value='';
  return options;
 }
 function renderCounterSites(preferredSiteId=null,preferredShelfId=null){
- const select=$('counterSite');if(!select)return [];
  const explicit=[session?.site_location_id,session?.branch_location_id].filter(Boolean);
  let candidates=explicit.map(id=>allLocations.find(row=>row.id===id)).filter(Boolean);
  if(!candidates.length){
@@ -1093,11 +1093,12 @@ function renderCounterSites(preferredSiteId=null,preferredShelfId=null){
   if(outer.length)candidates=outer;
  }
  const seen=new Set();counterSites=candidates.filter(row=>row&&!seen.has(row.id)&&seen.add(row.id));
- select.innerHTML='<option value="">اختر المخزن أو الماركت</option>'+counterSites.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name)+' · '+esc(row.code||'')+'</option>').join('');
  let preferred=preferredSiteId||selectedCounterSiteId||'';
  if(!preferred&&preferredShelfId)preferred=counterSites.find(site=>counterIsDescendantOf(preferredShelfId,site.id))?.id||'';
- if(preferred&&counterSites.some(row=>row.id===preferred))select.value=preferred;else select.value='';
- selectedCounterSiteId=select.value||null;renderCounterShelves(preferredShelfId);updateCounterScanSequenceUI();return counterSites;
+ if(preferred&&!counterSites.some(row=>row.id===preferred))preferred='';
+ selectedCounterSiteId=preferred||null;$('counterSite').value=preferred||'';
+ if(preferred){const row=counterSites.find(item=>item.id===preferred);$('branchBarcodeInput').value=row.code||row.name||''}
+ renderCounterShelves(preferredShelfId);updateCounterScanSequenceUI();return counterSites;
 }
 async function chooseCounterSite(siteId,{silent=false}={}){
  const site=counterSites.find(row=>row.id===siteId);if(!site){toast('الموقع غير متاح ضمن إسنادك.',true);return false}

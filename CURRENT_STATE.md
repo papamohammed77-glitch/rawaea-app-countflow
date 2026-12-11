@@ -1,3 +1,37 @@
+# PHASE 2 CORRECTIVE CHECKPOINT — THREE INPUTS
+
+**Status:** PHASE 2 IMPLEMENTATION CORRECTED / SOURCE VERIFIED.  
+**Main base:** `76fbcb04aae696cb7a50caf674af4757330787c1`.  
+**Scope:** `countflow.html`, `tests/unit/countflow-quality.test.mjs`. No database changes.
+
+## Verified source contract
+
+- Three independent text inputs exist exactly once: `branchBarcodeInput`, `shelfBarcodeInput`, `itemBarcodeInput`.
+- Three independent camera buttons exist exactly once: `branchCameraBtn`, `shelfCameraBtn`, `itemCameraBtn`.
+- Branch autocomplete and item autocomplete use separate result lists.
+- Shelf and Item begin disabled and are gated by the current sequence; Branch becomes locked after context is established.
+- No visible `counterSite` / `location` selects remain. The two retained hidden inputs are UUID state adapters only.
+- Removed option-list DOM writes and option insertion from those hidden adapters.
+- Fixed sequence classification so a shelf with children cannot satisfy the final shelf step. Raw unknown branch/shelf markers retain their sequential semantics.
+- Camera decoder now calls the stage-aware three-field handler.
+
+## Validation
+
+- HTML id cardinality checks: PASS.
+- Three camera id cardinality checks: PASS.
+- Legacy unified-scanner identifiers in Counter source: NONE.
+- Visible select controls for branch/shelf: NONE.
+- Hidden-adapter option DOM writes: NONE.
+- Inline JavaScript syntax check: PASS.
+- Unit test file parse check: PASS.
+- Full GitHub CI has not yet been rerun on this corrective commit; the preceding run `48776431977` on the prior SHA failed 9 of 274 tests. The failure sources are being remediated, not relabelled as passed.
+
+## Next
+
+Proceed immediately to Phase 3: remove all Counter-side pending-intake reads/writes; save unknown item/branch/shelf identifiers directly into `count_entries` through IndexedDB; preserve the live RLS and scope guards; update My Log to use raw `count_entries`.
+
+---
+
 # LVE-2026-12-11-SEPARATE-BARCODE-DIRECT-ENTRY-PHASE2 — THREE FIELD UI
 
 **الحالة:** PHASE 2 IMPLEMENTED / SOURCE-STATIC VERIFIED; runtime CI pending.  

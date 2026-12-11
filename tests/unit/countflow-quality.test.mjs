@@ -1944,8 +1944,8 @@ test("Barcode entry supports camera scan, external scanner, manual entry and aut
  assert.match(admin,/function generateInternalItemBarcode\(/);
  assert.match(admin,/if\(method==='mass'&&!String\(\$\('itemBarcode'\)\.value\|\|''\)\.trim\(\)\)/);
  assert.match(admin,/id="itemBarcode" required inputmode="text"/);
- assert.match(counter,/\.eq\('barcode',String\(code\)\.trim\(\)\)/);
- assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
+ assert.match(counter,/\.eq\('barcode',raw\)/);
+ assert.match(counter,/\.contains\('units',\[\{barcode:raw\}\]\)/);
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
 });
 
@@ -2049,7 +2049,7 @@ test("LVE-790: client catalog link to a project uses the scoped attach RPC and n
  const attachHelper=admin.slice(attachStart,attachEnd);
  assert.doesNotMatch(attachHelper,/from\('count_products'\)\.insert/);
  const counter=read("countflow.html");
- assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
+ assert.match(counter,/\.contains\('units',\[\{barcode:raw\}\]\)/);
  assert.match(counter,/scan_code:scannedProductCode\|\|product\.barcode\|\|product\.sku/);
 });
 
@@ -2100,7 +2100,7 @@ test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned uni
  assert.match(counter,/function counterUnitRows\(product\)/);
  assert.match(counter,/function counterUnitByBarcode\(product,code\)/);
  assert.match(counter,/factor_to_base/);
- assert.match(counter,/\.contains\('units',\[\{barcode:String\(code\)\.trim\(\)\}\]\)/);
+ assert.match(counter,/\.contains\('units',\[\{barcode:raw\}\]\)/);
  assert.match(counter,/renderCounterProductUnits\(product,selectedUnit=null\)/);
  assert.match(counter,/select\.value=selected;select\.disabled=!!\(fastMode\|\|rows\.length<=1/);
  assert.match(counter,/await activateCounterProduct\(matched,matchedUnit,code,isCurrent\)/);
@@ -3598,7 +3598,8 @@ test("an uncommitted counter line stays bound to its original location across sc
   assert.ok(source.includes("productLocationId=$('location').value||null"));
   assert.ok(source.includes("productLocationId!==selected.id"));
   assert.ok(source.includes("await applyCounterLocation(id)"));
-  assert.ok(source.includes("await applyCounterLocation(nextId)"));
+  assert.ok(source.includes("await applyCounterLocation(id)"));
+  assert.ok(source.includes("const stage=Number.isInteger(options.stage)?options.stage:getCounterScanSequenceState()"));
   assert.ok(source.includes("productLocationId=task.location_id||null"));
   assert.ok(source.includes("productLocationId=null"));
 });
@@ -4381,8 +4382,9 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   }};
   const site={id:"site-1",code:"SITE-1",name:"المخزن",location_type:"warehouse",parent_id:null};
   const location={id:"loc-1",code:"LOC-1",name:"رف 1",location_type:"shelf",parent_id:"site-1"};
+  let testScanStage=1;
   const context={
-    session:{status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,
+    session:{status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,getCounterScanSequenceState:()=>testScanStage,
     counterSites:[site],locations:[location],allLocations:[site,location],selectedCounterSiteId:null,
     counterIsSiteLocation:row=>["site","warehouse","market"].includes(row.location_type),
     counterIsDescendantOf:(id,ancestor)=>id===ancestor||(id==="loc-1"&&ancestor==="site-1"),
@@ -4393,14 +4395,16 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   const shelf=await resolve("LOC-1");
   assert.equal(shelf.type,"location");assert.equal(shelf.data.kind,"shelf");assert.equal(shelf.data.location.id,"loc-1");
   assert.equal(calls.length,0,"Assigned location code must resolve before product/unit queries");
+  testScanStage=0;
   const siteResult=await resolve("SITE-1");
   assert.equal(siteResult.type,"location");assert.equal(siteResult.data.kind,"site");
+  testScanStage=2;
   const unit=await resolve("UNIT-12");
   assert.equal(unit.type,"unit");assert.equal(unit.data.product.id,"p1");assert.equal(unit.data.unit.name,"كرتونة");
   const item=await resolve("PRODUCT-1");
   assert.equal(item.type,"product");assert.equal(item.data.product.id,"p1");
   const unknown=await resolve("NOT-FOUND");
-  assert.equal(unknown.error,"الباركود غير معروف");
+  assert.equal(unknown.type,"unknown");
   assert.ok(calls.some(row=>row.barcode==="PRODUCT-1"),"Product lookup must use count_products.barcode");
   assert.ok(calls.some(row=>row.units),"Unit lookup must query the existing units JSONB");
 });
@@ -4522,14 +4526,14 @@ test("Counter resolves a previously approved project barcode alias without writi
   const context={
     session:{id:"session-1",status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,
     counterSites:[],locations:[],allLocations:[],selectedCounterSiteId:null,
-    counterIsSiteLocation:()=>false,counterIsDescendantOf:()=>false,
+    getCounterScanSequenceState:()=>2,counterIsSiteLocation:()=>false,counterIsDescendantOf:()=>false,
     counterUnitRows:()=>[], $:()=>({value:""})
   };
   const resolve=vm.runInNewContext("(()=>{"+resolverSource+";return resolveBarcode})()",context);
   const result=await resolve("ALIAS-OLD");
   assert.equal(result.type,"product");
   assert.equal(result.data.product.id,"legacy-p1");
-  assert.equal(result.data.matchedBy,"pending-intake-alias");
+  assert.equal(result.data.matchedBy,"barcode-alias");
   assert.ok(rpcCalls.some(call=>call.name==="count_resolve_location_barcode_alias"));
   assert.ok(rpcCalls.some(call=>call.name==="count_resolve_product_barcode_alias"&&call.args.p_barcode==="ALIAS-OLD"));
   assert.ok(!queryCalls.some(call=>call.sku==="ALIAS-OLD"),"The approved alias must resolve before falling through to SKU search.");
