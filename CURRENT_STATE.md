@@ -1,3 +1,60 @@
+# PHASE 4 — UNKNOWN BARCODE SUPERVISOR / E2E VERIFICATION
+
+**Overall result:** NOT FULLY VERIFIED — Database trigger E2E **PASS**; automated Browser E2E **PENDING / NOT CONFIRMED**.  
+**Date:** 2026-12-12 (Africa/Cairo).  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main`.  
+**Verification code HEAD:** `5c403b24c35d406491f0c8e6cceca0ebc6765d51`.  
+**Final report:** `Reports/FINAL_EXECUTION_REPORT_UNKNOWN_BARCODE.md`.
+
+## Verified database path — PASS
+
+A real Supabase transaction was executed against `rawaea-staging` and ended with `ROLLBACK`.
+
+1. An unknown item was inserted directly into `public.count_entries` with `product_id = NULL`, `raw_barcode` set, quantity `7`, and text unit `قطعة`.
+2. The real Admin item-save RPC `public.count_upsert_item_unified(p_payload)` was called using the same barcode and the project-item payload contract used by `countflow-admin.html`'s `saveItemFromEditor()`.
+3. The Admin RPC returned `status = SAVED` and a project product ID.
+4. The existing `count_products` product resolver trigger linked that product ID to the previously unknown `count_entries` row.
+5. The test confirmed that raw barcode, quantity, unit, `base_quantity = 7`, and `unit_factor_to_base = 1` were preserved, and that no pending-intake row was created.
+6. The SQL result explicitly returned `phase4_database_e2e = PASS` and `committed_test_rows = 0`.
+
+Post-rollback live counts: `count_entries=0`, `count_products=0`, `count_catalog_products=0`, `count_sessions=0`, `count_assignments=0`, `count_devices=0`, `count_presence=0`, `count_reconciliation_runs=0`, `count_pending_intakes=0`, and QA artifacts `=0`. The only `count_locations` row remaining was the pre-existing fixture row (`1`). No schema, trigger, permission, or permanent data change was made.
+
+## Supervisor implementation repaired
+
+- Fixed the two self-referential `projectId` / `sessionId` declarations that prevented `loadUnknownCountEntries()` from running.
+- Moved `#unknownCountEntriesPanel` outside the legacy `#pendingIntakesRows` innerHTML target, so refreshing old Pending Intakes cannot destroy the direct-count panel.
+- Wired the loader to selected-session changes and authoritative refresh; added request-token checks so an older response cannot overwrite the newly selected operation.
+- Classified raw unknown products separately from unknown shelf / branch context. A product-linked row is no longer labelled as an unknown product.
+- Preserved the read-only yellow/red visual: background `#fff7cc`, red border `#dc2626`, and explicit `غير معروف` badge for unresolved raw identifiers.
+- Inline Supervisor JavaScript syntax check passed.
+
+## Automated browser / CI status — NOT CONFIRMED
+
+The final code/test SHA at the time of this report is `5c403b24c35d406491f0c8e6cceca0ebc6765d51`.
+
+- GitHub Actions `CountFlow quality gate`, run `48898473000`: source/unit tests, Deno type-check, application-script validation, and Cloudflare Pages build completed successfully; its Playwright discovery/public-shell step remained `in_progress` at the last check.
+- GitHub Actions `CountFlow Counter Quality`, run `48898473049`: unit/source-contract tests completed successfully; its Counter browser E2E step remained `in_progress` at the last check.
+- The updated Playwright suite includes a direct unknown-`count_entries` Supervisor card assertion for yellow/red computed styles and disappearance after the item is linked. The Counter offline E2E asserts three direct table INSERTs and that the old RPC/pending route receives zero calls.
+- These browser steps did not return a final conclusion or completed logs during this task. Therefore the browser E2E must **not** be recorded as PASS. Earlier completed CI attempts failed on outdated test expectations for the removed unknown-entry RPC and the revised shelf-state gate; those test contracts were updated on the code/test SHA above, but the resulting browser run was still pending.
+
+## Phase 4 final status
+
+| Check | Result |
+|---|---|
+| Supervisor direct `count_entries` read and styling in source | FIXED / SOURCE VERIFIED |
+| Supervisor syntax and selected-session refresh wiring | PASS |
+| DB direct insert with `product_id=NULL` | PASS |
+| Admin save RPC creates matching project product | PASS |
+| Existing trigger links `product_id` | PASS |
+| Quantity / unit / raw barcode retained | PASS |
+| Pending-intake table remains untouched | PASS |
+| QA database rows after rollback | ZERO |
+| Playwright Browser E2E / full CI conclusion | PENDING — NOT CONFIRMED |
+
+**Overall:** Phase 4 remains **NOT FULLY VERIFIED** because the browser E2E jobs did not complete with a recorded conclusion. Database trigger behavior is proven. Do not mark the complete Phase 4 E2E as PASS until the two pending Playwright jobs reach a final result.
+
+---
+
 # USER-SEQUENCED PHASE 3 — LOGIC ONLY — DIRECT count_entries INSERT — COMPLETED
 
 **Status:** Phase 3 (Logic) is completed. Ready for Phase 4.  
