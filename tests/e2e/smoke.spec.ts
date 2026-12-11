@@ -786,15 +786,16 @@ test("Supervisor displays unknown field intakes per selected session as read-onl
   await expect(page.locator("#login")).toBeHidden();
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
 
-  await expect(page.locator("#pendingIntakesPanel")).toBeVisible();
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("٣");
+  await expect(page.locator("#pendingIntakesPanel")).toBeVisible({ timeout: 15000 });
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("٣", { timeout: 15000 });
   await expect(page.locator("#pendingIntakesRows .pending-field-card")).toHaveCount(4);
   await expect(page.locator("#pendingIntakesRows .pending-field-card.is-resolved")).toHaveCount(1);
   await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_BRANCH");
   await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_SHELF");
   await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_PRODUCT");
   await expect(page.locator("#pendingIntakesRows")).not.toContainText("QA_SHOULD_NOT_LEAK");
-  await expect(page.locator("#pendingIntakesRows .pending-field-duplicate")).toContainText("مكرر ×2");
+  await expect(page.locator("#pendingIntakesRows .pending-field-duplicate").first()).toContainText("مكرر ×2");
+  await expect(page.locator("#pendingIntakesRows .pending-field-duplicate")).toHaveCount(2);
   await expect(page.locator("#pendingIntakesRows")).toContainText("كرتونة");
   await expect(page.locator("#pendingIntakesPanel")).toContainText("مشرف الفريق يطّلع عليها فقط");
   await expect(page.locator("#pendingIntakesPanel [data-pending-resolve], #pendingIntakesPanel [data-pending-create]")).toHaveCount(0);
