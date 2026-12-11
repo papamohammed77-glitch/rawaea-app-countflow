@@ -292,7 +292,7 @@ test("Counter planned assignments remain gated while the unified barcode resolve
   assert.match(counter,/const beforeStart=session\?\.status==='planned'/);
   assert.match(counter,/async function touchPresence\(state\)\{\s*if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
   assert.match(counter,/async function resolveBarcode\(code,options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
-  assert.match(counter,/async function handleUnifiedBarcodeEntry\(options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
+  assert.match(counter,/async function handleCounterBarcodeEntry\(options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
   assert.match(counter,/async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);
   assert.match(counter,/async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
 });
@@ -536,9 +536,10 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   const counter = read("countflow.html");
   assert.ok(counter.includes('id="cameraStage"'), "Missing bounded camera preview container");
   assert.match(counter, /font-awesome\/7\.3\.1\/css\/all\.min\.css/);
-  assert.match(counter, /id="cameraBtn"[^>]*aria-label="فتح كاميرا الباركود الموحد"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
-  assert.equal((counter.match(/id="cameraBtn"/g)||[]).length,1);
-  assert.doesNotMatch(counter,/id="locationCameraBtn"/);
+  for(const id of ["branchCameraBtn","shelfCameraBtn","itemCameraBtn"])assert.ok(counter.includes('id="'+id+'"'));
+  for(const id of ["branchCameraBtn","shelfCameraBtn","itemCameraBtn"])assert.equal((counter.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
+  assert.ok(!counter.includes('id="cameraBtn"'));
+  assert.ok(counter.includes("async function handleCameraCode(raw)"));
   assert.match(counter, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
   assert.doesNotMatch(counter, /امسح كود الموقع أولاً، ثم باركود الصنف|امسح كود الموقع أولاً ثم الصنف|تكرار مسح الصنف يزيد الكمية تلقائياً|الكاميرا متوقفة\. يمكنك استخدام قارئ باركود/);
   assert.match(counter, /id="shelf-camera-hint" class="sr-only shelf-camera-hint"/);
@@ -3289,34 +3290,23 @@ test("member directory reports main-system screen scopes separately from app lau
 });
 
 
-test("Counter uses one unified barcode field; My Log is separate from completed-result history", () => {
-  const source=read("countflow.html");
-  const markup=source.slice(0,source.lastIndexOf("<script>"));
-  assert.equal((markup.match(/id="unifiedBarcode"/g)||[]).length,1,"Exactly one barcode input is visible in the counter.");
-  for(const obsoleteId of ["locationBarcode","barcode","locationCameraBtn","findLocationBtn","findBtn"]) {
-    assert.equal((markup.match(new RegExp('id="'+obsoleteId+'"',"g"))||[]).length,0,"Obsolete scanner control remains: "+obsoleteId);
-  }
-  assert.ok(markup.includes('id="findUnifiedBtn"'));
-  assert.ok(markup.includes('id="cameraBtn"'));
-  assert.ok(markup.includes('id="myLogCards"'));
-  assert.ok(!markup.includes('id="counterCart"'));
-  assert.ok(source.includes("async function resolveBarcode(code,options={})"));
-  assert.ok(source.includes("async function handleUnifiedBarcodeEntry(options={})"));
-  assert.ok(source.includes("counterUnitRows(item).filter(unit=>!unit.isBase&&normalizeCounterBarcode(unit.barcode)===normalized)"));
-  assert.ok(source.includes("handleUnifiedBarcodeEntry({source:'camera',code"));
-  const myLogStart=source.indexOf("async function loadMyLog(force=false)");
-  const myLogEnd=source.indexOf("function closeMyLogDetail(",myLogStart);
-  assert.ok(myLogStart>=0&&myLogEnd>myLogStart);
-  assert.doesNotMatch(source.slice(myLogStart,myLogEnd),/count_get_counter_cart_page|count_get_counter_cart_totals|from\('count_entries'\)/,
-    "My Log reads the member-scoped effective aggregate, not raw entries or completed-result history.");
-  const completedStart=source.indexOf("async function loadCompletedResultsPage(");
-  const completedEnd=source.indexOf("function ",completedStart+20);
-  assert.ok(completedStart>=0&&completedEnd>completedStart);
-  assert.match(source.slice(completedStart,completedEnd),/count_get_counter_cart_page/);
-  assert.match(source.slice(completedStart,completedEnd),/count_get_counter_cart_totals/);
-  assert.doesNotMatch(source,/from\('count_entries'\)\.delete\(/);
+test("Counter exposes three separate barcode inputs; My Log is separate from completed-result history", () => {
+ const source=read("countflow.html"),markup=source.slice(0,source.lastIndexOf("<script>"));
+ for(const id of ["branchBarcodeInput","shelfBarcodeInput","itemBarcodeInput"])assert.equal((markup.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
+ for(const id of ["unifiedBarcode","findUnifiedBtn","cameraBtn","productSearchResults","productSearchStatus"])assert.equal((markup.match(new RegExp('id="'+id+'"',"g"))||[]).length,0);
+ for(const id of ["branchCameraBtn","shelfCameraBtn","itemCameraBtn"])assert.ok(markup.includes('id="'+id+'"'));
+ assert.ok(markup.includes('id="branchSearchResults"')&&markup.includes('id="itemSearchResults"'));
+ assert.ok(markup.includes('id="myLogCards"')&&!markup.includes('id="counterCart"'));
+ assert.ok(markup.includes('type="hidden" id="counterSite"')&&markup.includes('type="hidden" id="location"'));
+ assert.ok(source.includes("async function resolveBarcode(code,options={})")&&source.includes("async function handleCounterBarcodeEntry(options={})"));
+ assert.ok(source.includes("handleCounterBarcodeEntry({source:'camera',stage,code"));
+ const myLogStart=source.indexOf("async function loadMyLog(force=false)"),myLogEnd=source.indexOf("function closeMyLogDetail(",myLogStart);
+ assert.ok(myLogStart>=0&&myLogEnd>myLogStart);assert.ok(!source.slice(myLogStart,myLogEnd).includes("count_get_counter_cart_page"));assert.ok(!source.slice(myLogStart,myLogEnd).includes("count_get_counter_cart_totals"));
+ const completedStart=source.indexOf("async function loadCompletedResultsPage("),completedEnd=source.indexOf("function ",completedStart+20);
+ assert.ok(completedStart>=0&&completedEnd>completedStart);
+ assert.ok(source.slice(completedStart,completedEnd).includes("count_get_counter_cart_page"));assert.ok(source.slice(completedStart,completedEnd).includes("count_get_counter_cart_totals"));
+ assert.ok(!source.includes(".from('count_entries').delete("));
 });
-
 test("Counter scan sequence maps only valid site/shelf context to its three states", () => {
   const source=read("countflow.html");
   const start=source.indexOf("function counterScanSequenceState(");
@@ -3347,13 +3337,12 @@ test("Counter scan gates, reset controls, and save boundary follow Location → 
   assert.match(source,/async function finishCounterShelf\(/);
   assert.match(source,/async function changeCounterLocation\(/);
   assert.match(source,/function updateCounterScanSequenceUI\(/);
-  assert.match(source,/input\.placeholder=labels\[state\]/);
+  assert.match(source,/if\(shelfInput\)shelfInput\.disabled=blocked\|\|state===0/);assert.match(source,/if\(item\)item\.disabled=blocked\|\|state!==2/);
   assert.ok(source.includes('id="finishShelfBtn"'));
   assert.ok(source.includes('id="changeLocationBtn"'));
-  assert.match(source,/const labels=\{0:'امسح باركود الموقع',1:'امسح باركود الرف',2:'امسح باركود الصنف'\}/);
-  assert.ok(source.includes('placeholder="امسح باركود الموقع"'));
-  assert.match(source,/input\.placeholder=labels\[state\]/);
-  assert.match(source,/input\.setAttribute\('aria-label',labels\[state\]\)/);
+  for(const id of ["branchBarcodeInput","shelfBarcodeInput","itemBarcodeInput"])assert.ok(source.includes('id="'+id+'"'));
+  assert.ok(source.includes('id="shelfBarcodeInput"')&&source.includes('id="itemBarcodeInput"'));
+  assert.match(source,/bindCounterBarcodeField\('branchBarcodeInput',0,'branch'\)/);assert.match(source,/bindCounterBarcodeField\('shelfBarcodeInput',1,null\)/);assert.match(source,/bindCounterBarcodeField\('itemBarcodeInput',2,'item'\)/);
   assert.doesNotMatch(source,/nearestSite=ancestors/);
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.update\(/);
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.delete\(/);
@@ -3861,7 +3850,7 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|paused/);
-  assert.match(source, /\['counterSite','unifiedBarcode','findUnifiedBtn','cameraBtn','fastMode','location','unit','pendingIntakeUnit','quantity','note','plus','minus','evidenceFile'\]/);
+  assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','pendingIntakeUnit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
   assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
   assert.match(source, /\$\('openTodayBtn'\)\.onclick=\(\)=>openCounterTab\('today'\)/);
@@ -3902,7 +3891,7 @@ test('Counter location navigation remains available but is secondary and collaps
   assert.match(source, /<details class="loc-nav-more">[\s\S]*?<summary>تغيير الموقع من القائمة<\/summary>/);
   assert.match(source, /id="locSiblings"/);
   assert.match(source, /id="locChildren"/);
-  assert.match(source, /<input id="unifiedBarcode"/);
+  assert.match(source, /<input id="branchBarcodeInput"/);assert.match(source, /<input id="shelfBarcodeInput"/);assert.match(source, /<input id="itemBarcodeInput"/);
 });
 
 

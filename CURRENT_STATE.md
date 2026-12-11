@@ -1,3 +1,51 @@
+# LVE-2026-12-11-SEPARATE-BARCODE-DIRECT-ENTRY-PHASE2 — THREE FIELD UI
+
+**الحالة:** PHASE 2 IMPLEMENTED / SOURCE-STATIC VERIFIED; runtime CI pending.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**Supabase:** `rawaea-staging` (DB contract unchanged in this phase).  
+**Parent:** `001eda0ca9c1d3df7fd0813693537a3d704973ab`.
+
+## التغييرات
+
+- أزيل عنصر الإدخال الموحد `unifiedBarcode` ودالة معالجته باسمها القديم من `countflow.html`.
+- أزيلت قوائم الاختيار المرئية `counterSite` و`location`. بقيت قيمهما كحقلين مخفيين غير تفاعليين للحفاظ على تكامل معرفات الفرع/الرف مع المزامنة، المسودات، التنقل، إعادة العد، والصور. لا توجد عليهما قوائم خيارات أو event listeners.
+- أضيفت ثلاثة حقول منفصلة:
+  - `#branchBarcodeInput` — «الفرع (الماركت/المخزن)».
+  - `#shelfBarcodeInput` — «الرف».
+  - `#itemBarcodeInput` — «الصنف».
+- أضيف زر كاميرا مستقل لكل حقل: `branchCameraBtn`, `shelfCameraBtn`, `itemCameraBtn`؛ قارئ الكاميرا المشترك يوجه الرمز إلى الحقل النشط وفق ترتيب الفرع ← الرف ← الصنف.
+- أضيف البحث الذكي المنفصل للفرع والصنف؛ الفرع يبقى ضمن نطاق المواقع المسندة فقط، والرف يقبل الكاميرا والكتابة اليدوية دون اقتراحات.
+- الرف والصنف معطلان في HTML الابتدائي. دالة التسلسل تعطل الرف حتى تثبيت/حفظ سياق الفرع، وتعطل الصنف حتى تثبيت/حفظ سياق الرف. تُحدّث الحقول الثلاثة في IndexedDB draft وتستعيد بعد إعادة تحميل التطبيق.
+- حُولت reset الخاص بمحددات الموقع إلى إعادة ضبط قيم الحقول المخفية. وأزيل اعتماد شاشة إعادة العد على إدراج `<option>` داخل عنصر الموقع القديم.
+
+## التحقق
+
+- ثلاثة حقول إدخال ظاهرة بالمعرفات المطلوبة، كل واحد مرة واحدة.
+- أزرار الكاميرا الثلاثة موجودة مرة واحدة.
+- صفر قوائم `select#counterSite` أو `select#location`.
+- لا توجد في `countflow.html` إشارات `unifiedBarcode`, `findUnifiedBtn`, `handleUnifiedBarcodeEntry`, `cameraBtn`, أو حاويات نتائج البحث الموحدة.
+- فحص تركيب JavaScript للبرنامج المضمن نجح.
+- فحص مراجع DOM القديمة للقوائم (`.innerHTML`, `.insertAdjacentHTML`, event listeners عليها) أعاد صفر نتائج.
+- اختبارات عقد الواجهة حُدثت لتتوقع الحقول الثلاثة والكاميرات المنفصلة.
+- لم تنفذ بعد اختبارات المتصفح E2E ولا قبول كاميرا على جهاز حقيقي. نتيجة CI بعد commit مطلوبة، ولا أعتبرها ناجحة مسبقًا.
+
+## ما لم يتغير بعد
+
+مسار حفظ الرموز المجهولة ما زال قيد المعالجة في هذه المرحلة فقط؛ سيُستبدل في المرحلة 3 بمسار مباشر إلى `count_entries` عبر طابور IndexedDB. لم تُحذف بعد الدوال والقراءات القديمة الخاصة بـ`count_pending_intakes`، ولا أدعي اكتمال قاعدة «لا pending table» قبل إتمام المرحلة 3.
+
+## حالة المراحل
+
+| المرحلة | الحالة |
+|---|---|
+| 1 — مخطط DB وآليات الحل | COMPLETED / VERIFIED |
+| 2 — الحقول الثلاثة المنفصلة | IMPLEMENTED / STATIC VERIFIED |
+| 3 — حفظ مباشر في `count_entries` + IndexedDB | NEXT |
+| 4 — المشرف + E2E trigger verification | NOT STARTED |
+
+## تسليم الاستمرارية
+
+في المرحلة 3 افحص مجددًا `syncQueue()`, `saveCount()`, `queueCount()`, IndexedDB queue schema، `count_record_entry`، `count_pending_intakes` وقراءة «سجلي». المطلوب إزالة أي write-path أو RPC إلى pending intake، وإدراج أحداث الصنف/الرف/الفرع مباشرة في `count_entries` بــ`raw_barcode`, `raw_shelf_barcode`, `raw_branch_barcode` وعمود `note` الموجود، مع idempotency عبر `client_event_id` وحفظ offline. لا تغير صلاحيات RLS/trigger guard ولا تضعف نطاق الإسناد. اختبر داخل `BEGIN/ROLLBACK` دون ترك بيانات staging. أعد تشغيل Counter Quality وE2E بعد تغييرات المرحلة 2؛ baseline السابق قبل بدء المهمة كان run `48769327548` = failure، لا تستخدمه كدليل نجاح. ابدأ بقراءة هذا الملف وأحدث HEAD وراجع التقرير التالي قبل التعديل.
+
 # LVE-2026-12-11-SEPARATE-BARCODE-DIRECT-ENTRY-PHASE1 — DATABASE ALREADY COMPLIANT / VERIFIED
 
 **الحالة:** PHASE 1 COMPLETED — DATABASE VERIFIED; no redundant DDL applied.  
