@@ -3337,7 +3337,7 @@ test("Counter scan gates, reset controls, and save boundary follow Location → 
   assert.match(source,/async function finishCounterShelf\(/);
   assert.match(source,/async function changeCounterLocation\(/);
   assert.match(source,/function updateCounterScanSequenceUI\(/);
-  assert.match(source,/if\(shelfInput\)shelfInput\.disabled=blocked\|\|state===0/);assert.match(source,/if\(item\)item\.disabled=blocked\|\|state!==2/);
+  assert.match(source,/if\(shelfInput\)shelfInput\.disabled=blocked\|\|state!==1/);assert.match(source,/if\(item\)item\.disabled=blocked\|\|state!==2/);
   assert.ok(source.includes('id="finishShelfBtn"'));
   assert.ok(source.includes('id="changeLocationBtn"'));
   for(const id of ["branchBarcodeInput","shelfBarcodeInput","itemBarcodeInput"])assert.ok(source.includes('id="'+id+'"'));
@@ -4416,7 +4416,9 @@ test("Counter three-field handler saves unknown branch, shelf and item identifie
   assert.ok(source.includes("await beginUnknownProductDraft(code)"));
   assert.ok(source.includes("async function saveDirectUnknownCountEntry()"));
   assert.ok(source.includes("return saveDirectUnknownCountEntry()"));
-  assert.ok(source.includes("rpcName='count_record_unknown_entry'"));
+  assert.ok(source.includes("async function syncUnknownCountEntryDirectly(x)"));
+  assert.ok(source.includes("sb.from('count_entries').insert(payload)"));
+  assert.ok(!source.includes("count_record_unknown_entry"));
   for (const retired of ["count_submit_pending_intake","count_pending_intakes","count_pending_intake_resolutions"]) {
     assert.ok(!source.includes(retired), "Counter must not access retired table/RPC "+retired);
   }
@@ -4483,7 +4485,9 @@ test("Counter routes unresolved offline barcodes into direct count entry events 
   const source=read("countflow.html");
   assert.ok(source.includes("await captureUnknownLocationBarcode(code,sequenceAtStart)"));
   assert.ok(source.includes("await beginUnknownProductDraft(code)"));
-  assert.ok(source.includes("rpcName='count_record_unknown_entry'"));
+  assert.ok(source.includes("async function syncUnknownCountEntryDirectly(x)"));
+  assert.ok(source.includes("sb.from('count_entries').insert(payload)"));
+  assert.ok(!source.includes("count_record_unknown_entry"));
   assert.ok(source.includes("entry_kind:'unknown_count_entry'"));
   assert.ok(source.includes("raw_barcode:rawProduct"));
   assert.ok(source.includes("raw_shelf_barcode:rawShelfBarcode"));
@@ -4618,7 +4622,7 @@ test("Unknown location regression E2E verifies direct count_entries captures for
   assert.ok(start>=0&&end>start);
   const reconnect=source.slice(start,end);
   for(const id of ["#branchBarcodeInput","#shelfBarcodeInput","#itemBarcodeInput"]) assert.ok(reconnect.includes(id));
-  for(const identifier of ["unknown_count_entry","count_record_unknown_entry","raw_branch_barcode","raw_shelf_barcode","raw_barcode"]) assert.ok(reconnect.includes(identifier));
+  for(const identifier of ["unknown_count_entry","sb.from('count_entries').insert(payload)","raw_branch_barcode","raw_shelf_barcode","raw_barcode"]) assert.ok(reconnect.includes(identifier));
   assert.ok(!reconnect.includes("count_pending_intakes"));
   assert.ok(reconnect.includes("expect(synced.oldCalls).toHaveLength(0)"));
   assert.ok(!reconnect.includes("#unifiedBarcode"));
@@ -4669,4 +4673,8 @@ test("Supervisor displays direct unresolved count_entries read-only within the s
   assert.ok(source.includes("unknown-count-entry-card"));
   assert.ok(source.includes(">غير معروف</span>"));
   assert.doesNotMatch(source,/unknownCountEntriesRows[\\s\\S]{0,1800}?(اعتماد|قبول|رفض|resolve_pending)/i);
+  assert.ok(source.includes("const token=++unknownCountEntriesRequest,projectId=project?.id||null,sessionId=session?.id||null"));
+  assert.ok(source.includes("loadUnknownCountEntries()])"));
+  assert.ok(source.includes("background:#fff7cc"));
+  assert.ok(source.includes("border:1px solid #dc2626"));
 });

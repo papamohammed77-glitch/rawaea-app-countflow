@@ -776,6 +776,52 @@ test("Supervisor assignment locations stay inside the selected operation site an
 });
 
 
+test("Supervisor renders direct unknown count_entries in yellow/red and clears the unknown-product card after product linking", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true, false);
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.evaluate(() => {
+    const state=(window as any).__countflowImportMock;
+    const session=state.tables.count_sessions[0],member=state.tables.count_members[0];
+    const branch=state.tables.count_locations.find((row:any)=>row.location_type==="branch");
+    const shelf=state.tables.count_locations.find((row:any)=>row.location_type==="shelf"&&row.parent_id);
+    state.tables.count_entries.push({
+      id:"QA_DIRECT_UNKNOWN_SUPERVISOR",client_event_id:"QA_DIRECT_UNKNOWN_SUPERVISOR_EVENT",
+      project_id:session.project_id,session_id:session.id,member_id:member.id,device_id:"QA-SUP-DEVICE",
+      product_id:null,location_id:shelf.id,branch_location_id:branch.id,
+      quantity:7,unit:"كرتونة",scan_code:"QA_UNKNOWN_SUP_ITEM",raw_barcode:"QA_UNKNOWN_SUP_ITEM",
+      raw_shelf_barcode:null,raw_branch_barcode:null,counted_at:new Date().toISOString(),entry_kind:"count",
+    });
+    state.tables.count_products=[];
+  });
+  await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
+  await expect(page.locator("#unknownCountEntriesCount")).toHaveText("1");
+  await expect(page.locator("#unknownCountEntriesRows .unknown-count-entry-card")).toHaveCount(1);
+  await expect(page.locator("#unknownCountEntriesRows")).toContainText("صنف غير معروف");
+  await expect(page.locator("#unknownCountEntriesRows")).toContainText("QA_UNKNOWN_SUP_ITEM");
+  await expect(page.locator("#unknownCountEntriesRows")).toContainText("غير معروف");
+  const visual=await page.locator("#unknownCountEntriesRows .unknown-count-entry-card").evaluate(element=>{
+    const style=getComputedStyle(element);
+    return {background:style.backgroundColor,border:style.borderTopColor,borderInlineStart:style.borderInlineStartColor};
+  });
+  expect(visual.background).toBe("rgb(255, 247, 204)");
+  expect(visual.border).toBe("rgb(220, 38, 38)");
+  expect(visual.borderInlineStart).toBe("rgb(220, 38, 38)");
+
+  await page.evaluate(() => {
+    const state=(window as any).__countflowImportMock;
+    const row=state.tables.count_entries.find((entry:any)=>entry.id==="QA_DIRECT_UNKNOWN_SUPERVISOR");
+    row.product_id="QA_PRODUCT_LINKED";
+    state.tables.count_products.push({id:"QA_PRODUCT_LINKED",project_id:row.project_id,name:"QA Linked Product",barcode:row.raw_barcode,is_active:true});
+  });
+  await page.locator("#monitorSessionSelect").dispatchEvent("change");
+  await expect(page.locator("#unknownCountEntriesCount")).toHaveText("0");
+  await expect(page.locator("#unknownCountEntriesRows .unknown-count-entry-card")).toHaveCount(0);
+  await expect(page.locator("#unknownCountEntriesRows")).not.toContainText("QA_UNKNOWN_SUP_ITEM");
+  await expect(page.locator("#unknownCountEntriesRows")).toContainText("لا توجد سجلات جرد غير معروفة");
+});
+
 test("Supervisor displays unknown field intakes per selected session as read-only yellow/red records", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true, false, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
@@ -1090,8 +1136,10 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       let range: [number, number] | null = null;
       let countRequested = false;
       let head = false;
+      let operation = "select";
+      let payload: any = null;
       const run = () => {
-        queryCalls.push({ table, filters: filters.map(filter => ({ ...filter })), limit });
+        queryCalls.push({ table, filters: filters.map(filter => ({ ...filter })), limit, operation, payload: operation === "insert" ? payload : null });
         let rows = [...(tables[table] || [])];
         for (const filter of filters) {
           rows = rows.filter(row => {
@@ -1127,6 +1175,26 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
           });
         }
         const total = rows.length;
+        if (operation === "insert" || operation === "upsert") {
+          const values = Array.isArray(payload) ? payload : [payload];
+          const inserted:any[] = [];
+          for (const value of values) {
+            const existing = table === "count_entries"
+              ? tables.count_entries.find((row:any) => row.session_id === value.session_id && row.client_event_id === value.client_event_id)
+              : null;
+            if (existing) { inserted.push(existing); continue; }
+            const row = table === "count_entries"
+              ? { id: "qa-counter-direct-entry-" + (tables.count_entries.length + 1), unit_factor_to_base: 1, base_quantity: Number(value.quantity ?? 0), ...value }
+              : { id: "mock-row-" + (tables[table] || []).length, ...value };
+            (tables[table] ||= []).push(row); inserted.push(row);
+          }
+          rows = inserted;
+        } else if (operation === "update") {
+          rows.forEach((row:any) => Object.assign(row, payload));
+        } else if (operation === "delete") {
+          tables[table] = (tables[table] || []).filter((row:any) => !rows.includes(row));
+          rows = [];
+        }
         if (range) rows = rows.slice(range[0], range[1] + 1);
         if (limit !== null) rows = rows.slice(0, limit);
         return { data: head ? null : rows, error: null, count: countRequested ? total : null };
@@ -1137,7 +1205,10 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
         head = options?.head === true;
         return builder;
       };
-      for (const method of ["insert", "upsert", "update", "delete"]) builder[method] = () => builder;
+      builder.insert = (value: any) => { operation = "insert"; payload = value; return builder; };
+      builder.upsert = (value: any) => { operation = "upsert"; payload = value; return builder; };
+      builder.update = (value: any) => { operation = "update"; payload = value; return builder; };
+      builder.delete = () => { operation = "delete"; return builder; };
       builder.eq = (column: string, value: any) => { filters.push({ column, op: "eq", value }); return builder; };
       builder.neq = (column: string, value: any) => { filters.push({ column, op: "neq", value }); return builder; };
       builder.in = (column: string, value: any[]) => { filters.push({ column, op: "in", value }); return builder; };
@@ -1251,26 +1322,6 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
         }
         if (name === "count_resolve_location_barcode_alias") {
           return navigator.onLine ? { data: null, error: null } : { data: null, error: { message: "Failed to fetch", status: 0 } };
-        }
-        if (name === "count_record_unknown_entry") {
-          const existing = tables.count_entries.find((row: any) =>
-            row.session_id === args.p_session_id && row.client_event_id === args.p_client_event_id
-          );
-          if (existing) return { data: existing, error: null };
-          const row = {
-            id: "qa-counter-unknown-entry-" + (tables.count_entries.length + 1),
-            client_event_id: args.p_client_event_id,
-            project_id: project.id, session_id: args.p_session_id, member_id: member.id,
-            device_id: args.p_device_id, product_id: args.p_product_id || null,
-            location_id: args.p_location_id || null, branch_location_id: args.p_branch_location_id || null,
-            quantity: Number(args.p_quantity), unit: args.p_unit, unit_factor_to_base: 1,
-            base_quantity: Number(args.p_quantity), scan_code: args.p_scan_code,
-            note: args.p_note || null, raw_barcode: args.p_raw_barcode || null,
-            raw_shelf_barcode: args.p_raw_shelf_barcode || null, raw_branch_barcode: args.p_raw_branch_barcode || null,
-            counted_at: new Date().toISOString(),
-          };
-          tables.count_entries.push(row);
-          return { data: row, error: null };
         }
         if (name === "count_record_entry") {
           const item = tables.count_products.find((candidate: any) => candidate.id === args.p_product_id);
@@ -2528,17 +2579,18 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(3);
   const synced = await page.evaluate(() => ({
     entries: (window as any).__countflowMockTables.count_entries,
-    directCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_unknown_entry"),
-    oldCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_submit_pending_intake"),
+    directCalls: (window as any).__countflowMockQueryCalls.filter((call: any) => call.table === "count_entries" && call.operation === "insert"),
+    oldCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_submit_pending_intake" || call.name === "count_record_unknown_entry"),
     knownCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"),
-  }));
+  }));;
   expect(synced.entries).toHaveLength(3);
   expect(synced.directCalls).toHaveLength(3);
+  expect(synced.directCalls.map((call:any)=>call.payload.entry_kind)).toEqual(["count","count","count"]);
   expect(synced.oldCalls).toHaveLength(0);
   expect(synced.knownCalls).toHaveLength(0);
   expect(synced.entries[0]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01"});
   expect(synced.entries[1]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01"});
-  expect(synced.entries[2]).toMatchObject({quantity:7,unit:"كرتونة",raw_barcode:"QA_UNKNOWN_PRODUCT_01"});
+  expect(synced.entries[2]).toMatchObject({entry_kind:"count",product_id:null,quantity:7,unit:"كرتونة",raw_barcode:"QA_UNKNOWN_PRODUCT_01",note:null});
 
   await page.evaluate(() => {
     (window as any).__countflowMockTables.count_entries.push({
