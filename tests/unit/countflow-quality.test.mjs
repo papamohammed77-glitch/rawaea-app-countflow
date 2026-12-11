@@ -4624,3 +4624,37 @@ test("Unknown location regression E2E verifies pending capture instead of expect
   const reconnect=source.slice(reconnectStart,reconnectEnd);
   assert.ok(!reconnect.includes('dispatchEvent(new Event("online"))'));
 });
+
+
+test("CountFlow Supervisor lists unknown field intakes for the selected session without granting approval controls", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const control=read("countflow-control.html");
+  assert.ok(supervisor.includes('id="pendingIntakesPanel"'));
+  assert.ok(supervisor.includes('id="pendingIntakeCount"'));
+  assert.ok(supervisor.includes('id="pendingIntakesRows"'));
+  assert.ok(supervisor.includes("async function loadPendingIntakes()"));
+  assert.ok(supervisor.includes(".eq('project_id',projectId).eq('session_id',sessionId)"));
+  assert.ok(supervisor.includes("count_pending_intake_resolutions"));
+  assert.ok(supervisor.includes("pending-field-card"));
+  assert.ok(supervisor.includes("pending-field-duplicate"));
+  assert.ok(supervisor.includes("background:#fff7cc"));
+  assert.ok(supervisor.includes("color:#991b1b"));
+  assert.ok(supervisor.includes("loadPendingIntakes()"));
+  assert.doesNotMatch(supervisor,/count_resolve_pending_intake/,"Team supervisor must not receive auditor-only approval actions.");
+  assert.ok(control.includes("count_resolve_pending_intake"),"The monitoring/reviewer app remains the resolution entry point.");
+  assert.ok(control.includes("p_approved_unit:choice.approvedUnit||null"));
+});
+
+
+test("Counter My Log lists server-saved pending intakes for the signed-in member only", () => {
+  const source=read("countflow.html");
+  assert.ok(source.includes("async function renderMyLogPending()"));
+  assert.ok(source.includes("sb.from('count_pending_intakes')"));
+  assert.ok(source.includes(".eq('project_id',project.id).eq('session_id',session.id).eq('member_id',member.id)"));
+  assert.ok(source.includes("count_pending_intake_resolutions"));
+  assert.ok(source.includes("my-log-unknown-row"));
+  assert.ok(source.includes("بانتظار المراجعة والاعتماد"));
+  assert.ok(source.includes("لا تُضاف إلى إجمالي الجرد المعتمد"));
+  assert.ok(source.includes("سجلات المجهول التي أرسلتها"));
+  assert.ok(source.includes("myLogPendingSummary"));
+});

@@ -235,14 +235,14 @@ function ean13(serial: number) {
   return base + String((10 - (sum % 10)) % 10);
 }
 
-async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false) {
+async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false, configureSupervisorPendingScenario = false) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
-  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean }) => {
-    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario } = options;
+  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean; configureSupervisorPendingScenario: boolean }) => {
+    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario } = options;
     const client = {
       id: "00000000-0000-4000-8000-000000000011",
       code: "QA-CARREFOUR",
@@ -644,6 +644,21 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_alerts = [];
           state.tables.count_shelf_images = [];
           state.tables.count_entry_images = [];
+
+          if (configureSupervisorPendingScenario) {
+            const capturedAt = "2026-12-10T08:10:00.000Z";
+            state.tables.count_pending_intakes = [
+              { id:"QA_PENDING_SITE",project_id:project.id,session_id:session.id,member_id:primary.id,device_id:"QA-SUP-DEVICE",scan_kind:"site",scan_code:"QA_UNKNOWN_BRANCH",counted_at:capturedAt,created_at:capturedAt },
+              { id:"QA_PENDING_SHELF",project_id:project.id,session_id:session.id,member_id:primary.id,device_id:"QA-SUP-DEVICE",scan_kind:"shelf",scan_code:"QA_UNKNOWN_SHELF",site_intake_id:"QA_PENDING_SITE",counted_at:capturedAt,created_at:capturedAt },
+              { id:"QA_PENDING_PRODUCT_A",project_id:project.id,session_id:session.id,member_id:primary.id,device_id:"QA-SUP-DEVICE",scan_kind:"product",scan_code:"QA_UNKNOWN_PRODUCT",quantity:7,unit:"كرتونة",site_intake_id:"QA_PENDING_SITE",shelf_intake_id:"QA_PENDING_SHELF",counted_at:capturedAt,created_at:capturedAt },
+              { id:"QA_PENDING_PRODUCT_B",project_id:project.id,session_id:session.id,member_id:primary.id,device_id:"QA-SUP-DEVICE",scan_kind:"product",scan_code:"QA_UNKNOWN_PRODUCT",quantity:2,unit:"كرتونة",site_intake_id:"QA_PENDING_SITE",shelf_intake_id:"QA_PENDING_SHELF",counted_at:"2026-12-10T08:11:00.000Z",created_at:"2026-12-10T08:11:00.000Z" },
+              { id:"QA_PENDING_OTHER_SESSION",project_id:project.id,session_id:"QA_OTHER_SESSION",member_id:primary.id,device_id:"QA-SUP-DEVICE",scan_kind:"product",scan_code:"QA_SHOULD_NOT_LEAK",quantity:99,unit:"قطعة",counted_at:capturedAt,created_at:capturedAt },
+            ];
+            state.tables.count_pending_intake_resolutions = [
+              { id:"QA_RESOLVED_SITE",intake_id:"QA_PENDING_SITE",project_id:project.id,session_id:session.id,resolved_location_id:site.id,resolved_by:"qa-auditor",resolved_at:capturedAt },
+            ];
+          }
+
           db.realtime = { setAuth: async () => ({}) };
           (window as any).Swal = { fire: async () => ({ isConfirmed: true }) };
           const rotationCalls: any[] = [];
@@ -697,7 +712,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
     
     }
-  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario });
+  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario });
 }
 
 function requireEnv(...values: string[]) {
@@ -758,6 +773,43 @@ test("Supervisor assignment locations stay inside the selected operation site an
   await expect(page.locator("#assignLocationScopeHint")).toContainText("عملية قديمة بلا موقع محدد");
   await expect(page.locator("#assignMember")).toBeEnabled();
   await expect(page.locator("#assignLocation")).toBeEnabled();
+});
+
+
+test("Supervisor displays unknown field intakes per selected session as read-only yellow/red records", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true, false, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+
+  await expect(page.locator("#pendingIntakesPanel")).toBeVisible();
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("٣");
+  await expect(page.locator("#pendingIntakesRows .pending-field-card")).toHaveCount(4);
+  await expect(page.locator("#pendingIntakesRows .pending-field-card.is-resolved")).toHaveCount(1);
+  await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_BRANCH");
+  await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_SHELF");
+  await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_PRODUCT");
+  await expect(page.locator("#pendingIntakesRows")).not.toContainText("QA_SHOULD_NOT_LEAK");
+  await expect(page.locator("#pendingIntakesRows .pending-field-duplicate")).toContainText("مكرر ×2");
+  await expect(page.locator("#pendingIntakesRows")).toContainText("كرتونة");
+  await expect(page.locator("#pendingIntakesPanel")).toContainText("مشرف الفريق يطّلع عليها فقط");
+  await expect(page.locator("#pendingIntakesPanel [data-pending-resolve], #pendingIntakesPanel [data-pending-create]")).toHaveCount(0);
+
+  const visual = await page.locator("#pendingIntakesRows .pending-field-card:not(.is-resolved)").first().evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, borderInlineStart: style.borderInlineStartColor, text: style.color };
+  });
+  expect(visual.background).toBe("rgb(255, 247, 204)");
+  expect(visual.borderInlineStart).toBe("rgb(220, 38, 38)");
+  expect(visual.text).toBe("rgb(127, 29, 29)");
+
+  await page.locator("#monitorSessionSelect").selectOption("");
+  await expect(page.locator("#pendingIntakeCount")).toHaveText("0");
+  await expect(page.locator("#pendingIntakesRows")).toContainText("اختر عملية لعرض سجلاتها.");
 });
 
 test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
@@ -2489,6 +2541,30 @@ test("Counter preserves unknown site, shelf and product captures offline, then s
   expect(synced.queueCalls).toHaveLength(3);
   expect(synced.queueCalls.map((call:any)=>call.args.p_scan_kind)).toEqual(["site","shelf","product"]);
   expect(synced.countCalls).toHaveLength(0);
+
+  await page.evaluate(() => {
+    const tables=(window as any).__countflowMockTables;
+    tables.count_pending_intakes.push({
+      id:"QA_OTHER_COUNTER_PENDING",project_id:"qa-counter-project",session_id:"qa-counter-session",
+      member_id:"qa-other-member",device_id:"qa-other-device",scan_kind:"product",
+      scan_code:"QA_OTHER_COUNTER_BARCODE",quantity:99,unit:"قطعة",
+      counted_at:new Date().toISOString(),created_at:new Date().toISOString()
+    });
+  });
+  await page.locator('#counterBottomNav button[data-tab="history"]').click();
+  await expect(page.locator("#myLogPendingSummary")).toContainText("QA_UNKNOWN_SITE_01");
+  await expect(page.locator("#myLogPendingSummary")).toContainText("QA_UNKNOWN_SHELF_01");
+  await expect(page.locator("#myLogPendingSummary")).toContainText("QA_UNKNOWN_PRODUCT_01");
+  await expect(page.locator("#myLogPendingSummary .my-log-unknown-row")).toHaveCount(3);
+  await expect(page.locator("#myLogPendingSummary")).not.toContainText("QA_OTHER_COUNTER_BARCODE");
+  await expect(page.locator("#myLogPendingSummary")).toContainText("بانتظار المراجعة والاعتماد");
+  const pendingVisual = await page.locator("#myLogPendingSummary .my-log-unknown-row").first().evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { background: style.backgroundColor, borderInlineStart: style.borderInlineStartColor, text: style.color };
+  });
+  expect(pendingVisual.background).toBe("rgb(255, 247, 204)");
+  expect(pendingVisual.borderInlineStart).toBe("rgb(220, 38, 38)");
+  expect(pendingVisual.text).toBe("rgb(127, 29, 29)");
 });
 
 test("six-tab navigation keeps role management separate from users for an isolated Owner session", async ({ page }) => {

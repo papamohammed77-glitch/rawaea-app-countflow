@@ -153,7 +153,16 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 .my-log-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.my-log-card{display:grid;grid-template-columns:64px minmax(0,1fr);align-items:center;gap:10px;min-width:0;width:100%;padding:10px;border:1px solid #e2e8f0;border-radius:15px;background:#fff;text-align:right;color:#172033;cursor:pointer}.my-log-card img{width:64px;height:64px;border-radius:11px;object-fit:cover;background:#f1f5f9}.my-log-card-main{display:grid;gap:4px;min-width:0}.my-log-card-main strong{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
 .my-log-card-main small{font-size:10px;color:#64748b;line-height:1.5;overflow-wrap:anywhere}.my-log-card-location{font-size:10px;color:#64748b;line-height:1.6;overflow-wrap:anywhere}.my-log-card-total{font-size:17px;font-weight:900;color:#0f172a;font-variant-numeric:tabular-nums}.my-log-card-breakdown{font-size:10px;color:#475569;line-height:1.6}
 .my-log-card.duplicate-card{background-color:#fef3c7;border:2px solid #dc2626}.my-log-warning{display:inline-block;margin-inline-start:5px;color:#b91c1c;font-size:1.15em;line-height:1;vertical-align:middle}
-.my-log-pending{padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:11px}.my-log-empty{padding:28px 14px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:15px;background:#fff}
+.my-log-pending{padding:8px 10px;border-radius:10px;background:#fff7ed;color:#9a3412;font-size:11px}
+.my-log-unknown-list{display:grid;gap:7px;margin:9px 0}
+.my-log-unknown-row{padding:10px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:11px;background:#fff7cc;color:#7f1d1d}
+.my-log-unknown-row.is-resolved{background:#f0fdf4;border-color:#15803d;border-inline-start-color:#15803d;color:#166534}
+.my-log-unknown-code{font-weight:900;color:#991b1b;overflow-wrap:anywhere}
+.my-log-unknown-row.is-resolved .my-log-unknown-code{color:#166534}
+.my-log-unknown-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px;font-size:10px;line-height:1.7}
+.my-log-unknown-state{display:inline-flex;padding:2px 7px;border-radius:99px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:900}
+.my-log-unknown-row.is-resolved .my-log-unknown-state{background:#dcfce7;color:#166534}
+.my-log-unknown-warning{font-weight:900;color:#991b1b}.my-log-empty{padding:28px 14px;text-align:center;color:#64748b;border:1px dashed #cbd5e1;border-radius:15px;background:#fff}
 .my-log-modal{position:fixed;inset:0;z-index:1250;display:grid;place-items:center;padding:12px;background:rgba(15,23,42,.55)}.my-log-modal.hidden{display:none}.my-log-dialog{width:min(620px,100%);max-height:min(88dvh,820px);overflow:auto;border-radius:18px;background:#fff;box-shadow:0 24px 70px rgba(15,23,42,.3);padding:15px}
 .my-log-dialog-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid #e2e8f0}.my-log-detail-product{display:grid;grid-template-columns:94px minmax(0,1fr);gap:12px;align-items:center;margin:12px 0}
 .my-log-detail-product img{width:94px;height:94px;object-fit:cover;border-radius:13px;background:#f1f5f9}.my-log-detail-product strong{display:block;font-size:15px;line-height:1.6}.my-log-detail-product small{display:block;color:#64748b;font-size:11px;line-height:1.8;overflow-wrap:anywhere}
@@ -2159,8 +2168,55 @@ function renderMyLog(){
  }).join('')+'</div></section>').join('')+'</section>').join(''):'<div class="my-log-empty">لا توجد نتائج جرد محفوظة لهذه العملية بعد.</div>';
 }
 async function renderMyLogPending(){
- const box=$('myLogPendingSummary');if(!box)return;if(!session||!member){box.innerHTML='';return}
- try{const all=await queueAll(),pending=all.filter(row=>row.session_id===session.id&&row.member_id===member.id&&row.project_id===project.id&&row.device_id===deviceId&&!row.sync_error);box.innerHTML=pending.length?'<div class="my-log-pending" role="status">'+pending.length.toLocaleString('ar-EG')+' عملية محلية تنتظر المزامنة ولا تدخل في الإجمالي المثبت.</div>':''}catch(error){console.warn('My Log pending queue read failed',error)}
+ const box=$('myLogPendingSummary');if(!box)return;
+ if(!session||!member||!project){box.innerHTML='';return}
+ const parts=[];
+ try{
+  const all=await queueAll();
+  const local=all.filter(row=>row.session_id===session.id&&row.member_id===member.id&&row.project_id===project.id&&row.device_id===deviceId&&!row.sync_error);
+  if(local.length)parts.push('<div class="my-log-pending" role="status">'+local.length.toLocaleString('ar-EG')+' عملية محلية تنتظر المزامنة ولا تدخل في الإجمالي المثبت.</div>');
+ }catch(error){console.warn('My Log pending queue read failed',error)}
+ try{
+  const {data,error}=await sb.from('count_pending_intakes')
+   .select('id,scan_kind,scan_code,site_location_id,site_intake_id,shelf_location_id,shelf_intake_id,quantity,unit,counted_at,created_at')
+   .eq('project_id',project.id).eq('session_id',session.id).eq('member_id',member.id)
+   .order('created_at',{ascending:false}).limit(200);
+  if(error)throw error;
+  const rows=data||[],ids=rows.map(row=>row.id);let resolutions=[];
+  if(ids.length){
+   const result=await sb.from('count_pending_intake_resolutions')
+    .select('intake_id,resolved_location_id,resolved_product_id,count_entry_id,approved_unit,resolved_at')
+    .in('intake_id',ids);
+   if(result.error)throw result.error;resolutions=result.data||[];
+  }
+  const resolutionMap=new Map(resolutions.map(row=>[row.intake_id,row]));
+  const duplicateCounts=new Map();
+  for(const row of rows){
+   const key=[row.scan_kind,String(row.scan_code||'').trim().toLocaleLowerCase(),row.site_location_id||row.site_intake_id||'',row.shelf_location_id||row.shelf_intake_id||''].join('|');
+   duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1);
+  }
+  const unresolved=rows.filter(row=>!resolutionMap.has(row.id)).length;
+  if(rows.length){
+   const cards=rows.map(row=>{
+    const resolution=resolutionMap.get(row.id),resolved=!!resolution;
+    const key=[row.scan_kind,String(row.scan_code||'').trim().toLocaleLowerCase(),row.site_location_id||row.site_intake_id||'',row.shelf_location_id||row.shelf_intake_id||''].join('|');
+    const duplicate=duplicateCounts.get(key)>1?'<span class="my-log-warning" title="مسح مكرر"><i class="fa-solid fa-copy" aria-hidden="true"></i> مكرر ×'+duplicateCounts.get(key)+'</span>':'';
+    const kind=row.scan_kind==='site'?'فرع / موقع':row.scan_kind==='shelf'?'رف': 'صنف';
+    const siteLocationId=row.site_location_id||resolutionMap.get(row.site_intake_id)?.resolved_location_id||(row.scan_kind==='site'?resolution?.resolved_location_id:null);
+    const shelfLocationId=row.shelf_location_id||resolutionMap.get(row.shelf_intake_id)?.resolved_location_id||(row.scan_kind==='shelf'?resolution?.resolved_location_id:null);
+    const site=counterSites.find(item=>item.id===siteLocationId)?.name||allLocations.find(item=>item.id===siteLocationId)?.name||rows.find(item=>item.id===row.site_intake_id)?.scan_code||'غير مكتمل';
+    const shelf=allLocations.find(item=>item.id===shelfLocationId)?.name||rows.find(item=>item.id===row.shelf_intake_id)?.scan_code||(row.scan_kind==='site'?'—':'غير مكتمل');
+    const quantity=row.quantity===null||row.quantity===undefined?'—':Number(row.quantity).toLocaleString('ar-EG',{maximumFractionDigits:6});
+    const stamp=row.counted_at||row.created_at;
+    const time=stamp?new Date(stamp).toLocaleString('ar-EG'):'—';
+    const status=resolved?(resolution.count_entry_id?'تم الاعتماد وإضافة الكمية لسجل الجرد':'تم ربط الكيان'):'بانتظار المراجعة والاعتماد';
+    const approved=resolved&&resolution.approved_unit?' · وحدة الاعتماد: '+esc(resolution.approved_unit):'';
+    return '<article class="my-log-unknown-row '+(resolved?'is-resolved':'')+'"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>⚠️ '+esc(kind)+' غير معروف وقت المسح</b><span>'+duplicate+' <span class="my-log-unknown-state">'+esc(status)+'</span></span></div><div class="my-log-unknown-code">'+esc(row.scan_code||'—')+'</div><div class="my-log-unknown-meta"><span>الكمية: '+esc(quantity)+'</span><span>الوحدة الميدانية: '+esc(row.unit||'—')+'</span><span>الموقع: '+esc(site)+'</span><span>الرف: '+esc(shelf)+'</span><span>'+esc(time)+'</span>'+approved+'</div></article>';
+   }).join('');
+   parts.push('<section class="my-log-unknown-list" aria-label="سجلات الاستكمال الميداني"><div class="row"><b class="grow">سجلات المجهول التي أرسلتها</b><span class="pill">'+unresolved.toLocaleString('ar-EG')+' معلّق</span></div>'+cards+'<small class="muted">هذه السجلات محفوظة للمراجعة؛ لا تُضاف إلى إجمالي الجرد المعتمد إلا بعد استكمالها واعتمادها.</small></section>');
+  }
+ }catch(error){console.warn('My Log server pending intake read failed',error);parts.push('<div class="my-log-pending" role="status">تعذر تحديث حالة سجلات الاستكمال الميداني؛ السجلات المحلية محفوظة ويمكن إعادة المحاولة من زر التحديث.</div>')}
+ box.innerHTML=parts.join('');
 }
 async function loadMyLog(force=false){
  const box=$('myLogCards');if(!box)return;if(!session||!member||!deviceId){myLogRows=[];myLogLoadedFor=null;renderMyLog();return}

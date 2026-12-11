@@ -1,3 +1,16 @@
+## 2026-12-11 — Pending field-intake visibility in Counter My Log and Supervisor
+
+This is a UI-only integration over the existing LVE-847 contract; no database migration or permission change was made.
+
+- Counter `countflow.html`: the existing `سجلي` summary now includes the current member's own server-saved pending intakes, filtered by project, selected session and member ID, alongside the pre-existing local offline queue status. Unknown entries remain read-only and explicitly excluded from approved totals until the reviewer resolves them.
+- Team supervisor `Countflow-supervisor.html`: the Today cockpit shows pending site/shelf/product captures for the currently selected session only, with original counter/device/time/quantity/unit/context and resolution state. Unknown records use yellow/red styling; duplicate detection remains separate.
+- Reviewer `countflow-control.html`: remains the sole UI for linking/creating entities and approving pending records. Supervisor read-only visibility does not grant `count.pending.resolve`; auditor does not gain `count.entry.create`.
+- Existing RLS policies already allow the counter to read its own rows and team supervisors with `team.manage` to read project pending rows. No policy, grant, function or role changed.
+- Browser Unit/E2E additions are in `tests/unit/countflow-quality.test.mjs` and `tests/e2e/smoke.spec.ts`. CI must be checked on the commit containing those code/test changes.
+- No persistent Supabase QA data was created; UI fixtures are in Playwright browser mocks.
+
+---
+
 The latest successful code verification was run against commit `c1cfb96cc1c5882939d1508c3192a16e41186fab`:
 - CountFlow quality gate run `48645235785`: 271 source/unit PASS, 48 Playwright PASS, 4 protected-secret tests skipped; SUCCESS.
 - CountFlow Counter Quality run `48645235479`: 271 source/unit PASS, 46 Playwright PASS, 5 protected-secret tests skipped; SUCCESS.
