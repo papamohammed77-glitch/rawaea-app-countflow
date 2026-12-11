@@ -4658,3 +4658,14 @@ test("Counter My Log lists server-saved pending intakes for the signed-in member
   assert.ok(source.includes("سجلات المجهول التي أرسلتها"));
   assert.ok(source.includes("myLogPendingSummary"));
 });
+
+test("Supervisor displays direct unresolved count_entries read-only within the selected project and session", () => {
+  const source=read("Countflow-supervisor.html");
+  assert.ok(source.includes('id="unknownCountEntriesPanel"'));
+  assert.ok(source.includes("async function loadUnknownCountEntries()"));
+  assert.ok(source.includes(".from('count_entries')"));
+  assert.ok(source.includes(".eq('project_id',projectId).eq('session_id',sessionId)"));
+  assert.ok(source.includes("unknown-count-entry-card"));
+  assert.ok(source.includes(">غير معروف</span>"));
+  assert.doesNotMatch(source,/unknownCountEntriesRows[\\s\\S]{0,1800}?(اعتماد|قبول|رفض|resolve_pending)/i);
+});

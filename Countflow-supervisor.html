@@ -28,6 +28,9 @@ window.CF_SUPABASE_READY=(async function(){
 .nav-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.nav-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;background:#e7eef1;color:#4d626f}.nav-tabs button.active{background:var(--navy);color:#fff}.op-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}.op-card{border:1px solid var(--line);border-radius:15px;padding:13px;background:#fff;cursor:pointer;min-width:0;text-align:right}.op-card.selected{border:2px solid var(--teal);background:#f0fdfa}.op-card strong{display:block;overflow-wrap:anywhere}.op-card small{display:block;color:var(--muted);margin-top:5px;line-height:1.7}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.kpi-card{background:#f5f9fa;border:1px solid var(--line);border-radius:14px;padding:13px}.kpi-card strong{display:block;font-size:23px;margin-top:5px}.assignment-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.assignment-card .grow{min-width:150px}@media(max-width:600px){.nav-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.op-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pending-field-card{margin:9px 0;padding:12px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:12px;background:#fff7cc;color:#7f1d1d}.pending-field-card.is-resolved{border-color:#15803d;border-inline-start-color:#15803d;background:#f0fdf4;color:#166534}.pending-field-code{font-weight:900;color:#991b1b;overflow-wrap:anywhere}.pending-field-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;color:#7f1d1d;font-size:11px}.pending-field-state{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:900}.pending-field-card.is-resolved .pending-field-state{background:#dcfce7;color:#166534}.pending-field-duplicate{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:3px 7px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:10px;font-weight:900}.pending-field-note{font-size:11px;line-height:1.7;color:#7f1d1d}
 @media(max-width:600px){.pending-field-meta{gap:6px}}
+
+/* Direct trigger-linked unknown count entries: read-only, visually aligned with pending intake cards. */
+.unknown-count-entry-card{margin:8px 0;padding:11px 12px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:11px;background:#fff7cc;color:#7f1d1d}.unknown-count-entry-card strong{display:block;color:#991b1b;font-size:12px}.unknown-count-entry-card .unknown-code{margin-top:5px;font-weight:900;overflow-wrap:anywhere}.unknown-count-entry-card .unknown-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:10px;line-height:1.7}.unknown-count-entry-card .unknown-badge{display:inline-flex;padding:2px 7px;border-radius:99px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:900}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
@@ -50,7 +53,9 @@ window.CF_SUPABASE_READY=(async function(){
 <div class="panel" id="pendingIntakesPanel" aria-live="polite">
  <div class="row"><b class="grow"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> سجلات ميدانية تحتاج استكمال</b><span class="pill" id="pendingIntakeCount">0</span><button class="soft" id="refreshPendingIntakes" type="button">تحديث</button></div>
  <p class="pending-field-note">هذه سجلات لم تكن كياناتها معروفة وقت المسح. تُحفظ خارج الرصيد المعتمد حتى يربطها المراجع ويعتمدها من تطبيق المراقبة؛ مشرف الفريق يطّلع عليها فقط.</p>
- <div id="pendingIntakesRows"><div class="heat-empty">اختر عملية لعرض سجلاتها.</div></div>
+ <div id="pendingIntakesRows"><div class="heat-empty">اختر عملية لعرض سجلاتها.</div>
+<section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">سجلات الجرد ذات الباركود غير المعروف</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
+</div>
 </div>
 <div class="panel"><div class="row"><b class="grow"><i class="fa-solid fa-list-check" aria-hidden="true"></i> آخر عمليات العد</b><button class="soft" id="refreshLive">تحديث</button></div><div class="scroll"><table><thead><tr><th>الوقت</th><th>المندوب</th><th>الصنف</th><th>الموقع</th><th>الكمية</th><th>الوحدة</th><th>الحالة</th><th>الدليل</th></tr></thead><tbody id="liveRows"></tbody></table></div></div>
 <div class="panel"><b>حالة أفراد الفريق والأجهزة</b><div id="teamPulse" class="scroll"></div></div><div class="panel"><div class="row"><b class="grow">مركز التنبيهات الذكية</b></div><div id="alertsList" class="scroll muted">لا توجد تنبيهات.</div></div></div>
@@ -493,6 +498,57 @@ function renderPendingIntakes(){
   return '<article class="pending-field-card '+(resolved?'is-resolved':'')+'"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(kind)+'</b><span>'+duplicate+'<span class="pending-field-state">'+esc(status)+'</span></span></div><div class="pending-field-code">الباركود: '+esc(row.scan_code||'—')+'</div><div class="pending-field-meta"><span>الكمية: '+esc(quantity)+'</span><span>الوحدة الميدانية: '+esc(row.unit||'—')+'</span><span>العداد: '+esc(memberName)+'</span><span>الجهاز: '+esc(row.device_id||'—')+'</span><span>التوقيت: '+esc(stamp)+'</span></div><div class="pending-field-meta"><span>الموقع: '+esc(site)+'</span><span>الرف: '+esc(shelf)+'</span>'+approvedUnit+'</div></article>';
  }).join('');
 }
+
+async function loadUnknownCountEntries(){
+ const panel=document.getElementById('unknownCountEntriesPanel');
+ const rowsEl=document.getElementById('unknownCountEntriesRows');
+ const countEl=document.getElementById('unknownCountEntriesCount');
+ if(!panel||!rowsEl||!countEl)return;
+ const projectId=projectId;
+ const sessionId=sessionId;
+ if(!projectId||!sessionId){panel.classList.add('hidden');rowsEl.innerHTML='';countEl.textContent='0';return}
+ panel.classList.remove('hidden');
+ rowsEl.innerHTML='<div class="muted">جارٍ تحميل سجلات الباركود غير المعروفة…</div>';
+ const escapeUnknownValue=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+ try{
+  const {data,error}=await sb.from('count_entries')
+   .select('id,member_id,product_id,location_id,branch_location_id,raw_barcode,raw_shelf_barcode,raw_branch_barcode,quantity,unit,scan_code,counted_at')
+   .eq('project_id',projectId).eq('session_id',sessionId)
+   .or('and(product_id.is.null,raw_barcode.not.is.null),and(location_id.is.null,raw_shelf_barcode.not.is.null),and(branch_location_id.is.null,raw_branch_barcode.not.is.null)')
+   .order('counted_at',{ascending:false}).limit(200);
+  if(error)throw error;
+  const rows=data||[];
+  countEl.textContent=rows.length.toLocaleString('ar-EG');
+  if(!rows.length){rowsEl.innerHTML='<div class="muted">لا توجد سجلات جرد غير معروفة في هذه العملية.</div>';return}
+  const productIds=[...new Set(rows.map(row=>row.product_id).filter(Boolean))];
+  const locationIds=[...new Set(rows.flatMap(row=>[row.location_id,row.branch_location_id]).filter(Boolean))];
+  const productNames=new Map(),locationNames=new Map();
+  for(let i=0;i<productIds.length;i+=100){
+   const result=await sb.from('count_products').select('id,name,barcode').in('id',productIds.slice(i,i+100)).eq('project_id',projectId);
+   if(result.error)throw result.error;
+   for(const item of result.data||[])productNames.set(item.id,item.name||item.barcode||'صنف معروف');
+  }
+  for(let i=0;i<locationIds.length;i+=100){
+   const result=await sb.from('count_locations').select('id,name,code').in('id',locationIds.slice(i,i+100)).eq('project_id',projectId);
+   if(result.error)throw result.error;
+   for(const item of result.data||[])locationNames.set(item.id,item.name||item.code||'موقع معروف');
+  }
+  rowsEl.innerHTML=rows.map(row=>{
+   const unknownKind=!row.product_id?'صنف غير معروف':!row.location_id?'رف غير معروف':'فرع غير معروف';
+   const badges=[
+    row.raw_barcode?'<span>باركود الصنف: '+escapeUnknownValue(row.raw_barcode)+(row.product_id?' · '+escapeUnknownValue(productNames.get(row.product_id)||'صنف مربوط'):'')+'</span>':'',
+    row.raw_branch_barcode?'<span>باركود الفرع: '+escapeUnknownValue(row.raw_branch_barcode)+(row.branch_location_id?' · '+escapeUnknownValue(locationNames.get(row.branch_location_id)||'فرع مربوط'):'')+'</span>':'',
+    row.raw_shelf_barcode?'<span>باركود الرف: '+escapeUnknownValue(row.raw_shelf_barcode)+(row.location_id?' · '+escapeUnknownValue(locationNames.get(row.location_id)||'رف مربوط'):'')+'</span>':''
+   ].filter(Boolean).join('');
+   const time=row.counted_at?new Date(row.counted_at).toLocaleString('ar-EG'):'—';
+   return '<article class="unknown-count-entry-card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><strong>'+unknownKind+'</strong><span class="unknown-badge">غير معروف</span></div><div class="unknown-code">'+badges+'</div><div class="unknown-meta"><span>الكمية: '+escapeUnknownValue(Number(row.quantity).toLocaleString('ar-EG',{maximumFractionDigits:6}))+' '+escapeUnknownValue(row.unit||'وحدة')+'</span><span>العداد: '+escapeUnknownValue(row.member_id||'—')+'</span><span>'+escapeUnknownValue(time)+'</span></div></article>';
+  }).join('');
+ }catch(error){
+  console.error('Supervisor unknown count entries load failed',error);
+  rowsEl.innerHTML='<div class="muted" role="status">تعذر تحميل سجلات الجرد غير المعروفة. أعد التحديث؛ لم يتم تغيير أي سجل.</div>';
+ }
+}
+
 async function loadPendingIntakes(){
  const token=++supervisorPendingRequest,sessionId=session?.id||null,projectId=project?.id||null;
  if(!sessionId||!projectId){supervisorPendingIntakes=[];supervisorPendingResolutions=[];renderPendingIntakes();return}
@@ -519,6 +575,8 @@ async function loadPendingIntakes(){
   $('pendingIntakeCount').textContent='—';
  }
 }
+
+ await loadUnknownCountEntries();
 
 async function loadLive(){if(!session){$('liveRows').innerHTML='';$('progressText').textContent='0 / 0';$('progressBar').style.width='0%';heatmapData=null;renderHeatmap(null);return}let entryQuery=sb.from('count_entries').select('id,quantity,unit,scan_code,counted_at,member_id,product_id,location_id').eq('project_id',project.id).eq('session_id',session.id);if(heatmapLocationFilter!==undefined)entryQuery=heatmapLocationFilter?entryQuery.eq('location_id',heatmapLocationFilter):entryQuery.is('location_id',null);const {data,error}=await entryQuery.order('counted_at',{ascending:false}).limit(150);if(error){console.warn('Supervisor entries load failed',error);toast('تعذر تحميل عمليات الجرد. حاول مرة أخرى.');return}const rows=data||[];const ids=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],entryIds=rows.map(x=>x.id);const [m,p,l,k,e]=await Promise.all([sb.from('count_members').select('id,display_name').eq('project_id',project.id),ids.length?sb.from('count_products').select('id,name,sku,image_url,base_unit,catalog_product_id').eq('project_id',project.id).in('id',ids):Promise.resolve({data:[]}),locIds.length?sb.from('count_locations').select('id,name').eq('project_id',project.id).in('id',locIds):Promise.resolve({data:[]}),sb.rpc('count_session_kpis',{p_session_id:session.id}),entryIds.length?sb.from('count_entry_images').select('entry_id,storage_path').eq('project_id',project.id).in('entry_id',entryIds):Promise.resolve({data:[]})]);if(k.error)console.warn('session kpis',k.error.message);const mm=Object.fromEntries((m.data||[]).map(x=>[x.id,x.display_name])),pp=Object.fromEntries((p.data||[]).map(x=>[x.id,x])),ll=Object.fromEntries((l.data||[]).map(x=>[x.id,x.name]));const paths=[...new Set((p.data||[]).filter(x=>{
   const value=String(x.image_url||'');if(!value||/^https:\/\//i.test(value))return false;

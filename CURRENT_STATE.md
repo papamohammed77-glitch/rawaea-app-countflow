@@ -1,38 +1,32 @@
-# LVE-2026-12-11-UNKNOWN-BARCODE-PHASE2 — UNIFIED HIERARCHICAL SCAN UI COMPLETED
+# LVE-2026-12-11-UNKNOWN-BARCODE-PHASE4 — SUPERVISOR DISPLAY COMPLETED / CI VERIFICATION NEXT
 
-**الحالة:** Phase 1 — DATABASE VERIFIED / Phase 2 — UI CODE IMPLEMENTED; Phase 3 — DIRECT UNKNOWN SAVE NEXT.
-**آخر commit قاعدة بيانات:** `10c79d337fa17d448c5d7e50b14dd7e28dcdc435`.
-**الفرع:** `main` فقط. **Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
-**الملف التطبيقي الوحيد في هذه المرحلة:** `countflow.html`.
-**النطاق:** حقل إدخال واحد مرئي، تسلسل فرع ← رف ← صنف، كاميرا موجودة، كتابة يدوية، اقتراحات البحث الذكي.
-**الملاحظة المعمارية:** قوائم `counterSite` و`location` القديمة أُخفيت من واجهة المستخدم مع إبقاء عناصر DOM الداخلية مؤقتًا لتوافق مسارات تحميل الإسناد واستعادة المسودات؛ لم تعدا مدخلين مرئيين أو مطلوبتين من العداد.
+**الحالة:** Phase 1 DATABASE VERIFIED · Phase 2 UI COMMITTED · Phase 3 DIRECT UNKNOWN SAVE + DB ROLLBACK E2E PASS · Phase 4 SUPERVISOR DISPLAY IMPLEMENTED.
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.
+**Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+**نقطة البداية:** `228864ce3c2d341fb9b777f773d563504244c991`.
+**المشرف:** عرض read-only لسجلات `count_entries` غير المحلولة حسب المشروع والجلسة المختارة، مع raw product/branch/shelf والكمية والوحدة والوقت، بخلفية صفراء وحد أحمر ووسم `غير معروف`. لا أزرار اعتماد/قبول/رفض ولا RPC اعتماد.
+**الاختبار:** SQL rollback E2E نجح للربط التلقائي وإعادة الإرسال idempotently. Unit/Playwright source assertions أضيفت للمراحل والواجهة.
 
-## سجل المراحل
+## جدول المراحل الأربع
 
-| المرحلة | الحالة | الإثبات |
-|---|---|---|
-| Phase 1 — Database & automatic triggers | **DONE / DATABASE VERIFIED** | live ledger versions `20261211021057`, `20261211021254`; exact RLS INSERT helper retained. |
-| Phase 2 — Unified hierarchical UI | **DONE / CODE IMPLEMENTED** | القوائم المنسدلة مخفية؛ الحقل الوحيد يبدّل placeholder حسب الحالة؛ resolver stage-locked؛ اقتراحات الفروع محلية من نطاق إسنادك؛ بحث الأصناف يبدأ من حرفين بعد اختيار الرف. |
-| Phase 3 — Unknown direct save + trigger lifecycle | **IN PROGRESS** | RPC والطرف الخلفي جاهزان؛ يجب استبدال queue pending-intake القديم بطابور unknown-entry وحفظ الخام في `count_entries`. |
-| Phase 4 — Supervisor + E2E | **PENDING** | عرض unknown rows من `count_entries`، اختبار الربط، اختبارات regression وCI. |
+| المرحلة | الحالة |
+|---|---|
+| Phase 1 — DB nullable/raw columns + direct trigger link | **DONE / VERIFIED** |
+| Phase 2 — single visible hierarchical input + camera/manual/search | **DONE / CODE COMMITTED** |
+| Phase 3 — unknown item/location direct save + IndexedDB retry + My Log | **DONE / DB ROLLBACK E2E PASS** |
+| Phase 4 — supervisor unknown display + final CI/E2E | **IMPLEMENTED / CI VERIFICATION PENDING** |
 
-## تفاصيل Phase 2
+## اختبار الإغلاق
 
-- البداية: `امسح باركود الفرع أو اكتب اسمه`.
-- بعد الفرع المعروف أو المجهول: `امسح باركود الرف`.
-- بعد الرف المعروف أو المجهول: `امسح باركود الصنف أو اسمه`.
-- resolver لا يفسر الكود كصنف أثناء مرحلتي الفرع/الرف، ولا يفسر كود موقع بعد دخول مرحلة الصنف.
-- عند الفرع: تطابق باركود/اسم كامل، مع اقتراحات بحث اسم/كود محلية بعد حرفين من الفروع الواقعة في `counterSites` المحملة من الإسناد الحالي فقط.
-- عند الرف: المطابقة مقصورة على الرفوف النهائية التابعة للفرع المختار، أو قائمة الرفوف المسندة عندما يكون الفرع قد التقط مجهولًا.
-- عند الصنف: باركود الصنف، باركود الوحدة البديلة، alias وSKU؛ الاقتراحات تستخدم البحث النصي الحالي بعد حرفين.
-- زر الكاميرا `#cameraBtn` يبقى مربوطًا بنفس مسار resolver، والإدخال اليدوي/Enter وزر التأكيد يمرون عبره أيضًا.
-- في الحالة التي يكون فيها الفرع مجهولًا والرف معروفًا، يُستدل على الفرع من علاقة الرف الهرمية إن أمكن، مع الاحتفاظ بحالة الفرع المجهول حتى مرحلة الحفظ.
+- تظل السجلات القديمة من `count_pending_intakes` للقراءة التاريخية فقط.
+- المسار الجديد يكتب إلى `count_entries` عبر `count_record_unknown_entry` فقط.
+- لا تُعرض أي أداة اعتماد للمشرف.
+- سجلات `count_entries` غير المعروفة تعرض من selected project/session فقط.
+- سجلات المجهول تختفي من قائمة unknown بعد اكتمال ربط product/branch/shelf وتظهر في القيد/التجميع الطبيعي.
+- لا اختبارات دائمة في قاعدة البيانات؛ الاختبار الخادمي ينتهي بـ`ROLLBACK`.
 
-## اختبارات المرحلة وحدودها
-
-- مراجعة static للـmarkup: مدخلا الفرع والرف لا يظهران للمستخدم، ويبقى `#unifiedBarcode` حقل الإدخال الموحد مع زر الكاميرا والتأكيد.
-- تدفق حالات الواجهة يُختبر في Phase 4 عبر Unit/Playwright بعد تكامل direct unknown queue.
-- لا أدعي حتى الآن قبولًا ميدانيًا لكاميرا فعلية؛ هذا UNVERIFIED إلى حين اختبار جهاز ماسح/كاميرا حقيقي.
+**الملفات في Phase 4:** `Countflow-supervisor.html`, `tests/unit/countflow-quality.test.mjs`, `CURRENT_STATE.md`, تقرير Phase 4.
+**حد القبول الميداني:** كاميرا/ماسح فعلي UNVERIFIED حتى تجربة جهاز حقيقي.
 
 ---
 
