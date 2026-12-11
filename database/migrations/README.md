@@ -666,3 +666,17 @@ The read-only verification guard is tracked at `tests/countflow_counter_cart_tot
 ## 2026-12-05 — Canonical UoM correction for Counter cart aggregation
 
 Migration `20261205033142_countflow_counter_cart_totals_base_unit_canonical_v2` supersedes the first aggregate's grouping by entered-unit label. The same label such as `case` can have different conversion factors across products, so summing entered quantities by label is not dimensionally valid. The corrected SECURITY INVOKER RPC joins each member-scoped entry to its project product, groups by `count_products.base_unit`, and sums the server-generated `count_entries.base_quantity`. The function signature and ACL remain unchanged; effective grants are still authenticated-only (anon and service_role denied). The UI converts local pending and draft rows using each row's own product-unit factor and reports an explicit error rather than guessing when product/unit metadata is missing. E2E fixtures include two products both called `case`, with factors 12 and 10; 45 test rows total 496 pcs (23×12 + 22×10), proving the UI does not sum incompatible carton labels.
+
+
+## 2026-12-11 — Trigger-based unknown count entries (Option B)
+
+**Live Supabase migrations on `rawaea-staging` (`hfzznsiprnwkpayskzhu`):**
+
+| Version | Live migration | Purpose |
+|---|---|---|
+| `20261211021057` | `countflow_trigger_based_unknown_count_entries_v1` | Nullable foreign keys, raw item/shelf/branch identifiers, scoped auto-link triggers, invoker RPC for unknown count events, generated-quantity/unit guards, and matching alerts. |
+| `20261211021254` | `countflow_unknown_entry_rls_scope_correction_v1` | Preserves the exact existing 17-argument INSERT policy helper signature, tightens assignment/scope validation, and prevents ambiguous location auto-linking. |
+
+The checked-in `20261211021254_countflow_unknown_entry_rls_scope_correction_v1.sql` is an idempotent consolidated final-state snapshot of the contract after both live versions. It includes the current function definitions, trigger registrations, columns and indexes so the applied result is reproducible without inventing table migrations. It is a state snapshot, not a request to reapply migrations to the already-migrated staging database. No new table was created; the legacy pending-intake tables were retained untouched.
+
+**Important implementation details:** `count_locations.code` is the location barcode field (there is no `count_locations.barcode`); matching is project-scoped and refuses ambiguous duplicate location codes. `count_entries.base_quantity` is generated and is never directly written. Unresolved raw count rows keep their original quantity/unit; their base conversion is recalculated only after a valid product link. The INSERT policy helper keeps its exact pre-existing argument signature.

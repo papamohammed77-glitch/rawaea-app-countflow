@@ -1,47 +1,48 @@
-# LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1 — IN PROGRESS (HANDOVER COMPLETE; PHASE 2 BLOCKED BY ARCHITECTURE CONFLICT)
+# LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1 — DATABASE IMPLEMENTED / PHASE 2 READY
 
-**الحالة:** Phase 1 — Safe Handover / Diagnosis: DONE. Phase 2–5: لم تبدأ كتعديلات في هذه المهمة، مع وجود تنفيذ بديل جزئي/مكتمل في العقد الحالي.
-**التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1.md`
-**التاريخ:** 11 ديسمبر 2026 — Africa/Cairo.
-**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.
-**قاعدة البيانات:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
-**HEAD الذي تمت مراجعته:** `3298fbc6cf773e66826afcdae97ab96cccda34ac`.
-**CI على HEAD:** CountFlow Counter Quality #222 وCountFlow quality gate #981 — SUCCESS.
-**التغيير في هذا LVE:** توثيق فقط؛ لا تعديل كود أو SQL أو بيانات.
+**الحالة:** Phase 1 — Database Migration & Automatic Trigger Linking: **COMPLETED / DATABASE VERIFIED**.
+**المشروع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.
+**Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`) — لا تغيير في SMART ERP.
+**الوقت:** 11 ديسمبر 2026 — Africa/Cairo.
+**نقطة بداية التنفيذ:** `f6d558629bb46cd83f7b6b6695e29049115af29d`.
+**ترحيلات live:** `20261211021057_countflow_trigger_based_unknown_count_entries_v1` ثم `20261211021254_countflow_unknown_entry_rls_scope_correction_v1`.
+**حالة المخطط بعد التحقق:** `product_id` و`location_id` nullable؛ raw item/shelf/branch fields موجودة؛ branch_location_id FK موجود؛ product/location resolver triggers مفعّلة.
+**أعداد البيانات بعد الترحيل:** `count_entries=0`, `count_pending_intakes=0`, `count_pending_intake_resolutions=0`. لا بيانات QA دائمة.
+**لا جداول جديدة، لا فروع جديدة، ولا تغيير على تطبيقات RAWAEA أو SMART ERP.**
 
-## جدول تسليم المهمة — Unknown Barcodes + Camera + Manual + Smart Search
+## جدول المراحل — Trigger-Based Unknown Barcode Linking
 
-| المرحلة | الحالة | الدليل المختصر |
+| المرحلة | الحالة | الإثبات / المتبقي |
 |---|---|---|
-| Phase 1 — Preparation | **DONE** | قراءة الدستور وCURRENT_STATE وآخر 3 تقارير، وفحص الكود/المخطط، وفحص DB read-only، وتوثيق هذا الجدول. |
-| Phase 2 — Database Migration | **PARTIAL** | لا أعمدة raw ولا resolver triggers على `count_entries`; البديل الحالي هو pending ledger وresolution ledger وRPCs append-only. |
-| Phase 3 — Camera + Manual + Smart Search | **PARTIAL** | الكاميرا والحقل اليدوي والبحث الذكي موجودة؛ لا زر 🔍، والبحث FTS لا ILIKE، والاقتراح يفعّل المنتج مباشرة. |
-| Phase 4 — Accept Unknown Barcodes | **PARTIAL** | مجهول الموقع/الرف/الصنف يُحفظ في pending ويظهر للعداد/المشرف؛ لا صف مجهول في `count_entries` ولا auto-backfill trigger لأن الاعتماد منفصل. |
-| Phase 5 — Test + Final Report | **PARTIAL** | اختبارات SQL/Unit/Playwright موجودة وCI على HEAD ناجح؛ hardware acceptance غير مثبت، والاختبارات المطابقة لنموذج raw columns/triggers لا تنطبق على المخطط الحالي. |
+| Phase 1 — Database migration & triggers | **DONE / DATABASE VERIFIED** | ترحيلان في migration ledger، أعمدة nullable/raw، دوال الحماية والربط، product/location triggers وinsert resolver؛ تم التحقق من helper signatures وRLS policy compatibility. |
+| Phase 2 — Unified hierarchical scan UI | **IN PROGRESS** | الحقل الموحد والكاميرا والبحث موجودة؛ يجب إخفاء قوائم الفرع/الرف القديمة مع إبقاء DOM compatibility، وتفعيل اختيار فرع/رف/صنف من حقل واحد. |
+| Phase 3 — Direct unknown count capture | **IN PROGRESS** | RPC `count_record_unknown_entry` جاهز؛ يجب ربطه بالطابور المحلي idempotently وإظهار unknown rows في «سجلي». |
+| Phase 4 — Supervisor + E2E | **PENDING** | إضافة عرض unknown count_entries واختبارات rollback/Unit/Playwright ومراقبة بوابتي CI. |
 
-### ما هو موجود وما ينقص وخطوة Phase 2
+### عقد قاعدة البيانات النهائي
 
-1. الحقل الموحد والكاميرا والإدخال اليدوي والبحث الذكي موجودة بالفعل داخل `countflow.html`.
-2. حفظ الموقع/الرف/الصنف المجهول يتم عبر `count_pending_intakes`، مع سجل اعتماد مستقل؛ لا يُنشأ قيد نهائي قبل اعتماد المراجع.
-3. المطلوب حرفياً في SQL غير متوفر: `count_entries.product_id` ما زال NOT NULL، وأعمدة `raw_barcode` و`raw_shelf_barcode` غائبة، واسم حقل موقع الجرد `code` لا `barcode`.
-4. Phase 2 التالية لا تبدأ قبل حسم التناقض: هل نحافظ على pending/reviewer approval ونكيف المتطلبات عليه، أم يُعتمد تغيير معماري يلغي هذا السلوك؟
+- الأعمدة الخام: `raw_barcode`, `raw_shelf_barcode`, `raw_branch_barcode`؛ سجل الموقع المنظم هو `branch_location_id`; رمز المواقع يُطابق مع `count_locations.code` وليس عمود `barcode` غير موجود.
+- البحث عن المطابقة والربط محصور بـ`project_id`. لا يتم الربط عند وجود أكثر من موقع مطابق في المشروع؛ يظل السجل مجهولًا بدلاً من ربطه بتخمين.
+- `count_record_unknown_entry` هو المسار المصرح به لإدخال مجهول؛ SECURITY INVOKER، تحقق من الهوية/العضوية/الجهاز/العملية/RLS، ومفتاح `client_event_id` يمنع الازدواج عند إعادة الاتصال.
+- دالة التحويل لا تكتب في `base_quantity` لأنه عمود GENERATED؛ تحفظ مؤقتًا معاملًا محايدًا للصنف المجهول، ثم يعيد التريغر حساب المعامل عند ربط المنتج.
+- حارس طابور المزامنة يتعامل مع مفاتيح قفل مجهول بها product/location NULL.
+- أُبقيت دفاتر pending القديمة كما هي لأغراض التوافق التاريخي، لكنها ليست مسار الحفظ الجديد ولا يوجد اعتماد مراجعة في المسار الجديد.
+- `count_entries` تظل RLS-enabled وappend-only على مستوى أحداث الإدخال؛ الربط التلقائي تحديث آلي على نفس الحدث عند ظهور الكيان.
 
-### حقائق قاعدة البيانات المؤكدة
+### أدلة التحقق
 
-- `count_entries.product_id`: NOT NULL؛ `location_id`: NULL مسموح؛ العمود الموجود للملاحظات هو `note` وليس `notes`.
-- `count_products.barcode` موجود؛ `count_locations.code` هو معرف الباركود الفعلي للموقع.
-- `count_pending_intakes` و`count_pending_intake_resolutions` موجودان، وقيود append-only عليهما مفعلة.
-- `trg_resolve_products` و`trg_resolve_locations` و`resolve_pending_product_entries()` و`resolve_pending_location_entries()` غير موجودة.
-- الأعداد وقت القراءة: count_entries=0، pending_intakes=0، pending_intake_resolutions=0. لم تُكتب بيانات.
-- لم تُنفذ أي هجرة أو DDL أو trigger أو UPDATE/DELETE.
+- `supabase_migrations.schema_migrations` يحتوي النسختين أعلاه مرتبتين زمنيًا.
+- `information_schema.columns` أكد nullable للـFKs ووجود raw fields، و`base_quantity` ما زال GENERATED ALWAYS.
+- pg_trigger أكد: `trg_resolve_products`, `trg_resolve_locations`, `aaa_resolve_count_entry_identifiers`, وunknown-scope/unit-conversion/queue guards.
+- دوال الحماية SECURITY DEFINER حُدد لها `search_path = ''`، وتم إغلاق EXECUTE المباشر عن أدوار العميل؛ RPC الإدخال SECURITY INVOKER وممنوح لـauthenticated.
+- استعلامات القراءة لم تنشئ أي صفوف تشغيلية.
 
-### آخر نقطة مثبتة
+### ملاحظات ترحيل/استمرارية
 
-**Phase 1 completed; Phase 2 not started.** السبب: تعارض معماري بين nullable `count_entries` + التحديث الآلي المقترح، وبين pending ledger / explicit reviewer approval الحالي. راجع التقرير أعلاه للتفصيل ومخاطر الحل المقترح.
-
-**الملفات التي تغيرت في هذا LVE:** `CURRENT_STATE.md` و`Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1.md` فقط (توثيق).
-**لم يتم إنشاء فرع أو بيانات QA أو ملفات مؤقتة.**
-**الخطوة التالية:** قرار المالك بشأن عقد البيانات قبل Phase 2.
+- الملف `database/migrations/20261211021254_countflow_unknown_entry_rls_scope_correction_v1.sql` هو snapshot idempotent موحد للحالة النهائية بعد النسختين live، وليس إعادة تنفيذ للترحيل على قاعدة staging الموجودة. يشرح README تطابق live versions.
+- لا تعِد إنشاء الجداول أو إعادة ترحيلات pending القديمة.
+- Phase 2 تستكمل من هذا HEAD وتُسجل ثم commit قبل Phase 3.
+- **FIELD ACCEPTANCE:** جهاز ماسح فعلي/كاميرا حقيقية لا يمكن إثباته من اختبار CI وحده وسيظل UNVERIFIED ما لم يختبر الجهاز.
 
 ---
 
