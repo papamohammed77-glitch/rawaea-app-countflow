@@ -1,3 +1,54 @@
+# USER-DIRECTED PHASE 1 — DATABASE ONLY — VERIFIED COMPLETE
+
+**Status:** PHASE 1 DATABASE READY / VERIFIED AGAINST LIVE SUPABASE / NO DDL REAPPLIED.  
+**Date:** 2026-12-12 (Africa/Cairo).  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow`.  
+**Branch:** `main`.  
+**Database:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
+**Verification base HEAD:** `12af58c04998f7845fa6ec2b59dc0ae88883feb4`.
+
+## Phase 1 outcome
+
+The requested database prerequisites were already present in the live database; Phase 1 is therefore complete. The supplied SQL was **not replayed** because parts of it do not match the live schema and would replace more capable, security-scoped resolver triggers with unsafe direct updates.
+
+### Live schema verified
+
+- `count_entries.product_id`: nullable.
+- `count_entries.location_id`: nullable.
+- `count_entries.raw_barcode`: present.
+- `count_entries.raw_shelf_barcode`: present.
+- `count_entries.raw_branch_barcode`: present (additional field used by the implemented branch/shelf capture path).
+- The existing note column is `count_entries.note`; there is no need to add a duplicate `notes` column.
+- `count_products.barcode` exists.
+- `count_locations` identifies locations by `code`; it does **not** have a `barcode` column.
+
+### Existing resolver triggers verified
+
+- `count_products.trg_resolve_products` invokes `resolve_pending_product_entries()` after insert or update of `barcode, units, base_unit`.
+- `count_locations.trg_resolve_locations` invokes `resolve_pending_location_entries()` after insert or update of `code, location_type`.
+- Both functions match within `project_id` and invoke `counting_private.resolve_count_entry_identifiers(...)`, preserving the existing identifier resolution and unit conversion rules.
+- The live database also has the `count_record_unknown_entry` RPC and the existing RLS / project-scope controls used by the direct-entry path.
+
+### Why the supplied SQL was not executed verbatim
+
+1. Its location trigger reads `NEW.barcode`, but `count_locations` has `code`. Attaching that function to this table would fail when the trigger executes.
+2. Its product resolver performs a simple global `UPDATE count_entries SET product_id=...` without a `project_id` predicate and without invoking the existing resolver that calculates the correct unit factor and `base_quantity`.
+3. It would replace the current product/location trigger functions and reduce their matching scope and resolution behavior.
+4. Adding `notes` would duplicate the existing `note` field rather than prepare a missing prerequisite.
+
+No DDL, trigger replacement, permission change, or test-data write was performed in this Phase 1 task. Database verification only.
+
+## Scope discipline for this task
+
+- No HTML or JavaScript file was read for modification or changed.
+- No UI phase was performed.
+- Only this `CURRENT_STATE.md` checkpoint is committed by this task.
+- **Phase 1 database status:** COMPLETED / READY FOR PHASE 2.
+
+**Important repository context:** HEAD already contains earlier Phase 2/Phase 3 application commits from the previous work sequence. This task does not revert, repeat, or modify those files. Before the next phase, inspect the live `main` state and reconcile the user's new step-by-step sequence against those existing commits; do not assume the UI phases are absent.
+
+---
+
 # LVE-2026-12-12-UNKNOWN-COUNTS-PHASE3 — DIRECT ENTRY TO count_entries
 
 **الحالة:** PHASE 3 IMPLEMENTED / DATABASE ROLLBACK E2E VERIFIED / AUTOMATED CI PENDING POST-COMMIT.  
