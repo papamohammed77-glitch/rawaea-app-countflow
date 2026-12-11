@@ -1,3 +1,49 @@
+# LVE-2026-12-11-SEPARATE-BARCODE-DIRECT-ENTRY-PHASE1 — DATABASE ALREADY COMPLIANT / VERIFIED
+
+**الحالة:** PHASE 1 COMPLETED — DATABASE VERIFIED; no redundant DDL applied.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.  
+**Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
+**Starting HEAD:** `d8dda100698773be54d960dcc3b55ddc4dc2bd34`.
+
+## ما تم التحقق منه — DATABASE VERIFIED
+
+- `count_entries.product_id` nullable.
+- `count_entries.location_id` nullable.
+- `raw_barcode`, `raw_shelf_barcode`, `raw_branch_barcode`, `branch_location_id` موجودة.
+- `count_entries.note` موجود بالفعل؛ لا يوجد عمود `notes`.
+- سياسة `count_entries_insert` تسمح بالإدراج المباشر للمستخدم authenticated عبر helper `counting_private.can_insert_count_entry(...)` مع التحقق من هوية المستخدم، صلاحية العد، الجلسة النشطة، العضوية، الجهاز، الإسناد، الوحدة والكمية.
+- Trigger `aaa_resolve_count_entry_identifiers` يعمل بعد إدراج `count_entries`.
+- Trigger `trg_resolve_products` يعمل على `count_products` لحل `raw_barcode` عند إنشاء/تحديث باركود الصنف.
+- Trigger `trg_resolve_locations` يعمل على `count_locations` لحل باركود الرف/الفرع عند إنشاء/تحديث `code`.
+- Trigger `count_entries_unknown_scope_guard` يفرض حدود المشروع/العملية/الفرع/الرف/الإسناد.
+- جميع اختبارات الوجود وnullable والـtrigger والسياسة أعادت `true`.
+- صفوف `count_entries=0`, `count_pending_intakes=0`, `count_pending_intake_resolutions=0` عند الفحص.
+
+## قرار عدم إعادة تطبيق SQL المقترح
+
+لم أعد تنفيذ SQL النصي حرفياً لأنه يتعارض مع العقد الحي ويستبدل الحماية الموجودة:
+1. جدول `count_locations` لا يحتوي `barcode`; عمود تعريف الموقع المعتمد هو `code`.
+2. `count_entries` يحتوي `note` بالفعل، وليس `notes`.
+3. دوال الحل الحالية تربط ضمن المشروع نفسه، وتتحقق من تفرد الرمز، ونوع الموقع، والرف النهائي، والتسلسل الهرمي والإسناد. استبدالها بدوال مبسطة سيزيل هذه الضوابط وقد يربط سجلاً بكيان خاطئ.
+4. إعادة إضافة أعمدة أو triggers أو تغيير nullability ليست مطلوبة؛ المخطط الحالي يحقق العقد المطلوب بالفعل.
+
+**لم تُنفذ أي كتابة DDL في هذه المرحلة**؛ هذه نتيجة تحقق وليس ادعاءً بترحيل جديد. لم تتم إضافة جداول أو صلاحيات عامة أو تغيير RLS. لا توجد بيانات QA أو سجلات اختبار متروكة.
+
+## حالة المراحل
+
+| المرحلة | الحالة عند هذا الالتزام |
+|---|---|
+| 1 — DB nullable/raw fields + triggers | **COMPLETED / DATABASE VERIFIED** |
+| 2 — واجهة الفرع/الرف/الصنف بثلاثة حقول مستقلة | NOT STARTED |
+| 3 — Direct count_entries insert + IndexedDB queue + My Log | NOT STARTED |
+| 4 — Supervisor + rollback E2E | NOT STARTED |
+
+**الخطوة التالية:** المرحلة 2: إزالة الحقل الموحد وعناصر select المرئية، وبناء ثلاثة حقول مستقلة مع تعطيل متتابع، وكاميرا منفصلة لكل حقل، واقتراحات ذكية للفرع والصنف.
+
+**نتيجة CI عند نقطة البداية:** تشغيل `CountFlow Counter Quality` رقم `48769327548` على SHA البداية انتهى `failure`. لم أعد توصيفه كنجاح؛ يجب إعادة تشغيل البوابتين بعد التنفيذ اللاحق.
+
+---
+
 # LVE-2026-12-11-UNKNOWN-BARCODE-PHASE4 — SUPERVISOR DISPLAY COMPLETED / CI VERIFICATION NEXT
 
 **الحالة:** Phase 1 DATABASE VERIFIED · Phase 2 UI COMMITTED · Phase 3 DIRECT UNKNOWN SAVE + DB ROLLBACK E2E PASS · Phase 4 SUPERVISOR DISPLAY IMPLEMENTED.
