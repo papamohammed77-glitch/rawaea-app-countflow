@@ -1272,7 +1272,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
           tables.count_entries.push(row);
           return { data: row, error: null };
         }
-        if (name === "count_record_entry") {        if (name === "count_record_entry") {
+        if (name === "count_record_entry") {
           const item = tables.count_products.find((candidate: any) => candidate.id === args.p_product_id);
           const factor = args.p_unit === item?.base_unit ? 1 : Number(item?.units?.find((unit: any) => unit.name === args.p_unit)?.factor_to_base);
           const entry = {
