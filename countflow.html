@@ -694,6 +694,32 @@ async function renderQueueIssues(){
   };
  }
 }
+async function syncUnknownCountEntryDirectly(x){
+ const payload={
+  session_id:x.session_id,project_id:x.project_id,product_id:x.product_id||null,location_id:x.location_id||null,branch_location_id:x.branch_location_id||null,
+  member_id:x.member_id,client_event_id:x.client_event_id,quantity:Number(x.quantity),unit:String(x.unit||'وحدة').trim(),
+  scan_code:String(x.scan_code||'').trim()||null,device_id:x.device_id,counted_at:new Date().toISOString(),
+  revision:1,count_round:1,entry_kind:'count',correction_action:null,correction_target_quantity:null,supersedes_id:null,recount_task_id:null,
+  note:String(x.note||'').trim()||null,raw_barcode:String(x.raw_barcode||'').trim()||null,
+  raw_shelf_barcode:String(x.raw_shelf_barcode||'').trim()||null,raw_branch_barcode:String(x.raw_branch_barcode||'').trim()||null
+ };
+ const inserted=await sb.from('count_entries').insert(payload).select('id').single();
+ if(!inserted.error&&inserted.data?.id)return inserted;
+ if(inserted.error?.code!=='23505')return inserted;
+ const {data:existing,error:lookupError}=await sb.from('count_entries')
+  .select('id,project_id,member_id,quantity,unit,scan_code,device_id,note,raw_barcode,raw_shelf_barcode,raw_branch_barcode,entry_kind')
+  .eq('session_id',payload.session_id).eq('client_event_id',payload.client_event_id).maybeSingle();
+ if(lookupError)return {data:null,error:lookupError};
+ if(!existing)return inserted;
+ const samePayload=existing.project_id===payload.project_id&&existing.member_id===payload.member_id
+  &&Number(existing.quantity)===payload.quantity&&existing.unit===payload.unit
+  &&(existing.scan_code??null)===(payload.scan_code??null)&&(existing.device_id??null)===(payload.device_id??null)
+  &&(existing.note??null)===(payload.note??null)&&(existing.raw_barcode??null)===(payload.raw_barcode??null)
+  &&(existing.raw_shelf_barcode??null)===(payload.raw_shelf_barcode??null)
+  &&(existing.raw_branch_barcode??null)===(payload.raw_branch_barcode??null)&&existing.entry_kind==='count';
+ if(!samePayload)return {data:null,error:{code:'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD',message:'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD'}};
+ return {data:{id:existing.id},error:null};
+}
 async function syncQueue(){
  if(!navigator.onLine||!session||!member||!project||session.status==='planned')return false;
  const sessionId=session.id,projectId=project.id,memberId=member.id,device=deviceId;
@@ -714,15 +740,12 @@ async function syncQueue(){
  }
  let synced=0;
  for(const x of pending){
-  let rpcName,args;
+  let rpcName,args,directUnknownEntry=false;
   if(x.entry_kind==='correction'||x.correction_action){
    rpcName='count_record_correction_entry';
    args={p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_target_quantity:x.correction_target_quantity===null||x.correction_target_quantity===undefined?null:Number(x.correction_target_quantity),p_correction_action:x.correction_action,p_client_event_id:x.client_event_id,p_device_id:x.device_id,p_input_quantity:x.correction_input_quantity===null||x.correction_input_quantity===undefined?null:Number(x.correction_input_quantity),p_input_unit:x.correction_input_unit||null};
   }else if(x.entry_kind==='unknown_count_entry'){
-   rpcName='count_record_unknown_entry';
-   args={p_session_id:x.session_id,p_client_event_id:x.client_event_id,p_product_id:x.product_id||null,p_location_id:x.location_id||null,p_branch_location_id:x.branch_location_id||null,
-    p_quantity:x.quantity,p_unit:x.unit,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note||null,p_raw_barcode:x.raw_barcode||null,
-    p_raw_shelf_barcode:x.raw_shelf_barcode||null,p_raw_branch_barcode:x.raw_branch_barcode||null};
+   directUnknownEntry=true;
   }else if(x.entry_kind==='pending_intake'||x.pending_intake_args){
    await queuePut({...x,entry_kind:'legacy_unknown_capture',sync_error:'صيغة محلية قديمة محفوظة كما هي؛ لم تُرسل إلى مسار قديم أو تُحذف.'});continue;
   }else if(x.entry_kind==='legacy_unknown_capture'){
@@ -731,7 +754,7 @@ async function syncQueue(){
    rpcName=x.recount_task_id?'count_record_recount_entry':'count_record_entry';
    args=x.recount_task_id?{p_task_id:x.recount_task_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note}:{p_session_id:x.session_id,p_product_id:x.product_id,p_location_id:x.location_id,p_quantity:x.quantity,p_unit:x.unit,p_client_event_id:x.client_event_id,p_scan_code:x.scan_code,p_device_id:x.device_id,p_note:x.note};
   }
-  const {data:syncResult,error}=await sb.rpc(rpcName,args);
+  const {data:syncResult,error}=directUnknownEntry?await syncUnknownCountEntryDirectly(x):await sb.rpc(rpcName,args);
   if(error){
    console.warn('count sync',error);
    const transient=!error.status||error.status===0||error.status===401||error.status>=500||/network|fetch|timeout/i.test(error.message||'');
@@ -2240,36 +2263,49 @@ function renderMyLog(){
 }
 async function renderMyLogUnknownEntries(){
  const box=$('myLogUnknownSummary');if(!box)return;if(!session||!member||!project){box.innerHTML='';return}
- const parts=[];
- try{const all=await queueAll(),local=all.filter(row=>row.session_id===session.id&&row.member_id===member.id&&row.project_id===project.id&&row.device_id===deviceId&&!row.sync_error);
-  if(local.length)parts.push('<div class="my-log-pending" role="status">'+local.length.toLocaleString('ar-EG')+' عملية محفوظة محلياً تنتظر المزامنة.</div>');
+ const parts=[],localUnknownRows=[];let localQueueCount=0,serverRows=[];
+ try{
+  const all=await queueAll(),local=all.filter(row=>row.session_id===session.id&&row.member_id===member.id&&row.project_id===project.id&&row.device_id===deviceId);
+  localQueueCount=local.filter(row=>!row.sync_error).length;
+  localUnknownRows.push(...local.filter(row=>row.entry_kind==='unknown_count_entry'&&!row.product_id&&!!row.raw_barcode));
+  if(localQueueCount)parts.push('<div class="my-log-pending" role="status">'+localQueueCount.toLocaleString('ar-EG')+' عملية محفوظة محلياً تنتظر المزامنة.</div>');
  }catch(error){console.warn('My Log local queue read failed',error)}
  try{
   const {data,error}=await sb.from('count_entries')
-   .select('id,product_id,location_id,branch_location_id,quantity,unit,scan_code,raw_barcode,raw_shelf_barcode,raw_branch_barcode,device_id,counted_at,note')
+   .select('id,client_event_id,product_id,location_id,branch_location_id,quantity,unit,scan_code,raw_barcode,raw_shelf_barcode,raw_branch_barcode,device_id,counted_at,note')
    .eq('project_id',project.id).eq('session_id',session.id).eq('member_id',member.id).eq('device_id',deviceId)
    .or('product_id.is.null,location_id.is.null,raw_branch_barcode.not.is.null,raw_shelf_barcode.not.is.null')
    .order('counted_at',{ascending:false}).limit(200);
   if(error)throw error;
-  const rows=(data||[]).filter(row=>(!row.product_id&&!!row.raw_barcode)||(!row.location_id&&!!row.raw_shelf_barcode)||(!row.branch_location_id&&!!row.raw_branch_barcode));
-  if(rows.length){
-   const duplicateCounts=new Map();
-   for(const row of rows){const key=[row.raw_barcode||row.scan_code||'',row.raw_branch_barcode||row.branch_location_id||'',row.raw_shelf_barcode||row.location_id||''].join('|');duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1)}
-   const cards=rows.map(row=>{
-    const key=[row.raw_barcode||row.scan_code||'',row.raw_branch_barcode||row.branch_location_id||'',row.raw_shelf_barcode||row.location_id||''].join('|');
-    const duplicate=duplicateCounts.get(key)>1?'<span class="my-log-warning" title="مسح مكرر">مكرر ×'+duplicateCounts.get(key)+'</span>':'';
-    const site=counterSites.find(item=>item.id===row.branch_location_id)?.name||allLocations.find(item=>item.id===row.branch_location_id)?.name||row.raw_branch_barcode||'—';
-    const shelf=allLocations.find(item=>item.id===row.location_id)?.name||row.raw_shelf_barcode||'—';
-    const item=row.product_id?(myLogProducts[row.product_id]?.name||'صنف مربوط'):(row.raw_barcode||row.raw_branch_barcode||row.raw_shelf_barcode||row.scan_code||'باركود غير متاح');
-    const quantity=Number(row.quantity).toLocaleString('ar-EG',{maximumFractionDigits:6}),stamp=row.counted_at?new Date(row.counted_at).toLocaleString('ar-EG'):'—';
-    const ids=[row.raw_barcode?'<span>باركود الصنف: '+esc(row.raw_barcode)+'</span>':'',
-     row.raw_branch_barcode&&!row.branch_location_id?'<span>باركود الفرع: '+esc(row.raw_branch_barcode)+'</span>':'',
-     row.raw_shelf_barcode&&!row.location_id?'<span>باركود الرف: '+esc(row.raw_shelf_barcode)+'</span>':''].filter(Boolean).join('');
-    return '<article class="my-log-unknown-row"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>⚠️ بيانات لم تُربط بعد تلقائياً</b><span>'+duplicate+'</span></div><div class="my-log-unknown-code">'+esc(item)+'</div><div class="my-log-unknown-meta"><span>الكمية: '+esc(quantity)+'</span><span>الوحدة: '+esc(row.unit||'—')+'</span><span>الفرع: '+esc(site)+'</span><span>الرف: '+esc(shelf)+'</span>'+ids+'<span>'+esc(stamp)+'</span></div></article>';
-   }).join('');
-   parts.push('<section class="my-log-unknown-list" aria-label="سجلات الباركود غير المرتبطة"><div class="row"><b class="grow">سجلات تحتاج ربطاً تلقائياً</b><span class="pill">'+rows.length.toLocaleString('ar-EG')+' غير مكتمل</span></div>'+cards+'<small class="muted">هذه القيود محفوظة بالفعل في سجل الجرد، وتُربط تلقائياً عند إضافة بيانات الباركود المطابقة.</small></section>');
-  }
- }catch(error){console.warn('My Log unresolved count entry read failed',error);parts.push('<div class="my-log-pending" role="status">تعذر تحديث سجلات الباركود غير المرتبطة؛ القيود المحلية أو المرسلة لم تُحذف.</div>')}
+  serverRows=(data||[]).filter(row=>(!row.product_id&&!!row.raw_barcode)||(!row.location_id&&!!row.raw_shelf_barcode)||(!row.branch_location_id&&!!row.raw_branch_barcode));
+ }catch(error){
+  console.warn('My Log unresolved count entry read failed',error);
+  parts.push('<div class="my-log-pending" role="status">تعذر تحديث سجلات الباركود غير المرتبطة؛ القيود المحلية أو المرسلة لم تُحذف.</div>');
+ }
+ const committedEventIds=new Set(serverRows.map(row=>row.client_event_id).filter(Boolean));
+ const queuedUnknownRows=localUnknownRows.filter(row=>!committedEventIds.has(row.client_event_id)).map(row=>({...row,id:'local:'+row.client_event_id,counted_at:row.created_at,_local:true}));
+ const rows=[...serverRows,...queuedUnknownRows];
+ if(rows.length){
+  const duplicateCounts=new Map();
+  for(const row of rows){const key=[row.raw_barcode||row.scan_code||'',row.raw_branch_barcode||row.branch_location_id||'',row.raw_shelf_barcode||row.location_id||''].join('|');duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1)}
+  const cards=rows.map(row=>{
+   const key=[row.raw_barcode||row.scan_code||'',row.raw_branch_barcode||row.branch_location_id||'',row.raw_shelf_barcode||row.location_id||''].join('|');
+   const duplicate=duplicateCounts.get(key)>1?'<span class="my-log-warning" title="مسح مكرر">مكرر ×'+duplicateCounts.get(key)+'</span>':'';
+   const site=counterSites.find(item=>item.id===row.branch_location_id)?.name||allLocations.find(item=>item.id===row.branch_location_id)?.name||row.raw_branch_barcode||'—';
+   const shelf=allLocations.find(item=>item.id===row.location_id)?.name||row.raw_shelf_barcode||'—';
+   const unknownProduct=!row.product_id&&!!row.raw_barcode;
+   const item=row.product_id?(myLogProducts[row.product_id]?.name||'صنف مربوط'):(row.raw_barcode||row.raw_branch_barcode||row.raw_shelf_barcode||row.scan_code||'باركود غير متاح');
+   const quantity=Number(row.quantity??0).toLocaleString('ar-EG',{maximumFractionDigits:6}),stamp=row.counted_at?new Date(row.counted_at).toLocaleString('ar-EG'):'—';
+   const ids=[row.raw_barcode?'<span>باركود الصنف: '+esc(row.raw_barcode)+'</span>':'',
+    row.raw_branch_barcode&&!row.branch_location_id?'<span>باركود الفرع: '+esc(row.raw_branch_barcode)+'</span>':'',
+    row.raw_shelf_barcode&&!row.location_id?'<span>باركود الرف: '+esc(row.raw_shelf_barcode)+'</span>':''].filter(Boolean).join('');
+   const note=row.note?'<span>ملاحظة: '+esc(row.note)+'</span>':'';
+   const state=row._local?(row.sync_error?'محفوظ محلياً · تعذر الإرسال: '+friendlyErrorMessage(row.sync_error):'محفوظ محلياً · ينتظر المزامنة'):(unknownProduct?'غير معروف · بانتظار ربط الباركود':'بيانات غير مكتملة · بانتظار الربط');
+   const title=unknownProduct?'⚠️ غير معروف — صنف غير مسجل':'⚠️ بيانات لم تُربط بعد تلقائياً';
+   return '<article class="my-log-unknown-row"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>'+title+'</b><span>'+duplicate+'</span></div><div class="my-log-unknown-code">'+esc(item)+'</div><div class="my-log-unknown-meta"><span>الكمية: '+esc(quantity)+'</span><span>الوحدة: '+esc(row.unit||'—')+'</span><span>الفرع: '+esc(site)+'</span><span>الرف: '+esc(shelf)+'</span>'+ids+note+'<span>'+esc(state)+'</span><span>'+esc(stamp)+'</span></div></article>';
+  }).join('');
+  parts.push('<section class="my-log-unknown-list" aria-label="سجلات الباركود غير المرتبطة"><div class="row"><b class="grow">سجلات تحتاج ربطاً تلقائياً</b><span class="pill">'+rows.length.toLocaleString('ar-EG')+' غير مكتمل</span></div>'+cards+'<small class="muted">هذه القيود محفوظة بالفعل في سجل الجرد أو في طابور الجهاز، وتُربط تلقائياً عند إضافة بيانات الباركود المطابقة.</small></section>');
+ }
  box.innerHTML=parts.join('');
 }
 async function loadMyLog(force=false){

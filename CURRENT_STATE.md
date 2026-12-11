@@ -1,3 +1,45 @@
+# USER-SEQUENCED PHASE 3 — LOGIC ONLY — DIRECT count_entries INSERT — COMPLETED
+
+**Status:** Phase 3 (Logic) is completed. Ready for Phase 4.  
+**Date:** 2026-12-12 (Africa/Cairo).  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow`.  
+**Branch:** `main`.  
+**Base HEAD:** `9674a8f7ac0ca5f5a7f6e6ccb13caf7b2ee41dfd`.
+
+## Execution outcome
+
+This checkpoint supersedes the earlier Phase 3 implementation that routed unknown-entry queue events through `count_record_unknown_entry`. Unknown count events now synchronize with a direct authenticated INSERT into `public.count_entries`.
+
+- Unknown items are inserted with `product_id = NULL`, the scanned value in `raw_barcode`, the entered quantity and free-text unit in `quantity` / `unit`, and optional notes in the existing `note` column.
+- Unknown shelf context keeps `location_id = NULL` and `raw_shelf_barcode`; unknown branch/shelf context markers continue to be zero-quantity rows in `count_entries`.
+- Every queued event retains its `client_event_id`; the unique `(session_id, client_event_id)` index is used for idempotent retry. A duplicate key is reconciled against the saved payload before the queue item can be acknowledged.
+- Direct inserts set the database `entry_kind` to `count` and supply the identity, device, session, revision and count-round fields required by the existing RLS insert policy. Existing database triggers continue to enforce scope and unit conversion; no DB object was changed.
+- Known-item standard saving, known-item RPC synchronization and correction-event synchronization remain unchanged.
+- «سجلي» now includes queued offline unknown-item cards as well as saved unresolved `count_entries` rows, de-duplicates them by `client_event_id`, and displays unknown product rows with the existing yellow background/red border plus the explicit text `غير معروف`.
+- The already-existing free-text unknown-unit control and optional note field are reused; no markup or UI structure was changed.
+
+## Database and pending-intake scope
+
+- The live schema was inspected read-only. `count_entries.unit` and `count_entries.note` are text columns; no `unit_name` or `notes` columns were added or assumed.
+- `count_entries.product_id` and `location_id` are nullable; raw identifier columns and the unique idempotency index already exist.
+- The current `count_entries_insert` RLS policy accepts `entry_kind='count'` with `product_id=NULL`, while the existing unknown-scope and unit-conversion triggers validate session, member, device, assignments, branch/shelf context and preserve the raw unknown unit.
+- No queries or writes to `count_pending_intakes` / `count_pending_intake_resolutions` remain in the Counter app. The legacy local IndexedDB quarantine remains deliberately in place: old pending-format rows are held locally and never sent to a retired RPC or discarded, protecting unsynchronized historical work.
+- Supabase work in this phase was read-only metadata/function/policy inspection. No DDL, data write, trigger, policy, RPC, or permission modification was performed.
+
+## Scope and verification
+
+- Changed only `countflow.html` and this `CURRENT_STATE.md` checkpoint.
+- No UI markup was altered.
+- No new save form or UI logic was introduced; existing unknown quantity/unit/note controls were reused.
+- No automated tests, E2E runs, CI workflows, or live data writes were run, as directed by the phase instructions.
+- Source-path review confirms the unknown-entry RPC call was removed and the direct insert branch is isolated from existing known-item/correction routes.
+
+## Handoff
+
+Phase 3 logic is complete. Phase 4 must begin by reading this checkpoint and the latest `main` HEAD, then inspect the Supervisor app's actual current implementation before making scoped changes. Do not modify the counter UI or the database objects as part of the Phase 4 task unless separately authorized.
+
+---
+
 # USER-SEQUENCED PHASE 2 — UI ONLY — COMPLETED
 
 **Status:** Phase 2 (UI) is completed. Ready for Phase 3.  
