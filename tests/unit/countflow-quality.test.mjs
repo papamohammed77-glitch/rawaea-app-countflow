@@ -4409,81 +4409,90 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   assert.ok(calls.some(row=>row.units),"Unit lookup must query the existing units JSONB");
 });
 
-test("Counter unified barcode handler routes unknown codes into the pending intake ledger", () => {
+test("Counter three-field handler saves unknown branch, shelf and item identifiers directly to count_entries", () => {
   const source=read("countflow.html");
-  assert.ok(source.includes("async function handleUnifiedBarcodeEntry(options={})"));
-  assert.ok(source.includes("await activateCounterProduct(matched,matchedUnit,code,isCurrent)"));
+  assert.ok(source.includes("async function handleCounterBarcodeEntry(options={})"));
   assert.ok(source.includes("await captureUnknownLocationBarcode(code,sequenceAtStart)"));
   assert.ok(source.includes("await beginUnknownProductDraft(code)"));
-  assert.ok(source.includes("async function savePendingIntakeDraft()"));
-  assert.ok(source.includes("if(pendingIntakeDraft)return savePendingIntakeDraft()"));
-  assert.ok(source.includes("rpcName='count_submit_pending_intake'"));
-  assert.ok(source.includes("select.disabled=!!(fastMode||rows.length<=1"));
-  assert.ok(source.includes("select.onchange=()=>updateCounterUnitHint(product)"));
+  assert.ok(source.includes("async function saveDirectUnknownCountEntry()"));
+  assert.ok(source.includes("return saveDirectUnknownCountEntry()"));
+  assert.ok(source.includes("rpcName='count_record_unknown_entry'"));
+  for (const retired of ["count_submit_pending_intake","count_pending_intakes","count_pending_intake_resolutions"]) {
+    assert.ok(!source.includes(retired), "Counter must not access retired table/RPC "+retired);
+  }
+  for (const id of ["branchBarcodeInput","shelfBarcodeInput","itemBarcodeInput"]) assert.ok(source.includes('id="'+id+'"'));
+  assert.doesNotMatch(source,/unifiedBarcode|handleUnifiedBarcodeEntry/);
   assert.doesNotMatch(source,/async function findLocation\(\)/);
-  assert.equal((source.match(/async function findProduct\(options=\{\}\)/g)||[]).length,1);
-  assert.ok(source.includes("async function findProduct(options={}){return handleUnifiedBarcodeEntry(options)}"));
-  assert.doesNotMatch(source,/async function handleUnifiedBarcodeEntry[\s\S]{0,3500}باركود غير معروف\. تأكد من مسحه بشكل صحيح/);
 });
 
-
-
-test("Counter pending intake queue payload preserves typed unknown entity context and idempotency", () => {
+test("Counter direct unknown count queue payload preserves raw identifiers, quantity, unit and idempotency", () => {
   const source=read("countflow.html");
-  const start=source.indexOf("function buildCounterPendingIntakeQueueEvent(");
-  const end=source.indexOf("async function queuePendingIntake(",start);
-  assert.ok(start>=0&&end>start,"Pending intake event builder must remain independently testable");
+  const start=source.indexOf("function buildCounterUnknownCountQueueEvent(");
+  const end=source.indexOf("function renderUnknownCountProductDraft(",start);
+  assert.ok(start>=0&&end>start,"Direct unknown count event builder must remain independently testable");
   const helper=source.slice(start,end);
-  const build=vm.runInNewContext("(()=>{"+helper+";return buildCounterPendingIntakeQueueEvent})()",{
-    id:()=>"event-unknown-1",
-    session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",
+  const build=vm.runInNewContext("(()=>{"+helper+";return buildCounterUnknownCountQueueEvent})()",{
+    id:()=>"event-unknown-1",session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",new Date,String,Number
   });
-  const event=build("product","6221000998877",{
-    p_site_intake_id:"site-intake-1",p_shelf_intake_id:"shelf-intake-1",
-    p_product_id:null,p_quantity:7,p_unit:"كرتونة",p_note:"عبوة مفتوحة"
+  const event=build({
+    product_id:null,location_id:null,branch_location_id:null,quantity:7,unit:"كرتونة",
+    scan_code:"6221000998877",note:"عبوة مفتوحة",raw_barcode:"6221000998877",
+    raw_shelf_barcode:"QA_SHELF_UNKNOWN",raw_branch_barcode:"QA_BRANCH_UNKNOWN"
   });
-  assert.equal(event.entry_kind,"pending_intake");
+  assert.equal(event.entry_kind,"unknown_count_entry");
   assert.equal(event.client_event_id,"event-unknown-1");
-  assert.equal(event.pending_intake_args.p_intake_id,event.client_event_id);
-  assert.equal(event.pending_intake_args.p_scan_kind,"product");
-  assert.equal(event.pending_intake_args.p_scan_code,"6221000998877");
-  assert.equal(event.pending_intake_args.p_site_intake_id,"site-intake-1");
-  assert.equal(event.pending_intake_args.p_shelf_intake_id,"shelf-intake-1");
-  assert.equal(event.pending_intake_args.p_quantity,7);
-  assert.equal(event.pending_intake_args.p_unit,"كرتونة");
-  assert.equal(event.pending_intake_args.p_note,"عبوة مفتوحة");
-  assert.equal(event.product_id,undefined,"A pending row must not masquerade as an approved count entry");
-  assert.ok(event.pending_intake_args.p_counted_at);
+  assert.equal(event.project_id,"project-1");
+  assert.equal(event.session_id,"session-1");
+  assert.equal(event.member_id,"member-1");
+  assert.equal(event.device_id,"device-1");
+  assert.equal(event.product_id,null);
+  assert.equal(event.location_id,null);
+  assert.equal(event.quantity,7);
+  assert.equal(event.unit,"كرتونة");
+  assert.equal(event.scan_code,"6221000998877");
+  assert.equal(event.raw_barcode,"6221000998877");
+  assert.equal(event.raw_shelf_barcode,"QA_SHELF_UNKNOWN");
+  assert.equal(event.raw_branch_barcode,"QA_BRANCH_UNKNOWN");
+  assert.equal(event.note,"عبوة مفتوحة");
+  assert.ok(event.created_at);
+  const marker=build({product_id:null,quantity:0,unit:"وحدة",scan_code:"QA_BRANCH_UNKNOWN",raw_branch_barcode:"QA_BRANCH_UNKNOWN"});
+  assert.equal(marker.quantity,0);
+  assert.equal(marker.raw_branch_barcode,"QA_BRANCH_UNKNOWN");
+  assert.equal(marker.raw_shelf_barcode,null);
 });
 
-test("Counter three-step scan context accepts saved unknown site and shelf IDs without inventing database locations", () => {
+test("Counter three-step scan context accepts saved unknown raw branch and shelf barcodes without inventing database locations", () => {
   const source=read("countflow.html");
   const start=source.indexOf("function counterScanSequenceState(");
   const end=source.indexOf("function getCounterScanSequenceState(",start);
   assert.ok(start>=0&&end>start);
   const helper=source.slice(start,end);
   const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
-    counterSites:[{id:"site-1",location_type:"warehouse"}],
-    locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"}],
-    allLocations:[],
+    locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"}],allLocations:[],
     counterIsSiteLocation:row=>["site","warehouse"].includes(row.location_type),
     counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
   });
   assert.equal(state("","",null,null),0);
-  assert.equal(state("","", "pending-site-1", null),1);
-  assert.equal(state("","", "pending-site-1", "pending-shelf-1"),2);
+  assert.equal(state("","", "QA_BRANCH_UNKNOWN", null),1);
+  assert.equal(state("","", "QA_BRANCH_UNKNOWN", "QA_SHELF_UNKNOWN"),2);
+  assert.equal(state("site-1","",null,"QA_SHELF_UNKNOWN"),2);
   assert.equal(state("site-1","shelf-1",null,null),2);
 });
 
-test("Counter routes unresolved offline barcodes to the pending ledger instead of rejecting them", () => {
+test("Counter routes unresolved offline barcodes into direct count entry events instead of rejecting them or creating pending intakes", () => {
   const source=read("countflow.html");
-  assert.ok(source.includes("PENDING_UNRESOLVED_OFFLINE"));
   assert.ok(source.includes("await captureUnknownLocationBarcode(code,sequenceAtStart)"));
   assert.ok(source.includes("await beginUnknownProductDraft(code)"));
-  assert.ok(source.includes("rpcName='count_submit_pending_intake'"));
-  assert.ok(source.includes("if(pendingIntakeDraft)return savePendingIntakeDraft()"));
-  assert.doesNotMatch(source,/async function handleUnifiedBarcodeEntry[\\s\\S]{0,2500}الباركود غير معروف\\. تأكد من مسحه بشكل صحيح/);
+  assert.ok(source.includes("rpcName='count_record_unknown_entry'"));
+  assert.ok(source.includes("entry_kind:'unknown_count_entry'"));
+  assert.ok(source.includes("raw_barcode:rawProduct"));
+  assert.ok(source.includes("raw_shelf_barcode:rawShelfBarcode"));
+  assert.ok(source.includes("raw_branch_barcode:rawBranchBarcode"));
+  assert.ok(source.includes("entry_kind==='legacy_unknown_capture'"));
+  assert.doesNotMatch(source,/count_submit_pending_intake|count_pending_intakes|count_pending_intake_resolutions/);
+  assert.doesNotMatch(source,/unifiedBarcode|handleUnifiedBarcodeEntry/);
 });
+
 
 test("Control monitor displays pending field intakes and resolves them through the atomic server RPC", () => {
   const source=read("countflow-control.html");
@@ -4534,7 +4543,7 @@ test("Counter resolves a previously approved project barcode alias without writi
   assert.equal(result.type,"product");
   assert.equal(result.data.product.id,"legacy-p1");
   assert.equal(result.data.matchedBy,"barcode-alias");
-  assert.ok(rpcCalls.some(call=>call.name==="count_resolve_location_barcode_alias"));
+  assert.ok(!rpcCalls.some(call=>call.name==="count_resolve_location_barcode_alias"),"Item-stage alias resolution must not query the location alias path.");
   assert.ok(rpcCalls.some(call=>call.name==="count_resolve_product_barcode_alias"&&call.args.p_barcode==="ALIAS-OLD"));
   assert.ok(!queryCalls.some(call=>call.sku==="ALIAS-OLD"),"The approved alias must resolve before falling through to SKU search.");
 });
@@ -4602,20 +4611,17 @@ test("Counter coalesces overlapping reconnect and user-triggered queue synchroni
   assert.ok(wrapper.includes("syncQueueInFlight===running"));
 });
 
-test("Unknown location regression E2E verifies pending capture instead of expecting a rejection alert", () => {
+test("Unknown location regression E2E verifies direct count_entries captures for the three barcode fields", () => {
   const source=read("tests/e2e/smoke.spec.ts");
-  const start=source.indexOf('test("mock-only Counter E2E covers alternative-unit barcode');
-  const end=source.indexOf('test("six-tab navigation',start);
+  const start=source.indexOf('test("Counter saves unknown branch, shelf and item directly into count_entries offline');
+  const end=source.indexOf('test("',start+10);
   assert.ok(start>=0&&end>start);
-  const testBlock=source.slice(start,end);
-  assert.ok(testBlock.includes('QA_INVALID_LOC'));
-  assert.ok(testBlock.includes('unknownIntakeBadge'));
-  assert.ok(testBlock.includes('count_pending_intakes'));
-  assert.ok(!testBlock.includes('الباركود غير معروف'));
-  const reconnectStart=source.indexOf('test("Counter preserves unknown site');
-  const reconnectEnd=source.indexOf('test("six-tab navigation',reconnectStart);
-  const reconnect=source.slice(reconnectStart,reconnectEnd);
-  assert.ok(!reconnect.includes('dispatchEvent(new Event("online"))'));
+  const reconnect=source.slice(start,end);
+  for(const id of ["#branchBarcodeInput","#shelfBarcodeInput","#itemBarcodeInput"]) assert.ok(reconnect.includes(id));
+  for(const identifier of ["unknown_count_entry","count_record_unknown_entry","raw_branch_barcode","raw_shelf_barcode","raw_barcode"]) assert.ok(reconnect.includes(identifier));
+  assert.ok(!reconnect.includes("count_pending_intakes"));
+  assert.ok(!reconnect.includes("count_submit_pending_intake"));
+  assert.ok(!reconnect.includes("#unifiedBarcode"));
 });
 
 
@@ -4639,18 +4645,20 @@ test("CountFlow Supervisor lists unknown field intakes for the selected session 
 });
 
 
-test("Counter My Log lists server-saved pending intakes for the signed-in member only", () => {
+test("Counter My Log lists unresolved raw count_entries for the signed-in member and device only", () => {
   const source=read("countflow.html");
-  assert.ok(source.includes("async function renderMyLogPending()"));
-  assert.ok(source.includes("sb.from('count_pending_intakes')"));
-  assert.ok(source.includes(".eq('project_id',project.id).eq('session_id',session.id).eq('member_id',member.id)"));
-  assert.ok(source.includes("count_pending_intake_resolutions"));
+  assert.ok(source.includes("async function renderMyLogUnknownEntries()"));
+  assert.ok(source.includes("sb.from('count_entries')"));
+  assert.ok(source.includes(".eq('project_id',project.id).eq('session_id',session.id).eq('member_id',member.id).eq('device_id',deviceId)"));
+  assert.ok(source.includes(".or('product_id.is.null,location_id.is.null,raw_branch_barcode.not.is.null,raw_shelf_barcode.not.is.null')"));
+  assert.ok(source.includes("raw_barcode,raw_shelf_barcode,raw_branch_barcode"));
   assert.ok(source.includes("my-log-unknown-row"));
-  assert.ok(source.includes("بانتظار المراجعة والاعتماد"));
-  assert.ok(source.includes("لا تُضاف إلى إجمالي الجرد المعتمد"));
-  assert.ok(source.includes("سجلات المجهول التي أرسلتها"));
-  assert.ok(source.includes("myLogPendingSummary"));
+  assert.ok(source.includes("سجلات تحتاج ربطاً تلقائياً"));
+  assert.ok(source.includes("تُربط القيود تلقائياً"));
+  assert.ok(source.includes("myLogUnknownSummary"));
+  assert.doesNotMatch(source,/count_pending_intakes|count_pending_intake_resolutions|بانتظار المراجعة والاعتماد/);
 });
+
 
 test("Supervisor displays direct unresolved count_entries read-only within the selected project and session", () => {
   const source=read("Countflow-supervisor.html");

@@ -1,3 +1,67 @@
+# LVE-2026-12-12-UNKNOWN-COUNTS-PHASE3 — DIRECT ENTRY TO count_entries
+
+**الحالة:** PHASE 3 IMPLEMENTED / DATABASE ROLLBACK E2E VERIFIED / AUTOMATED CI PENDING POST-COMMIT.  
+**التاريخ:** 12 ديسمبر 2026 — Africa/Cairo.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — الفرع الوحيد `main`.  
+**قاعدة البيانات:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
+**Starting HEAD:** `3166dce8b80f85c036203959843360a6ef9be3a5`.  
+**تقرير التنفيذ:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-12-UNKNOWN-COUNTS-PHASE3.md`.
+
+## ملخص المرحلة
+
+أُزيل مسار Pending Intake من تطبيق العداد واستُبدل بتسجيل مباشر في `count_entries` عبر RPC الموجود `count_record_unknown_entry`. بقيت الحقول الثلاثة المستقلة Branch → Shelf → Item كما هي؛ لم يُعد الحقل الموحد أو تغيير حالة الإدخال وفق آلة حالات موحدة.
+
+- باركود الفرع المجهول والرف المجهول يسجلان كسجلات سياق داخل `count_entries` بكمية صفر، مع `raw_branch_barcode` و`raw_shelf_barcode`، لا كسجلات مواقع وهمية.
+- الصنف المجهول يسجل بكمية العداد ووحدته، و`product_id = NULL` و`raw_barcode`، مع سياق الفرع والرف الخام/المعرّف حسب الحالة.
+- كل سجل يستخدم `client_event_id` في طابور IndexedDB الحالي ويزامن عبر `count_record_unknown_entry`؛ لم يتغير مسار الأصناف المعروفة المكتملة السياق.
+- «سجلي» يقرأ القيود غير المرتبطة من `count_entries` ضمن المشروع والجلسة والعضو والجهاز الحالي فقط، ويعرضها بالأصفر والأحمر. عند ربطها تلقائياً تصبح جزءاً من السجل المعتاد.
+- لم تعد واجهة العداد تقرأ أو تكتب `count_pending_intakes` أو `count_pending_intake_resolutions`، ولا تستدعي `count_submit_pending_intake`.
+- الصفوف المحلية القديمة في IndexedDB بصيغة Pending لا تُرسل إلى RPC المتقاعد ولا تُحذف: تُحفظ كـ`legacy_unknown_capture` مع خطأ يمنع الإرسال التلقائي حتى تسويتها بأمان.
+
+## التحقق
+
+**CODE VERIFIED**
+- `countflow.html`: ثلاثة حقول منفصلة، direct-entry builder، direct save path، direct RPC route، My Log read from `count_entries`, legacy local queue quarantine.
+- `tests/unit/countflow-quality.test.mjs`: استبدال عقود Counter القديمة بعقود direct count entries، raw identifiers، idempotency، raw sequence، وعزل My Log.
+- `tests/e2e/smoke.spec.ts`: استخدام Branch/Shelf/Item inputs المستقلة في سيناريوهات العداد، Mock لـ`count_record_unknown_entry`، واختبار offline→online على دفتر `count_entries`.
+- JavaScript المضمن في `countflow.html` اجتاز فحص syntax؛ الفحوص البنيوية تؤكد عدم وجود مراجع إلى جداول/RPC Pending داخل المصدر الحالي لتطبيق العداد.
+
+**DATABASE VERIFIED**
+- المخطط والـRPC وسياسات RLS/Triggers كانت موجودة ومتحققة من Phase 1؛ لم يُنفذ DDL أو تعديل صلاحية أو تغيير Trigger.
+- `tests/countflow-direct-unknown-entry-rollback.sql` نُفذ فعلياً داخل BEGIN/ROLLBACK: أربعة قيود مباشرة، idempotency، ربط الفرع والرف والصنف، تحويل 7 كراتين × 12 إلى 84 قطعة، والحفاظ على كمية/وحدة غير معروفة خاماً.
+- ما بعد ROLLBACK: QA entries/products/sessions/locations = 0؛ إجمالي `count_entries=0`, `count_products=0`, `count_sessions=0`, `count_locations=1` (السجل الأصلي)، `count_pending_intakes=0`, `count_pending_intake_resolutions=0`.
+- CI على SHA هذه المرحلة: **PENDING** حتى إنشاء Commit على `main`؛ لا تسجل PASS قبل ظهور نتيجة GitHub Actions الفعلية.
+
+## الملفات المعدلة في هذه المرحلة
+
+- `countflow.html`
+- `tests/unit/countflow-quality.test.mjs`
+- `tests/e2e/smoke.spec.ts`
+- `tests/countflow-direct-unknown-entry-rollback.sql`
+- `CURRENT_STATE.md`
+- `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-12-UNKNOWN-COUNTS-PHASE3.md`
+
+## حالة الخطة وتسليم الشعلة
+
+| المرحلة | الحالة |
+|---|---|
+| Phase 1 — nullable/raw columns + existing triggers | **COMPLETED / DATABASE VERIFIED** — لم تُعد |
+| Phase 2 — three separate Branch/Shelf/Item fields | **IMPLEMENTED / CODE VERIFIED** — لا unified input |
+| Phase 3 — direct count_entries + IndexedDB + My Log | **IMPLEMENTED / DATABASE ROLLBACK E2E VERIFIED / CI PENDING** |
+| Phase 4 — Supervisor direct unknown entries + final E2E | **NOT STARTED** |
+
+**لا تغييرات دائمة على Supabase:** كل بيانات QA في معاملة متراجعة. لا جداول أو أعمدة أو RPC أو صلاحيات أو Buckets جديدة. لم يُنشأ فرع أو PR. لا تعديل على CountFlow applications خارج نطاق المرحلة 3، ولا على RAWAEA ERP.
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+
+1. **P1 — CI:** بعد دفع Commit هذه المرحلة، تحقق من Counter Quality وQuality Gate على SHA نفسه. سجل Run IDs والنتيجة الفعلية، ولا تعتمد إخفاقات CI التاريخية السابقة كنجاح.
+2. **P2 — legacy local queue:** احصر أحداث `legacy_unknown_capture` على أجهزة الإصدارات السابقة، وخطط لاستيرادها/تسويتها دون فقد كميات قبل أي حذف أو إزالة توافق؛ لا تحذفها آلياً.
+3. **P3 — Phase 4 فقط:** بعد تأكيد CI، ابدأ `Countflow-supervisor.html` لعرض السجلات غير المرتبطة من `count_entries` حسب العملية/الجلسة المحددة، read-only وبتمييز أصفر/أحمر؛ لا تضف اعتماداً أو دورة موافقات.
+4. **ابدأ من هنا:** اقرأ هذا القسم ثم تقرير `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-12-UNKNOWN-COUNTS-PHASE3.md` وآخر HEAD الحي على `main`. تحقق من نتيجة CI. ثم اقرأ المصدر والـRPC والـTriggers قبل أي كتابة، وتأكد أن Phase 4 لم تُنجز بالفعل.
+5. **آخر نقطة مثبتة:** Phase 3 code + SQL rollback E2E مكتملان؛ CI لم يُتحقق بعد على Commit هذه المرحلة؛ Phase 4 لم تبدأ.
+
+---
+
 <!-- PHASE2-CI-TEST-CHECKPOINT -->
 # PHASE 2 CORRECTIVE TEST CHECKPOINT — 2026-12-11
 

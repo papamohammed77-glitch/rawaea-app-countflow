@@ -1048,7 +1048,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     };
     const tables: Record<string, any[]> = {
       count_projects: projectVisibility === "hidden" ? [] : [project], count_sessions: [session], count_members: [member],
-      count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [], count_pending_intakes: [],
+      count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [],
       count_assignments: assignmentMode === "assigned" ? [
         { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
         { id: "qa-assignment-b", project_id: project.id, session_id: session.id, member_id: member.id, location_id: secondLocation.id, status: "assigned" },
@@ -1102,6 +1102,14 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
             if (filter.op === "contains") return Array.isArray(value) && filter.value.every((expected: any) =>
               value.some((actual: any) => Object.entries(expected).every(([key, expectedValue]) => actual?.[key] === expectedValue))
             );
+            if (filter.op === "or") {
+              return String(filter.value).split(",").some(condition => {
+                const [column, operation, value] = condition.split(".");
+                if (operation === "is" && value === "null") return row[column] === null || row[column] === undefined;
+                if (operation === "not" && value === "is") return row[column] !== null && row[column] !== undefined;
+                return false;
+              });
+            }
             if (filter.op === "textSearch") {
               const documentText = [row[filter.column], row.name, row.sku, row.barcode].filter(Boolean).join(" ").toLocaleLowerCase();
               const words = documentText.match(/[\p{L}\p{N}]+/gu) || [];
@@ -1134,6 +1142,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       builder.neq = (column: string, value: any) => { filters.push({ column, op: "neq", value }); return builder; };
       builder.in = (column: string, value: any[]) => { filters.push({ column, op: "in", value }); return builder; };
       builder.contains = (column: string, value: any[]) => { filters.push({ column, op: "contains", value }); return builder; };
+      builder.or = (value: string) => { filters.push({ column: "__or", op: "or", value }); return builder; };
       builder.textSearch = (column: string, value: string, options?: any) => { filters.push({ column, op: "textSearch", value, options }); return builder; };
       builder.order = (column: string, options?: any) => { orders.push({ column, ascending: options?.ascending !== false }); return builder; };
       builder.limit = (value: number) => { limit = value; return builder; };
@@ -1243,29 +1252,27 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
         if (name === "count_resolve_location_barcode_alias") {
           return navigator.onLine ? { data: null, error: null } : { data: null, error: { message: "Failed to fetch", status: 0 } };
         }
-        if (name === "count_submit_pending_intake") {
-          const existing = tables.count_pending_intakes.find((row: any) => row.id === args.p_intake_id);
+        if (name === "count_record_unknown_entry") {
+          const existing = tables.count_entries.find((row: any) =>
+            row.session_id === args.p_session_id && row.client_event_id === args.p_client_event_id
+          );
           if (existing) return { data: existing, error: null };
-          if (args.p_site_intake_id && !tables.count_pending_intakes.some((row: any) => row.id === args.p_site_intake_id && row.scan_kind === "site")) {
-            return { data: null, error: { message: "PENDING_SITE_CONTEXT_NOT_FOUND", status: 400 } };
-          }
-          if (args.p_shelf_intake_id && !tables.count_pending_intakes.some((row: any) => row.id === args.p_shelf_intake_id && row.scan_kind === "shelf")) {
-            return { data: null, error: { message: "PENDING_SHELF_CONTEXT_NOT_FOUND", status: 400 } };
-          }
           const row = {
-            id: args.p_intake_id, project_id: project.id, session_id: args.p_session_id,
-            member_id: member.id, device_id: args.p_device_id, client_event_id: args.p_intake_id,
-            scan_kind: args.p_scan_kind, scan_code: args.p_scan_code,
-            site_parent_location_id: args.p_site_parent_location_id || null,
-            site_location_id: args.p_site_location_id || null, site_intake_id: args.p_site_intake_id || null,
-            shelf_location_id: args.p_shelf_location_id || null, shelf_intake_id: args.p_shelf_intake_id || null,
-            product_id: args.p_product_id || null, quantity: args.p_quantity ?? null, unit: args.p_unit || null,
-            note: args.p_note || null, counted_at: args.p_counted_at, created_at: args.p_counted_at,
+            id: "qa-counter-unknown-entry-" + (tables.count_entries.length + 1),
+            client_event_id: args.p_client_event_id,
+            project_id: project.id, session_id: args.p_session_id, member_id: member.id,
+            device_id: args.p_device_id, product_id: args.p_product_id || null,
+            location_id: args.p_location_id || null, branch_location_id: args.p_branch_location_id || null,
+            quantity: Number(args.p_quantity), unit: args.p_unit, unit_factor_to_base: 1,
+            base_quantity: Number(args.p_quantity), scan_code: args.p_scan_code,
+            note: args.p_note || null, raw_barcode: args.p_raw_barcode || null,
+            raw_shelf_barcode: args.p_raw_shelf_barcode || null, raw_branch_barcode: args.p_raw_branch_barcode || null,
+            counted_at: new Date().toISOString(),
           };
-          tables.count_pending_intakes.push(row);
+          tables.count_entries.push(row);
           return { data: row, error: null };
         }
-        if (name === "count_record_entry") {
+        if (name === "count_record_entry") {        if (name === "count_record_entry") {
           const item = tables.count_products.find((candidate: any) => candidate.id === args.p_product_id);
           const factor = args.p_unit === item?.base_unit ? 1 : Number(item?.units?.find((unit: any) => unit.name === args.p_unit)?.factor_to_base);
           const entry = {
@@ -1301,15 +1308,12 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
 }
 
 async function selectCounterSiteAndShelf(page: Page, shelfCode = "QA_LOC_A1") {
-  const shelfId = shelfCode === "QA_LOC_A2" ? "qa-counter-location-2" : "qa-counter-location";
-  await page.locator("#unifiedBarcode").fill("QA_SITE_MAIN");
-  await page.locator("#unifiedBarcode").press("Enter");
+  await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+  await page.locator("#branchBarcodeInput").press("Enter");
   await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
-  await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الرف");
-  await page.locator("#unifiedBarcode").fill(shelfCode);
-  await page.locator("#unifiedBarcode").press("Enter");
-  await expect(page.locator("#location")).toHaveValue(shelfId);
-  await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الصنف");
+  await page.locator("#shelfBarcodeInput").fill(shelfCode);
+  await page.locator("#shelfBarcodeInput").press("Enter");
+  await expect(page.locator("#location")).toHaveValue(shelfCode === "QA_LOC_A2" ? "qa-counter-location-2" : "qa-counter-location");
 }
 
 test("Counter preserves an authenticated session and explains how to obtain a project membership", async ({ page }) => {
@@ -1563,10 +1567,12 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#counterWorkbench")).toBeVisible();
     await nav.locator('button[data-tab="count"]').click();
     await expect(page.locator("#tab-count")).toBeVisible();
-    const cameraButton = page.locator("#cameraBtn");
-    await expect(cameraButton).toHaveAttribute("aria-label", /كاميرا الباركود/);
-    await expect(cameraButton).toHaveText("");
-    await expect(cameraButton.locator("i.fa-camera")).toHaveCount(1);
+    for (const [id,label] of [["branchCameraBtn",/كاميرا الفرع/],["shelfCameraBtn",/كاميرا الرف/],["itemCameraBtn",/كاميرا الصنف/]] as const) {
+      const cameraButton=page.locator("#"+id);
+      await expect(cameraButton).toHaveAttribute("aria-label",label);
+      await expect(cameraButton).toHaveText("");
+      await expect(cameraButton.locator("i.fa-camera")).toHaveCount(1);
+    }
     await page.locator("#shelf-camera-container").locator("xpath=..").locator("summary").click();
     const shelfCamera = page.locator("#shelf-camera-button");
     await expect(shelfCamera).toHaveAttribute("aria-label", "التقاط صورة للرف");
@@ -1576,7 +1582,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
   });
 
 
-  test("Counter enforces Location → Shelf → Item and explicit shelf/location resets", async ({ page }) => {
+  test("Counter enforces Branch → Shelf → Item using three independent scanner fields and explicit shelf/location resets", async ({ page }) => {
     await installMockCounterSession(page);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -1585,47 +1591,35 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterToday(page);
     await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الموقع");
-    await expect(page.locator("#locationScanState")).toContainText("امسح باركود الموقع");
+
+    await expect(page.locator("#branchBarcodeInput")).toBeEnabled();
+    await expect(page.locator("#shelfBarcodeInput")).toBeDisabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
     await expect(page.locator("#finishShelfBtn")).toBeHidden();
     await expect(page.locator("#changeLocationBtn")).toBeHidden();
 
-    await page.locator("#unifiedBarcode").fill("QA_LOC_A1");
-    await page.locator("#unifiedBarcode").press("Enter");
+    // A shelf code entered into the Branch field must not auto-select its parent.
+    await page.locator("#branchBarcodeInput").fill("QA_LOC_A1");
+    await page.locator("#branchBarcodeInput").press("Enter");
     await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("Please select a location first.");
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#counterSite")).toHaveValue("");
-    await expect(page.locator("#location")).toHaveValue("");
 
-    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
-    await page.locator("#unifiedBarcode").press("Enter");
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("Please select a location first.");
-    await page.locator(".swal2-confirm").click();
-    await expect(page.locator("#productInfo")).toBeHidden();
-
-    await page.locator("#unifiedBarcode").fill("QA_SITE_MAIN");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+    await page.locator("#branchBarcodeInput").press("Enter");
     await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الرف");
+    await expect(page.locator("#shelfBarcodeInput")).toBeEnabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
     await expect(page.locator("#changeLocationBtn")).toBeVisible();
 
-    await page.locator("#unifiedBarcode").fill("QA_CASE_12");
-    await page.locator("#unifiedBarcode").press("Enter");
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("Please scan a shelf barcode first.");
-    await page.locator(".swal2-confirm").click();
-    await expect(page.locator("#productInfo")).toBeHidden();
-
-    await page.locator("#unifiedBarcode").fill("QA_LOC_A1");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#shelfBarcodeInput").fill("QA_LOC_A1");
+    await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الصنف");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
     await expect(page.locator("#finishShelfBtn")).toBeVisible();
 
-    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     await expect(page.locator("#finishShelfBtn")).toBeDisabled();
@@ -1638,14 +1632,16 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden();
     await page.locator("#finishShelfBtn").click();
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الرف");
-    await page.locator("#unifiedBarcode").fill("QA_LOC_A2");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator("#shelfBarcodeInput")).toBeEnabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
+    await page.locator("#shelfBarcodeInput").fill("QA_LOC_A2");
+    await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator("#location")).toHaveValue("qa-counter-location-2");
     await page.locator("#changeLocationBtn").click();
     await expect(page.locator("#counterSite")).toHaveValue("");
     await expect(page.locator("#location")).toHaveValue("");
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الموقع");
+    await expect(page.locator("#shelfBarcodeInput")).toBeDisabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
 
@@ -1658,26 +1654,26 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterToday(page);
     await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
-    await page.locator("#unifiedBarcode").fill("QA_SITE_MAIN");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+    await page.locator("#branchBarcodeInput").press("Enter");
     await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
     const options=await page.locator("#location option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
     expect(options).toContain("qa-counter-assigned-shelf");
     expect(options).not.toContain("qa-counter-department");
     expect(options).not.toContain("qa-counter-sibling-shelf");
     expect(options).not.toContain("qa-counter-sibling-department");
-    await page.locator("#unifiedBarcode").fill("QA_DEPT_ASSIGNED");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#shelfBarcodeInput").fill("QA_DEPT_ASSIGNED");
+    await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await expect(page.locator(".swal2-html-container")).toContainText("مستوى تجميعي");
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#location")).toHaveValue("");
-    await page.locator("#unifiedBarcode").fill("QA_SHELF_ASSIGNED");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#shelfBarcodeInput").fill("QA_SHELF_ASSIGNED");
+    await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator("#location")).toHaveValue("qa-counter-assigned-shelf");
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder","امسح باركود الصنف");
-    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     expect(await page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
@@ -1769,7 +1765,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#counterNoSessionHint")).toContainText("اختر عملية من «عملياتي» لبدء الجرد.");
     await expect(page.locator("#openTodayBtn")).toContainText("عملياتي");
     await expect(page.locator("#saveBtn")).toBeDisabled();
-    for (const selector of ["#unifiedBarcode", "#findUnifiedBtn", "#cameraBtn", "#counterSite"]) {
+    for (const selector of ["#branchBarcodeInput", "#shelfBarcodeInput", "#itemBarcodeInput", "#branchFindBtn", "#shelfFindBtn", "#itemFindBtn", "#branchCameraBtn", "#shelfCameraBtn", "#itemCameraBtn"]) {
       await expect(page.locator(selector)).toBeDisabled();
     }
     await nav.locator('button[data-tab="history"]').click();
@@ -1806,7 +1802,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
     await selectCounterSiteAndShelf(page);
-    await page.locator("#unifiedBarcode").fill("QA Test Item");
+    await page.locator("#itemBarcodeInput").fill("QA Test Item");
     await expect(page.locator("#productSearchResults")).toBeVisible();
     await expect(page.locator("#productSearchResults [data-product-search-id]")).toHaveCount(2);
     await expect(page.locator("#productSearchResults")).not.toContainText("QA Restricted Item");
@@ -1854,11 +1850,11 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
     await selectCounterSiteAndShelf(page);
-    await page.locator("#cameraBtn").click();
+    await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#cameraStatus")).toContainText("قارئ متوافق");
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
-    await page.locator("#cameraBtn").click();
+    await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#cameraStage")).toBeHidden();
     expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
   });
@@ -1896,12 +1892,12 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
-    await page.locator("#cameraBtn").click();
+    await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#cameraStage")).toBeVisible();
     await expect(page.locator("#cameraStatus")).toContainText("قارئ الباركود غير متاح");
     expect(await page.evaluate(() => (window as any).__cameraPermissionBeforeDecoder)).toBe(true);
-    await expect(page.locator("#cameraBtn")).toBeEnabled();
-    await page.locator("#cameraBtn").click();
+    await expect(page.locator("#itemCameraBtn")).toBeEnabled();
+    await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#cameraStage")).toBeHidden();
     expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
   });
@@ -2041,13 +2037,13 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       });
       Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{getUserMedia:()=>pendingRequest}});
     });
-    await page.locator("#cameraBtn").click();
+    await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#counterSessionLabel")).toHaveText("مشغول");
     await page.evaluate(() => (window as any).__rejectQACameraRequest?.());
     await expect(page.locator("#counterSessionLabel")).toHaveText("جاهز");
 
-    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#counterSyncLabel")).toHaveText("Draft");
     await page.locator("#clearCounterDraftBtn").click();
@@ -2086,8 +2082,8 @@ test.describe("CountFlow counter local unit totals", () => {
 
     await selectCounterSiteAndShelf(page);
     await page.locator("#fastMode").uncheck();
-    await page.locator("#unifiedBarcode").fill("QA_CASE_12");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_CASE_12");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#unit")).toHaveValue("case");
     await page.locator("#quantity").fill("2");
 
@@ -2115,8 +2111,8 @@ test.describe("CountFlow counter", () => {
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
     await selectCounterSiteAndShelf(page);
-    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#unit")).toHaveValue("pcs");
     await expect(page.locator("#quantity")).toHaveValue("1");
     page.once("dialog", dialog => dialog.accept());
@@ -2138,16 +2134,16 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#fastModeHint")).toContainText("العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي».");
     await selectCounterSiteAndShelf(page);
 
-    await page.locator("#unifiedBarcode").fill("QA_CASE_12");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_CASE_12");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await expect(page.locator(".swal2-html-container")).toContainText("In Fast Scan mode, only base unit items can be scanned. Use 'سجلي' to add alternative units.");
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
 
-    await page.locator("#unifiedBarcode").fill("QA_EAN_001");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     await expect(page.locator("#unit")).toHaveValue("pcs");
@@ -2177,26 +2173,25 @@ test.describe("CountFlow counter", () => {
     await expectCounterLoggedIn(page);
     await expect(page.locator("#tab-count")).toBeVisible();
 
-    await page.locator("#unifiedBarcode").fill("QA_INVALID_LOC");
-    await page.locator("#unifiedBarcode").press("Enter");
-    await expect(page.locator("#unknownIntakeBadge")).toContainText("الموقع غير معروف");
+    await page.locator("#branchBarcodeInput").fill("QA_INVALID_LOC");
+    await page.locator("#branchBarcodeInput").press("Enter");
+    await expect(page.locator("#unknownContextBadge")).toContainText("الفرع غير معروف");
     await expect.poll(() => page.evaluate(() =>
-      (window as any).__countflowMockTables.count_pending_intakes.filter((row:any)=>row.scan_code==="QA_INVALID_LOC").length
+      (window as any).__countflowMockTables.count_entries.filter((row:any)=>row.raw_branch_barcode==="QA_INVALID_LOC").length
     )).toBe(1);
-    // The pending request is preserved for review; start the known-location flow explicitly.
     await page.locator("#changeLocationBtn").click();
-    await expect(page.locator("#unknownIntakeBadge")).toBeHidden();
-    await expect(page.locator("#location")).toHaveValue("");
+    await expect(page.locator("#unknownContextBadge")).toBeHidden();
+    await expect(page.locator("#counterSite")).toHaveValue("");
     await selectCounterSiteAndShelf(page);
     await page.locator("#fastMode").uncheck();
 
-    await page.locator("#unifiedBarcode").fill("QA_CASE_12");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill("QA_CASE_12");
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#unit")).toHaveValue("case");
     await expect(page.locator("#expectedPanel")).toBeVisible();
     await expect(page.locator("#expectedValue")).toContainText("case");
-    await page.locator("#unifiedBarcode").fill("QA_LOC_A2");
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#shelfBarcodeInput").fill("QA_LOC_A2");
+    await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator(".swal2-popup")).toBeVisible();
     await expect(page.locator(".swal2-html-container")).toContainText("Finish Shelf");
     await page.locator(".swal2-confirm").click();
@@ -2244,7 +2239,7 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#quantity")).toHaveValue("3");
     await expect(page.locator("#fastMode")).not.toBeChecked();
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
-    await expect(page.locator("#unifiedBarcode")).toHaveAttribute("placeholder", "امسح باركود الصنف");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
     await expect(page.locator("#expectedPanel")).toBeVisible();
 
     await page.locator("#saveBtn").click();
@@ -2283,7 +2278,7 @@ test.describe("CountFlow counter", () => {
     await expectCounterLoggedIn(page, 20000);
     await expect(page.locator("#headerLogoutBtn")).toBeVisible();
     await expect(page.locator("#tab-count")).toBeVisible();
-    await expect(page.locator("#unifiedBarcode")).toBeVisible();
+    await expect(page.locator("#branchBarcodeInput")).toBeVisible();
     await expect(page.locator("#location")).toBeVisible();
     await expect(page.locator("#quantity")).toBeVisible();
   });
@@ -2300,18 +2295,18 @@ test.describe("CountFlow counter", () => {
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page, 20000);
 
-    await page.locator("#unifiedBarcode").fill(siteCode);
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#branchBarcodeInput").fill(siteCode);
+    await page.locator("#branchBarcodeInput").press("Enter");
     await expect(page.locator("#counterSite")).not.toHaveValue("");
-    await page.locator("#unifiedBarcode").fill(shelfCode);
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#shelfBarcodeInput").fill(shelfCode);
+    await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator("#location")).not.toHaveValue("");
 
-    await page.locator("#unifiedBarcode").fill(productBarcode);
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill(productBarcode);
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#quantity")).toHaveValue("1");
-    await page.locator("#unifiedBarcode").fill(productBarcode);
-    await page.locator("#unifiedBarcode").press("Enter");
+    await page.locator("#itemBarcodeInput").fill(productBarcode);
+    await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#quantity")).toHaveValue("2");
     await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#pauseCounterBtn").click();
@@ -2469,7 +2464,7 @@ test("CountFlow Control lists unknown field scans and resolves site, shelf and p
 });
 
 
-test("Counter preserves unknown site, shelf and product captures offline, then syncs them without posting approved counts", async ({ page }) => {
+test("Counter saves unknown branch, shelf and item directly into count_entries offline, syncs idempotently and shows only the signed-in member's rows", async ({ page }) => {
   await installMockCounterSession(page);
   await page.goto("/countflow.html");
   await page.locator("#email").fill("qa.counter@example.invalid");
@@ -2480,22 +2475,22 @@ test("Counter preserves unknown site, shelf and product captures offline, then s
   await expect(page.locator("#counterWorkbench")).toBeVisible();
   await page.context().setOffline(true);
 
-  await page.locator("#unifiedBarcode").fill("QA_UNKNOWN_SITE_01");
-  await page.locator("#unifiedBarcode").press("Enter");
-  await expect(page.locator("#unknownIntakeBadge")).toContainText("الموقع غير معروف");
+  await page.locator("#branchBarcodeInput").fill("QA_UNKNOWN_SITE_01");
+  await page.locator("#branchBarcodeInput").press("Enter");
+  await expect(page.locator("#unknownContextBadge")).toContainText("الفرع غير معروف");
   await expect(page.locator("#queueCount")).toHaveText("1");
 
-  await page.locator("#unifiedBarcode").fill("QA_UNKNOWN_SHELF_01");
-  await page.locator("#unifiedBarcode").press("Enter");
-  await expect(page.locator("#locationScanState")).toContainText("الرف غير مسجل");
+  await page.locator("#shelfBarcodeInput").fill("QA_UNKNOWN_SHELF_01");
+  await page.locator("#shelfBarcodeInput").press("Enter");
+  await expect(page.locator("#locationScanState")).toContainText("الرف غير معروف");
   await expect(page.locator("#queueCount")).toHaveText("2");
 
-  await page.locator("#unifiedBarcode").fill("QA_UNKNOWN_PRODUCT_01");
-  await page.locator("#unifiedBarcode").press("Enter");
+  await page.locator("#itemBarcodeInput").fill("QA_UNKNOWN_PRODUCT_01");
+  await page.locator("#itemBarcodeInput").press("Enter");
   await expect(page.locator("#productInfo")).toBeVisible();
   await expect(page.locator("#productName")).toHaveText("صنف غير معروف");
-  await expect(page.locator("#pendingUnitField")).toBeVisible();
-  await page.locator("#pendingIntakeUnit").fill("كرتونة");
+  await expect(page.locator("#unknownUnitField")).toBeVisible();
+  await page.locator("#unknownCountUnit").fill("كرتونة");
   await page.locator("#quantity").fill("7");
   await page.locator("#saveBtn").click();
   await expect(page.locator("#productInfo")).toBeHidden();
@@ -2514,59 +2509,63 @@ test("Counter preserves unknown site, shelf and product captures offline, then s
     });
     db.close();
     return {
-      pending: rows.filter(row => row.entry_kind === "pending_intake").sort((a,b)=>Number(a.queue_order||0)-Number(b.queue_order||0)).map(row => ({...row.pending_intake_args,queue_order:row.queue_order})),
-      approvedEntries: (window as any).__countflowMockTables.count_entries.length,
+      entries: rows.filter(row => row.entry_kind === "unknown_count_entry").sort((a,b)=>Number(a.queue_order||0)-Number(b.queue_order||0)),
+      existingCountEntries: (window as any).__countflowMockTables.count_entries.length,
     };
   });
-  expect(offlineState.pending).toHaveLength(3);
-  expect(offlineState.approvedEntries).toBe(0);
-  expect(offlineState.pending.map(row => row.p_scan_kind)).toEqual(["site", "shelf", "product"]);
-  expect(offlineState.pending.map(row => row.queue_order)).toEqual([...offlineState.pending.map(row => row.queue_order)].sort((a,b)=>a-b));
-  expect(offlineState.pending[1].p_site_intake_id).toBe(offlineState.pending[0].p_intake_id);
-  expect(offlineState.pending[2].p_site_intake_id).toBe(offlineState.pending[0].p_intake_id);
-  expect(offlineState.pending[2].p_shelf_intake_id).toBe(offlineState.pending[1].p_intake_id);
-  expect(offlineState.pending[2].p_quantity).toBe(7);
-  expect(offlineState.pending[2].p_unit).toBe("كرتونة");
+  expect(offlineState.entries).toHaveLength(3);
+  expect(offlineState.existingCountEntries).toBe(0);
+  expect(offlineState.entries.map(row => row.queue_order)).toEqual([...offlineState.entries.map(row => row.queue_order)].sort((a,b)=>a-b));
+  expect(offlineState.entries[0]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",product_id:null,location_id:null});
+  expect(offlineState.entries[1]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01",product_id:null,location_id:null});
+  expect(offlineState.entries[2]).toMatchObject({
+    quantity:7,unit:"كرتونة",raw_barcode:"QA_UNKNOWN_PRODUCT_01",
+    raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01",product_id:null,location_id:null,
+  });
 
   await page.context().setOffline(false);
-  // BrowserContext emits the online event. Do not synthesize a second event: the app owns reconnect scheduling.
-  await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_pending_intakes.length)).toBe(3);
+  // Reconnect drives the same idempotent queue; no pending-intake RPC or table is used.
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(3);
   const synced = await page.evaluate(() => ({
-    pending: (window as any).__countflowMockTables.count_pending_intakes,
-    approved: (window as any).__countflowMockTables.count_entries,
-    queueCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_submit_pending_intake"),
-    countCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"),
+    entries: (window as any).__countflowMockTables.count_entries,
+    directCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_unknown_entry"),
+    oldCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_submit_pending_intake"),
+    knownCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"),
   }));
-  expect(synced.pending.map((row: any) => row.scan_kind)).toEqual(["site", "shelf", "product"]);
-  expect(synced.approved).toHaveLength(0);
-  expect(synced.queueCalls).toHaveLength(3);
-  expect(synced.queueCalls.map((call:any)=>call.args.p_scan_kind)).toEqual(["site","shelf","product"]);
-  expect(synced.countCalls).toHaveLength(0);
+  expect(synced.entries).toHaveLength(3);
+  expect(synced.directCalls).toHaveLength(3);
+  expect(synced.oldCalls).toHaveLength(0);
+  expect(synced.knownCalls).toHaveLength(0);
+  expect(synced.entries[0]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01"});
+  expect(synced.entries[1]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01"});
+  expect(synced.entries[2]).toMatchObject({quantity:7,unit:"كرتونة",raw_barcode:"QA_UNKNOWN_PRODUCT_01"});
 
   await page.evaluate(() => {
-    const tables=(window as any).__countflowMockTables;
-    tables.count_pending_intakes.push({
-      id:"QA_OTHER_COUNTER_PENDING",project_id:"qa-counter-project",session_id:"qa-counter-session",
-      member_id:"qa-other-member",device_id:"qa-other-device",scan_kind:"product",
-      scan_code:"QA_OTHER_COUNTER_BARCODE",quantity:99,unit:"قطعة",
-      counted_at:new Date().toISOString(),created_at:new Date().toISOString()
+    (window as any).__countflowMockTables.count_entries.push({
+      id:"QA_OTHER_COUNTER_ENTRY",client_event_id:"QA_OTHER_COUNTER_EVENT",
+      project_id:"qa-counter-project",session_id:"qa-counter-session",member_id:"qa-other-member",
+      device_id:"qa-other-device",product_id:null,location_id:null,quantity:99,unit:"قطعة",
+      raw_barcode:"QA_OTHER_COUNTER_BARCODE",raw_branch_barcode:"QA_OTHER_COUNTER_BRANCH",
+      counted_at:new Date().toISOString(),
     });
   });
   await page.locator('#counterBottomNav button[data-tab="history"]').click();
-  await expect(page.locator("#myLogPendingSummary")).toContainText("QA_UNKNOWN_SITE_01");
-  await expect(page.locator("#myLogPendingSummary")).toContainText("QA_UNKNOWN_SHELF_01");
-  await expect(page.locator("#myLogPendingSummary")).toContainText("QA_UNKNOWN_PRODUCT_01");
-  await expect(page.locator("#myLogPendingSummary .my-log-unknown-row")).toHaveCount(3);
-  await expect(page.locator("#myLogPendingSummary")).not.toContainText("QA_OTHER_COUNTER_BARCODE");
-  await expect(page.locator("#myLogPendingSummary")).toContainText("بانتظار المراجعة والاعتماد");
-  const pendingVisual = await page.locator("#myLogPendingSummary .my-log-unknown-row").first().evaluate((element) => {
+  await expect(page.locator("#myLogUnknownSummary")).toContainText("QA_UNKNOWN_SITE_01");
+  await expect(page.locator("#myLogUnknownSummary")).toContainText("QA_UNKNOWN_SHELF_01");
+  await expect(page.locator("#myLogUnknownSummary")).toContainText("QA_UNKNOWN_PRODUCT_01");
+  await expect(page.locator("#myLogUnknownSummary .my-log-unknown-row")).toHaveCount(3);
+  await expect(page.locator("#myLogUnknownSummary")).not.toContainText("QA_OTHER_COUNTER_BARCODE");
+  await expect(page.locator("#myLogUnknownSummary")).not.toContainText("بانتظار المراجعة والاعتماد");
+  const unresolvedVisual = await page.locator("#myLogUnknownSummary .my-log-unknown-row").first().evaluate((element) => {
     const style = getComputedStyle(element);
     return { background: style.backgroundColor, borderInlineStart: style.borderInlineStartColor, text: style.color };
   });
-  expect(pendingVisual.background).toBe("rgb(255, 247, 204)");
-  expect(pendingVisual.borderInlineStart).toBe("rgb(220, 38, 38)");
-  expect(pendingVisual.text).toBe("rgb(127, 29, 29)");
+  expect(unresolvedVisual.background).toBe("rgb(255, 247, 204)");
+  expect(unresolvedVisual.borderInlineStart).toBe("rgb(220, 38, 38)");
+  expect(unresolvedVisual.text).toBe("rgb(127, 29, 29)");
 });
+
+
 
 test("six-tab navigation keeps role management separate from users for an isolated Owner session", async ({ page }) => {
   test.setTimeout(60000);
