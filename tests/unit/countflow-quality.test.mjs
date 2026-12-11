@@ -606,9 +606,9 @@ test("Counter camera serializes decoded lookups and cancels stale results after 
   const counter = read("countflow.html");
   assert.match(counter, /let scanning=false,[\s\S]*?cameraLookupBusy=false/);
   assert.match(counter, /async function handleCameraCode\(raw\)[\s\S]*?cameraLookupBusy\|\|code===lastCameraCode/);
-  assert.match(counter, /handleUnifiedBarcodeEntry\(\{source:'camera',code,isCurrent:\(\)=>attempt===cameraAttemptId&&!!stream\}\)/);
+  assert.match(counter, /handleCounterBarcodeEntry\(\{source:'camera',stage,code,isCurrent:\(\)=>attempt===cameraAttemptId&&!!stream\}\)/);
   assert.match(counter, /cameraLookupBusy=false;\s*scanning=false;\s*const activeStream=stream/);
-  assert.match(counter,/handleCameraCode\(raw\)[\s\S]*?handleUnifiedBarcodeEntry\(\{source:'camera',code,isCurrent:/);
+  assert.match(counter,/handleCameraCode\(raw\)[\s\S]*?handleCounterBarcodeEntry\(\{source:'camera',stage,code,isCurrent:/);
   assert.match(counter,/captureUnknownLocationBarcode\(code,sequenceAtStart\)/);
   assert.match(counter,/beginUnknownProductDraft\(code\)/);
 });
@@ -3599,7 +3599,7 @@ test("an uncommitted counter line stays bound to its original location across sc
   assert.ok(source.includes("productLocationId!==selected.id"));
   assert.ok(source.includes("await applyCounterLocation(id)"));
   assert.ok(source.includes("await applyCounterLocation(id)"));
-  assert.ok(source.includes("const stage=Number.isInteger(options.stage)?options.stage:getCounterScanSequenceState()"));
+  assert.ok(source.includes("stage=Number.isInteger(options.stage)?options.stage:getCounterScanSequenceState()"));
   assert.ok(source.includes("productLocationId=task.location_id||null"));
   assert.ok(source.includes("productLocationId=null"));
 });
@@ -4384,7 +4384,7 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   const location={id:"loc-1",code:"LOC-1",name:"رف 1",location_type:"shelf",parent_id:"site-1"};
   let testScanStage=1;
   const context={
-    session:{status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,getCounterScanSequenceState:()=>testScanStage,
+    session:{status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,navigator:{onLine:true},getCounterScanSequenceState:()=>testScanStage,
     counterSites:[site],locations:[location],allLocations:[site,location],selectedCounterSiteId:null,
     counterIsSiteLocation:row=>["site","warehouse","market"].includes(row.location_type),
     counterIsDescendantOf:(id,ancestor)=>id===ancestor||(id==="loc-1"&&ancestor==="site-1"),
@@ -4524,7 +4524,7 @@ test("Counter resolves a previously approved project barcode alias without writi
     from(table){const filters={table};const q={select(){return q},eq(k,v){filters[k]=v;return q},contains(k,v){filters[k]=v;return q},limit(){queryCalls.push({...filters});return Promise.resolve({data:[],error:null})}};return q}
   };
   const context={
-    session:{id:"session-1",status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,
+    session:{id:"session-1",status:"active"},member:{status:"active"},project:{id:"project-1"},sb:fakeSb,navigator:{onLine:true},
     counterSites:[],locations:[],allLocations:[],selectedCounterSiteId:null,
     getCounterScanSequenceState:()=>2,counterIsSiteLocation:()=>false,counterIsDescendantOf:()=>false,
     counterUnitRows:()=>[], $:()=>({value:""})
