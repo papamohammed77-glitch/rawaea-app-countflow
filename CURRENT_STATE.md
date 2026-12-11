@@ -1,3 +1,50 @@
+# LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1 — IN PROGRESS (HANDOVER COMPLETE; PHASE 2 BLOCKED BY ARCHITECTURE CONFLICT)
+
+**الحالة:** Phase 1 — Safe Handover / Diagnosis: DONE. Phase 2–5: لم تبدأ كتعديلات في هذه المهمة، مع وجود تنفيذ بديل جزئي/مكتمل في العقد الحالي.
+**التقرير:** `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1.md`
+**التاريخ:** 11 ديسمبر 2026 — Africa/Cairo.
+**المستودع/الفرع:** `papamohammed77-glitch/rawaea-app-countflow` / `main` فقط.
+**قاعدة البيانات:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+**HEAD الذي تمت مراجعته:** `3298fbc6cf773e66826afcdae97ab96cccda34ac`.
+**CI على HEAD:** CountFlow Counter Quality #222 وCountFlow quality gate #981 — SUCCESS.
+**التغيير في هذا LVE:** توثيق فقط؛ لا تعديل كود أو SQL أو بيانات.
+
+## جدول تسليم المهمة — Unknown Barcodes + Camera + Manual + Smart Search
+
+| المرحلة | الحالة | الدليل المختصر |
+|---|---|---|
+| Phase 1 — Preparation | **DONE** | قراءة الدستور وCURRENT_STATE وآخر 3 تقارير، وفحص الكود/المخطط، وفحص DB read-only، وتوثيق هذا الجدول. |
+| Phase 2 — Database Migration | **PARTIAL** | لا أعمدة raw ولا resolver triggers على `count_entries`; البديل الحالي هو pending ledger وresolution ledger وRPCs append-only. |
+| Phase 3 — Camera + Manual + Smart Search | **PARTIAL** | الكاميرا والحقل اليدوي والبحث الذكي موجودة؛ لا زر 🔍، والبحث FTS لا ILIKE، والاقتراح يفعّل المنتج مباشرة. |
+| Phase 4 — Accept Unknown Barcodes | **PARTIAL** | مجهول الموقع/الرف/الصنف يُحفظ في pending ويظهر للعداد/المشرف؛ لا صف مجهول في `count_entries` ولا auto-backfill trigger لأن الاعتماد منفصل. |
+| Phase 5 — Test + Final Report | **PARTIAL** | اختبارات SQL/Unit/Playwright موجودة وCI على HEAD ناجح؛ hardware acceptance غير مثبت، والاختبارات المطابقة لنموذج raw columns/triggers لا تنطبق على المخطط الحالي. |
+
+### ما هو موجود وما ينقص وخطوة Phase 2
+
+1. الحقل الموحد والكاميرا والإدخال اليدوي والبحث الذكي موجودة بالفعل داخل `countflow.html`.
+2. حفظ الموقع/الرف/الصنف المجهول يتم عبر `count_pending_intakes`، مع سجل اعتماد مستقل؛ لا يُنشأ قيد نهائي قبل اعتماد المراجع.
+3. المطلوب حرفياً في SQL غير متوفر: `count_entries.product_id` ما زال NOT NULL، وأعمدة `raw_barcode` و`raw_shelf_barcode` غائبة، واسم حقل موقع الجرد `code` لا `barcode`.
+4. Phase 2 التالية لا تبدأ قبل حسم التناقض: هل نحافظ على pending/reviewer approval ونكيف المتطلبات عليه، أم يُعتمد تغيير معماري يلغي هذا السلوك؟
+
+### حقائق قاعدة البيانات المؤكدة
+
+- `count_entries.product_id`: NOT NULL؛ `location_id`: NULL مسموح؛ العمود الموجود للملاحظات هو `note` وليس `notes`.
+- `count_products.barcode` موجود؛ `count_locations.code` هو معرف الباركود الفعلي للموقع.
+- `count_pending_intakes` و`count_pending_intake_resolutions` موجودان، وقيود append-only عليهما مفعلة.
+- `trg_resolve_products` و`trg_resolve_locations` و`resolve_pending_product_entries()` و`resolve_pending_location_entries()` غير موجودة.
+- الأعداد وقت القراءة: count_entries=0، pending_intakes=0، pending_intake_resolutions=0. لم تُكتب بيانات.
+- لم تُنفذ أي هجرة أو DDL أو trigger أو UPDATE/DELETE.
+
+### آخر نقطة مثبتة
+
+**Phase 1 completed; Phase 2 not started.** السبب: تعارض معماري بين nullable `count_entries` + التحديث الآلي المقترح، وبين pending ledger / explicit reviewer approval الحالي. راجع التقرير أعلاه للتفصيل ومخاطر الحل المقترح.
+
+**الملفات التي تغيرت في هذا LVE:** `CURRENT_STATE.md` و`Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-11-UNKNOWN-BARCODE-PHASE1.md` فقط (توثيق).
+**لم يتم إنشاء فرع أو بيانات QA أو ملفات مؤقتة.**
+**الخطوة التالية:** قرار المالك بشأن عقد البيانات قبل Phase 2.
+
+---
+
 # LVE-2026-12-11-PENDING-INTAKE-COUNTER-AND-SUPERVISOR-VISIBILITY — IMPLEMENTED / CI PENDING
 
 - **الحالة:** IMPLEMENTED — إغلاق عرض السجلات الميدانية للعداد ومشرف الفريق؛ اجتياز بوابتي CI على هذا الاستكمال ما زال قيد التحقق.
