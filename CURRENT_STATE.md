@@ -1,3 +1,36 @@
+# USER-SEQUENCED PHASE 2 — UI ONLY — COMPLETED
+
+**Status:** Phase 2 (UI) is completed. Ready for Phase 3.  
+**Date:** 2026-12-12 (Africa/Cairo).  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow`.  
+**Branch:** `main`.  
+**Base HEAD:** `f29c9f237b384958c87e493ddd6f88e48c9b01a9`.
+
+## Baseline reconciliation
+
+The three independent Branch / Shelf / Item controls were already present in the live `countflow.html` before this task. The unified input and the old visible `locationSelect` / `shelfSelect` controls were already absent. This phase preserves that verified implementation rather than rebuilding or duplicating it.
+
+## UI-only changes and verified controls
+
+- Tightened the stage gate so only the current field is enabled: Branch at stage 0, Shelf at stage 1, Item at stage 2. In particular, the Shelf text field is now disabled again once Item becomes active.
+- Added active, completed, and locked visual states to the three field containers, with `aria-current="step"` on the active field.
+- Preserved the three existing camera buttons, manual entry, and separate Branch / Item smart-search results. Shelf remains camera + manual entry only.
+- Preserved hidden `counterSite` and `location` UUID state adapters. They are not dropdowns; existing counter state, draft, location and sync code uses them. Removing them would break existing integration.
+- No `unifiedBarcode`, `locationSelect`, `shelfSelect`, `updateUnifiedBarcodeState`, or retired unified-input handler references remain in the counter source.
+
+## Scope and validation
+
+- Changed only `countflow.html` and this `CURRENT_STATE.md` checkpoint.
+- No Supabase/database access, DDL, trigger, policy, or data changes were performed.
+- No new save logic was written. Existing resolver and direct-entry save functions were retained unchanged because they were already part of the committed source before this UI-only task.
+- Inline JavaScript syntax and field/camera cardinality checks passed; existing `saveCount()` function text is unchanged.
+
+## Handoff
+
+Phase 2 UI is complete. Phase 3 work must be treated as a separate task and must start by re-reading the latest HEAD and reconciling the existing committed direct-entry path before any edits. Do not repeat this UI change or modify database objects within Phase 2.
+
+---
+
 # USER-DIRECTED PHASE 1 — DATABASE ONLY — VERIFIED COMPLETE
 
 **Status:** PHASE 1 DATABASE READY / VERIFIED AGAINST LIVE SUPABASE / NO DDL REAPPLIED.  
