@@ -308,7 +308,7 @@ test("planned assignments cannot enter the Counter workbench and active-session 
   const firstContextMutation=activate.indexOf("cameraStop()");
   assert.ok(plannedGuard>=0&&firstContextMutation>plannedGuard,"planned sessions must be refused before the current workbench context changes");
   assert.match(activate.slice(plannedGuard,firstContextMutation),/toast\([^;]*العملية مجدولة[^;]*\);return/);
-  assert.match(activate,/cameraStop\(\);resetShelfPhotoDraft\(\);pendingSiteIntakeId=null;pendingShelfIntakeId=null;pendingIntakeDraft=null;session=next/);
+  assert.match(activate,/cameraStop\(\);resetShelfPhotoDraft\(\);rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next/);
   assert.match(counter,/async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
   const todayCardRenderer=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
   assert.ok(todayCardRenderer.includes("data-open-session="));
@@ -3358,7 +3358,7 @@ test("counter pause and resume use a separate project-session-member-device Inde
   assert.ok(source.includes("async function resumeCounter()"));
   assert.ok(source.includes("await restoreCounterDraft()"));
   assert.ok(source.includes("async function clearCounterDraft()"));
-  assert.ok(source.includes("لن يتم حذف أي طلب مجهول محفوظ أو عملية بانتظار المزامنة"));
+  assert.ok(source.includes("ستظل قيود المزامنة وباركود الفرع والرف محفوظة"));
   assert.ok(source.includes("!localPaused"));
   assert.doesNotMatch(source, /from\('count_entries'\)\.delete\(/);
 });
@@ -3851,7 +3851,7 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|paused/);
-  assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','pendingIntakeUnit','quantity','note','plus','minus','evidenceFile'\]/);
+  assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
   assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
   assert.match(source, /\$\('openTodayBtn'\)\.onclick=\(\)=>openCounterTab\('today'\)/);
@@ -4284,7 +4284,7 @@ test("Counter My Log creates one product-location-shelf card and preserves serve
 test("Counter My Log highlights every repeated product card across three locations and leaves unique products plain", () => {
   const source = read("countflow.html");
   const start = source.indexOf("function buildMyLogViewModel(");
-  const end = source.indexOf("async function renderMyLogPending(", start);
+  const end = source.indexOf("async function renderMyLogUnknownEntries(", start);
   assert.ok(start >= 0 && end > start, "My Log view-model and renderer must remain a bounded display path");
   const renderer = source.slice(start, end);
   const box = { innerHTML: "" };
@@ -4620,7 +4620,7 @@ test("Unknown location regression E2E verifies direct count_entries captures for
   for(const id of ["#branchBarcodeInput","#shelfBarcodeInput","#itemBarcodeInput"]) assert.ok(reconnect.includes(id));
   for(const identifier of ["unknown_count_entry","count_record_unknown_entry","raw_branch_barcode","raw_shelf_barcode","raw_barcode"]) assert.ok(reconnect.includes(identifier));
   assert.ok(!reconnect.includes("count_pending_intakes"));
-  assert.ok(!reconnect.includes("count_submit_pending_intake"));
+  assert.ok(reconnect.includes("expect(synced.oldCalls).toHaveLength(0)"));
   assert.ok(!reconnect.includes("#unifiedBarcode"));
 });
 
