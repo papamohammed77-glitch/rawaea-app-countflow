@@ -4432,7 +4432,7 @@ test("Counter direct unknown count queue payload preserves raw identifiers, quan
   assert.ok(start>=0&&end>start,"Direct unknown count event builder must remain independently testable");
   const helper=source.slice(start,end);
   const build=vm.runInNewContext("(()=>{"+helper+";return buildCounterUnknownCountQueueEvent})()",{
-    id:()=>"event-unknown-1",session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",new Date,String,Number
+    id:()=>"event-unknown-1",session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",Date,String,Number
   });
   const event=build({
     product_id:null,location_id:null,branch_location_id:null,quantity:7,unit:"كرتونة",
