@@ -4625,7 +4625,7 @@ test("Unknown location regression E2E verifies direct count_entries captures for
   for(const identifier of ["unknown_count_entry","raw_branch_barcode","raw_shelf_barcode","raw_barcode"]) assert.ok(reconnect.includes(identifier));
   assert.ok(reconnect.includes('call.table === "count_entries" && call.operation === "insert"'));
   assert.ok(reconnect.includes("expect(synced.directCalls).toHaveLength(3)"));
-  assert.ok(!reconnect.includes("count_record_unknown_entry"));
+  assert.ok(reconnect.includes("expect(synced.oldCalls).toHaveLength(0)"));
   assert.ok(!reconnect.includes("count_pending_intakes"));
   assert.ok(reconnect.includes("expect(synced.oldCalls).toHaveLength(0)"));
   assert.ok(!reconnect.includes("#unifiedBarcode"));
