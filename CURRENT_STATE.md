@@ -1,3 +1,19 @@
+# PHASE 1 QA VERIFICATION CHECKPOINT — 2026-12-13
+
+**Phase 1 QA Verified. RLS confirmed working.**
+
+- SQL RLS behavior matrix: **14 PASS / 0 FAIL**. Owner SELECT/UPDATE/DELETE passed; Supervisor A/B cross-project entry isolation and session visibility passed; Counter A own-entry SELECT and INSERT passed; Counter UPDATE/DELETE affected zero rows as required.
+- Verification method: `SET LOCAL ROLE authenticated` + per-identity `request.jwt.claims`; SQL context probe confirmed `auth.uid()` and the platform Owner predicate.
+- QA fixtures, role DML tests and trigger side effects ran in one transaction ended by `ROLLBACK` to avoid committing append-only count/audit data. A separate read-only cleanup query confirmed every QA fixture category at zero and **`count_entries = 0 after cleanup.`**
+- Report: `Reports/PHASE_1_QA_VERIFICATION.md`.
+- Verdict scope: RLS is verified 100% for the 14 checks in the SQL test matrix. No browser/password login test or same-project per-supervisor session-isolation claim is made.
+- No policy or migration fix was required. Existing project-level Supervisor policy is unchanged.
+- Phase 2: **NOT STARTED**. Continue only after reading the QA report's final handover section.
+- Supabase: `rawaea-staging` / `hfzznsiprnwkpayskzhu`; verified post-rollback totals: `count_entries=0`, `count_sessions=0`, `count_projects=1`, `auth.users=1876`.
+- Pre-change `main` HEAD: `f54263da668986b408194f095635c1d36bbc8990`. This checkpoint and the QA report are being committed together to `main` with an expected-HEAD guard. No application source or database schema/policy was changed. The initial report push at superseded SHA c7c58e163cb9e33cd6e1f3b63ee8a84947b65f31 triggered GitHub Actions runs 49123959108 (CountFlow quality gate) and 49123959011 (CountFlow Counter Quality); both were in_progress when checked. These runs are not for the final force-with-lease documentation HEAD; no CI conclusion is claimed for final HEAD.
+
+---
+
 # PHASE 1 — PROOF OF EXECUTION REPORT
 
 **Phase 1 completed. Proceeding to Phase 2.**
