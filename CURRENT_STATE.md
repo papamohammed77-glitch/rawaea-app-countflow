@@ -1,3 +1,21 @@
+# AUDIT PHASE 2 — CODE FLOW CHECK
+
+**Status: Audit Phase 2 (Code) is COMPLETED.**
+
+- Date: 2026-12-13 (Africa/Cairo).
+- Repository: `papamohammed77-glitch/rawaea-app-countflow`; branch: `main` (only branch).
+- Baseline HEAD: `fedcaac81fe35e390b795264c075974b0c5a88ec`.
+- Audited source: `countflow.html`, blob `7e9045f13160f2bd6ab672725a95fa7b1fc9423d` (2,647 lines).
+- Report: `Reports/AUDIT_CODE_FLOW.md`.
+- CODE VERIFIED: three separate Branch / Shelf / Item input elements; shared sequencer gates their order.
+- CODE VERIFIED: unknown-product Save uses `saveDirectUnknownCountEntry()`, queues a payload with `product_id = NULL` and `raw_barcode = scanned item code`, then synchronizes by direct INSERT into `count_entries`.
+- CODE VERIFIED: full-file search returned zero occurrences of `count_pending_intakes` and `savePendingIntakeDraft`. Legacy old IndexedDB `pending_intake` events remain held locally as `legacy_unknown_capture`; they are not sent to the pending table.
+- Scope: static source audit only. No browser/E2E run, no Supabase query or write, no application source change. Audit Phase 3 / E2E has NOT started, per owner instruction.
+- CI: not run; documentation-only commit.
+- Files changed: `Reports/AUDIT_CODE_FLOW.md`, `CURRENT_STATE.md`. No test data, temporary files, or branches created.
+
+---
+
 # AUDIT PHASE 1 — DATABASE REALITY CHECK
 
 **Status: Audit Phase 1 (DB) is COMPLETED.**
