@@ -1,3 +1,24 @@
+# PHASE 1 — DATABASE RLS POLICIES (OWNER OVERRIDE & SUPERVISOR PROJECT ENTRY SCOPE)
+
+**Status: Phase 1 (RLS) completed — migration applied and live policy/grant catalog verified.**
+- Date: 2026-12-13 (Africa/Cairo).
+- Database: `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+- Applied migration: `20261213141329` (`countflow_owner_override_supervisor_project_entries_v1`).
+- Git baseline before reporting commit: `30a7507579c97997d5af11792097fae19bf5c808`; branch: `main`.
+- Investigation confirmed `count_members.user_id → auth.users.id`; `count_members.role` exists and uses `supervisor`.
+- Correct Owner helper: `counting_private.is_platform_owner()` (zero arguments); incorrect proposed `is_platform_owner(auth.uid())` signature was not used.
+- Added Owner ALL policies on `count_entries`, `count_sessions`, and `count_expected_balances`; added required authenticated table grants constrained by RLS.
+- Replaced broad `count_entries_read` with Supervisor same-project membership policy and a retained Counter/Auditor read policy.
+- RLS remains enabled; post-migration target row counts: `count_entries=0`, `count_sessions=0`, `count_expected_balances=0`.
+- No data rows were inserted/updated/deleted. No application code or triggers were changed.
+- Known limits: Supervisor same-project entries remain visible across sessions within that project; `count_sessions_read` was not changed. Expected-balance snapshot trigger still blocks changes after counting/reconciliation/finalization.
+- Report: `Reports/FINAL_EXECUTION_REPORT_LVE-20261213-RLS-PHASE1.md`.
+- Files in the reporting commit: migration SQL, this report, and `CURRENT_STATE.md`.
+- CI: NOT RUN. No branches, QA data, or temporary files created.
+- **Phase 2: NOT STARTED.** Next step: authenticated policy tests and explicit decision on same-project session isolation.
+
+---
+
 # ARCHITECTURE STATUS REPORT — DOCUMENTATION CHECKPOINT
 
 **Status: Architecture Status Report generated.**
