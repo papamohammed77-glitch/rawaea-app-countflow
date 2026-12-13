@@ -1,3 +1,20 @@
+# PHASE 1 — PROOF OF EXECUTION REPORT
+
+**Phase 1 completed. Proceeding to Phase 2.**
+
+- Proof report: `Reports/PHASE_1_REPORT.md`.
+- Overall proof status: **PARTIAL** — migration and SQL/catalog verification passed; authenticated UI and role-behavior acceptance were not executed.
+- Verified database migration: `20261213141329`.
+- Verified pre-report Git HEAD: `3968bb2c68a5989e04814e49791afec31130c81a`; branch: `main`.
+- Owner policies on all three target tables and Supervisor project-scoped entry policy are present; Counter/Auditor fallback read path retained.
+- RLS remains enabled; required table privileges exist; all 13 non-internal target-table triggers are enabled.
+- Target table row counts at verification: `count_entries=0`, `count_sessions=0`, `count_expected_balances=0`.
+- No UI/runtime role test or real Owner DML test was performed. Per-supervisor/per-session isolation is not implemented. Business-rule triggers remain active.
+- Phase 2 has NOT started. First confirm the intended Supervisor isolation boundary, then run approved authenticated role tests.
+- This report commit changes only `Reports/PHASE_1_REPORT.md` and `CURRENT_STATE.md`. CI NOT RUN; no application code or database data changed in this proof-report task.
+
+---
+
 # PHASE 1 — DATABASE RLS POLICIES (OWNER OVERRIDE & SUPERVISOR PROJECT ENTRY SCOPE)
 
 **Status: Phase 1 (RLS) completed — migration applied and live policy/grant catalog verified.**
