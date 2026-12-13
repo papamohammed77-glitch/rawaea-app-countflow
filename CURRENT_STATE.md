@@ -1,3 +1,17 @@
+# PHASE 2 — SUPERVISOR LOCATION VARIANCE DRILL-DOWN CHECKPOINT
+
+**Phase 2 completed. Supervisor drill-down implemented and verified.**
+
+- Implementation: clickable and keyboard-accessible heatmap cards open a SweetAlert2 item-level variance table.
+- Verified columns: count_expected_balances.expected_quantity; count_products.name; count_entries.quantity; generated count_entries.base_quantity.
+- Effective counted quantity mirrors counting_private.session_effective_counts(), including the latest reviewed recount baseline and later count/correction events.
+- Read-only relationship and permission verification completed. SQL join returned zero rows because count_entries, count_expected_balances and count_products are currently empty.
+- Standalone effective-count logic tests: 5/5 PASS. Real browser click was not run because available browser controls are read-only and the live database has no populated operation; do not claim browser E2E or visual acceptance.
+- No database DDL/DML, GRANT, RLS, RPC, trigger or migration change was made.
+- Detailed evidence: Reports/PHASE_2_REPORT.md. Phase 3 NOT STARTED.
+- Base main HEAD: a189bbaee7811e452c2413f3bc39fecca4c3491c. This change updates Countflow-supervisor.html, Reports/PHASE_2_REPORT.md and CURRENT_STATE.md. CI will be checked against the resulting implementation commit.
+
+---
 # PHASE 1 QA VERIFICATION CHECKPOINT — 2026-12-13
 
 **Phase 1 QA Verified. RLS confirmed working.**
