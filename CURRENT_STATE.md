@@ -1,3 +1,17 @@
+# AUDIT PHASE 1 — DATABASE REALITY CHECK
+
+**Status: Audit Phase 1 (DB) is COMPLETED.**
+
+- Audit report: `Reports/AUDIT_DB_REALITY.md`.
+- Database: `rawaea-staging` (`hfzznsiprnwkpayskzhu`), status `ACTIVE_HEALTHY`.
+- Live result: `product_id`, `location_id`, `raw_barcode`, and `raw_shelf_barcode` are nullable.
+- Live result: all nine non-internal triggers on `count_products` and `count_locations` are enabled, including `trg_resolve_products` and `trg_resolve_locations`.
+- Live result: `count_pending_intakes` contains 0 rows.
+- Scope: SELECT-only audit; no database modifications. Code Flow was not started.
+- Baseline HEAD: `820cf33ca39f453a355598e3b651845f48aeb6c2`; commit this audit report and state update together on `main` using expected-SHA protection.
+
+---
+
 # PHASE 4 — UNKNOWN BARCODE SUPERVISOR / E2E VERIFICATION
 
 **Overall result:** NOT FULLY VERIFIED — Database trigger E2E **PASS**; automated Browser E2E **PENDING / NOT CONFIRMED**.  
