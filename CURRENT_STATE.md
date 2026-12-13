@@ -1,3 +1,20 @@
+# ARCHITECTURE STATUS REPORT — DOCUMENTATION CHECKPOINT
+
+**Status: Architecture Status Report generated.**
+- Date: 2026-12-13 (Africa/Cairo).
+- Report: `Reports/ARCHITECTURE_STATUS_REPORT.md`.
+- Audited source baseline: `main` at `19f6c871cf568f9cd2ae311ccb0740400b963bcb`.
+- Scope: read-only CountFlow source inspection and SELECT-only Supabase catalog/data queries.
+- DATABASE VERIFIED: expected balances are stored per operation/product/location in `count_expected_balances.expected_quantity`; `count_entries.session_id` and `member_id` relationships and current RLS predicates are documented in the report.
+- CODE VERIFIED: Supervisor has four top-level tabs and an aggregated location variance indicator; the separate Observer/Monitor application is `countflow-control.html`, linked from Admin rather than implemented as an Admin `data-tab`.
+- RLS: both `count_sessions` and `count_entries` have RLS enabled; explicit platform-owner policy predicates exist, but the normal `authenticated` PostgreSQL role does not have `BYPASSRLS`.
+- No application code, database schema, policies, grants, or data were modified.
+- Files changed in this checkpoint: `Reports/ARCHITECTURE_STATUS_REPORT.md`, `CURRENT_STATE.md`.
+- CI: NOT RUN — documentation-only checkpoint.
+- Next: read `Reports/ARCHITECTURE_STATUS_REPORT.md` before any architecture/permission changes; this report is evidence, not approval to modify code or the database.
+
+---
+
 # AUDIT PHASE 3 — REAL E2E TEST
 
 **Status: BLOCKED — Audit Phase 3 (E2E) is NOT COMPLETED. System is NOT verified by a real UI E2E test.**
