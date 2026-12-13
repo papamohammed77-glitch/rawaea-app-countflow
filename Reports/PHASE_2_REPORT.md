@@ -13,6 +13,13 @@ All Step 1 statements were run as read-only SQL against the live project before 
 
 ### Query 1 — count_expected_balances columns
 
+Executed SQL:
+
+SELECT column_name,data_type,is_nullable
+FROM information_schema.columns
+WHERE table_schema='public' AND table_name='count_expected_balances'
+ORDER BY ordinal_position;
+
 Actual output:
 
 | column_name | data_type | is_nullable |
@@ -32,6 +39,15 @@ Actual output:
 Verified expected column: count_expected_balances.expected_quantity.
 
 ### Query 2 — count_products columns
+
+Executed SQL:
+
+SELECT column_name,data_type,is_nullable
+FROM information_schema.columns
+WHERE table_schema='public' AND table_name='count_products'
+ORDER BY ordinal_position;
+
+Actual output:
 
 | column_name | data_type | is_nullable |
 |---|---|---|
@@ -151,7 +167,7 @@ The connected Browser tools available in this Chat-mode session are read-only an
 - DATABASE VERIFIED: exact columns; FKs; RLS policies and column privileges; empty join result and live row counts.
 - CODE VERIFIED: clickable/keyboard heatmap cell behavior, scoped reads, SweetAlert2 loading/result/error handling and effective recount calculation.
 - DOCUMENT ONLY: this report and the CURRENT_STATE checkpoint.
-- UNKNOWN / NOT CLAIMED: live populated-data display, authenticated visual browser click and visual owner acceptance. CI result is not claimed until GitHub Actions for the committed SHA are checked.
+- UNKNOWN / NOT CLAIMED: live populated-data display, authenticated visual browser click and visual owner acceptance. GitHub Actions runs 49127355418 (CountFlow Counter Quality) and 49127355526 (CountFlow quality gate) were both checked against this exact commit SHA 680ccc9e2c1f27625e37d11733d3fd3f2fc3442f; both were still in_progress with no final conclusion at report update time. The application-script validation, source/streaming tests, allowlisted build validation, unit/source-contract tests had completed successfully; Counter browser E2E and public-shell/Playwright discovery steps were still running.
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
 
