@@ -1,3 +1,42 @@
+# LVE-2026-12-13-PHASE2-FINAL-VERIFICATION — SUPERVISOR VARIANCE DATA/API-PROXY PROOF
+
+**الحالة:** PHASE 2 METHOD B VERIFIED / DATABASE TRANSACTION ROLLED BACK / BROWSER E2E NOT RUN.  
+**التاريخ:** 13 ديسمبر 2026 — Africa/Cairo.  
+**المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main` فقط.  
+**قاعدة البيانات:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
+**Base main HEAD before this documentation commit:** `4d571828f438bddfdea20d54385281505a8bc918`.  
+**Supervisor source blob tested:** `5ac017abc13031214fe0626fbaa341c870633d9e`.  
+**التقرير:** `Reports/PHASE_2_FINAL_VERIFICATION.md`.
+
+## نتيجة التحقق المثبتة
+
+- **DATABASE VERIFIED:** أُنشئت داخل معاملة واحدة قابلة للتراجع بيانات QA لمشروع وموقع وصنف وجلسة وعضويتي مشرف/عداد وجهاز وإسناد ورصيد متوقع 100، ثم أُدخلت كمية 80 قطعة عبر RLS والـTriggers الفعلية.
+- **DATABASE VERIFIED:** `count_session_heatmap` أعادت للموضع التجريبي expected=100 وcounted=80 وvariance=-20.
+- **DATABASE VERIFIED:** الربط بين `count_entries.base_quantity` و`count_expected_balances.expected_quantity` و`count_products.name` أعاد `QA_Product_Test / 100 / 80 / -20`.
+- **CODE VERIFIED + API-PROXY SIMULATED:** نُفذت دوال المصدر الحالية `fetchLocationScopeRows` و`buildEffectiveLocationCountMap` و`varianceNumber` و`openLocationVarianceDetails` على استجابات محاكية مطابقة لإسقاطات Supabase التي يطلبها الملف الحي. تم بناء HTML للمودال وعرض الفرق `؜-٢٠` وفق تنسيق `ar-EG`.
+- **UNKNOWN / NOT RUN:** لم يحدث تسجيل دخول أو نقرة حقيقية في متصفح؛ لم يُرسل HTTP request فعلي إلى PostgREST. طريقة التحقق هي Method B التي أجازها التكليف عند غياب المتصفح التفاعلي.
+- **DATABASE VERIFIED — CLEANUP:** المعاملة انتهت بـ `ROLLBACK`. استعلام مستقل أكد رجوع الأعداد إلى baseline: projects=1, locations=1, members=7, sessions=0, products=0, count_entries=0, expected_balances=0, devices=0, assignments=0, catalog_products=0؛ جميع سجلات QA=0.
+- لم يُستخدم DELETE مرتفع الصلاحيات؛ دفتر `count_entries` append-only محفوظ.
+- لا تعديل تطبيق أو schema أو RLS أو GRANT أو RPC أو Trigger. لم يبدأ Phase 3.
+
+## طريقة الاختبار ونتيجته
+
+**Method B — PASS.** الاختبار استخدم صلاحيات `authenticated` مع JWT subject منفصل للعداد والمشرف داخل المعاملة. جرى تنفيذ INSERT العد عبر السياسات والقيود الحالية، ثم تنفيذ قراءة heatmap والقراءات scoped نفسها في المصدر، ثم تنفيذ دالة بناء المودال على نتائجها. التفاصيل وسجل الصفوف والاستعلام والتنظيف في التقرير المشار إليه أعلاه.
+
+محاولة harness أولى استخدمت `to_jsonb` على كل أعمدة `count_recount_tasks` وفشلت بسبب عدم وجود table-wide SELECT؛ أعيد الاختبار بإسقاط الأعمدة المحدد في UI والذي تسمح به صلاحيات الأعمدة القائمة. لم تُمنح أي صلاحية إضافية. فشل المحاولة الأولى كان في harness الاختبار لا في تدفق Supervisor.
+
+## CI والتسليم
+
+على baseline `4d571828f438bddfdea20d54385281505a8bc918`:
+- CountFlow Counter Quality run `49127603353`: FAILURE عند Counter browser E2E؛ unit/source-contract tests اجتازت.
+- CountFlow quality gate run `49127603277`: FAILURE عند Playwright discovery/public production shell؛ Deno/type/source/build steps المسجلة اجتازت.
+
+لا يُعلن CI أخضر. Phase 2 Method B تحقق بنجاح، لكن Browser visual acceptance لم يُنفذ، وPhase 3 Owner God Mode لم يبدأ.
+
+**الملفات المضافة/المعدلة:** `Reports/PHASE_2_FINAL_VERIFICATION.md` و`CURRENT_STATE.md` فقط. لا بيانات QA متبقية، لا فروع إضافية، ولا ملفات مؤقتة.
+
+---
+
 # PHASE 2 — SUPERVISOR LOCATION VARIANCE DRILL-DOWN CHECKPOINT
 
 **Phase 2 completed. Supervisor drill-down implemented and verified.**
