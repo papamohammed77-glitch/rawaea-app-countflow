@@ -1,3 +1,37 @@
+# LVE-2026-12-14-PHASE3-CI-ASSERTION-FOLLOWUP — TEST CONTRACT CORRECTIONS
+
+**Status:** TEST-ONLY CORRECTIONS COMMITTED — GITHUB ACTIONS REVALIDATION PENDING.  
+**Date:** 14 December 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
+**Baseline:** `614bb9653d69c1b6685da12561661ce0e8aa86ac`.  
+**Plan commit:** `33f57aa2a16c48998d97058664b1a68c620ab90e`.  
+**Scope:** CI / Playwright test contract only; no application or database changes.
+
+## Verified diagnosis
+
+- On baseline `614bb965`, both workflows discovered 54 tests and their Unit/source-contract suites passed.
+- The latest baseline CI runs failed only in three Playwright assertions: Arabic-Indic zero mismatch, and two tests expecting unknown branch-context markers to disappear from `count_entries`.
+- Source inspection confirmed `countflow.html:1549-1568` deliberately queues a zero-quantity direct `count_entries` row retaining `raw_branch_barcode`. Context reset does not delete this ledger record.
+- A known product selection is an IndexedDB draft; saving it adds a separate product count row.
+
+## Corrections staged for verification
+
+- Supervisor empty count now expects localized `٠`.
+- Branch/shelf sequence test asserts the one retained `QA_LOC_A1` unknown-context row before and after location reset.
+- Unit-conversion test asserts the retained `QA_INVALID_LOC` marker and separately identifies the saved product row by `product_id`, quantity 3 cases, base quantity 36.
+- Report: `Reports/PHASE_3_CI_FIX.md`, Section 10.
+
+## Validation boundary
+
+- No local Playwright run is claimed; the runner is unavailable in this environment.
+- The commit's GitHub Actions results are authoritative and are pending inspection.
+- No application HTML/JS, Supabase schema, RLS, SQL, RPC, trigger, Storage, or database data changed.
+- No QA database rows were created. No branch or temporary file was created.
+
+**Next step:** inspect both GitHub Actions runs for this commit and fix any remaining E2E failure from the exact logs. Do not start Owner God Mode until the required CI workflows pass.
+
+---
+
 # LVE-2026-12-14-PHASE2-CLOSED — REAL BROWSER ACCEPTANCE AND QA CLEANUP VERIFIED
 
 **Current status:** PHASE 2 CLOSED. Browser click confirmed. QA cleanup verified (0 rows). Ready for Phase 3 (Owner God Mode).  

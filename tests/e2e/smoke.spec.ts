@@ -816,7 +816,7 @@ test("Supervisor renders direct unknown count_entries in yellow/red and clears t
     state.tables.count_products.push({id:"QA_PRODUCT_LINKED",project_id:row.project_id,name:"QA Linked Product",barcode:row.raw_barcode,is_active:true});
   });
   await page.locator("#monitorSessionSelect").dispatchEvent("change");
-  await expect(page.locator("#unknownCountEntriesCount")).toHaveText("0");
+  await expect(page.locator("#unknownCountEntriesCount")).toHaveText("٠");
   await expect(page.locator("#unknownCountEntriesRows .unknown-count-entry-card")).toHaveCount(0);
   await expect(page.locator("#unknownCountEntriesRows")).not.toContainText("QA_UNKNOWN_SUP_ITEM");
   await expect(page.locator("#unknownCountEntriesRows")).toContainText("لا توجد سجلات جرد غير معروفة");
@@ -1679,7 +1679,11 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     await expect(page.locator("#finishShelfBtn")).toBeDisabled();
     await expect(page.locator("#changeLocationBtn")).toBeDisabled();
-    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+    const unresolvedBranchContext = await page.evaluate(() =>
+      (window as any).__countflowMockTables.count_entries.filter((row:any) => row.raw_branch_barcode === "QA_LOC_A1")
+    );
+    expect(unresolvedBranchContext).toHaveLength(1);
+    expect(unresolvedBranchContext[0]).toMatchObject({ product_id: null, location_id: null, quantity: 0 });
 
     await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#clearCounterDraftBtn").click();
@@ -1697,7 +1701,11 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#location")).toHaveValue("");
     await expect(page.locator("#shelfBarcodeInput")).toBeDisabled();
     await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
-    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+    const retainedBranchContext = await page.evaluate(() =>
+      (window as any).__countflowMockTables.count_entries.filter((row:any) => row.raw_branch_barcode === "QA_LOC_A1")
+    );
+    expect(retainedBranchContext).toHaveLength(1);
+    expect(retainedBranchContext[0]).toMatchObject({ product_id: null, location_id: null, quantity: 0 });
   });
 
   test("Counter loads descendant shelves for a department assignment without exposing sibling shelves", async ({ page }) => {
@@ -2313,7 +2321,11 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator(".swal2-popup")).toBeHidden();
     await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","auto");
     await expect(page.locator("#productInfo")).toBeVisible();
-    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+    const retainedUnknownBranch = await page.evaluate(() =>
+      (window as any).__countflowMockTables.count_entries.filter((row:any) => row.raw_branch_barcode === "QA_INVALID_LOC")
+    );
+    expect(retainedUnknownBranch).toHaveLength(1);
+    expect(retainedUnknownBranch[0]).toMatchObject({ product_id: null, location_id: null, quantity: 0 });
 
     await page.locator("#saveBtn").click();
     await expect(page.locator(".swal2-popup")).toBeVisible();
@@ -2321,10 +2333,13 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#myLogCards .my-log-card")).toBeVisible();
-    expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
-    const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries[0]);
-    expect(saved.quantity).toBe(3);
-    expect(saved.unit).toBe("case");
+    const savedEntries = await page.evaluate(() => (window as any).__countflowMockTables.count_entries);
+    expect(savedEntries).toHaveLength(2);
+    expect(savedEntries.filter((row:any) => row.raw_branch_barcode === "QA_INVALID_LOC")).toHaveLength(1);
+    const saved = savedEntries.find((row:any) => row.product_id === "qa-counter-product");
+    expect(saved).toMatchObject({
+      quantity: 3, unit: "case", base_quantity: 36, location_id: "qa-counter-location",
+    });
     const recordCalls = await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"));
     expect(recordCalls).toHaveLength(1);
   });
