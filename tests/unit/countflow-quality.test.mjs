@@ -1372,7 +1372,7 @@ test("Owner Cockpit is owner-only, paginated, schema-correct, and uses safe vari
   assert.match(admin, /row\.correction_action==='delete_card'\)return false/);
   assert.match(admin, /order\('counted_at',\{ascending:false\}\)\.order\('id',\{ascending:false\}\)\.range\(start,end\)/);
   assert.match(admin, /السبب لن يُحفظ في قاعدة البيانات/);
-  assert.match(admin, /replace\(\/\[\^\\p\{L\}\\p\{N\}-\]\/gu,''\)/);
+  assert.ok(admin.includes(String.raw`replace(/[^\p{L}\p{N}-]/gu,'')`));
   assert.match(admin, /count_audit_log/);
 });
 
