@@ -2722,6 +2722,30 @@ test("only the authenticated platform owner can access License and update owner 
   await nonOwnerContext.close();
 });
 
+test("Owner Cockpit is visible only to the platform Owner and loads the paginated ledger", async ({ page }) => {
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await installMockOwnerSession(page, true);
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  const ownerNav = page.locator('.side .nav-sub[data-subtab="owner-cockpit"]');
+  await expect(ownerNav).toBeVisible();
+  await ownerNav.click();
+  await expect(page.locator("#tab-owner-cockpit")).toBeVisible();
+  await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
+  await expect(page.locator("#ownerCockpitTable .empty")).toContainText("لا توجد سجلات");
+
+  const browser = page.context().browser();
+  expect(browser).not.toBeNull();
+  const nonOwnerContext = await browser!.newContext();
+  const nonOwnerPage = await nonOwnerContext.newPage();
+  await installMockOwnerSession(nonOwnerPage, false);
+  await nonOwnerPage.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(nonOwnerPage.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await expect(nonOwnerPage.locator('.side .nav-sub[data-subtab="owner-cockpit"]')).toBeHidden();
+  await expect(nonOwnerPage.locator("#tab-owner-cockpit")).toBeHidden();
+  await nonOwnerContext.close();
+});
+
 test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";

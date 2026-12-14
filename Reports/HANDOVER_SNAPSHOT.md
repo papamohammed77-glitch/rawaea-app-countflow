@@ -2,7 +2,7 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-14
-**Last Verified Commit:** `03db36c1e1372daf94e255fe2fdb5b6bcd1b4e21` (Owner Cockpit implementation committed; CI and live QA pending)
+**Last Verified Commit:** `246fe0680fd6500fc06b8b79681c344d2781fc56` (Owner Cockpit code committed; browser access test now added, CI pending)
 
 ---
 
@@ -27,7 +27,7 @@
 
 **Part 2 — Owner Cockpit (source implemented; CI + live QA open):**
 - Implemented contextual Owner-only subtab, paginated ledger using `counted_at`, batched display lookups, filters, edit/delete protections and read-only variance RPC.
-- Source-contract test added. GitHub Actions has not yet revalidated this commit.
+- Unit/source-contract and mock-backed Playwright visibility/empty-ledger tests added. GitHub Actions has not yet revalidated the latest code/test commit.
 - Live `QA_P3_` create/read/edit/delete/cleanup and Owner manual browser confirmation remain mandatory.
 - Audit/schema evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`; implementation: `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 

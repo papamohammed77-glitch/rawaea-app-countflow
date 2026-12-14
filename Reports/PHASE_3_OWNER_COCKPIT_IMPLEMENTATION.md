@@ -35,3 +35,17 @@
 
 - No migrations, tables, policies, GRANTs, triggers, functions, Storage, or business database data changed.
 - No QA database data, branches or temporary repository files created.
+
+
+## 4. Mock-backed browser acceptance added
+
+Added Playwright test:
+`Owner Cockpit is visible only to the platform Owner and loads the paginated ledger`.
+
+Coverage:
+- authenticated platform Owner sees the contextual Owner Cockpit sub-navigation;
+- clicking it opens `#tab-owner-cockpit`;
+- the ledger query resolves and renders the empty-state in the no-fixture mock;
+- a non-Owner session does not see the navigation or the Owner Cockpit section.
+
+This is a local-mock browser contract test, not a live Supabase Owner acceptance test. The live QA and Owner click remain separate required gates.
