@@ -1,3 +1,55 @@
+# LVE-2026-12-14-PHASE3-CI-GREEN — PLAYWRIGHT + UNIT + PRODUCTION E2E VERIFIED
+
+**Status:** PHASE 3 PART 1 (CI FIX) — **COMPLETED / BOTH REQUIRED WORKFLOWS GREEN**.  
+**Date:** 14 December 2026 — Africa/Cairo.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
+**Verified code/test commit:** `772c0f11d4c714bf796666fff19d30e070e54671`.  
+**CI evidence report:** `Reports/PHASE_3_CI_FIX.md`, Sections 10–11.
+
+## Final GitHub Actions evidence
+
+| Workflow | Run ID | Result | Browser result |
+|---|---:|---|---|
+| CountFlow Counter Quality | `49371492063` | **SUCCESS** | 48 passed / 5 skipped |
+| CountFlow quality gate | `49371491962` | **SUCCESS** | 50 passed / 4 skipped |
+
+Both runs targeted exactly `772c0f11d4c714bf796666fff19d30e070e54671`.
+
+Additional verified gates:
+- Playwright discovery: **54 tests in 1 file** in both workflows.
+- Unit/source-contract suite: **PASS, 0 failures** in both workflows.
+- Quality Gate Deno Edge Function type-check: **PASS**.
+- Application scripts and streamed XLSX import: **PASS**.
+- Allowlisted Cloudflare Pages build: **PASS**.
+- Production browser E2E: **PASS**; production commit parity test passed.
+- Counter browser E2E: **PASS**.
+
+## Non-blocking stability warning
+
+The Counter workflow reported one flaky test on its first attempt:
+`smoke.spec.ts:2543 — Counter saves unknown branch, shelf and item directly into count_entries offline...`
+The first attempt timed out clicking `#saveBtn` while it was disabled; Playwright retry passed. This did not fail the workflow, but remains a stability warning. No application code was changed to suppress or skip it.
+
+## Change boundary
+
+- Test-only corrections aligned assertions with existing source behavior: Arabic-Indic zero; retained zero-quantity unknown branch context rows; distinct saved product count row.
+- No application HTML/JavaScript, Supabase SQL/schema/RLS/RPC/trigger, Storage, or business database records changed.
+- No persistent QA database data was created. Browser fixtures were local mocks.
+- No branch, new table, or temporary repository file was created.
+
+## Phase gate and handoff
+
+- Phase 1: **CLOSED**.
+- Phase 2: **CLOSED**; Owner browser click confirmed and QA_P2 cleanup verified at zero.
+- Phase 3 Part 1 — CI fix: **CLOSED / GREEN** on `772c0f1`.
+- Phase 3 Part 2 — Owner Cockpit: **NOT STARTED**.
+
+**Next step:** begin Phase 3 Part 2 in `countflow-admin.html`. Before writing SQL or JavaScript, inspect live `information_schema.columns`, constraints/FKs, grants/RLS policies, and exact owner function signatures in `rawaea-staging`. Do not trust the proposed UI field `created_at` without schema verification; Phase 2 schema evidence listed `count_entries.counted_at` and did not list `created_at`. Confirm the live schema again before using either name. Preserve Owner-only access and existing append-only Counter policy. Use only existing tables. Then implement one atomic Owner Cockpit phase, verify it, document it, and commit to `main`.
+
+**Last verified point:** both required CI workflows succeeded on `772c0f1`; one retry-flaky Counter test remains recorded above. Owner Cockpit is the next not-started task.
+
+---
+
 # LVE-2026-12-14-PHASE3-CI-ASSERTION-FOLLOWUP — TEST CONTRACT CORRECTIONS
 
 **Status:** TEST-ONLY CORRECTIONS COMMITTED — GITHUB ACTIONS REVALIDATION PENDING.  

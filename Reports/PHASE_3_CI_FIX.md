@@ -508,3 +508,38 @@ GitHub allocates the new workflow run IDs only after the commit is pushed. To pr
 - No application source, HTML, Supabase SQL, schema, RLS, RPC, triggers, database rows, or storage were changed.
 - No test was skipped, removed, renamed, or weakened. All fixtures are local mocked browser fixtures.
 - Local Playwright is unavailable in this assistant environment. Final validation is pending the two GitHub Actions runs triggered by this commit; no green result is claimed here.
+
+
+## 11. Final CI revalidation — GREEN
+
+**Validated commit:** `772c0f11d4c714bf796666fff19d30e070e54671`.
+
+| Workflow | Run | Conclusion | Playwright result |
+|---|---:|---|---|
+| CountFlow Counter Quality | [49371492063](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/49371492063) | **SUCCESS** | 48 passed / 5 skipped |
+| CountFlow quality gate | [49371491962](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/49371491962) | **SUCCESS** | 50 passed / 4 skipped |
+
+Both workflows discovered **54 tests in 1 file** and passed their Unit/source-contract suite (`# fail 0`).
+
+Quality Gate additional gates:
+- Deno Edge Function type-check — PASS.
+- Application scripts and streamed XLSX import — PASS.
+- Allowlisted Cloudflare Pages build — PASS.
+- Pages production commit expectation/parity — PASS.
+- Public production browser E2E — PASS (50 passed / 4 skipped).
+
+Counter Quality:
+- Playwright discovery — PASS.
+- Chromium installation — PASS.
+- Unit/source-contract tests — PASS.
+- Counter browser E2E — PASS (48 passed / 5 skipped).
+
+### Retry-flake retained as a warning
+
+The Counter browser E2E log marked one test `flaky`:
+`smoke.spec.ts:2543:1 — Counter saves unknown branch, shelf and item directly into count_entries offline, syncs idempotently and shows only the signed-in member's rows`.
+The first attempt timed out at `#saveBtn` because the element was not enabled; the retry passed. The workflow concluded SUCCESS. This is recorded as a non-blocking test-stability warning, not concealed or represented as a clean first-attempt pass.
+
+### Final Part 1 determination
+
+**PHASE 3 PART 1 — CI FIX: CLOSED / GREEN.** The three previous assertion failures were corrected without modifying application source or database behavior. Both required GitHub Actions workflows passed on the same code/test commit. Phase 3 Part 2 (Owner Cockpit) is the next task and has not started.

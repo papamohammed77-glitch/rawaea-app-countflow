@@ -2,7 +2,7 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-14
-**Last Verified Commit:** `33f57aa2a16c48998d97058664b1a68c620ab90e` (CI follow-up plan; test correction awaiting CI revalidation)
+**Last Verified Commit:** `772c0f11d4c714bf796666fff19d30e070e54671` (Phase 3 Part 1 CI green; Owner Cockpit not started)
 
 ---
 
@@ -12,18 +12,18 @@
 |-------|-------|--------|----------|
 | **Phase 1** | RLS Policies (Owner CRUD, Supervisor isolation, Counter append-only) | ✅ **CLOSED** | `Reports/PHASE_1_QA_VERIFICATION.md` (14 PASS / 0 FAIL) |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CI** | Discovery and Unit tests pass; three stale Playwright assertions corrected; GitHub Actions revalidation pending. Owner Cockpit NOT STARTED. |
+| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CLOSED; PART 2 NEXT** | Both CI workflows PASS on `772c0f1`; one Counter E2E retry-flake is tracked in `Reports/PHASE_3_CI_FIX.md`. Owner Cockpit NOT STARTED. |
 
-**Last verified point:** Phase 2 CLOSED. QA rows = 0. Phase 3 Part 1 CI follow-up is in progress; owner-admin cockpit implementation has NOT started.
+**Last verified point:** Phase 1 and Phase 2 CLOSED. Phase 3 Part 1 CI FIX CLOSED / GREEN on `772c0f1`. Counter workflow includes one test that passed on retry; tracked as a non-blocking flake. Next is Phase 3 Part 2 — Owner Cockpit.
 
 ---
 
 ## 2. THE NEXT TASK (Phase 3 — Owner God Mode + CI Fix)
 
-**Part 1 — Fix CI (in progress; do first):**
-- Commit `614bb965` fixed discovery invocation: both latest runs found 54 tests and passed Unit/source-contract tests.
-- The 614 baseline still had three Playwright assertion failures; exact causes and test-only corrections are in `Reports/PHASE_3_CI_FIX.md`, Section 10.
-- Revalidate both workflows on the latest `main` commit. Do NOT declare CI green until both required workflows pass.
+**Part 1 — Fix CI: COMPLETED.**
+- Both workflows passed on `772c0f1`: Counter Quality run `49371492063` (48 passed / 5 skipped); Quality Gate run `49371491962` (50 passed / 4 skipped).
+- Both discovered 54 tests and passed Unit/source-contract checks. Quality Gate also passed Deno, app scripts/XLSX streaming, Pages build, production E2E and SHA parity.
+- One Counter E2E test passed on retry after a first-attempt disabled-button timeout; tracked as a non-blocking flake in `Reports/PHASE_3_CI_FIX.md`.
 
 **Part 2 — Owner Cockpit (in `countflow-admin.html`):**
 - New tab visible only to Owner: `id="tab-owner-cockpit"`, label "Owner Cockpit".
@@ -60,7 +60,7 @@
 
 ## 4. OPEN DEBT (must be tracked; do not silently ignore)
 
-1. **CI revalidation pending:** discovery and Unit/source-contract suites passed on `614bb965`; both browser E2E suites failed on three stale assertions. The assertions were corrected in the latest test-only commit; verify both new Actions runs before proceeding.
+1. **Counter E2E retry flake:** one offline unknown-item save test passed on retry after a first-attempt 30-second timeout on disabled `#saveBtn`; track and avoid hiding it. Both required CI workflows are currently green on `772c0f1`.
 2. **Playwright unavailable in assistant environment:** the assistant cannot claim a local browser run; GitHub Actions is the browser-test runner for CI. Owner manual `CLICK_OK` protocol applied to Phase 2 and is already complete.
 3. **65 public-schema tables without RLS:** Out of scope; Owner will clean later.
 4. **Non-CountFlow tables cleanup:** Deferred to Owner.
