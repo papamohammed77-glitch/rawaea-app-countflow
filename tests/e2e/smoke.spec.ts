@@ -2654,13 +2654,13 @@ test("six-tab navigation keeps role management separate from users for an isolat
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
-  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(2);
+  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(3);
   for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
-  for (const tab of ["audit", "license"]) {
+  for (const tab of ["audit", "license", "owner-cockpit"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav-sub[data-subtab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
@@ -2675,7 +2675,7 @@ test("six-tab navigation keeps role management separate from users for an isolat
   await expect(page.locator("#tab-roles")).toBeHidden();
   await page.locator("#sideToggle").click();
   await expect(page.locator(".layout")).toHaveClass(/cf-sidebar-collapsed/);
-  for (const tab of ["audit", "license"]) {
+  for (const tab of ["audit", "license", "owner-cockpit"]) {
     const item = page.locator('.side .nav-sub[data-subtab="' + tab + '"]');
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute("data-short");

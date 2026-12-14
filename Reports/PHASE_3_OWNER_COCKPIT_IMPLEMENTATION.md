@@ -60,3 +60,18 @@ Correction:
 - Preserved the explicit root navigation assertion: exactly five root tabs `overview, clients, operations, products, members`.
 - No application code or database changes were needed for this correction.
 - The new mock-backed Owner/non-Owner E2E test is now part of the latest `main` test suite; CI must revalidate it.
+
+
+
+## 6. Governance conflict discovered — root navigation count
+
+The existing Admin app and its long-standing Playwright navigation contract expose six root tabs:
+`overview, clients, operations, products, roles, members`.
+
+The user-supplied CountFlow master primer specifies five Admin tabs:
+`Overview, Clients, Operations, Items, Users & Roles`, with Roles combined under Users.
+
+**Status: CONFLICT / UNRESOLVED.**
+This Owner Cockpit change preserves the existing six-root-tab structure and adds only a contextual subtab under Overview. The separate Roles root tab has not been moved/merged as part of the Owner Cockpit scope. A dedicated navigation-consolidation phase is required to meet the five-root-tab product specification without risking role-management access or permission flows.
+
+The current Playwright test named `six-tab navigation keeps role management separate from users for an isolated Owner session` intentionally continues to verify the legacy six-root-tab behavior until that separate consolidation is implemented.

@@ -1,6 +1,6 @@
 # LVE-2026-12-14-PHASE3-OWNER-COCKPIT-CODE — OWNER SCREEN IMPLEMENTED; CI PENDING
 
-**Status:** CODE + MOCK-BROWSER ACCESS TEST IMPLEMENTED; ONE STALE NAVIGATION ASSERTION CORRECTED; GITHUB ACTIONS REVALIDATION PENDING; LIVE QA NOT STARTED.  
+**Status:** CODE + MOCK-BROWSER ACCESS TEST IMPLEMENTED; LEGACY E2E SUBNAV ASSERTION CORRECTED; GITHUB ACTIONS REVALIDATION PENDING; LIVE QA NOT STARTED.  
 **Baseline:** `03db36c1e1372daf94e255fe2fdb5b6bcd1b4e21`; no branch created.  
 **Files changed:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`, `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 
@@ -16,7 +16,7 @@
 
 ## Validation boundary
 
-- Unit/source-contract and mock-backed Playwright access/empty-ledger coverage added. First CI on the UI commit caught one pre-existing navigation assertion still expecting only `audit/license`; it now expects the Owner-only `owner-cockpit` subtab as well. The five root navigation tabs remain asserted unchanged. Revalidation pending.
+- Unit/source-contract and mock-backed Playwright access/empty-ledger coverage added. CI first caught the old `audit/license` subtab count; corrected to three (`audit`, `license`, `owner-cockpit`). **CONFLICT:** existing Admin still has six root tabs (`roles` separate from `members`), while the supplied master spec requires five combined Users & Roles. This was not altered in the Owner Cockpit scope; it is a separate navigation-consolidation task.
 - No local browser run claimed.
 - No live QA data created.
 - No SQL/schema/RLS/RPC/trigger/Storage changes.

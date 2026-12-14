@@ -27,7 +27,7 @@
 
 **Part 2 — Owner Cockpit (source implemented; CI + live QA open):**
 - Implemented contextual Owner-only subtab, paginated ledger using `counted_at`, batched display lookups, filters, edit/delete protections and read-only variance RPC.
-- Unit/source-contract and mock-backed Playwright visibility/empty-ledger tests added. First CI found a legacy subtab expectation that did not yet include `owner-cockpit`; corrected on `main`, with root navigation still asserted to five tabs. Revalidate both workflows.
+- Unit/source-contract and mock-backed Playwright visibility/empty-ledger tests added. Legacy E2E expected only two subnav items; now updated to three. **Open conflict:** existing source/test enforce six Admin root tabs (`roles` and `members` separate), but the master primer specifies five with Users & Roles combined. Owner Cockpit remains a subnav and does not add another root tab. Revalidate both workflows.
 - Live `QA_P3_` create/read/edit/delete/cleanup and Owner manual browser confirmation remain mandatory.
 - Audit/schema evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`; implementation: `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 
