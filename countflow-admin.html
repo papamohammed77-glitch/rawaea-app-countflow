@@ -335,6 +335,31 @@
 .layout.cf-sidebar-collapsed .side .nav-sub.active::after{color:var(--teal)}
 @media(max-width:680px){.nav-subnav{display:flex;align-items:center;gap:4px;flex-wrap:wrap;padding:0 4px 5px}.nav-sub{width:auto;min-height:30px;padding:5px 7px;font-size:10px;white-space:nowrap}}
 
+
+.cf-owner-cockpit-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.cf-owner-cockpit-kpis .stat{min-width:0;padding:14px}
+.cf-owner-cockpit-kpis .stat strong{font-size:23px;overflow-wrap:anywhere}
+.cf-owner-cockpit-filters{display:grid;grid-template-columns:minmax(160px,1fr) minmax(180px,1.2fr) minmax(180px,1.4fr) auto auto;gap:9px;align-items:end}
+.cf-owner-cockpit-filters .field input,.cf-owner-cockpit-filters .field select{min-width:0}
+.cf-owner-cockpit-ledger table{min-width:1250px}
+.cf-owner-cockpit-ledger td{vertical-align:middle}
+.cf-owner-cockpit-ledger .cf-owner-entry-id{font:11px ui-monospace,monospace;direction:ltr;display:inline-block;max-width:116px;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.cf-owner-cockpit-ledger .cf-owner-entry-main{font-weight:850;white-space:normal;min-width:140px;max-width:220px}
+.cf-owner-cockpit-ledger .cf-owner-entry-sub{display:block;color:var(--muted);font-size:11px;white-space:normal;max-width:220px}
+.cf-owner-cockpit-ledger .cf-owner-row-actions{display:flex;gap:5px;align-items:center}
+.cf-owner-cockpit-ledger .cf-owner-row-actions button{padding:6px 9px;font-size:11px;border-radius:8px}
+.cf-owner-cockpit-pager{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cf-owner-cockpit-pager .hint{margin-inline:4px}
+.cf-owner-cockpit-variance-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:10px 0}
+.cf-owner-cockpit-variance-kpis .stat{padding:12px}
+.cf-owner-cockpit-variance-kpis .stat strong{font-size:21px}
+.cf-owner-cockpit-note{padding:11px 13px;border-radius:12px;background:#f8fafc;border:1px solid var(--line);font-size:12px;color:var(--muted);line-height:1.75}
+.cf-owner-cockpit-edit-form{display:grid;gap:12px;text-align:right}
+.cf-owner-cockpit-edit-form .field{min-width:0}
+.cf-owner-cockpit-edit-form input,.cf-owner-cockpit-edit-form select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+@media(max-width:1100px){.cf-owner-cockpit-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-owner-cockpit-kpis,.cf-owner-cockpit-variance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cf-owner-cockpit-filters{grid-template-columns:minmax(0,1fr)}.cf-owner-cockpit-kpis,.cf-owner-cockpit-variance-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-owner-cockpit-kpis .stat strong,.cf-owner-cockpit-variance-kpis .stat strong{font-size:18px}}
+
 .cf-operation-progress{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:12px;background:#fbfdff}
 .cf-operation-progress .headrow{margin-bottom:9px;align-items:center}
 .cf-operation-progress-track{height:10px;border-radius:999px;background:#e8edf3;overflow:hidden}
@@ -379,6 +404,7 @@
      <div class="nav-subnav" aria-label="حوكمة المنصة">
       <button class="nav-sub" data-subtab="audit" data-short="تد" title="سجل التدقيق" aria-label="سجل التدقيق" data-owner-only type="button">سجل التدقيق</button>
       <button class="nav-sub" data-subtab="license" data-short="تر" title="إدارة التراخيص" aria-label="إدارة التراخيص" data-owner-only type="button">إدارة التراخيص</button>
+      <button class="nav-sub" data-subtab="owner-cockpit" data-short="مل" title="لوحة المالك" aria-label="لوحة المالك" data-owner-only type="button">لوحة المالك</button>
      </div>
     </div>
     <div class="nav-group" aria-label="العملاء">
@@ -892,6 +918,38 @@
     <section id="tab-audit" class="section" data-owner-only>
      <div class="headrow"><h2>سجل التدقيق</h2></div><div class="panel"><div id="auditTable" class="tablewrap"><div class="empty">لا توجد أحداث تدقيق بعد.</div></div></div>
     </section>
+
+    <section id="tab-owner-cockpit" class="section" data-owner-only>
+     <div class="headrow"><div><h2>لوحة المالك</h2><p class="hint">وصول شامل لسجلات العد مع أدوات تعديل وحذف محكومة بهوية المالك وقيود قاعدة البيانات.</p></div>
+      <div class="actions" style="margin-top:0"><span id="ownerCockpitSecurityState" class="pill ok">تم التحقق من هوية المالك</span><button id="ownerCockpitRefresh" type="button" class="soft">تحديث اللوحة</button></div>
+     </div>
+     <div class="cf-owner-cockpit-kpis">
+      <div class="stat"><small>إجمالي سجلات العد</small><strong id="ownerCockpitTotalCount">—</strong><span class="hint">كل العمليات المسجلة</span></div>
+      <div class="stat"><small>سجلات بدون صنف مرتبط</small><strong id="ownerCockpitUnknownCount">—</strong><span class="hint">باركود غير معروف أو سياق غير محلول</span></div>
+      <div class="stat"><small>ملفات التكليف</small><strong id="ownerCockpitProjectCount">—</strong><span class="hint">ضمن المنصة</span></div>
+      <div class="stat"><small>عمليات الجرد</small><strong id="ownerCockpitSessionCount">—</strong><span class="hint">ضمن المنصة</span></div>
+     </div>
+     <div class="panel">
+      <div class="headrow"><div><h3>سجل العد المركزي</h3><p class="hint">تحميل مجزأ من قاعدة البيانات؛ لا يتم تحميل السجل الكامل إلى المتصفح.</p></div><span id="ownerCockpitPageLabel" class="pill">—</span></div>
+      <div class="cf-owner-cockpit-filters">
+       <div class="field"><label for="ownerCockpitProjectFilter">ملف التكليف</label><select id="ownerCockpitProjectFilter"><option value="">كل الملفات</option></select></div>
+       <div class="field"><label for="ownerCockpitSessionFilter">عملية الجرد</label><select id="ownerCockpitSessionFilter"><option value="">كل العمليات</option></select></div>
+       <div class="field"><label for="ownerCockpitSearch">بحث بالباركود</label><input id="ownerCockpitSearch" type="search" maxlength="100" placeholder="باركود الصنف أو الباركود الخام"></div>
+       <button id="ownerCockpitApplyFilters" type="button" class="primary">تطبيق</button><button id="ownerCockpitClearFilters" type="button" class="soft">مسح الفلاتر</button>
+      </div>
+      <p id="ownerCockpitLedgerStatus" class="hint" role="status" aria-live="polite" style="margin-top:10px">تُعرض أحدث السجلات أولاً.</p>
+      <div id="ownerCockpitTable" class="tablewrap cf-owner-cockpit-ledger" aria-live="polite"><div class="empty">جارٍ تحميل سجل العد عند فتح اللوحة.</div></div>
+      <div class="cf-owner-cockpit-pager"><div><button id="ownerCockpitPrev" type="button" class="soft" disabled>السابق</button><button id="ownerCockpitNext" type="button" class="soft" disabled>التالي</button><span id="ownerCockpitPagerLabel" class="hint">—</span></div><span class="hint">50 سجلاً في الصفحة</span></div>
+     </div>
+     <div class="panel">
+      <div class="headrow"><div><h3>لوحة فروقات الرصيد المتوقع</h3><p class="hint">مقارنة بوحدة الأساس عبر محرك التسوية الموجود؛ هذه اللوحة للعرض فقط.</p></div>
+       <div class="field" style="min-width:min(360px,100%)"><label for="ownerCockpitVarianceSession">عملية الجرد</label><select id="ownerCockpitVarianceSession"><option value="">اختر عملية لعرض الفروقات</option></select></div></div>
+      <div id="ownerCockpitVarianceSummary" class="cf-owner-cockpit-variance-kpis"><div class="stat"><small>المتوقع</small><strong>—</strong></div><div class="stat"><small>المعدود</small><strong>—</strong></div><div class="stat"><small>الفرق</small><strong>—</strong></div><div class="stat"><small>التغطية</small><strong>—</strong></div></div>
+      <div class="cf-owner-cockpit-note">الرصيد المتوقع Snapshot محمي بعد بدء العد أو التسوية. لا توجد أوامر تعديل للأرصدة المرجعية في لوحة المالك؛ تعديل سجل العد لا يغيّر ملف الرصيد المتوقع.</div>
+      <div id="ownerCockpitVarianceTable" class="tablewrap" style="margin-top:12px"><div class="empty">اختر عملية جرد لعرض فروقات المواقع.</div></div>
+     </div>
+     <div class="cf-owner-cockpit-note">تتطلب عمليات التعديل والحذف سبباً وتأكيداً. سياسة الهوية الحالية تسقط إدخالات تدقيق مالك المنصة عمداً، لذلك لا تُنشأ سجلات count_audit_log لهذه الإجراءات، والسبب لا يُحفظ في سجل التدقيق. قد تمنع قيود الارتباط حذف سجل مرتبط بتنبيه أو صورة أو حلّ باركود أو حدث لاحق؛ لا تحذف اللوحة هذه الأدلة تلقائياً.</div>
+    </section>
    </main>
   </div>
  </div>
@@ -915,7 +973,7 @@
  const SUPABASE_PUBLISHABLE_KEY=window.CF_Core.PUBLISHABLE_KEY;
  const db=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const $=id=>document.getElementById(id);
- const state={user:null,platformOwner:false,projectRoleMode:null,projectAdminMemberships:[],projectModeAccess:new Map(),canManageRoles:false,allowedApplicationCodes:new Set(),roleClientId:null,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allAccounts:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),operationManageProjects:new Set(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
+ const state={user:null,platformOwner:false,projectRoleMode:null,projectAdminMemberships:[],projectModeAccess:new Map(),canManageRoles:false,allowedApplicationCodes:new Set(),roleClientId:null,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allAccounts:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),operationManageProjects:new Set(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,ownerCockpitRows:[],ownerCockpitPage:1,ownerCockpitPageSize:50,ownerCockpitTotal:0,ownerCockpitUnknownTotal:0,ownerCockpitRequestToken:0,ownerCockpitProducts:new Map(),ownerCockpitLocations:new Map(),ownerCockpitMembers:new Map(),ownerCockpitSearch:'',productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
  const IMPORT_DETAIL_PAGE_SIZE=500,MAX_PRODUCT_IMAGE_BYTES=1024*1024;let importDetailBatchId=null,importDetailTargetId='productImportDetails',importDetailOffsets={errors:0,warnings:0},importDetailTotals={errors:0,warnings:0};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const notify=(msg,bad=false)=>{const el=$('toast');el.textContent=msg;el.style.background=bad?'#8f2630':'var(--navy)';el.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.add('hidden'),3600)};
@@ -1046,7 +1104,7 @@
   }
  }
  const TAB_PRIMARY_FOR_VIEW=Object.freeze({
-   overview:'overview',audit:'overview',license:'overview',
+   overview:'overview',audit:'overview',license:'overview','owner-cockpit':'overview',
    clients:'clients',
    operations:'operations',
    products:'products',
@@ -3266,6 +3324,140 @@ async function commitClientCatalogImport(){
   }catch(e){console.error('Operation report preview failed',e);win.document.body.textContent='تعذر تجهيز التقرير. أعد تحميل بيانات العملية ثم حاول مرة أخرى.';fail('تعذر تجهيز التقرير',e);}
  }
 
+
+  function ownerCockpitFormat(value){const n=Number(value);return Number.isFinite(n)?n.toLocaleString('ar-EG',{maximumFractionDigits:6}):'—';}
+  function ownerCockpitShortId(value){const v=String(value||'');return v.length>18?v.slice(0,8)+'…'+v.slice(-6):v||'—';}
+  async function ownerCockpitAssertOwner(){
+   const owner=await isPlatformOwner();
+   if(!owner){state.platformOwner=false;document.querySelectorAll('[data-owner-only]').forEach(el=>el.classList.add('hidden'));activateTab('overview');$('ownerCockpitSecurityState').textContent='تم رفض الوصول';$('ownerCockpitSecurityState').className='pill off';notify('تم رفض الوصول: هذه الشاشة متاحة لمالك المنصة فقط.',true);return false;}
+   state.platformOwner=true;$('ownerCockpitSecurityState').textContent='تم التحقق من هوية المالك';$('ownerCockpitSecurityState').className='pill ok';return true;
+  }
+  function ownerCockpitPopulateFilters(){
+   const project=$('ownerCockpitProjectFilter'),session=$('ownerCockpitSessionFilter'),variance=$('ownerCockpitVarianceSession'),keepProject=project.value,keepSession=session.value,keepVariance=variance.value;
+   project.innerHTML='<option value="">كل ملفات التكليف</option>'+(state.projects||[]).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
+   if((state.projects||[]).some(p=>p.id===keepProject))project.value=keepProject;
+   const scoped=(state.allSessions||[]).filter(s=>!project.value||s.project_id===project.value);
+   session.innerHTML='<option value="">كل العمليات</option>'+scoped.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+' · '+esc((state.projects||[]).find(p=>p.id===s.project_id)?.name||'ملف غير معروف')+'</option>').join('');
+   if(scoped.some(s=>s.id===keepSession))session.value=keepSession;
+   const all=state.allSessions||[];
+   variance.innerHTML='<option value="">اختر عملية لعرض الفروقات</option>'+all.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+' · '+esc((state.projects||[]).find(p=>p.id===s.project_id)?.name||'ملف غير معروف')+'</option>').join('');if(all.some(s=>s.id===keepVariance))variance.value=keepVariance;
+   $('ownerCockpitProjectCount').textContent=ownerCockpitFormat((state.projects||[]).length);$('ownerCockpitSessionCount').textContent=ownerCockpitFormat(all.length);
+  }
+  async function ownerCockpitLoadLookups(rows){
+   const productIds=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locationIds=[...new Set(rows.flatMap(x=>[x.location_id,x.branch_location_id]).filter(Boolean))],memberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))];
+   const fetchIds=async(table,columns,ids)=>{const out=[];for(let i=0;i<ids.length;i+=100){const {data,error}=await db.from(table).select(columns).in('id',ids.slice(i,i+100));if(error)throw error;out.push(...(data||[]));}return out;};
+   const [p,l,m]=await Promise.all([fetchIds('count_products','id,project_id,name,barcode,sku,base_unit,units',productIds),fetchIds('count_locations','id,project_id,parent_id,location_type,code,name',locationIds),fetchIds('count_members','id,project_id,display_name,username,role',memberIds)]);
+   state.ownerCockpitProducts=new Map(p.map(x=>[x.id,x]));state.ownerCockpitLocations=new Map(l.map(x=>[x.id,x]));state.ownerCockpitMembers=new Map(m.map(x=>[x.id,x]));
+  }
+  function ownerCockpitEntryIsContextMarker(row){return !row.product_id&&!String(row.raw_barcode||'').trim()&&Number(row.quantity||0)===0&&Boolean(row.raw_branch_barcode||row.raw_shelf_barcode);}
+  function ownerCockpitUnitOptions(product){
+   if(!product)return [];const base=String(product.base_unit||'').trim();if(!base)return [];
+   const out=[{name:base,factor:1,base:true}];
+   for(const u of productUnitRows(Array.isArray(product.units)?product.units:[])){const name=String(u?.name||'').trim(),factor=Number(u?.factor_to_base??u?.conversion_factor??u?.factor);if(name&&Number.isFinite(factor)&&factor>0&&!out.some(x=>x.name.toLowerCase()===name.toLowerCase()))out.push({name,factor,base:false});}
+   return out;
+  }
+  function ownerCockpitCanEdit(row){
+   if(ownerCockpitEntryIsContextMarker(row)||!['count','correction'].includes(String(row.entry_kind||'count')))return false;
+   if(row.entry_kind==='correction'){
+    if(!row.correction_action)return false;
+    const opts=ownerCockpitUnitOptions(state.ownerCockpitProducts.get(row.product_id));
+    if(row.correction_action==='add_unit')return opts.some(x=>!x.base&&x.name===row.unit);
+    return opts.some(x=>x.base&&x.name===row.unit);
+   }
+   if(row.product_id)return ownerCockpitUnitOptions(state.ownerCockpitProducts.get(row.product_id)).some(x=>x.name===row.unit);
+   return Boolean(String(row.raw_barcode||'').trim());
+  }
+  function renderOwnerCockpitRows(){
+   const host=$('ownerCockpitTable'),rows=state.ownerCockpitRows||[];if(!rows.length){host.innerHTML='<div class="empty">لا توجد سجلات مطابقة للفلاتر الحالية.</div>';return;}
+   const sessions=new Map((state.allSessions||[]).map(x=>[x.id,x])),projects=new Map((state.projects||[]).map(x=>[x.id,x]));
+   host.innerHTML='<table><thead><tr><th>معرّف السجل</th><th>ملف التكليف / العملية</th><th>الصنف والباركود</th><th>الكمية المسجلة</th><th>كمية الأساس</th><th>الفرع / الرف</th><th>العداد</th><th>توقيت العد</th><th>الإجراءات</th></tr></thead><tbody>'+rows.map(row=>{
+    const p=state.ownerCockpitProducts.get(row.product_id),l=state.ownerCockpitLocations.get(row.location_id),b=state.ownerCockpitLocations.get(row.branch_location_id),m=state.ownerCockpitMembers.get(row.member_id),s=sessions.get(row.session_id),project=projects.get(row.project_id);
+    const marker=ownerCockpitEntryIsContextMarker(row),unknown=!row.product_id&&!marker,name=p?.name||(unknown?'صنف غير مربوط':'علامة سياق موقع'),barcode=p?.barcode||p?.sku||row.raw_barcode||row.scan_code||row.raw_shelf_barcode||row.raw_branch_barcode||'—',place=[b?.name||b?.code,l?.name||l?.code].filter(Boolean).join(' / ')||'—';
+    const disabled=!ownerCockpitCanEdit(row),kind=row.entry_kind==='correction'?'تصحيح: '+(row.correction_action||''):marker?'سياق غير معروف':unknown?'باركود غير مربوط':'عد';
+    return '<tr data-owner-entry-row="'+esc(row.id)+'"><td><span class="cf-owner-entry-id" title="'+esc(row.id)+'">'+esc(ownerCockpitShortId(row.id))+'</span><span class="cf-owner-entry-sub">'+esc(kind)+'</span></td><td><b>'+esc(project?.name||ownerCockpitShortId(row.project_id))+'</b><span class="cf-owner-entry-sub">'+esc(s?.name||ownerCockpitShortId(row.session_id))+'</span></td><td><div class="cf-owner-entry-main">'+esc(name)+'</div><span class="cf-owner-entry-sub" dir="ltr">'+esc(barcode)+'</span></td><td><b>'+esc(ownerCockpitFormat(row.quantity))+'</b> '+esc(row.unit||'')+'</td><td>'+esc(ownerCockpitFormat(row.base_quantity))+'</td><td>'+esc(place)+'</td><td>'+esc(m?.display_name||m?.username||ownerCockpitShortId(row.member_id))+'</td><td>'+esc(date(row.counted_at))+'</td><td><div class="cf-owner-row-actions"><button type="button" class="soft" data-owner-entry-edit="'+esc(row.id)+'" '+(disabled?'disabled title="علامة سياق أو وحدة غير مسجلة"':'')+'>تعديل</button><button type="button" class="danger" data-owner-entry-delete="'+esc(row.id)+'">حذف</button></div></td></tr>';
+   }).join('')+'</tbody></table>';
+   host.querySelectorAll('[data-owner-entry-edit]').forEach(b=>b.addEventListener('click',()=>editOwnerCockpitEntry(b.dataset.ownerEntryEdit).catch(e=>fail('تعذر تعديل سجل العد',e))));
+   host.querySelectorAll('[data-owner-entry-delete]').forEach(b=>b.addEventListener('click',()=>deleteOwnerCockpitEntry(b.dataset.ownerEntryDelete).catch(e=>fail('تعذر حذف سجل العد',e))));
+  }
+  async function ownerCockpitLoadStats(){
+   const [all,unknown]=await Promise.all([db.from('count_entries').select('id',{count:'exact',head:true}),db.from('count_entries').select('id',{count:'exact',head:true}).is('product_id',null)]);
+   if(all.error)throw all.error;if(unknown.error)throw unknown.error;
+   state.ownerCockpitTotal=Number(all.count||0);state.ownerCockpitUnknownTotal=Number(unknown.count||0);$('ownerCockpitTotalCount').textContent=ownerCockpitFormat(state.ownerCockpitTotal);$('ownerCockpitUnknownCount').textContent=ownerCockpitFormat(state.ownerCockpitUnknownTotal);
+  }
+  async function loadOwnerCockpitPage(page=1){
+   if(!await ownerCockpitAssertOwner())return;
+   const token=++state.ownerCockpitRequestToken;state.ownerCockpitPage=Math.max(1,Number(page)||1);$('ownerCockpitLedgerStatus').textContent='جارٍ تحميل الصفحة من قاعدة البيانات…';$('ownerCockpitTable').setAttribute('aria-busy','true');
+   try{
+    const start=(state.ownerCockpitPage-1)*state.ownerCockpitPageSize,end=start+state.ownerCockpitPageSize-1;
+    let q=db.from('count_entries').select('id,project_id,session_id,product_id,raw_barcode,raw_shelf_barcode,raw_branch_barcode,quantity,unit,unit_factor_to_base,base_quantity,location_id,branch_location_id,member_id,counted_at,entry_kind,correction_action,correction_target_quantity,scan_code,note,revision,supersedes_id',{count:'exact'});
+    const project=$('ownerCockpitProjectFilter').value,session=$('ownerCockpitSessionFilter').value,search=String($('ownerCockpitSearch').value||'').trim().replace(/[(),]/g,' ').replace(/[%_]/g,' ').slice(0,100);
+    if(project)q=q.eq('project_id',project);if(session)q=q.eq('session_id',session);if(search)q=q.or('raw_barcode.ilike.%'+search+'%,scan_code.ilike.%'+search+'%');
+    const {data,error,count}=await q.order('counted_at',{ascending:false}).range(start,end);if(error)throw error;if(token!==state.ownerCockpitRequestToken)return;
+    state.ownerCockpitRows=data||[];state.ownerCockpitTotalFiltered=Number(count||0);await ownerCockpitLoadLookups(state.ownerCockpitRows);if(token!==state.ownerCockpitRequestToken)return;
+    renderOwnerCockpitRows();const pages=Math.max(1,Math.ceil(state.ownerCockpitTotalFiltered/state.ownerCockpitPageSize));
+    $('ownerCockpitPageLabel').textContent=ownerCockpitFormat(state.ownerCockpitTotalFiltered)+' سجل';$('ownerCockpitPagerLabel').textContent='صفحة '+ownerCockpitFormat(state.ownerCockpitPage)+' من '+ownerCockpitFormat(pages);
+    $('ownerCockpitPrev').disabled=state.ownerCockpitPage<=1;$('ownerCockpitNext').disabled=state.ownerCockpitPage>=pages;$('ownerCockpitLedgerStatus').textContent='تم تحميل '+ownerCockpitFormat(state.ownerCockpitRows.length)+' سجل من '+ownerCockpitFormat(state.ownerCockpitTotalFiltered)+' سجل مطابق.';
+    await ownerCockpitLoadStats();
+   }catch(error){if(token!==state.ownerCockpitRequestToken)return;$('ownerCockpitTable').innerHTML='<div class="empty">تعذر تحميل سجل العد. راجع الاتصال ثم أعد المحاولة.</div>';$('ownerCockpitLedgerStatus').textContent=friendlyErrorMessage(error);throw error;}
+   finally{if(token===state.ownerCockpitRequestToken)$('ownerCockpitTable').removeAttribute('aria-busy');}
+  }
+  async function editOwnerCockpitEntry(entryId){
+   if(!await ownerCockpitAssertOwner())return;const row=state.ownerCockpitRows.find(x=>x.id===entryId);
+   if(!row||!ownerCockpitCanEdit(row)){notify('هذا السجل لا يقبل التعديل المباشر.',true);return;}
+   const reason=await promptReason('اكتب سبباً واضحاً لتعديل سجل العد. لن يتم تغيير هوية السجل أو العملية أو المنتج أو الموقع.',{title:'سبب تعديل سجل العد'});if(!reason)return;
+   const product=row.product_id?state.ownerCockpitProducts.get(row.product_id):null,options=product?ownerCockpitUnitOptions(product):[],action=String(row.correction_action||'');
+   let allowed=options;if(row.entry_kind==='correction'&&action!=='add_unit')allowed=options.filter(x=>x.base);if(row.entry_kind==='correction'&&action==='add_unit')allowed=options.filter(x=>!x.base);
+   const changeUnit=row.entry_kind==='count'&&Boolean(product)&&allowed.length>1;
+   const unitMarkup=changeUnit?'<div class="field"><label for="ownerCockpitEditUnit">الوحدة</label><select id="ownerCockpitEditUnit">'+allowed.map(x=>'<option value="'+esc(x.name)+'" '+(x.name===row.unit?'selected':'')+'>'+esc(x.name)+'</option>').join('')+'</select></div>':'<div class="field"><label>الوحدة</label><input value="'+esc(row.unit||'')+'" disabled></div>';
+   const step=product&&readProductUnitMeta(product.units,product.base_unit).decimal_precision===0?'1':'any';
+   const result=await window.Swal.fire({title:'تعديل سجل العد',html:'<div class="cf-owner-cockpit-edit-form" dir="rtl"><div class="field"><label for="ownerCockpitEditQuantity">الكمية المسجلة</label><input id="ownerCockpitEditQuantity" type="number" step="'+step+'" value="'+esc(row.quantity)+'"></div>'+unitMarkup+'<p class="hint">حقول هوية السجل والعملية والعداد والموقع والباركود ثابتة.</p></div>',showCancelButton:true,confirmButtonText:'حفظ التعديل',cancelButtonText:'إلغاء',reverseButtons:true,focusConfirm:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup'},
+    preConfirm:()=>{const input=$('ownerCockpitEditQuantity'),raw=String(input?.value||'').trim(),quantity=Number(raw);if(!raw||!Number.isFinite(quantity)){window.Swal.showValidationMessage('أدخل كمية رقمية صالحة.');return false;}if(row.entry_kind==='count'&&quantity<0){window.Swal.showValidationMessage('كمية العد لا يمكن أن تكون سالبة.');return false;}if((action==='add_piece'||action==='add_unit')&&quantity<=0){window.Swal.showValidationMessage('الإضافة يجب أن تكون كمية موجبة.');return false;}if(action==='delete_card'&&quantity>=0){window.Swal.showValidationMessage('حدث حذف البطاقة يجب أن يبقى كمية سالبة.');return false;}const unit=changeUnit?String($('ownerCockpitEditUnit')?.value||''):String(row.unit||'');if(product&&!options.some(x=>x.name===unit)){window.Swal.showValidationMessage('الوحدة غير مسجلة لهذا الصنف.');return false;}return {quantity,unit};}
+   });
+   if(!result.isConfirmed||!result.value)return;const quantity=Number(result.value.quantity),unit=String(result.value.unit||row.unit||''),chosen=options.find(x=>x.name===unit);
+   if(product&&!chosen)throw new Error('الوحدة غير موجودة في دليل وحدات الصنف.');
+   const payload={quantity};if(changeUnit)payload.unit=unit;
+   if(row.entry_kind==='correction'){const oldBase=Number(row.base_quantity??Number(row.quantity)*Number(row.unit_factor_to_base||1)),newBase=quantity*(chosen?.factor??Number(row.unit_factor_to_base||1));if(action==='delete_card')payload.correction_target_quantity=0;else{const target=Number(row.correction_target_quantity)-oldBase+newBase;if(!Number.isFinite(target)||target<0)throw new Error('الكمية الجديدة تتجاوز الرصيد المستهدف.');payload.correction_target_quantity=target;}}
+   if(!await confirmAction('سيتم تحديث سجل العد المحدد فقط مع إعادة حساب كمية الأساس من معامل الوحدة المسجل.',{title:'تأكيد تعديل سجل العد',confirmText:'تأكيد التعديل'}))return;
+   const {data,error}=await db.from('count_entries').update(payload).eq('id',row.id).eq('project_id',row.project_id).select('id,quantity,unit,base_quantity,correction_target_quantity').maybeSingle();
+   if(error)throw error;if(!data){notify('لم يتم تعديل سجل مطابق أو لا توجد صلاحية للوصول إليه.',true);return;}
+   notify('تم تعديل السجل المحدد؛ لم تتغير هوية السجل أو العملية أو الموقع أو الرصيد المتوقع.');await loadOwnerCockpitPage(state.ownerCockpitPage);
+  }
+  async function deleteOwnerCockpitEntry(entryId){
+   if(!await ownerCockpitAssertOwner())return;const row=state.ownerCockpitRows.find(x=>x.id===entryId);if(!row){notify('السجل غير موجود في الصفحة الحالية. أعد تحميل البيانات.',true);return;}
+   const reason=await promptReason('اكتب سبباً واضحاً لحذف سجل العد. الحذف نهائي ما لم توجد مراجع مرتبطة بالسجل.',{title:'سبب حذف سجل العد'});if(!reason)return;
+   if(!await confirmAction('حذف سجل العد '+ownerCockpitShortId(row.id)+'؟ قد تمنع علاقة بتنبيه أو صورة أو حلّ باركود أو حدث لاحق تنفيذ الحذف.',{title:'تأكيد حذف سجل العد',confirmText:'حذف السجل'}))return;
+   const {data,error}=await db.from('count_entries').delete().eq('id',row.id).eq('project_id',row.project_id).select('id').maybeSingle();
+   if(error){if(error.code==='23503'||/foreign key|violates.*constraint|still referenced/i.test(String(error.message||''))){notify('قاعدة البيانات منعت الحذف لحماية تنبيه أو صورة أو حلّ باركود أو حدث لاحق. لم تُحذف أي بيانات تابعة.',true);return;}throw error;}
+   if(!data){notify('لم يتم حذف سجل مطابق أو لا توجد صلاحية للوصول إليه.',true);return;}
+   notify('تم حذف السجل المحدد فقط؛ لم تُحذف أي سجلات مرتبطة تلقائياً.');
+   const left=Math.max(0,Number(state.ownerCockpitTotalFiltered||0)-1),pages=Math.max(1,Math.ceil(left/state.ownerCockpitPageSize));await loadOwnerCockpitPage(Math.min(state.ownerCockpitPage,pages));
+  }
+  function renderOwnerCockpitVariance(data){
+   const rows=Array.isArray(data?.locations)?data.locations:[],variance=Number(data?.counted_quantity_total||0)-Number(data?.expected_quantity_total||0);
+   const values=[['المتوقع',ownerCockpitFormat(data?.expected_quantity_total)],['المعدود',ownerCockpitFormat(data?.counted_quantity_total)],['الفرق',ownerCockpitFormat(variance)],['التغطية',Number.isFinite(Number(data?.coverage_percent_total))?ownerCockpitFormat(data.coverage_percent_total)+'%':'—']];
+   $('ownerCockpitVarianceSummary').innerHTML=values.map((x,i)=>'<div class="stat"><small>'+esc(x[0])+'</small><strong'+(i===2&&variance<0?' style="color:var(--red)"':i===2&&variance>0?' style="color:var(--amber)"':'')+'>'+esc(x[1])+'</strong></div>').join('');
+   if(!rows.length){$('ownerCockpitVarianceTable').innerHTML='<div class="empty">لا توجد أرصدة متوقعة أو سجلات معدودة لهذه العملية.</div>';return;}
+   $('ownerCockpitVarianceTable').innerHTML='<table><thead><tr><th>الموقع</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>التغطية</th><th>الحالة</th></tr></thead><tbody>'+rows.map(row=>{const v=Number(row.variance_quantity||0);return '<tr><td><b>'+esc(row.path||row.name||'غير محدد')+'</b></td><td>'+esc(ownerCockpitFormat(row.expected_quantity))+'</td><td>'+esc(ownerCockpitFormat(row.counted_quantity))+'</td><td><b'+(v<0?' style="color:var(--red)"':v>0?' style="color:var(--amber)"':'')+'>'+esc(ownerCockpitFormat(v))+'</b></td><td>'+esc(ownerCockpitFormat(row.coverage_percent))+'%</td><td>'+esc(statusName(row.status))+'</td></tr>';}).join('')+'</tbody></table>';
+  }
+  async function loadOwnerCockpitVariance(sessionId){
+   if(!await ownerCockpitAssertOwner())return;
+   if(!sessionId){$('ownerCockpitVarianceSummary').innerHTML='<div class="stat"><small>المتوقع</small><strong>—</strong></div><div class="stat"><small>المعدود</small><strong>—</strong></div><div class="stat"><small>الفرق</small><strong>—</strong></div><div class="stat"><small>التغطية</small><strong>—</strong></div>';$('ownerCockpitVarianceTable').innerHTML='<div class="empty">اختر عملية جرد لعرض فروقات المواقع.</div>';return;}
+   $('ownerCockpitVarianceTable').innerHTML='<div class="empty">جارٍ احتساب الفروقات من محرك التسوية…</div>';
+   const {data,error}=await db.rpc('count_session_heatmap',{p_session_id:sessionId});if(error)throw error;renderOwnerCockpitVariance(Array.isArray(data)?(data[0]||{}):(data||{}));
+  }
+  async function loadOwnerCockpit(){
+   if(!await ownerCockpitAssertOwner())return;ownerCockpitPopulateFilters();$('ownerCockpitSearch').value=state.ownerCockpitSearch||'';
+   $('ownerCockpitVarianceSession').onchange=()=>loadOwnerCockpitVariance($('ownerCockpitVarianceSession').value).catch(e=>fail('تعذر تحميل الفروقات',e));
+   $('ownerCockpitProjectFilter').onchange=()=>{ownerCockpitPopulateFilters();loadOwnerCockpitPage(1).catch(e=>fail('تعذر تحميل السجلات',e));};
+   $('ownerCockpitSessionFilter').onchange=()=>loadOwnerCockpitPage(1).catch(e=>fail('تعذر تحميل السجلات',e));
+   $('ownerCockpitApplyFilters').onclick=()=>{state.ownerCockpitSearch=String($('ownerCockpitSearch').value||'').trim();loadOwnerCockpitPage(1).catch(e=>fail('تعذر تطبيق الفلاتر',e));};
+   $('ownerCockpitClearFilters').onclick=()=>{$('ownerCockpitProjectFilter').value='';$('ownerCockpitSessionFilter').value='';$('ownerCockpitSearch').value='';state.ownerCockpitSearch='';ownerCockpitPopulateFilters();loadOwnerCockpitPage(1).catch(e=>fail('تعذر مسح الفلاتر',e));};
+   $('ownerCockpitPrev').onclick=()=>loadOwnerCockpitPage(state.ownerCockpitPage-1).catch(e=>fail('تعذر تحميل الصفحة السابقة',e));
+   $('ownerCockpitNext').onclick=()=>loadOwnerCockpitPage(state.ownerCockpitPage+1).catch(e=>fail('تعذر تحميل الصفحة التالية',e));
+   $('ownerCockpitRefresh').onclick=()=>loadOwnerCockpit().catch(e=>fail('تعذر تحديث اللوحة',e));
+   await loadOwnerCockpitPage(1);if($('ownerCockpitVarianceSession').value)await loadOwnerCockpitVariance($('ownerCockpitVarianceSession').value);
+  }
+
  async function loadAudit(){
   if(!state.project)return;
   return withTableSkeletons([['auditTable',5,5]],async()=>{
@@ -5149,6 +5341,7 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
    activateTab(tab);
    if(tab==='audit')loadAudit().catch(e=>fail('تعذر تحديث سجل التدقيق',e));
    if(tab==='license'&&state.platformOwner)loadLicenseSettings();
+   if(tab==='owner-cockpit'&&state.platformOwner)loadOwnerCockpit().catch(e=>fail('تعذر تحميل لوحة المالك',e));
    if(tab==='clients'&&state.platformOwner)loadClients();
    if(tab==='roles'){renderRoles();loadRoleCatalog().catch(e=>fail('تعذر تحميل دليل الأدوار',e));}
    if(tab==='members')renderMembers();

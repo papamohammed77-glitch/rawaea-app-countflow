@@ -1,3 +1,31 @@
+# LVE-2026-12-14-PHASE3-OWNER-COCKPIT-CODE — OWNER SCREEN IMPLEMENTED; CI PENDING
+
+**Status:** CODE IMPLEMENTED; GITHUB ACTIONS VALIDATION PENDING; LIVE QA NOT STARTED.  
+**Baseline:** `03db36c1e1372daf94e255fe2fdb5b6bcd1b4e21`; no branch created.  
+**Files changed:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`, `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
+
+## Code delivered
+
+- Added Owner-only contextual subtab under Overview (no new root tab).
+- Added global 50-row paginated count ledger using `counted_at`, filters, barcode search, bounded display lookups and summary totals.
+- Re-checks Owner identity through `count_is_platform_owner()`.
+- Added guarded Edit/Delete scoped by entry ID + project ID. Edit changes quantity/registered unit only and never writes generated `base_quantity` or identity fields; context-only markers cannot be edited.
+- Delete catches FK RESTRICT without cascading to related evidence.
+- Added read-only variance dashboard via `count_session_heatmap(p_session_id)`.
+- Owner audit insertion is suppressed by the existing BEFORE INSERT trigger; UI discloses this and does not attempt a false audit write.
+
+## Validation boundary
+
+- Unit/source-contract coverage added; Actions pending.
+- No local browser run claimed.
+- No live QA data created.
+- No SQL/schema/RLS/RPC/trigger/Storage changes.
+- No branch, new table or temporary repository file.
+
+**Next:** inspect Actions and fix source/test failures. After CI green, prepare `QA_P3_` live verification, pause for Owner browser confirmation under Constitution §15, then clean all QA data and prove zero.
+
+---
+
 # LVE-2026-12-14-PHASE3-OWNER-COCKPIT-AUDIT — LIVE SCHEMA VERIFIED
 
 **Status:** PHASE 3 PART 2 DISCOVERY/AUDIT COMPLETED; OWNER COCKPIT IMPLEMENTATION NOT STARTED.  

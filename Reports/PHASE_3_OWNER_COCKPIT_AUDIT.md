@@ -96,7 +96,7 @@ Owner Delete must be a confirmed direct delete scoped by both row ID and project
 - allows INSERT when `counting_private.is_supervisor(project_id)` and `actor_id=auth.uid()`;
 - its read policy explicitly excludes events where `counting_private.is_platform_owner_actor(actor_id)` is true.
 
-Therefore Owner-generated audit rows are intentionally not visible in the existing Owner Audit UI. If owner mutations are logged to `count_audit_log`, this limitation must be explicit; do not claim they appear in the Audit tab. Do not add a new table or alter existing policies for this task.
+Additionally, migration `20261205000715_countflow_platform_owner_immutable_identity_owner_credentials_audit_suppression_v1.sql` creates `count_audit_skip_platform_owner_actor` BEFORE INSERT; its trigger function returns NULL for Owner actor IDs. Owner-generated rows are therefore not inserted at all, not merely hidden from SELECT. Do not attempt to write a false audit event; the UI discloses this current platform rule. Do not add a new table or alter existing policies for this task.
 
 ## 6. Existing Admin source and UI placement
 

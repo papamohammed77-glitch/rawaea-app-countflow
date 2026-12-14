@@ -1354,6 +1354,24 @@ test("Platform owner-only client administration, licensing and audit remain hidd
   assert.match(admin, /قائمة البريد أدناه مخصصة للإشعارات فقط/);
 });
 
+
+test("Owner Cockpit is owner-only, paginated, schema-correct, and uses safe variance/delete contracts", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /data-subtab="owner-cockpit"[^>]*data-owner-only/);
+  assert.match(admin, /<section id="tab-owner-cockpit" class="section" data-owner-only>/);
+  assert.match(admin, /'owner-cockpit':'overview'/);
+  assert.match(admin, /async function ownerCockpitAssertOwner\(\)/);
+  assert.match(admin, /const owner=await isPlatformOwner\(\)/);
+  assert.match(admin, /counted_at/);
+  assert.match(admin, /base_quantity/);
+  assert.match(admin, /\.order\('counted_at',\{ascending:false\}\)\.range\(start,end\)/);
+  assert.match(admin, /\.update\(payload\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
+  assert.match(admin, /\.delete\(\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
+  assert.match(admin, /db\.rpc\('count_session_heatmap',\{p_session_id:sessionId\}\)/);
+  assert.match(admin, /function ownerCockpitEntryIsContextMarker/);
+  assert.match(admin, /count_audit_log/);
+});
+
 test("Admin keeps the task register and project-scoped product data distinct inside one unified product navigation", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /إدارة العمليات/);

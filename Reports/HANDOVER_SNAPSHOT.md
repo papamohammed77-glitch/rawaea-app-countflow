@@ -2,7 +2,7 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-14
-**Last Verified Commit:** `0b5eccd99dc83df365232719960d34db80a57d38` (Phase 3 Part 1 CI green; Phase 3 Part 2 live schema audit complete)
+**Last Verified Commit:** `03db36c1e1372daf94e255fe2fdb5b6bcd1b4e21` (Owner Cockpit implementation committed; CI and live QA pending)
 
 ---
 
@@ -12,9 +12,9 @@
 |-------|-------|--------|----------|
 | **Phase 1** | RLS Policies (Owner CRUD, Supervisor isolation, Counter append-only) | ✅ **CLOSED** | `Reports/PHASE_1_QA_VERIFICATION.md` (14 PASS / 0 FAIL) |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CLOSED; PART 2 NEXT** | Both CI workflows PASS on `772c0f1`; one Counter E2E retry-flake is tracked in `Reports/PHASE_3_CI_FIX.md`. Owner Cockpit NOT STARTED. |
+| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CLOSED; PART 2 CODE IMPLEMENTED** | Owner Cockpit source and source-contract test committed; GitHub Actions validation and live `QA_P3_` verification/cleanup remain open. |
 
-**Last verified point:** Phase 1 and Phase 2 CLOSED. Phase 3 Part 1 CI FIX CLOSED / GREEN on `772c0f1`. Counter workflow includes one test that passed on retry; tracked as a non-blocking flake. Next is Phase 3 Part 2 — Owner Cockpit.
+**Last verified point:** Phase 1, Phase 2 and Phase 3 Part 1 CI CLOSED. Phase 3 Part 2 Owner Cockpit source implemented and committed; CI and live QA remain pending. See `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md` and `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
 
 ---
 
@@ -25,13 +25,11 @@
 - Both discovered 54 tests and passed Unit/source-contract checks. Quality Gate also passed Deno, app scripts/XLSX streaming, Pages build, production E2E and SHA parity.
 - One Counter E2E test passed on retry after a first-attempt disabled-button timeout; tracked as a non-blocking flake in `Reports/PHASE_3_CI_FIX.md`.
 
-**Part 2 — Owner Cockpit (live schema audit complete; implementation next):**
-- Add a contextual Owner-only subtab under Overview: `id="tab-owner-cockpit"`, label "Owner Cockpit"; keep the five root areas unchanged.
-- Paginated live `count_entries` ledger; use `counted_at` (there is no `created_at`) and generated `base_quantity` is never written.
-- Each editable row must be scoped by `id + project_id`, require a reason and explicit confirmation, and recheck `count_is_platform_owner()`; preserve identifiers and linked evidence.
-- Delete must handle FK RESTRICT from alerts, images, resolutions and superseding entries; never cascade to linked evidence.
-- Variance uses existing read-only `count_session_heatmap(p_session_id)`; do not mutate `count_expected_balances`, which is locked after first count/reconciliation.
-- Full verified live schema/RLS/trigger/FK evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
+**Part 2 — Owner Cockpit (source implemented; CI + live QA open):**
+- Implemented contextual Owner-only subtab, paginated ledger using `counted_at`, batched display lookups, filters, edit/delete protections and read-only variance RPC.
+- Source-contract test added. GitHub Actions has not yet revalidated this commit.
+- Live `QA_P3_` create/read/edit/delete/cleanup and Owner manual browser confirmation remain mandatory.
+- Audit/schema evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`; implementation: `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 
 **Part 3 — QA Verification (mandatory):**
 - Create `QA_P3_` data (project, product, expected 100, entry 80).
