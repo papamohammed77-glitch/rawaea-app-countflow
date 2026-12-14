@@ -12,7 +12,7 @@
 |-------|-------|--------|----------|
 | **Phase 1** | RLS Policies (Owner CRUD, Supervisor isolation, Counter append-only) | ✅ **CLOSED** | `Reports/PHASE_1_QA_VERIFICATION.md` (14 PASS / 0 FAIL) |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CLOSED; PART 2 CODE IMPLEMENTED** | Owner Cockpit source and source-contract test committed; GitHub Actions validation and live `QA_P3_` verification/cleanup remain open. |
+| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CLOSED; PART 2 CODE IMPLEMENTED** | Owner Cockpit source and mock browser access tests committed; both workflows green on `f55cac0` (Counter has one unrelated retry-flake). Post-CI safety review patch requires revalidation; live `QA_P3_` verification/cleanup remains open. |
 
 **Last verified point:** Phase 1, Phase 2 and Phase 3 Part 1 CI CLOSED. Phase 3 Part 2 Owner Cockpit source implemented and committed; CI and live QA remain pending. See `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md` and `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
 

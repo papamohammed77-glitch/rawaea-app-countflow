@@ -75,3 +75,24 @@ The user-supplied CountFlow master primer specifies five Admin tabs:
 This Owner Cockpit change preserves the existing six-root-tab structure and adds only a contextual subtab under Overview. The separate Roles root tab has not been moved/merged as part of the Owner Cockpit scope. A dedicated navigation-consolidation phase is required to meet the five-root-tab product specification without risking role-management access or permission flows.
 
 The current Playwright test named `six-tab navigation keeps role management separate from users for an isolated Owner session` intentionally continues to verify the legacy six-root-tab behavior until that separate consolidation is implemented.
+
+
+## 7. CI result on Owner Cockpit commit `f55cac0`
+
+Both required workflows completed successfully on `f55cac00f1f2c296a3b186d05232c3183268ba7f`:
+- CountFlow Counter Quality run `49377846490`: 55 tests discovered; Unit/source-contract `# fail 0`; browser E2E 49 passed, 5 skipped, and 1 flaky (the existing Fast Scan test intermittently did not select a mocked shelf; the retry passed).
+- CountFlow quality gate run `49377846457`: 55 tests discovered; Unit/source-contract `# fail 0`; production browser E2E 51 passed, 4 skipped.
+- New Owner Cockpit browser access test passed in both workflows.
+- Counter retry-flake is unrelated to Owner Cockpit and remains a tracked warning.
+
+## 8. Corrective code review after CI
+
+The live correction RPC and effective-count SQL were read directly. The effective count engine sums generated `base_quantity` events; correction targets are metadata for correction/idempotency. Therefore:
+- `delete_card` correction events are now locked from Edit: their semantic target is exactly zero, and modifying the delta independently would violate the target contract.
+- Delete confirmation now explicitly warns that deleting a correction reverses its effect and recalculates the effective total.
+- The current Owner audit-suppression trigger means reason text cannot be persisted to `count_audit_log`. Both Edit and Delete prompts now disclose that the reason is confirmation-only and not stored; the reason is echoed in the final confirmation text. No false audit record is claimed.
+- Search filter input is restricted to letters, digits and hyphen before it is interpolated in the PostgREST OR expression.
+- Ledger paging now uses a stable secondary `id DESC` order after `counted_at DESC`.
+- Variance statuses `no_baseline`, `not_started`, and `complete` now have Arabic labels.
+
+These are source-only safeguards; CI revalidation is required before live QA.

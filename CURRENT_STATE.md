@@ -1,6 +1,6 @@
 # LVE-2026-12-14-PHASE3-OWNER-COCKPIT-CODE — OWNER SCREEN IMPLEMENTED; CI PENDING
 
-**Status:** CODE + MOCK-BROWSER ACCESS TEST IMPLEMENTED; LEGACY E2E SUBNAV ASSERTION CORRECTED; GITHUB ACTIONS REVALIDATION PENDING; LIVE QA NOT STARTED.  
+**Status:** OWNER COCKPIT CODE + MOCK-BROWSER ACCESS TEST IMPLEMENTED; CI GREEN ON `f55cac0`; POST-CI SAFETY REVIEW PATCH IN PROGRESS; LIVE QA NOT STARTED.  
 **Baseline:** `03db36c1e1372daf94e255fe2fdb5b6bcd1b4e21`; no branch created.  
 **Files changed:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`, `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 
@@ -16,13 +16,13 @@
 
 ## Validation boundary
 
-- Unit/source-contract and mock-backed Playwright access/empty-ledger coverage added. CI first caught the old `audit/license` subtab count; corrected to three (`audit`, `license`, `owner-cockpit`). **CONFLICT:** existing Admin still has six root tabs (`roles` separate from `members`), while the supplied master spec requires five combined Users & Roles. This was not altered in the Owner Cockpit scope; it is a separate navigation-consolidation task.
+- CI on `f55cac0` is green: Counter 49 passed / 5 skipped / 1 flaky; Quality Gate 51 passed / 4 skipped. The Owner Cockpit owner/non-owner browser test passed in both. Post-CI code review locked `delete_card` correction editing, disclosed unpersisted Owner reason, stabilized pagination and sanitized PostgREST barcode search; this patch requires CI revalidation. **CONFLICT:** legacy Admin exposes six root tabs (`roles` separate from `members`), while the master spec requires five combined Users & Roles. Not altered in this Owner Cockpit phase.
 - No local browser run claimed.
 - No live QA data created.
 - No SQL/schema/RLS/RPC/trigger/Storage changes.
 - No branch, new table or temporary repository file.
 
-**Next:** inspect Actions and fix source/test failures. After CI green, prepare `QA_P3_` live verification, pause for Owner browser confirmation under Constitution §15, then clean all QA data and prove zero.
+**Next:** commit and revalidate the post-CI safety patch. Then create dedicated `QA_P3_` project/session/product/location/expected/count fixtures only after full FK/trigger review, run live owner read/edit/delete/variance checks, stop for Owner browser confirmation under Constitution §15, then clean QA fixtures in dependency order and prove zero.
 
 ---
 

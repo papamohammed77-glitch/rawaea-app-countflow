@@ -1369,6 +1369,10 @@ test("Owner Cockpit is owner-only, paginated, schema-correct, and uses safe vari
   assert.match(admin, /\.delete\(\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
   assert.match(admin, /db\.rpc\('count_session_heatmap',\{p_session_id:sessionId\}\)/);
   assert.match(admin, /function ownerCockpitEntryIsContextMarker/);
+  assert.match(admin, /row\.correction_action==='delete_card'\)return false/);
+  assert.match(admin, /order\('counted_at',\{ascending:false\}\)\.order\('id',\{ascending:false\}\)\.range\(start,end\)/);
+  assert.match(admin, /السبب لن يُحفظ في قاعدة البيانات/);
+  assert.match(admin, /replace\(\/\[\^\\p\{L\}\\p\{N\}-\]\/gu,''\)/);
   assert.match(admin, /count_audit_log/);
 });
 
