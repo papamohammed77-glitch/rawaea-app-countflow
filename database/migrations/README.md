@@ -1,3 +1,24 @@
+## 2026-12-14 — Platform Owner DELETE access to the global catalogue
+
+Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+
+Applied migration ledger:
+- Version: `20261214172742`
+- Name: `countflow_platform_owner_catalog_product_delete_v1`
+- Source: `20261214172742_countflow_platform_owner_catalog_product_delete_v1.sql`
+
+The migration adds the authenticated Owner-only DELETE route for `public.count_catalog_products`:
+- RLS remains enabled.
+- Policy `Owner delete catalog products` is `FOR DELETE TO authenticated USING (counting_private.is_platform_owner())`.
+- Table DELETE is granted to `authenticated`; RLS remains the row-level authorization boundary. No DELETE is granted to PUBLIC/anon and no service_role route is used.
+- Existing column-level `SELECT(id)` privilege was sufficient for the targeted delete predicate; no wider SELECT grant was added.
+
+The policy was used to remove the one trigger-created QA global catalog master after its project-scoped `count_products` reference was removed. The associated QA project, session, entries, expected balance, location, members, device, assignment and barcode identifier were also cleaned. A scan over 113 public base tables returned zero `QA_P2_` rows.
+
+The migration is applied on staging and its exact SQL is tracked in this directory. Do not reapply blindly to an already initialized database.
+
+---
+
 ## 2026-12-11 — Pending field-intake visibility in Counter My Log and Supervisor
 
 This is a UI-only integration over the existing LVE-847 contract; no database migration or permission change was made.

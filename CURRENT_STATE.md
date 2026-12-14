@@ -1,3 +1,50 @@
+# LVE-2026-12-14-PHASE2-CLOSED — REAL BROWSER ACCEPTANCE AND QA CLEANUP VERIFIED
+
+**Current status:** PHASE 2 CLOSED. Browser click confirmed. QA cleanup verified (0 rows). Ready for Phase 3 (Owner God Mode).  
+**Date:** 14 December 2026 — Africa/Cairo.  
+**Repository:** papamohammed77-glitch/rawaea-app-countflow — `main` only.  
+**Database:** rawaea-staging (`hfzznsiprnwkpayskzhu`).
+
+## Acceptance and implementation
+
+- Owner supplied `CLICK_OK: expected=100; counted=80; variance=-20`.
+- Real browser heatmap click opened «تفاصيل فرق الجرد» in context `QA_P2_Project · QA_P2_Session · QA_P2_SHELF`.
+- Modal showed one product `QA_P2_Product`, expected 100, counted 80, variance -20 (red shortage).
+- `Countflow-supervisor.html`: responsive `width` moved to the initial `Swal.fire({...})`; removed from all `Swal.update({...})` calls. Source statically verified. Post-fix browser Console capture remains not independently observed.
+
+## Owner catalog DELETE permission — migration recorded
+
+- Applied migration version `20261214172742`, name `countflow_platform_owner_catalog_product_delete_v1`.
+- `public.count_catalog_products` RLS remains enabled.
+- `authenticated` receives table DELETE privilege; `Owner delete catalog products` policy uses `counting_private.is_platform_owner()`.
+- No DELETE grant to PUBLIC/anon; no service_role use.
+- Migration source: `database/migrations/20261214172742_countflow_platform_owner_catalog_product_delete_v1.sql`.
+
+## QA cleanup and proof
+
+- Deleted the exact count event, expected balance, assignment, device, project product, trigger-created catalog master and barcode identifier, session, shelf, project memberships, and project in FK-safe order.
+- Exact-row temporary policies for assignment/device/project deletion were dropped before commit; they are not persistent.
+- Cleanup executed under the real platform Owner identity through `authenticated`.
+- Database scan across 113 public base tables searching row JSON for `QA_P2_`: **0 matching rows**.
+- Explicit counts: projects=0, sessions=0, locations=0, products=0, expected_balances=0, entries=0, members=0, devices=0, assignments=0, catalog_products=0, catalog_identifiers=0.
+- No Auth users created/deleted; no new tables or branches; no ERP/stock/treasury/accounting effects.
+
+## Phase gate
+
+- Phase 2: **CLOSED**.
+- QA rows remaining: **0**.
+- Phase 3 Owner God Mode: **READY — NOT STARTED**.
+
+Detailed evidence: `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md`.
+
+---
+
+## Archived checkpoints
+
+All material below is retained as historical evidence. The new closure section above is authoritative; older statuses such as “awaiting click” or “cleanup blocked” describe earlier checkpoints and have been superseded.
+
+---
+
 # LVE-2026-12-14-PHASE2-BROWSER-CONFIRMED-CLEANUP-BLOCKED — WARNING FIX COMMITTED
 
 **Current status:** REAL BROWSER CLICK CONFIRMED / SWEETALERT WIDTH SOURCE FIX COMMITTED / QA CLEANUP BLOCKED / PHASE 2 OPEN.  

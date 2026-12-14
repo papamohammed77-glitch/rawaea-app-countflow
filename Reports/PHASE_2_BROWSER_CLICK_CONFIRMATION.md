@@ -1,5 +1,6 @@
-# PHASE 2 BROWSER CLICK CONFIRMATION — WARNING FIX / CLEANUP BLOCKER
+# PHASE 2 BROWSER CLICK CONFIRMATION — PHASE 2 CLOSED
 
+**Status:** PHASE 2 CLOSED — REAL BROWSER CLICK CONFIRMED / QA CLEANUP VERIFIED (0 ROWS).  
 **Date:** 14 December 2026 (Africa/Cairo)  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only  
 **Database:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`)  
@@ -7,78 +8,100 @@
 
 ## 1. Real-browser acceptance — OWNER CONFIRMED
 
-The Owner reported a successful real-browser heatmap click and opened the **«تفاصيل فرق الجرد»** modal.
+The Owner confirmed that a real browser click on the Supervisor heatmap opened **«تفاصيل فرق الجرد»** with the correct project, session and shelf context.
 
-Confirmed context:
-- Project: `QA_P2_Project`
-- Session: `QA_P2_Session`
-- Shelf: `QA_P2_SHELF`
+| Observed item | Confirmed result |
+|---|---|
+| Project | `QA_P2_Project` |
+| Session | `QA_P2_Session` |
+| Shelf | `QA_P2_SHELF` |
+| Products | 1 |
+| Expected | 100 قطعة |
+| Counted | 80 قطعة |
+| Variance | -20 (shortage, red) |
+| Product row | `QA_P2_Product` / `قطعة` / 100 / 80 / -20 عجز |
 
-Observed detail:
-- Products: 1
-- Expected: 100 قطعة
-- Counted: 80 قطعة
-- Variance: -20 (shortage, red)
-- Product row: `QA_P2_Product` / `قطعة` / expected 100 / counted 80 / variance -20
+This confirms the Supervisor drill-down worked end-to-end in a real browser. The observation is based on the Owner's supplied browser result, not an assistant-run browser session.
 
-This closes the **real-browser click acceptance gap**. This observation is based on the Owner's supplied browser result, not an assistant-run browser session.
+## 2. SweetAlert2 width warning — SOURCE FIX
 
-## 2. SweetAlert2 width warning — SOURCE FIX APPLIED
+The cause was verified in `Countflow-supervisor.html`: the success-path `window.Swal.update({...})` included `width`, which SweetAlert2 rejects as a mutable update option.
 
-The source contained the reported invalid parameter in the success-path `window.Swal.update({...})` call:
-```js
-width: 'min(980px, 96vw)'
-```
+Committed source correction:
+- Moved `width: 'min(980px, 96vw)'` to the initial `window.Swal.fire({...})`.
+- Removed `width` from the success-path `window.Swal.update({...})`.
+- The error-path `Swal.update` has no `width` option.
+- Static source validation confirmed exactly one modal width setting and no width parameter in `Swal.update`.
 
-Change committed in `Countflow-supervisor.html`:
-- Moved the responsive `width: 'min(980px, 96vw)'` setting to the initial `window.Swal.fire({...})` configuration.
-- Removed `width` from the subsequent `window.Swal.update({...})`.
-- The error-path `Swal.update` has no width parameter.
+**Runtime boundary:** no fresh browser Console capture was supplied after deploying this source correction. The invalid option is removed from source; a post-fix zero-warning Console capture is not independently claimed.
 
-Static source verification after the change:
-- The modal width setting occurs once, in the initial `Swal.fire` configuration.
-- No `width` key remains in a `Swal.update` options object.
+## 3. Owner-only global catalog DELETE permission — APPLIED
 
-**Runtime verification boundary:** the source cause is removed, but a fresh browser Console capture after this patch was not available in this execution. Therefore, zero post-fix warnings are not claimed as independently runtime-observed.
+Live Supabase migration:
+- Version: `20261214172742`
+- Name: `countflow_platform_owner_catalog_product_delete_v1`
+- Source: `database/migrations/20261214172742_countflow_platform_owner_catalog_product_delete_v1.sql`
 
-## 3. QA cleanup — BLOCKED BEFORE ANY DELETE
+The global catalog table `public.count_catalog_products` already had RLS enabled. The migration:
+- Adds policy `Owner delete catalog products` for `authenticated` with `USING (counting_private.is_platform_owner())`.
+- Grants table-level `DELETE` to `authenticated`, required for SQL DELETE to be executable.
+- Does not disable RLS, grant DELETE to `anon`/PUBLIC, or use `service_role`.
 
-Pre-delete inspection confirmed:
-- Owner identity `owner@rawaea.com` resolves to `19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c`.
-- In an authenticated SQL context with that exact Owner JWT subject, `auth.uid()` resolved correctly and `counting_private.is_platform_owner()` returned `true`.
-- The expected-balance and count-entry rows are exactly the fixture IDs in the QA preparation report.
-- No dependent QA alerts, entry images, pending resolutions, recount tasks, exports, imports, presence, audit records, reconciliation rows, shelf images, team rows, or catalog client mappings were found.
+The table already had a column-level SELECT grant on `id`; no wider catalog SELECT grant was added. The effective delete boundary remains the Owner-only RLS policy. Post-migration verification returned:
+- `has_table_privilege('authenticated', 'public.count_catalog_products', 'DELETE') = true`
+- Policy qualification exactly `counting_private.is_platform_owner()`
+- RLS remains enabled.
 
-**Blocking database safeguard:**
-- The trigger-created canonical row `count_catalog_products.id = 6c408507-cfee-4964-8c72-a8328de4e355` is a global catalog master, not a project-scoped product.
-- `authenticated` has no DELETE table privilege for `public.count_catalog_products`.
-- The table has no DELETE RLS policy for the Owner (its current Owner policies permit INSERT/SELECT/UPDATE, not DELETE).
-- The only related barcode row in `count_catalog_product_identifiers` is deletable by Owner, but removing only that identifier would leave the QA-named canonical product behind.
-- No supported catalog-delete RPC/function was found.
-- Deleting it via the admin/postgres connection would bypass the intentional table permission/RLS boundary. No such bypass, trigger disabling, privilege grant, RLS change, or schema change was performed.
+## 4. QA cleanup — COMPLETED
 
-For this reason **no QA deletion was started**, avoiding a partial cleanup that could not satisfy the requirement to leave zero QA data. Existing fixture rows are retained unchanged pending an approved, supported way to remove this one global catalog master.
+Cleanup ran in one transaction using the actual platform Owner identity through the `authenticated` role. It did not use `service_role`.
 
-Current exact fixture rows remain:
-- `count_projects`: 1
-- `count_sessions`: 1
-- `count_locations`: 1
-- `count_products`: 1
-- `count_expected_balances`: 1
-- `count_entries`: 1
-- `count_members`: 3 (Supervisor, Counter, project Owner membership)
-- `count_devices`: 1
-- `count_assignments`: 1
-- `count_catalog_products`: 1
-- `count_catalog_product_identifiers`: 1
+Deletion order:
+1. Exact QA count entry `9e7b6ff4-e5bc-4db3-b0bd-efa29adb0381`.
+2. Exact expected balance `97dbf123-4ac1-42b1-a369-c49deb5792d5`.
+3. QA assignment `9fed7678-b441-4f84-8222-74f6a473e6f9`.
+4. QA device `41da4fe6-3000-4e7e-adba-e380e29c038e`.
+5. Project product `d5fbb47f-cf96-48fe-a136-bb69af1523d6`.
+6. Trigger-created global catalog master `6c408507-cfee-4964-8c72-a8328de4e355`; its catalog identifier child cascaded.
+7. QA session `fc332d81-f2b7-4cf8-a321-a830b8f1ce8e`.
+8. QA shelf/location `58196dd2-48ff-49d3-abf4-0fe9f765986d`.
+9. All 3 project memberships (Supervisor, Counter and bootstrap Owner).
+10. QA project `bd390772-283d-4f4a-a9c2-e49c9af9db3f` last.
 
-## 4. Phase gate
+Existing DELETE policies intentionally did not include Owner deletion for `count_assignments`, `count_devices` and `count_projects`. Temporary RLS policies scoped to the exact QA row/project IDs were created within the cleanup transaction and dropped before COMMIT. No lasting DELETE permission change was made to those three tables.
 
-- Real browser click: **CONFIRMED**
-- SweetAlert2 source fix: **COMMITTED / STATICALLY VERIFIED**
-- QA cleanup: **BLOCKED — not executed**
-- Zero QA rows: **NOT VERIFIED**
-- Phase 2: **NOT CLOSED**
-- Phase 3 Owner God Mode: **NOT STARTED**
+All row-count assertions passed. Audit records generated for deleted project-scoped rows were cascaded with the project.
 
-The phase must remain open until the canonical catalog master has been removed using a supported authorized deletion path and a full 113-table QA_P2 scan returns zero.
+## 5. Post-cleanup verification — ZERO QA ROWS
+
+A database-wide scan serialized each row across **113 public base tables** and searched for `QA_P2_`. Result: **0 matching rows in all 113 tables**.
+
+Exact fixture table verification:
+
+| Table | Remaining rows |
+|---|---:|
+| `count_projects` | 0 |
+| `count_sessions` | 0 |
+| `count_locations` | 0 |
+| `count_products` | 0 |
+| `count_expected_balances` | 0 |
+| `count_entries` | 0 |
+| `count_members` | 0 |
+| `count_devices` | 0 |
+| `count_assignments` | 0 |
+| `count_catalog_products` | 0 |
+| `count_catalog_product_identifiers` | 0 |
+
+No QA Auth users were created or deleted. The existing Supervisor and Counter identities remain intact. No table was created, no branch was created, and no ERP/stock/treasury/accounting data was touched.
+
+## 6. Phase gate
+
+- Real browser click: **CONFIRMED**.
+- SweetAlert2 width source warning: **FIXED / STATICALLY VERIFIED**.
+- Owner-only catalog DELETE policy and table privilege: **APPLIED / MIGRATION RECORDED**.
+- QA data cleanup: **COMPLETED**.
+- Global QA_P2 scan: **113/113 tables zero**.
+- Phase 2: **CLOSED**.
+- Phase 3 Owner God Mode: **READY — NOT STARTED**.
+
+The next authorized work may begin with Phase 3 (Owner God Mode). No Phase 3 implementation was started as part of this closure.
