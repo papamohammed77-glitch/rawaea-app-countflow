@@ -656,7 +656,7 @@ async function openLocationVarianceDetails(locationId,locationLabel){
  if(!project||!session)return toast('اختر عملية قبل عرض تفاصيل فرق الموقع.',true);
  if(!window.Swal||typeof window.Swal.fire!=='function')return toast('تعذر تحميل نافذة تفاصيل الفرق.',true);
  const token=++locationVarianceRequest,projectId=project.id,sessionId=session.id;
- window.Swal.fire({title:'جاري تحميل تفاصيل فرق الجرد',html:'<div style="padding:18px;color:#64748b">يتم تحميل الأرصدة والعدود الفعلية للموقع المحدد…</div>',showConfirmButton:false,allowOutsideClick:false,allowEscapeKey:true,didOpen:()=>window.Swal.showLoading()});
+ window.Swal.fire({title:'جاري تحميل تفاصيل فرق الجرد',html:'<div style="padding:18px;color:#64748b">يتم تحميل الأرصدة والعدود الفعلية للموقع المحدد…</div>',width:'min(980px, 96vw)',showConfirmButton:false,allowOutsideClick:false,allowEscapeKey:true,didOpen:()=>window.Swal.showLoading()});
  try{
   const [entries,expectedRows,tasks]=await Promise.all([
    fetchLocationScopeRows('count_entries','id,project_id,session_id,product_id,location_id,base_quantity,counted_at,recount_task_id',projectId,sessionId,locationId),
@@ -692,7 +692,7 @@ async function openLocationVarianceDetails(locationId,locationLabel){
    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">الأصناف: '+rows.length+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المتوقع: '+varianceNumber(expTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المعدود: '+varianceNumber(countTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">الفرق: '+varianceNumber(varianceTotal)+'</span></div>'+
    '<div style="max-height:55vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="position:sticky;top:0;background:#f8fafc;z-index:1"><th style="padding:11px;text-align:right">الصنف</th><th style="padding:11px">المتوقع</th><th style="padding:11px">المعدود</th><th style="padding:11px">الفرق</th></tr></thead><tbody>'+body+'</tbody></table></div>';
   if(!window.Swal.isVisible())return;
-  window.Swal.hideLoading();window.Swal.update({title:'تفاصيل فرق الجرد',html,icon:'info',showConfirmButton:true,confirmButtonText:'إغلاق',confirmButtonColor:'#0f766e',allowOutsideClick:true,allowEscapeKey:true,width:'min(980px, 96vw)'});
+  window.Swal.hideLoading();window.Swal.update({title:'تفاصيل فرق الجرد',html,icon:'info',showConfirmButton:true,confirmButtonText:'إغلاق',confirmButtonColor:'#0f766e',allowOutsideClick:true,allowEscapeKey:true});
  }catch(error){
   console.warn('[CountFlow Supervisor] location variance detail failed',error);
   if(token!==locationVarianceRequest||!window.Swal.isVisible())return;

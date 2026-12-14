@@ -1,3 +1,36 @@
+# LVE-2026-12-14-PHASE2-BROWSER-CONFIRMED-CLEANUP-BLOCKED — WARNING FIX COMMITTED
+
+**Current status:** REAL BROWSER CLICK CONFIRMED / SWEETALERT WIDTH SOURCE FIX COMMITTED / QA CLEANUP BLOCKED / PHASE 2 OPEN.  
+**Date:** 14 December 2026 — Africa/Cairo.  
+**Repository:** papamohammed77-glitch/rawaea-app-countflow — `main` only.  
+**Database:** rawaea-staging (`hfzznsiprnwkpayskzhu`).
+
+## Latest verified outcome
+
+- Owner confirmed the real browser heatmap click opened «تفاصيل فرق الجرد» for `QA_P2_Project · QA_P2_Session · QA_P2_SHELF`.
+- Owner observed one product, expected 100, counted 80, variance -20 shortage in red for `QA_P2_Product`.
+- `Countflow-supervisor.html`: moved responsive `width` into the initial `Swal.fire({...})` and removed it from `Swal.update({...})`. Static source check found no width parameter in update calls.
+- A fresh post-fix browser Console capture was not available; no runtime zero-warning claim is made.
+
+## QA cleanup blocker — do not bypass
+
+The fixture-created global catalog master `count_catalog_products.id = 6c408507-cfee-4964-8c72-a8328de4e355` has no authenticated DELETE grant and no Owner DELETE policy. Its identifier child has an Owner delete policy, but deleting only that child would leave the QA canonical master. No catalog-delete RPC exists. An admin/postgres DELETE would bypass the catalog permission/RLS boundary; no bypass, privilege grant, RLS change, trigger change, or schema change was performed.
+
+**No QA deletion was started.** Fixture counts remain 1 project, 1 session, 1 shelf, 1 project product, 1 expected balance, 1 count entry, 3 project members, 1 device, 1 assignment, 1 global catalog product and 1 catalog identifier. See `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` for full evidence and exact IDs.
+
+## Phase gate
+
+- Browser gap: **CLOSED — Owner confirmed real browser click**.
+- SweetAlert2 warning source: **FIXED IN CODE / STATICALLY VERIFIED**.
+- QA cleanup: **BLOCKED**.
+- QA rows remaining: **NOT ZERO**.
+- Phase 2: **OPEN — do not mark complete yet**.
+- Phase 3 Owner God Mode: **NOT STARTED**.
+
+Historical checkpoints follow. Their statuses are snapshots at the time they were authored; this top section is authoritative for current state.
+
+---
+
 # LVE-2026-12-14-PHASE2-QA-PREP — SUPERVISOR HEATMAP FIXTURE READY
 
 **Status:** QA DATA PREPARED / AWAITING OWNER ONE-CLICK / PHASE 2 OPEN.  
