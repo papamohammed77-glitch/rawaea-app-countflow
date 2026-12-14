@@ -796,7 +796,7 @@ test("Supervisor renders direct unknown count_entries in yellow/red and clears t
   });
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
   await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
-  await expect(page.locator("#unknownCountEntriesCount")).toHaveText("1");
+  await expect(page.locator("#unknownCountEntriesCount")).toHaveText("١");
   await expect(page.locator("#unknownCountEntriesRows .unknown-count-entry-card")).toHaveCount(1);
   await expect(page.locator("#unknownCountEntriesRows")).toContainText("صنف غير معروف");
   await expect(page.locator("#unknownCountEntriesRows")).toContainText("QA_UNKNOWN_SUP_ITEM");
@@ -1649,12 +1649,16 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#finishShelfBtn")).toBeHidden();
     await expect(page.locator("#changeLocationBtn")).toBeHidden();
 
-    // A shelf code entered into the Branch field must not auto-select its parent.
+    // A shelf code in the Branch field is retained as an unresolved branch; it must never infer its parent.
     await page.locator("#branchBarcodeInput").fill("QA_LOC_A1");
     await page.locator("#branchBarcodeInput").press("Enter");
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("#unknownContextBadge")).toBeVisible();
+    await expect(page.locator("#unknownContextBadge")).toContainText("الفرع غير معروف");
     await expect(page.locator("#counterSite")).toHaveValue("");
+    await expect(page.locator("#shelfBarcodeInput")).toBeEnabled();
+    await page.locator("#changeLocationBtn").click();
+    await expect(page.locator("#unknownContextBadge")).toBeHidden();
+    await expect(page.locator("#branchBarcodeInput")).toBeEnabled();
 
     await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
     await page.locator("#branchBarcodeInput").press("Enter");
@@ -1708,25 +1712,31 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
     await page.locator("#branchBarcodeInput").press("Enter");
     await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
-    const options=await page.locator("#location option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
-    expect(options).toContain("qa-counter-assigned-shelf");
-    expect(options).not.toContain("qa-counter-department");
-    expect(options).not.toContain("qa-counter-sibling-shelf");
-    expect(options).not.toContain("qa-counter-sibling-department");
+    // The Counter app keeps the selected location as a hidden id, not a select/options list.
+    await expect(page.locator("#location")).toHaveAttribute("type","hidden");
+    // An aggregate department is not a shelf; keep its barcode unresolved instead of linking it as a count location.
     await page.locator("#shelfBarcodeInput").fill("QA_DEPT_ASSIGNED");
     await page.locator("#shelfBarcodeInput").press("Enter");
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("مستوى تجميعي");
-    await page.locator(".swal2-confirm").click();
+    await expect(page.locator("#unknownContextBadge")).toBeVisible();
+    await expect(page.locator("#unknownContextBadge")).toContainText("الرف غير معروف");
     await expect(page.locator("#location")).toHaveValue("");
+    await page.locator("#changeLocationBtn").click();
+    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+    await page.locator("#branchBarcodeInput").press("Enter");
+    await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
     await page.locator("#shelfBarcodeInput").fill("QA_SHELF_ASSIGNED");
     await page.locator("#shelfBarcodeInput").press("Enter");
     await expect(page.locator("#location")).toHaveValue("qa-counter-assigned-shelf");
     await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
-    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
-    await page.locator("#itemBarcodeInput").press("Enter");
-    await expect(page.locator("#productName")).toHaveText("QA Test Item");
-    expect(await page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+    // Finish the assigned shelf, then prove a sibling shelf outside the assignment stays unresolved.
+    await page.locator("#finishShelfBtn").click();
+    await page.locator("#shelfBarcodeInput").fill("QA_SHELF_SIBLING");
+    await page.locator("#shelfBarcodeInput").press("Enter");
+    await expect(page.locator("#unknownContextBadge")).toBeVisible();
+    await expect(page.locator("#unknownContextBadge")).toContainText("الرف غير معروف");
+    await expect(page.locator("#location")).toHaveValue("");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
+    expect(await page.evaluate(()=> (window as any).__countflowMockTables.count_entries.every((row:any)=>row.location_id!=="qa-counter-sibling-shelf"))).toBe(true);
   });
 
   test("Counter bottom navigation follows ERP operational-app layout on mobile and desktop", async ({ page }) => {
@@ -1854,10 +1864,10 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#counterWorkbench")).toBeVisible();
     await selectCounterSiteAndShelf(page);
     await page.locator("#itemBarcodeInput").fill("QA Test Item");
-    await expect(page.locator("#productSearchResults")).toBeVisible();
-    await expect(page.locator("#productSearchResults [data-product-search-id]")).toHaveCount(2);
-    await expect(page.locator("#productSearchResults")).not.toContainText("QA Restricted Item");
-    await expect(page.locator("#productSearchResults")).not.toContainText("QA Inactive Item");
+    await expect(page.locator("#itemSearchResults")).toBeVisible();
+    await expect(page.locator("#itemSearchResults [data-product-search-id]")).toHaveCount(2);
+    await expect(page.locator("#itemSearchResults")).not.toContainText("QA Restricted Item");
+    await expect(page.locator("#itemSearchResults")).not.toContainText("QA Inactive Item");
     await expect(page.locator("#productInfo")).toBeHidden();
     const reads = await page.evaluate(() => (window as any).__countflowMockQueryCalls);
     const lookup = reads.find((query: any) => query.table === "count_products" && query.filters.some((filter: any) => filter.op === "textSearch"));
@@ -1868,10 +1878,10 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       column: "search_text", options: { config: "simple" },
     });
     expect(lookup.limit).toBe(20);
-    await page.locator('#productSearchResults [data-product-search-id="qa-counter-product"]').click();
+    await page.locator('#itemSearchResults [data-product-search-id="qa-counter-product"]').click();
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
-    await expect(page.locator("#productSearchResults")).toBeHidden();
+    await expect(page.locator("#itemSearchResults")).toBeHidden();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
   });
 
@@ -1902,7 +1912,8 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterLoggedIn(page);
     await selectCounterSiteAndShelf(page);
     await page.locator("#itemCameraBtn").click();
-    await expect(page.locator("#cameraStatus")).toContainText("قارئ متوافق");
+    await expect.poll(() => page.evaluate(() => typeof (window as any).__cameraFallbackCallback === "function")).toBe(true);
+    await expect(page.locator("#cameraStatus")).toContainText("كاميرا الصنف جاهزة للمسح.");
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     await page.locator("#itemCameraBtn").click();
@@ -1943,6 +1954,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
+    await selectCounterSiteAndShelf(page);
     await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#cameraStage")).toBeVisible();
     await expect(page.locator("#cameraStatus")).toContainText("قارئ الباركود غير متاح");
@@ -2188,7 +2200,7 @@ test.describe("CountFlow counter", () => {
     await page.locator("#itemBarcodeInput").fill("QA_CASE_12");
     await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("In Fast Scan mode, only base unit items can be scanned. Use 'سجلي' to add alternative units.");
+    await expect(page.locator(".swal2-html-container")).toContainText("Fast Scan يسمح بالوحدة الأساسية فقط. أوقفه لاختيار وحدة بديلة.");
     await page.locator(".swal2-confirm").click();
     await expect(page.locator("#productInfo")).toBeHidden();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
@@ -2241,12 +2253,10 @@ test.describe("CountFlow counter", () => {
     await expect(page.locator("#unit")).toHaveValue("case");
     await expect(page.locator("#expectedPanel")).toBeVisible();
     await expect(page.locator("#expectedValue")).toContainText("case");
-    await page.locator("#shelfBarcodeInput").fill("QA_LOC_A2");
-    await page.locator("#shelfBarcodeInput").press("Enter");
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-html-container")).toContainText("Finish Shelf");
-    await page.locator(".swal2-confirm").click();
+    // An active product locks branch/shelf stages until the current draft is saved or cleared.
+    await expect(page.locator("#shelfBarcodeInput")).toBeDisabled();
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#finishShelfBtn")).toBeDisabled();
     await expect(page.locator("#expectedValue")).toContainText("٤ case");

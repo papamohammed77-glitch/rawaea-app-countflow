@@ -33,7 +33,27 @@ jobs:
         run: node --test tests/unit/countflow-quality.test.mjs
       - name: Validate allowlisted Cloudflare Pages build
         run: bash scripts/build-pages.sh
-      - name: Validate Playwright test discovery and public production shell
+      - name: Install Playwright test dependencies
+        working-directory: tests/e2e
+        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Validate Playwright test discovery
+        working-directory: tests/e2e
+        run: npm run test:e2e -- --list smoke.spec.ts
+      - name: Install Chromium
+        working-directory: tests/e2e
+        run: npx playwright install --with-deps chromium
+      - name: Resolve Pages production commit expectation
+        run: |
+          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
+            LATEST_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk 'NR==1 {print $1}')"
+            if [[ ! "$LATEST_MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "Unable to resolve latest main SHA for Pages parity check" >&2
+              exit 1
+            fi
+            echo "COUNTFLOW_EXPECTED_COMMIT=$LATEST_MAIN_SHA" >> "$GITHUB_ENV"
+            echo "Verifying Pages Production against latest main: $LATEST_MAIN_SHA"
+          fi
+      - name: Run public production browser E2E
         working-directory: tests/e2e
         env:
           COUNTFLOW_BASE_URL: https://rawaea-app-countflow.pages.dev
@@ -46,18 +66,6 @@ jobs:
           COUNTFLOW_TEST_LOCATION_CODE: ${{ secrets.COUNTFLOW_TEST_LOCATION_CODE }}
           COUNTFLOW_TEST_PRODUCT_BARCODE: ${{ secrets.COUNTFLOW_TEST_PRODUCT_BARCODE }}
         run: |
-          npm install --ignore-scripts --no-package-lock --no-audit --no-fund
-          npm run test:e2e -- --list
-          npx playwright install --with-deps chromium
-          if [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            LATEST_MAIN_SHA="$(git ls-remote origin refs/heads/main | awk 'NR==1 {print $1}')"
-            if [[ ! "$LATEST_MAIN_SHA" =~ ^[0-9a-f]{40}$ ]]; then
-              echo "Unable to resolve latest main SHA for Pages parity check" >&2
-              exit 1
-            fi
-            export COUNTFLOW_EXPECTED_COMMIT="$LATEST_MAIN_SHA"
-            echo "Verifying Pages Production against latest main: $LATEST_MAIN_SHA"
-          fi
           # Run every browser flow. Authenticated role suites self-skip only when protected secrets are absent.
           set +e
           npm run test:e2e > "$RUNNER_TEMP/countflow-playwright.log" 2>&1

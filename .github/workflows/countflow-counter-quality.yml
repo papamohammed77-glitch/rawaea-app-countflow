@@ -17,10 +17,16 @@ jobs:
         with:
           node-version: 22
       - name: Install Playwright test runner
-        run: npm install --no-save @playwright/test
+        working-directory: tests/e2e
+        run: npm install --ignore-scripts --no-package-lock --no-audit --no-fund
+      - name: Validate Counter Playwright test discovery
+        working-directory: tests/e2e
+        run: npm run test:e2e -- --list smoke.spec.ts
       - name: Install Chromium
+        working-directory: tests/e2e
         run: npx playwright install --with-deps chromium
       - name: Run CountFlow unit and source-contract tests
         run: node --test tests/unit/countflow-quality.test.mjs
       - name: Run Counter browser E2E
-        run: npx playwright test --config=tests/e2e/playwright.config.ts tests/e2e/smoke.spec.ts
+        working-directory: tests/e2e
+        run: npm run test:e2e -- smoke.spec.ts
