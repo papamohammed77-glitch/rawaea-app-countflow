@@ -29,6 +29,22 @@
 - Explicit counts: projects=0, sessions=0, locations=0, products=0, expected_balances=0, entries=0, members=0, devices=0, assignments=0, catalog_products=0, catalog_identifiers=0.
 - No Auth users created/deleted; no new tables or branches; no ERP/stock/treasury/accounting effects.
 
+## Active execution plan — Phase 3 Part 1 CI follow-up
+
+**Baseline:** commit `614bb9653d69c1b6685da12561661ce0e8aa86ac` on `main`. This is a continuation of the existing CI repair, not a restart.
+
+**Latest verified CI evidence:** both workflows discovered all 54 Playwright tests and passed the Unit/source-contract suite. The latest public-production and Counter browser runs each reported 3 failed tests. Exact failure causes:
+1. Supervisor unknown-entry count is formatted with `ar-EG`; zero renders as Arabic-Indic `٠`, while the test expected ASCII `0`.
+2. Counter's unknown branch-context scan inserts a zero-quantity direct `count_entries` marker with `raw_branch_barcode`; the marker must remain after changing location or clearing the unsaved product draft. Tests incorrectly expected the ledger to be empty.
+3. The expected known-product count must be asserted separately from the retained unknown-context marker.
+
+**Execution steps:**
+1. Correct only stale assertions in `tests/e2e/smoke.spec.ts`: localized zero; retained branch-context event after context reset; separate known-product entry after save.
+2. Commit the test-only correction and evidence report directly to `main`.
+3. Inspect both new GitHub Actions runs and logs. Declare CI fixed only if both required workflows complete successfully; otherwise continue from the exact remaining failures.
+
+**Boundaries:** no application HTML/JS changes, no Supabase SQL/schema/RLS/RPC/trigger/data changes, no new tables, no branches. Playwright execution is delegated to GitHub Actions because the local assistant environment has no Playwright installation. No QA database records are needed; all fixtures are local mocked browser data.
+
 ## Phase gate
 
 - Phase 2: **CLOSED**.
