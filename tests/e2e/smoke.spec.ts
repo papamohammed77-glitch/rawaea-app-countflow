@@ -2746,6 +2746,85 @@ test("Owner Cockpit is visible only to the platform Owner and loads the paginate
   await nonOwnerContext.close();
 });
 
+test("Owner Cockpit live QA reads the ledger, edits a count, recalculates variance and deletes only the QA row", async ({ page }) => {
+  test.skip(!ownerEmail || !ownerPassword, "Live Owner Cockpit acceptance requires protected Owner CI credentials.");
+  test.setTimeout(150000);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await page.locator("#email").fill(ownerEmail);
+  await page.locator("#password").fill(ownerPassword);
+  await page.locator("#loginForm button[type=submit]").click();
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+
+  await page.locator('.side .nav-sub[data-subtab="owner-cockpit"]').click();
+  await expect(page.locator("#tab-owner-cockpit")).toBeVisible();
+  await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
+
+  const projectOption = page.locator("#ownerCockpitProjectFilter option").filter({ hasText: "QA_P3 Owner Cockpit" }).first();
+  await expect(projectOption).toHaveCount(1);
+  const projectId = await projectOption.getAttribute("value");
+  expect(projectId).toBeTruthy();
+  await page.locator("#ownerCockpitProjectFilter").selectOption(String(projectId));
+
+  const sessionOption = page.locator("#ownerCockpitSessionFilter option").filter({ hasText: "QA_P3 Owner Cockpit Operation" }).first();
+  await expect.poll(async () => sessionOption.getAttribute("value")).not.toBeNull();
+  const sessionId = await sessionOption.getAttribute("value");
+  expect(sessionId).toBeTruthy();
+  await page.locator("#ownerCockpitSessionFilter").selectOption(String(sessionId));
+
+  await page.locator("#ownerCockpitSearch").fill("QAP3OWNERITEM");
+  await page.locator("#ownerCockpitApplyFilters").click();
+  const qaRow = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
+  await expect(qaRow).toHaveCount(1);
+  const normalizeDigits = (value: string) => value
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[٬,]/g, "")
+    .replace(/[−–]/g, "-");
+  await expect.poll(async () => normalizeDigits(await qaRow.innerText())).toContain("80");
+
+  await page.locator("#ownerCockpitVarianceSession").selectOption(String(sessionId));
+  const varianceSummary = page.locator("#ownerCockpitVarianceSummary");
+  await expect.poll(async () => {
+    const value = normalizeDigits(await varianceSummary.innerText());
+    return /المتوقع\s*100[\s\S]*المعدود\s*80[\s\S]*الفرق\s*-20/.test(value);
+  }).toBe(true);
+
+  await qaRow.locator("[data-owner-entry-edit]").click();
+  await expect(page.locator(".swal2-popup .swal2-textarea")).toBeVisible();
+  await page.locator(".swal2-popup .swal2-textarea").fill("QA_P3 Owner live edit verification");
+  await page.locator(".swal2-popup .swal2-confirm").click();
+
+  const editQuantity = page.locator("#ownerCockpitEditQuantity");
+  await expect(editQuantity).toBeVisible();
+  await editQuantity.fill("85");
+  await page.locator(".swal2-popup .swal2-confirm").click();
+  await expect(page.locator(".swal2-popup")).toContainText("السبب (للتأكيد فقط وغير محفوظ)");
+  await page.locator(".swal2-popup .swal2-confirm").click();
+
+  await expect.poll(async () => {
+    const rows = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
+    return normalizeDigits(await rows.first().innerText().catch(() => ""));
+  }).toContain("85");
+  await expect.poll(async () => {
+    const value = normalizeDigits(await varianceSummary.innerText());
+    return /المتوقع\s*100[\s\S]*المعدود\s*85[\s\S]*الفرق\s*-15/.test(value);
+  }).toBe(true);
+
+  const refreshedQaRow = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
+  await refreshedQaRow.locator("[data-owner-entry-delete]").click();
+  await expect(page.locator(".swal2-popup .swal2-textarea")).toBeVisible();
+  await page.locator(".swal2-popup .swal2-textarea").fill("QA_P3 Owner live delete verification");
+  await page.locator(".swal2-popup .swal2-confirm").click();
+  await expect(page.locator(".swal2-popup")).toContainText("السبب (للتأكيد فقط وغير محفوظ)");
+  await page.locator(".swal2-popup .swal2-confirm").click();
+
+  await expect(page.locator("#ownerCockpitTable [data-owner-entry-row]")).toHaveCount(0);
+  await expect.poll(async () => {
+    const value = normalizeDigits(await varianceSummary.innerText());
+    return /المتوقع\s*100[\s\S]*المعدود\s*0[\s\S]*الفرق\s*-100/.test(value);
+  }).toBe(true);
+});
+
 test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
