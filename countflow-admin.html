@@ -3390,7 +3390,7 @@ async function commitClientCatalogImport(){
    try{
     const start=(state.ownerCockpitPage-1)*state.ownerCockpitPageSize,end=start+state.ownerCockpitPageSize-1;
     let q=db.from('count_entries').select('id,project_id,session_id,product_id,raw_barcode,raw_shelf_barcode,raw_branch_barcode,quantity,unit,unit_factor_to_base,base_quantity,location_id,branch_location_id,member_id,counted_at,entry_kind,correction_action,correction_target_quantity,scan_code,note,revision,supersedes_id',{count:'exact'});
-    const project=$('ownerCockpitProjectFilter').value,session=$('ownerCockpitSessionFilter').value,search=String($('ownerCockpitSearch').value||'').trim().replace(/[^\\p{L}\\p{N}-]/gu,'').slice(0,100);
+    const project=$('ownerCockpitProjectFilter').value,session=$('ownerCockpitSessionFilter').value,search=String($('ownerCockpitSearch').value||'').trim().replace(/[^\p{L}\p{N}-]/gu,'').slice(0,100);
     if(project)q=q.eq('project_id',project);if(session)q=q.eq('session_id',session);if(search)q=q.or('raw_barcode.ilike.%'+search+'%,scan_code.ilike.%'+search+'%');
     const {data,error,count}=await q.order('counted_at',{ascending:false}).order('id',{ascending:false}).range(start,end);if(error)throw error;if(token!==state.ownerCockpitRequestToken)return;
     state.ownerCockpitRows=data||[];state.ownerCockpitTotalFiltered=Number(count||0);await ownerCockpitLoadLookups(state.ownerCockpitRows);if(token!==state.ownerCockpitRequestToken)return;
