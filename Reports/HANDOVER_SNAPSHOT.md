@@ -2,7 +2,7 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-14
-**Last Verified Commit:** `246fe0680fd6500fc06b8b79681c344d2781fc56` (Owner Cockpit code committed; browser access test now added, CI pending)
+**Last Verified Commit:** `ab7a2d644a8eb952b8d16f7d13bd664132c18e15` (Owner Cockpit browser access test added; CI found stale sub-navigation expectation)
 
 ---
 
@@ -27,7 +27,7 @@
 
 **Part 2 — Owner Cockpit (source implemented; CI + live QA open):**
 - Implemented contextual Owner-only subtab, paginated ledger using `counted_at`, batched display lookups, filters, edit/delete protections and read-only variance RPC.
-- Unit/source-contract and mock-backed Playwright visibility/empty-ledger tests added. GitHub Actions has not yet revalidated the latest code/test commit.
+- Unit/source-contract and mock-backed Playwright visibility/empty-ledger tests added. First CI found a legacy subtab expectation that did not yet include `owner-cockpit`; corrected on `main`, with root navigation still asserted to five tabs. Revalidate both workflows.
 - Live `QA_P3_` create/read/edit/delete/cleanup and Owner manual browser confirmation remain mandatory.
 - Audit/schema evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`; implementation: `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 

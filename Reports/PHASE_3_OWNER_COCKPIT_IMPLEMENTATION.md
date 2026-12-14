@@ -49,3 +49,14 @@ Coverage:
 - a non-Owner session does not see the navigation or the Owner Cockpit section.
 
 This is a local-mock browser contract test, not a live Supabase Owner acceptance test. The live QA and Owner click remain separate required gates.
+
+
+## 5. CI follow-up — update legacy navigation source assertion
+
+First Actions run after adding the Owner Cockpit reported one Unit/source-contract failure in the pre-existing test `Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky table headers`. The app correctly exposed the additional contextual subtab `owner-cockpit`, but that test still expected only `audit` and `license`.
+
+Correction:
+- Updated the expected sub-navigation list to `["audit", "license", "owner-cockpit"]`.
+- Preserved the explicit root navigation assertion: exactly five root tabs `overview, clients, operations, products, members`.
+- No application code or database changes were needed for this correction.
+- The new mock-backed Owner/non-Owner E2E test is now part of the latest `main` test suite; CI must revalidate it.
