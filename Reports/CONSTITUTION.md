@@ -98,6 +98,33 @@ MASTER HANDOVER — for the handover protocol.
 STRICT EXECUTION PROTOCOL — for repository and data governance.
 
 This Constitution — the single governing document. In case of conflict, the Constitution prevails.
+## SECTION 10: Closed-Loop Handover Protocol (MANDATORY FOR EVERY ASSISTANT)
+
+This protocol is a closed loop. Every assistant — whether they finish the task or hand it over to another — MUST follow it. There are no exceptions.
+
+### 10.1 The Loop (Read → Execute → Document → Handover)
+1. **READ FIRST (Mandatory):** Before any action, read `CONSTITUTION.md` (this file), `CURRENT_STATE.md`, and the last 3 reports in `Reports/` relevant to the task. If a Handover Snapshot exists, read it. If you cannot answer the Comprehension Test accurately, you are FORBIDDEN from starting.
+2. **COMPREHENSION TEST:** Prove you read the files by answering specific questions about the last LVE, past mistakes, current open gaps, and the rules. Parroting is forbidden. If you cannot answer, reply "I need to read the files first" — do NOT guess.
+3. **EXECUTE ATOMICALLY:** Work in small steps (≤ 30 minutes each). After each step: update `CURRENT_STATE.md`, write the report, commit to `main`, and STOP. Connection loss MUST NOT break the code.
+4. **DOCUMENT EVERYTHING:** After every phase, write `Reports/PHASE_X_REPORT.md` with evidence (SQL outputs, code line numbers, test results, QA cleanup proof). Explicitly state: "I left no branches, no QA data, no temporary files."
+5. **UPDATE STATE:** Update `CURRENT_STATE.md` with the phase status (COMPLETED / PARTIAL / BLOCKED) and the exact next step. The next assistant depends on this file, not on your chat.
+6. **HANDOVER:** If your session ends before completion, the next assistant MUST be able to resume from `CURRENT_STATE.md` + `Reports/` alone. Leave a clear "Last verified point: [Phase X completed, Y not started]" if interrupted.
+
+### 10.2 Rules for the Next Assistant
+- **Do NOT start from scratch.** Resume from the last verified point in `CURRENT_STATE.md`.
+- **Do NOT skip reading.** The loop starts with reading the records, not with coding.
+- **Do NOT claim success without proof.** Every completion requires SQL/code evidence in the report.
+- **Do NOT leave QA data.** Create `QA_` data to verify, then delete it and prove 0 rows remain.
+- **Do NOT create branches.** `main` only.
+- **Do NOT guess column names.** Inspect `information_schema` first.
+
+### 10.3 The "Closed Loop" Guarantee
+- Every assistant starts by reading the handover records (input) and ends by updating them (output).
+- If an assistant's session expires mid-task, the next assistant continues from the documented state — no confusion, no restart.
+- If an assistant breaks these rules (skips reading, leaves broken code, fakes verification), the task is REJECTED and must be redone.
+- The assistant's identity is irrelevant. The documented state in GitHub is the single source of truth that transfers from one assistant to the next.
+
+**Acknowledgement (Section 10):** I acknowledge the Closed-Loop Handover Protocol. I will read before executing, document before stopping, and leave the state clean for the next assistant.
 
 Acknowledgement: I acknowledge reading this Constitution in full. I will adhere to it in every task. If I violate any clause, I accept responsibility for redoing the work from scratch.
 
