@@ -1364,7 +1364,7 @@ test("Owner Cockpit is owner-only, paginated, schema-correct, and uses safe vari
   assert.match(admin, /const owner=await isPlatformOwner\(\)/);
   assert.match(admin, /counted_at/);
   assert.match(admin, /base_quantity/);
-  assert.match(admin, /\.order\('counted_at',\{ascending:false\}\)\.range\(start,end\)/);
+  assert.match(admin, /\.order\('counted_at',\{ascending:false\}\)\.order\('id',\{ascending:false\}\)\.range\(start,end\)/);
   assert.match(admin, /\.update\(payload\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
   assert.match(admin, /\.delete\(\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
   assert.match(admin, /db\.rpc\('count_session_heatmap',\{p_session_id:sessionId\}\)/);
