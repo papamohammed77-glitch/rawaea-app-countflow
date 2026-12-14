@@ -1,3 +1,26 @@
+# LVE-2026-12-14-PHASE3-OWNER-COCKPIT-AUDIT — LIVE SCHEMA VERIFIED
+
+**Status:** PHASE 3 PART 2 DISCOVERY/AUDIT COMPLETED; OWNER COCKPIT IMPLEMENTATION NOT STARTED.  
+**Baseline HEAD:** `0b5eccd99dc83df365232719960d34db80a57d38`; Admin source blob `f4fe39c6bf92d31d09f16bc307695b964961fb18`.  
+**Database:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+
+## Verified findings
+
+- `count_entries` has `counted_at`, not `created_at`; `base_quantity` is GENERATED ALWAYS.
+- Owner wrapper RPC is `count_is_platform_owner()`; RLS has an Owner `FOR ALL` policy and no Counter update/delete policy.
+- Expected balances are immutable after the first count event or reconciliation; variance screen must be read-only.
+- Existing RPC `count_session_heatmap(uuid)` provides correct effective base-unit location variance and permits Owner through `is_supervisor`.
+- Count-entry DELETE may be blocked by RESTRICT references from `count_alerts`, `count_entry_images`, `count_pending_intake_resolutions`, or self-referenced later entries. No automatic cascade is permitted.
+- Owner-originated `count_audit_log` events are suppressed by the existing read policy. This is documented; no RLS/audit-policy change is authorized by the current scope.
+- Owner Cockpit will be contextual sub-navigation under Overview to preserve the five root areas. Ledger queries must be server-paginated.
+
+**Full evidence:** `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
+
+## Next step
+
+Implement the Owner-only cockpit in `countflow-admin.html` using only the verified schema and existing RPCs. Add mock-backed browser and source-contract tests; no database writes until UI code and tests pass. The live QA verification and cleanup are a separate gated step.
+
+**Change boundary:** documentation only. No app source or database changed; no QA rows; no branches; no new tables.
 # LVE-2026-12-14-PHASE3-CI-GREEN — PLAYWRIGHT + UNIT + PRODUCTION E2E VERIFIED
 
 **Status:** PHASE 3 PART 1 (CI FIX) — **COMPLETED / BOTH REQUIRED WORKFLOWS GREEN**.  

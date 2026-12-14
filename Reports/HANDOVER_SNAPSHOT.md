@@ -2,7 +2,7 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-14
-**Last Verified Commit:** `772c0f11d4c714bf796666fff19d30e070e54671` (Phase 3 Part 1 CI green; Owner Cockpit not started)
+**Last Verified Commit:** `0b5eccd99dc83df365232719960d34db80a57d38` (Phase 3 Part 1 CI green; Phase 3 Part 2 live schema audit complete)
 
 ---
 
@@ -25,36 +25,40 @@
 - Both discovered 54 tests and passed Unit/source-contract checks. Quality Gate also passed Deno, app scripts/XLSX streaming, Pages build, production E2E and SHA parity.
 - One Counter E2E test passed on retry after a first-attempt disabled-button timeout; tracked as a non-blocking flake in `Reports/PHASE_3_CI_FIX.md`.
 
-**Part 2 — Owner Cockpit (in `countflow-admin.html`):**
-- New tab visible only to Owner: `id="tab-owner-cockpit"`, label "Owner Cockpit".
-- Live table of ALL `count_entries` (columns: id, project_id, product_id, raw_barcode, quantity, location_id, member_id, created_at).
-- Each row: Edit (SweetAlert2 modal → UPDATE) and Delete (confirm → DELETE).
-- Variance Dashboard using `count_expected_balances` (Expected / Counted / Variance).
-- Owner-only visibility (use `counting_private.is_platform_owner()` check in JS).
+**Part 2 — Owner Cockpit (live schema audit complete; implementation next):**
+- Add a contextual Owner-only subtab under Overview: `id="tab-owner-cockpit"`, label "Owner Cockpit"; keep the five root areas unchanged.
+- Paginated live `count_entries` ledger; use `counted_at` (there is no `created_at`) and generated `base_quantity` is never written.
+- Each editable row must be scoped by `id + project_id`, require a reason and explicit confirmation, and recheck `count_is_platform_owner()`; preserve identifiers and linked evidence.
+- Delete must handle FK RESTRICT from alerts, images, resolutions and superseding entries; never cascade to linked evidence.
+- Variance uses existing read-only `count_session_heatmap(p_session_id)`; do not mutate `count_expected_balances`, which is locked after first count/reconciliation.
+- Full verified live schema/RLS/trigger/FK evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
 
 **Part 3 — QA Verification (mandatory):**
 - Create `QA_P3_` data (project, product, expected 100, entry 80).
 - As Owner: open Cockpit → verify row → Edit to 90 → verify DB → Delete → verify gone.
 - Delete ALL `QA_P3_` data → prove 0 rows.
 
-**Part 4 — Report:** `Reports/PHASE_3_REPORT.md` (CI proof + code proof + QA proof + cleanup proof).
+**Part 4 — Report:** `Reports/PHASE_3_REPORT.md` (CI proof + code proof + QA proof + cleanup proof). **Separate schema audit:** `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md` (read-only findings).
 
 ---
 
-## 3. VERIFIED SCHEMA FACTS (as of Phase 2 — use these; still verify with `information_schema`)
+## 3. VERIFIED SCHEMA FACTS (live rechecked 14 December 2026)
 
 | Fact | Value |
 |------|-------|
-| Owner function | `counting_private.is_platform_owner()` — **no arguments** |
-| Expected balance column | `count_expected_balances.expected_quantity` |
-| Product name column | `count_products.name` |
-| Raw quantity column | `count_entries.quantity` |
-| Base (generated) quantity | `count_entries.base_quantity` — **generated column; do NOT insert** |
-| Member user column | `count_members.user_id` → `auth.users(id)` |
-| Role values | `'supervisor'`, `'counter'`, `'auditor'` |
-| Owner DELETE policy | `Owner delete catalog products` (migration `20261214172742`) |
+| Browser Owner check | `public.count_is_platform_owner()` — no arguments; returns boolean |
+| Internal Owner check | `counting_private.is_platform_owner()` — no arguments; RLS-only helper |
+| Expected quantity | `count_expected_balances.expected_quantity`; must be in product base unit |
+| Count quantity | `count_entries.quantity`; stored in event's selected unit |
+| Effective/base quantity | `count_entries.base_quantity` — GENERATED ALWAYS; never write |
+| Count timestamp | `count_entries.counted_at`; there is **no** `count_entries.created_at` |
+| Product display | `count_products.name, barcode, sku, base_unit, units` |
+| Member display | `count_members.display_name, username, role` |
+| Variance RPC | `public.count_session_heatmap(p_session_id uuid)`; Owner-readable, effective base-unit location metrics |
+| Expected snapshot | `count_expected_balances` becomes locked after first count/reconciliation/finalization |
+| Entry deletion | RESTRICT references from alerts, images, pending intake resolutions, and self-superseding entries |
 
-**Note:** `count_entries` has NO direct FK to `count_expected_balances`. Joins use `product_id` + `location_id` + `project_id` (or the RPC `count_session_heatmap`).
+**No direct FK** links `count_entries` to `count_expected_balances`; the existing RPC produces a safe effective-count/variance view. Full findings and RLS/trigger detail: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
 
 ---
 
