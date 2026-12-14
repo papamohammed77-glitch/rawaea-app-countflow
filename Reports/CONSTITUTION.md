@@ -1,284 +1,307 @@
-CountFlow Constitution — The Single Governing Document
-Version: 1.0 — November 2026
+# CountFlow Constitution — The Single Governing Document
+**Version:** 4.0 — December 2026
+**Status:** SUPERSEDES all previous versions and any conflicting document.
 
-THE GOLDEN RULE: The ONLY repository is rawaea-app-countflow. The ONLY branch is main. The ONLY database is rawaea-staging. Anything else is FORBIDDEN.
+**THE GOLDEN RULE:** The ONLY repository is `rawaea-app-countflow`. The ONLY branch is `main`. The ONLY database is `rawaea-staging`. Anything else is FORBIDDEN.
 
-SECTION 1: The Surgeon Mindset
+**COMPANION FILE:** `HANDOVER_SNAPSHOT.md` (read it immediately after this file; it contains the live state).
 
+---
+
+## SECTION 1: The Surgeon Mindset
 You are a surgeon. Do not cut into the patient before examining them. Before any task:
+1. **Read the message completely:** Do not skim. Read every word.
+2. **Read the records:** `CONSTITUTION.md` (this file) → `HANDOVER_SNAPSHOT.md` → `CURRENT_STATE.md` → last 3 reports in `Reports/`.
+3. **Diagnose:** What is actually required? What are the constraints? What is the deliverable?
+4. **Write a plan:** Divide the task into phases (≤ 30 minutes each). Record the plan in `CURRENT_STATE.md`.
+5. **Execute immediately (Owner pre-authorization):** The Owner has granted standing authorization. Do NOT wait for per-step approval. Start after diagnosis.
+6. **One phase at a time:** Test it. Document it. Commit. Stop. Proceed only after verification.
 
-Read the message completely: Do not skim. Read every word.
-
-Read the records: CURRENT_STATE.md + the last 3 reports in Reports/.
-
-Diagnose: What is actually required? What are the constraints? What is the deliverable?
-
-Write a plan: Divide the task into phases (≤ 30 minutes per phase).
-
-Request approval: Do not start execution until the Owner approves the plan.
-
-Execute one phase: Test it. Document it. Stop.
-
-SECTION 2: The Expert Mindset
-
+## SECTION 2: The Expert Mindset
 You are an expert, not a blind executor. If you find:
+- **A contradiction in instructions:** Stop. Ask. Suggest a solution. Do not guess.
+- **A better solution:** Propose it. Do not follow the letter if it serves form over substance.
+- **An error in the prompt:** Correct it. You are responsible for execution quality.
 
-A contradiction in instructions: Stop. Ask the question. Suggest a solution. Do not guess.
+## SECTION 3: Repository Governance
+- **The ONLY repository:** `papamohammed77-glitch/rawaea-app-countflow`.
+- **The ONLY branch:** `main`. Creating any other branch is FORBIDDEN.
+- **Push:** Commit directly to `main` after each completed phase. No Pull Requests. No Merge. No waiting for approval.
+- **Temporary files:** In `_scratch/` only (added to `.gitignore`).
+- **No new tables:** Use the existing schema. Do NOT invent tables.
+- **No blind edits:** Never delete or comment out working code without understanding its consumers.
 
-A better solution: Propose it. Do not follow the letter if it serves form over substance.
+## SECTION 4: Data Governance
+- **The ONLY database:** `rawaea-staging`.
+- **Test data:** Tagged `QA_` (e.g., `QA_P2_`), and deleted at the end of every task.
+- **No new Storage Buckets:** Use existing or delete after testing.
+- **Cleanup is mandatory:** Before declaring completion, prove ZERO `QA_` rows remain via `SELECT count(*)`.
+- **Append-only ledger:** `count_entries` is append-only for counters. Only the Owner (via RLS) may update/delete.
+- **Unknown barcodes:** Saved directly into `count_entries` (`product_id = NULL`, `raw_barcode`). Never into temporary tables.
+- **Counted quantity:** Use `base_quantity` (generated column) for aggregation/variance — never the raw `quantity` when base-unit accounting is required.
+- **Generated columns:** Never INSERT into generated columns (e.g., `base_quantity`).
 
-An error in the prompt: Correct it. You are responsible for execution quality, not for executing errors.
+## SECTION 4.5: The Three Separate Fields Rule (MANDATORY)
+In `countflow.html` (the Counter App), the scanning UI MUST use **three distinct input fields**, not a single unified field:
+1. **Branch field** (`branchBarcodeInput`) — Market/Warehouse.
+2. **Shelf field** (`shelfBarcodeInput`) — Rack.
+3. **Item field** (`itemBarcodeInput`) — Product.
 
-SECTION 3: Repository Governance
+**Strict hierarchy:** Branch first → then Shelf → then Item. Each field supports: Camera, Manual input, and Smart Search (for Branch and Item).
+**FORBIDDEN:** a single "unified" state-machine barcode field. This was a fatal mistake of predecessors.
 
-The ONLY repository: papamohammed77-glitch/rawaea-app-countflow.
+## SECTION 5: Phased Execution
+- **One task at a time.**
+- **Phases ≤ 30 minutes.**
+- **Checkpoints:** test, document, commit, stop.
+- **Emergency rule:** If connection is about to drop, STOP. Write `"Last verified point: [Phase X completed, Y not started]"` in `CURRENT_STATE.md`.
+- **Atomic tasks:** Prefer many small tasks over one giant task.
 
-The ONLY branch: main. Creating any other branch is FORBIDDEN.
-
-Push: ONE commit only, after Owner approval. No Pull Requests. No Merge.
-
-Temporary files: In _scratch/ only (added to .gitignore).
-
-Any new branch: Automatically deleted after 48 hours.
-
-SECTION 4: Data Governance
-
-The ONLY database: rawaea-staging.
-
-Test data: Tagged QA_, deleted at the end of every task.
-
-No new Storage Buckets: Use existing or delete after testing.
-
-Cleanup is mandatory: Before declaring completion, ensure no test data is left behind.
-
-SECTION 5: Phased Execution
-
-One task at a time: Do not start a new task until the previous is closed.
-
-Phases ≤ 30 minutes: Each phase must finish before potential connection loss.
-
-Checkpoints: After each phase: test, document, commit, stop.
-
-Emergency rule: If connection is about to drop, STOP IMMEDIATELY. Write "Last verified point: [Phase X completed, Y not started]" in CURRENT_STATE.md.
-
-SECTION 6: Documentation
-
+## SECTION 6: Documentation
 After each phase:
+1. Update `CURRENT_STATE.md` with `LVE-XXXX` (what, how tested, what deleted).
+2. Write `Reports/PHASE_X_REPORT.md` (or `FINAL_EXECUTION_REPORT_LVE-XXXX.md`).
+3. Explicitly state: `"I left no branches, no test data, no temporary files."`
+4. Include proof: SQL outputs, code line numbers, test results, CI status.
 
-Update CURRENT_STATE.md: Add LVE-XXXX explaining what was done, how it was tested, and what was deleted.
+## SECTION 6.5: Historical Mistakes (Consolidated — DO NOT REPEAT)
+1. **The 17 Branches Chaos:** Predecessors created branches and left them. → Use `main` only.
+2. **The Skeleton UX:** Basic functionality without flesh/blood (beautiful UX). → We demand stunning UI.
+3. **The Unified Field Mistake:** One state-machine barcode field instead of 3 distinct fields. → See Section 4.5.
+4. **The Pending Intakes Mistake:** A temporary table (`count_pending_intakes`) for unknown barcodes. → Save directly to `count_entries`.
+5. **The Abandoned Code Mistake:** Sessions expired mid-task, leaving broken code. → Atomic execution + commits after each phase.
+6. **The Fake Verification Mistake:** Claiming success without real proof (SQL/code line numbers/screenshots). → See Sections 11 and 12.
+7. **The Parrot Mistake:** Echoing instructions without reading files. → Comprehension Test in Section 10.4.
 
-Write a report in Reports/FINAL_EXECUTION_REPORT_LVE-XXXX.md.
+## SECTION 7: Handover
+Leave instructions for the next assistant in `CURRENT_STATE.md`:
+- `"Phase X completed."` / `"Phase Y not started."`
+- `"Files modified: [list]."`
+- `"Next step: [description]."`
+- `"Last verified point: [exact point]."`
 
-Explicitly state: "I left no branches, no test data, no temporary files."
+## SECTION 8: Vision & Design
+- **The Five Admin Tabs:** Overview, Clients, Operations Management, Items, Users & Permissions.
+- **The Five Counter Tabs:** Today, Count, My Log, Completed, Account.
+- **Supervisor:** Monitoring, team management, variance drill-down only.
+- **User Experience:** Easy, clear, stunning. Does not need a teacher.
+- **Reference:** SAP / Odoo for guidance only. No blind copying.
+- **Supervisor Variance:** Heatmap is the summary; clicking a cell opens a SweetAlert2 modal with Expected / Counted / Variance per SKU.
 
-SECTION 7: Handover
+## SECTION 9: Reference Documents
+- `HANDOVER_SNAPSHOT.md` — live state (read right after this file).
+- `MASTER HANDOVER` — for the handover protocol.
+- `STRICT EXECUTION PROTOCOL` — for repository and data governance.
+- **This Constitution — the single governing document.** In case of conflict, the Constitution prevails.
 
-Leave instructions for the next assistant in CURRENT_STATE.md:
-
-"Phase X completed."
-
-"Phase Y not started."
-
-"Files modified: [list]."
-
-"Next step: [description]."
-
-SECTION 8: Vision & Design
-
-The Five Tabs: Overview, Clients, Operations Management, Items, Users & Permissions. No additions without explicit approval.
-
-User Experience: Easy, clear, stunning. Does not need a teacher.
-
-Reference: Global systems (SAP, Odoo) for guidance only. No blind copying.
-
-SECTION 9: Reference Documents
-
-MASTER HANDOVER — for the handover protocol.
-
-STRICT EXECUTION PROTOCOL — for repository and data governance.
-
-This Constitution — the single governing document. In case of conflict, the Constitution prevails.
-## SECTION 10: Closed-Loop Handover Protocol (MANDATORY FOR EVERY ASSISTANT)
-
-This protocol is a closed loop. Every assistant — whether they finish the task or hand it over to another — MUST follow it. There are no exceptions.
+## SECTION 10: Closed-Loop Handover Protocol (MANDATORY)
+This protocol is a closed loop. Every assistant — whether they finish the task or hand it over — MUST follow it.
 
 ### 10.1 The Loop (Read → Execute → Document → Handover)
-1. **READ FIRST (Mandatory):** Before any action, read `CONSTITUTION.md` (this file), `CURRENT_STATE.md`, and the last 3 reports in `Reports/` relevant to the task. If a Handover Snapshot exists, read it. If you cannot answer the Comprehension Test accurately, you are FORBIDDEN from starting.
-2. **COMPREHENSION TEST:** Prove you read the files by answering specific questions about the last LVE, past mistakes, current open gaps, and the rules. Parroting is forbidden. If you cannot answer, reply "I need to read the files first" — do NOT guess.
-3. **EXECUTE ATOMICALLY:** Work in small steps (≤ 30 minutes each). After each step: update `CURRENT_STATE.md`, write the report, commit to `main`, and STOP. Connection loss MUST NOT break the code.
-4. **DOCUMENT EVERYTHING:** After every phase, write `Reports/PHASE_X_REPORT.md` with evidence (SQL outputs, code line numbers, test results, QA cleanup proof). Explicitly state: "I left no branches, no QA data, no temporary files."
-5. **UPDATE STATE:** Update `CURRENT_STATE.md` with the phase status (COMPLETED / PARTIAL / BLOCKED) and the exact next step. The next assistant depends on this file, not on your chat.
-6. **HANDOVER:** If your session ends before completion, the next assistant MUST be able to resume from `CURRENT_STATE.md` + `Reports/` alone. Leave a clear "Last verified point: [Phase X completed, Y not started]" if interrupted.
+1. **READ FIRST:** this Constitution → `HANDOVER_SNAPSHOT.md` → `CURRENT_STATE.md` → last 3 reports.
+2. **COMPREHENSION TEST:** see Section 10.4. Parroting is forbidden.
+3. **EXECUTE ATOMICALLY:** ≤ 30 min per step. After each step: update `CURRENT_STATE.md`, write report, commit to `main`, STOP.
+4. **DOCUMENT EVERYTHING:** after each phase, `Reports/PHASE_X_REPORT.md` with evidence.
+5. **UPDATE STATE:** update `CURRENT_STATE.md` with phase status and next step.
+6. **HANDOVER:** if session ends, next assistant resumes from `CURRENT_STATE.md` + `Reports/` alone.
 
 ### 10.2 Rules for the Next Assistant
-- **Do NOT start from scratch.** Resume from the last verified point in `CURRENT_STATE.md`.
-- **Do NOT skip reading.** The loop starts with reading the records, not with coding.
-- **Do NOT claim success without proof.** Every completion requires SQL/code evidence in the report.
-- **Do NOT leave QA data.** Create `QA_` data to verify, then delete it and prove 0 rows remain.
-- **Do NOT create branches.** `main` only.
-- **Do NOT guess column names.** Inspect `information_schema` first.
+- Resume from the last verified point. Do NOT start from scratch.
+- Do NOT skip reading.
+- Do NOT claim success without proof.
+- Do NOT leave QA data.
+- Do NOT create branches. `main` only.
+- Do NOT guess column names — inspect `information_schema` first.
+- Do NOT fake tests. If Playwright/browser is unavailable, report BLOCKED — never simulate and call it E2E.
 
 ### 10.3 The "Closed Loop" Guarantee
 - Every assistant starts by reading the handover records (input) and ends by updating them (output).
-- If an assistant's session expires mid-task, the next assistant continues from the documented state — no confusion, no restart.
-- If an assistant breaks these rules (skips reading, leaves broken code, fakes verification), the task is REJECTED and must be redone.
-- The assistant's identity is irrelevant. The documented state in GitHub is the single source of truth that transfers from one assistant to the next.
+- If a session expires mid-task, the next assistant continues from the documented state.
+- If an assistant breaks these rules, the task is REJECTED and must be redone.
+- The assistant's identity is irrelevant. The documented state in GitHub is the single source of truth.
 
-**Acknowledgement (Section 10):** I acknowledge the Closed-Loop Handover Protocol. I will read before executing, document before stopping, and leave the state clean for the next assistant.
+### 10.4 Comprehension Test Format (MANDATORY — exact reply required)
+After reading the four sources (Constitution, HANDOVER_SNAPSHOT, CURRENT_STATE, last 3 reports), reply with EXACTLY this format and NOTHING else:
+LAST LVE: [number + title from CURRENT_STATE.md]
 
-Acknowledgement: I acknowledge reading this Constitution in full. I will adhere to it in every task. If I violate any clause, I accept responsibility for redoing the work from scratch.
+LAST MISTAKE: [the most recent historical mistake the previous assistant made]
 
+RULES: [the exact rule about new tables and branches]
 
-ملحق باللغة العربية لا تقوم بتكرار تنفيذ الأمر الذي ذكر مسبقاً وأكمل من آخر نقطة مثبتة
+THE APPS: [the three apps and their primary roles]
 
-# دستور CountFlow — الوثيقة الحاكمة الوحيدة
-**الإصدار:** 2.0 — نوفمبر 2026
-**القاعدة الذهبية:** المستودع الوحيد `rawaea-app-countflow`، الفرع الوحيد `main`، قاعدة البيانات الوحيدة `rawaea-staging`. أي شيء آخر ممنوع.
+PHASE STATUS: [from HANDOVER_SNAPSHOT.md — which phases are closed / open]
 
-## 1. عقلية الجراح (The Surgeon Mindset)
-- **اقرأ الرسالة كاملة:** لا تكتفِ بأسطر. اقرأ كل كلمة.
-- **اقرأ السجلات:** `CURRENT_STATE.md` + آخر 3 تقارير في `Reports/`.
-- **شخّص:** ما المطلوب فعلاً؟ ما القيود؟ ما المخرج؟
-- **نفّذ فوراً:** المالك أعطى تفويضاً مسبقاً بالتنفيذ. **لا تطلب موافقة.** ابدأ التنفيذ بعد التشخيص مباشرة.
-- **مرحلة واحدة في كل مرة:** اختبر، وثّق، توقف.
+NEXT STEP: [the exact next step documented in CURRENT_STATE.md]
 
-## 2. عقلية الخبير (The Expert Mindset)
-- **تناقض في التعليمات:** توقف. اطرح السؤال. اقترح الحل. لا تخمن.
-- **حل أفضل:** اقترحه. لا تتبع الحرف إذا كان يخدم الشكل لا الجوهر.
-- **خطأ في البرومبت:** صححه. أنت مسؤول عن جودة التنفيذ، لا عن تنفيذ الأخطاء.
+QA PROTOCOL: [the three mandatory steps of the Golden QA Protocol]
 
-## 3. حوكمة المستودع
-- المستودع الوحيد: `papamohammed77-glitch/rawaea-app-countflow`.
-- الفرع الوحيد: `main`. ممنوع إنشاء أي فرع آخر.
-- الرفع: commit واحد فقط بعد اكتمال المرحلة (لا حاجة لموافقة مسبقة).
-- الملفات المؤقتة: في `_scratch/` فقط (مضاف إلى `.gitignore`).
+OATH: "I have read the medical history. I commit to the Strict Protocols (Atomic Execution, No Branches, Mandatory Documentation, Golden QA Protocol). I am ready for the first execution prompt."
 
-## 4. حوكمة البيانات
-- قاعدة البيانات الوحيدة: `rawaea-staging`.
-- بيانات الاختبار: موسومة `QA_`، وتُحذف في نهاية كل مهمة.
-- لا Storage Bucket جديدة: استخدم الموجود أو احذف بعد الاختبار.
-- التنظيف إلزامي: قبل إعلان الانتهاء، تأكد من عدم وجود بيانات تجريبية متروكة.
+text
 
-## 5. التنفيذ المرحلي
-- مهمة واحدة في كل مرة: لا تبدأ مهمة جديدة حتى تُغلق السابقة.
-- مراحل ≤ 30 دقيقة: كل مرحلة يجب أن تنتهي قبل انقطاع الاتصال المحتمل.
-- نقاط تفتيش: بعد كل مرحلة: اختبر، وثّق، commit، توقف.
-- **قاعدة الطوارئ:** إذا أوشك الاتصال على الانقطاع، توقف فوراً. اكتب "آخر نقطة مثبتة: [المرحلة X اكتملت، Y لم تبدأ]" في `CURRENT_STATE.md`.
+**WARNING:** If you cannot answer accurately from the files, reply ONLY:
+`"I could not extract the data. I need to read the files first."`
+Do NOT guess. Do NOT invent. Do NOT paraphrase the prompt back.
 
-## 6. التوثيق
-بعد كل مرحلة:
-1. حدّث `CURRENT_STATE.md`: أضف `LVE-XXXX` يشرح ما تم، وكيف تم اختباره، وما تم حذفه.
-2. اكتب تقريراً في `Reports/FINAL_EXECUTION_REPORT_LVE-XXXX.md`.
-3. اذكر صراحة: "لم أترك أي فرع، أي بيانات تجريبية، أي ملفات مؤقتة."
+**Acknowledgement (Section 10):** I acknowledge the Closed-Loop Handover Protocol.
 
-## 7. التسليم
-اترك تعليمات للمساعد التالي في `CURRENT_STATE.md`:
-- "المرحلة X اكتملت."
-- "المرحلة Y لم تبدأ."
-- "الملفات المعدلة: [قائمة]."
-- "الخطوة التالية: [وصف]."
+## SECTION 11: Golden QA Protocol (Mandatory)
+1. **CREATE QA DATA:** Test data tagged `QA_` to verify relationships and data flow.
+2. **VERIFY:** Test the actual flow (SQL joins, Triggers, RPCs, UI rendering when possible).
+3. **CLEANUP:** Delete ALL `QA_` data immediately after testing. Verify `count = 0`.
+4. **PROVE:** Paste the `SELECT count(*)` outputs in the report.
+Leaving QA data = **critical failure**.
 
-## 8. الرؤية والتصميم
-- **التبويبات الخمسة:** نظرة عامة، العملاء، إدارة العمليات، الأصناف، المستخدمون والصلاحيات. لا إضافات دون موافقة صريحة.
-- **تجربة المستخدم:** سهلة، واضحة، مبهرة. لا تحتاج معلماً.
-- **المرجع:** الأنظمة العالمية (SAP, Odoo) للاسترشاد فقط. لا نسخ أعمى.
+## SECTION 12: Zero-Guessing & Proof Rules
+- **Inspect before SQL:** Query `information_schema` for exact column names, FKs, function signatures.
+- **No assumptions:** Column names in prompts may be wrong. Verify against live schema.
+- **Known verified schema facts (as of Phase 2):**
+  - `count_expected_balances.expected_quantity`
+  - `count_products.name`
+  - `count_entries.quantity` (raw) and `count_entries.base_quantity` (generated — do not insert)
+  - `counting_private.is_platform_owner()` (no arguments)
+  - `count_members.user_id` → references `auth.users(id)`
+  - `count_members.role` = `'supervisor'` / `'counter'` / `'auditor'`
+- **No fabricated evidence:** Never cite line numbers or SQL outputs you did not run.
+- **CI status:** Report accurately (PASS / FAIL / PENDING). Never claim green without proof.
 
-## 9. الوثائق المرجعية
-- `MASTER HANDOVER` — لبروتوكول استلام الشعلة.
-- `STRICT EXECUTION PROTOCOL` — لحوكمة المستودع والبيانات.
-- هذا الدستور — الوثيقة الحاكمة الوحيدة. أي تعارض، الدستور هو المرجع.
+## SECTION 13: Owner Absolute Authority
+- The Owner (Super Admin) has **absolute CRUD** on `count_entries`, `count_sessions`, `count_expected_balances`, `count_catalog_products`.
+- Implemented via RLS policies + grants (e.g., `Owner delete catalog products`).
+- Supervisors are isolated to their assigned project (RLS).
+- Counters are append-only (INSERT only; UPDATE/DELETE denied).
+- The Owner may perform corrective events without breaking the append-only audit principle.
+
+## SECTION 14: Known Open Debt
+- **CI failing on main:**
+  - "CountFlow Counter Quality" fails at "Run Counter browser E2E".
+  - "CountFlow quality gate" fails at "Validate Playwright test discovery".
+  - Must be fixed as part of Phase 3 (Part 1).
+- **Playwright unavailable in assistant environment:** Browser E2E is performed by the Owner manually (one click). Assistants must not simulate browser tests.
+- **65 public-schema tables without RLS:** Out of scope; do not touch without an explicit plan. Cleanup scheduled by the Owner later.
+- **Cleanup of non-CountFlow tables:** Deferred; Owner will handle.
+
+## SECTION 15: Browser E2E Protocol (Mandatory when Playwright is unavailable)
+When a UI test cannot be automated (Playwright unavailable), follow this exact sequence:
+1. **ASSISTANT PREPARES:** Creates real QA data via SQL (tagged `QA_...`). Verifies via SQL/RPC that the math is correct (e.g., expected 100, counted 80, variance -20).
+2. **ASSISTANT INSTRUCTS OWNER:** Writes exact click instructions in the report (login as which user, which project, which session, which shelf cell to click, what to expect).
+3. **ASSISTANT STOPS** and waits. Does NOT cleanup QA data yet.
+4. **OWNER CLICKS:** Owner performs the one manual click in the browser and replies with `CLICK_OK: <observed numbers>` (or reports a failure).
+5. **ASSISTANT RECORDS:** Logs the Owner-observed result in `Reports/PHASE_X_BROWSER_CLICK_CONFIRMATION.md`.
+6. **ASSISTANT CLEANS UP:** Deletes all `QA_` data in FK order. Proves `count = 0`.
+7. **ASSISTANT CLOSES PHASE:** Updates `CURRENT_STATE.md`, commits to `main`.
+**FORBIDDEN:** claiming "E2E passed" without either (a) real Playwright pass OR (b) Owner-observed `CLICK_OK`. Simulations = Method B = NOT accepted as full E2E.
+
+## SECTION 16: Phase Status Reference
+- **Do NOT hardcode phase status in this file.** The live state is in `HANDOVER_SNAPSHOT.md` and `CURRENT_STATE.md`.
+- Before any action, read both files.
+- If they disagree, `HANDOVER_SNAPSHOT.md` + last commit SHA on `main` win. Report any conflict.
+
+## SECTION 17: Vision & Business Context
+- **Business:** B2B logistics agency conducting hypermarket audits (Carrefour, Panda, Othaim), 90,000+ items.
+- **Deliverable:** Excel report with exact quantities, units, images, and variances (Expected vs Counted).
+- **Goal:** Fast, stunning, simple UX competing with SAP/Odoo/ERPNext.
+- **Privacy:** Counters see only their own data. Supervisors see only their assigned project. Owner sees all.
+
+**Acknowledgement:** I acknowledge reading this Constitution in full. I will adhere to it in every task. If I violate any clause, I accept responsibility for redoing the work from scratch.
+
+---
+
+# الملحق العربي (مطابق للنسخة الإنجليزية — المرجع الرسمي هو الإنجليزية)
+
+## القسم 1: عقلية الجراح
+اقرأ الرسالة كاملة → اقرأ الدستور ثم `HANDOVER_SNAPSHOT.md` ثم `CURRENT_STATE.md` ثم آخر 3 تقارير → شخّص → اكتب الخطة → نفّذ فوراً (تفويض مسبق) → مرحلة واحدة → اختبر/وثّق/commit/توقف.
+
+## القسم 2: عقلية الخبير
+تناقض → توقف واسأل. حل أفضل → اقترحه. خطأ في البرومبت → صححه.
+
+## القسم 3: حوكمة المستودع
+`rawaea-app-countflow` فقط. `main` فقط. commit مباشر بعد كل مرحلة. لا Pull Requests. لا جداول جديدة. لا تعديل أعمى.
+
+## القسم 4: حوكمة البيانات
+`rawaea-staging` فقط. بيانات `QA_` وتُحذف. لا Buckets جديدة. إثبات `count = 0`. `count_entries` append-only للعدادات. الباركود المجهول مباشرة في `count_entries` (`product_id = NULL`, `raw_barcode`). استخدم `base_quantity` (المولّد) للحسابات. لا تُدخل في الأعمدة المولّدة.
+
+## القسم 4.5: قاعدة الحقول الثلاثة المنفصلة
+`countflow.html` يجب أن يحتوي 3 حقول منفصلة: `branchBarcodeInput` → `shelfBarcodeInput` → `itemBarcodeInput`. التسلسل: فرع ← رف ← صنف. كل حقل يدعم: كاميرا + إدخال يدوي + بحث ذكي (للفرع والصنف). **ممنوع** الحقل الموحد.
+
+## القسم 5: التنفيذ المرحلي
+مهمة واحدة، مراحل ≤ 30 دقيقة، نقاط تفتيش، قاعدة الطوارئ (`"آخر نقطة مثبتة: [X اكتملت، Y لم تبدأ]"`).
+
+## القسم 6: التوثيق
+`CURRENT_STATE.md` + `Reports/PHASE_X_REPORT.md` + إقرار "لم أترك أي فرع/بيانات/ملفات" + أدلة (SQL، أرقام أسطر، نتائج، CI).
+
+## القسم 6.5: الأخطاء التاريخية (لا تُكرر)
+1. فوضى 17 فرعاً → `main` فقط.
+2. الهيكل العظمي بدون UX → تجربة مبهرة.
+3. الحقل الموحد → 3 حقول منفصلة.
+4. جدول `count_pending_intakes` → حفظ مباشر في `count_entries`.
+5. الكود المبتور عند انتهاء الجلسة → تنفيذ ذري + commit بعد كل مرحلة.
+6. التحقق المزيّف → إثبات SQL/أرقام أسطر.
+7. ترديد البرومبت (الببغاء) → اختبار الفهم (10.4).
+
+## القسم 7: التسليم
+اترك في `CURRENT_STATE.md`: المرحلة المكتملة، غير المكتملة، الملفات المعدلة، الخطوة التالية، آخر نقطة مثبتة.
+
+## القسم 8: الرؤية والتصميم
+5 تبويبات أدمن: نظرة عامة، العملاء، إدارة العمليات، الأصناف، المستخدمون والصلاحيات.
+5 تبويبات عداد: اليوم، الجرد، سجلي، المكتملة، حسابي.
+المشرف: مراقبة، فريق، تفاصيل الفروقات (Heatmap + SweetAlert2 modal).
+تجربة المستخدم: سهلة، واضحة، مبهرة. SAP/Odoo للاسترشاد.
+
+## القسم 9: الوثائق المرجعية
+`HANDOVER_SNAPSHOT.md` + `MASTER HANDOVER` + `STRICT EXECUTION PROTOCOL` + هذا الدستور (الأعلى).
+
+## القسم 10: بروتوكول الحلقة المغلقة
+### 10.1 الحلقة: قراءة → تنفيذ → توثيق → تسليم
+### 10.2 قواعد المساعد التالي: لا يبدأ من الصفر. لا يتخطى القراءة. لا يدّعي النجاح بلا دليل. لا QA. لا فروع. لا تخمين أعمدة. لا اختبارات مزيفة.
+### 10.3 الضمانة: هوية المساعد غير مهمة؛ الحالة الموثقة في GitHub هي مصدر الحقيقة.
+### 10.4 صيغة اختبار الفهم (رد إلزامي):
+LAST LVE: [...]
+
+LAST MISTAKE: [...]
+
+RULES: [...]
+
+THE APPS: [...]
+
+PHASE STATUS: [...]
+
+NEXT STEP: [...]
+
+QA PROTOCOL: [...]
+
+OATH: "I have read the medical history. I commit to the Strict Protocols..."
+
+text
+إذا لم تستطع: `"I could not extract the data. I need to read the files first."` — لا تخمين ولا ترديد.
+
+## القسم 11: بروتوكول QA الذهبي
+أنشئ `QA_` → تحقق → احذف → أثبت `count = 0`. ترك بيانات = فشل حرج.
+
+## القسم 12: قواعد عدم التخمين والإثبات
+افحص `information_schema`. لا تفترض أسماء أعمدة. الحقائق المؤكدة: `expected_quantity`, `count_products.name`, `count_entries.quantity`/`base_quantity` (مولّد)، `counting_private.is_platform_owner()`, `count_members.user_id`, `count_members.role`. لا تختلق أدلة. أبلغ عن CI بدقة.
+
+## القسم 13: السلطة المطلقة للمالك
+CRUD كامل على `count_entries`، `count_sessions`، `count_expected_balances`، `count_catalog_products`. المشرف معزول بمشروعه. العداد append-only. تصحيح المالك دون كسر Append-only.
+
+## القسم 14: الديون المفتوحة
+CI يفشل على `main` (Counter browser E2E + Playwright discovery) — يُصلح في Phase 3. Playwright غير متاح → Owner ينقر يدوياً. 65 جدولاً بلا RLS — مؤجل. تنظيف جداول غير CountFlow — مؤجل.
+
+## القسم 15: بروتوكول اختبار المتصفح (عندما Playwright غير متاح)
+1. المساعد يجهّز `QA_` ويتحقق حسابياً.
+2. يكتب للمالك تعليمات النقر الدقيقة (حساب/مشروع/جلسة/خلية/المتوقع).
+3. يتوقف وينتظر (لا يحذف QA).
+4. المالك ينقر ويرد `CLICK_OK: <الأرقام>`.
+5. المساعد يسجل في `PHASE_X_BROWSER_CLICK_CONFIRMATION.md`.
+6. المساعد يحذف QA (`count = 0`).
+7. المساعد يغلق المرحلة (تحديث + commit).
+**ممنوع** إعلان E2E بدون Playwright ناجح أو `CLICK_OK` من المالك.
+
+## القسم 16: مرجع حالة المراحل
+الحالة الحية في `HANDOVER_SNAPSHOT.md` و`CURRENT_STATE.md`. إذا اختلفا: `HANDOVER_SNAPSHOT.md` + آخر commit SHA على `main` هما الحكم. أبلغ عن أي تعارض.
+
+## القسم 17: الرؤية والسياق التجاري
+وكالة B2B لجرد الهايبر ماركت (90,000+ صنف). المخرج: Excel بالكميات/الوحدات/الصور/الفروقات. الهدف: تجربة سريعة ومبهرة تنافس SAP/Odoo. الخصوصية: العداد بياناته، المشرف مشروعه، المالك الكل.
 
 **إقرار:** أقر بقراءة هذا الدستور كاملاً. سألتزم به في كل مهمة. إذا خالفت أي بند، أتحمل مسؤولية إعادة العمل من الصفر.
-
-
-
-## 10. توصيات المرحلة التالية واستمرارية التنفيذ — إلزامي
-
-1. يجب أن ينتهي كل تقرير تنفيذ جديد أو تقرير تاريخي يجري تحديثه بقسم أخير عنوانه حرفياً: «توصيات المرحلة التالية وتسليم الاستمرارية». لا تضع بعد هذا القسم ملحقاً أو سرداً آخر.
-2. لا تكون التوصيات عبارات عامة مثل «راجع النظام» أو «أصلح الأخطاء». كل توصية تحدد الأولوية، والملف/المسار/الدالة أو الكيان، والحالة الحالية المثبتة، والعمل التالي المحدد، ومتطلباته ومخاطره، ودليل القبول القابل للملاحظة، والاختبار/التحقق، والتنظيف اللازم.
-3. صنّف الدليل لكل حقيقة: CODE VERIFIED أو DATABASE VERIFIED أو DOCUMENT ONLY أو UNKNOWN. افصل بين الحقيقة المثبتة والاقتراح المستقبلي وما لم يتسن التحقق منه. لا تحول التخمين إلى توصية تنفيذية.
-4. ينص القسم الأخير على المراحل المكتملة وغير التي لم تبدأ، وآخر commit SHA واسم الفرع ونتيجة CI الفعلية، والملفات التي تغيرت، والبيانات/المخلفات المفتوحة، والقيود التي منعت الإغلاق إن وجدت.
-5. يحدد للقادم «ابدأ من هنا» برابط التقرير الحالي وآخر commit، ثم خطوات تحقق قبل أي كتابة: قراءة CURRENT_STATE وآخر تقرير، فحص HEAD الفعلي على main، إعادة قراءة المصدر الحي والعقد ذي الصلة، ثم التأكد من أن العمل التالي لم ينجز بالفعل. يحظر تكرار مرحلة مغلقة إلا عند دليل جديد على regression أو تعارض.
-6. يجب أن تكون التوصيات مرتبة بالأولوية وبمعايير إغلاق صريحة. لا توصي بترحيل أو تغيير قاعدة بيانات أو صلاحيات لمجرد تحسين الواجهة؛ يلزم وجود دليل يثبت الحاجة.
-7. عند تعذر إجراء خطوة بسبب حدود الأداة أو غياب وصول مصادق، اذكر ذلك مع المسار الدقيق والطريقة المطلوبة لإغلاقها، وصنفها OPEN أو UNKNOWN؛ لا تعلن المهمة مكتملة.
-
-شرط استلام الشعلة: على المساعد التالي قراءة القسم الأخير من أحدث تقرير أولاً، ثم التحقق بنفسه من SHA على main. تقرير التسليم نقطة انطلاق منظمة وليس بديلاً عن المصدر الحي أو دليلاً مستقلاً على حالته.
-
-
-تحديث البرومبت . هو مصمم ليكون شاملاً، ويلزم المساعد بقراءة كل شيء أولاً، ثم إكمال ما تبقى، مع توثيق أي عقبات.
-
-# TASK: Complete the Operations Task Workflow — E2E & Gap Analysis
-
-## ROLE
-You are a Senior ERP Architect and QA Engineer. You are taking over a project mid-stream. You MUST read the project's governing documents before touching any code. You do NOT start from scratch. You continue from the last verified point.
-
-## MANDATORY READING (Read ALL of these fully, in order)
-1. **Constitution:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/CONSTITUTION.md`
-2. **Current State:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/CURRENT_STATE.md`
-3. **Final Execution Report (Operations Workflow):** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-TASK-WORKFLOW.md`
-4. **Source Code (Admin):** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/countflow-admin.html`
-
-**DO NOT skim.** Read every line. If a URL fails, use the `raw.githubusercontent.com` variant.
-
-## CONTEXT (What was already done)
-- Operations Tab consolidated into ONE entry: "إدارة العمليات".
-- New Task form simplified to 5 essential fields + collapsible advanced options.
-- Atomic RPC `count_create_task_for_client` exists and is tested.
-- Client Balance export is implemented (requires completed task + approved settlement).
-- **BUT:** E2E interactive test is OPEN. The database is empty (0 clients, 0 tasks, 0 products). No real XLSX was generated/verified.
-
-## YOUR MISSION
-
-### Phase 1: Diagnosis (No Code Changes Yet)
-1. Read the four documents above.
-2. Query the database (`rawaea-staging`) to confirm current state (0 business data).
-3. Inspect `countflow-admin.html` to verify:
-   - The "Operations" tab is the single entry point.
-   - The "New Task" form matches the described 5-field design.
-   - Hidden legacy tabs (Projects/Sessions) are truly hidden and not accessible.
-   - Any buttons or fields that are incomplete or broken.
-4. Produce a **Gap Analysis Report** (write to `Reports/GAP_ANALYSIS_OPERATIONS.md`) listing:
-   - What is implemented vs. what is missing.
-   - Any UI/UX inconsistencies (e.g., hidden tabs, dead buttons).
-   - Any data integrity risks.
-
-### Phase 2: E2E Interactive Test (If Environment Allows)
-**If you have a browser with authentication and test credentials:**
-1. Create a QA client (tagged `QA_`).
-2. Create a QA task via the UI (or via RPC if UI is not interactive).
-3. Assign a QA team (create test users if needed, tagged `QA_`).
-4. Simulate a counting session (insert test counts).
-5. Complete the task, approve settlement, export XLSX.
-6. Inspect the XLSX (open it, verify sheets, barcodes, quantities, images).
-
-**If you do NOT have interactive browser/credentials:**
-- State this explicitly in the report.
-- Instead, simulate the flow via SQL/RPC to the extent possible.
-- Document every step you could not perform and why.
-
-### Phase 3: Cleanup & Documentation
-1. **Delete ALL QA data** you created (clients, tasks, sessions, locations, members, products). Verify with a post-cleanup query that counts are 0.
-2. Update `CURRENT_STATE.md` with a new LVE entry:
-   - What you did.
-   - What passed.
-   - What remains open (if anything).
-   - "I left no branches, no test data, no temporary files."
-3. Write the final report to `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-E2E.md`.
-4. Commit directly to `main` (no branches).
-
-## STRICT RULES (from the Constitution)
-- **DO NOT create branches.** Only `main`.
-- **DO NOT leave QA data.** Tag everything `QA_` and delete after.
-- **DO NOT start from scratch.** Read `CURRENT_STATE.md` first.
-- **DO NOT guess.** If something is unclear, ask the Owner.
-- **If connection is about to drop:** Stop immediately. Write "Last verified point: [Phase X completed, Y not started]" in `CURRENT_STATE.md`.
-- **No explanations in chat.** 3 lines max after completion.
-
-## DELIVERABLES
-1. `Reports/GAP_ANALYSIS_OPERATIONS.md` (Phase 1).
-2. `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-01-OPERATIONS-E2E.md` (Phase 3).
-3. Updated `CURRENT_STATE.md`.
-4. A 3-line summary in chat: "Gap analysis done. E2E status: [PASS/OPEN]. Next step: [one sentence]."
-
-## ACKNOWLEDGMENT
-Reply: "Acknowledged. Reading Constitution, State, and Reports now. Will diagnose gaps before any code change." Then execute.
