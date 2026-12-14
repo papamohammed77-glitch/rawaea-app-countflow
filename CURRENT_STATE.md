@@ -1,3 +1,64 @@
+# LVE-2026-12-15-PHASE3-OWNER-COCKPIT — CI GREEN; LIVE QA VERIFIED; OWNER CLICK PENDING
+
+**Status:** OWNER COCKPIT SOURCE IMPLEMENTED; BOTH REQUIRED CI WORKFLOWS GREEN; LIVE OWNER RLS / HEATMAP / MUTATION TESTS VERIFIED; OWNER BROWSER CONFIRMATION AND QA CLEANUP PENDING.  
+**Verified main:** `67c39a79f99b399c9f3fd14b84cabefb1a5521ef`.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow`, main only.  
+**Database:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
+**Detailed live QA evidence and Owner instructions:** `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`.
+
+## Closed phases
+
+- Phase 1: CLOSED.
+- Phase 2: CLOSED; actual Owner `CLICK_OK` recorded; QA_P2 cleanup verified at zero.
+- Phase 3 Part 1 CI repair: CLOSED / GREEN.
+
+## Phase 3 Owner Cockpit
+
+- Added Owner-only contextual subtab under Overview; no new root tab.
+- 50-row server-paginated ledger; stable `counted_at DESC, id DESC` ordering; project/session filters and barcode search.
+- Owner identity checked through `count_is_platform_owner()`; RLS remains the authority.
+- Edit/Delete scoped by `id + project_id`; generated `base_quantity` is never written.
+- `delete_card` correction edits are locked; context-only markers are not quantity-editable.
+- FK RESTRICT delete errors do not cascade into linked evidence.
+- Variance is read-only via `count_session_heatmap(p_session_id)`.
+- Owner audit rows are suppressed by the existing BEFORE INSERT trigger; UI warns that the reason is confirmation-only and not saved.
+- Unicode barcode search regex escaping defect corrected in `e9e01ee`.
+
+## Latest CI on `67c39a7`
+
+- Counter Quality run `49417091597`: SUCCESS; 56 Playwright tests discovered; Unit/source-contract 275 passed / 0 failed; browser 50 passed / 6 skipped.
+- Quality Gate run `49417091594`: SUCCESS; 56 Playwright tests discovered; Unit/source-contract 275 passed / 0 failed; production browser 51 passed / 5 skipped; production commit parity passed.
+- Mock Owner/non-Owner Cockpit access test passed in both workflows.
+- Real Owner login/QA Playwright tests were skipped because protected `COUNTFLOW_OWNER_EMAIL` / `COUNTFLOW_OWNER_PASSWORD` secrets are unavailable to CI. No real Owner browser pass is claimed.
+
+## Live QA database proof — fixtures intentionally retained
+
+Isolated `QA_P3_` project/session/site/shelf/project product/catalog master/Owner member/expected balance/count entry are present in existing schema only.
+
+- Live heatmap under Owner identity: expected 100, counted 80, variance -20, coverage 100%.
+- `count_is_platform_owner() = true` under `authenticated` with Owner JWT subject.
+- Owner sees the QA project and single QA entry under RLS.
+- Actual Owner RLS update 80→85 succeeded; trigger returned generated `base_quantity=85`; quantity/target restored to 80.
+- Actual Owner RLS delete of the exact entry succeeded (remaining count 0); exact QA entry was reinserted for visual confirmation.
+- Current inventory: project 1, session 1, locations 2, project product 1, catalog master/identifier 1/1, Owner member 1, expected balance 1, count entry 1, project audit rows 3; alerts/images/assignments/devices/presence/intakes/imports/exports/reconciliation/recount all 0.
+
+## Mandatory remaining gate
+
+Constitution §15 requires a real Owner browser confirmation before QA cleanup. The connected browser has no authenticated CountFlow Admin tab, and CI skipped real Owner login due missing protected credentials.
+
+Owner: open `https://rawaea-app-countflow.pages.dev/countflow-admin.html`, sign in, open **لوحة المالك**, filter project `QA_P3 Owner Cockpit`, session `QA_P3 Owner Cockpit Operation`, search `QAP3OWNERITEM`. Verify one row with quantity 80 `قطعة` / base 80; select the same session in variance selector and verify Expected 100 / Counted 80 / Variance -20 / Coverage 100%.
+
+Reply exactly:
+`CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%`
+
+Do not clean the QA fixture before that response. After it, delete only the exact QA rows in dependency-safe order, prove all QA_P3 counts = 0, write the Owner click confirmation and final Phase 3 report, then close Phase 3.
+
+## Open product conflict
+
+Existing Admin source and E2E tests still enforce six root tabs (`roles` separate from `members`), while the supplied master product spec requests five with Users & Roles combined. This remains CONFLICT / UNRESOLVED and belongs to a separate navigation-consolidation phase.
+
+---
+
 # LVE-2026-12-14-PHASE3-OWNER-COCKPIT-CODE — OWNER SCREEN IMPLEMENTED; CI PENDING
 
 **Status:** OWNER COCKPIT CODE + MOCK-BROWSER ACCESS TEST IMPLEMENTED; CI GREEN ON `f55cac0`; POST-CI SAFETY REVIEW PATCH IN PROGRESS; LIVE QA NOT STARTED.  

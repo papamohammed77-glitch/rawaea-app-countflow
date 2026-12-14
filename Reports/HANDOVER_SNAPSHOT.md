@@ -1,8 +1,8 @@
 # CountFlow — HANDOVER SNAPSHOT (Live State)
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
-**Last Updated:** 2026-12-14
-**Last Verified Commit:** `ab7a2d644a8eb952b8d16f7d13bd664132c18e15` (Owner Cockpit browser access test added; CI found stale sub-navigation expectation)
+**Last Updated:** 2026-12-15
+**Last Verified Commit:** `67c39a79f99b399c9f3fd14b84cabefb1a5521ef` (Owner Cockpit CI green; live DB/RLS/variance verified; Owner browser click pending)
 
 ---
 
@@ -12,9 +12,9 @@
 |-------|-------|--------|----------|
 | **Phase 1** | RLS Policies (Owner CRUD, Supervisor isolation, Counter append-only) | ✅ **CLOSED** | `Reports/PHASE_1_QA_VERIFICATION.md` (14 PASS / 0 FAIL) |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **IN PROGRESS — PART 1 CLOSED; PART 2 CODE IMPLEMENTED** | Owner Cockpit source and mock browser access tests committed; both workflows green on `f55cac0` (Counter has one unrelated retry-flake). Post-CI safety review patch requires revalidation; live `QA_P3_` verification/cleanup remains open. |
+| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Both workflows PASS on `67c39a7` (`49417091597`, `49417091594`); live Owner RLS update/delete and variance RPC verified against `QA_P3_`; Owner visual `CLICK_OK` and QA cleanup remain. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`. |
 
-**Last verified point:** Phase 1, Phase 2 and Phase 3 Part 1 CI CLOSED. Phase 3 Part 2 Owner Cockpit source implemented and committed; CI and live QA remain pending. See `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md` and `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`.
+**Last verified point:** Phase 1, Phase 2 and Phase 3 Part 1 CI CLOSED. Owner Cockpit source and both CI workflows are green on `67c39a7`; live Owner RLS update/delete, `count_is_platform_owner()` and heatmap variance are verified against isolated `QA_P3_` fixture. Owner visual `CLICK_OK` and cleanup remain pending by Constitution §15. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`.
 
 ---
 
@@ -25,11 +25,11 @@
 - Both discovered 54 tests and passed Unit/source-contract checks. Quality Gate also passed Deno, app scripts/XLSX streaming, Pages build, production E2E and SHA parity.
 - One Counter E2E test passed on retry after a first-attempt disabled-button timeout; tracked as a non-blocking flake in `Reports/PHASE_3_CI_FIX.md`.
 
-**Part 2 — Owner Cockpit (source implemented; CI + live QA open):**
-- Implemented contextual Owner-only subtab, paginated ledger using `counted_at`, batched display lookups, filters, edit/delete protections and read-only variance RPC.
-- Unit/source-contract and mock-backed Playwright visibility/empty-ledger tests added. Legacy E2E expected only two subnav items; now updated to three. **Open conflict:** existing source/test enforce six Admin root tabs (`roles` and `members` separate), but the master primer specifies five with Users & Roles combined. Owner Cockpit remains a subnav and does not add another root tab. Revalidate both workflows.
-- Live `QA_P3_` create/read/edit/delete/cleanup and Owner manual browser confirmation remain mandatory.
-- Audit/schema evidence: `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md`; implementation: `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
+**Part 2 — Owner Cockpit (source + CI green; live DB checks passed; browser click pending):**
+- Implemented contextual Owner-only subtab, 50-row paginated ledger using `counted_at`, stable ordering, project/session filters, barcode search, edit/delete protections and read-only variance RPC.
+- Both latest CI workflows PASS on `67c39a7`: Counter `49417091597` (50 passed / 6 skipped); Quality Gate `49417091594` (51 passed / 5 skipped); 275/275 Unit tests in both; 56 Playwright tests discovered. Mock Owner/non-Owner access test passed. Real Owner QA browser test is skipped because protected credentials are unavailable in CI.
+- Live `QA_P3_` heatmap and RLS checks PASS: expected=100, counted=80, variance=-20, coverage=100%; actual Owner authenticated role updated 80→85 (generated base_quantity 85), restored 80, deleted the exact row successfully, and fixture was reinserted for visual acceptance.
+- Real Owner visual confirmation and FK-safe Golden QA cleanup remain mandatory under Constitution §15. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md` and `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
 
 **Part 3 — QA Verification (mandatory):**
 - Create `QA_P3_` data (project, product, expected 100, entry 80).
@@ -62,10 +62,11 @@
 
 ## 4. OPEN DEBT (must be tracked; do not silently ignore)
 
-1. **Counter E2E retry flake:** one offline unknown-item save test passed on retry after a first-attempt 30-second timeout on disabled `#saveBtn`; track and avoid hiding it. Both required CI workflows are currently green on `772c0f1`.
-2. **Playwright unavailable in assistant environment:** the assistant cannot claim a local browser run; GitHub Actions is the browser-test runner for CI. Owner manual `CLICK_OK` protocol applied to Phase 2 and is already complete.
-3. **65 public-schema tables without RLS:** Out of scope; Owner will clean later.
-4. **Non-CountFlow tables cleanup:** Deferred to Owner.
+1. **Owner browser click and QA cleanup:** `QA_P3_` fixtures intentionally remain. Owner must confirm 100/80/-20/100% using `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`; only then clean exact fixture rows and prove zero.
+2. **Real Owner Playwright credentials:** protected `COUNTFLOW_OWNER_EMAIL/PASSWORD` are unavailable to CI, so the live Owner E2E is skipped; do not claim it passed.
+3. **Navigation conflict:** six existing root tabs versus five-root Users & Roles spec; separate consolidation phase required.
+4. **65 public-schema tables without RLS:** Out of scope; Owner will clean later.
+5. **Non-CountFlow tables cleanup:** Deferred to Owner.
 
 ---
 

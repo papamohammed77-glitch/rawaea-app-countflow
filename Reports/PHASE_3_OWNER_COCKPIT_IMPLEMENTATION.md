@@ -96,3 +96,33 @@ The live correction RPC and effective-count SQL were read directly. The effectiv
 - Variance statuses `no_baseline`, `not_started`, and `complete` now have Arabic labels.
 
 These are source-only safeguards; CI revalidation is required before live QA.
+
+
+## 9. Latest main validation — code and CI
+
+**Latest verified commit:** `67c39a79f99b399c9f3fd14b84cabefb1a5521ef`.
+
+- Counter Quality `49417091597`: SUCCESS; 56 tests discovered; Unit/source-contract 275 passed / 0 failed; browser 50 passed / 6 skipped.
+- Quality Gate `49417091594`: SUCCESS; 56 tests discovered; Unit/source-contract 275 passed / 0 failed; production browser 51 passed / 5 skipped; production commit parity passed.
+- Mock Owner/non-Owner Cockpit access test passed in both.
+- Real Owner UI QA test was skipped because protected Owner email/password secrets were not available to Actions. No real Owner browser pass is claimed.
+
+## 10. Live QA and RLS proof
+
+Full evidence and exact Owner steps: `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`.
+
+- Owner identity RPC returned true under `authenticated` with the Owner subject.
+- Owner `count_session_heatmap`: expected 100, counted 80, variance -20, coverage 100%.
+- Owner RLS showed one QA project and one QA entry.
+- Under the real authenticated Owner role, UPDATE 80→85 succeeded; database generated base quantity 85; restored to 80.
+- Under the same role, DELETE of exact row succeeded (remaining count zero); exact QA row reinserted for visual acceptance.
+- Current QA inventory: project 1, session 1, locations 2, project product 1, catalog master/identifier 1/1, auto-created Owner member 1, expected balance 1, count entry 1, project audit rows 3; no alert/image/assignment/device/presence/intake/import/export/reconciliation/recount rows.
+
+## 11. Mandatory Owner click and cleanup
+
+The connected browser did not contain an authenticated CountFlow Admin tab. The GitHub workflow skipped real Owner login because protected credentials are unavailable. Owner must open `https://rawaea-app-countflow.pages.dev/countflow-admin.html`, open **لوحة المالك**, filter `QA_P3 Owner Cockpit` / `QA_P3 Owner Cockpit Operation`, search `QAP3OWNERITEM`, and verify one row at 80 `قطعة` / base 80 plus variance 100 / 80 / -20 / 100%.
+
+Required response: `CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%`.
+
+Do not clean QA before that response. After it, perform the exact QA-only FK-safe cleanup, prove zero QA_P3 records, write the Owner click confirmation and final Phase 3 report, and close Phase 3.
+
