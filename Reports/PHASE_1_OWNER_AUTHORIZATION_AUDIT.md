@@ -1,7 +1,7 @@
 # Phase 1 — Owner Authority & Employee Isolation Audit (Read-only)
 
 **Date:** 15 December 2026  
-**Status:** DISCOVERY COMPLETE / AUTHORIZATION TEST MATRIX IN PROGRESS. No remediation applied.  
+**Status:** BACKEND OWNER/EMPLOYEE AUTHORIZATION EVIDENCE SUBSTANTIALLY COMPLETE; REAL DEPLOYED EMPLOYEE-BROWSER ACCEPTANCE OPEN. One narrowly scoped anon-grant remediation was applied and verified; no blanket grants or broad policy changes.  
 **Database:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`) — PostgreSQL 17.6.1.  
 **Code baseline:** `main` HEAD at start `3c2ef0a70e2ef2a42f80ee56ed07c904b78df814`.
 
