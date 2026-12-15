@@ -2647,7 +2647,21 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
     raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01",product_id:null,location_id:null,
   });
 
-  // Simulate the browser process closing while offline. IndexedDB and the device approval marker must survive a full page reload.
+  // Keep the application in offline mode while restoring transport only for the document reload.
+  // The Service Worker is intentionally disabled in this mock harness, so an offline navigation itself cannot load the shell.
+  await page.evaluate(() => {
+    localStorage.setItem("qa-force-offline", "1");
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
+  });
+  await page.addInitScript(() => {
+    const nativeOnline = Object.getOwnPropertyDescriptor(Navigator.prototype, "onLine")?.get;
+    Object.defineProperty(navigator, "onLine", {
+      configurable: true,
+      get: () => localStorage.getItem("qa-force-offline") === "1" ? false : Boolean(nativeOnline?.call(navigator)),
+    });
+  });
+  await page.context().setOffline(false);
+  // Simulate the browser process closing while the application remains offline. IndexedDB and the device approval marker must survive.
   await page.reload();
   await page.locator("#email").fill("qa.counter@example.invalid");
   await page.locator("#password").fill("qa-counter-password");
@@ -2674,7 +2688,10 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   expect(reloadedQueue.map(row => row.client_event_id)).toEqual(offlineState.entries.map(row => row.client_event_id));
   expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
 
-  await page.context().setOffline(false);
+  await page.evaluate(() => {
+    localStorage.setItem("qa-force-offline", "0");
+    window.dispatchEvent(new Event("online"));
+  });
   // Reconnect after reload drives the same idempotent queue; no pending-intake RPC or table is used.
   await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(3);
   const synced = await page.evaluate(() => ({
