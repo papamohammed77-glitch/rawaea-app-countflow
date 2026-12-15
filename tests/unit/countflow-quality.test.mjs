@@ -4556,6 +4556,19 @@ test("Counter routes unresolved offline barcodes into direct count entry events 
 });
 
 
+test("Supervisor and Control concise unknown-record notices preserve ledger isolation and legacy resolution ownership", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const control=read("countflow-control.html");
+  assert.ok(supervisor.includes("سجلات مجهولة من المسار السابق"));
+  assert.ok(supervisor.includes("ولا تدخل الرصيد المعتمد قبل ربطها واعتمادها من تطبيق المراقبة"));
+  assert.ok(supervisor.includes("مشرف الجرد فقط")===false);
+  assert.ok(supervisor.includes("LEGACY CAPTURE PATH: count_pending_intakes is still resolved by the Control app"));
+  assert.ok(supervisor.includes("assignLocationScopeHint"));
+  assert.ok(control.includes("الأصفر مع الأحمر: معلومة مجهولة عند المسح، ولا تدخل الرصيد المعتمد قبل الربط"));
+  assert.ok(control.includes("LEGACY INTAKE RESOLUTION: this app continues to resolve count_pending_intakes"));
+  assert.ok(control.includes("count_resolve_pending_intake"));
+});
+
 test("Control monitor displays pending field intakes and resolves them through the atomic server RPC", () => {
   const source=read("countflow-control.html");
   assert.ok(source.includes('id="pendingIntakesPanel"'));
