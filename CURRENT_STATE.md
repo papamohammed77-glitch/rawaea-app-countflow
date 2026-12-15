@@ -1,3 +1,30 @@
+## IN PROGRESS — LVE-849 Supervisor Operation-Binding Isolation (15 DEC 2026)
+
+**الهدف الحاكم:** لا يرى مشرف الجرد ولا يتلقى بيانات أو أحداث أي عملية إلا العملية التي ربطه بها مالك النظام من شاشة العملية في Admin. عضوية المشروع تتيح دخول التطبيق فقط؛ صفه الخاص في count_assignments هو رابط العملية المعتمد. لا جدول جديد.
+
+**آخر baseline:** LVE-848 tested HEAD 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813؛ docs HEAD قبل LVE-849 fde9024e85c10e44e4143c7b830552d0c24bb3eb. Branch inventory: main فقط.
+**Phase 0 — DISCOVERY: CLOSED.** قراءة Constitution/Handover/Current State والتقارير التاريخية والمصدر الحي؛ فحص schema وRLS وRPCs والـRealtime وStorage على rawaea-staging read-only.
+
+**الفجوات المؤكدة التي ستعالجها LVE-849:**
+1. loadSessions() وRLS can_read_count_session يسمحان للمشرف برؤية كل عمليات المشروع، لا العمليات المسندة إليه فقط.
+2. Supervisor يشترك في countflow:project:<id>؛ سياسة Realtime تسمح بقنوات المشروع/العملية للمشرف على مستوى المشروع، وتبث سجلات الجلسات إلى كل قنوات الأعضاء.
+3. دور Supervisor يتضمن صلاحيات Admin/إنشاء العد/تعديل العمليات/المواقع/الأجهزة/التصدير/اعتماد التسوية، بما يتجاوز دور المالك المحدد.
+4. سياسات RLS لبعض بيانات الفريق والحضور والأجهزة والاستثناءات والصور والتوقعات والاستيراد/التصدير تمنح نطاق المشروع كله للمشرف.
+5. النظام الأم يتيح إضافة المشرف للعملية بوصفه عضواً قابلاً للعد فقط؛ التحقق الخادمي لا يدعم رابط مشرف مستقل داخل count_assignments بعد إزالة صلاحية العد.
+
+**الخطة التنفيذية:**
+- Phase 1 — Database authority: إضافة helper آمن counting_private.supervisor_has_session_assignment(uuid)؛ جعل جلسة القراءة وسياسات RLS والـRPCs وRealtime وStorage تتطلب رابط المشرف للعملية؛ تقليص دور Supervisor إلى دخول التطبيق وقراءة التشغيل وإدارة فريق العملية دون عد أو Admin أو دورة حياة/تسوية/تصدير؛ دعم تسجيل رابط المشرف من Admin عبر count_assignments القائم.
+- Phase 2 — App UX: تعديل Admin لعرض المشرف كنوع مستقل في إضافة عضو للعملية مع إبقاء اختيار الفرق/العدادات للعدادين فقط؛ تعديل Supervisor للاعتماد على نتائج الجلسات المسموح بها، عدم بث المشروع، استقبال قناة العضو الخاصة وقناة العملية المختارة فقط، واستبعاد رابط المشرف من فريق العد ومؤشرات الأفراد؛ إصلاح تبديل عضويات المشاريع المتعددة.
+- Phase 3 — Verification: SQL rollback test لهويتَي Supervisor وCounter مع عمليات QA مرتبطة/غير مرتبطة، فحوص RLS/Realtime/Storage/RPC ورفض العد/اعتماد التسوية، Playwright/Unit/CI، ثم تنظيف كامل ضمن ROLLBACK.
+- Phase 4 — Handover: تقرير نهائي وتحديث CURRENT_STATE/HANDOVER. قبول المالك بالحساب الفعلي ودورة العمل المتكاملة يبقيان مؤجلين حتى اكتمال Monitor كما اتُّفق.
+
+**الضوابط:** main فقط؛ لا جدول/مشروع/فرع جديد؛ لا لمس RAWAEA ERP أو SMART ERP؛ لا بيانات QA دائمة؛ لا حذف لسجلات تاريخية أو QA_P3. لا إعادة تنفيذ LVE-848. لا اختبار دورة التطبيقات الشاملة في هذه المرحلة.
+
+**Last verified point:** Phase 0 discovery complete; Phase 1 database design prepared, not yet changed.
+**Files modified:** none yet for LVE-849.
+**Next step:** implement and verify the isolated operation-assignment helper and database policy/RPC hardening.
+
+---
 ## LATEST COMPLETED TASK — LVE-848 Supervisor UX (15 DEC 2026)
 
 **Final tested HEAD:** `1bfd47f04f3c3d6f527259e7b16b3cc8c469a813`  
