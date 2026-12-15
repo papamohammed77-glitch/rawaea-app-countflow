@@ -1,3 +1,19 @@
+## LVE-849 PHASE 1 — SESSION SUPERVISOR LINK APPLIED (15 DEC 2026)
+
+**Migration:** `20261215181450_countflow_supervisor_session_link_phase1`  
+**Source:** `database/migrations/20261215181450_countflow_supervisor_session_link_phase1.sql`  
+**Git commit:** `6391bf890ccebbfe4c3740748a347151e626257c`
+
+- Added `count_sessions.supervisor_member_id` nullable FK to `count_members(id)`; no new table.
+- Added private assigned-session helper and trigger guard for active same-project built-in Supervisor membership.
+- Added authenticated `count_set_session_supervisor(p_session_id,p_supervisor_member_id)` RPC; Owner or genuine Admin only; NULL clears.
+- `can_read_count_session` now gates Supervisor sessions by the explicit assignment; `count_sessions_update` excludes Supervisor.
+- Counter `count_assignments` and `count_session_teams` unchanged.
+- Proof: version present; column/FK/index/trigger/functions confirmed; anon cannot execute RPC/helper; authenticated can invoke. QA rollback accepted valid supervisor and rejected a Counter membership; post-rollback QA rows 0, assignments 0, entries remained 1. Unauthenticated RPC rejected.
+- The current live session still has `supervisor_member_id=NULL`; no real assignment or session data changed.
+- **Not complete:** project-wide RLS/RPC/Realtime/Storage paths and Admin/Supervisor UI remain open. Continue Phase 2 now.
+
+---
 ## LVE-849 DESIGN CORRECTION — 15 DECEMBER 2026
 
 **Resume point:** the project schema has no explicit Supervisor-to-operation link. Constitution §3 forbids new tables. The correct model is a nullable `count_sessions.supervisor_member_id` column with same-project active Supervisor validation. Do not use `count_assignments` or `count_session_teams` to represent Supervisor; both are Counter assignment systems.
