@@ -131,7 +131,7 @@ BEGIN
     SELECT m.user_id INTO v_actor_id FROM public.count_members m WHERE m.id=v_member_id;
     IF NOT counting_private.is_platform_owner_actor(v_actor_id) THEN
       PERFORM realtime.broadcast_changes('countflow:project:'||v_project_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD);
-      PERFORM realtime.broadcast_changes('countflow:member:'||v_member_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD);
+      PERFORM realtime.broadcast_changes('countflow:member:'||v_member_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD);
     END IF;
     IF v_session_id IS NOT NULL THEN
       PERFORM realtime.broadcast_changes('countflow:session:'||v_session_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD);
@@ -155,7 +155,7 @@ BEGIN
     SELECT m.user_id INTO v_actor_id FROM public.count_members m WHERE m.id=v_member_id;
     IF NOT counting_private.is_platform_owner_actor(v_actor_id) THEN
       PERFORM realtime.broadcast_changes('countflow:project:'||v_project_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD);
-      PERFORM realtime.broadcast_changes('countflow:member:'||v_member_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD);
+      PERFORM realtime.broadcast_changes('countflow:member:'||v_member_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD);
     END IF;
     FOR m IN
       SELECT DISTINCT a.session_id
@@ -230,11 +230,11 @@ BEGIN
       v_member_id:=coalesce(NEW.member_id,OLD.member_id);
       SELECT user_id INTO v_actor_id FROM public.count_members WHERE id=v_member_id;
       IF NOT counting_private.is_platform_owner_actor(v_actor_id) AND v_session_id IS NOT NULL THEN
-        PERFORM realtime.broadcast_changes('countflow:session:'||v_session_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,v_presence_new,v_presence_old);
+        PERFORM realtime.broadcast_changes('countflow:session:'||v_session_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,v_presence_new,v_presence_old);
       END IF;
     ELSE
       IF v_session_id IS NOT NULL THEN
-        PERFORM realtime.broadcast_changes('countflow:session:'||v_session_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD);
+        PERFORM realtime.broadcast_changes('countflow:session:'||v_session_id::text,TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD);
       END IF;
     END IF;
   END IF;
