@@ -750,6 +750,7 @@ test("Supervisor assignment locations stay inside the selected operation site an
   await expect(page.locator("#login")).toBeHidden();
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
   await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#assignLocationScopeHint")).toContainText("ماركت QA");
   const firstOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => ({
     value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
   })));
@@ -767,6 +768,7 @@ test("Supervisor assignment locations stay inside the selected operation site an
   expect(secondOptions.some(option => option.label.includes("ماركت QA") || option.label.includes("رف خارج النطاق"))).toBe(false);
   await expect(page.locator("#assignLocationScopeHint")).toContainText("مخزن العملية الثانية");
   await page.locator("#monitorSessionSelect").selectOption("QA_SCOPE_SESSION_LEGACY");
+  await expect(page.locator("#assignLocationScopeHint")).toContainText("عملية قديمة بلا موقع محدد");
   const legacyOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
   expect(legacyOptions).toContain("00000000-0000-4000-8000-000000000187");
   expect(legacyOptions).toContain("00000000-0000-4000-8000-000000000188");
