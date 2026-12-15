@@ -4904,3 +4904,41 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   const duplicates = staticIds.filter((id, index) => staticIds.indexOf(id) !== index);
   assert.deepEqual([...new Set(duplicates)], [], "Supervisor markup must not contain duplicate static element IDs.");
 });
+
+
+test("LVE-849 Supervisor assignment is independent from Counter assignments and project-wide access", () => {
+  const admin=read("countflow-admin.html");
+  const supervisor=read("Countflow-supervisor.html");
+  const migration=read("database/migrations/20261215210000_countflow_supervisor_session_kpi_scope_v1.sql");
+
+  assert.ok(admin.includes('id="operationSupervisorPanel"'));
+  assert.ok(admin.includes('id="operationAddSupervisor"'));
+  assert.ok(admin.includes("db.rpc('count_set_session_supervisor'"));
+  assert.ok(admin.includes("p_supervisor_member_id:supervisorMemberId||null"));
+  assert.match(admin,/function memberCanSupervise\(/);
+  assert.match(admin,/function memberCanCount\([\s\S]*?app\.supervisor\.access[\s\S]*?count\.entry\.create/);
+
+  const sessionStart=supervisor.indexOf("async function loadSessions(){");
+  const sessionEnd=supervisor.indexOf("async function loadSessionCounterMembers",sessionStart);
+  assert.ok(sessionStart>=0&&sessionEnd>sessionStart);
+  const sessionLoader=supervisor.slice(sessionStart,sessionEnd);
+  assert.match(sessionLoader,/\.eq\('project_id',project\.id\)\.eq\('supervisor_member_id',member\.id\)/);
+
+  const subscribeStart=supervisor.indexOf("async function subscribe(){");
+  const subscribeEnd=supervisor.indexOf("async function retrySupervisorAuthentication()",subscribeStart);
+  assert.ok(subscribeStart>=0&&subscribeEnd>subscribeStart);
+  const subscriptions=supervisor.slice(subscribeStart,subscribeEnd);
+  assert.match(subscriptions,/countflow:member:/);
+  assert.match(subscriptions,/countflow:session:/);
+  assert.doesNotMatch(subscriptions,/countflow:project:/);
+  assert.ok(supervisor.includes("async function loadSessionCounterMembers(sessionId)"));
+  assert.ok(supervisor.includes("loadSessionCounterMembers(session.id)"));
+  assert.match(supervisor,/async function loadProducts\(\)[\s\S]*?rpc\('count_session_kpis'/);
+  assert.ok(supervisor.includes("filter:'session_id=eq.'+session.id"));
+
+  assert.match(migration,/a\.session_id=p_session_id/);
+  assert.match(migration,/'active_members',[\s\S]*?a\.session_id=p_session_id/);
+  assert.match(migration,/'members_with_activity',[\s\S]*?e\.session_id=p_session_id/);
+  assert.match(migration,/'online_members',[\s\S]*?p\.session_id=p_session_id/);
+  assert.match(migration,/r\.role_key IS DISTINCT FROM 'supervisor'/);
+});
