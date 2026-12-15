@@ -694,7 +694,7 @@ async function renderQueueIssues(){
   };
  }
 }
-// A replayed event is accepted only when its immutable payload still matches. Product/location IDs may be filled by the database's barcode resolver after the original insert, but only when the corresponding raw barcode was present on that original event.
+// A replayed event is accepted only when its immutable payload still matches. Product/location IDs may be filled by the database's barcode resolver after the original insert, but only when the corresponding raw barcode was present on that original event. counted_at is deliberately regenerated at sync time because RLS accepts authenticated inserts only within the five-minute freshness window; it is not an immutable client-event field.
 function counterUnknownDuplicatePayloadMatches(existing,payload){
  const exactFields=[
   'project_id','session_id','member_id','client_event_id','device_id','unit','scan_code','note',
@@ -711,15 +711,13 @@ function counterUnknownDuplicatePayloadMatches(existing,payload){
  if(!resolvedIdMatches('product_id','raw_barcode'))return false;
  if(!resolvedIdMatches('location_id','raw_shelf_barcode'))return false;
  if(!resolvedIdMatches('branch_location_id','raw_branch_barcode'))return false;
- const existingTime=Date.parse(existing.counted_at||'');
- const payloadTime=Date.parse(payload.counted_at||'');
- return Number.isFinite(existingTime)&&Number.isFinite(payloadTime)&&existingTime===payloadTime;
+ return true;
 }
 async function syncUnknownCountEntryDirectly(x){
  const payload={
   session_id:x.session_id,project_id:x.project_id,product_id:x.product_id||null,location_id:x.location_id||null,branch_location_id:x.branch_location_id||null,
   member_id:x.member_id,client_event_id:x.client_event_id,quantity:Number(x.quantity),unit:String(x.unit||'وحدة').trim(),
-  scan_code:String(x.scan_code||'').trim()||null,device_id:x.device_id,counted_at:x.created_at||new Date().toISOString(),
+  scan_code:String(x.scan_code||'').trim()||null,device_id:x.device_id,counted_at:new Date().toISOString(),
   revision:1,count_round:1,entry_kind:'count',correction_action:null,correction_target_quantity:null,supersedes_id:null,recount_task_id:null,
   note:String(x.note||'').trim()||null,raw_barcode:String(x.raw_barcode||'').trim()||null,
   raw_shelf_barcode:String(x.raw_shelf_barcode||'').trim()||null,raw_branch_barcode:String(x.raw_branch_barcode||'').trim()||null
@@ -728,7 +726,7 @@ async function syncUnknownCountEntryDirectly(x){
  if(!inserted.error&&inserted.data?.id)return inserted;
  if(inserted.error?.code!=='23505')return inserted;
  const {data:existing,error:lookupError}=await sb.from('count_entries')
-  .select('id,project_id,session_id,member_id,client_event_id,product_id,location_id,branch_location_id,quantity,unit,scan_code,device_id,counted_at,note,raw_barcode,raw_shelf_barcode,raw_branch_barcode,entry_kind,revision,count_round,correction_action,correction_target_quantity,supersedes_id,recount_task_id')
+  .select('id,project_id,session_id,member_id,client_event_id,product_id,location_id,branch_location_id,quantity,unit,scan_code,device_id,note,raw_barcode,raw_shelf_barcode,raw_branch_barcode,entry_kind,revision,count_round,correction_action,correction_target_quantity,supersedes_id,recount_task_id')
   .eq('session_id',payload.session_id).eq('client_event_id',payload.client_event_id).maybeSingle();
  if(lookupError)return {data:null,error:lookupError};
  if(!existing)return inserted;
