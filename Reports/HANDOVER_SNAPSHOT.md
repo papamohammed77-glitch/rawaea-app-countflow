@@ -3,7 +3,61 @@
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-15
 **Latest verified application/test baseline:** d10fea3030efe9e5658ba909904c47c9fa248f6c (main only; documentation commits follow this tested baseline)
-**Latest documentation sync:** CURRENT_STATE.md 64270be5846a28d81c35d5947d1cad3b97180c1a; Reports/HANDOVER_SNAPSHOT.md is being synchronized in this commit.
+**Latest documentation sync:** seven-gap report dcc70611339003cba443eacec200b195a04f3934; CURRENT_STATE.md 756f58e139b3bdf84b0f8617f254b87624852837; this HANDOVER update follows.
+
+---
+
+## 0.1 CURRENT GAP CLOSURE ADDENDUM — 15 DECEMBER 2026
+
+**القرار:** الخطة NOT COMPLETE — NOT RELEASE APPROVED.  
+**التقرير التفصيلي:** Reports/LVE-2026-12-15_GAP_CLOSURE_STATUS_AND_EXECUTION_PLAN.md  
+**آخر خط أساس تطبيقي/اختباري:** d10fea3030efe9e5658ba909904c47c9fa248f6c.  
+**آخر تحديث توثيقي:** CURRENT_STATE.md commit 756f58e139b3bdf84b0f8617f254b87624852837؛ gap report commit dcc70611339003cba443eacec200b195a04f3934.
+
+### CI الحالي
+- Counter Quality 49570389656: SUCCESS — 282/282 unit/source؛ 57 Playwright discovered؛ 51 Counter browser pass / 6 skipped.
+- Quality Gate 49570389819: SUCCESS — 282/282 unit/source؛ 57 Playwright discovered؛ 52 production browser pass / 5 skipped؛ Deno, XLSX, Pages build, production browser and parity PASS.
+- الاختبارات التي تتطلب أسرار Owner أو دخول موظف حقيقي لم تُعتبر مقبولة لمجرد نجاح mock tests.
+
+### الحالات
+- Phase 0 استعادة baseline: CLOSED FOR BASELINE RECOVERY.
+- Phase 1 Owner/employee authority: PARTIAL — real deployed employee-browser acceptance وOwner audit/override policy open.
+- Phase 2 Supervisor drill-down: CLOSED.
+- Phase 3 Part 1 CI: CLOSED؛ Phase 3 Part 2 source/CI/live DB PASS، لكن Owner CLICK_OK وQA_P3 cleanup PENDING.
+- Phase 4 Counter source/CI/live rollback DB E2E PASS؛ physical-device airplane-mode/close/reopen/reconnect OPEN.
+- Phase 5 Admin copy pass وSupervisor/Control copy simplification PASS؛ full task-based usability acceptance OPEN.
+- Phase 6 release closure OPEN.
+
+### SECURITY P0 — 65 public tables without RLS
+فحص حي read-only على rawaea-staging:
+- 113 public base tables إجمالاً، 48 عليها RLS، 65 بلا RLS.
+- من الجداول الـ65: anon SELECT = 65/65؛ anon INSERT = 56/65؛ anon UPDATE = 56/65؛ anon DELETE = 56/65.
+- SET LOCAL ROLE anon أثبت USAGE على public وإمكانية aggregate SELECT على عينة من users/orders/app_settings/audit_log. لم يتم قراءة محتوى صفوف، ولم يتم إجراء أي كتابة.
+- هذا يختلف عن CountFlow inventory: 43/43 CountFlow base tables لديها RLS، و4/4 CountFlow Storage buckets private.
+- الجداول الـ65 تحمل أسماء ERP خارج عائلة CountFlow؛ لا تنفذ blanket REVOKE أو تغييرات RLS قبل تصنيف التطبيق المالك والـconsumers. اختبر PostgREST read-only، ثم نفذ احتواءً مرحلياً بأقل صلاحية واختبارات regression.
+- لا تدّعِ حادثة اختراق مؤكدة؛ صنف الحالة كتعرّض محتمل حرج حتى يكتمل اختبار API.
+
+### الفجوات السبع
+1. Owner CRUD/Storage مع سلامة Snapshot/Lifecycle وOwner audit: PARTIAL.
+2. Owner-only direct URL/RPC/Edge/Storage security: PARTIAL، real employee browser test open.
+3. منع escalation والفصل Platform/Client/Project: PARTIAL، backend evidence قوي، قبول الحسابات الحقيقية مفتوح.
+4. Direct count_entries unknown events مقابل legacy count_pending_intakes: OPEN؛ لا تحذف legacy قبل inventory/migration.
+5. Counter physical device/offline/reopen: PARTIAL؛ mock+DB E2E نجحا، الجهاز الفعلي open.
+6. UX simplification measures: PARTIAL؛ copy changes done، screen-by-screen task/steps/time/error acceptance open.
+7. Restore baseline: CLOSED؛ main فقط، d10fea3 ثابت، الوثائق محدثة.
+
+### ترتيب التنفيذ المعتمد
+0. استعادة الحالة المستقرة — CLOSED.
+1. P0 security/table ownership inventory للـ65 + Owner authorization/employee isolation matrix.
+2. إكمال Admin task-based UX وreal employee browser acceptance؛ حافظ على ستة جذور Admin.
+3. Counter physical-device offline/reopen/reconnect exactly-once acceptance.
+4. توحيد legacy unknown barcode path بعد جرد كل الصفوف/FKs/triggers/RPC consumers.
+5. Supervisor/Monitor UX task acceptance بعد التقارب.
+6. Owner CLICK_OK، تنظيف QA_P3 FK-safe، إثبات zero QA، ثم Full Regression/Release closure.
+
+**تعليمات مستمرة:** لا تنظف QA_P3 دون CLICK_OK؛ لا تحذف legacy؛ لا تعمل blanket revoke للجداول الـ65؛ لا تكسر snapshot/session guards؛ لا تدمج Users/Roles؛ ولا تعتبر النظام جاهزاً للإطلاق.
+
+يُعد هذا الإضافة المرجع الحي الأعلى أولوية، وهي تتقدم على الأرقام والحالات القديمة في الأقسام التاريخية أدناه. لا تحذف الأرشيف؛ حدّث الحالة الحية فقط.
 
 ---
 
@@ -11,7 +65,7 @@
 
 **Latest verified application/test commit:** d10fea3030efe9e5658ba909904c47c9fa248f6c; documentation follows on main. Branch inventory confirms main only.  
 **Latest LVE:** Reports/LVE-2026-12-15_PHASE4_COUNTER_RELIABILITY_AND_LIVE_E2E.md and Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md §11.  
-**Latest CI:** Counter Quality 49569660171 SUCCESS; Quality Gate 49569660102 SUCCESS; 57 Playwright tests discovered.
+**Latest CI:** Counter Quality 49570389656 SUCCESS; Quality Gate 49570389819 SUCCESS; 57 Playwright tests discovered.
 
 **Latest CI counts:** 282/282 unit/source tests PASS. Counter browser: 51 passed / 6 skipped. Production browser: 52 passed / 5 skipped.
 
