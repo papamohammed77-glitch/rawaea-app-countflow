@@ -140,7 +140,7 @@ Never delete the Owner Auth user, bypass RLS, disable triggers or touch existing
 
 - Owner browser confirmation remains pending. Do not close Phase 3 or clean QA before the click.
 - Owner reason text is intentionally not persisted: `count_audit_skip_platform_owner_actor` suppresses Owner audit inserts; the UI discloses this.
-- Existing Admin source/tests expose six root tabs (`roles` distinct from `members`); the product spec requests five with Users & Roles combined. This remains CONFLICT / UNRESOLVED and is a separate navigation-consolidation phase.
+- The Admin source exposes six root tabs (`roles` distinct from `members`). This now matches the explicit Owner directive recorded in Constitution v4.1 (15 Dec 2026): keep Users and Roles & Permissions separate. The former five-tab combined-navigation conflict is superseded; no navigation consolidation is required.
 
 **Current determination:** source + CI + live DB/RLS proof complete; Owner browser acceptance and Golden QA cleanup remain open.
 
