@@ -1,13 +1,19 @@
-## ACTIVE TASK — LVE-848 Supervisor UX Simplification (15 DEC 2026)
+## LATEST COMPLETED TASK — LVE-848 Supervisor UX (15 DEC 2026)
 
+**Final tested HEAD:** `1bfd47f04f3c3d6f527259e7b16b3cc8c469a813`  
+**Supervisor source commit:** `7e605930670d5891a6e2faea7e4712d7cf897f32`  
 **Plan:** `Reports/LVE-848_SUPERVISOR_UX_REBUILD_PLAN.md`  
-**Plan commit:** `fb3b4a95f7f8bc6af72988b01d3afb26e97b6fc6`  
-**Baseline:** repository HEAD before plan commit `56f04a71855600a66e8a9705770104d2280498b0`; Supervisor source `Countflow-supervisor.html` blob `52c15e5b71fd50078188a29fb95b6c75a691502c`.  
-**Scope:** Supervisor only. No Supabase/schema/Auth/RLS/RPC/Storage changes. Monitor remains separate. Do not run whole-system workflow acceptance yet.  
-**Phase 0:** inspection complete — four existing tabs retained; Today is overloaded with team, evidence, exceptions, recent counts, and alerts; project-level and session-level metrics are mixed in the global header.  
-**Phase 1:** in progress — reorganize screen ownership, separate project/session metrics, load the active tab only, and add RTL keyboard navigation.  
-**Last verified point:** plan committed; application changes not yet committed.  
-**Next step:** implement Phase 1 in `Countflow-supervisor.html`, add source regression contracts, run relevant tests and CI, then update HANDOVER and this state.
+**Execution report:** `Reports/FINAL_EXECUTION_REPORT_LVE-848_SUPERVISOR_UX.md`
+
+**CI:** Counter Quality `49594307064` SUCCESS; Quality Gate `49594306907` SUCCESS. 283/283 unit/source; 57 Playwright discovered; Counter browser 51 PASS / 6 SKIP; Production browser 52 PASS / 5 SKIP. Deno, XLSX, Pages build and production parity PASS.
+
+**Implemented:** Four workspaces retained and reorganized; Team assignments now show full location paths and disable when no eligible counter exists; direct unknown entries and legacy pending intakes remain separate/read-only; project/session metrics separated; active-tab loading and refresh; RTL keyboard navigation and ARIA; safe handling of moved metrics and stale assignment context.
+
+**Scope:** `Countflow-supervisor.html`, unit/source contracts, and Supervisor Playwright assertions only. No Admin, Counter, or `countflow-control.html` changes. No Supabase/schema/RLS/RPC/Storage/data changes. Branch inventory: `main` only.
+
+**Acceptance boundary:** Mock-backed browser E2E passed. Real employee/Owner task-based acceptance and whole-system workflow test are NOT RUN and remain deferred until Monitor simplification is finished. QA_P3 is untouched.
+
+**Next task:** Begin simplification of the separate Monitor/Control app. Only after Supervisor and Monitor are complete, perform the integrated workflow acceptance for the whole system.
 
 ---
 
@@ -15,9 +21,9 @@
 
 **Authoritative gap report:** Reports/LVE-2026-12-15_GAP_CLOSURE_STATUS_AND_EXECUTION_PLAN.md  
 **Disposition:** NOT COMPLETE — NOT RELEASE APPROVED.  
-**Latest verified application/test baseline:** d10fea3030efe9e5658ba909904c47c9fa248f6c.  
+**Latest verified application/test baseline:** 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813 (LVE-848 Supervisor UX).  
 **Latest documentation HEAD before this update:** dcc70611339003cba443eacec200b195a04f3934 (new seven-gap report).  
-**Latest CI evidence:** Counter Quality 49570389656 SUCCESS; Quality Gate 49570389819 SUCCESS; 57 Playwright tests discovered; 282/282 unit/source, Counter browser 51 pass/6 skip, Production browser 52 pass/5 skip.
+**Latest CI evidence:** Counter Quality 49594307064 SUCCESS; Quality Gate 49594306907 SUCCESS; 57 Playwright tests discovered; 283/283 unit/source, Counter browser 51 pass/6 skip, Production browser 52 pass/5 skip.
 
 ### Closure state
 - Phase 0 recovery: CLOSED FOR BASELINE RECOVERY; continue from d10fea3, main only.
