@@ -1630,10 +1630,34 @@ test("Client codes are generated sequentially, read-only in the modal and collis
  assert.match(admin,/\$\(\x27cfClientCode\x27\)\.value=code/);
  assert.match(admin,/attempt<5/);
  assert.match(admin,/id="cfClientCode" readonly required maxlength="40"/);
- assert.match(admin,/يولّد النظام الكود التسلسلي التالي تلقائياً/);
+ assert.match(admin,/CLIENT CODE INVARIANT: system-generated sequential read-only code/);
+ assert.doesNotMatch(admin,/يولّد النظام الكود التسلسلي التالي تلقائياً/);
  assert.doesNotMatch(admin,/cfClientCode" required maxlength="40" pattern=/);
  assert.doesNotMatch(admin,/from\('count_clients'\)\.delete/);
 });
+test("Admin simplified role and item editors keep operational controls but omit instructional copy", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes('id="roleSearch"'));
+ assert.ok(admin.includes('id="rolePermissionApps"'));
+ assert.ok(admin.includes('id="rolePermissionGranted"'));
+ assert.ok(admin.includes('id="rolePermissionAvailable"'));
+ assert.ok(admin.includes("UNIT INVARIANT: factor_to_base is the count of base units"));
+ assert.ok(admin.includes("CLIENT CODE INVARIANT: system-generated sequential read-only code"));
+ for(const instructional of [
+  "اضغط على أي سطر لفتح محرر الصلاحيات",
+  "حدد التطبيقات التي يستطيع مستخدمو هذا الدور الدخول إليها",
+  "إلغاء علامة الصح يسحب الصلاحية من الدور",
+  "ضع علامة الصح لمنح الصلاحية لهذا الدور",
+  "المعامل هو عدد وحدات الأساس داخل الوحدة البديلة",
+  "الكود معرّف ثابت لا يتغير بعد إنشاء العميل",
+  "يولّد النظام الكود التسلسلي التالي تلقائياً",
+  "غيّر عبارة البحث أو حالة العميل، أو أنشئ عميلاً جديداً",
+ ]) assert.ok(!admin.includes(instructional),"Rendered Admin copy must not contain routine helper: "+instructional);
+ assert.ok(admin.includes('class="hint sr-only"') && admin.includes("memberCreateProjectHelp"));
+ assert.ok(admin.includes("ولا تُستخدم لمنح صلاحية دخول أو مالك"));
+ assert.ok(admin.includes("إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون"));
+});
+
 test("Client create and edit modal preserves immutable identity and updates only existing CountFlow columns", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/async function openClientModal\(client=null\)/);
