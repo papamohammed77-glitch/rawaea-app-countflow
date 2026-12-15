@@ -65,7 +65,7 @@ window.CF_SUPABASE_READY=(async function(){
  <div class="panel" id="pendingIntakesPanel" aria-live="polite">
   <div class="row"><b class="grow"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> سجلات ميدانية تحتاج استكمال</b><span class="pill" id="pendingIntakeCount">0</span><button class="soft" id="refreshPendingIntakes" type="button">تحديث</button></div>
   <!-- LEGACY CAPTURE PATH: count_pending_intakes is still resolved by the Control app. Keep this supervisor view read-only until old intake records are migrated/reconciled and every dependency is verified. New Counter unknown entries are stored directly in count_entries. -->
-  <p class="pending-field-note">تابع استكمال هذه السجلات من تطبيق المراقبة.</p>
+  <p class="pending-field-note">لن تدخل هذه السجلات الرصيد المعتمد قبل استكمالها من تطبيق المراقبة.</p>
   <div id="pendingIntakesRows"><div class="heat-empty">اختر عملية لعرض سجلاتها.</div></div>
  </div>
  <section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
