@@ -2212,6 +2212,14 @@ test("LVE-791: purchase value is blocked when purchase UoM factor mismatches pro
 });
 
 
+test("Admin product editor lifecycle helpers are declared exactly once", () => {
+  const admin=read("countflow-admin.html");
+  for(const name of ["editProduct","resetProductForm"]){
+    const count=(admin.match(new RegExp("\\bfunction\\s+"+name+"\\s*\\(","g"))||[]).length;
+    assert.equal(count,1,name+" must not be shadowed by duplicate function declarations");
+  }
+});
+
 test("CountFlow team overview view is no longer granted to anon", () => {
   const migration=read("database/migrations/20261215124234_countflow_revoke_anon_team_overview_view_access_v1.sql");
   assert.match(migration,/REVOKE ALL ON TABLE public\.count_team_overview FROM anon/);
