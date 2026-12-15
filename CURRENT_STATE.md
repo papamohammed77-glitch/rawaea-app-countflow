@@ -1,3 +1,23 @@
+# LVE-2026-12-15-PHASE1-OWNER-AUTH-AUDIT — READ-ONLY DISCOVERY COMPLETE
+
+**Status:** Phase 0 COMPLETE; Phase 1 authorization discovery COMPLETE, definitive call-path matrix and adversarial tests OPEN.  
+**Report:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.  
+**Plan:** `Reports/RECOVERY_AND_GAP_CLOSURE_PLAN_2026-12-15.md`.  
+**Baseline:** `3c2ef0a70e2ef2a42f80ee56ed07c904b78df814`; documentation commits only since baseline.
+
+## Confirmed
+- CountFlow base tables have RLS enabled; four CountFlow views use `security_invoker=true`.
+- Owner identity and permission helpers have explicit Owner bypasses; anon cannot execute the public Owner identity RPC.
+- Several entities have no direct Owner CRUD policy/grant. These include some team, permission-catalog, audit/evidence, presence, user-account, alert/device and lifecycle-managed records. They require classification, not blanket grants.
+- Four Storage buckets are private with existing scoped policies.
+- Supabase advisor reports 65 public non-CountFlow tables without RLS, plus exposed SECURITY DEFINER function warnings. Constitution defers those systems; no changes made.
+- Existing QA_P3 fixture remains pending Owner visual confirmation; no cleanup.
+
+## Next
+Trace each Admin/Counter/Supervisor/Monitor action through UI → RPC → grants → RLS → triggers/FKs/Storage. Classify immutable ledgers and derived records. Then define and run Owner/non-Owner bypass tests. Do not issue blanket CRUD or alter the 65 out-of-scope tables.
+
+---
+
 # LVE-2026-12-15-RECOVERY-AND-GAP-CLOSURE-PLAN — BASELINE RECOVERED
 
 **Status:** Phase 0 COMPLETE; Phase 1 READ-ONLY SECURITY AUDIT IN PROGRESS.  
