@@ -4628,14 +4628,14 @@ test("Counter IndexedDB queue deletion closes connections on abort and preserves
   });
   const queueDelete=vm.runInNewContext("(()=>{"+helper+";return queueDelete})()",{db:fakeDb,Promise,Error});
   const first=queueDelete("event-success");
-  await Promise.resolve();
+  await new Promise(resolve=>setTimeout(resolve,0));
   assert.equal(deletedKey,"event-success");
   transaction.oncomplete();
   await first;
   assert.equal(closed,1,"Successful IndexedDB delete must close its database connection");
 
   const second=queueDelete("event-abort");
-  await Promise.resolve();
+  await new Promise(resolve=>setTimeout(resolve,0));
   transaction.onabort();
   await assert.rejects(second,/COUNTER_QUEUE_DELETE_ABORTED/);
   assert.equal(closed,2,"Aborted IndexedDB delete must also close its database connection");
