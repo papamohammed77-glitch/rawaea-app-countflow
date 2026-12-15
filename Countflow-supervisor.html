@@ -802,6 +802,24 @@ async function refreshCockpitAuthoritatively(){
  }catch(e){console.warn('[CountFlow Supervisor] authoritative refresh failed:',e);toast('تعذر تحديث بيانات التبويب الحالية؛ ستتم إعادة المحاولة.')}
  finally{cockpitRefreshBusy=false}
 }
+async function handleMembershipBroadcast(msg){
+ const p=msg.payload||msg,table=p.table||p.data?.table,row=p.record||p.new||p.data?.record;
+ if(table==='count_sessions'){
+  try{await loadProjects(row?.project_id||null);}
+  catch(error){console.warn('[CountFlow Supervisor] membership refresh failed',error);toast('تعذر تحديث تكليفات المشرف. تحقق من الاتصال.',true)}
+  return;
+ }
+ if(table==='count_members'&&(row?.id===member?.id||row?.user_id===user?.id)){
+  try{
+   const {data,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'});
+   if(error)throw error;
+   supervisorMemberships=(Array.isArray(data)?data:[]).filter(x=>x&&x.id&&x.project_id&&x.status==='active');
+   await loadProjects(project?.id||member?.project_id||null);
+  }catch(error){console.warn('[CountFlow Supervisor] membership refresh failed',error)}
+  return;
+ }
+ handleBroadcast(msg);
+}
 function handleBroadcast(msg){
  const p=msg.payload||msg,table=p.table||p.data?.table,row=p.record||p.new||p.data?.record;
  if(table==='count_entries'&&entryDetailState.productId&&row?.product_id===entryDetailState.productId&&!$('entryDetailModal').classList.contains('hidden')){
