@@ -3,7 +3,7 @@
 **Date:** 15 December 2026 — Africa/Cairo  
 **Repository:** papamohammed77-glitch/rawaea-app-countflow  
 **Branch:** main only  
-**Verified application/test HEAD:** 6986b61784e2a0302b094906df9bdd3f0676d1f7  
+**Verified application/test HEAD:** d10fea3030efe9e5658ba909904c47c9fa248f6c  
 **Supabase:** rawaea-staging — hfzznsiprnwkpayskzhu  
 **Disposition:** Phase 4 source/CI and rollback-only live database unknown-entry E2E PASS. Physical device / real airplane-mode / real employee browser acceptance remain OPEN.
 
@@ -30,8 +30,8 @@ Both required GitHub Actions workflows completed successfully:
 
 | Workflow | Run | Unit/source tests | Browser E2E | Discovered | Result |
 |---|---:|---:|---:|---:|---|
-| CountFlow Counter Quality | 49565736561 | 281 passed / 0 failed | 51 passed / 6 skipped | 57 | SUCCESS |
-| CountFlow quality gate | 49565736515 | 281 passed / 0 failed | 52 production tests passed / 5 skipped | 57 | SUCCESS |
+| CountFlow Counter Quality | 49569660171 | 282 passed / 0 failed | 51 passed / 6 skipped | 57 | SUCCESS |
+| CountFlow quality gate | 49569660102 | 281 passed / 0 failed | 52 production tests passed / 5 skipped | 57 | SUCCESS |
 
 The quality gate additionally completed the Deno Edge Function type-check, application script and streamed XLSX validation, allowlisted Pages build, production browser E2E and Pages/main commit-parity check. The mock-backed offline reload test passed on both workflows.
 
@@ -84,6 +84,7 @@ These changes remain in the current main baseline and were covered by the succes
 - Owner Cockpit live status is now exposed to screen readers.
 - Duplicate product editor functions were removed and protected by a source test.
 - Supervisor/Control copy was shortened while preserving the old pending-intake resolver and its safety semantics.
+- Admin catalog UX had a final copy-reduction pass: removed the redundant directory-search/sort/pagination instruction and repeated catalog action explanation, shortened the client-catalog import summary, and preserved the rule that matching global items are linked without modification while only missing items are created. A dedicated source test locks the shortened copy and the no-stock/no-financial-posting safety notices.
 - The unnecessary anon SELECT grant on count_team_overview was revoked in migration database/migrations/20261215124234_countflow_revoke_anon_team_overview_view_access_v1.sql. Live verification: anon_select=false, authenticated_select=true.
 
 ## 6. Remaining gates — deliberately not marked closed
