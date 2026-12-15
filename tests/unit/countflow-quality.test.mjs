@@ -4878,6 +4878,8 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.match(supervisor, /async function loadAll\(\)[\s\S]*?await Promise\.all\(\[loadLocations\(\),loadProducts\(\),loadSessions\(\)\]\);[\s\S]*?await loadSupervisorTab\(\);await subscribe\(\)/);
   assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function refreshCockpitAuthoritatively"),supervisor.indexOf("function handleBroadcast")), /await loadAssignments\(\)/,
     "Assignment data must not refresh in workspaces that do not use Team.");
+  assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function selectSession"),supervisor.indexOf("async function loadSessions")), /await loadAssignments\(\)/,
+    "Selecting an operation must defer assignment data until Team is opened.");
   assert.match(supervisor, /if\(project&&session&&!document\.hidden&&activeSupervisorTab\(\)==='today'\)refreshHeatmapAuthoritatively\(\)/);
   assert.match(supervisor, /event\.key==='ArrowLeft'/);
   assert.match(supervisor, /event\.key==='ArrowRight'/);
