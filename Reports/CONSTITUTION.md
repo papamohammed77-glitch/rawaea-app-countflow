@@ -1,5 +1,5 @@
 # CountFlow Constitution — The Single Governing Document
-**Version:** 4.0 — December 2026
+**Version:** 4.1 — 15 December 2026 (Owner UX directive supersedes conflicting navigation text)
 **Status:** SUPERSEDES all previous versions and any conflicting document.
 
 **THE GOLDEN RULE:** The ONLY repository is `rawaea-app-countflow`. The ONLY branch is `main`. The ONLY database is `rawaea-staging`. Anything else is FORBIDDEN.
@@ -81,7 +81,7 @@ Leave instructions for the next assistant in `CURRENT_STATE.md`:
 - `"Last verified point: [exact point]."`
 
 ## SECTION 8: Vision & Design
-- **The Five Admin Tabs:** Overview, Clients, Operations Management, Items, Users & Permissions.
+- **The Six Admin Tabs (Owner directive 15 Dec 2026):** Overview, Clients, Operations Management, Items, Roles & Permissions, Users. Users and Roles & Permissions MUST remain separate root tabs; do not merge them.
 - **The Five Counter Tabs:** Today, Count, My Log, Completed, Account.
 - **Supervisor:** Monitoring, team management, variance drill-down only.
 - **User Experience:** Easy, clear, stunning. Does not need a teacher.
@@ -244,7 +244,7 @@ When a UI test cannot be automated (Playwright unavailable), follow this exact s
 اترك في `CURRENT_STATE.md`: المرحلة المكتملة، غير المكتملة، الملفات المعدلة، الخطوة التالية، آخر نقطة مثبتة.
 
 ## القسم 8: الرؤية والتصميم
-5 تبويبات أدمن: نظرة عامة، العملاء، إدارة العمليات، الأصناف، المستخدمون والصلاحيات.
+6 تبويبات أدمن: نظرة عامة، العملاء، إدارة العمليات، الأصناف، الأدوار والصلاحيات، المستخدمون. تبويب المستخدمين مستقل عن تبويب الأدوار والصلاحيات ولا يُدمجان.
 5 تبويبات عداد: اليوم، الجرد، سجلي، المكتملة، حسابي.
 المشرف: مراقبة، فريق، تفاصيل الفروقات (Heatmap + SweetAlert2 modal).
 تجربة المستخدم: سهلة، واضحة، مبهرة. SAP/Odoo للاسترشاد.
@@ -305,3 +305,26 @@ CI يفشل على `main` (Counter browser E2E + Playwright discovery) — يُ�
 وكالة B2B لجرد الهايبر ماركت (90,000+ صنف). المخرج: Excel بالكميات/الوحدات/الصور/الفروقات. الهدف: تجربة سريعة ومبهرة تنافس SAP/Odoo. الخصوصية: العداد بياناته، المشرف مشروعه، المالك الكل.
 
 **إقرار:** أقر بقراءة هذا الدستور كاملاً. سألتزم به في كل مهمة. إذا خالفت أي بند، أتحمل مسؤولية إعادة العمل من الصفر.
+
+
+## SECTION 18: Product Owner Directives — 15 December 2026
+
+This section records the latest explicit Owner decisions and supersedes any conflicting older UX wording in this Constitution or reports.
+
+### 18.1 Admin navigation
+- Admin has **six separate root tabs**: Overview, Clients, Operations Management, Items, Roles & Permissions, Users.
+- Users and Roles & Permissions are separate; never merge them.
+- Owner-exclusive tools (Owner security/credentials, notification/license settings, audit, Owner Cockpit) remain contextual Owner-only destinations and must not be exposed to employee accounts.
+- The Owner is a singleton platform identity, not an assignable role. No employee, system manager, supervisor, monitor, or counter may be promoted to Owner through the role matrix.
+- Owner authority is platform-wide, subject to immutable evidence, append-only ledgers, generated columns, FK constraints, transaction invariants, and explicit safety confirmations. Do not weaken data integrity to simulate unrestricted CRUD.
+
+### 18.2 UX simplification order
+1. Admin first: inventory visible guidance, remove repeated/explanatory copy, preserve labels/status/errors/accessibility, and test each screen visually and through real tasks.
+2. Counter second: measure task speed and verify offline queue durability, no loss, no duplicate commits, reconnect/reopen recovery; do not alter proven scan hierarchy or counting semantics without evidence.
+3. Supervisor and Monitor later: simplify the experience while preserving proven operational and authorization logic.
+
+### 18.3 Execution and evidence
+- Every stage must be atomic, tested, documented in `CURRENT_STATE.md`, `Reports/HANDOVER_SNAPSHOT.md`, and a focused report, then committed to `main`.
+- Do not repeat already accepted credential-change/re-authentication/Owner-identity tests unless a regression or new evidence requires it.
+- The employee-account visibility test for Owner-only tools remains open until a real non-Owner account has been tested; mock-only tests are supporting evidence, not live acceptance.
+- A UI-hidden element is not a security boundary. Enforce employee isolation through RLS, grants, RPC/Edge Function authorization and Storage policies.
