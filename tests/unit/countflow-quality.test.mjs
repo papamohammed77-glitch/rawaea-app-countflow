@@ -4942,3 +4942,15 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   assert.match(migration,/'online_members',[\s\S]*?p\.session_id=p_session_id/);
   assert.match(migration,/r\.role_key IS DISTINCT FROM 'supervisor'/);
 });
+
+
+test("LVE-849 project product Storage images are readable only for assigned-session products", () => {
+  const migration=read("database/migrations/20261215210200_countflow_supervisor_project_product_image_scope_v1.sql");
+  assert.match(migration,/DROP POLICY IF EXISTS count_image_read ON storage\.objects/);
+  assert.match(migration,/p\.image_url=objects\.name/);
+  assert.match(migration,/counting_private\.is_assigned_session_supervisor\(s\.id\)/);
+  assert.match(migration,/FROM public\.count_expected_balances eb[\s\S]*?eb\.session_id=s\.id[\s\S]*?eb\.product_id=p\.id/);
+  assert.match(migration,/FROM public\.count_entries e[\s\S]*?e\.session_id=s\.id[\s\S]*?e\.product_id=p\.id/);
+  assert.match(migration,/counting_private\.is_platform_owner\(\)/);
+  assert.match(migration,/counting_private\.has_active_counter_catalog_assignment\(m\.project_id\)/);
+});
