@@ -904,6 +904,16 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(8);
   await expect(page.locator("#memberKpiTable")).toContainText("علي العداد");
   await expect(page.locator("#memberKpiTable")).toContainText("سارة البديلة");
+
+  await page.locator("#tabBtn-today").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#tabBtn-operations")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(page.locator("#tabBtn-kpis")).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Home");
+  await expect(page.locator("#tabBtn-today")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#tab-today")).toBeVisible();
 });
 
 async function expectCounterToday(page: Page, timeout = 15000) {
