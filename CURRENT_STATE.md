@@ -1,3 +1,36 @@
+## IN PROGRESS — LVE-850 Reverse-Engineering Corrections (15 DEC 2026)
+
+**Verified start HEAD:** `5c3dee569e066273af79c8eec132639f75bb0f62` — `main` only.  
+**Scope:** Admin owner-tools navigation, owner QA E2E safety, and customer Client Balance Excel output. No Supabase schema/data, Edge deployment, or user identity changes in the first implementation phase.
+
+### Discovery — closed for this task
+- The system has four deployed app surfaces: Admin, Counter, Supervisor, and Control. They must remain separate.
+- Admin has six root tabs and three contextual sub-tabs under Overview (Audit, License, Owner Cockpit). The Owner Cockpit is a separate contextual destination, not a root tab. The user requirement is to remove that destination while retaining its useful Owner-only ledger and variance functions within Operations.
+- Roles & Permissions and Users remain separate root tabs, as Constitution v4.1 requires.
+- Product identity is already represented by the global `count_catalog_products`, optional `count_client_products` mappings, and operation/project-scoped `count_products`. No catalog migration or product data rewrite is authorized by this task.
+- Control already exists and is membership/project scoped, with a legacy pending-intake resolver. Do not widen it to all projects or remove its legacy workflow without a separate approved access model and dependency inventory.
+- Counter currently has the three mandatory separate barcode fields and direct unknown-event path. Preserve it and the older pending-intake resolver until reconciliation is complete.
+- Client Balance export currently embeds product images in its workbook. The new customer-facing requirement is a text/numeric workbook with no embedded product images; operational image/evidence behavior in Counter, Supervisor, Admin and Control must remain intact.
+- Existing live Owner E2E test edits and deletes the QA_P3 entry. This conflicts with the mandatory Owner-click-before-cleanup gate. Replace it with read-only verification; retain QA_P3 untouched until Owner `CLICK_OK`.
+
+### Atomic implementation plan
+1. **Phase 1 — Admin UX (source-only):** remove the Owner Cockpit contextual nav item and standalone section; move its read-only ledger/variance and existing guarded correction controls into an Owner-only expandable panel inside Operations. Keep the six root tabs, existing identity checks, pagination, operation filters, heatmap RPC, and warning about Owner audit suppression. Do not change Owner CRUD semantics or DB policies.
+2. **Phase 2 — QA protection:** update Admin Unit and Playwright contracts to assert the Operations-hosted Owner panel. Convert the live Owner QA flow to read-only verification of QA_P3 expected 100 / counted 80 / variance -20 / coverage 100%; remove test-side edits/deletes. Update the manual QA click instructions to the new navigation route. Do not clean QA_P3.
+3. **Phase 3 — Customer workbook (source-only):** stop fetching/embedding product images in the `client_balance` export; remove image-only columns/metadata from that customer workbook; preserve quantities, units, coverage, locations, purchase-cost disclaimers, and reconciliation safeguards. Retain images/evidence in operational apps and full operational export. Update workbook source contracts.
+4. **Phase 4 — Verification and handover:** run both GitHub Actions workflows, review all required jobs and discovered/executed Playwright tests, confirm production parity, update the task report, `CURRENT_STATE.md`, and `HANDOVER_SNAPSHOT.md`. No Edge deploy is assumed from a Git commit; deployed function version must be checked independently.
+
+### Non-negotiable safety gates
+- `main` only; no branches, new tables, projects, buckets, or temporary repositories.
+- No DDL/DML, no live role mutation, no QA writes, and no QA_P3 deletion in this task.
+- Do not change the 65 non-CountFlow no-RLS tables; retain this separately tracked P0 exposure without blanket revokes.
+- Do not claim real Owner or employee browser acceptance from mock-backed Playwright.
+- Do not claim Customer Balance production output is image-free until the matching Edge Function source is deployed and its deployed version/source parity is verified.
+
+**Current last verified point:** discovery complete; implementation not yet committed.  
+**Next step:** Phase 1 — Admin owner-tools consolidation and navigation/test updates, followed by CI verification.
+
+---
+
 ## IN PROGRESS — LVE-849 Supervisor Operation-Binding Isolation (15 DEC 2026)
 
 **Phase 0 — Discovery: CLOSED.**
