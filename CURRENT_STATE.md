@@ -1,5 +1,36 @@
 ## IN PROGRESS — LVE-849 Supervisor Operation-Binding Isolation (15 DEC 2026)
 
+**القرار المعماري المصحح:** لا يوجد في المخطط الحالي رابط مشرف-عملية. يمنع Constitution §3 إنشاء جداول جديدة؛ لذلك سيكون الرابط في سجل العملية نفسه عبر عمود nullable `count_sessions.supervisor_member_id`، مربوطًا بعضوية `count_members` داخل المشروع. **لا تستخدم `count_assignments` للمشرف**؛ هذا الجدول و`count_session_teams` يخصان العدّادين حصريًا.
+
+**Phase 0 — Discovery: CLOSED.** تم فحص Constitution/Handover/Current State والتقارير، مخطط الجلسات والعضويات والتعيينات والفرق والقيود والمشغلات وسياسات RLS وRPCs وRealtime وStorage والمصدرين Admin/Supervisor.
+
+**الحقائق المثبتة:**
+1. `count_sessions` لا يحتوي عمود مشرف؛ لم يظهر أي جدول/حقل Supervisor-to-session مستقل في المخطط.
+2. `count_assignments` يتطلب `count.entry.create` في trigger وRPC؛ و`count_session_teams` ينشئ snapshots للعدادين فقط. لذلك لا يجوز استخدام أي منهما لتكليف المشرف.
+3. Admin يرشح أفراد العملية عبر `memberCanCount()` ثم `count_assign_member_to_session()`؛ لا يوجد تحكم مستقل لتعيين مشرف العملية.
+4. Supervisor `loadSessions()` يجلب كل عمليات المشروع. `can_read_count_session` يسمح للمشرف عبر `is_supervisor(project_id)` على مستوى المشروع.
+5. Supervisor يشترك في `countflow:project:<project_id>`، وتسمح Realtime authorization لقنوات المشروع/الجلسات على مستوى المشروع، كما يوزع trigger تحديثات الجلسات على جميع قنوات الأعضاء.
+6. دور Supervisor الحي يتضمن `app.admin.access`, `count.entry.create`, `operation.manage`, `location.manage`, `device.manage`, `export.create`, `reconciliation.approve` وغيرها؛ وهذا يتعارض مع حد المشرف في Constitution §8 (المتابعة، إدارة الفريق، فروق الجرد فقط). توجد 4 عضويات مشروع نشطة حاليًا مرتبطة بهذا الدور.
+7. لا يُسمح بتعديل دور النظام عن طريق انتحال JWT أو ادعاء جلسة Owner. تحديث الصلاحيات المدمجة سيظل عبر مسار Owner-only الفعلي، أو يبقى بوابة تسليم صريحة.
+8. خطأ تطبيق SQL الأول كان `42702 column reference project_id is ambiguous` في `CREATE POLICY`. ملف الترحيل الكبير غير الصحيح حُذف من `main` قبل التطبيق. تاريخ Supabase لا يحتوي LVE-849؛ لم يتغير المخطط أو الدور أو السياسات، ولم تُكتب بيانات.
+
+**التنفيذ المعتمد من هذه النقطة:**
+- Phase 1: إضافة عمود `count_sessions.supervisor_member_id` فقط (لا جدول جديد)، FK إلى `count_members(id)` مع تحقق same-project/active Supervisor، وRPC آمن Owner/Admin لتعيين/إلغاء مشرف العملية مع audit واضح. لا تغيير في trigger أو RPC أو status الخاص بـ`count_assignments` للعدادين.
+- Phase 2: فصل خيار «مشرف العملية» في Admin عن «إسناد أفراد الجرد»؛ قائمة المشرفين تعتمد الصلاحية الفعلية، وقائمة العدّادين تستبعد أي عضوية تملك `app.supervisor.access`. عرض المشرف الحالي وتغيير/إلغاء ربطه من تفاصيل العملية.
+- Phase 3: عزل `can_read_count_session` وRLS لكل بيانات العملية وRPCs المؤشرات والتفاصيل والتخزين على `supervisor_member_id`; إبقاء Admin/Monitor/Counter/Owner على مساراتهم. المشرف لا يستطيع تعديل دورة حياة العملية أو التصدير/الاعتماد/الاستيراد/الكتالوج.
+- Phase 4: Realtime: لا project topic للمشرف؛ قناته الشخصية تستقبل فقط تغييرات تكليفه، وقناة العملية لا تقبل إلا العملية المسندة إليه. منع session broadcasts غير المرتبطة.
+- Phase 5: تعديل Supervisor للتحميل حسب العمليات المرئية، استبعاد هويته من فريق العد ومؤشرات العد، وإبقاء team rotation للمندوبين فقط.
+- Phase 6: اختبار SQL rollback + unit/Playwright/CI؛ تحديث التقارير والحالة والتسليم.
+
+**الضوابط:** `main` فقط؛ لا جداول جديدة؛ لا مشاريع/فروع؛ لا تعديل RAWAEA ERP/SMART ERP؛ لا بيانات QA دائمة؛ لا مساس بـQA_P3؛ لا اختبارات دورة التطبيقات الكاملة قبل اكتمال Monitor.
+
+**Last verified point:** Discovery/design correction complete; no LVE-849 database migration has been applied. The invalid migration source was removed.
+**Files changed for this correction:** failed migration file deleted; plan/current state/handover/report updated. No application or database schema change yet.
+**Next step:** implement and verify the additive `count_sessions.supervisor_member_id` schema/RPC phase, preserving count-only assignment invariants.
+
+---
+## IN PROGRESS — LVE-849 Supervisor Operation-Binding Isolation (15 DEC 2026)
+
 **الهدف الحاكم:** لا يرى مشرف الجرد ولا يتلقى بيانات أو أحداث أي عملية إلا العملية التي ربطه بها مالك النظام من شاشة العملية في Admin. عضوية المشروع تتيح دخول التطبيق فقط؛ صفه الخاص في count_assignments هو رابط العملية المعتمد. لا جدول جديد.
 
 **آخر baseline:** LVE-848 tested HEAD 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813؛ docs HEAD قبل LVE-849 fde9024e85c10e44e4143c7b830552d0c24bb3eb. Branch inventory: main فقط.
