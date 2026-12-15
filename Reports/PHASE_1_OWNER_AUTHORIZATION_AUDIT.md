@@ -82,3 +82,17 @@ Live trigger inspection confirms `count_audit_skip_platform_owner_actor` calls `
 - All inspected helper functions use SECURITY DEFINER and an empty search_path. They must remain narrowly scoped and authenticated; do not blanket-revoke or broadly expose them.
 
 **Updated determination:** RLS is enabled on CountFlow base tables, but universal Owner direct CRUD is **not proven**. The missing table grants and intentionally restricted ledgers must be reconciled with actual UI/RPC call paths. Phase 1 remains OPEN.
+
+
+## 9. Correction — column-level grants are part of the security model
+
+A follow-up query inspected `information_schema.column_privileges`. The earlier table-level `has_table_privilege` matrix is **not sufficient** to infer access gaps: several sensitive tables intentionally use column-level grants. In particular:
+
+- `count_platform_settings`: authenticated may SELECT only `id, license_emails, updated_at`, and UPDATE only `license_emails, updated_by, updated_at`. `owner_user_id` is not readable or writable. anon has no column access. This exactly supports the current license-notification screen while protecting the immutable Owner UUID. **No grant change is needed.**
+- `count_catalog_products`: authenticated has column-level SELECT/INSERT/UPDATE on the approved product fields and table-level DELETE; RLS policies still restrict Owner writes. The earlier table-level-only output did not mean the CRUD path was missing.
+- `count_clients`, `count_client_members`, `count_client_products`, `count_roles`, and several others also have scoped column-level grants despite false table-level privilege checks.
+- `count_audit_log` and `count_client_audit_log` intentionally omit UPDATE/DELETE; retain append-only evidence.
+- Some entities are intentionally read-only at the table layer and may be managed through SECURITY DEFINER RPCs or Edge Functions. Their call paths must be traced before classifying them as gaps.
+
+**Corrected determination:** do not add blanket table grants. The license-notification read/update path has the exact required column grants and Owner-only RLS policies. Its separation from Owner credentials remains in source; the remaining UI gap is real employee-account visibility testing, not a missing database grant.
+
