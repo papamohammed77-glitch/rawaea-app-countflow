@@ -787,20 +787,29 @@ test("Client Balance decimal arithmetic preserves purchase-unit to base-unit val
 
 test("Client Balance sums expected, counted and variance across locations using exact base-unit decimals", () => {
   const source=read("functions/counting-export-session/index.ts");
-  const start=source.indexOf("function decimalToScaled(");
-  const end=source.indexOf("function excelColumn(",start);
-  assert.ok(start>=0&&end>start);
-  const helpers=source.slice(start,end)
+  const decimalStart=source.indexOf("function decimalToScaled(");
+  const decimalEnd=source.indexOf("function excelColumn(",decimalStart);
+  const sumStart=source.indexOf("function sumReconciliationQuantity(",decimalEnd);
+  const sumEnd=source.indexOf("\n}",sumStart)+2;
+  assert.ok(decimalStart>=0&&decimalEnd>decimalStart&&sumStart>=decimalEnd&&sumEnd>sumStart);
+
+  const decimalHelpers=source.slice(decimalStart,decimalEnd)
     .replace(/value: unknown/g,"value")
     .replace(/scale: number/g,"scale")
     .replace(/numerator: bigint/g,"numerator")
     .replace(/denominator: bigint/g,"denominator")
-    .replace(/lines:any\[\]/g,"lines")
-    .replace(/field:string/g,"field")
-    .replace(/: bigint \| null/g,"")
+    .replace(/value: bigint/g,"value")
+    .replaceAll(": bigint | null","")
     .replace(/: bigint/g,"")
     .replace(/: number/g,"");
-  const {sumReconciliationQuantity}=new Function(helpers+"; return {sumReconciliationQuantity};")();
+  const {decimalToScaled,scaledToNumber}=new Function(decimalHelpers+"; return {decimalToScaled,scaledToNumber};")();
+
+  const sumHelper=source.slice(sumStart,sumEnd)
+    .replace("lines:any[]","lines")
+    .replace("field:string","field")
+    .replace(":number|null","");
+  const sumReconciliationQuantity=new Function("decimalToScaled","scaledToNumber",sumHelper+"; return sumReconciliationQuantity;")(decimalToScaled,scaledToNumber);
+
   const locations=[
     {expected_quantity:"40.25",counted_quantity:"30.25",variance_quantity:"-10"},
     {expected_quantity:"59.75",counted_quantity:"49.75",variance_quantity:"-10"},
@@ -810,7 +819,7 @@ test("Client Balance sums expected, counted and variance across locations using 
   assert.equal(sumReconciliationQuantity(locations,"variance_quantity"),-20);
   assert.equal(sumReconciliationQuantity([{expected_quantity:null}],"expected_quantity"),null);
   assert.equal(sumReconciliationQuantity([{expected_quantity:"0"}],"expected_quantity"),0);
-});
+});;
 test("Client Balance workbook is RTL and contains no image or drawing parts", () => {
   const source=read("functions/counting-export-session/index.ts");
   assert.match(source,/rightToLeft="1"/);

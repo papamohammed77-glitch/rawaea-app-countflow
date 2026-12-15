@@ -151,6 +151,12 @@ function roundDivide(numerator: bigint, denominator: bigint): bigint {
 function scaledToNumber(value: bigint, scale: number): number {
   return Number(value) / Number(10n ** BigInt(scale));
 }
+function excelColumn(index: number) {
+  let n=index+1, out="";
+  while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}
+  return out;
+}
+
 function sumReconciliationQuantity(lines:any[],field:string):number|null {
   let total=0n,hasValue=false;
   for(const line of lines){
@@ -162,11 +168,6 @@ function sumReconciliationQuantity(lines:any[],field:string):number|null {
   return hasValue?scaledToNumber(total,4):null;
 }
 
-function excelColumn(index: number) {
-  let n=index+1, out="";
-  while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}
-  return out;
-}
 function clientSheetXml(rows: unknown[][], widths: number[], options: {filter?:boolean} = {}) {
   const maxCols=Math.max(widths.length,...rows.map(r=>r.length),1);
   const cols=widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("");
