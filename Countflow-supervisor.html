@@ -208,6 +208,12 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
  if(tab==='today'){await loadLive();return}
  if(tab==='operations'){renderOperationLists();return}
  if(tab==='team'){
+  assignmentRows=[];
+  $('assignmentList').innerHTML='<div class="heat-empty">جار تحميل توزيع الفريق…</div>';
+  $('membersList').innerHTML='<div class="heat-empty">جار تحميل أعضاء التكليف…</div>';
+  $('assignMember').innerHTML='<option value="">جار تحميل المندوبين…</option>';$('assignMember').disabled=true;
+  $('assignLocation').innerHTML='<option value="">جار تحميل المواقع…</option>';$('assignLocation').disabled=true;
+  $('assignTask').disabled=true;
   await loadMembers();
   const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
   countCapableMembers=Array.isArray(team)?team:[];
