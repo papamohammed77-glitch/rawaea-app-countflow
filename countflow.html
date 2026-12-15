@@ -857,7 +857,16 @@ async function syncQueue(){
     if(metaError){await sb.storage.from('counting-evidence').remove([storagePath]);await queuePut({...x,sync_error:'تعذر حفظ بيانات صورة الدليل؛ بقي السجل محفوظاً.',failed_at:new Date().toISOString()});continue}
    }
   }
-  await queueDelete(x.client_event_id);synced++;
+  try{
+   await queueDelete(x.client_event_id);
+  }catch(queueError){
+   // The server commit is already confirmed. Keep the local row; the idempotency check makes the next sync safe.
+   console.warn('Counter server commit succeeded but local queue removal failed',queueError);
+   $('assignmentHint').textContent='تم حفظ العملية على الخادم، لكن تعذر حذف نسختها المحلية. سيعاد التحقق منها بأمان عند المزامنة التالية.';
+   await queueCount();
+   return false;
+  }
+  synced++;
  }
  await queueCount();
  if(synced){try{localStorage.setItem('countflow-last-successful-sync:'+projectId+':'+memberId+':'+device,String(Date.now()))}catch(_){}toast('تمت مزامنة '+synced+' عملية');await loadHistory();await loadRecountTasks();}
