@@ -1,30 +1,63 @@
 # Admin Source Split Manifest
 
 **Source file:** `countflow-admin.html`
-**Source branch:** `main` at base commit `6c3f3627bf9d47b355f17e4a7900543f3655c823`
-**Total line count:** 5462
-**Number of section files created:** 19
+**Source total lines:** 5462
+**Number of section files:** 22
 
-| Section File | Line Range | Title | Line Count |
-|---|---:|---|---:|
-| `section_01.md` | 1–300 | Document Head and Shared CSS | 300 |
-| `section_02.md` | 301–600 | Admin Shell, Navigation and Overview Markup | 300 |
-| `section_03.md` | 601–900 | Catalog, Item and Operation Forms | 300 |
-| `section_04.md` | 901–1200 | Owner Tools, License/Audit Views and Script Foundation | 300 |
-| `section_05.md` | 1201–1500 | Project, Location and Product Data Loading | 300 |
-| `section_06.md` | 1501–1800 | Team Members, Accounts and Role Rendering | 300 |
-| `section_07.md` | 1801–2100 | Catalog Import Mapping and Identity Validation | 300 |
-| `section_08.md` | 2101–2400 | Product Import Validation, Commit and History | 300 |
-| `section_09.md` | 2401–2700 | Audit Labels and Session Workflow Controls | 300 |
-| `section_10.md` | 2701–3000 | Platform Overview, Global Operations and Realtime | 300 |
-| `section_11.md` | 3001–3300 | Operation Supervisor/Team Assignment and KPIs | 300 |
-| `section_12.md` | 3301–3600 | Exports, Reconciliation and Owner Ledger Logic | 300 |
-| `section_13.md` | 3601–3900 | Product Units, Barcode Generation and Unit Metadata | 300 |
-| `section_14.md` | 3901–4200 | Catalog Item Editor, Identity and Image Handling | 300 |
-| `section_15.md` | 4201–4500 | Client Directory, Locations and Customer Summary | 300 |
-| `section_16.md` | 4501–4800 | Client Manager and Role Administration | 300 |
-| `section_17.md` | 4801–5100 | Role Membership and Global Catalog Image Utilities | 300 |
-| `section_18.md` | 5101–5400 | Admin Event Wiring, Workspace Resolution and Bootstrap | 300 |
-| `section_19.md` | 5401–5462 | Final UI Binding and Startup Completion | 62 |
+| Section File | Start Line | End Line | Line Count |
+|---|---:|---:|---:|
+| `section_001.md` | 1 | 249 | 249 |
+| `section_002.md` | 250 | 498 | 249 |
+| `section_003.md` | 499 | 747 | 249 |
+| `section_004.md` | 748 | 996 | 249 |
+| `section_005.md` | 997 | 1245 | 249 |
+| `section_006.md` | 1246 | 1494 | 249 |
+| `section_007.md` | 1495 | 1743 | 249 |
+| `section_008.md` | 1744 | 1992 | 249 |
+| `section_009.md` | 1993 | 2241 | 249 |
+| `section_010.md` | 2242 | 2490 | 249 |
+| `section_011.md` | 2491 | 2739 | 249 |
+| `section_012.md` | 2740 | 2988 | 249 |
+| `section_013.md` | 2989 | 3237 | 249 |
+| `section_014.md` | 3238 | 3486 | 249 |
+| `section_015.md` | 3487 | 3735 | 249 |
+| `section_016.md` | 3736 | 3984 | 249 |
+| `section_017.md` | 3985 | 4233 | 249 |
+| `section_018.md` | 4234 | 4482 | 249 |
+| `section_019.md` | 4483 | 4731 | 249 |
+| `section_020.md` | 4732 | 4980 | 249 |
+| `section_021.md` | 4981 | 5229 | 249 |
+| `section_022.md` | 5230 | 5462 | 233 |
 
-**Confirmation:** No lines omitted; all lines covered sequentially.
+**Verification:** No lines omitted; no overlaps; every section ≤ 250 lines.
+
+**`wc -l Reports/admin_sections/section_*.md` output:**
+
+```text
+ 249 Reports/admin_sections/section_001.md
+ 249 Reports/admin_sections/section_002.md
+ 249 Reports/admin_sections/section_003.md
+ 249 Reports/admin_sections/section_004.md
+ 249 Reports/admin_sections/section_005.md
+ 249 Reports/admin_sections/section_006.md
+ 249 Reports/admin_sections/section_007.md
+ 249 Reports/admin_sections/section_008.md
+ 249 Reports/admin_sections/section_009.md
+ 249 Reports/admin_sections/section_010.md
+ 249 Reports/admin_sections/section_011.md
+ 249 Reports/admin_sections/section_012.md
+ 249 Reports/admin_sections/section_013.md
+ 249 Reports/admin_sections/section_014.md
+ 249 Reports/admin_sections/section_015.md
+ 249 Reports/admin_sections/section_016.md
+ 249 Reports/admin_sections/section_017.md
+ 249 Reports/admin_sections/section_018.md
+ 249 Reports/admin_sections/section_019.md
+ 249 Reports/admin_sections/section_020.md
+ 249 Reports/admin_sections/section_021.md
+ 233 Reports/admin_sections/section_022.md
+5462 total
+```
+
+**Source line sum:** 5462
+**Maximum `wc -l` section count:** 249
