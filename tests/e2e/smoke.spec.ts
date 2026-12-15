@@ -997,7 +997,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
   }, { membershipMode, accountRoleAccess });
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -1040,12 +1040,13 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var container=document.createElement("div");container.className="swal2-container swal2-center swal2-backdrop-show";container.style.cssText="position:fixed;inset:0;display:grid;place-items:center;z-index:1300;pointer-events:auto;visibility:visible;opacity:1";var popup=document.createElement("div");popup.className="swal2-popup swal2-modal swal2-show";popup.style.cssText="display:flex;visibility:visible;opacity:1";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){container.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);container.appendChild(popup);document.body.appendChild(container);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked" }) => {
     const seedEntries = options.seedEntries;
     const membershipMode = options.membershipMode;
     const assignmentMode = options.assignmentMode;
     const projectVisibility = options.projectVisibility;
     const sessionStatus = options.sessionStatus;
+    const deviceStatus = options.deviceStatus;
     const user = {
       id: "qa-counter-user",
       email: "qa.counter@example.invalid",
@@ -1241,7 +1242,12 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
         calls.push({ name, args });
         if (name === "count_my_project_app_memberships") return { data: membershipMode === "active" ? [{ ...member }] : [], error: null };
         if (name === "count_get_assignment_scope") return { data: assignmentScope, error: null };
-        if (name === "count_touch_presence") return { data: { ok: true, session_status: "active", device_status: "active" }, error: null };
+        if (name === "count_touch_presence") {
+          const resolvedDeviceStatus = (window as any).__countflowMockDeviceStatus || deviceStatus;
+          return { data: resolvedDeviceStatus === "active"
+            ? { ok: true, session_status: "active", device_status: "active" }
+            : { ok: false, session_status: "active", device_status: resolvedDeviceStatus }, error: null };
+        }
         if (name === "count_report_device_queue") return { data: { session_status: "active", pending_queue_count: args?.p_pending_count || 0 }, error: null };
         if (name === "count_get_gamification_snapshot") return { data: {
           member: { points: 0, counted_items: 0, completed_slots: 0, target_slots: 0, progress_percent: null },
@@ -1355,7 +1361,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     (window as any).__countflowMockCalls = calls;
     (window as any).__countflowMockQueryCalls = queryCalls;
     (window as any).__countflowMockAuthState = authState;
-  }, { seedEntries, membershipMode, assignmentMode, projectVisibility, sessionStatus });
+  }, { seedEntries, membershipMode, assignmentMode, projectVisibility, sessionStatus, deviceStatus });
 }
 
 async function selectCounterSiteAndShelf(page: Page, shelfCode = "QA_LOC_A1") {
@@ -1546,6 +1552,48 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(mock.reads.some((query: any) => query.table === "count_projects")).toBe(false);
     expect(mock.reads.some((query: any) => ["count_locations", "count_entries", "count_products", "count_recount_tasks"].includes(query.table))).toBe(false);
     expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
+  });
+
+  test("Counter enrolls devices through count_touch_presence and blocks pending or revoked devices", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "assigned", "visible", "active", "pending");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+
+    const card = page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await card.locator("button[data-open-session]").click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#assignmentHint")).toContainText("ينتظر اعتماد المشرف");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+
+    const pendingState = await page.evaluate(() => ({
+      presenceCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_touch_presence"),
+      directDeviceWrites: (window as any).__countflowMockQueryCalls.filter((call: any) => call.table === "count_devices" && ["insert", "upsert", "update"].includes(call.operation)),
+    }));
+    expect(pendingState.presenceCalls.length).toBeGreaterThan(0);
+    expect(pendingState.presenceCalls[0].args).toMatchObject({p_session_id:"qa-counter-session",p_state:"online"});
+    expect(pendingState.directDeviceWrites).toHaveLength(0);
+
+    await page.evaluate(() => { (window as any).__countflowMockDeviceStatus = "revoked"; });
+    await page.locator('#counterBottomNav button[data-tab="today"]').click();
+    await expectCounterToday(page);
+    await card.locator("button[data-open-session]").click();
+    await expect(page.locator("#assignmentHint")).toContainText("هذا الجهاز مبطل");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+
+    await page.evaluate(() => { (window as any).__countflowMockDeviceStatus = "active"; });
+    await page.locator('#counterBottomNav button[data-tab="today"]').click();
+    await expectCounterToday(page);
+    await card.locator("button[data-open-session]").click();
+    await expect(page.locator("#saveBtn")).toBeEnabled();
+    const approvedState = await page.evaluate(() => ({
+      calls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_touch_presence"),
+      directDeviceWrites: (window as any).__countflowMockQueryCalls.filter((call: any) => call.table === "count_devices" && ["insert", "upsert", "update"].includes(call.operation)),
+    }));
+    expect(approvedState.calls.length).toBeGreaterThanOrEqual(3);
+    expect(approvedState.directDeviceWrites).toHaveLength(0);
   });
 
   test("Today shows every assigned operation separately and opens only the selected active operation", async ({ page }) => {
