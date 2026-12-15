@@ -508,7 +508,7 @@
         <article><span class="cf-secondary-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><div><small>آخر نشاط عدّ</small><strong id="overviewLastActivity">—</strong></div></article>
        </div>
 
-       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>تفاصيل مساحة العمل النشطة</h3><p class="hint">تتبع الاختيار من القائمة الجانبية ولا تغيّر مؤشرات المنصة.</p></div></div>
+       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>تفاصيل مساحة العمل النشطة</h3></div></div>
        <div class="cf-overview-project-kpis">
         <article><small>ملفات التكليف ضمن نطاقك</small><strong id="kProjects">0</strong></article>
         <article><small>أصناف مساحة العمل النشطة</small><strong id="kProducts">0</strong></article>
@@ -588,8 +588,8 @@
  <details id="catalogWorkspaceSelector" class="cf-catalog-tools cf-catalog-search-manager" style="margin-top:8px">
   <summary><span>إدارة البحث والتصفية<small id="catalogFilterSummary" aria-live="polite">كل الأصناف · بيانات المؤسسة المحددة · الأصناف النشطة</small></span></summary>
   <div class="cf-catalog-tools-content cf-catalog-search-row">
-   <div class="field"><label for="catalogClientScope">المؤسسة</label><select id="catalogClientScope"><option value="">بدون تحديد مؤسسة</option></select><small id="catalogClientScopeLabel" class="hint" style="margin-top:5px">تحدد المؤسسة التي تظهر بياناتها المحلية ومواءماتها، ولا تقصر الدليل على أصنافها فقط.</small></div>
-   <div class="field"><label for="catalogMode">عرض الأصناف</label><select id="catalogMode"><option value="global">كل الأصناف</option><option value="project">أصناف التكليف الحالي</option></select><small class="hint" style="margin-top:5px">يتغير مصدر القائمة بين الدليل العام وأصناف التكليف المحدد.</small></div>
+   <div class="field"><label for="catalogClientScope">المؤسسة</label><select id="catalogClientScope"><option value="">بدون تحديد مؤسسة</option></select></div>
+   <div class="field"><label for="catalogMode">عرض الأصناف</label><select id="catalogMode"><option value="global">كل الأصناف</option><option value="project">أصناف التكليف الحالي</option></select></div>
    <div class="field"><label for="catalogCategoryFilter">التصنيف</label><input id="catalogCategoryFilter" placeholder="كل التصنيفات"></div>
    <div class="field"><label for="catalogStatusFilter">الحالة</label><select id="catalogStatusFilter"><option value="active">النشطة</option><option value="all">الكل</option><option value="inactive">الموقوفة</option></select></div>
   </div>
@@ -621,7 +621,7 @@
 </section>
 <div id="itemsImportModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="itemsImportTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="itemsImportTitle">استيراد الأصناف</h3><p id="itemsImportContext" class="hint">حدد العميل قبل بدء الاستيراد.</p></div><button id="itemsImportClose" type="button" class="soft">إغلاق</button></div><div id="itemsImportModalContent"><div id="clientCatalogImportContext" class="hidden"><details class="cf-catalog-tools" id="clientCatalogImportTools" data-owner-only><summary><span>استيراد الأصناف <small>مطابقة الباركود وكود المؤسسة بقائمة الأصناف · إنشاء الناقص · حفظ الاختلافات محلياً</small></span></summary><div class="cf-catalog-tools-content"><div class="panel"><h3>استيراد الأصناف</h3><p id="clientCatalogImportTarget" class="hint">اختر المؤسسة من محدد المؤسسة أعلى الدليل. الأصناف المطابقة ستُربط دون تعديل بيانات الصنف؛ الناقص منها فقط يُنشأ في قائمة الأصناف ثم يُربط بالمؤسسة.</p><div class="fields"><div class="field"><label for="clientCatalogImportFile">ملف أصناف المؤسسة (CSV / XLSX)</label><input id="clientCatalogImportFile" type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div></div><div class="actions"><button id="clientCatalogImportPreview" type="button" class="soft">قراءة الملف ومعاينة الأعمدة</button><button id="clientCatalogImportCommit" type="button" class="primary" disabled>استيراد وربط الأصناف</button><button id="clientCatalogImportReset" type="button" class="soft">إلغاء الملف</button></div><div id="clientCatalogImportMapping" class="hidden" style="margin-top:12px"></div><div id="clientCatalogImportPreviewText" class="hint" style="margin-top:10px"></div><div id="clientCatalogImportProgress" class="hint" style="margin-top:10px" aria-live="polite">لم يبدأ الاستيراد</div><div style="height:8px;background:#e8edf3;border-radius:99px;overflow:hidden;margin-top:6px"><div id="clientCatalogImportProgressFill" style="height:100%;width:0%;background:#2563eb;transition:width .15s"></div></div><div id="clientCatalogImportSummary" class="cf-catalog-import-summary"></div><div id="clientCatalogImportErrors" class="tablewrap" style="margin-top:10px"></div></div></div></details></div><div id="projectProductImportContext" class="hidden"><details class="cf-catalog-tools" id="projectProductImportTools"><summary><span>استيراد أصناف من ملف <small>CSV / XLSX / XLS · مطابقة الحقول ومعاينة النتائج وسجل الدفعات</small></span></summary><div class="cf-catalog-tools-content"><div class="panel">
       <h3>استيراد الأصناف من Excel / CSV</h3>
-      <p class="hint">ارفع ملف Excel أو CSV، وطابق الأعمدة وراجع العينة قبل الاعتماد. لا ينشئ استيراد الأصناف حركة مخزون. اختر «بيانات الأصناف فقط» إذا لم يتضمن الملف أرصدة مرجعية.</p>
+      <p class="hint">استيراد بيانات الأصناف لا ينشئ حركات مخزون.</p>
       <div class="fields">
        <div class="field"><label for="productImportFile">ملف الأصناف</label><input id="productImportFile" type="file" accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"></div>
        <div class="field"><label for="productImportSession">جلسة ربط الكميات والمواقع المرجعية (اختياري)</label><select id="productImportSession"><option value="">بيانات الأصناف فقط</option></select></div>
@@ -882,7 +882,7 @@
        </div>
        <div class="panel">
         <h3>استيراد جدول الأصناف</h3>
-        <p class="hint">يدعم CSV وExcel. الحقول: SKU، barcode، name، category، base_unit، units، expected_qty، location_code، image_url. الكميات المرجعية ترتبط بهذه العملية فقط ولا تُنشئ حركات مخزون.</p>
+        <p class="hint">يرتبط الرصيد المرجعي بالعملية المحددة فقط ولا ينشئ حركة مخزون.</p>
         <input id="operationImportFile" type="file" accept=".csv,.xlsx,.xls,text/csv">
         <div class="actions"><button id="operationPreviewImport" type="button" class="soft">معاينة الملف</button><button id="operationCommitImport" type="button" class="primary" disabled>اعتماد الاستيراد</button></div>
         <div id="operationImportPreview" class="hint" style="margin-top:10px"></div><div id="operationImportResult" class="hint"></div>
@@ -921,7 +921,7 @@
     </section>
 
     <section id="tab-owner-cockpit" class="section" data-owner-only>
-     <div class="headrow"><div><h2>لوحة المالك</h2><p class="hint">وصول شامل لسجلات العد مع أدوات تعديل وحذف محكومة بهوية المالك وقيود قاعدة البيانات.</p></div>
+     <div class="headrow"><div><h2>لوحة المالك</h2></div>
       <div class="actions" style="margin-top:0"><span id="ownerCockpitSecurityState" class="pill ok">تم التحقق من هوية المالك</span><button id="ownerCockpitRefresh" type="button" class="soft">تحديث اللوحة</button></div>
      </div>
      <div class="cf-owner-cockpit-kpis">
@@ -943,7 +943,7 @@
       <div class="cf-owner-cockpit-pager"><div><button id="ownerCockpitPrev" type="button" class="soft" disabled>السابق</button><button id="ownerCockpitNext" type="button" class="soft" disabled>التالي</button><span id="ownerCockpitPagerLabel" class="hint">—</span></div><span class="hint">50 سجلاً في الصفحة</span></div>
      </div>
      <div class="panel">
-      <div class="headrow"><div><h3>لوحة فروقات الرصيد المتوقع</h3><p class="hint">مقارنة بوحدة الأساس عبر محرك التسوية الموجود؛ هذه اللوحة للعرض فقط.</p></div>
+      <div class="headrow"><div><h3>لوحة فروقات الرصيد المتوقع</h3></div>
        <div class="field" style="min-width:min(360px,100%)"><label for="ownerCockpitVarianceSession">عملية الجرد</label><select id="ownerCockpitVarianceSession"><option value="">اختر عملية لعرض الفروقات</option></select></div></div>
       <div id="ownerCockpitVarianceSummary" class="cf-owner-cockpit-variance-kpis"><div class="stat"><small>المتوقع</small><strong>—</strong></div><div class="stat"><small>المعدود</small><strong>—</strong></div><div class="stat"><small>الفرق</small><strong>—</strong></div><div class="stat"><small>التغطية</small><strong>—</strong></div></div>
       <div class="cf-owner-cockpit-note">الرصيد المتوقع Snapshot محمي بعد بدء العد أو التسوية. لا توجد أوامر تعديل للأرصدة المرجعية في لوحة المالك؛ تعديل سجل العد لا يغيّر ملف الرصيد المتوقع.</div>
@@ -3724,10 +3724,7 @@ function syncCatalogScopeControls(){
   select.value=state.catalogClientId||'';
  }
  select.disabled=projectMode;
- const label=$('catalogClientScopeLabel');
- if(label)label.textContent=projectMode
-  ?(state.project?.client_id?'يُحدد التكليف الحالي المؤسسة تلقائياً لحماية ارتباط الأصناف وبياناتها المحلية.':'هذا التكليف غير مرتبط بمؤسسة؛ لن تظهر مواءمات مؤسسة محلية.')
-  :'تحدد المؤسسة التي تظهر بياناتها المحلية ومواءماتها، ولا تقصر الدليل على أصنافها فقط.';
+ // The client-scope selector remains fully functional; helper prose is intentionally not rendered.
  updateCatalogFilterSummary();
 }
 function switchCatalogView(view){
