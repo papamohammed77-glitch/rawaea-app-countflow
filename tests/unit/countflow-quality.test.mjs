@@ -1051,7 +1051,7 @@ test("Admin startup event listeners target existing DOM elements and exclude rem
 
 test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky table headers", () => {
   const admin = read("countflow-admin.html");
-  const navTabs = [...admin.matchAll(/class="nav(?: active)?" data-tab="([^"]+)"/g)].map((match) => match[1]);
+  const navTabs = [...admin.matchAll(/class="nav[^"]*" data-tab="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(navTabs, ["overview", "clients", "operations", "products", "roles", "members"]);
   assert.equal(new Set(navTabs).size, 6);
   assert.ok(navTabs.includes("operations"));
