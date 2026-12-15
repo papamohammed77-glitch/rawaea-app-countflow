@@ -4873,8 +4873,11 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   }
 
   assert.match(supervisor, /async function loadSupervisorTab\(tab=activeSupervisorTab\(\)\)/);
-  assert.match(supervisor, /if\(tab==='team'\)\{await Promise\.all\(\[loadMembers\(\),loadPresence\(\),loadShelfImages\(\),loadPendingIntakes\(\),loadUnknownCountEntries\(\)\]\);return\}/);
-  assert.match(supervisor, /if\(tab==='kpis'\)\{await Promise\.all\(\[loadLive\(\),loadKpis\(\),loadAlerts\(\)\]\);return\}/);
+  assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_project_count_capable_members[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadShelfImages\(\),loadPendingIntakes\(\),loadUnknownCountEntries\(\)/);
+  assert.match(supervisor, /if\(tab==='kpis'\)\{await Promise\.all\(\[loadMembers\(\),loadLive\(\),loadKpis\(\),loadAlerts\(\)\]\);return\}/);
+  assert.match(supervisor, /async function loadAll\(\)[\s\S]*?await Promise\.all\(\[loadLocations\(\),loadProducts\(\),loadSessions\(\)\]\);[\s\S]*?await loadSupervisorTab\(\);await subscribe\(\)/);
+  assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function refreshCockpitAuthoritatively"),supervisor.indexOf("function handleBroadcast")), /await loadAssignments\(\)/,
+    "Assignment data must not refresh in workspaces that do not use Team.");
   assert.match(supervisor, /if\(project&&session&&!document\.hidden&&activeSupervisorTab\(\)==='today'\)refreshHeatmapAuthoritatively\(\)/);
   assert.match(supervisor, /event\.key==='ArrowLeft'/);
   assert.match(supervisor, /event\.key==='ArrowRight'/);
