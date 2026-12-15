@@ -2,7 +2,19 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-15
-**Last Verified Commit:** `67c39a79f99b399c9f3fd14b84cabefb1a5521ef` (Owner Cockpit CI green; live DB/RLS/variance verified; Owner browser click pending)
+**Last Verified Commit:** `ddf46b0bbcc689dcff7527b32d789ebe60ce3421` (recovery plan recorded; read-only audit in progress)
+
+---
+
+## 0. CURRENT TAKEOVER — 15 DECEMBER 2026
+
+**Recovery plan:** `Reports/RECOVERY_AND_GAP_CLOSURE_PLAN_2026-12-15.md`.  
+**Phase 0:** COMPLETE. Baseline main was `3c2ef0a70e2ef2a42f80ee56ed07c904b78df814`; it was documentation-only. Both workflows passed on that baseline. Main is the only branch.  
+**Phase 1:** READ-ONLY authorization audit IN PROGRESS. CountFlow base tables have RLS enabled; four views use `security_invoker=true`. Owner CRUD coverage is not yet proven across every CountFlow entity; immutable/audit/append-only entities require explicit classification.  
+**Critical external finding:** Supabase advisor reports 65 public tables without RLS. They are outside the CountFlow table family and Constitution scope; do not modify them without a separate owner-approved plan.  
+**Prior mandatory gate:** Owner Cockpit `QA_P3_` fixture remains intentionally present. Owner browser `CLICK_OK` and FK-safe cleanup are still pending under Constitution §15. Do not clean before confirmation.
+
+**Next exact step:** finish the CountFlow table-by-table authorization matrix (RLS policies, table grants, RPCs, views and Storage policies), then propose minimal safe changes. No app or database changes have been made in this takeover.
 
 ---
 
