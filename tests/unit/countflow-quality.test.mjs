@@ -4833,3 +4833,62 @@ test("Supervisor displays direct unresolved count_entries read-only within the s
   assert.ok(source.includes("background:#fff7cc"));
   assert.ok(source.includes("border:1px solid #dc2626"));
 });
+
+
+
+test("Supervisor task workspaces separate monitoring, team exceptions and performance while preserving source paths", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  const todayStart = supervisor.indexOf('<div id="tab-today"');
+  const operationsStart = supervisor.indexOf('<div id="tab-operations"');
+  const teamStart = supervisor.indexOf('<div id="tab-team"');
+  const kpisStart = supervisor.indexOf('<div id="tab-kpis"');
+  const detailStart = supervisor.indexOf('</section></main><div id="entryDetailModal"');
+  assert.ok(todayStart >= 0 && operationsStart > todayStart && teamStart > operationsStart && kpisStart > teamStart && detailStart > kpisStart);
+
+  const appStart = supervisor.indexOf('<section id="app"');
+  const navStart = supervisor.indexOf('<div class="tabs nav-tabs"');
+  const projectContext = supervisor.slice(appStart, navStart);
+  const today = supervisor.slice(todayStart, operationsStart);
+  const operations = supervisor.slice(operationsStart, teamStart);
+  const team = supervisor.slice(teamStart, kpisStart);
+  const kpis = supervisor.slice(kpisStart, detailStart);
+
+  assert.doesNotMatch(projectContext, /id="(?:activeMembers|productTotal|entryTotal|locationTotal)"/,
+    "The project selector must not mix project totals with the selected-session count.");
+  assert.match(kpis, /id="activeMembers"/);
+  assert.match(kpis, /id="productTotal"/);
+  assert.match(kpis, /id="locationTotal"/);
+  assert.doesNotMatch(kpis, /id="entryTotal"/);
+  assert.match(today, /id="selectedOperationSummary"/);
+  assert.match(today, /id="heatmapPanel"/);
+  assert.doesNotMatch(today, /shelfImagesPanel|pendingIntakesPanel|unknownCountEntriesPanel|teamPulse|liveRows|alertsList/,
+    "Today must remain a focused operational overview.");
+  assert.match(operations, /id="operationSearch"/);
+  assert.match(operations, /id="operationStatusFilter"/);
+  for (const id of ["assignmentList", "assignMember", "assignLocation", "membersList", "teamPulse", "shelfImagesPanel", "pendingIntakesPanel", "unknownCountEntriesPanel"]) {
+    assert.ok(team.includes('id="' + id + '"'), "Team workspace missing " + id);
+  }
+  for (const id of ["kpiSummary", "memberKpiTable", "liveRows", "alertsList", "liveToday", "liveMinute"]) {
+    assert.ok(kpis.includes('id="' + id + '"'), "KPI workspace missing " + id);
+  }
+
+  assert.match(supervisor, /async function loadSupervisorTab\(tab=activeSupervisorTab\(\)\)/);
+  assert.match(supervisor, /if\(tab==='team'\)\{await Promise\.all\(\[loadMembers\(\),loadPresence\(\),loadShelfImages\(\),loadPendingIntakes\(\),loadUnknownCountEntries\(\)\]\);return\}/);
+  assert.match(supervisor, /if\(tab==='kpis'\)\{await Promise\.all\(\[loadLive\(\),loadKpis\(\),loadAlerts\(\)\]\);return\}/);
+  assert.match(supervisor, /if\(project&&session&&!document\.hidden&&activeSupervisorTab\(\)==='today'\)refreshHeatmapAuthoritatively\(\)/);
+  assert.match(supervisor, /event\.key==='ArrowLeft'/);
+  assert.match(supervisor, /event\.key==='ArrowRight'/);
+  assert.match(supervisor, /event\.key==='Home'/);
+  assert.match(supervisor, /event\.key==='End'/);
+  assert.match(supervisor, /setAttribute\('aria-selected',selected\?'true':'false'\)/);
+  assert.match(supervisor, /count_rotate_session_member/);
+  assert.match(supervisor, /count_pending_intakes/);
+  assert.match(supervisor, /count_entries/);
+  assert.doesNotMatch(supervisor, /سجلات مجهولة من المسار السابق/,
+    "Internal legacy-path explanation must not be shown to supervisors.");
+
+  const bodyMarkup = supervisor.slice(supervisor.indexOf("<body>"), supervisor.indexOf("<script>", supervisor.indexOf("<body>")));
+  const staticIds = [...bodyMarkup.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]);
+  const duplicates = staticIds.filter((id, index) => staticIds.indexOf(id) !== index);
+  assert.deepEqual([...new Set(duplicates)], [], "Supervisor markup must not contain duplicate static element IDs.");
+});
