@@ -1153,7 +1153,7 @@ test("Admin exposes one unified operations entry and distinct client/task scopes
   assert.match(admin, /id="sessionTeam"[^>]*multiple/);
   assert.match(admin, /db\.rpc\('count_create_task_for_client_v3',payload\)/);
   assert.ok(admin.includes("أصناف ملف التكليف") && admin.includes("دليل الأصناف"));
-  assert.ok(admin.includes("لا تُحذف أصنافه عند إغلاق أي جلسة جرد"));
+  assert.match(admin, /ENGINEERING INVARIANT: project catalog products are durable master records[\\s\\S]*Closing a count session must never delete them/);
   assert.ok(admin.includes("ملف التكليف المحدد"));
   assert.ok(admin.includes("إدارة العمليات"));
 });
@@ -1351,7 +1351,7 @@ test("Platform owner-only client administration, licensing and audit remain hidd
   assert.match(admin, /<section id="tab-license" class="section" data-owner-only>/);
   assert.match(admin, /data-tab="clients"[^>]*data-owner-only/);
   assert.match(admin, /data-subtab="license"[^>]*data-owner-only/);
-  assert.match(admin, /قائمة البريد أدناه مخصصة للإشعارات فقط/);
+  assert.match(admin, /قائمة عناوين البريد[\\s\\S]*ولا تُستخدم لمنح صلاحية دخول أو مالك/);
 });
 
 
