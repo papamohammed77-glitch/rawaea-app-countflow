@@ -4609,6 +4609,46 @@ test("Counter resolves a previously approved project barcode alias without writi
   assert.ok(rpcCalls.some(call=>call.name==="count_resolve_product_barcode_alias"&&call.args.p_barcode==="ALIAS-OLD"));
   assert.ok(!queryCalls.some(call=>call.sku==="ALIAS-OLD"),"The approved alias must resolve before falling through to SKU search.");
 });
+test("Counter IndexedDB queue deletion closes connections on abort and preserves retry safety after a server commit", async () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("async function queueDelete(");
+  const end=source.indexOf("function counterStateKey(",start);
+  assert.ok(start>=0&&end>start,"Queue delete helper must be independently testable");
+  const helper=source.slice(start,end);
+  let transaction=null,closed=0,deletedKey=null;
+  const fakeDb=async()=>({
+    transaction(store,mode){
+      transaction={
+        objectStore(name){return {delete(key){deletedKey=key;return {};}}},
+        oncomplete:null,onerror:null,onabort:null,error:null
+      };
+      return transaction;
+    },
+    close(){closed++;}
+  });
+  const queueDelete=vm.runInNewContext("(()=>{"+helper+";return queueDelete})()",{db:fakeDb,Promise,Error});
+  const first=queueDelete("event-success");
+  await Promise.resolve();
+  assert.equal(deletedKey,"event-success");
+  transaction.oncomplete();
+  await first;
+  assert.equal(closed,1,"Successful IndexedDB delete must close its database connection");
+
+  const second=queueDelete("event-abort");
+  await Promise.resolve();
+  transaction.onabort();
+  await assert.rejects(second,/COUNTER_QUEUE_DELETE_ABORTED/);
+  assert.equal(closed,2,"Aborted IndexedDB delete must also close its database connection");
+
+  const syncStart=source.indexOf("async function syncQueue(){");
+  const syncEnd=source.indexOf("let syncQueueInFlight=null;",syncStart);
+  const syncCore=source.slice(syncStart,syncEnd);
+  assert.ok(syncCore.includes("The server commit is already confirmed")||syncCore.includes("server commit is already confirmed"));
+  assert.ok(syncCore.includes("local queue removal failed"));
+  assert.ok(syncCore.includes("await queueCount();"));
+  assert.ok(syncCore.includes("return false;"),"A failed local dequeue must leave the event queued for safe idempotent replay");
+});
+
 test("Counter queue persists an atomic insertion order for dependent offline intake records", () => {
   const source=read("countflow.html");
   assert.ok(source.includes("indexedDB.open(DB,3)"));
