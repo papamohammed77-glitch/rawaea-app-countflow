@@ -1,3 +1,20 @@
+# LVE-2026-12-15-PHASE1-SOURCE-INVENTORY — OWNER UI AND APP DATA PATHS RECORDED
+
+**Status:** Phase 1 remains OPEN; discovery and source inventory recorded, live employee-account acceptance and full RPC/Edge authorization tests not yet completed.  
+**Current specification:** `Reports/CONSTITUTION.md` v4.1 (six separate Admin root tabs).  
+**Detailed evidence:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.
+
+- Admin source marks License, Audit, Owner Cockpit, Clients and several other controls `data-owner-only`; `showApp()` hides them for non-Owner sessions. Existing mock test covers License and Cockpit visibility, but no live employee account acceptance is recorded.
+- `count_platform_settings` is correctly secured by narrow column grants plus Owner-only RLS; do not change its grants.
+- Admin login text incorrectly says only Owner can sign in; fix during Admin UX simplification.
+- Six root tabs are now the accepted requirement: Overview, Clients, Operations, Items, Roles & Permissions, Users. Do not merge Users and Roles.
+- Source inventory identifies Admin direct table/RPC/Edge surfaces; Supervisor and Control still read legacy pending-intake tables while Counter uses direct `count_entries` unknown records. Convergence belongs to the later Supervisor/Monitor stage.
+- No app or database writes have been made in Phase 1. No unrelated RLS changes.
+
+**Next:** finish tracing sensitive Admin RPCs and Edge Functions; define live non-Owner test protocol; then implement only proven authorization gaps.
+
+---
+
 # LVE-2026-12-15-PHASE1-OWNER-UI-AND-GRANT-VERIFICATION — NO BLANKET GRANTS
 
 **Status:** Phase 1 read-only discovery recorded; complete source/RPC path tracing and live employee tests remain OPEN.  
