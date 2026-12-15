@@ -1,3 +1,16 @@
+## ACTIVE TASK — LVE-848 Supervisor UX Simplification (15 DEC 2026)
+
+**Plan:** `Reports/LVE-848_SUPERVISOR_UX_REBUILD_PLAN.md`  
+**Plan commit:** `fb3b4a95f7f8bc6af72988b01d3afb26e97b6fc6`  
+**Baseline:** repository HEAD before plan commit `56f04a71855600a66e8a9705770104d2280498b0`; Supervisor source `Countflow-supervisor.html` blob `52c15e5b71fd50078188a29fb95b6c75a691502c`.  
+**Scope:** Supervisor only. No Supabase/schema/Auth/RLS/RPC/Storage changes. Monitor remains separate. Do not run whole-system workflow acceptance yet.  
+**Phase 0:** inspection complete — four existing tabs retained; Today is overloaded with team, evidence, exceptions, recent counts, and alerts; project-level and session-level metrics are mixed in the global header.  
+**Phase 1:** in progress — reorganize screen ownership, separate project/session metrics, load the active tab only, and add RTL keyboard navigation.  
+**Last verified point:** plan committed; application changes not yet committed.  
+**Next step:** implement Phase 1 in `Countflow-supervisor.html`, add source regression contracts, run relevant tests and CI, then update HANDOVER and this state.
+
+---
+
 ## CURRENT GAP CLOSURE UPDATE — 15 DECEMBER 2026
 
 **Authoritative gap report:** Reports/LVE-2026-12-15_GAP_CLOSURE_STATUS_AND_EXECUTION_PLAN.md  
