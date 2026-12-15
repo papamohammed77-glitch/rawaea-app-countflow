@@ -53,3 +53,32 @@ A further advisor warning reports multiple SECURITY DEFINER RPCs executable by a
 This report records read-only evidence only. No SQL DDL/DML, RLS, GRANT, RPC, trigger, Storage, Auth, source code, or production business-data change was made. No QA data was created or deleted. Existing `QA_P3_` fixtures remain pending the Owner's browser confirmation.
 
 **Next:** build the definitive per-entity authorization matrix from source call sites and RPC definitions, classify immutable entities, then propose the smallest safe RLS/GRANT/RPC changes and tests. Phase 1 is not closed yet.
+
+
+## 6. Exact authenticated table-grant gaps (second read-only query)
+
+The live privilege query confirms the following CountFlow base tables do **not** grant authenticated users all four direct table privileges (SELECT/INSERT/UPDATE/DELETE). Because table privileges are checked before RLS, an Owner policy alone cannot make a missing direct operation possible. Some of these tables may intentionally be RPC-managed or immutable; source call-site tracing is required before changing grants.
+
+- No authenticated SELECT/INSERT/UPDATE on: `count_catalog_products`, `count_client_members`, `count_client_products`, `count_clients`, `count_devices`, `count_location_barcode_aliases`, `count_platform_settings`, `count_product_barcode_aliases`, `count_roles`.
+- No authenticated INSERT/UPDATE/DELETE on: `count_audit_log` (SELECT/INSERT only; UPDATE/DELETE intentionally absent).
+- No authenticated INSERT/UPDATE/DELETE on: `count_client_audit_log` (SELECT only in the observed grants; audit semantics require preservation).
+- No authenticated UPDATE/DELETE on: `count_reconciliation_lines` (read/insert only; derived result evidence).
+- No authenticated SELECT on: `count_reconciliation_runs`, `count_recount_tasks` (write grants exist; read may be through views/RPCs).
+- No authenticated INSERT/UPDATE/DELETE on: `count_permissions`, `count_session_product_costs`, `count_session_team_members`, `count_session_teams`, `count_team_members`, `count_teams`, `count_user_accounts`, `count_user_audit_log` (varies by table; inspect each exact boolean matrix before action).
+- `count_presence` has INSERT/UPDATE/DELETE grants but no SELECT grant; RLS policies are self-write/read-scoped. This asymmetry must be checked against its client workflow.
+- `count_catalog_products` has DELETE privilege only; this aligns with the recent Owner-delete migration but means direct Owner SELECT/INSERT/UPDATE require the existing API/RPC path or additional grants.
+- `count_platform_settings` has no direct authenticated SELECT/INSERT/UPDATE/DELETE grant despite Owner RLS read/update policies; verify the credential/settings workflows use the intended protected RPC path.
+
+## 7. Owner audit suppression is a governance gap
+
+Live trigger inspection confirms `count_audit_skip_platform_owner_actor` calls `counting_private.suppress_platform_owner_audit_insert()`, which returns NULL for every Owner-originated `count_audit_log` INSERT. Therefore Owner actions are deliberately not persisted in this project audit ledger. The current Cockpit UI discloses that reason text is confirmation-only. This may be an intentional historical security rule, but it weakens accountability for platform-wide Owner changes. Do not silently remove the trigger; propose an append-only Owner audit design that records action metadata without creating an Owner-controlled route to rewrite/delete the audit trail.
+
+## 8. Authorization helper behavior
+
+- `counting_private.has_project_permission` first requires `is_countflow_account_active(auth.uid())`, then grants Owner bypass or checks project/client memberships and role permissions.
+- `counting_private.has_client_permission` likewise requires an active CountFlow account for non-Owner paths and has an Owner bypass.
+- `counting_private.is_supervisor(project)` returns true for the platform Owner, or a user with `team.manage` / `operation.manage`.
+- `counting_private.is_platform_owner` binds the singleton Owner UUID in `count_platform_settings` to `auth.uid()` and requires the Auth email to be confirmed.
+- All inspected helper functions use SECURITY DEFINER and an empty search_path. They must remain narrowly scoped and authenticated; do not blanket-revoke or broadly expose them.
+
+**Updated determination:** RLS is enabled on CountFlow base tables, but universal Owner direct CRUD is **not proven**. The missing table grants and intentionally restricted ledgers must be reconciled with actual UI/RPC call paths. Phase 1 remains OPEN.
