@@ -199,20 +199,23 @@ async function loadProjects(){
 async function loadAll(){
  if(!project)return;projectMembers=[];assignmentRows=[];countCapableMembers=[];
  $('projectTitle').textContent=project.name;$('projectCode').textContent=project.code+' · '+statusLabel(project.status);
- await Promise.all([loadMembers(),loadLocations(),loadProducts(),loadSessions()]);renderOperationLists();
- const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
- countCapableMembers=Array.isArray(team)?team:[];
- $('assignMember').innerHTML='<option value="">اختر مندوباً</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
- renderAssignmentLocationOptions();
- await loadAssignments();await loadSupervisorTab();await subscribe();
+ await Promise.all([loadLocations(),loadProducts(),loadSessions()]);renderOperationLists();
+ await loadSupervisorTab();await subscribe();
 }
 function activeSupervisorTab(){return document.querySelector('.nav-tabs [data-tab][aria-selected="true"]')?.dataset.tab||'today'}
 async function loadSupervisorTab(tab=activeSupervisorTab()){
  if(!project)return;
  if(tab==='today'){await loadLive();return}
  if(tab==='operations'){renderOperationLists();return}
- if(tab==='team'){await Promise.all([loadMembers(),loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return}
- if(tab==='kpis'){await Promise.all([loadLive(),loadKpis(),loadAlerts()]);return}
+ if(tab==='team'){
+  await loadMembers();
+  const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
+  countCapableMembers=Array.isArray(team)?team:[];
+  $('assignMember').innerHTML='<option value="">اختر مندوباً</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
+  renderAssignmentLocationOptions();await loadAssignments();
+  await Promise.all([loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return;
+ }
+ if(tab==='kpis'){await Promise.all([loadMembers(),loadLive(),loadKpis(),loadAlerts()]);return}
 }
 async function loadMembers(){
  const {data:rows,error}=await sb.from('count_members').select('id,user_id,display_name,username,role,status,last_seen_at,created_at').eq('project_id',project.id).order('created_at',{ascending:true}).limit(500);
@@ -763,7 +766,6 @@ async function refreshCockpitAuthoritatively(){
    if(!$('rotationModal').classList.contains('hidden'))closeRotationModal();
    await subscribe();
   }
-  await loadAssignments();
   await loadSupervisorTab();
  }catch(e){console.warn('[CountFlow Supervisor] authoritative refresh failed:',e);toast('تعذر تحديث بيانات التبويب الحالية؛ ستتم إعادة المحاولة.')}
  finally{cockpitRefreshBusy=false}
