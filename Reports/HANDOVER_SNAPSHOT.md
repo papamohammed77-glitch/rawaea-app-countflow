@@ -3,6 +3,7 @@
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-15
 **Latest verified application/test baseline:** 6986b61784e2a0302b094906df9bdd3f0676d1f7 (main only; documentation commits follow this tested baseline)
+**Latest documentation sync:** CURRENT_STATE.md bacfe55ac487c7058efd50be48ba2238c3ab2d0e; Reports/HANDOVER_SNAPSHOT.md is being synchronized in this commit.
 
 ---
 
@@ -37,7 +38,7 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 |-------|-------|--------|----------|
 | **Phase 1** | Owner authority, employee isolation, RPC/Edge/Storage review | 🟡 **PARTIAL** | Live DB authorization evidence in Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md; deployed employee-browser acceptance pending |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on b75e3ed; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
+| **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on 6986b617; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
 | **Phase 4** | Counter reliability/device approval | 🟡 **SOURCE + CI + LIVE DB E2E PASS; PHYSICAL DEVICE OPEN** | 57 Playwright discovered; 281/281 unit/source; 51 Counter / 52 production browser pass; rollback-only unknown-entry E2E and zero post-rollback proof in latest LVE. |
 | **Phase 5** | Supervisor/Control UX simplification | 🟡 **COPY CHANGE + CI PASS; USABILITY ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
 | **Phase 6** | Final security and release closure | ⏳ **OPEN** | All previous gates required |
