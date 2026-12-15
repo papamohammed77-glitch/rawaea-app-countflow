@@ -1,8 +1,8 @@
 # LVE-2026-12-15-PHASE4-COUNTER-RELIABILITY — CI PASS / LIVE UNKNOWN-ENTRY DB E2E PASS / PHYSICAL DEVICE GATE OPEN
 
-**Latest verified application/test HEAD:** 6986b61784e2a0302b094906df9bdd3f0676d1f7 (main only; no other branch).  
-**CI:** Counter Quality 49565736561 SUCCESS; Quality Gate 49565736515 SUCCESS.  
-**Playwright:** 57 discovered; 281/281 unit/source PASS; Counter 51 passed / 6 skipped; Production 52 passed / 5 skipped.
+**Latest verified application/test HEAD:** d10fea3030efe9e5658ba909904c47c9fa248f6c (main only; no other branch).  
+**CI:** Counter Quality 49569660171 SUCCESS; Quality Gate 49569660102 SUCCESS.  
+**Playwright:** 57 discovered; 282/282 unit/source PASS; Counter 51 passed / 6 skipped; Production 52 passed / 5 skipped.
 
 ## Confirmed Service Worker mock isolation fix
 - Failure artifact trace proved a registered application Service Worker bypassed Playwright API/CDN route mocks after reload and served the real Supabase SDK, causing fake QA credentials to hit real Auth and fail with invalid_credentials.
@@ -26,6 +26,7 @@
 - Admin login wording role-neutral; Owner-only License/Audit/Cockpit/Clients remain Owner-gated.
 - Counter idempotency, resolver-aware replay, sync-time freshness timestamp and IndexedDB queue recovery fixes remain in current tested source.
 - Supervisor/Control explanatory copy is shorter; the legacy pending-intake resolution path remains intentionally supported.
+- A final Admin UX pass removed redundant client-directory search/sort/pagination guidance and repeated catalog action explanation, shortened the client catalog import summary, and retained import matching rules and no-stock/no-financial-posting warnings; the source contract test covers both.
 
 ## Open gates — do not mark complete
 - Phase 1 employee real-browser acceptance and Owner override/audit semantics remain open.
