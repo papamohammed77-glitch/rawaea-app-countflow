@@ -2,13 +2,13 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-15
-**Last Verified Commit:** `ddf46b0bbcc689dcff7527b32d789ebe60ce3421` (recovery plan recorded; read-only audit in progress)
+**Latest verified application/CI baseline:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13 (documentation/LVE commits follow this tested application baseline)
 
 ---
 
 ## 0. CURRENT TAKEOVER — 15 DECEMBER 2026 (LATEST VERIFIED STATE)
 
-**Latest main:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13; branch inventory confirms main only.  
+**Latest verified application/CI baseline:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13; documentation/LVE updates follow it on main. Branch inventory confirms main only.  
 **Latest LVE:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md.  
 **Latest CI:** Counter Quality 49553645560 SUCCESS; Quality Gate 49553645844 SUCCESS.
 
@@ -40,29 +40,20 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 | **Phase 5** | Supervisor/Control UX simplification | 🟡 **COPY CHANGE + CI PASS; USABILITY ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
 | **Phase 6** | Final security and release closure | ⏳ **OPEN** | All previous gates required |
 
-**Last verified point:** Phase 1, Phase 2 and Phase 3 Part 1 CI CLOSED. Owner Cockpit source and both CI workflows are green on `67c39a7`; live Owner RLS update/delete, `count_is_platform_owner()` and heatmap variance are verified against isolated `QA_P3_` fixture. Owner visual `CLICK_OK` and cleanup remain pending by Constitution §15. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`.
+**Last verified application point:** CI is green on b75e3ed (280/280 unit/source; Counter browser 50 passed / 6 skipped; production browser 51 passed / 5 skipped). Phase 1's backend live authorization checks pass but deployed employee-browser acceptance is still open. Phase 2 remains closed. Phase 3 Owner Cockpit source/CI/live DB checks pass; Owner visual CLICK_OK and QA_P3 cleanup remain pending by Constitution §15. See Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md.
 
 ---
 
-## 2. THE NEXT TASK (Phase 3 — Owner God Mode + CI Fix)
+## 2. CURRENT NEXT TASKS — CONTINUE FROM THE VERIFIED BASELINE
 
-**Part 1 — Fix CI: COMPLETED.**
-- Both workflows passed on `772c0f1`: Counter Quality run `49371492063` (48 passed / 5 skipped); Quality Gate run `49371491962` (50 passed / 4 skipped).
-- Both discovered 54 tests and passed Unit/source-contract checks. Quality Gate also passed Deno, app scripts/XLSX streaming, Pages build, production E2E and SHA parity.
-- One Counter E2E test passed on retry after a first-attempt disabled-button timeout; tracked as a non-blocking flake in `Reports/PHASE_3_CI_FIX.md`.
+1. **Phase 1 employee-browser acceptance:** use actual employee identities (auditor/client manager, supervisor, counter) in the deployed Admin app. Verify License, Audit, Owner Cockpit, and Clients visibility rules; direct URL/DOM invocation; direct RPC/API denials. Existing SQL JWT-role tests are live DB tests, not browser login acceptance.
+2. **Owner Cockpit mandatory click:** Owner opens Admin → Owner Cockpit → QA_P3 Owner Cockpit → QA_P3 Owner Cockpit Operation → searches QAP3OWNERITEM and confirms expected 100 / counted 80 / variance -20 / coverage 100%. Reply with the exact CLICK_OK string in Section 4 before any QA cleanup.
+3. **Resolve the Owner authority semantics:** keep expected-balance snapshot and session lifecycle guards intact. Define a reason-bearing override and persisted Owner audit path before any request to override immutable snapshots or session workflows.
+4. **Phase 4 Counter:** perform physical-device offline → reload/reopen → reconnect acceptance, including retry after local IndexedDB dequeue failure. Current code and CI regression suites are green, but this device acceptance remains open.
+5. **Phase 5 Supervisor/Control:** finish screen-by-screen copy/usability acceptance while preserving the legacy pending-intake resolver until its data/dependencies are reconciled with direct count_entries unknown events.
+6. **Phase 6:** final full regression, QA cleanup after the Owner click, and release-state documentation.
 
-**Part 2 — Owner Cockpit (source + CI green; live DB checks passed; browser click pending):**
-- Implemented contextual Owner-only subtab, 50-row paginated ledger using `counted_at`, stable ordering, project/session filters, barcode search, edit/delete protections and read-only variance RPC.
-- Both latest CI workflows PASS on `67c39a7`: Counter `49417091597` (50 passed / 6 skipped); Quality Gate `49417091594` (51 passed / 5 skipped); 275/275 Unit tests in both; 56 Playwright tests discovered. Mock Owner/non-Owner access test passed. Real Owner QA browser test is skipped because protected credentials are unavailable in CI.
-- Live `QA_P3_` heatmap and RLS checks PASS: expected=100, counted=80, variance=-20, coverage=100%; actual Owner authenticated role updated 80→85 (generated base_quantity 85), restored 80, deleted the exact row successfully, and fixture was reinserted for visual acceptance.
-- Real Owner visual confirmation and FK-safe Golden QA cleanup remain mandatory under Constitution §15. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md` and `Reports/PHASE_3_OWNER_COCKPIT_IMPLEMENTATION.md`.
-
-**Part 3 — QA Verification (mandatory):**
-- Create `QA_P3_` data (project, product, expected 100, entry 80).
-- As Owner: open Cockpit → verify row → Edit to 90 → verify DB → Delete → verify gone.
-- Delete ALL `QA_P3_` data → prove 0 rows.
-
-**Part 4 — Report:** `Reports/PHASE_3_REPORT.md` (CI proof + code proof + QA proof + cleanup proof). **Separate schema audit:** `Reports/PHASE_3_OWNER_COCKPIT_AUDIT.md` (read-only findings).
+Do not restart from zero. Read the new LVE first, then the historical evidence below. Do not clean QA_P3 or bypass integrity triggers.
 
 ---
 
@@ -88,11 +79,15 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 
 ## 4. OPEN DEBT (must be tracked; do not silently ignore)
 
-1. **Owner browser click and QA cleanup:** `QA_P3_` fixtures intentionally remain. Owner must confirm 100/80/-20/100% using `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`; only then clean exact fixture rows and prove zero.
-2. **Real Owner Playwright credentials:** protected `COUNTFLOW_OWNER_EMAIL/PASSWORD` are unavailable to CI, so the live Owner E2E is skipped; do not claim it passed.
-3. **Navigation conflict:** six existing root tabs versus five-root Users & Roles spec; separate consolidation phase required.
-4. **65 public-schema tables without RLS:** Out of scope; Owner will clean later.
-5. **Non-CountFlow tables cleanup:** Deferred to Owner.\n6. **Owner navigation decision:** Constitution v4.1 (15 Dec 2026) explicitly keeps six Admin root tabs; Users and Roles & Permissions remain separate. This supersedes older five-tab combined-navigation wording.
+1. **Owner Cockpit browser click and QA cleanup:** QA_P3 fixtures intentionally remain. Owner must confirm 100/80/-20/100% using Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md. Only then clean exact fixture rows in FK-safe order and prove all QA_P3 counts are zero.
+2. **Real employee browser acceptance:** live SQL tests passed using authenticated JWT claims, but no real deployed browser sign-in was performed for employee auditor, supervisor, counter or client-manager identities.
+3. **Owner integrity/authority conflict:** expected-balance snapshot and session lifecycle guards apply to Owner too. Do not remove them or offer unrestricted overrides without a reason-bearing, auditable correction design and reconciliation-impact handling.
+4. **Owner audit suppression:** Owner-originated count_audit_log rows are suppressed, so Cockpit confirmation reasons are not persisted there. Define the approved Owner audit trail before enabling high-impact overrides.
+5. **Non-CountFlow tables:** 65 public-schema tables reported without RLS remain outside CountFlow scope and untouched. They need a separate system-level plan, not a blanket policy change.
+6. **Legacy intake convergence:** Supervisor and Control retain count_pending_intakes / count_pending_intake_resolutions. Keep this path until old rows, FK/RPC dependencies, and resolution state are migrated/reconciled safely.
+7. **Physical-device and usability acceptance:** Counter airplane-mode/reopen acceptance and full Supervisor/Control screen-by-screen UX acceptance remain open.
+
+**Admin navigation:** Constitution v4.1 keeps six roots: Overview, Clients, Operations, Items, Roles & Permissions, Users. Users and Roles remain separate. The older five-root combined wording is superseded.
 
 ---
 
@@ -125,6 +120,8 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 | `Reports/PHASE_2_REPORT.md` | Phase 2 implementation report |
 | `Reports/PHASE_2_FINAL_VERIFICATION.md` | Phase 2 API-proxy verification |
 | `Reports/PHASE_2_QA_PREP_REPORT.md` | Phase 2 QA data prep |
+| Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md | Extended live Owner/employee/RPC/Edge/Storage/CI audit and open gates |
+| Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md | Phase 1 authorization matrix with Section 14 live evidence |
 
 ---
 
