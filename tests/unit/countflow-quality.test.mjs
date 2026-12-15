@@ -4888,6 +4888,10 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.match(supervisor, /event\.key==='End'/);
   assert.match(supervisor, /setAttribute\('aria-selected',selected\?'true':'false'\)/);
   assert.match(supervisor, /count_rotate_session_member/);
+  assert.match(supervisor, /canAssign=canEdit&&countCapableMembers\.length>0/);
+  assert.match(supervisor, /assignmentLocationOptionLabel\(location,locationById\)/);
+  assert.match(supervisor, /countCapableMembers\.some\(candidate=>String\(candidate\.id\)===String\(memberId\)\)/);
+  assert.match(supervisor, /لا يوجد مندوبون متاحون للإسناد/);
   assert.match(supervisor, /count_pending_intakes/);
   assert.match(supervisor, /count_entries/);
   assert.doesNotMatch(supervisor, /سجلات مجهولة من المسار السابق/,
