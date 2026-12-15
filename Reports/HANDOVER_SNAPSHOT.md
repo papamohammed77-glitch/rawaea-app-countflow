@@ -8,24 +8,26 @@
 
 ## 0. CURRENT TAKEOVER — 15 DECEMBER 2026 (LATEST VERIFIED STATE)
 
-**Latest verified application/CI baseline:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13; documentation/LVE updates follow it on main. Branch inventory confirms main only.  
-**Latest LVE:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md.  
-**Latest CI:** Counter Quality 49553645560 SUCCESS; Quality Gate 49553645844 SUCCESS.
+**Latest verified application/test commit:** bda434e2cc78a16e0f5dec038e3f7fd5818ec0e6; documentation/LVE commits follow on main. Branch inventory confirms main only.  
+**Latest LVE:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md §10.  
+**Latest CI:** Counter Quality 49558500416 SUCCESS; Quality Gate 49558500513 SUCCESS; 57 Playwright tests discovered.
 
-**Phase 1:** PARTIAL, not closed. Live DB inventory: 43/43 CountFlow base tables have RLS, 0 anon data grants, 58 SECURITY DEFINER count_* functions with zero anon EXECUTE and 55 authenticated EXECUTE, and 4/4 Storage buckets private. Auditor/Reviewer, Counter and Supervisor were denied Owner-only DB operations and had no Owner settings/client visibility. Owner helper bypass passed all 33 permission catalog codes and 23 client role grant codes. Owner transactional operation creation succeeded and was fully rolled back. Real deployed employee-browser login and direct-route acceptance remain open.
+**Latest CI counts:** 280/280 unit/source tests PASS. Counter browser: 51 passed / 6 skipped. Production browser: 52 passed / 5 skipped.
 
-**Phase 2:** CLOSED; retain the prior real Owner click and QA_P2 cleanup report.  
-**Phase 3 Part 1:** CLOSED. **Phase 3 Part 2:** source, CI and live DB checks PASS; Owner Cockpit visual CLICK_OK and QA_P3 cleanup remain pending under Constitution §15. QA_P3 currently has 1 project, 1 session and 1 entry; do not clean before the Owner's exact confirmation.  
-**Phase 4:** Counter queue hardening and CI tests PASS; physical-device/airplane-mode/reopen acceptance remains open.  
-**Phase 5:** Supervisor/Control copy simplification and CI regression PASS; full screen-by-screen usability acceptance remains open.  
-**Phase 6:** OPEN until all previous acceptance gates are evidenced.
+**Phase 1:** PARTIAL. Backend live RLS/RPC/Edge/Storage evidence is recorded, but deployed employee-browser acceptance and the policy decision for Owner immutable-snapshot/lifecycle override and a persisted Owner audit path remain open.
 
-**Owner integrity conflict:** count_expected_balances_snapshot_guard blocks post-count/reconciliation/finalized balance mutation even for Owner. count_sessions_lifecycle_guard enforces lifecycle transitions and server-managed queue/timestamps even for Owner. Owner-originated count_audit_log rows are suppressed. Preserve these invariants; do not interpret Owner authority as a reason to remove triggers. Any override requires a reason-bearing audit path and reconciliation-impact design.
+**Phase 2:** CLOSED; preserve prior Owner click and QA_P2 cleanup evidence.  
+**Phase 3 Part 1:** CLOSED. **Phase 3 Part 2:** Source, CI and live DB checks pass; Owner Cockpit visual CLICK_OK and QA_P3 cleanup still pending under Constitution §15. QA_P3 fixture remains 1 project, 1 session, 1 entry; do not clean before exact Owner confirmation.  
+**Phase 4:** Source and CI device approval regression PASS. New browser test proves pending/revoked devices block save, active device permits save, and Counter client does not directly write count_devices. The live DB unknown-entry E2E (session, official count_touch_presence device registration, 3 unknown event inserts, generated base_quantity, duplicate event rejection, ROLLBACK) is **BLOCKED / UNVERIFIED** because Supabase MCP execute_sql/get_project returned internal tool failure. Re-run and verify zero QA counts when available. Physical-device/airplane-mode/reload/reconnect acceptance remains open.  
+**Phase 5:** Supervisor/Control copy simplification and CI PASS; full screen-by-screen usability acceptance remains open.  
+**Phase 6:** OPEN until every previous gate is evidenced.
 
-**Browser limitation:** the connected browser was an authenticated Owner session on Overview and supports page reading only. No employee browser sign-in or Cockpit click was performed by this audit. Do not claim otherwise. Exact manual reply for Owner Cockpit remains:
+**Owner integrity conflict:** count_expected_balances_snapshot_guard blocks post-count/reconciliation/finalized balance mutation even for Owner. count_sessions_lifecycle_guard enforces lifecycle transitions and server-managed queue/timestamps even for Owner. Owner-originated count_audit_log rows are suppressed. Preserve these invariants; an override requires a reason-bearing audit path and reconciliation-impact design.
+
+**Browser limitation:** connected browser was authenticated as Owner on Overview and supports page reading only. No actual employee browser sign-in or Owner Cockpit click was performed by this audit. Exact Owner confirmation remains:
 CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 
-**No new branch/table/bucket/repository was created.** The team overview anon grant was revoked and verified. QAROLLBACK transactional probe rows are zero after rollback. The old historical handover sections remain below.
+**No new branch/table/bucket/repository was created.** The count_team_overview anon grant was revoked and verified. Owner transactional operation probe was rolled back and verified zero. The most recent attempted real DB counter E2E has no returned post-state because the SQL tool failed internally; do not assume cleanup without the count queries. Historical sections remain below.
 
 ---
 
@@ -36,7 +38,7 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 | **Phase 1** | Owner authority, employee isolation, RPC/Edge/Storage review | 🟡 **PARTIAL** | Live DB authorization evidence in Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md; deployed employee-browser acceptance pending |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
 | **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on b75e3ed; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
-| **Phase 4** | Counter performance/offline reliability | 🟡 **SOURCE + CI PASS; DEVICE ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
+| **Phase 4** | Counter reliability/device approval | 🟡 **SOURCE + CI PASS; LIVE DB E2E BLOCKED; PHYSICAL DEVICE OPEN** | 57 Playwright discovered; 51 Counter / 52 production browser pass; rollback-only DB test awaits healthy Supabase SQL tool. See LVE §10. |
 | **Phase 5** | Supervisor/Control UX simplification | 🟡 **COPY CHANGE + CI PASS; USABILITY ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
 | **Phase 6** | Final security and release closure | ⏳ **OPEN** | All previous gates required |
 
