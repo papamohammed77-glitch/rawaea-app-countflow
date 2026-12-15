@@ -2,24 +2,25 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-15
-**Latest verified application/test baseline:** 6986b61784e2a0302b094906df9bdd3f0676d1f7 (main only; documentation commits follow this tested baseline)
-**Latest documentation sync:** CURRENT_STATE.md bacfe55ac487c7058efd50be48ba2238c3ab2d0e; Reports/HANDOVER_SNAPSHOT.md is being synchronized in this commit.
+**Latest verified application/test baseline:** d10fea3030efe9e5658ba909904c47c9fa248f6c (main only; documentation commits follow this tested baseline)
+**Latest documentation sync:** CURRENT_STATE.md 64270be5846a28d81c35d5947d1cad3b97180c1a; Reports/HANDOVER_SNAPSHOT.md is being synchronized in this commit.
 
 ---
 
 ## 0. CURRENT TAKEOVER — 15 DECEMBER 2026 (LATEST VERIFIED STATE)
 
-**Latest verified application/test commit:** 6986b61784e2a0302b094906df9bdd3f0676d1f7; documentation follows on main. Branch inventory confirms main only.  
+**Latest verified application/test commit:** d10fea3030efe9e5658ba909904c47c9fa248f6c; documentation follows on main. Branch inventory confirms main only.  
 **Latest LVE:** Reports/LVE-2026-12-15_PHASE4_COUNTER_RELIABILITY_AND_LIVE_E2E.md and Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md §11.  
-**Latest CI:** Counter Quality 49565736561 SUCCESS; Quality Gate 49565736515 SUCCESS; 57 Playwright tests discovered.
+**Latest CI:** Counter Quality 49569660171 SUCCESS; Quality Gate 49569660102 SUCCESS; 57 Playwright tests discovered.
 
-**Latest CI counts:** 281/281 unit/source tests PASS. Counter browser: 51 passed / 6 skipped. Production browser: 52 passed / 5 skipped.
+**Latest CI counts:** 282/282 unit/source tests PASS. Counter browser: 51 passed / 6 skipped. Production browser: 52 passed / 5 skipped.
 
 **Phase 1:** PARTIAL. Backend live RLS/RPC/Edge/Storage evidence is recorded, but deployed employee-browser acceptance and the policy decision for Owner immutable-snapshot/lifecycle override and a persisted Owner audit path remain open.
 
 **Phase 2:** CLOSED; preserve prior Owner click and QA_P2 cleanup evidence.  
 **Phase 3 Part 1:** CLOSED. **Phase 3 Part 2:** Source, CI and live DB checks pass; Owner Cockpit visual CLICK_OK and QA_P3 cleanup still pending under Constitution §15. QA_P3 fixture remains 1 project, 1 session, 1 entry; do not clean before exact Owner confirmation.  
 **Phase 4:** Source, CI, and live rollback-only unknown-entry database E2E PASS. The SQL test created a temporary session, registered a device through count_touch_presence, inserted branch/shelf/item unknown events, verified generated base_quantity=7, rejected a duplicate event key, rolled back, then independently proved zero QA sessions/devices/entries/presence. The Playwright reload failure was fixed by blocking Service Workers in the mock E2E harness and asserting zero registrations after reload. Physical-device/airplane-mode/close/reopen/reconnect acceptance remains open.  
+**Admin UX latest:** repetitive client-directory instructions and duplicate catalog action text were removed; import mapping and no-stock/no-financial-posting safeguards remain. The new source contract is included in the 282/282 unit suite.
 **Phase 5:** Supervisor/Control copy simplification and CI PASS; full screen-by-screen usability acceptance remains open.  
 **Phase 6:** OPEN until every previous gate is evidenced.
 
@@ -38,7 +39,7 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 |-------|-------|--------|----------|
 | **Phase 1** | Owner authority, employee isolation, RPC/Edge/Storage review | 🟡 **PARTIAL** | Live DB authorization evidence in Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md; deployed employee-browser acceptance pending |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on 6986b617; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
+| **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on d10fea303; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
 | **Phase 4** | Counter reliability/device approval | 🟡 **SOURCE + CI + LIVE DB E2E PASS; PHYSICAL DEVICE OPEN** | 57 Playwright discovered; 281/281 unit/source; 51 Counter / 52 production browser pass; rollback-only unknown-entry E2E and zero post-rollback proof in latest LVE. |
 | **Phase 5** | Supervisor/Control UX simplification | 🟡 **COPY CHANGE + CI PASS; USABILITY ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
 | **Phase 6** | Final security and release closure | ⏳ **OPEN** | All previous gates required |
@@ -125,7 +126,7 @@ Do not restart from zero. Read the new LVE first, then the historical evidence b
 | `Reports/PHASE_2_QA_PREP_REPORT.md` | Phase 2 QA data prep |
 | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md | Extended live Owner/employee/RPC/Edge/Storage/CI audit and open gates |
 | Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md | Phase 1 authorization matrix with Section 14 live evidence |
-| Reports/LVE-2026-12-15_PHASE4_COUNTER_RELIABILITY_AND_LIVE_E2E.md | Service Worker mock reload root cause/fix, CI 281-pass evidence, live rollback-only unknown-entry DB E2E and zero post-state |
+| Reports/LVE-2026-12-15_PHASE4_COUNTER_RELIABILITY_AND_LIVE_E2E.md | Service Worker mock reload root cause/fix, latest CI 282-pass evidence, live rollback-only unknown-entry DB E2E and zero post-state |
 
 ---
 
