@@ -468,7 +468,8 @@ test("Client Balance report reads numeric reconciliation snapshots and never fet
   assert.match(branch,/count_reconciliation_lines/);
   assert.match(branch,/expected_quantity,counted_quantity,variance_quantity,variance_percent/);
   assert.match(branch,/sumReconciliationQuantity\(productLines,"expected_quantity"\)/);
-  assert.match(branch,/sumReconciliationQuantity\(productLines,"variance_quantity"\)/);
+  assert.match(branch,/differenceFromExpected\(totalScaled,expectedQuantity\)/);
+  assert.match(branch,/const productLocations=orderedLines\.filter/);
   assert.doesNotMatch(branch,/counting-product-images|image_url|catalog_product_id|embeddedImages|readResponseBounded/);
   assert.match(branch,/images_embedded:0/);
   assert.doesNotMatch(source,/MAX_CLIENT_BALANCE_IMAGE_BYTES|async function readResponseBounded/);
