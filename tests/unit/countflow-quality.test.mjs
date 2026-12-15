@@ -4449,13 +4449,13 @@ test("Counter three-field handler saves unknown branch, shelf and item identifie
   assert.doesNotMatch(source,/async function findLocation\(\)/);
 });
 
-test("Counter unknown-entry idempotency rejects changed event context but tolerates resolver-linked product and location IDs", () => {
+test("Counter unknown-entry idempotency rejects changed event context, tolerates resolver links and uses sync-time counted_at", () => {
   const source=read("countflow.html");
   const start=source.indexOf("function counterUnknownDuplicatePayloadMatches(");
   const end=source.indexOf("async function syncUnknownCountEntryDirectly(",start);
   assert.ok(start>=0&&end>start,"Unknown-event replay validator must remain independently testable");
   const helper=source.slice(start,end);
-  const matches=vm.runInNewContext("(()=>{"+helper+";return counterUnknownDuplicatePayloadMatches})()",{Date,Number,Boolean});
+  const matches=vm.runInNewContext("(()=>{"+helper+";return counterUnknownDuplicatePayloadMatches})()",{Number,Boolean});
   const payload={
     project_id:"project-1",session_id:"session-1",member_id:"member-1",client_event_id:"event-1",device_id:"device-1",
     product_id:null,location_id:null,branch_location_id:null,quantity:7,unit:"كرتونة",scan_code:"6221000998877",
@@ -4473,8 +4473,9 @@ test("Counter unknown-entry idempotency rejects changed event context but tolera
   assert.equal(matches({...existing,member_id:"other-member"},payload),false,"An event key cannot be replayed for a different member");
   assert.equal(matches({...existing,quantity:8},payload),false,"An event key cannot be replayed with a different quantity");
   assert.equal(matches({...existing,unit:"قطعة"},payload),false,"An event key cannot be replayed with a different unit");
-  assert.equal(matches({...existing,counted_at:"2026-12-15T10:00:01.000Z"},payload),false,"An event key cannot be replayed with a different event time");
-  assert.ok(source.includes("counted_at:x.created_at||new Date().toISOString()"),"The original offline event timestamp must be stable across retries");
+  assert.equal(matches({...existing,counted_at:"2026-12-15T10:00:01.000Z"},payload),true,"counted_at is sync time and may differ on a retry; immutable event fields still must match");
+  assert.ok(source.includes("counted_at:new Date().toISOString()"),"Authenticated unknown-entry inserts must use the current sync timestamp");
+  assert.ok(source.includes("five-minute freshness window"),"The source must document why the sync timestamp cannot be replaced with an older offline timestamp");
   assert.ok(source.includes("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD"));
 });
 
