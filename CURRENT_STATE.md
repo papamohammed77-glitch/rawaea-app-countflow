@@ -1,3 +1,31 @@
+# LVE-2026-12-15-RECOVERY-AND-GAP-CLOSURE-PLAN — BASELINE RECOVERED
+
+**Status:** Phase 0 COMPLETE; Phase 1 READ-ONLY SECURITY AUDIT IN PROGRESS.  
+**Current main:** `91169b3ed89e568e17bd1eab1f6b2191a0aa97b8` (documentation-only commit following verified baseline `3c2ef0a70e2ef2a42f80ee56ed07c904b78df814`).  
+**Plan/report:** `Reports/RECOVERY_AND_GAP_CLOSURE_PLAN_2026-12-15.md`.
+
+## Verified baseline
+- Main branch only; current baseline CI on `3c2ef0a`: Counter Quality and Quality Gate both SUCCESS.
+- Phase 1 and Phase 2 CLOSED; Phase 3 CI repair CLOSED.
+- Owner Cockpit code/CI/live DB checks are recorded; real Owner browser click and QA_P3 cleanup remain PENDING. Do not clean the fixture before Owner `CLICK_OK`.
+- Supabase project `rawaea-staging` is ACTIVE_HEALTHY.
+- Read-only security inventory: CountFlow base tables have RLS enabled; four CountFlow views use `security_invoker=true`. Detailed authorization matrix remains in progress.
+- Supabase advisor reports 65 public tables without RLS; these are outside the CountFlow table family and are explicitly deferred by the Constitution. No remediation performed.
+
+## Ordered execution
+1. Phase 0 — recover baseline and record plan: COMPLETED.
+2. Phase 1 — complete read-only Owner/employee RLS, grants, RPC, view and Storage audit: IN PROGRESS.
+3. Phase 2 — safe Owner authority and employee isolation corrections, with live tests.
+4. Phase 3 — Admin UX simplification; keep Users and Roles as separate tabs.
+5. Phase 4 — Counter speed, offline durability, duplicate/loss/concurrency verification.
+6. Phase 5 — Supervisor and Monitor UX simplification; preserve proven operating logic.
+7. Phase 6 — final regression, evidence, and handover.
+
+**Last verified point:** baseline `3c2ef0a`; no app/database changes in Phase 0.  
+**Next step:** finish the CountFlow authorization matrix and classify immutable/append-only records before proposing SQL changes.
+
+---
+
 # LVE-2026-12-15-PHASE3-OWNER-COCKPIT — CI GREEN; LIVE QA VERIFIED; OWNER CLICK PENDING
 
 **Status:** OWNER COCKPIT SOURCE IMPLEMENTED; BOTH REQUIRED CI WORKFLOWS GREEN; LIVE OWNER RLS / HEATMAP / MUTATION TESTS VERIFIED; OWNER BROWSER CONFIRMATION AND QA CLEANUP PENDING.  
