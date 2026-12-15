@@ -168,3 +168,37 @@ Tests ran under PostgreSQL `authenticated` role with JWT claims set to an existi
 The three Owner-only RPC denial checks passed together. The employee identity was confirmed active and non-Owner before the test.
 
 **Scope limitation:** these are live database RLS/RPC checks using a simulated JWT claim under the authenticated SQL role. They are stronger than source inspection, but they are not a real browser sign-in test and do not replace testing each employee app role through the deployed Admin UI. Phase 1 remains open until those UI checks and remaining RPC/Edge Function review are completed.
+
+
+---
+
+## 14. Extended live authorization and RPC/Edge audit — 15 December 2026
+
+**Detailed evidence:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md  
+**Verified source/CI head:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13.
+
+### 14.1 Live database counts
+- 43/43 CountFlow base tables have RLS enabled.
+- 0/43 CountFlow base tables grant data privileges to anon.
+- 58 public count_* SECURITY DEFINER functions; 0 anon-executable; 55 authenticated-executable.
+- All four existing CountFlow Storage buckets are private.
+- The unnecessary anon SELECT grant on count_team_overview was revoked using migration database/migrations/20261215124234_countflow_revoke_anon_team_overview_view_access_v1.sql. Live recheck: anon_select=false, authenticated_select=true.
+
+### 14.2 Employee isolation
+Three existing active project identities with Auditor/Reviewer, Counter, and Supervisor roles were tested as authenticated via JWT claims in rolled-back transactions. Each was non-Owner, saw zero platform settings and zero clients, and was denied count_user_directory, count_set_catalog_product_image, and count_update_system_role_permissions with PLATFORM_OWNER_REQUIRED. Earlier transactional tests also denied default-role change, account-status change, system-role permission mutation, and an unprivileged client operation creation. Four project overview/reconciliation views returned no out-of-scope project rows.
+
+### 14.3 Owner positive controls
+The singleton Owner passed both Owner identity functions, is_supervisor(project), all 33 permission-catalog codes via has_project_permission, and all 23 currently granted client-role codes via has_client_permission. A separate authenticated Owner test called count_create_operation_with_teams successfully against the existing client; it returned a valid project, branch and planned session inside a transaction. ROLLBACK was followed by a SQL check proving zero probe project/session/branch rows remained.
+
+### 14.4 RPC / Edge Function review
+Reviewed key public wrappers and private implementations for operation creation, team assignment, unified catalog upsert, client-catalog sync, Owner user directory, Owner system-role/account operations, and Owner catalog image operations. Only two Edge Function directories exist: counting-provision-member and counting-export-session. Both validate the Bearer user; service-role operations are guarded by immutable Owner binding or a permission-checking caller RPC. Deno type-check passes in CI.
+
+### 14.5 Integrity limitations — do not bypass casually
+- count_expected_balances_snapshot_guard blocks insert/update/delete after first count, reconciliation, or session finalization even for Owner.
+- count_sessions_lifecycle_guard enforces planned/active/paused/review/completed transitions, server-managed timestamps, queue barriers, approved reconciliation, unresolved legacy intake, recount/alert closure and cleared device queues; it does not have an Owner bypass.
+- Owner-originated count_audit_log rows are suppressed by the current trigger. A reason typed in Owner Cockpit is not persisted in that log.
+
+These are integrity and accountability limitations, not missing RLS grants. The Constitution's Owner absolute CRUD language conflicts with these lifecycle guards if interpreted as permission to bypass immutable snapshot/session controls. Preserve them until a reason-bearing, auditable Owner override design and reconciliation impact are defined. Do not grant blanket CRUD or remove triggers.
+
+### 14.6 Phase 1 status
+Backend Owner/employee authorization evidence is substantially complete, but Phase 1 remains PARTIAL until actual deployed employee-browser acceptance and direct-route/UI checks are performed. Browser test suites in CI are mock-backed; SQL tests above are live database role checks, not real browser employee sign-ins. Owner Cockpit manual CLICK_OK and QA_P3 cleanup remain separately pending under Constitution §15.
