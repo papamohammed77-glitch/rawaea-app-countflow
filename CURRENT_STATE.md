@@ -22,16 +22,16 @@
 **Authoritative gap report:** Reports/LVE-2026-12-15_GAP_CLOSURE_STATUS_AND_EXECUTION_PLAN.md  
 **Disposition:** NOT COMPLETE — NOT RELEASE APPROVED.  
 **Latest verified application/test baseline:** 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813 (LVE-848 Supervisor UX).  
-**Latest documentation HEAD before this update:** dcc70611339003cba443eacec200b195a04f3934 (new seven-gap report).  
+**Latest documentation:** LVE-848 plan `15f545d227fa5ebd3d521ed1d21e6fbecb80bd47`, final report `077b14fd60ee2f46beeca3ef856cbaa9e0a262a3`, HANDOVER updated after current state.  
 **Latest CI evidence:** Counter Quality 49594307064 SUCCESS; Quality Gate 49594306907 SUCCESS; 57 Playwright tests discovered; 283/283 unit/source, Counter browser 51 pass/6 skip, Production browser 52 pass/5 skip.
 
 ### Closure state
-- Phase 0 recovery: CLOSED FOR BASELINE RECOVERY; continue from d10fea3, main only.
+- Phase 0 recovery: CLOSED FOR BASELINE RECOVERY; current tested HEAD `1bfd47f`, main only; no rollback required.
 - Phase 1 Owner authorization and employee isolation: PARTIAL. Real deployed employee-browser acceptance and Owner audit/override policy remain open.
 - Phase 2 Supervisor drill-down: CLOSED; preserve the prior Owner click and QA_P2 cleanup proof.
 - Phase 3 Owner Cockpit: source/CI/live DB proof PASS; Owner CLICK_OK and QA_P3 FK-safe cleanup PENDING. Do not delete QA_P3.
 - Phase 4 Counter reliability: source/CI and rollback-only live unknown-entry DB E2E PASS; physical-device airplane-mode/close/reopen/reconnect acceptance OPEN.
-- Phase 5 UX: Admin first copy pass and Supervisor/Control copy simplification PASS in CI; task-based measurements and screen-by-screen usability acceptance OPEN.
+- Phase 5 UX: Admin + Supervisor source/CI simplification PASS; Monitor simplification and final task-based usability acceptance OPEN.
 - Phase 6 release closure: OPEN.
 
 ### New P0 database security finding
