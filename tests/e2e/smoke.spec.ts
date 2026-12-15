@@ -845,7 +845,7 @@ test("Supervisor displays unknown field intakes per selected session as read-onl
   await expect(page.locator("#pendingIntakesRows .pending-field-duplicate").first()).toContainText("مكرر ×2");
   await expect(page.locator("#pendingIntakesRows .pending-field-duplicate")).toHaveCount(2);
   await expect(page.locator("#pendingIntakesRows")).toContainText("كرتونة");
-  await expect(page.locator("#pendingIntakesPanel")).toContainText("تظهر للمشرف فقط");
+  await expect(page.locator("#pendingIntakesPanel")).toContainText("لن تدخل هذه السجلات الرصيد المعتمد قبل استكمالها من تطبيق المراقبة.");
   await expect(page.locator("#pendingIntakesPanel [data-pending-resolve], #pendingIntakesPanel [data-pending-create]")).toHaveCount(0);
 
   const visual = await page.locator("#pendingIntakesRows .pending-field-card:not(.is-resolved)").first().evaluate((element) => {
