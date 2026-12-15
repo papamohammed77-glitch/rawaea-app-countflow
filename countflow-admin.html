@@ -860,7 +860,7 @@
      <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetail" class="hidden">
       <div class="panel">
-       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
+       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
        <div class="grid"><div class="stat"><small>عمليات العد</small><strong id="operationEntryCount">0</strong></div><div class="stat"><small>أفراد المهمة</small><strong id="operationTeamCount">0</strong></div><div class="stat"><small>الأصناف النشطة</small><strong id="operationProductCount">0</strong></div><div class="stat"><small>تغطية الأصناف</small><strong id="operationCoverage">—</strong></div></div>
        <div class="cf-operation-progress" aria-live="polite"><div class="headrow"><strong>تقدم الأصناف</strong><span id="operationProgressLabel">—</span></div><div class="cf-operation-progress-track"><span id="operationProgressBar" style="width:0%"></span></div><small id="operationProgressCaption">يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.</small></div>
       </div>
@@ -2422,7 +2422,7 @@ async function commitClientCatalogImport(){
   if(d.pending_queue_count!==undefined)parts.push('عمليات معلقة: '+d.pending_queue_count);
   if(d.products!==undefined)parts.push('أصناف: '+d.products);
   if(d.count_events!==undefined)parts.push('عمليات عد: '+d.count_events);
-  if(d.images_embedded!==undefined)parts.push('صور مضمنة: '+d.images_embedded);
+  if(Number(d.images_embedded)>0)parts.push('صور مضمنة: '+d.images_embedded);
   if(d.images_not_embedded!==undefined)parts.push('صور لم تُضمّن: '+d.images_not_embedded);
   if(d.rows!==undefined)parts.push('صفوف: '+d.rows);
   if(d.accepted_rows!==undefined)parts.push('مقبول: '+d.accepted_rows);

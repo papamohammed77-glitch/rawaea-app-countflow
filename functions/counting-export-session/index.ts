@@ -12,7 +12,6 @@ const MAX_LINES = 150000;
 const MAX_PRODUCTS = 150000;
 const MAX_LOCATIONS = 100000;
 const MAX_EXPORT_ESTIMATED_MEMORY = 160 * 1024 * 1024;
-const MAX_CLIENT_BALANCE_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -125,41 +124,6 @@ async function readBlobBounded(blob: Blob, maxBytes: number): Promise<Uint8Array
   return result;
 }
 
-async function readResponseBounded(response: Response, maxBytes: number): Promise<Uint8Array> {
-  if (!response.ok) throw new Error(`IMAGE_FETCH_FAILED:${response.status}`);
-  const declaredLength = Number(response.headers.get("content-length") || 0);
-  if (declaredLength > maxBytes) {
-    await response.body?.cancel();
-    throw new Error("IMAGE_EXCEEDS_BOUNDED_READ");
-  }
-  if (!response.body) throw new Error("IMAGE_RESPONSE_BODY_MISSING");
-  const reader = response.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      if (!value) continue;
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        throw new Error("IMAGE_EXCEEDS_BOUNDED_READ");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-  const result = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    result.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return result;
-}
-
 function xmlEscape(value: unknown) {
   return String(value ?? "").replace(/[&<>"']/g, ch => ({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;",
@@ -187,12 +151,23 @@ function roundDivide(numerator: bigint, denominator: bigint): bigint {
 function scaledToNumber(value: bigint, scale: number): number {
   return Number(value) / Number(10n ** BigInt(scale));
 }
+function sumReconciliationQuantity(lines:any[],field:string):number|null {
+  let total=0n,hasValue=false;
+  for(const line of lines){
+    const scaled=decimalToScaled(line?.[field],4);
+    if(scaled===null)continue;
+    total+=scaled;
+    hasValue=true;
+  }
+  return hasValue?scaledToNumber(total,4):null;
+}
+
 function excelColumn(index: number) {
   let n=index+1, out="";
   while(n>0){const r=(n-1)%26;out=String.fromCharCode(65+r)+out;n=Math.floor((n-1)/26);}
   return out;
 }
-function clientSheetXml(rows: unknown[][], widths: number[], options: {filter?:boolean, drawing?:boolean, imageRows?:Set<number>} = {}) {
+function clientSheetXml(rows: unknown[][], widths: number[], options: {filter?:boolean} = {}) {
   const maxCols=Math.max(widths.length,...rows.map(r=>r.length),1);
   const cols=widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join("");
   const sheetRows=rows.map((row,ri)=>{
@@ -206,8 +181,7 @@ function clientSheetXml(rows: unknown[][], widths: number[], options: {filter?:b
       const text=xmlEscape(value);
       return '<c r="'+ref+'" s="'+(ri===0?1:0)+'" t="inlineStr"><is><t xml:space="preserve">'+text+'</t></is></c>';
     }).join("");
-    const isImageRow=options.imageRows?.has(ri+1);
-    const height=ri===0?28:(isImageRow?62:22);
+    const height=ri===0?28:22;
     return '<row r="'+(ri+1)+'" ht="'+height+'" customHeight="1">'+cells+'</row>';
   }).join("");
   const last=excelColumn(maxCols-1)+Math.max(1,rows.length);
@@ -216,24 +190,20 @@ function clientSheetXml(rows: unknown[][], widths: number[], options: {filter?:b
     '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
     '<cols>'+cols+'</cols><sheetData>'+sheetRows+'</sheetData>'+
     (options.filter?'<autoFilter ref="A1:'+last+'"/>':'')+
-    (options.drawing?'<drawing r:id="rId1"/>':'')+
+
     '<pageMargins left="0.25" right="0.25" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>'+
     '</worksheet>';
 }
-function buildClientBalanceXlsx(sheets: Array<{name:string,rows:unknown[][],widths:number[]}>, embeddedImages:Array<{row:number,extension:string,bytes:Uint8Array}>) {
+function buildClientBalanceXlsx(sheets: Array<{name:string,rows:unknown[][],widths:number[]}>) {
   const files:Record<string,Uint8Array>={};
   const contentOverrides=sheets.map((_,i)=>'<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>').join("");
-  const hasImages=embeddedImages.length>0;
-  const mediaDefaults=hasImages?'<Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/>':'';
-  const drawingOverride=hasImages?'<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>':'';
   files["[Content_Types].xml"]=strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
-    '<Default Extension="xml" ContentType="application/xml"/>'+mediaDefaults+
+    '<Default Extension="xml" ContentType="application/xml"/>'+
     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
     '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+
-    contentOverrides+drawingOverride+
-    '</Types>');
+    contentOverrides+'</Types>');
   files["_rels/.rels"]=strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
     '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
     '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'+
@@ -258,36 +228,10 @@ function buildClientBalanceXlsx(sheets: Array<{name:string,rows:unknown[][],widt
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
   for(let i=0;i<sheets.length;i++){
     const sheet=sheets[i];
-    const imageRows=i===1?new Set(embeddedImages.map(im=>im.row)):new Set<number>();
-    const xml=clientSheetXml(sheet.rows,sheet.widths,{filter:true,drawing:i===1&&hasImages,imageRows});
-    files["xl/worksheets/sheet"+(i+1)+".xml"]=strToU8(xml);
-    if(i===1&&hasImages){
-      files["xl/worksheets/_rels/sheet2.xml.rels"]=strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
-        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
-        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/>'+
-        '</Relationships>');
-    }
-  }
-  if(hasImages){
-    const anchors:string[]=[];
-    const rels:string[]=[];
-    embeddedImages.forEach((im,i)=>{
-      const id=i+1,fromRow=im.row-1,toRow=im.row;
-      anchors.push('<xdr:twoCellAnchor editAs="oneCell"><xdr:from><xdr:col>0</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+fromRow+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:to><xdr:col>1</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>'+toRow+'</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:to>'+
-        '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="'+id+'" name="Product image '+id+'"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr>'+
-        '<xdr:blipFill><a:blip r:embed="rId'+id+'"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'+
-        '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="850000" cy="620000"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:twoCellAnchor>');
-      rels.push('<Relationship Id="rId'+id+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image'+id+'.'+im.extension+'"/>');
-      files["xl/media/image"+id+"."+im.extension]=im.bytes;
-    });
-    files["xl/drawings/drawing1.xml"]=strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
-      '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+anchors.join("")+'</xdr:wsDr>');
-    files["xl/drawings/_rels/drawing1.xml.rels"]=strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
-      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels.join("")+'</Relationships>');
+    files["xl/worksheets/sheet"+(i+1)+".xml"]=strToU8(clientSheetXml(sheet.rows,sheet.widths,{filter:true}));
   }
   return zipSync(files,{level:6});
 }
-
 function hasCompleteClientCountResult(productLines) {
   return Array.isArray(productLines) && productLines.length > 0 &&
     productLines.every((line) => line &&
@@ -403,7 +347,7 @@ Deno.serve(async (req: Request) => {
 
       const [lines,locations,costs]=await Promise.all([
         fetchAll(admin,"count_reconciliation_lines",
-          "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,counted_quantity,result_status,computed_at",
+          "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,expected_quantity,counted_quantity,variance_quantity,variance_percent,result_status,computed_at",
           [["run_id","eq",latestRun.id]],MAX_LINES,"product_id"),
         fetchAll(admin,"count_locations",
           "id,code,name,location_type,parent_id,sort_order",
@@ -422,7 +366,7 @@ Deno.serve(async (req: Request) => {
       if(countedProductIds.length>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
 
       const products=await fetchAll(admin,"count_products",
-        "id,sku,barcode,name,category,base_unit,image_url,catalog_product_id",
+        "id,sku,barcode,name,category,base_unit",
         [["project_id","eq",session.project_id],["id","in",countedProductIds]],MAX_PRODUCTS);
       if(products.length!==countedProductIds.length){
         throw new Error("CLIENT_BALANCE_COUNTED_PRODUCT_SNAPSHOT_MISMATCH:"+products.length+"/"+countedProductIds.length);
@@ -451,67 +395,15 @@ Deno.serve(async (req: Request) => {
         return chain.map(x=>(x.code?x.code+" · ":"")+x.name).join(" / ")||"موقع غير معروف";
       };
 
-      const imageByProduct=new Map<string,{status:string,extension?:string,bytes?:Uint8Array,reference:string}>();
-      const embeddedImages:Array<{row:number,extension:string,bytes:Uint8Array}>=[];
-      let embeddedBytes=0,embeddedCandidates=0;
-      for(const product of clientProducts){
-        const reference=String(product.image_url||"");
-        if(!reference){imageByProduct.set(product.id,{status:"لا توجد صورة",reference:""});continue;}
-        if(/^https:\/\//i.test(reference)){
-          imageByProduct.set(product.id,{status:"رابط خارجي - لم يتم تضمينه",reference});continue;
-        }
-        const imagePrefix=session.project_id+"/products/";
-        const catalogImagePrefix=product.catalog_product_id?"catalog/products/"+product.catalog_product_id+"/":"";
-        const imageFilename=reference.startsWith(imagePrefix)
-          ?reference.slice(imagePrefix.length)
-          :catalogImagePrefix&&reference.startsWith(catalogImagePrefix)
-            ?reference.slice(catalogImagePrefix.length):"";
-        const validProjectImage=reference.startsWith(imagePrefix)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(imageFilename);
-        const validCatalogImage=!!catalogImagePrefix&&reference.startsWith(catalogImagePrefix)&&/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(imageFilename);
-        if(!validProjectImage&&!validCatalogImage){
-          imageByProduct.set(product.id,{status:"مرجع صورة غير صالح",reference});continue;
-        }
-        if(embeddedCandidates>=500){imageByProduct.set(product.id,{status:"تجاوز حد تضمين الصور",reference});continue;}
-        try{
-          const {data:signedData,error:signedError}=await admin.storage.from("counting-product-images").createSignedUrl(reference,60);
-          if(signedError||!signedData?.signedUrl){
-            imageByProduct.set(product.id,{status:"تعذر إنشاء رابط صورة آمن",reference});continue;
-          }
-          const imageResponse=await fetch(signedData.signedUrl,{redirect:"error"});
-          if(!imageResponse.ok){
-            imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});continue;
-          }
-          const mime=String(imageResponse.headers.get("content-type")||"").split(";")[0].trim().toLowerCase();
-          const extension=mime==="image/png"?"png":mime==="image/jpeg"?"jpg":"";
-          if(!extension){
-            await imageResponse.body?.cancel();
-            imageByProduct.set(product.id,{status:"صيغة غير مدعومة للتضمين",reference});continue;
-          }
-          const declaredBytes=Number(imageResponse.headers.get("content-length")||0);
-          if(declaredBytes>1024*1024||embeddedBytes+declaredBytes>MAX_CLIENT_BALANCE_IMAGE_BYTES){
-            await imageResponse.body?.cancel();
-            imageByProduct.set(product.id,{status:"تجاوز حد حجم الصور",reference});continue;
-          }
-          const bytes=await readResponseBounded(imageResponse,1024*1024);
-          if(embeddedBytes+bytes.byteLength>MAX_CLIENT_BALANCE_IMAGE_BYTES||
-             preflightPeakBytes+(embeddedBytes+bytes.byteLength)*2>MAX_EXPORT_ESTIMATED_MEMORY){
-            imageByProduct.set(product.id,{status:"تجاوز الحد الإجمالي للصور",reference});continue;
-          }
-          embeddedBytes+=bytes.byteLength;embeddedCandidates++;
-          imageByProduct.set(product.id,{status:"مضمنة داخل Excel",extension,bytes,reference});
-        }catch(_){
-          imageByProduct.set(product.id,{status:"تعذر تحميل الصورة",reference});
-        }
-      }
-
       const productRows:any[][]=[[
-        "الصورة","SKU","الباركود","اسم الصنف","التصنيف","الكمية الفعلية المعدودة",
-        "الوحدة الأساسية","حالة التغطية","عدد المواضع المعدودة","المواقع المعدودة",
+        "SKU","الباركود","اسم الصنف","التصنيف","الكمية المتوقعة","الكمية الفعلية",
+        "الفرق","الوحدة الأساسية","حالة التغطية","عدد المواضع المعدودة","المواقع المعدودة",
         "سعر الشراء","وحدة الشراء","العملة","معامل التحويل إلى الأساس",
-        "تكلفة الوحدة الأساسية","قيمة الكمية المعدودة","حالة الصورة","مرجع الصورة",
+        "تكلفة الوحدة الأساسية","قيمة الكمية المعدودة","ملاحظات",
       ]];
       const locationRows:any[][]=[[
-        "SKU","الباركود","اسم الصنف","الفرع / المخزن / الموقع","الكمية المعدودة","الوحدة","نتيجة التسوية",
+        "SKU","الباركود","اسم الصنف","الفرع / المخزن / الموقع",
+        "الكمية المتوقعة","الكمية المعدودة","الفرق","الوحدة","نتيجة التسوية",
       ]];
 
       for(const product of [...clientProducts].sort((a:any,b:any)=>
@@ -524,6 +416,9 @@ Deno.serve(async (req: Request) => {
           return sum+(value??0n);
         },0n);
         const totalQuantity=scaledToNumber(totalScaled,4);
+        const expectedQuantity=sumReconciliationQuantity(productLines,"expected_quantity");
+        const hasUncounted=productLines.some((line:any)=>line.result_status==="not_counted");
+        const varianceQuantity=hasUncounted?null:sumReconciliationQuantity(productLines,"variance_quantity");
         const cost:any=costMap.get(product.id)||null;
         const costWarnings=Array.isArray(cost?.warning_codes)?cost.warning_codes:[];
         const blockingCostWarnings=costWarnings.filter((w:string)=>[
@@ -540,28 +435,38 @@ Deno.serve(async (req: Request) => {
         const baseUnitCost=baseUnitCostMicro===null?null:scaledToNumber(baseUnitCostMicro,6);
         const valueMicro=validCost?roundDivide(totalScaled*baseUnitCostMicro!,10000n):null;
         const value=valueMicro===null?null:scaledToNumber(valueMicro,6);
-        const photo=imageByProduct.get(product.id)||{status:"لا توجد صورة",reference:""};
-        const rowIndex=productRows.length+1;
-        if(photo.bytes&&photo.extension)embeddedImages.push({row:rowIndex,extension:photo.extension,bytes:photo.bytes});
-        const orderedLines=[...countedProductLines].sort((a:any,b:any)=>
+        const orderedLines=[...productLines].sort((a:any,b:any)=>
           String(a.location_path||locationPath(a.location_id)).localeCompare(
             String(b.location_path||locationPath(b.location_id)),"ar",{numeric:true,sensitivity:"base"}));
+        const countedLocations=orderedLines.filter((line:any)=>
+          line.counted_quantity!==null&&line.counted_quantity!==undefined).length;
+        const productLocations=orderedLines.map((line:any)=>
+          line.location_path||locationPath(line.location_id)).join(" | ");
+        const notes:string[]=[];
+        if(expectedQuantity===null)notes.push("لا يوجد رصيد دفتري مرتبط بهذا الصنف");
+        if(!complete)notes.push("توجد مواضع لم يكتمل عدها");
+        if(!validCost&&cost)notes.push("بيانات تكلفة الشراء غير مكتملة أو غير معتمدة");
+        const coverageLabel=hasUncounted?"عدّ جزئي":
+          expectedQuantity===null?"صنف دون رصيد دفتري":
+          productLines.some((line:any)=>["under","over"].includes(line.result_status))?"يوجد فرق":"متطابق";
         productRows.push([
-          "",product.sku||"",product.barcode||"",product.name||"",product.category||"",
-          totalQuantity,product.base_unit||orderedLines[0]?.unit||"",
-          complete?"مكتمل في المواضع المسجلة":"عدّ جزئي",
-          orderedLines.length,orderedLines.map((line:any)=>line.location_path||locationPath(line.location_id)).join(" | "),
+          product.sku||"",product.barcode||"",product.name||"",product.category||"",
+          expectedQuantity,totalQuantity,varianceQuantity,product.base_unit||orderedLines[0]?.unit||"",
+          coverageLabel,countedLocations,productLocations,
           validCost?Number(cost.purchase_unit_cost):null,cost?.purchase_unit||"",
           cost?.currency_code||"",validCost?Number(cost.unit_factor_to_base):null,
-          baseUnitCost,value,photo.status,photo.reference,
+          baseUnitCost,value,notes.join("؛ "),
         ]);
         for(const line of orderedLines){
-          const resultLabel=String(line.result_status||"");
+          const status=String(line.result_status||"");
           locationRows.push([
             product.sku||"",product.barcode||"",product.name||"",
             line.location_path||locationPath(line.location_id),
-            Number(line.counted_quantity),line.unit||product.base_unit||"",
-            ({matched:"متطابق",variance:"يوجد فرق",counted:"تم العد",unexpected:"صنف غير متوقع"})[resultLabel]||"تم العد",
+            line.expected_quantity==null?null:Number(line.expected_quantity),
+            line.counted_quantity==null?null:Number(line.counted_quantity),
+            status==="not_counted"||line.variance_quantity==null?null:Number(line.variance_quantity),
+            line.unit||product.base_unit||"",
+            ({matched:"متطابق",under:"عجز",over:"زيادة",not_counted:"لم يكتمل العد",not_expected:"غير متوقع"})[status]||"تم العد",
           ]);
         }
       }
@@ -574,17 +479,19 @@ Deno.serve(async (req: Request) => {
         ["تاريخ إغلاق المهمة",session.closed_at||""],["رقم جولة التسوية المعتمدة",latestRun.run_number],
         ["تاريخ اعتماد التسوية",latestRun.approved_at||""],
         ["الأصناف التي لها نتائج معدودة",clientProducts.length],["مواضع الجرد التي لها كمية معدودة",countedLines.length],
-        ["الصور المضمنة",embeddedImages.length],
+        ["مواضع بها فروقات",lines.filter((line:any)=>["under","over"].includes(line.result_status)).length],
         ["نطاق التقرير","المهمة الحالية وجولة التسوية المعتمدة لهذه المهمة فقط"],
-        ["استبعاد البيانات","لا يتضمن أصنافاً أو مواضع بلا كمية معدودة، ولا يتضمن بيانات مهام سابقة"],
+        ["مصدر المتوقع والفرق","لقطات count_reconciliation_lines للجولة المعتمدة، مجمعة حسب الصنف والموقع"],
+        ["وحدات الكميات","كل كميات الصنف مجمعة بوحدته الأساسية المسجلة في الجولة المعتمدة"],
+        ["استبعاد البيانات","لا يتضمن أصنافاً بلا أي كمية معدودة ولا يتضمن بيانات مهام سابقة"],
         ["الصفر","الكمية صفر نتيجة معدودة صحيحة وليست قيمة مفقودة"],
         ["القيمة","قيمة مشتقة من تكلفة الشراء المحفوظة لهذه المهمة؛ ليست تقييماً محاسبياً معتمداً"],
       ];
       const workbookBytes=buildClientBalanceXlsx([
         {name:"ملخص المهمة",rows:summaryRows,widths:[38,72]},
-        {name:"نتائج الأصناف",rows:productRows,widths:[12,18,20,32,22,24,18,28,20,58,18,18,14,22,22,24,26,38]},
-        {name:"مواضع الجرد",rows:locationRows,widths:[18,20,32,58,22,18,24]},
-      ],embeddedImages);
+        {name:"نتائج الأصناف",rows:productRows,widths:[18,20,32,22,20,20,16,18,28,20,58,18,18,14,22,22,24,48]},
+        {name:"مواضع الجرد",rows:locationRows,widths:[18,20,32,58,20,20,16,18,24]},
+      ]);
       if(workbookBytes.byteLength>50*1024*1024)throw new Error("CLIENT_BALANCE_EXPORT_EXCEEDS_50MB");
 
       const bytes=workbookBytes instanceof Uint8Array?workbookBytes:new Uint8Array(workbookBytes);
@@ -602,10 +509,11 @@ Deno.serve(async (req: Request) => {
         engine:"counting-task-results-ooxml-v2",format:"xlsx",scope:"client_balance",
         reconciliation_run_id:latestRun.id,reconciliation_run_number:latestRun.run_number,
         products:clientProducts.length,counted_positions:countedLines.length,
-        entry_events:entryCount,images_embedded:embeddedImages.length,embedded_image_bytes:embeddedBytes,
+        entry_events:entryCount,images_embedded:0,
         scope_policy:"completed_task_and_latest_approved_reconciliation_only",
         uncounted_products_included:0,uncounted_positions_included:0,
-        prior_session_balances_included:false,expected_balances_exported:false,
+        prior_session_balances_included:false,expected_quantities_included:true,variance_quantities_included:true,
+        expected_quantity_source:"latest_approved_reconciliation_lines",expected_balances_exported:false,
         value_eligible_products:clientProducts.filter((product:any)=>{
           const c:any=costMap.get(product.id)||{},warnings=Array.isArray(c.warning_codes)?c.warning_codes:[];
           const factor=c.unit_factor_to_base==null?null:decimalToScaled(c.unit_factor_to_base,6);
@@ -615,7 +523,7 @@ Deno.serve(async (req: Request) => {
         }).length,
         pricing_policy:"UNKNOWN",
         pricing_basis:{status:"NOT_OWNER_APPROVED",base_unit_cost:"purchase_unit_cost / unit_factor_to_base",value:"counted_base_quantity * derived_base_unit_cost",currency_handling:"Separate per stored currency; no FX conversion",accounting_valuation:false},
-        estimated_peak_bytes:preflightPeakBytes+embeddedBytes*2,
+        estimated_peak_bytes:preflightPeakBytes,
       };
       const {error:updateError}=await admin.from("count_exports").update({
         status:"ready",storage_path:storagePath,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
@@ -629,14 +537,14 @@ Deno.serve(async (req: Request) => {
         project_id:session.project_id,actor_id:user.id,action:"export.client_balance.ready",
         entity_type:"count_export",entity_id:exportId,
         details:{session_id:session.id,scope:"client_balance",reconciliation_run_id:latestRun.id,
-          products:clientProducts.length,counted_positions:countedLines.length,images_embedded:embeddedImages.length,sha256},
+          products:clientProducts.length,counted_positions:countedLines.length,images_embedded:0,expected_quantities_included:true,variance_quantities_included:true,sha256},
       });
       if(auditError)throw new Error("CLIENT_BALANCE_AUDIT_WRITE_FAILED: "+auditError.message);
       return json({
         export_id:exportId,status:"ready",scope:"client_balance",file_name:fileName,
         signed_url:signed.signedUrl,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
         sha256,expires_at:expiresAt,products:clientProducts.length,
-        counted_positions:countedLines.length,images_embedded:embeddedImages.length,
+        counted_positions:countedLines.length,images_embedded:0,expected_quantities_included:true,variance_quantities_included:true,
       });
     }
 

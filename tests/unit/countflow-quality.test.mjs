@@ -459,27 +459,19 @@ test("export preflight counts task-scoped rows and enforces memory before loadin
 });
 
 
-test("Client Balance product images are streamed with a strict per-image byte ceiling", () => {
-  const source = read("functions/counting-export-session/index.ts");
-  const start = source.indexOf("const imageByProduct=new Map");
-  const end = source.indexOf("const productRows:any[][]", start);
-  assert.ok(start >= 0 && end > start, "Client Balance image stage must exist");
-  const imageStage = source.slice(start, end);
-  assert.match(source, /async function readResponseBounded\(response: Response, maxBytes: number\)/);
-  assert.match(imageStage, /createSignedUrl\(reference,60\)/);
-  assert.match(imageStage, /const imagePrefix=session\.project_id\+"\/products\/"/);
-  assert.match(imageStage, /const catalogImagePrefix=product\.catalog_product_id\?/);
-  assert.match(imageStage, /const imageFilename=reference\.startsWith\(imagePrefix\)/);
-  assert.match(imageStage, /const validProjectImage=reference\.startsWith\(imagePrefix\)/);
-  assert.match(imageStage, /const validCatalogImage=!!catalogImagePrefix&&reference\.startsWith\(catalogImagePrefix\)/);
-  assert.match(imageStage, /if\(!validProjectImage&&!validCatalogImage\)/);
-  assert.doesNotMatch(imageStage, /reference\.startsWith\(session\.project_id\+"\/"\)/);
-  assert.match(imageStage, /fetch\(signedData\.signedUrl,\{redirect:"error"\}\)/);
-  assert.match(imageStage, /content-length/);
-  assert.match(imageStage, /readResponseBounded\(imageResponse,1024\*1024\)/);
-  assert.doesNotMatch(imageStage, /storage\.from\("counting-product-images"\)\.download\(reference\)/);
-  assert.match(imageStage, /MAX_CLIENT_BALANCE_IMAGE_BYTES/);
-  assert.match(imageStage, /embeddedCandidates>=500/);
+test("Client Balance report reads numeric reconciliation snapshots and never fetches product images", () => {
+  const source=read("functions/counting-export-session/index.ts");
+  const start=source.indexOf('if (scope === "client_balance") {');
+  const end=source.indexOf("// Count the large relations",start);
+  const branch=source.slice(start,end);
+  assert.ok(start>=0&&end>start);
+  assert.match(branch,/count_reconciliation_lines/);
+  assert.match(branch,/expected_quantity,counted_quantity,variance_quantity,variance_percent/);
+  assert.match(branch,/sumReconciliationQuantity\(productLines,"expected_quantity"\)/);
+  assert.match(branch,/sumReconciliationQuantity\(productLines,"variance_quantity"\)/);
+  assert.doesNotMatch(branch,/counting-product-images|image_url|catalog_product_id|embeddedImages|readResponseBounded/);
+  assert.match(branch,/images_embedded:0/);
+  assert.doesNotMatch(source,/MAX_CLIENT_BALANCE_IMAGE_BYTES|async function readResponseBounded/);
 });
 
 
@@ -793,18 +785,39 @@ test("Client Balance decimal arithmetic preserves purchase-unit to base-unit val
   assert.throws(() => roundDivide(100n, 0n), /INVALID_DECIMAL_DENOMINATOR/);
 });
 
-test("Client Balance workbook image anchors and right-to-left layout reference the exact product row", () => {
-  const source = read("functions/counting-export-session/index.ts");
-  assert.match(source, /rightToLeft="1"/);
-  assert.match(source, /imageRows\?:Set<number>/);
-  assert.match(source, /options\.imageRows\?\.has\(ri\+1\)/);
-  assert.match(source, /id=i\+1,fromRow=im\.row-1,toRow=im\.row/);
-  assert.ok(source.includes("<xdr:col>0</xdr:col>"));
-  assert.ok(source.includes("<xdr:col>1</xdr:col>"));
-  assert.match(source, /<a:blip r:embed="rId/);
-  assert.match(source, /imageByProduct\.set\(product\.id,\{status:"مضمنة داخل Excel"/);
-  assert.match(source, /images_embedded:embeddedImages\.length/);
-  assert.match(source, /embeddedCandidates/);
+test("Client Balance sums expected, counted and variance across locations using exact base-unit decimals", () => {
+  const source=read("functions/counting-export-session/index.ts");
+  const start=source.indexOf("function decimalToScaled(");
+  const end=source.indexOf("function excelColumn(",start);
+  assert.ok(start>=0&&end>start);
+  const helpers=source.slice(start,end)
+    .replace(/value: unknown/g,"value")
+    .replace(/scale: number/g,"scale")
+    .replace(/numerator: bigint/g,"numerator")
+    .replace(/denominator: bigint/g,"denominator")
+    .replace(/lines:any\[\]/g,"lines")
+    .replace(/field:string/g,"field")
+    .replace(/: bigint \| null/g,"")
+    .replace(/: bigint/g,"")
+    .replace(/: number/g,"");
+  const {sumReconciliationQuantity}=new Function(helpers+"; return {sumReconciliationQuantity};")();
+  const locations=[
+    {expected_quantity:"40.25",counted_quantity:"30.25",variance_quantity:"-10"},
+    {expected_quantity:"59.75",counted_quantity:"49.75",variance_quantity:"-10"},
+  ];
+  assert.equal(sumReconciliationQuantity(locations,"expected_quantity"),100);
+  assert.equal(sumReconciliationQuantity(locations,"counted_quantity"),80);
+  assert.equal(sumReconciliationQuantity(locations,"variance_quantity"),-20);
+  assert.equal(sumReconciliationQuantity([{expected_quantity:null}],"expected_quantity"),null);
+  assert.equal(sumReconciliationQuantity([{expected_quantity:"0"}],"expected_quantity"),0);
+});
+test("Client Balance workbook is RTL and contains no image or drawing parts", () => {
+  const source=read("functions/counting-export-session/index.ts");
+  assert.match(source,/rightToLeft="1"/);
+  assert.match(source,/function buildClientBalanceXlsx\(sheets:/);
+  assert.doesNotMatch(source,/imageRows|options\.drawing|twoCellAnchor|xl\/media\/|drawing1\.xml|a:blip/);
+  assert.doesNotMatch(source,/xl\/drawings/);
+  assert.match(source,/expected_quantity,counted_quantity,variance_quantity,variance_percent/);
 });
 
 
@@ -1106,7 +1119,10 @@ test("Client Balance export is scoped to a completed task and approved counted r
   assert.match(branch, /purchase_unit_cost/);
   assert.match(branch, /unit_factor_to_base/);
   assert.match(branch, /valueMicro/);
-  assert.doesNotMatch(branch, /expected_quantity|variance_quantity|count_expected_balances/);
+  assert.match(branch,/expected_quantity,counted_quantity,variance_quantity,variance_percent/);
+  assert.match(branch,/expected_quantities_included:true/);
+  assert.match(branch,/variance_quantities_included:true/);
+  assert.match(branch,/expected_quantity_source:"latest_approved_reconciliation_lines"/);
   assert.doesNotMatch(branch, /const products=await fetchAll\(admin,"count_products",[\s\S]{0,220}\[\["project_id","eq",session\.project_id\]\],MAX_PRODUCTS\)/);
   assert.match(branch, /"الصفر".*"الكمية صفر نتيجة معدودة صحيحة/s);
   assert.equal(0 !== null && 0 !== undefined, true, "An explicitly counted zero remains a valid counted result");
@@ -2219,7 +2235,10 @@ test("LVE-791: client balance export is restricted to completed task counted res
   assert.match(branch,/prior_session_balances_included:false/);
   assert.match(branch,/expected_balances_exported:false/);
   assert.match(branch,/counting-task-results-ooxml-v2/);
-  assert.doesNotMatch(branch,/expected_quantity|variance_quantity|count_expected_balances/);
+  assert.match(branch,/expected_quantity,counted_quantity,variance_quantity,variance_percent/);
+  assert.match(branch,/expected_quantities_included:true/);
+  assert.match(branch,/variance_quantities_included:true/);
+  assert.match(branch,/expected_quantity_source:"latest_approved_reconciliation_lines"/);
   assert.doesNotMatch(branch,/const products=await fetchAll\(admin,"count_products",[\s\S]{0,220}\[\["project_id","eq",session\.project_id\]\],MAX_PRODUCTS\)/);
 });
 
@@ -2544,12 +2563,20 @@ test("all item consumers resolve only project-owned or matching catalogue image 
   assert.match(control, /catalog_product_id/);
 });
 
-test("client balance export accepts matching global catalogue image references within the actual image budget", () => {
-  const exporter = read("functions/counting-export-session/index.ts");
-  assert.match(exporter, /catalog_product_id/);
-  assert.match(exporter, /catalogImagePrefix/);
-  assert.match(exporter, /validCatalogImage/);
-  assert.match(exporter, /1024\*1024/);
+test("Customer Excel excludes photos while operational applications retain product image access", () => {
+  const exporter=read("functions/counting-export-session/index.ts");
+  const start=exporter.indexOf('if (scope === "client_balance") {');
+  const end=exporter.indexOf("// Count the large relations",start);
+  const report=exporter.slice(start,end);
+  assert.doesNotMatch(report,/counting-product-images|image_url|catalog_product_id/);
+  const counter=read("countflow.html");
+  const supervisor=read("Countflow-supervisor.html");
+  const control=read("countflow-control.html");
+  const admin=read("countflow-admin.html");
+  assert.match(counter,/resolveProductImageUrl|showProductImage/);
+  assert.match(supervisor,/counting-product-images|catalogPrefix/);
+  assert.match(control,/isControlProjectImagePath|counting-product-images/);
+  assert.match(admin,/itemImagePreview|counting-product-images/);
 });
 
 test("operation item import uses streaming, staging batches and resumable server commits", () => {
