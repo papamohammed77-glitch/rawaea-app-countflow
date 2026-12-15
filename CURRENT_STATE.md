@@ -1,3 +1,25 @@
+# LVE-2026-12-15-PHASE1-LIVE-DB-ROLE-TESTS — DB AUTHORIZATION PASS
+
+**Status:** Live database Owner/employee authorization checks PASS; Phase 1 remains OPEN for real deployed Admin UI tests and remaining RPC/Edge Function review.  
+**Report:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.
+
+## Live tests (all transactions rolled back)
+- Active employee: Owner RPC FALSE; visible platform settings = 0; visible clients = 0.
+- Owner identity: Owner RPC TRUE; visible platform settings = 1; visible clients = 1.
+- Employee denied all three Owner-only RPCs: set default role, change account status, update system role permissions.
+- No data writes occurred. These are real DB RLS/RPC tests under authenticated role with simulated JWT claims, not browser login acceptance.
+
+## Important
+- `count_platform_settings` narrow column grants are correct; no grant change.
+- Owner role is singleton identity; reserved role keys/names are blocked by constraints.
+- Six Admin roots (Users and Roles separate) are now constitutional v4.1.
+- Owner audit suppression and 65 non-CountFlow RLS-disabled tables remain documented, untouched governance items.
+- Owner Cockpit QA_P3 remains pending manual Owner `CLICK_OK`.
+
+**Next:** test deployed Admin with actual employee accounts (supervisor/manager/counter), including License/Security/Audit/Cockpit invisibility and direct-route/API denial; finish RPC/Edge Function review.
+
+---
+
 # LVE-2026-12-15-PHASE1-SOURCE-INVENTORY — OWNER UI AND APP DATA PATHS RECORDED
 
 **Status:** Phase 1 remains OPEN; discovery and source inventory recorded, live employee-account acceptance and full RPC/Edge authorization tests not yet completed.  
