@@ -4449,6 +4449,35 @@ test("Counter three-field handler saves unknown branch, shelf and item identifie
   assert.doesNotMatch(source,/async function findLocation\(\)/);
 });
 
+test("Counter unknown-entry idempotency rejects changed event context but tolerates resolver-linked product and location IDs", () => {
+  const source=read("countflow.html");
+  const start=source.indexOf("function counterUnknownDuplicatePayloadMatches(");
+  const end=source.indexOf("async function syncUnknownCountEntryDirectly(",start);
+  assert.ok(start>=0&&end>start,"Unknown-event replay validator must remain independently testable");
+  const helper=source.slice(start,end);
+  const matches=vm.runInNewContext("(()=>{"+helper+";return counterUnknownDuplicatePayloadMatches})()",{Date,Number,Boolean});
+  const payload={
+    project_id:"project-1",session_id:"session-1",member_id:"member-1",client_event_id:"event-1",device_id:"device-1",
+    product_id:null,location_id:null,branch_location_id:null,quantity:7,unit:"كرتونة",scan_code:"6221000998877",
+    counted_at:"2026-12-15T10:00:00.000Z",note:"عبوة مفتوحة",raw_barcode:"6221000998877",
+    raw_shelf_barcode:"SHELF-UNKNOWN",raw_branch_barcode:"BRANCH-UNKNOWN",entry_kind:"count",revision:1,count_round:1,
+    correction_action:null,correction_target_quantity:null,supersedes_id:null,recount_task_id:null
+  };
+  const existing={id:"entry-1",...payload};
+  assert.equal(matches(existing,payload),true,"An exact same-event replay must be idempotent");
+  assert.equal(matches({
+    ...existing,product_id:"resolved-product",location_id:"resolved-shelf",branch_location_id:"resolved-branch"
+  },payload),true,"Database resolver links may fill IDs without changing the original raw identifiers");
+  assert.equal(matches({...existing,location_id:"wrong-shelf",raw_shelf_barcode:"OTHER-SHELF"},payload),false,"A changed raw shelf context must not be accepted");
+  assert.equal(matches({...existing,branch_location_id:"wrong-branch",raw_branch_barcode:"OTHER-BRANCH"},payload),false,"A changed raw branch context must not be accepted");
+  assert.equal(matches({...existing,member_id:"other-member"},payload),false,"An event key cannot be replayed for a different member");
+  assert.equal(matches({...existing,quantity:8},payload),false,"An event key cannot be replayed with a different quantity");
+  assert.equal(matches({...existing,unit:"قطعة"},payload),false,"An event key cannot be replayed with a different unit");
+  assert.equal(matches({...existing,counted_at:"2026-12-15T10:00:01.000Z"},payload),false,"An event key cannot be replayed with a different event time");
+  assert.ok(source.includes("counted_at:x.created_at||new Date().toISOString()"),"The original offline event timestamp must be stable across retries");
+  assert.ok(source.includes("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD"));
+});
+
 test("Counter direct unknown count queue payload preserves raw identifiers, quantity, unit and idempotency", () => {
   const source=read("countflow.html");
   const start=source.indexOf("function buildCounterUnknownCountQueueEvent(");
