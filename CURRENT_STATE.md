@@ -1,3 +1,38 @@
+## CURRENT GAP CLOSURE UPDATE — 15 DECEMBER 2026
+
+**Authoritative gap report:** Reports/LVE-2026-12-15_GAP_CLOSURE_STATUS_AND_EXECUTION_PLAN.md  
+**Disposition:** NOT COMPLETE — NOT RELEASE APPROVED.  
+**Latest verified application/test baseline:** d10fea3030efe9e5658ba909904c47c9fa248f6c.  
+**Latest documentation HEAD before this update:** dcc70611339003cba443eacec200b195a04f3934 (new seven-gap report).  
+**Latest CI evidence:** Counter Quality 49570389656 SUCCESS; Quality Gate 49570389819 SUCCESS; 57 Playwright tests discovered; 282/282 unit/source, Counter browser 51 pass/6 skip, Production browser 52 pass/5 skip.
+
+### Closure state
+- Phase 0 recovery: CLOSED FOR BASELINE RECOVERY; continue from d10fea3, main only.
+- Phase 1 Owner authorization and employee isolation: PARTIAL. Real deployed employee-browser acceptance and Owner audit/override policy remain open.
+- Phase 2 Supervisor drill-down: CLOSED; preserve the prior Owner click and QA_P2 cleanup proof.
+- Phase 3 Owner Cockpit: source/CI/live DB proof PASS; Owner CLICK_OK and QA_P3 FK-safe cleanup PENDING. Do not delete QA_P3.
+- Phase 4 Counter reliability: source/CI and rollback-only live unknown-entry DB E2E PASS; physical-device airplane-mode/close/reopen/reconnect acceptance OPEN.
+- Phase 5 UX: Admin first copy pass and Supervisor/Control copy simplification PASS in CI; task-based measurements and screen-by-screen usability acceptance OPEN.
+- Phase 6 release closure: OPEN.
+
+### New P0 database security finding
+A fresh read-only inventory of rawaea-staging found 113 public base tables: 48 with RLS and 65 without RLS. For those 65 no-RLS tables, anon has SELECT on 65/65 and INSERT/UPDATE/DELETE on 56/65. SET LOCAL ROLE anon confirmed public schema USAGE and successful aggregate SELECTs on sample tables (users=1871, orders=1, app_settings=1, audit_log=1; customers/journal_entries/inventory_movements=0). No row contents were read, and no writes or permission changes were performed. This is a CRITICAL/P0 exposure candidate: verify PostgREST reachability and map each table to its owning app before a carefully staged containment change. Do not apply blanket grants/revokes because several tables appear ERP-owned and may have cross-app consumers.
+
+### Execution sequence
+0. Recover the stable source and reconcile docs — complete for baseline.
+1. P0 database access containment/table ownership inventory plus full Owner/employee/RPC/Edge/Storage authorization matrix.
+2. Finish Admin task-based simplification and real employee-browser acceptance.
+3. Complete Counter physical-device/offline/reopen/reconnect acceptance.
+4. Reconcile legacy count_pending_intakes into the direct count_entries unknown-event model only after global row/FK/RPC consumer inventory.
+5. Complete Supervisor/Monitor screen-by-screen usability acceptance.
+6. Obtain Owner CLICK_OK, clean only QA_P3 in FK-safe order, prove zero QA, rerun full CI, and close release gates.
+
+The active navigation rule remains six Admin roots (Overview, Clients, Operations, Items, Roles & Permissions, Users); do not merge Users and Roles. The 65 no-RLS tables are outside the CountFlow 43-table RLS inventory and must not be confused with the CountFlow-only result.
+
+Historical material below is retained for traceability; where an older section says 281 tests, DB test BLOCKED, or earlier phase dispositions, the authoritative current status is this update plus the latest HANDOVER snapshot and the linked seven-gap report.
+
+---
+
 # LVE-2026-12-15-PHASE4-COUNTER-RELIABILITY — CI PASS / LIVE UNKNOWN-ENTRY DB E2E PASS / PHYSICAL DEVICE GATE OPEN
 
 **Latest verified application/test HEAD:** d10fea3030efe9e5658ba909904c47c9fa248f6c (main only; no other branch).  
