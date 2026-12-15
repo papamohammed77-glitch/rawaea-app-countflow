@@ -2212,6 +2212,12 @@ test("LVE-791: purchase value is blocked when purchase UoM factor mismatches pro
 });
 
 
+test("CountFlow team overview view is no longer granted to anon", () => {
+  const migration=read("database/migrations/20261215124234_countflow_revoke_anon_team_overview_view_access_v1.sql");
+  assert.match(migration,/REVOKE ALL ON TABLE public\\.count_team_overview FROM anon/);
+  assert.doesNotMatch(migration,/REVOKE ALL ON TABLE public\\.count_team_overview FROM authenticated/);
+});
+
 test("Owner Admin reusable teams, operation taxonomy and guarded assignment workflows are wired end-to-end", () => {
   const admin = read("countflow-admin.html");
   const foundation = read("database/migrations/20261127100000_countflow_enterprise_team_operation_foundation_v1.sql");
