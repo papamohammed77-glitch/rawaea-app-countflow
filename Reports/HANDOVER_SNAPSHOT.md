@@ -78,7 +78,7 @@
 2. **Real Owner Playwright credentials:** protected `COUNTFLOW_OWNER_EMAIL/PASSWORD` are unavailable to CI, so the live Owner E2E is skipped; do not claim it passed.
 3. **Navigation conflict:** six existing root tabs versus five-root Users & Roles spec; separate consolidation phase required.
 4. **65 public-schema tables without RLS:** Out of scope; Owner will clean later.
-5. **Non-CountFlow tables cleanup:** Deferred to Owner.
+5. **Non-CountFlow tables cleanup:** Deferred to Owner.\n6. **Owner navigation decision:** Constitution v4.1 (15 Dec 2026) explicitly keeps six Admin root tabs; Users and Roles & Permissions remain separate. This supersedes older five-tab combined-navigation wording.
 
 ---
 
