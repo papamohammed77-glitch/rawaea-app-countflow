@@ -795,6 +795,7 @@ test("Supervisor renders direct unknown count_entries in yellow/red and clears t
     state.tables.count_products=[];
   });
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
   await expect(page.locator("#unknownCountEntriesCount")).toHaveText("١");
   await expect(page.locator("#unknownCountEntriesRows .unknown-count-entry-card")).toHaveCount(1);
@@ -831,6 +832,7 @@ test("Supervisor displays unknown field intakes per selected session as read-onl
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('[data-tab="team"]').click();
 
   await expect(page.locator("#pendingIntakesPanel")).toBeVisible({ timeout: 15000 });
   await expect(page.locator("#pendingIntakeCount")).toHaveText("٣", { timeout: 15000 });
