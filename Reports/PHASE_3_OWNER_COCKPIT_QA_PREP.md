@@ -109,18 +109,19 @@ Open:
 
 Then:
 1. Sign in with the real platform Owner account.
-2. In Overview's contextual navigation, open **لوحة المالك**.
+2. Open **إدارة العمليات** and expand **سجل العد والفروقات**.
 3. Filter **ملف التكليف** to `QA_P3 Owner Cockpit`.
 4. Filter **عملية الجرد** to `QA_P3 Owner Cockpit Operation`.
 5. Search barcode `QAP3OWNERITEM`.
 6. Confirm one record: `QA_P3 Owner Cockpit Item`, quantity 80 `قطعة`, base quantity 80, QA site/shelf and Owner member.
 7. Select that same operation in the variance selector. Confirm expected **100**, counted **80**, variance **−20**, coverage **100%**.
+8. This is a read-only confirmation. Do not use Edit/Delete or alter any QA_P3 record.
 
 Reply exactly:
 
 `CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%`
 
-If the screen differs, reply `CLICK_FAIL:` and the displayed result. Do not edit or delete the QA row during this read-only visual confirmation.
+If the screen differs, reply `CLICK_FAIL:` and the displayed result. Do not edit or delete the QA row during this read-only visual confirmation. The automated live Owner E2E is also read-only.
 
 ## 8. Cleanup plan (execute only after CLICK_OK)
 

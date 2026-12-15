@@ -405,7 +405,6 @@
      <div class="nav-subnav" aria-label="حوكمة المنصة">
       <button class="nav-sub" data-subtab="audit" data-short="تد" title="سجل التدقيق" aria-label="سجل التدقيق" data-owner-only type="button">سجل التدقيق</button>
       <button class="nav-sub" data-subtab="license" data-short="تر" title="إدارة التراخيص" aria-label="إدارة التراخيص" data-owner-only type="button">إدارة التراخيص</button>
-      <button class="nav-sub" data-subtab="owner-cockpit" data-short="مل" title="لوحة المالك" aria-label="لوحة المالك" data-owner-only type="button">لوحة المالك</button>
      </div>
     </div>
     <div class="nav-group" aria-label="العملاء">
@@ -861,7 +860,7 @@
      <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetail" class="hidden">
       <div class="panel">
-       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel + صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
+       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
        <div class="grid"><div class="stat"><small>عمليات العد</small><strong id="operationEntryCount">0</strong></div><div class="stat"><small>أفراد المهمة</small><strong id="operationTeamCount">0</strong></div><div class="stat"><small>الأصناف النشطة</small><strong id="operationProductCount">0</strong></div><div class="stat"><small>تغطية الأصناف</small><strong id="operationCoverage">—</strong></div></div>
        <div class="cf-operation-progress" aria-live="polite"><div class="headrow"><strong>تقدم الأصناف</strong><span id="operationProgressLabel">—</span></div><div class="cf-operation-progress-track"><span id="operationProgressBar" style="width:0%"></span></div><small id="operationProgressCaption">يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.</small></div>
       </div>
@@ -901,34 +900,10 @@
        </details>
      </div>
      <div id="operationTeamKpiModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationTeamKpiTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="operationTeamKpiTitle">مؤشرات أداء فريق المهمة</h3></div><button id="closeOperationTeamKpiModal" type="button" class="soft">إغلاق</button></div><div id="operationTeamKpiStats" class="cf-operation-team-stats"></div><div id="operationTeamKpiTable" class="tablewrap"><div class="empty">اختر مؤشرات الفريق لتحميل البيانات.</div></div></div></div>
-    </section>
-    <section id="tab-license" class="section" data-owner-only>
-     <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div>
-     <div class="panel">
-      <h3>بيانات دخول مالك CountFlow</h3>
-      <div class="field"><label for="ownerCurrentEmail">البريد الحالي المعتمد</label><input id="ownerCurrentEmail" type="email" readonly></div>
-      <p class="hint">تغيير البريد لا يغيّر هوية المالك الثابتة. سيُرسل رابط تأكيد إلى البريد الجديد، ويظل البريد الحالي فعالاً حتى إتمام التأكيد. إعادة تعيين بيانات دخول المالك متاحة من هذه الشاشة وحدها.</p>
-      <div class="field"><label for="ownerCurrentPassword">كلمة المرور الحالية للتأكيد</label><input id="ownerCurrentPassword" type="password" autocomplete="current-password" required></div>
-      <div class="field"><label for="ownerNewEmail">البريد الإلكتروني الجديد (اختياري)</label><input id="ownerNewEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
-      <div class="field"><label for="ownerNewPassword">كلمة المرور الجديدة (اختياري، 12 حرفاً على الأقل)</label><input id="ownerNewPassword" type="password" minlength="12" autocomplete="new-password"></div>
-      <div class="field"><label for="ownerNewPasswordConfirm">تأكيد كلمة المرور الجديدة</label><input id="ownerNewPasswordConfirm" type="password" minlength="12" autocomplete="new-password"></div>
-      <div class="actions"><button id="saveOwnerCredentials" class="primary" type="button">حفظ بيانات الدخول</button></div>
-      <div id="ownerCredentialsStatus" class="hint" role="status" aria-live="polite" style="margin-top:10px"></div>
-     </div>
-     <div class="panel">
-      <h3>عناوين البريد المرتبطة بالتراخيص والإشعارات</h3>
-      <p class="hint">أضف أي عدد من عناوين البريد، عنواناً في كل سطر.  تُحفظ هذه القائمة في إعدادات CountFlow ولا تُستخدم لمنح صلاحية دخول أو مالك.</p>
-      <div class="field"><label for="licenseEmails">قائمة عناوين البريد</label><textarea id="licenseEmails" rows="9" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical" placeholder="owner@rawaea.com&#10;accounts@example.com"></textarea></div>
-      <div class="actions"><button id="saveLicenseEmails" class="primary" type="button">حفظ قائمة البريد</button><button id="reloadLicenseEmails" class="soft" type="button">إعادة تحميل</button></div>
-      <div id="licenseEmailStatus" class="hint" style="margin-top:10px"></div>
-     </div>
-    </section>
-    <section id="tab-audit" class="section" data-owner-only>
-     <div class="headrow"><h2>سجل التدقيق</h2></div><div class="panel"><div id="auditTable" class="tablewrap"><div class="empty">لا توجد أحداث تدقيق بعد.</div></div></div>
-    </section>
-
-    <section id="tab-owner-cockpit" class="section" data-owner-only>
-     <div class="headrow"><div><h2>لوحة المالك</h2></div>
+<details id="ownerOperationsTools" class="panel cf-owner-operations-tools" data-owner-only>
+     <summary>سجل العد والفروقات</summary>
+     <div class="cf-owner-operations-content">
+     <div class="headrow"><div><h3>إدارة سجلات العد</h3></div>
       <div class="actions" style="margin-top:0"><span id="ownerCockpitSecurityState" class="pill ok">تم التحقق من هوية المالك</span><button id="ownerCockpitRefresh" type="button" class="soft">تحديث اللوحة</button></div>
      </div>
      <div class="cf-owner-cockpit-kpis">
@@ -958,7 +933,35 @@
       <div id="ownerCockpitVarianceTable" class="tablewrap" style="margin-top:12px"><div class="empty">اختر عملية جرد لعرض فروقات المواقع.</div></div>
      </div>
      <div class="cf-owner-cockpit-note">تتطلب عمليات التعديل والحذف سبباً وتأكيداً. سياسة الهوية الحالية تسقط إدخالات تدقيق مالك المنصة عمداً، لذلك لا تُنشأ سجلات count_audit_log لهذه الإجراءات، والسبب لا يُحفظ في سجل التدقيق. قد تمنع قيود الارتباط حذف سجل مرتبط بتنبيه أو صورة أو حلّ باركود أو حدث لاحق؛ لا تحذف اللوحة هذه الأدلة تلقائياً.</div>
+     </div>
+    </details>
     </section>
+    <section id="tab-license" class="section" data-owner-only>
+     <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div>
+     <div class="panel">
+      <h3>بيانات دخول مالك CountFlow</h3>
+      <div class="field"><label for="ownerCurrentEmail">البريد الحالي المعتمد</label><input id="ownerCurrentEmail" type="email" readonly></div>
+      <p class="hint">تغيير البريد لا يغيّر هوية المالك الثابتة. سيُرسل رابط تأكيد إلى البريد الجديد، ويظل البريد الحالي فعالاً حتى إتمام التأكيد. إعادة تعيين بيانات دخول المالك متاحة من هذه الشاشة وحدها.</p>
+      <div class="field"><label for="ownerCurrentPassword">كلمة المرور الحالية للتأكيد</label><input id="ownerCurrentPassword" type="password" autocomplete="current-password" required></div>
+      <div class="field"><label for="ownerNewEmail">البريد الإلكتروني الجديد (اختياري)</label><input id="ownerNewEmail" type="email" autocomplete="email" placeholder="name@example.com"></div>
+      <div class="field"><label for="ownerNewPassword">كلمة المرور الجديدة (اختياري، 12 حرفاً على الأقل)</label><input id="ownerNewPassword" type="password" minlength="12" autocomplete="new-password"></div>
+      <div class="field"><label for="ownerNewPasswordConfirm">تأكيد كلمة المرور الجديدة</label><input id="ownerNewPasswordConfirm" type="password" minlength="12" autocomplete="new-password"></div>
+      <div class="actions"><button id="saveOwnerCredentials" class="primary" type="button">حفظ بيانات الدخول</button></div>
+      <div id="ownerCredentialsStatus" class="hint" role="status" aria-live="polite" style="margin-top:10px"></div>
+     </div>
+     <div class="panel">
+      <h3>عناوين البريد المرتبطة بالتراخيص والإشعارات</h3>
+      <p class="hint">أضف أي عدد من عناوين البريد، عنواناً في كل سطر.  تُحفظ هذه القائمة في إعدادات CountFlow ولا تُستخدم لمنح صلاحية دخول أو مالك.</p>
+      <div class="field"><label for="licenseEmails">قائمة عناوين البريد</label><textarea id="licenseEmails" rows="9" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;resize:vertical" placeholder="owner@rawaea.com&#10;accounts@example.com"></textarea></div>
+      <div class="actions"><button id="saveLicenseEmails" class="primary" type="button">حفظ قائمة البريد</button><button id="reloadLicenseEmails" class="soft" type="button">إعادة تحميل</button></div>
+      <div id="licenseEmailStatus" class="hint" style="margin-top:10px"></div>
+     </div>
+    </section>
+    <section id="tab-audit" class="section" data-owner-only>
+     <div class="headrow"><h2>سجل التدقيق</h2></div><div class="panel"><div id="auditTable" class="tablewrap"><div class="empty">لا توجد أحداث تدقيق بعد.</div></div></div>
+    </section>
+
+    
    </main>
   </div>
  </div>
@@ -1113,7 +1116,7 @@
   }
  }
  const TAB_PRIMARY_FOR_VIEW=Object.freeze({
-   overview:'overview',audit:'overview',license:'overview','owner-cockpit':'overview',
+   overview:'overview',audit:'overview',license:'overview',
    clients:'clients',
    operations:'operations',
    products:'products',
@@ -5411,13 +5414,17 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
    activateTab(tab);
    if(tab==='audit')loadAudit().catch(e=>fail('تعذر تحديث سجل التدقيق',e));
    if(tab==='license'&&state.platformOwner)loadLicenseSettings();
-   if(tab==='owner-cockpit'&&state.platformOwner)loadOwnerCockpit().catch(e=>fail('تعذر تحميل لوحة المالك',e));
    if(tab==='clients'&&state.platformOwner)loadClients();
    if(tab==='roles'){renderRoles();loadRoleCatalog().catch(e=>fail('تعذر تحميل دليل الأدوار',e));}
    if(tab==='members')renderMembers();
    if(tab==='teams')loadTeams().catch(e=>fail('تعذر تحميل فرق العمل',e));
    if(tab==='products')switchCatalogView(state.catalogView||'global');
   }));
+  const ownerOperationsTools=$('ownerOperationsTools');
+  ownerOperationsTools?.addEventListener('toggle',()=>{
+   if(ownerOperationsTools.open&&state.platformOwner)
+    loadOwnerCockpit().catch(e=>fail('تعذر تحميل سجل العد والفروقات',e));
+  });
  $('refreshBtn').onclick=async()=>{try{await loadProjects();notify('تم تحديث البيانات من قاعدة CountFlow');}catch(e){fail('تعذر التحديث',e);}};
  $('logoutBtn').onclick=async()=>{stopGlobalRealtime();await db.auth.signOut({scope:'local'});state.user=null;state.project=null;showLogin();};
 

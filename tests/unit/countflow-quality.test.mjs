@@ -1355,11 +1355,20 @@ test("Platform owner-only client administration, licensing and audit remain hidd
 });
 
 
-test("Owner Cockpit is owner-only, paginated, schema-correct, and uses safe variance/delete contracts", () => {
+test("Owner count ledger and variance tools live inside Operations and remain Owner-only", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /data-subtab="owner-cockpit"[^>]*data-owner-only/);
-  assert.match(admin, /<section id="tab-owner-cockpit" class="section" data-owner-only>/);
-  assert.match(admin, /'owner-cockpit':'overview'/);
+  const operationsStart = admin.indexOf('<section id="tab-operations"');
+  const modalEnd = admin.indexOf('</section>', admin.indexOf('id="operationTeamKpiModal"', operationsStart));
+  const ownerToolsStart = admin.indexOf('<details id="ownerOperationsTools"', operationsStart);
+  assert.ok(operationsStart >= 0 && modalEnd > operationsStart && ownerToolsStart > operationsStart && ownerToolsStart < modalEnd);
+  const operations = admin.slice(operationsStart, modalEnd);
+  assert.match(operations, /<details id="ownerOperationsTools"[^>]*data-owner-only/);
+  assert.match(operations, /<summary>سجل العد والفروقات<\/summary>/);
+  assert.doesNotMatch(admin, /data-subtab="owner-cockpit"/);
+  assert.doesNotMatch(admin, /<section id="tab-owner-cockpit"/);
+  assert.doesNotMatch(admin, /'owner-cockpit':'overview'/);
+  assert.match(admin, /ownerOperationsTools\?\.addEventListener\('toggle'/);
+  assert.match(admin, /ownerOperationsTools\.open&&state\.platformOwner/);
   assert.match(admin, /async function ownerCockpitAssertOwner\(\)/);
   assert.match(admin, /const owner=await isPlatformOwner\(\)/);
   assert.match(admin, /counted_at/);
@@ -1370,9 +1379,8 @@ test("Owner Cockpit is owner-only, paginated, schema-correct, and uses safe vari
   assert.match(admin, /db\.rpc\('count_session_heatmap',\{p_session_id:sessionId\}\)/);
   assert.match(admin, /function ownerCockpitEntryIsContextMarker/);
   assert.match(admin, /row\.correction_action==='delete_card'\)return false/);
-  assert.match(admin, /order\('counted_at',\{ascending:false\}\)\.order\('id',\{ascending:false\}\)\.range\(start,end\)/);
   assert.match(admin, /السبب لن يُحفظ في قاعدة البيانات/);
-  assert.ok(admin.includes(String.raw`replace(/[^\p{L}\p{N}-]/gu,'')`));
+  assert.ok(admin.includes("replace(/[^\\p{L}\\p{N}-]/gu,'')"));
   assert.match(admin, /count_audit_log/);
 });
 

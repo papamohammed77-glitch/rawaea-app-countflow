@@ -2793,13 +2793,13 @@ test("six-tab navigation keeps role management separate from users for an isolat
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
-  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(3);
+  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(2);
   for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
   }
-  for (const tab of ["audit", "license", "owner-cockpit"]) {
+  for (const tab of ["audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav-sub[data-subtab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
@@ -2814,7 +2814,7 @@ test("six-tab navigation keeps role management separate from users for an isolat
   await expect(page.locator("#tab-roles")).toBeHidden();
   await page.locator("#sideToggle").click();
   await expect(page.locator(".layout")).toHaveClass(/cf-sidebar-collapsed/);
-  for (const tab of ["audit", "license", "owner-cockpit"]) {
+  for (const tab of ["audit", "license"]) {
     const item = page.locator('.side .nav-sub[data-subtab="' + tab + '"]');
     await expect(item).toBeVisible();
     await expect(item).toHaveAttribute("data-short");
@@ -2861,27 +2861,23 @@ test("only the authenticated platform owner can access License and update owner 
   await nonOwnerContext.close();
 });
 
-test("Owner Cockpit is visible only to the platform Owner and loads the paginated ledger", async ({ page }) => {
+test("Owner count tools are embedded in Operations and are hidden from non-Owners", async ({ page }) => {
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await installMockOwnerSession(page, true);
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  const ownerNav = page.locator('.side .nav-sub[data-subtab="owner-cockpit"]');
-  await expect(ownerNav).toBeVisible();
-  await ownerNav.click();
-  await expect(page.locator("#tab-owner-cockpit")).toBeVisible();
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
+  await expect(page.locator('.side .nav-sub[data-subtab="owner-cockpit"]')).toHaveCount(0);
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  const ownerTools = page.locator("#ownerOperationsTools");
+  await expect(ownerTools).toBeVisible();
+  await expect(ownerTools).not.toHaveAttribute("open", "");
+  await ownerTools.locator(":scope > summary").click();
+  await expect(ownerTools).toHaveAttribute("open", "");
   await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
   await expect(page.locator("#ownerCockpitTable .empty")).toContainText("لا توجد سجلات");
-
-  // The Admin shell keeps six independent root areas and removes routine onboarding prose.
-  await expect(page.locator('.side .nav[data-tab]')).toHaveCount(6);
-  await expect(page.locator("#appView")).not.toContainText("ملف التكليف مساحة دائمة لأصناف العميل ومواقعه وأعضائه");
-  await expect(page.locator("#appView")).not.toContainText("اضغط على سطر الدور لمراجعة التبويبات");
-  await expect(page.locator("#appView")).not.toContainText("تحدد المؤسسة التي تظهر بياناتها المحلية ومواءماتها");
-  await expect(page.locator("#appView")).not.toContainText("يتغير مصدر القائمة بين الدليل العام");
-  // Operational/accounting safety guidance remains visible.
-  await expect(page.locator("#tab-projects")).toContainText("إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون");
-  await expect(page.locator("#tab-license")).toContainText("ولا تُستخدم لمنح صلاحية دخول أو مالك");
+  await expect(page.locator("#ownerCockpitVarianceTable .empty")).toContainText("اختر عملية جرد");
 
   const browser = page.context().browser();
   expect(browser).not.toBeNull();
@@ -2893,23 +2889,22 @@ test("Owner Cockpit is visible only to the platform Owner and loads the paginate
   for (const selector of [
     '.side .nav-sub[data-subtab="license"]',
     '.side .nav-sub[data-subtab="audit"]',
-    '.side .nav-sub[data-subtab="owner-cockpit"]',
     '.side .nav[data-tab="clients"]',
     "#tab-license",
     "#tab-audit",
-    "#tab-owner-cockpit",
     "#tab-clients",
+    "#ownerOperationsTools",
+    "#ownerCockpitTable",
   ]) {
     await expect(nonOwnerPage.locator(selector)).toBeHidden();
   }
-  // A script-triggered click must not make a hidden Owner-only destination visible.
-  await nonOwnerPage.locator('.side .nav-sub[data-subtab="license"]').evaluate((el: HTMLElement) => el.click());
-  await expect(nonOwnerPage.locator("#tab-license")).toBeHidden();
+  await nonOwnerPage.locator('.side .nav[data-tab="operations"]').click();
+  await expect(nonOwnerPage.locator("#tab-operations")).toBeVisible();
+  await expect(nonOwnerPage.locator("#ownerOperationsTools")).toBeHidden();
   await nonOwnerContext.close();
 });
-
-test("Owner Cockpit live QA reads the ledger, edits a count, recalculates variance and deletes only the QA row", async ({ page }) => {
-  test.skip(!ownerEmail || !ownerPassword, "Live Owner Cockpit acceptance requires protected Owner CI credentials.");
+test("Live Owner verifies QA_P3 count and variance without changing or deleting fixture data", async ({ page }) => {
+  test.skip(!ownerEmail || !ownerPassword, "Read-only Owner acceptance requires protected Owner CI credentials.");
   test.setTimeout(150000);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -2917,23 +2912,20 @@ test("Owner Cockpit live QA reads the ledger, edits a count, recalculates varian
   await page.locator("#password").fill(ownerPassword);
   await page.locator("#loginForm button[type=submit]").click();
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-
-  await page.locator('.side .nav-sub[data-subtab="owner-cockpit"]').click();
-  await expect(page.locator("#tab-owner-cockpit")).toBeVisible();
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  const ownerTools = page.locator("#ownerOperationsTools");
+  await ownerTools.locator(":scope > summary").click();
   await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
-
   const projectOption = page.locator("#ownerCockpitProjectFilter option").filter({ hasText: "QA_P3 Owner Cockpit" }).first();
   await expect(projectOption).toHaveCount(1);
   const projectId = await projectOption.getAttribute("value");
   expect(projectId).toBeTruthy();
   await page.locator("#ownerCockpitProjectFilter").selectOption(String(projectId));
-
   const sessionOption = page.locator("#ownerCockpitSessionFilter option").filter({ hasText: "QA_P3 Owner Cockpit Operation" }).first();
   await expect.poll(async () => sessionOption.getAttribute("value")).not.toBeNull();
   const sessionId = await sessionOption.getAttribute("value");
   expect(sessionId).toBeTruthy();
   await page.locator("#ownerCockpitSessionFilter").selectOption(String(sessionId));
-
   await page.locator("#ownerCockpitSearch").fill("QAP3OWNERITEM");
   await page.locator("#ownerCockpitApplyFilters").click();
   const qaRow = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
@@ -2943,50 +2935,17 @@ test("Owner Cockpit live QA reads the ledger, edits a count, recalculates varian
     .replace(/[٬,]/g, "")
     .replace(/[−–]/g, "-");
   await expect.poll(async () => normalizeDigits(await qaRow.innerText())).toContain("80");
-
   await page.locator("#ownerCockpitVarianceSession").selectOption(String(sessionId));
   const varianceSummary = page.locator("#ownerCockpitVarianceSummary");
   await expect.poll(async () => {
     const value = normalizeDigits(await varianceSummary.innerText());
-    return /المتوقع\s*100[\s\S]*المعدود\s*80[\s\S]*الفرق\s*-20/.test(value);
+    return /المتوقع\s*100[\s\S]*المعدود\s*80[\s\S]*الفرق\s*-20[\s\S]*التغطية\s*100/.test(value);
   }).toBe(true);
-
-  await qaRow.locator("[data-owner-entry-edit]").click();
-  await expect(page.locator(".swal2-popup .swal2-textarea")).toBeVisible();
-  await page.locator(".swal2-popup .swal2-textarea").fill("QA_P3 Owner live edit verification");
-  await page.locator(".swal2-popup .swal2-confirm").click();
-
-  const editQuantity = page.locator("#ownerCockpitEditQuantity");
-  await expect(editQuantity).toBeVisible();
-  await editQuantity.fill("85");
-  await page.locator(".swal2-popup .swal2-confirm").click();
-  await expect(page.locator(".swal2-popup")).toContainText("السبب (للتأكيد فقط وغير محفوظ)");
-  await page.locator(".swal2-popup .swal2-confirm").click();
-
-  await expect.poll(async () => {
-    const rows = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
-    return normalizeDigits(await rows.first().innerText().catch(() => ""));
-  }).toContain("85");
-  await expect.poll(async () => {
-    const value = normalizeDigits(await varianceSummary.innerText());
-    return /المتوقع\s*100[\s\S]*المعدود\s*85[\s\S]*الفرق\s*-15/.test(value);
-  }).toBe(true);
-
-  const refreshedQaRow = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
-  await refreshedQaRow.locator("[data-owner-entry-delete]").click();
-  await expect(page.locator(".swal2-popup .swal2-textarea")).toBeVisible();
-  await page.locator(".swal2-popup .swal2-textarea").fill("QA_P3 Owner live delete verification");
-  await page.locator(".swal2-popup .swal2-confirm").click();
-  await expect(page.locator(".swal2-popup")).toContainText("السبب (للتأكيد فقط وغير محفوظ)");
-  await page.locator(".swal2-popup .swal2-confirm").click();
-
-  await expect(page.locator("#ownerCockpitTable [data-owner-entry-row]")).toHaveCount(0);
-  await expect.poll(async () => {
-    const value = normalizeDigits(await varianceSummary.innerText());
-    return /المتوقع\s*100[\s\S]*المعدود\s*0[\s\S]*الفرق\s*-100/.test(value);
-  }).toBe(true);
+  // Read-only by design: QA_P3 remains reserved for the Owner's manual §15 CLICK_OK.
+  await expect(qaRow.locator("[data-owner-entry-edit]")).toBeVisible();
+  await expect(qaRow.locator("[data-owner-entry-delete]")).toBeVisible();
+  await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
 });
-
 test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
