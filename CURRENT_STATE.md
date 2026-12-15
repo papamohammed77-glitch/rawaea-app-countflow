@@ -1,3 +1,37 @@
+# LVE-2026-12-15-PHASE1-EXTENDED-OWNER-AUTHORIZATION-AUDIT — LIVE DB PASS / MANUAL UI GATES OPEN
+
+**Date:** 15 December 2026 — Africa/Cairo.  
+**Current main:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13 (main only).  
+**Detailed report:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md.  
+**CI:** Counter Quality 49553645560 SUCCESS; Quality Gate 49553645844 SUCCESS.
+
+## Verified live database evidence
+- 43/43 CountFlow base tables have RLS enabled; 0/43 have anon data grants.
+- 58 public count_* SECURITY DEFINER functions; 0 anon-executable and 55 authenticated-executable.
+- All four existing Storage buckets are private.
+- Auditor/Reviewer, Counter, and Supervisor identities were denied Owner-only user-directory, catalog-image, and system-role operations; all saw zero platform settings and client rows.
+- Owner identity/helper bypass passed for all 33 permission catalog codes and all 23 currently granted client-role permission codes.
+- Owner transactional count_create_operation_with_teams test returned a project/session/branch, then ROLLBACK; post-check confirmed zero probe rows.
+- count_team_overview anon SELECT revoked and live-verified false; authenticated SELECT remains true.
+
+## Application / CI status
+- Counter reliability changes: unknown-entry idempotency, resolver-aware key comparison, IndexedDB close-on-abort, and safe retry if server commit succeeds but local dequeue fails. CI: 280/280 unit/source tests, 50 Counter browser pass / 6 skipped.
+- Production quality gate: 280/280 unit/source tests, 51 browser pass / 5 skipped; 56 tests discovered.
+- Admin login is role-neutral; Owner-only views remain owner-gated; missing Owner Cockpit screen-reader status element fixed; duplicate product editor functions removed.
+- Supervisor/Control routine copy shortened; legacy count_pending_intakes resolver path preserved.
+
+## Open gates — do not mark complete
+- Phase 1 remains PARTIAL: real deployed Admin browser login/visibility/direct-route test for employee manager/auditor, supervisor, and counter accounts was not performed. Live SQL authenticated-role tests used simulated JWT claims.
+- Owner Cockpit manual click remains pending. The connected browser exposed page reading only and was on the real Owner Overview page; no Cockpit click is claimed.
+- QA_P3 fixture is intentionally retained: 1 project, 1 session, 1 entry. Do not clean until the exact Owner response: CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%.
+- Owner absolute CRUD is constrained by count_expected_balances_snapshot_guard and count_sessions_lifecycle_guard; neither exempts Owner. Removing them would undermine immutable balance and session workflow integrity. A safe, auditable override design and a persisted Owner audit record are not yet defined.
+- Owner-originated count_audit_log entries are suppressed by the current trigger; the Cockpit reason is not persisted in that project audit log.
+- Phase 4 real physical-device/airplane-mode/reopen acceptance; Phase 5 full screen-by-screen usability acceptance; Phase 6 final closure remain open.
+
+**No branch, table, bucket, or temporary repository was created.** The only live database permission change in this recovery run was revoking the unnecessary anon SELECT on count_team_overview; its migration and source regression test are committed. Owner operation-probe data was fully rolled back and verified absent. The older historical LVE entries below remain for traceability.
+
+---
+
 # LVE-2026-12-15-PHASE1-LIVE-DB-ROLE-TESTS — DB AUTHORIZATION PASS
 
 **Status:** Live database Owner/employee authorization checks PASS; Phase 1 remains OPEN for real deployed Admin UI tests and remaining RPC/Edge Function review.  
