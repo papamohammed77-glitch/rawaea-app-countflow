@@ -238,9 +238,16 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
  if(tab==='kpis'){await Promise.all([loadMembers(),loadLive(),loadKpis(),loadAlerts()]);return}
 }
 async function loadMembers(){
- const {data:rows,error}=await sb.from('count_members').select('id,user_id,display_name,username,role,status,last_seen_at,created_at').eq('project_id',project.id).order('created_at',{ascending:true}).limit(500);
- if(error){console.warn('Supervisor members load failed',error);$('membersList').textContent='تعذر تحميل أعضاء الفريق. حاول تحديث الصفحة.';return}
- projectMembers=rows||[];$('activeMembers').textContent=projectMembers.filter(x=>x.status==='active').length;renderAssignedRoster();
+ if(!session){projectMembers=[];$('activeMembers').textContent='0';renderAssignedRoster();return}
+ try{
+  projectMembers=await loadSessionCounterMembers(session.id);
+  $('activeMembers').textContent=projectMembers.length.toLocaleString('ar-EG');
+  renderAssignedRoster();
+ }catch(error){
+  console.warn('Supervisor session Counter roster failed',error);
+  projectMembers=[];$('activeMembers').textContent='—';
+  $('membersList').textContent='تعذر تحميل عدّادي هذه العملية.';
+ }
 }function assignableLocationsForSession(target=session){
  if(!target)return [];
  const rootId=target.site_location_id||target.branch_location_id||null;
@@ -298,6 +305,8 @@ async function loadLocations(){
  $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;renderAssignmentLocationOptions();
  try{const {data,error}=await sb.from('count_assignments').select('id,project_id,session_id,member_id,location_id,status,assigned_at').eq('project_id',project.id).eq('session_id',session.id).order('assigned_at',{ascending:false}).limit(2000);if(error)throw error;assignmentRows=data||[]}
  catch(e){console.warn('Supervisor assignments load failed',e);$('assignmentList').textContent='تعذر تحميل توزيع الفريق. حاول تحديث القائمة.';return}
+ const assignedCounterIds=new Set(assignmentRows.filter(x=>['assigned','active','paused','done'].includes(x.status)).map(x=>String(x.member_id)));
+ $('activeMembers').textContent=assignedCounterIds.size.toLocaleString('ar-EG');
  const mm=Object.fromEntries(projectMembers.map(x=>[x.id,x])),locationById=new Map(locationRows.map(x=>[String(x.id),x]));
  $('assignmentList').innerHTML=assignmentRows.map(x=>{
   const state=x.status==='paused'?'راحة':statusLabel(x.status),location=locationById.get(String(x.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
@@ -409,16 +418,25 @@ async function loadSessions(){
  $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
  if(!$('monitorSessionSelect').dataset.bound){$('monitorSessionSelect').addEventListener('change',e=>{if(e.target.value)selectSession(e.target.value);else{session=null;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();loadSupervisorTab()}});$('monitorSessionSelect').dataset.bound='1'}
  renderOperationLists();renderAssignmentLocationOptions();
-}async function openEntryDetails(productId,productName){
+}async function loadSessionCounterMembers(sessionId){
+ const projectId=project?.id||null;if(!projectId||!sessionId)return [];
+ const {data:assignments,error:assignmentError}=await sb.from('count_assignments').select('member_id').eq('project_id',projectId).eq('session_id',sessionId).in('status',['assigned','active','paused','done']);
+ if(assignmentError)throw assignmentError;
+ const ids=[...new Set((assignments||[]).map(x=>x.member_id).filter(Boolean))];
+ if(!ids.length)return [];
+ const {data,error}=await sb.from('count_members').select('id,user_id,display_name,username,role,status,last_seen_at,created_at').eq('project_id',projectId).in('id',ids).order('display_name',{ascending:true});
+ if(error)throw error;
+ return data||[];
+}
+async function openEntryDetails(productId,productName){
  if(!session||!productId)return;
  entryDetailState={productId,productName:productName||'تفاصيل الصنف',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
  $('entryDetailTitle').textContent=entryDetailState.productName;
  $('entryDetailMeta').textContent=(project?.name||'')+' · '+(session?.name||'')+' · نتائج العد المسجلة حسب الصنف والموقع والعضو';
  $('entryDetailSearch').value='';
  $('entryDetailLocation').innerHTML='<option value="">كل المواقع</option>'+locationRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.code||'')+' · '+esc(x.name)+'</option>').join('');
- const {data:members,error}=await sb.from('count_members').select('id,display_name,username').eq('project_id',project.id).order('display_name',{ascending:true}).limit(1000);
- if(error){console.warn('Supervisor detail members failed',error);toast('تعذر تحميل أسماء الفريق في شاشة التفاصيل.',true);return}
- entryDetailMembers=members||[];
+ try{entryDetailMembers=(await loadSessionCounterMembers(session.id)).map(({id,display_name,username})=>({id,display_name,username}));}
+ catch(error){console.warn('Supervisor detail members failed',error);toast('تعذر تحميل أسماء الفريق في شاشة التفاصيل.',true);return}
  $('entryDetailMember').innerHTML='<option value="">كل أفراد الفريق</option>'+entryDetailMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+' · '+esc(x.username||'')+'</option>').join('');
  $('entryDetailModal').classList.remove('hidden');
  $('entryDetailModal').setAttribute('aria-hidden','false');
@@ -639,7 +657,7 @@ async function loadLive(){
   setText('liveToday','0');setText('liveMinute','0');setText('progressText','0 / 0');setText('progressHint','');
   const progressBar=$('progressBar');if(progressBar)progressBar.style.width='0%';
   heatmapData=null;renderHeatmap(null);return;
- }let entryQuery=sb.from('count_entries').select('id,quantity,unit,scan_code,counted_at,member_id,product_id,location_id').eq('project_id',project.id).eq('session_id',session.id);if(heatmapLocationFilter!==undefined)entryQuery=heatmapLocationFilter?entryQuery.eq('location_id',heatmapLocationFilter):entryQuery.is('location_id',null);const {data,error}=await entryQuery.order('counted_at',{ascending:false}).limit(150);if(error){console.warn('Supervisor entries load failed',error);toast('تعذر تحميل عمليات الجرد. حاول مرة أخرى.');return}const rows=data||[];const ids=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],entryIds=rows.map(x=>x.id);const [m,p,l,k,e]=await Promise.all([sb.from('count_members').select('id,display_name').eq('project_id',project.id),ids.length?sb.from('count_products').select('id,name,sku,image_url,base_unit,catalog_product_id').eq('project_id',project.id).in('id',ids):Promise.resolve({data:[]}),locIds.length?sb.from('count_locations').select('id,name').eq('project_id',project.id).in('id',locIds):Promise.resolve({data:[]}),sb.rpc('count_session_kpis',{p_session_id:session.id}),entryIds.length?sb.from('count_entry_images').select('entry_id,storage_path').eq('project_id',project.id).in('entry_id',entryIds):Promise.resolve({data:[]})]);if(k.error)console.warn('session kpis',k.error.message);const mm=Object.fromEntries((m.data||[]).map(x=>[x.id,x.display_name])),pp=Object.fromEntries((p.data||[]).map(x=>[x.id,x])),ll=Object.fromEntries((l.data||[]).map(x=>[x.id,x.name]));const paths=[...new Set((p.data||[]).filter(x=>{
+ }let entryQuery=sb.from('count_entries').select('id,quantity,unit,scan_code,counted_at,member_id,product_id,location_id').eq('project_id',project.id).eq('session_id',session.id);if(heatmapLocationFilter!==undefined)entryQuery=heatmapLocationFilter?entryQuery.eq('location_id',heatmapLocationFilter):entryQuery.is('location_id',null);const {data,error}=await entryQuery.order('counted_at',{ascending:false}).limit(150);if(error){console.warn('Supervisor entries load failed',error);toast('تعذر تحميل عمليات الجرد. حاول مرة أخرى.');return}const rows=data||[];const ids=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],entryIds=rows.map(x=>x.id);const liveMemberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))];const [m,p,l,k,e]=await Promise.all([liveMemberIds.length?sb.from('count_members').select('id,display_name').eq('project_id',project.id).in('id',liveMemberIds):Promise.resolve({data:[]}),ids.length?sb.from('count_products').select('id,name,sku,image_url,base_unit,catalog_product_id').eq('project_id',project.id).in('id',ids):Promise.resolve({data:[]}),locIds.length?sb.from('count_locations').select('id,name').eq('project_id',project.id).in('id',locIds):Promise.resolve({data:[]}),sb.rpc('count_session_kpis',{p_session_id:session.id}),entryIds.length?sb.from('count_entry_images').select('entry_id,storage_path').eq('project_id',project.id).in('entry_id',entryIds):Promise.resolve({data:[]})]);if(k.error)console.warn('session kpis',k.error.message);const mm=Object.fromEntries((m.data||[]).map(x=>[x.id,x.display_name])),pp=Object.fromEntries((p.data||[]).map(x=>[x.id,x])),ll=Object.fromEntries((l.data||[]).map(x=>[x.id,x.name]));const paths=[...new Set((p.data||[]).filter(x=>{
   const value=String(x.image_url||'');if(!value||/^https:\/\//i.test(value))return false;
   const projectPrefix=project.id+'/products/',catalogPrefix=x.catalog_product_id?'catalog/products/'+x.catalog_product_id+'/':'';
   const prefix=value.startsWith(projectPrefix)?projectPrefix:value.startsWith(catalogPrefix)?catalogPrefix:'';
@@ -837,13 +855,16 @@ async function subscribe(){
   $('connection').textContent=s==='SUBSCRIBED'?'● متابعة محدثة تلقائياً':'● التحديث الفوري غير متاح · تحقق دوري';
   $('liveBadge').textContent='مزامنة دورية';
  };
- const membershipChannel=member?.id?sb.channel('countflow:member:'+member.id,{config:{private:true}})
-  .on('broadcast',{event:'INSERT'},handleMembershipBroadcast).on('broadcast',{event:'UPDATE'},handleMembershipBroadcast).on('broadcast',{event:'DELETE'},handleMembershipBroadcast).subscribe(status):null;
+ const membershipChannels=(supervisorMemberships||[]).filter(x=>x.status==='active'&&x.id).map(x=>
+  sb.channel('countflow:member:'+x.id,{config:{private:true}})
+   .on('broadcast',{event:'INSERT'},handleMembershipBroadcast).on('broadcast',{event:'UPDATE'},handleMembershipBroadcast).on('broadcast',{event:'DELETE'},handleMembershipBroadcast)
+   .subscribe(status)
+ );
  const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast)
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'count_shelf_images',filter:'project_id=eq.'+project.id},payload=>{if(activeSupervisorTab()==='team'&&payload.new?.session_id===session?.id)loadShelfImages()})
   .subscribe(status):null;
- channel=[...(membershipChannel?[membershipChannel]:[]),...(sessionChannel?[sessionChannel]:[])];
+ channel=[...membershipChannels,...(sessionChannel?[sessionChannel]:[])];
 }
 async function retrySupervisorAuthentication(){
  const button=$('loginBtn');button.disabled=true;$('loginError').textContent='';
