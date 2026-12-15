@@ -96,3 +96,21 @@ A follow-up query inspected `information_schema.column_privileges`. The earlier 
 
 **Corrected determination:** do not add blanket table grants. The license-notification read/update path has the exact required column grants and Owner-only RLS policies. Its separation from Owner credentials remains in source; the remaining UI gap is real employee-account visibility testing, not a missing database grant.
 
+
+
+## 10. Current Admin owner-only visibility source audit
+
+Inspected the current `countflow-admin.html` on main:
+
+- Owner-only contextual navigation buttons: Audit, License/Owner Security, Owner Cockpit are all marked `data-owner-only` (lines 405–407).
+- The Clients root tab and its main section are owner-only (lines 412 and 539).
+- License, Audit and Owner Cockpit sections are marked `data-owner-only` (lines 897, 918, 922).
+- `showApp()` toggles every `[data-owner-only]` element according to `state.platformOwner` (lines 1072–1077).
+- `isPlatformOwner()` uses the server RPC `count_is_platform_owner()` (lines 1067–1070).
+- The credential-change handler separately checks Owner state and rechecks the RPC after reauthentication (lines 2866 onward); this behavior is already accepted by the Owner and is not scheduled for redundant retesting.
+- `activateTab()` changes active navigation/section classes but does not remove the `hidden` class, so a hidden Owner-only section remains hidden through this route. This is still a client-side UI barrier, not the security boundary; RLS/grants/RPC and Storage remain authoritative.
+- Existing Playwright coverage includes a mock-backed Owner/non-Owner Owner-Cockpit visibility test. It does **not** prove live employee account visibility for License/Security and Audit. CI's real Owner tests were skipped because protected credentials are unavailable.
+
+**New Admin UX defect:** the login screen at line 390 still says «سجّل الدخول باستخدام حساب مالك المنصة المعتمد», although bootstrap supports non-Owner client/project managers. This copy is misleading and must be corrected during the Admin simplification stage.
+
+**Employee visibility acceptance remains OPEN:** test real non-Owner accounts for each employee role; confirm all Owner-only destinations remain absent, direct tab invocation stays blocked, and direct database/RPC/Storage access is denied. Do not repeat the already-accepted Owner credential-change tests.
