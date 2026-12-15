@@ -4873,7 +4873,8 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   }
 
   assert.match(supervisor, /async function loadSupervisorTab\(tab=activeSupervisorTab\(\)\)/);
-  assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_project_count_capable_members[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadShelfImages\(\),loadPendingIntakes\(\),loadUnknownCountEntries\(\)/);
+  assert.match(supervisor, /if\(tab==='team'\)\{\s*assignmentRows=\[\];[\s\S]*?\$\('assignMember'\)\.disabled=true;[\s\S]*?\$\('assignTask'\)\.disabled=true/);
+    assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_project_count_capable_members[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadShelfImages\(\),loadPendingIntakes\(\),loadUnknownCountEntries\(\)/);
   assert.match(supervisor, /if\(tab==='kpis'\)\{await Promise\.all\(\[loadMembers\(\),loadLive\(\),loadKpis\(\),loadAlerts\(\)\]\);return\}/);
   assert.match(supervisor, /async function loadAll\(\)[\s\S]*?await Promise\.all\(\[loadLocations\(\),loadProducts\(\),loadSessions\(\)\]\);[\s\S]*?await loadSupervisorTab\(\);await subscribe\(\)/);
   assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function refreshCockpitAuthoritatively"),supervisor.indexOf("function handleBroadcast")), /await loadAssignments\(\)/,
