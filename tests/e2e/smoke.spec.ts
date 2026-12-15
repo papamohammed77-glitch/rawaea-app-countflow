@@ -843,7 +843,7 @@ test("Supervisor displays unknown field intakes per selected session as read-onl
   await expect(page.locator("#pendingIntakesRows .pending-field-duplicate").first()).toContainText("مكرر ×2");
   await expect(page.locator("#pendingIntakesRows .pending-field-duplicate")).toHaveCount(2);
   await expect(page.locator("#pendingIntakesRows")).toContainText("كرتونة");
-  await expect(page.locator("#pendingIntakesPanel")).toContainText("مشرف الفريق يطّلع عليها فقط");
+  await expect(page.locator("#pendingIntakesPanel")).toContainText("تظهر للمشرف فقط");
   await expect(page.locator("#pendingIntakesPanel [data-pending-resolve], #pendingIntakesPanel [data-pending-create]")).toHaveCount(0);
 
   const visual = await page.locator("#pendingIntakesRows .pending-field-card:not(.is-resolved)").first().evaluate((element) => {
@@ -1446,7 +1446,7 @@ test("Supervisor account-level role opens a restricted shell without exposing un
   await expect(page.locator("#login")).toBeHidden();
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#supervisorNoMembership")).toBeVisible();
-  await expect(page.locator("#supervisorNoMembership")).toContainText("لم يتم ربطه بعضوية نشطة");
+  await expect(page.locator("#supervisorNoMembership")).toContainText("غير مرتبط بعضوية تكليف نشطة");
   await expect(page.locator("#tabBtn-today")).toBeHidden();
   await expect(page.locator("#projectSelect")).toBeHidden();
   await expect(page.locator("#logout")).toBeVisible();
