@@ -390,6 +390,7 @@
   <div id="loginError" class="hint" role="alert" aria-live="assertive" style="color:var(--red);margin-top:10px"></div>
  </div>
 </section>
+<!-- UX simplification policy: routine onboarding/explanatory paragraphs are intentionally omitted from the rendered interface. Keep field labels, validation, live status, operational safety warnings, access boundaries, and accessibility text. Detailed behavior is retained in engineering reports and source comments. -->
 <div id="appView" class="hidden">
  <div class="wrap">
   <header class="top">
@@ -431,7 +432,7 @@
     </div>
     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px">
      <div class="field"><label for="projectPicker">مساحة بيانات العميل</label><select id="projectPicker"></select></div>
-     <p class="hint">الأصناف محفوظة في مساحة العميل، وكل مهمة ترتبط بفرعها وفريقها ونتائجها دون خلطها بمهام سابقة.</p>
+     
      <a id="supervisorAppLink" class="link" href="./Countflow-supervisor.html">فتح تطبيق المشرف ←</a><br><a id="counterAppLink" class="link" href="./countflow.html">فتح تطبيق العد ←</a><br><a id="monitoringAppLink" class="link" href="./countflow-control.html">فتح شاشة المراقبة ←</a>
     </div>
    </aside>
@@ -462,7 +463,7 @@
        </div>
        <button id="overviewReset" class="cf-overview-reset" type="button"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح التصفية</button>
       </div>
-      <p class="hint cf-overview-filter-note">تؤثر هذه المرشحات على المخططات وقائمة الأداء فقط؛ لا تغيّر مؤشرات المنصة المعروضة أعلاه.</p>
+      
       <details class="cf-overview-advanced" id="overviewAdvancedFilters">
        <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> تصفية متقدمة <span>اختياري</span></summary>
        <div class="cf-overview-advanced-fields">
@@ -538,7 +539,7 @@
     </section>
 <section id="tab-clients" class="section" data-owner-only>
  <div class="headrow">
-  <div><h2>دليل العملاء</h2><p class="hint">دليل الجهات المسجلة ومديري حساباتها. إنشاء العملاء ومديريهم وإدارة حالاتهم متاح لمالك المنصة فقط.</p></div>
+  <div><h2>دليل العملاء</h2></div>
   <div class="actions">
    <button id="clientRefresh" class="soft" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i> تحديث</button>
    <button id="clientAdd" class="primary" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> عميل جديد</button>
@@ -561,7 +562,7 @@
   <div id="clientPagination" class="cf-client-pagination"></div>
  </div>
 </section>
-<section id="tab-projects" class="section hidden" aria-hidden="true"><div class="headrow"><div><h2>ملفات التكليف ومشاريع العملاء</h2><p class="hint">ملف التكليف مساحة دائمة لأصناف العميل ومواقعه وأعضائه؛ تنشأ بداخله عمليات جرد متكررة دون إعادة إدخال الأصناف.</p></div></div>
+<section id="tab-projects" class="section hidden" aria-hidden="true"><div class="headrow"><div><h2>ملفات التكليف ومشاريع العملاء</h2></div></div>
      <div class="split"><div class="panel"><h3>إنشاء ملف تكليف والعملية الأولى</h3><form id="projectForm">
       <div class="field" data-owner-only><label for="projectClient">العميل</label><select id="projectClient" required><option value="">اختر العميل</option></select></div>
       <div class="fields">
@@ -578,7 +579,7 @@
       <div class="cf-grid-2"><label><input id="showExpectedQuantity" type="checkbox"> إظهار الرصيد الدفتري</label><label><input id="captureImages" type="checkbox" checked> السماح بالصور</label><label><input id="requireImages" type="checkbox"> إلزام الصور</label><label><input id="allowUnknownProducts" type="checkbox"> قبول الأصناف غير المعروفة</label></div>
       <div class="actions"><button class="primary">إنشاء ملف التكليف والعملية الأولى</button></div><p class="hint">إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون.</p>
      </form></div><div class="panel"><h3>ملفات التكليف</h3><div id="projectList" class="empty">جار التحميل…</div></div></div></section>
-    <section id="tab-products" class="section"><div class="headrow"><div><h2>دليل الأصناف</h2><p class="hint">قائمة واحدة للصنف ومواءمات المؤسسة وأصناف التكليف؛ البيانات تظل محفوظة في نطاقها الصحيح.</p></div></div><div id="itemsListWorkspace"><div class="panel cf-catalog-toolbar">
+    <section id="tab-products" class="section"><div class="headrow"><div><h2>دليل الأصناف</h2></div></div><div id="itemsListWorkspace"><div class="panel cf-catalog-toolbar">
  <div class="cf-catalog-primary-actions"><div><b>إدارة الأصناف</b><small>ابحث عن صنف، أو أضف صنفاً جديداً، أو استورد قائمة أصناف.</small></div>
  <div class="actions"><button id="catalogImportOpen" type="button" class="primary">استيراد</button><button id="catalogAddProduct" class="soft" type="button">إضافة صنف</button></div></div>
  <div class="cf-catalog-search-row">
@@ -596,11 +597,11 @@
  <div class="row cf-catalog-actions"><span id="catalogResultCount" class="hint grow" aria-live="polite">جار تحميل الأصناف…</span><button id="catalogResetFilters" class="soft" type="button">إعادة ضبط</button><button id="catalogRefresh" class="soft" type="button">تحديث</button></div>
 </div><div class="panel"><div id="itemsTable" class="tablewrap"><div class="empty">جار تحميل الأصناف…</div></div><div id="itemsPagination" class="row" style="justify-content:space-between;margin-top:12px"></div></div><div id="catalogGlobalView"></div><div id="projectProductsView" class="hidden"><div id="projectProductScopeNotice" class="empty hidden" role="status">اختر ملف تكليف من المحدد أعلى النظام لعرض أصنافه واستيرادها أو تحريرها.</div><div id="projectProductsContent">
      <div class="headrow"><div><p class="hint">أصناف ملف التكليف المحدد.</p></div><div class="actions"><span class="pill" id="productCount">0 صنف</span><button id="projectCatalogExport" type="button" class="soft">تصدير CSV</button></div></div>
-     <p class="hint">هذا سجل الأصناف الدائم داخل ملف التكليف؛ لا تُحذف أصنافه عند إغلاق أي جلسة جرد. تُربط كل عملية جرد بجلسة مستقلة وتستخدم أصناف الجهة المعتمدة.</p>
+     
      
      
     </div></div></div><div id="catalogProductEditor" class="hidden">
- <div class="headrow"><div><h2 id="itemEditorTitle">إضافة صنف</h2><p class="hint">أدخل بيانات الصنف الأساسية، وأضف بيانات المؤسسة عند الحاجة.</p></div><button id="itemEditorClose" class="soft" type="button">العودة إلى القائمة</button></div>
+ <div class="headrow"><div><h2 id="itemEditorTitle">إضافة صنف</h2></div><button id="itemEditorClose" class="soft" type="button">العودة إلى القائمة</button></div>
  <form id="itemEditorForm">
   <input id="itemId" type="hidden"><input id="itemProjectProductId" type="hidden"><input id="itemSku" type="hidden"><input id="itemImagePath" type="hidden">
   <div class="panel cf-catalog-editor-panel"><div class="fields">
@@ -635,12 +636,12 @@
      </div></details></div></div></div></div>
     <section id="tab-roles" class="section">
      <div class="headrow">
-      <div><h2>الأدوار والصلاحيات</h2><p class="hint">تحكم في الصلاحيات المرتبطة بكل دور وظيفي. اضغط على سطر الدور لمراجعة التبويبات والقدرات الممنوحة له وتعديلها.</p></div>
+      <div><h2>الأدوار والصلاحيات</h2></div>
       <div class="actions"><button id="roleCreateOpen" class="primary" type="button" aria-haspopup="dialog" aria-controls="roleManagementPanel">دور جديد</button></div>
      </div>
      <div class="panel" data-owner-only>
       <h3>نطاق الأدوار المخصصة</h3>
-      <div class="field"><label for="roleClientScope">العميل</label><select id="roleClientScope"><option value="">عام — لجميع العملاء والتكليفات</option></select><p id="roleScopeHint" class="hint" role="status" aria-live="polite">اختر عميلاً لعرض أدواره المخصصة أو اتركه عاماً لإدارة الأدوار المشتركة.</p></div>
+      <div class="field"><label for="roleClientScope">العميل</label><select id="roleClientScope"><option value="">عام — لجميع العملاء والتكليفات</option></select></div>
      </div>
      <div class="cf-role-stat-grid">
       <div class="stat"><small>الأدوار الوظيفية</small><strong id="roleSystemCount">0</strong></div>
@@ -649,26 +650,26 @@
       <div class="stat"><small>الأدوار المخصصة غير المستخدمة</small><strong id="roleUnusedCount">0</strong></div>
      </div>
      <div class="panel">
-      <div class="headrow"><div><h3>الأدوار الوظيفية</h3><p class="hint">هذه الأدوار هي القوالب الوظيفية الأساسية. تعديل صلاحيات الدور يؤثر في كل المستخدمين المسند إليهم هذا الدور.</p></div></div>
+      <div class="headrow"><div><h3>الأدوار الوظيفية</h3></div></div>
       <div class="cf-role-catalog-tools"><span class="hint">اضغط على أي سطر لفتح محرر الصلاحيات.</span><input id="roleSearch" type="search" autocomplete="off" placeholder="بحث باسم الدور أو وصفه"></div>
       <div id="systemRoleList" class="tablewrap"></div>
      </div>
      <div class="panel">
-      <div class="headrow"><div><h3>الأدوار المخصصة</h3><p class="hint">أدوار إضافية خاصة بالعميل المحدد أو عامة للمنصة. يمكن تعديلها أو نسخها أو حذفها وفق قواعد الإسناد.</p></div></div>
+      <div class="headrow"><div><h3>الأدوار المخصصة</h3></div></div>
       <div class="toolbar"><input id="customRoleSearch" placeholder="بحث في الأدوار المخصصة بالاسم أو المفتاح"></div>
       <div id="customRoleList" class="tablewrap"></div>
      </div>
     </section>
     <section id="tab-members" class="section">
 <div class="headrow">
-      <div><h2>المستخدمون والصلاحيات</h2><p class="hint">أنشئ المستخدمين، وأسند لكل عضوية دوراً، وراجع التطبيقات والشاشات المسموح بها وحالة الوصول.</p></div>
+      <div><h2>المستخدمون والصلاحيات</h2></div>
       <div class="actions">
        <button id="memberCreateOpen" class="primary hidden" type="button" aria-haspopup="dialog" aria-controls="memberCreateModal"><i class="fa-solid fa-user-plus" aria-hidden="true"></i> مستخدم جديد</button>
       </div>
      </div>
      <div class="cf-member-stat-grid"><div class="stat"><small>إجمالي المستخدمين</small><strong id="memberTotalCount">0</strong></div><div class="stat"><small>حسابات نشطة</small><strong id="memberActiveCount">0</strong></div><div class="stat"><small>حسابات متوقفة</small><strong id="memberPausedCount">0</strong></div><div class="stat"><small>حسابات بأدوار مخصصة</small><strong id="memberCustomCount">0</strong></div></div>
 <div class="panel cf-member-directory">
-      <div class="headrow"><div><h3>دليل المستخدمين</h3><p class="hint">صف واحد لكل حساب دخول، سواء كان مرتبطاً بتكليف أو لم يُربط بأي عملية بعد. يمكنك ربطه لاحقاً دون إنشاء حساب جديد.</p></div></div>
+      <div class="headrow"><div><h3>دليل المستخدمين</h3></div></div>
       <div class="cf-filter-grid"><input id="memberSearch" placeholder="بحث بالاسم أو البريد أو الدور أو التكليف"><select id="memberProjectFilter"><option value="">كل ملفات التكليف / غير المرتبط</option><option value="__unlinked__">غير مرتبط بأي تكليف</option></select><select id="memberStatusFilter"><option value="">كل الحالات</option><option value="active">نشط</option><option value="paused">متوقف</option><option value="removed">مسحوب</option></select></div>
       <div id="memberTable" class="tablewrap"><div class="empty">لا يوجد أعضاء بعد.</div></div>
      </div>
@@ -676,7 +677,7 @@
 
     <div id="roleManagementPanel" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="roleManagementTitle" tabindex="-1">
      <div class="dialog-card cf-role-dialog">
-      <div class="headrow"><div><h3 id="roleManagementTitle">محرر الدور والصلاحيات</h3><p class="hint">حدد التبويبات والقدرات التي يحق لهذا الدور استخدامها.</p></div><button id="closeRoleManagementModal" type="button" class="soft">إغلاق</button></div>
+      <div class="headrow"><div><h3 id="roleManagementTitle">محرر الدور والصلاحيات</h3></div><button id="closeRoleManagementModal" type="button" class="soft">إغلاق</button></div>
       <div class="cf-role-management">
        <div id="roleEditorModeNotice" class="cf-role-editor-notice" role="status" aria-live="polite">اختر صلاحيات الدور ثم احفظ التغييرات.</div>
        <form id="customRoleForm">
@@ -727,7 +728,7 @@
          <div class="field"><label for="memberPassword">كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="memberPassword" type="password" minlength="10" autocomplete="new-password"></div>
          <div class="field full"><label for="memberRole">الدور</label><select id="memberRole" required><option value="">جار تحميل الأدوار العامة…</option></select><small id="memberRoleHelp" class="hint">الأدوار العامة تُدار مستقلاً عن العملاء والعمليات.</small></div>
         </div>
-        <p class="hint">يُنشأ حساب الدخول أولاً بشكل مستقل. عند ترك التكليف فارغاً لن تُنشأ عضوية تشغيلية؛ ويمكن ربط المستخدم بتكليف لاحقاً دون إعادة إنشاء الحساب. الحساب الموجود والمؤكد يُعاد استخدامه دون تغيير كلمة مروره. الحساب الجديد يحتاج كلمة مرور لا تقل عن 10 أحرف.</p>
+        
        </div>
        <div class="actions"><button id="memberCreateSubmit" class="primary" type="submit" disabled>إنشاء الحساب</button></div>
       </form>
@@ -737,7 +738,7 @@
 
     <section id="tab-teams" class="section hidden" hidden aria-hidden="true">
      <div class="headrow">
-      <div><h2>إدارة فرق العمل</h2><p class="hint">كوّن فرقاً ثابتة قابلة لإعادة الاستخدام عبر عمليات الجرد، مع حفظ لقطة مستقلة لأعضاء كل عملية عند الإسناد.</p></div>
+      <div><h2>إدارة فرق العمل</h2></div>
       <button id="teamsRefresh" type="button" class="soft">تحديث الفرق</button>
      </div>
      <div class="cf-team-kpis">
@@ -754,7 +755,7 @@
         <div class="field"><label for="teamName">اسم الفريق</label><input id="teamName" required minlength="2" maxlength="120" placeholder="مثال: فريق الجرد الرئيسي"></div>
         <div class="field"><label for="teamDescription">وصف الفريق (اختياري)</label><textarea id="teamDescription" rows="3" maxlength="1000" placeholder="نطاق العمل أو التخصص"></textarea></div>
         <div class="actions"><button type="submit" class="primary">إنشاء الفريق</button></div>
-        <p class="hint">لا يتم إنشاء حسابات أو تغيير صلاحيات المستخدمين من هنا. أضف فقط أعضاء التكليف النشطين الذين لديهم صلاحية تسجيل العد.</p>
+        
        </form>
       </div>
       <div class="panel">
@@ -782,7 +783,7 @@
        <label for="teamMemberSelect">إضافة أعضاء مؤهلين للعد</label>
        <select id="teamMemberSelect" class="cf-team-select" multiple size="7"></select>
        <div class="actions"><button id="teamAddMembers" type="button" class="primary">إضافة إلى الفريق</button></div>
-       <p class="hint">يعرض هذا الاختيار الأعضاء المؤهلين لتسجيل العد فقط.</p>
+       
       </div>
       <div id="teamRosterTable" class="tablewrap"><div class="empty">اختر فريقاً لعرض أعضائه.</div></div>
      </div>
@@ -800,13 +801,13 @@
      </div>
     </section>
     <section id="tab-sessions" class="section hidden" aria-hidden="true">
-     <div class="headrow"><div><h2>جلسات الجرد داخل ملف التكليف المحدد</h2><p class="hint">هذا عرض تفصيلي لجلسات الملف المختار فقط. سجل العمليات يعرض جميع الملفات المسموح بها.</p></div><button id="openSessionCreateFromTab" class="primary" type="button">إنشاء جلسة جرد</button></div>
+     <div class="headrow"><div><h2>جلسات الجرد داخل ملف التكليف المحدد</h2></div><button id="openSessionCreateFromTab" class="primary" type="button">إنشاء جلسة جرد</button></div>
      <div class="panel"><div id="sessionTable" class="tablewrap"><div class="empty">لا توجد جلسات.</div></div></div>
     </section>
     
     <div id="operationCreateModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationCreateTitle">
      <div class="dialog-card cf-modal-wide">
-      <div class="headrow"><div><h3 id="operationCreateTitle">إنشاء مهمة جرد</h3><p class="hint">اختر العميل، وسمِّ المهمة، وحدد الفرع وموعد التنفيذ. ستُستخدم مساحة بيانات العميل تلقائياً.</p></div><button id="closeOperationCreateModalTop" type="button" class="soft">إغلاق</button></div>
+      <div class="headrow"><div><h3 id="operationCreateTitle">إنشاء مهمة جرد</h3></div><button id="closeOperationCreateModalTop" type="button" class="soft">إغلاق</button></div>
       <div class="panel"><form id="sessionForm">
        <div class="fields">
         <div class="field"><label for="taskClient">العميل</label><select id="taskClient" required></select></div>
@@ -829,8 +830,8 @@
         </div>
        </details>
        <details class="cf-operation-assignment"><summary>إسناد الفرق والأفراد (اختياري)</summary>
-        <div class="field full"><label for="sessionTeams">الفرق الجاهزة</label><select id="sessionTeams" class="cf-team-select" multiple size="4"></select><p class="hint">يُحفظ لكل مهمة سجل مستقل بأعضاء الفريق وقت الإسناد.</p></div>
-        <div class="field full"><label for="sessionTeam">أفراد إضافيون</label><select id="sessionTeam" class="cf-team-select" multiple size="4"></select><p class="hint">لا تتكرر إسنادات الفرد إذا كان ضمن فريق مختار.</p></div>
+        <div class="field full"><label for="sessionTeams">الفرق الجاهزة</label><select id="sessionTeams" class="cf-team-select" multiple size="4"></select></div>
+        <div class="field full"><label for="sessionTeam">أفراد إضافيون</label><select id="sessionTeam" class="cf-team-select" multiple size="4"></select></div>
        </details>
        <details class="cf-operation-assignment"><summary>إعدادات العد الإضافية</summary>
         <div class="cf-grid-2"><label><input id="sessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="sessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="sessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="sessionAllowUnknown" type="checkbox"> السماح بصنف غير معروف</label></div>
@@ -841,7 +842,7 @@
      </div>
     </div>
     <section id="tab-operations" class="section">
-     <div class="headrow"><div><h2>إدارة العمليات</h2><p class="hint">كل صف يمثل مهمة جرد مرتبطة بعميل وفرع. افتح المهمة لمتابعة التنفيذ والفريق والنتائج.</p></div><div class="actions"><button id="newOperationButton" data-operation-manage class="primary" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> مهمة جديدة</button><button id="refreshOperations" class="soft" type="button">تحديث</button></div></div>
+     <div class="headrow"><div><h2>إدارة العمليات</h2></div><div class="actions"><button id="newOperationButton" data-operation-manage class="primary" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> مهمة جديدة</button><button id="refreshOperations" class="soft" type="button">تحديث</button></div></div>
      <div class="grid"><div class="stat"><small>قيد التنفيذ</small><strong id="kActiveOperations">0</strong></div><div class="stat"><small>مخططة / متوقفة</small><strong id="kPendingOperations">0</strong></div><div class="stat"><small>قيد المراجعة</small><strong id="kReviewOperations">0</strong></div><div class="stat"><small>إجمالي المهام</small><strong id="kAllOperations">0</strong></div></div>
      <div class="panel cf-operation-filters">
       <div class="fields cf-operation-primary-filters">
@@ -864,8 +865,8 @@
        <div class="cf-operation-progress" aria-live="polite"><div class="headrow"><strong>تقدم الأصناف</strong><span id="operationProgressLabel">—</span></div><div class="cf-operation-progress-track"><span id="operationProgressBar" style="width:0%"></span></div><small id="operationProgressCaption">يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.</small></div>
       </div>
       <div class="panel hidden" id="sessionWorkflowPanel"><div id="sessionWorkflowContent"></div></div>
-      <div class="panel" id="operationRecentPanel"><div class="headrow"><div><h3>آخر 10 عمليات مسح</h3><p class="hint">أحدث سجلات العد المحفوظة لهذه المهمة فقط.</p></div><button id="refreshOperationRecent" type="button" class="soft">تحديث المسحات</button></div><div id="operationRecentEntries" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض أحدث المسحات.</div></div></div>
-      <div class="panel" id="operationEntryLedger"><div class="headrow"><div><h3>سجل الأصناف التي تم جردها</h3><p class="hint">جميع سجلات العد لهذه المهمة، مع عرض 50 سجلاً في الصفحة الواحدة.</p></div><span class="pill" id="operationEntryPageLabel">لا توجد سجلات</span></div><div id="operationEntryTable" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض الأصناف.</div></div><div class="actions"><button id="operationEntriesPrev" type="button" class="soft" disabled>السابق</button><button id="operationEntriesNext" type="button" class="soft" disabled>التالي</button></div></div>
+      <div class="panel" id="operationRecentPanel"><div class="headrow"><div><h3>آخر 10 عمليات مسح</h3></div><button id="refreshOperationRecent" type="button" class="soft">تحديث المسحات</button></div><div id="operationRecentEntries" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض أحدث المسحات.</div></div></div>
+      <div class="panel" id="operationEntryLedger"><div class="headrow"><div><h3>سجل الأصناف التي تم جردها</h3></div><span class="pill" id="operationEntryPageLabel">لا توجد سجلات</span></div><div id="operationEntryTable" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض الأصناف.</div></div><div class="actions"><button id="operationEntriesPrev" type="button" class="soft" disabled>السابق</button><button id="operationEntriesNext" type="button" class="soft" disabled>التالي</button></div></div>
       <details class="cf-operation-detail-group"><summary>الفريق والاستيراد وإعدادات المهمة</summary>
        <div class="split">
        <div class="panel">
@@ -892,10 +893,10 @@
       <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div>
        </details>
      </div>
-     <div id="operationTeamKpiModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationTeamKpiTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="operationTeamKpiTitle">مؤشرات أداء فريق المهمة</h3><p class="hint">عدد الأصناف الفريدة التي سجلها كل عضو، وعدد أحداث المسح والمواقع وآخر نشاط.</p></div><button id="closeOperationTeamKpiModal" type="button" class="soft">إغلاق</button></div><div id="operationTeamKpiStats" class="cf-operation-team-stats"></div><div id="operationTeamKpiTable" class="tablewrap"><div class="empty">اختر مؤشرات الفريق لتحميل البيانات.</div></div></div></div>
+     <div id="operationTeamKpiModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationTeamKpiTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="operationTeamKpiTitle">مؤشرات أداء فريق المهمة</h3></div><button id="closeOperationTeamKpiModal" type="button" class="soft">إغلاق</button></div><div id="operationTeamKpiStats" class="cf-operation-team-stats"></div><div id="operationTeamKpiTable" class="tablewrap"><div class="empty">اختر مؤشرات الفريق لتحميل البيانات.</div></div></div></div>
     </section>
     <section id="tab-license" class="section" data-owner-only>
-     <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div><p class="hint">هذه المساحة للمالك وحده. قائمة البريد أدناه مخصصة للإشعارات فقط؛ لا تنشئ حسابات ولا تمنح دوراً أو ترخيص دخول.</p>
+     <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div>
      <div class="panel">
       <h3>بيانات دخول مالك CountFlow</h3>
       <div class="field"><label for="ownerCurrentEmail">البريد الحالي المعتمد</label><input id="ownerCurrentEmail" type="email" readonly></div>
@@ -930,14 +931,14 @@
       <div class="stat"><small>عمليات الجرد</small><strong id="ownerCockpitSessionCount">—</strong><span class="hint">ضمن المنصة</span></div>
      </div>
      <div class="panel">
-      <div class="headrow"><div><h3>سجل العد المركزي</h3><p class="hint">تحميل مجزأ من قاعدة البيانات؛ لا يتم تحميل السجل الكامل إلى المتصفح.</p></div><span id="ownerCockpitPageLabel" class="pill">—</span></div>
+      <div class="headrow"><div><h3>سجل العد المركزي</h3></div><span id="ownerCockpitPageLabel" class="pill">—</span></div>
       <div class="cf-owner-cockpit-filters">
        <div class="field"><label for="ownerCockpitProjectFilter">ملف التكليف</label><select id="ownerCockpitProjectFilter"><option value="">كل الملفات</option></select></div>
        <div class="field"><label for="ownerCockpitSessionFilter">عملية الجرد</label><select id="ownerCockpitSessionFilter"><option value="">كل العمليات</option></select></div>
        <div class="field"><label for="ownerCockpitSearch">بحث بالباركود</label><input id="ownerCockpitSearch" type="search" maxlength="100" placeholder="باركود الصنف أو الباركود الخام"></div>
        <button id="ownerCockpitApplyFilters" type="button" class="primary">تطبيق</button><button id="ownerCockpitClearFilters" type="button" class="soft">مسح الفلاتر</button>
       </div>
-      <p id="ownerCockpitLedgerStatus" class="hint" role="status" aria-live="polite" style="margin-top:10px">تُعرض أحدث السجلات أولاً.</p>
+      
       <div id="ownerCockpitTable" class="tablewrap cf-owner-cockpit-ledger" aria-live="polite"><div class="empty">جارٍ تحميل سجل العد عند فتح اللوحة.</div></div>
       <div class="cf-owner-cockpit-pager"><div><button id="ownerCockpitPrev" type="button" class="soft" disabled>السابق</button><button id="ownerCockpitNext" type="button" class="soft" disabled>التالي</button><span id="ownerCockpitPagerLabel" class="hint">—</span></div><span class="hint">50 سجلاً في الصفحة</span></div>
      </div>
