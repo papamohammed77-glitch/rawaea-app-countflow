@@ -121,3 +121,35 @@ The connected browser available during this audit exposes page reading only, not
 5. Update final CURRENT_STATE and HANDOVER only after the gates are actually closed.
 
 ---
+
+
+## 10. Counter approved-device gate — follow-up 15 December 2026
+
+**Latest verified application/test commit:** `bda434e2cc78a16e0f5dec038e3f7fd5818ec0e6`.
+
+### 10.1 Official device registration path verified
+Live database definitions and Counter source confirm that the Counter does not write directly to `count_devices`. It calls `public.count_touch_presence(p_session_id,p_device_id,p_device_label,p_platform,p_app_version,p_state,p_location_id)`, which delegates device creation/update to `counting_private.register_count_device` under SECURITY DEFINER. The helper verifies the active membership belongs to `auth.uid()`; an existing device owned by a different member is denied; a revoked device remains revoked; the first device with no prior device history is active, while a later device may be pending supervisor approval. `count_report_device_queue` requires an already-active device.
+  
+A prior manual test that attempted direct `authenticated` INSERT into `count_devices` was rejected with permission denied. This is intentional narrow ACL design, not a reason to grant direct INSERT. The attempted transaction rolled back; an immediate count query proved zero rows in its project/session/branch/member/entry/device scope.
+
+### 10.2 New Playwright regression coverage
+Commit `bda434e` adds a Counter browser E2E that drives `count_touch_presence` through:
+- pending device → counter save remains disabled and supervisor approval notice is shown;
+- revoked device → counter save remains disabled and revoked notice is shown;
+- active device → counter save becomes enabled;
+- no direct client-side INSERT/UPDATE/UPSERT is issued to `count_devices`.
+
+Verified CI on `bda434e`:
+| Workflow | Run | Result |
+|---|---:|---|
+| Counter Quality | `49558500416` | SUCCESS — 57 Playwright discovered, 280/280 unit/source tests passed, 51 browser passed, 6 skipped |
+| Quality Gate | `49558500513` | SUCCESS — 280/280 unit/source tests passed, 57 Playwright discovered, 52 production browser passed, 5 skipped |
+
+This is a mock-backed browser regression test and is not being claimed as a live Supabase E2E.
+
+### 10.3 Live DB unknown-entry E2E attempt — BLOCKED / UNVERIFIED
+A rollback-only SQL test was prepared to use the existing active Counter membership in its existing project, create a temporary session via `count_create_session_with_teams`, transition it through `count_transition_session`, register a temporary device through the official `count_touch_presence` path, insert the three unknown branch/shelf/item `count_entries` shapes, verify generated `base_quantity=7`, and reject a duplicate `client_event_id`. The complete query was enclosed in `BEGIN … ROLLBACK`.
+
+The Supabase MCP database call repeatedly returned an internal tool failure and no SQL result, including project-health reads during the same interval. No PASS is claimed. The post-test zero-count verification for the last attempted transaction has not yet been returned. Re-run this exact DB gate when SQL execution is available, then verify zero QA rows in the existing project/session/member/device/entry/presence scope. Do not create a replacement branch, table, bucket, project, member, or repository merely to work around this tool failure.
+
+**Phase 4 disposition:** source and CI device gate PASS; physical-device / airplane-mode / reload / reconnect acceptance and the live DB rollback E2E remain open.
