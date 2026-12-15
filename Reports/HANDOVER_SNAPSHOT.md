@@ -6,15 +6,26 @@
 
 ---
 
-## 0. CURRENT TAKEOVER — 15 DECEMBER 2026
+## 0. CURRENT TAKEOVER — 15 DECEMBER 2026 (LATEST VERIFIED STATE)
 
-**Recovery plan:** `Reports/RECOVERY_AND_GAP_CLOSURE_PLAN_2026-12-15.md`.  
-**Phase 0:** COMPLETE. Baseline main was `3c2ef0a70e2ef2a42f80ee56ed07c904b78df814`; it was documentation-only. Both workflows passed on that baseline. Main is the only branch.  
-**Phase 1:** Live RLS/RPC role tests PASS (employee cannot read Owner settings/clients or invoke three Owner-only RPCs); full RPC/Edge tracing and real deployed employee-browser acceptance remain OPEN. See `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`. CountFlow base tables have RLS enabled; four views use `security_invoker=true`. Owner CRUD coverage is not yet proven across every CountFlow entity; immutable/audit/append-only entities require explicit classification.  
-**Critical external finding:** Supabase advisor reports 65 public tables without RLS. They are outside the CountFlow table family and Constitution scope; do not modify them without a separate owner-approved plan.  
-**Prior mandatory gate:** Owner Cockpit `QA_P3_` fixture remains intentionally present. Owner browser `CLICK_OK` and FK-safe cleanup are still pending under Constitution §15. Do not clean before confirmation.
+**Latest main:** b75e3ed610bdba8277a9b80dc3cfb7dd4ac9db13; branch inventory confirms main only.  
+**Latest LVE:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md.  
+**Latest CI:** Counter Quality 49553645560 SUCCESS; Quality Gate 49553645844 SUCCESS.
 
-**Phase 1 report:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.\n\n**Next exact step:** trace every Admin/Counter/Supervisor/Monitor action through UI → RPC → grants → RLS → triggers/FKs/Storage; classify immutable entities, then design Owner/non-Owner adversarial tests. No app or database changes have been made in this takeover.
+**Phase 1:** PARTIAL, not closed. Live DB inventory: 43/43 CountFlow base tables have RLS, 0 anon data grants, 58 SECURITY DEFINER count_* functions with zero anon EXECUTE and 55 authenticated EXECUTE, and 4/4 Storage buckets private. Auditor/Reviewer, Counter and Supervisor were denied Owner-only DB operations and had no Owner settings/client visibility. Owner helper bypass passed all 33 permission catalog codes and 23 client role grant codes. Owner transactional operation creation succeeded and was fully rolled back. Real deployed employee-browser login and direct-route acceptance remain open.
+
+**Phase 2:** CLOSED; retain the prior real Owner click and QA_P2 cleanup report.  
+**Phase 3 Part 1:** CLOSED. **Phase 3 Part 2:** source, CI and live DB checks PASS; Owner Cockpit visual CLICK_OK and QA_P3 cleanup remain pending under Constitution §15. QA_P3 currently has 1 project, 1 session and 1 entry; do not clean before the Owner's exact confirmation.  
+**Phase 4:** Counter queue hardening and CI tests PASS; physical-device/airplane-mode/reopen acceptance remains open.  
+**Phase 5:** Supervisor/Control copy simplification and CI regression PASS; full screen-by-screen usability acceptance remains open.  
+**Phase 6:** OPEN until all previous acceptance gates are evidenced.
+
+**Owner integrity conflict:** count_expected_balances_snapshot_guard blocks post-count/reconciliation/finalized balance mutation even for Owner. count_sessions_lifecycle_guard enforces lifecycle transitions and server-managed queue/timestamps even for Owner. Owner-originated count_audit_log rows are suppressed. Preserve these invariants; do not interpret Owner authority as a reason to remove triggers. Any override requires a reason-bearing audit path and reconciliation-impact design.
+
+**Browser limitation:** the connected browser was an authenticated Owner session on Overview and supports page reading only. No employee browser sign-in or Cockpit click was performed by this audit. Do not claim otherwise. Exact manual reply for Owner Cockpit remains:
+CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
+
+**No new branch/table/bucket/repository was created.** The team overview anon grant was revoked and verified. QAROLLBACK transactional probe rows are zero after rollback. The old historical handover sections remain below.
 
 ---
 
@@ -22,9 +33,12 @@
 
 | Phase | Scope | Status | Evidence |
 |-------|-------|--------|----------|
-| **Phase 1** | RLS Policies (Owner CRUD, Supervisor isolation, Counter append-only) | ✅ **CLOSED** | `Reports/PHASE_1_QA_VERIFICATION.md` (14 PASS / 0 FAIL) |
+| **Phase 1** | Owner authority, employee isolation, RPC/Edge/Storage review | 🟡 **PARTIAL** | Live DB authorization evidence in Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md; deployed employee-browser acceptance pending |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
-| **Phase 3** | Owner God Mode (Admin Cockpit) + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Both workflows PASS on `67c39a7` (`49417091597`, `49417091594`); live Owner RLS update/delete and variance RPC verified against `QA_P3_`; Owner visual `CLICK_OK` and QA cleanup remain. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`. |
+| **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on b75e3ed; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
+| **Phase 4** | Counter performance/offline reliability | 🟡 **SOURCE + CI PASS; DEVICE ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
+| **Phase 5** | Supervisor/Control UX simplification | 🟡 **COPY CHANGE + CI PASS; USABILITY ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
+| **Phase 6** | Final security and release closure | ⏳ **OPEN** | All previous gates required |
 
 **Last verified point:** Phase 1, Phase 2 and Phase 3 Part 1 CI CLOSED. Owner Cockpit source and both CI workflows are green on `67c39a7`; live Owner RLS update/delete, `count_is_platform_owner()` and heatmap variance are verified against isolated `QA_P3_` fixture. Owner visual `CLICK_OK` and cleanup remain pending by Constitution §15. See `Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md`.
 
