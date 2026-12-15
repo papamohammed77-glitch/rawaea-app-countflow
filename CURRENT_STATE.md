@@ -1,3 +1,22 @@
+# LVE-2026-12-15-PHASE1-OWNER-UI-AND-GRANT-VERIFICATION — NO BLANKET GRANTS
+
+**Status:** Phase 1 read-only discovery recorded; complete source/RPC path tracing and live employee tests remain OPEN.  
+**Authoritative specification:** `Reports/CONSTITUTION.md` v4.1.  
+**Audit:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.
+
+## Corrections and confirmed details
+- `count_platform_settings` is intentionally protected with column-level grants: authenticated SELECT only `id, license_emails, updated_at`; UPDATE only `license_emails, updated_by, updated_at`; Owner RLS applies; anon has no column access. No grant change needed.
+- `count_catalog_products` and several client/role tables also use column-level grants. Do not infer missing access from table-level privilege checks alone.
+- Owner-only Admin navigation/sections use `data-owner-only`; `showApp()` toggles them by the Owner RPC result. Mock Owner/non-Owner Cockpit coverage exists; live employee visibility for License/Security and Audit remains untested.
+- Admin login copy still says login with Owner account although employee manager accounts are supported; correct during Admin UX phase.
+- Constitution v4.1 now records six separate Admin roots; Users and Roles & Permissions must remain separate.
+- Owner audit trigger suppresses Owner audit rows; keep as an explicit governance decision pending an append-only accountability design.
+- 65 non-CountFlow public tables without RLS remain out of scope and untouched.
+
+**Next:** trace the remaining Admin CRUD actions to RPC/Edge Function call paths and run adversarial employee-account tests. No blanket grants or unrelated RLS changes.
+
+---
+
 # LVE-2026-12-15-PHASE1-OWNER-AUTH-MATRIX — TABLE GRANTS AND AUDIT SUPPRESSION VERIFIED
 
 **Status:** Phase 1 DISCOVERY COMPLETE; source/RPC call-path tracing and adversarial Owner/non-Owner tests remain OPEN.  
