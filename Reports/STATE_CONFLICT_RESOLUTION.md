@@ -109,7 +109,9 @@ The exact `CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%` text
 
 ## 6. Commit SHA Inventory
 
-**Scope and method:** the two files contain 371 unique 40-character hexadecimal SHA references. They also contain 8 abbreviated Git identifiers explicitly used as commit / HEAD / SHA references and not prefixes of a full SHA already listed. Total distinct Git SHA references reported: **379**.
+**Status: TRUNCATED — NOT REQUIRED FOR VERDICT.** The inventory below is retained only as partial traceability. Its contextual extracts may be shortened; this section is not asserted to be exhaustive and is not used to reach the verdict.
+
+**Captured identifiers:** this partial list records 371 unique 40-character hexadecimal values plus 8 abbreviated Git identifiers (379 captured references total). This is a count of the identifiers retained here, not a completeness claim.
 
 Each entry gives the identifier, a one-line purpose/context grounded in its first occurrence, and the file/line. When the two files only call a hash a baseline or source reference, it is described that way rather than assigned an undocumented change. CI run IDs, migration-version timestamps, UUID fragments, and Cloudflare preview-host IDs are excluded because they are not Git commit SHAs.
 
@@ -453,8 +455,8 @@ Each entry gives the identifier, a one-line purpose/context grounded in its firs
 - `e34f90c077b068a4dbe8bb0cd79f52f0a10d0b71` — Reference recorded; nearest section: “LVE-2026-11-23-763 — Gamification server-backed for Counter”. Context: **الدمج:** PR #3 (`e34f90c077b068a4dbe8bb0cd79f52f0a10d0b71`) وPR #4 (`f26b8b6c0e91bfe626e997e2f654cf6df2905516`) مدمجان إلى `main`. [CURRENT_STATE.md:L5196].
 - `e56f080d7197312957f1cc0f88288bbd289540aa` — Git blob / source-file identity (not necessarily a commit); nearest section: “الملفات والالتزامات”. Context: - `countflow-sw.js`: Blob `e56f080d7197312957f1cc0f88288bbd289540aa` ← `704155bdbbdb34b862c737d100ace08e5492ebd2`; الإصدار 8. [CURRENT_STATE.md:L4717].
 - `e6dd1cf02e53249cf457e90543f125418797a497` — Commit associated with the documented source or documentation change; nearest section: “LVE-837 — Phase 2 verification correction: retain planned-session guards”. Context: - Failing runs for prior phase2 commit `e6dd1cf02e53249cf457e90543f125418797a497`: Counter Quality `47891153427` and Quality Gate `47891153457`. [CURRENT_STATE.md:L2312].
-- `e72949afea346b079152e1f87e0f07c0c8a2eee5` — Git blob / source-file identity (not necessarily a commit); nearest section: “LVE-2026-11-21-756 — آخر نقطة تشغيلية مثبتة”. Context: > **Relevant source blobs:** countflow-admin.html = e72949afea346b079152e1f87e0f07c0c8a2eee5; tests/unit/countflow-quality.test.mjs = a7302bbdae962105a4d64feacc6998c0a3d9b2f6; workflow = edf75e0b3fa2342b0471e554a00cb3ad379abba0; Edge s [CURRENT_STATE.md:L5608].
-- `e81d02dfc34ed63ddfb7f80eb6146b861f40dc83` — Commit associated with the documented source or documentation change; nearest section: “LVE-849 DESIGN CORRECTION — 15 DECEMBER 2026”. Context: **Failed attempt disposition:** The invalid migration file that reused `count_assignments` was removed from `main` (commit e81d02dfc34ed63ddfb7f80eb6146b861f40dc83). Supabase migration history never recorded it; `to_regprocedure(superv [Reports/HANDOVER_SNAPSHOT.md:L23].
+- `e72949afea346b079152e1f87e0f07c0c8a2eee5` — Git blob / source-file identity (not necessarily a commit); recorded as the historical `countflow-admin.html` source blob. [CURRENT_STATE.md:L5608].
+- `e81d02dfc34ed63ddfb7f80eb6146b861f40dc83` — Commit associated with removal of the invalid LVE-849 migration attempt from `main`. [Reports/HANDOVER_SNAPSHOT.md:L23].
 - `e8fb9a217d1f29b17d54fcc862c05a3d4b63e484` — Reference recorded; nearest section: “الملفات والتزامات التنفيذ”. Context: - e8fb9a217d1f29b17d54fcc862c05a3d4b63e484 — fix(admin): select new client in role scope after create [CURRENT_STATE.md:L4845].
 - `ea8553583258b6bab6b8d6da1d1f15524cd757ef` — Commit associated with the documented source or documentation change; nearest section: “LVE-2026-11-23-764 — Product image reference hardening (E2E GATE OPEN)”. Context: **Migration-source/documentation commit:** `ea8553583258b6bab6b8d6da1d1f15524cd757ef` [CURRENT_STATE.md:L5102].
 - `ec78829fbf1aec673cb9c76ad5788a8b491087ec` — Reference recorded; nearest section: “LVE-2026-12-10-TASK1 — تسوية تنظيف «السلة» وإبقاء «سجلي»”. Context: **Source HEAD at verification:** ec78829fbf1aec673cb9c76ad5788a8b491087ec [CURRENT_STATE.md:L1900].
@@ -497,16 +499,14 @@ Each entry gives the identifier, a one-line purpose/context grounded in its firs
 
 **Are CURRENT_STATE.md and HANDOVER_SNAPSHOT.md internally consistent? NO.**
 
-Specific contradictions / conflicts (maximum five):
+Specific contradictions (maximum five):
 
-1. **Latest task / handover lag:** CURRENT_STATE.md opens with LVE-850 in progress and sets the next step to Phase 1 Admin owner-tools consolidation (lines 1 and 32). HANDOVER_SNAPSHOT.md does not mention LVE-850; it keeps LVE-848 as its latest verified application/test baseline and says the next step is Monitor/Control simplification (lines 7–8 and 58–62). The handover does not reflect the newer CURRENT_STATE task.
+1. **CURRENT_STATE.md contains mutually exclusive LVE-849 database states.** Lines 36–57 say Phase 1 was APPLIED / DB VERIFIED and that the supervisor column, FK, trigger, RPC, and helper exist. Lines 61–89 then say the live schema has no supervisor link, no LVE-849 migration was applied, and no schema change occurred. Lines 92–116 also describe Phase 1 as prepared but not changed. These checkpoints are all retained without a supersession marker.
 
-2. **LVE-849 Phase 1 applied vs not applied:** CURRENT_STATE.md lines 36–57 state the session supervisor link migration was APPLIED / DB VERIFIED. The next design-correction checkpoint (lines 61–89) says no LVE-849 migration had been applied and describes Phase 1 as prepared. The earlier checkpoint (lines 92–117) says Phase 1 was not yet changed. HANDOVER_SNAPSHOT.md lines 1–15 says Phase 1 was applied and verified at commit `6391bf890ccebbfe4c3740748a347151e626257c`. The contradictory CURRENT_STATE checkpoints are not marked as superseded/reconciled.
+2. **HANDOVER_SNAPSHOT.md contains mutually exclusive LVE-849 database states.** Lines 1–14 report the migration applied and the column, FK, trigger, RPC, and helper verified. Lines 17–27 say the live schema has no supervisor column, the migration history never recorded LVE-849, and the next atomic phase is to add that column. Both descriptions cannot represent the same live database state.
 
-3. **LVE-849 next-step drift:** the first CURRENT_STATE LVE-849 block says Phase 1 is complete and next is Phase 2 hardening; later LVE-849 blocks still say Phase 1 is not applied / not yet changed. HANDOVER records the applied Phase 1 result and next step Phase 2. These are different snapshots of the same LVE left side-by-side without explicit supersession.
+3. **The two files directly disagree on whether LVE-849 Phase 1 was applied.** CURRENT_STATE.md lines 61–89 and 92–116 say it was not applied / not changed; HANDOVER_SNAPSHOT.md lines 1–14 say it was applied and verified. Neither file identifies one checkpoint as superseded by the other.
 
-4. **Unqualified phase numbering:** CURRENT_STATE uses “Phase 4” for the LVE-850 verification/handover task and also uses Phase 4/5/6 in the LVE-849 sub-plan for Realtime/Supervisor/verification. HANDOVER uses project-level Phase 4/5/6 for Counter reliability, Supervisor/Control usability, and release closure. The two files do not consistently namespace these parallel phase tracks.
+**Separate handover synchronization gap (not used as proof of the database contradiction):** CURRENT_STATE.md lines 1–30 identify LVE-850 and set Admin owner-tools consolidation as the next task. HANDOVER_SNAPSHOT.md does not mention LVE-850; its visible next-step pointers remain LVE-849 Phase 2 (line 14) and Monitor/Control simplification (line 59). The handover is stale against the newer task state.
 
-5. **Phase 1 scope is not explicit in the shared table:** HANDOVER Phase 1 PARTIAL refers to Owner authority and employee isolation; CURRENT_STATE LVE-849 Phase 1 APPLIED refers to the session-supervisor link. These can both be true because they are different workstreams, but shared numbering without scope labels makes them appear contradictory. Phase 2 CLICK_OK likewise belongs to Supervisor drill-down and is not evidence of Phase 3 Owner Cockpit acceptance.
-
-**Not a contradiction:** both files distinguish Phase 2 Owner CLICK_OK / QA_P2 cleanup (complete) from Phase 3 Part 2 Owner CLICK_OK / QA_P3 cleanup (pending).
+**Not a contradiction:** Phase 2 Owner CLICK_OK / QA_P2 cleanup is complete, while Phase 3 Part 2 Owner CLICK_OK / QA_P3 cleanup remains pending. They refer to different QA fixtures.
