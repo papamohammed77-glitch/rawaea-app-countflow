@@ -94,11 +94,11 @@ CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%
 | **Phase 1** | Owner authority, employee isolation, RPC/Edge/Storage review | 🟡 **PARTIAL** | Live DB authorization evidence in Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md; deployed employee-browser acceptance pending |
 | **Phase 2** | Supervisor Drill-Down UI (Heatmap → Variance Modal) | ✅ **CLOSED** | `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md` (Owner `CLICK_OK`, variance -20, QA cleaned, commit `9e257d83`) |
 | **Phase 3** | Owner Cockpit + CI Fix | 🟡 **PART 1 CLOSED; PART 2 SOURCE + CI + LIVE DB VERIFIED; OWNER CLICK/CLEANUP PENDING** | Latest CI green on d10fea303; QA_P3_ Owner visual CLICK_OK and FK-safe cleanup remain pending under Constitution §15. |
-| **Phase 4** | Counter reliability/device approval | 🟡 **SOURCE + CI + LIVE DB E2E PASS; PHYSICAL DEVICE OPEN** | 57 Playwright discovered; 281/281 unit/source; 51 Counter / 52 production browser pass; rollback-only unknown-entry E2E and zero post-rollback proof in latest LVE. |
+| **Phase 4** | Counter reliability/device approval | 🟡 **SOURCE + CI + LIVE DB E2E PASS; PHYSICAL DEVICE OPEN** | 57 Playwright discovered; 282/282 unit/source; 51 Counter / 52 production browser pass; rollback-only unknown-entry E2E and zero post-rollback proof in latest LVE. |
 | **Phase 5** | Supervisor/Control UX simplification | 🟡 **COPY CHANGE + CI PASS; USABILITY ACCEPTANCE OPEN** | Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md |
 | **Phase 6** | Final security and release closure | ⏳ **OPEN** | All previous gates required |
 
-**Last verified application/test point:** CI is green on 6986b617 (281/281 unit/source; Counter browser 51 passed / 6 skipped; production browser 52 passed / 5 skipped). Phase 1's backend live authorization checks pass but deployed employee-browser acceptance is still open. Phase 2 remains closed. Phase 3 Owner Cockpit source/CI/live DB checks pass; Owner visual CLICK_OK and QA_P3 cleanup remain pending by Constitution §15. See Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md.
+**Last verified application/test point:** CI is green on d10fea3030efe9e5658ba909904c47c9fa248f6c (282/282 unit/source; Counter browser 51 passed / 6 skipped; production browser 52 passed / 5 skipped). Phase 1's backend live authorization checks pass but deployed employee-browser acceptance is still open. Phase 2 remains closed. Phase 3 Owner Cockpit source/CI/live DB checks pass; Owner visual CLICK_OK and QA_P3 cleanup remain pending by Constitution §15. See Reports/PHASE_3_OWNER_COCKPIT_QA_PREP.md.
 
 ---
 
