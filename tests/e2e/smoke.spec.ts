@@ -2734,6 +2734,16 @@ test("Owner Cockpit is visible only to the platform Owner and loads the paginate
   await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
   await expect(page.locator("#ownerCockpitTable .empty")).toContainText("لا توجد سجلات");
 
+  // The Admin shell keeps six independent root areas and removes routine onboarding prose.
+  await expect(page.locator('.side .nav[data-tab]')).toHaveCount(6);
+  await expect(page.locator("#appView")).not.toContainText("ملف التكليف مساحة دائمة لأصناف العميل ومواقعه وأعضائه");
+  await expect(page.locator("#appView")).not.toContainText("اضغط على سطر الدور لمراجعة التبويبات");
+  await expect(page.locator("#appView")).not.toContainText("تحدد المؤسسة التي تظهر بياناتها المحلية ومواءماتها");
+  await expect(page.locator("#appView")).not.toContainText("يتغير مصدر القائمة بين الدليل العام");
+  // Operational/accounting safety guidance remains visible.
+  await expect(page.locator("#tab-projects")).toContainText("إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون");
+  await expect(page.locator("#tab-license")).toContainText("ولا تُستخدم لمنح صلاحية دخول أو مالك");
+
   const browser = page.context().browser();
   expect(browser).not.toBeNull();
   const nonOwnerContext = await browser!.newContext();
