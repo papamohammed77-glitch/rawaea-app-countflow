@@ -7,6 +7,8 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: [["list"]],
   use: {
+    // These E2E suites use explicit API/CDN route mocks. A registered app Service Worker can bypass Playwright routes after page reload and hit real Supabase Auth.
+    serviceWorkers: "block",
     baseURL: process.env.COUNTFLOW_BASE_URL || "http://127.0.0.1:4173",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
