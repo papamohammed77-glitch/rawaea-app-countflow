@@ -217,7 +217,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   await loadMembers();
   const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
   countCapableMembers=Array.isArray(team)?team:[];
-  $('assignMember').innerHTML='<option value="">اختر مندوباً</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
+  $('assignMember').innerHTML='<option value="">'+(countCapableMembers.length?'اختر مندوباً':'لا يوجد مندوبون متاحون للإسناد')+'</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
   renderAssignmentLocationOptions();await loadAssignments();
   await Promise.all([loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return;
  }
@@ -280,26 +280,27 @@ async function loadLocations(){
  renderAssignmentLocationOptions();$('locationTotal').textContent=locationRows.length;
 }async function loadAssignments(){
  assignmentRows=[];if(!session){$('assignmentList').textContent='لا توجد عملية محددة.';$('teamSessionStatus').textContent='لا توجد عملية';$('assignTask').disabled=true;$('assignMember').disabled=true;renderAssignmentLocationOptions();renderAssignedRoster();return}
- $('teamSessionStatus').textContent=statusLabel(session.status);const canEdit=['planned','active','paused','review'].includes(session.status);$('assignTask').disabled=!canEdit;$('assignMember').disabled=!canEdit;renderAssignmentLocationOptions();
+ $('teamSessionStatus').textContent=statusLabel(session.status);const canEdit=['planned','active','paused','review'].includes(session.status),canAssign=canEdit&&countCapableMembers.length>0;
+ $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;renderAssignmentLocationOptions();
  try{const {data,error}=await sb.from('count_assignments').select('id,project_id,session_id,member_id,location_id,status,assigned_at').eq('project_id',project.id).eq('session_id',session.id).order('assigned_at',{ascending:false}).limit(2000);if(error)throw error;assignmentRows=data||[]}
  catch(e){console.warn('Supervisor assignments load failed',e);$('assignmentList').textContent='تعذر تحميل توزيع الفريق. حاول تحديث القائمة.';return}
- const mm=Object.fromEntries(projectMembers.map(x=>[x.id,x])),ll=Object.fromEntries(locationRows.map(x=>[x.id,x.name]));
+ const mm=Object.fromEntries(projectMembers.map(x=>[x.id,x])),locationById=new Map(locationRows.map(x=>[String(x.id),x]));
  $('assignmentList').innerHTML=assignmentRows.map(x=>{
-  const state=x.status==='paused'?'راحة':statusLabel(x.status);
+  const state=x.status==='paused'?'راحة':statusLabel(x.status),location=locationById.get(String(x.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
   const action=canEdit&&['assigned','active'].includes(x.status)?'<button class="soft" data-rotate-assignment="'+esc(x.member_id)+'" data-location-id="'+esc(x.location_id||'')+'">إراحة / تبديل</button>':canEdit&&x.status==='paused'?'<button class="primary" data-resume-assignment="'+esc(x.member_id)+'" data-location-id="'+esc(x.location_id||'')+'">استئناف</button>':'<span class="pill">سجل محفوظ</span>';
-  return '<div class="assignment-card"><div class="grow"><b>'+esc(mm[x.member_id]?.display_name||'مندوب')+'</b><br><small class="muted">'+esc(mm[x.member_id]?.username||'')+' · '+esc(ll[x.location_id]||'كل المواقع')+' · '+esc(state)+'</small></div>'+action+'</div>';
+  return '<div class="assignment-card"><div class="grow"><b>'+esc(mm[x.member_id]?.display_name||'مندوب')+'</b><br><small class="muted">'+esc(mm[x.member_id]?.username||'')+' · '+esc(scope)+' · '+esc(state)+'</small></div>'+action+'</div>';
  }).join('')||'<div class="heat-empty">لا توجد إسنادات لهذه العملية.</div>';
  renderAssignedRoster();
 }
 function renderAssignedRoster(){
  if(!$('membersList'))return;
  if(!session){$('membersList').textContent='لا توجد عملية محددة.';return}
- const grouped=new Map();
+ const grouped=new Map(),locationById=new Map(locationRows.map(x=>[String(x.id),x]));
  assignmentRows.forEach(a=>{
   const m=projectMembers.find(x=>x.id===a.member_id);if(!m)return;
   if(!grouped.has(m.id))grouped.set(m.id,{member:m,scopes:[]});
-  const location=locationRows.find(x=>x.id===a.location_id);
-  grouped.get(m.id).scopes.push((location?.name||'كل المواقع')+' · '+(a.status==='paused'?'راحة':statusLabel(a.status)));
+  const location=locationById.get(String(a.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
+  grouped.get(m.id).scopes.push(scope+' · '+(a.status==='paused'?'راحة':statusLabel(a.status)));
  });
  const rows=[...grouped.values()];
  $('membersList').innerHTML=rows.map(x=>'<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(x.member.display_name||x.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(x.member.role))+' · '+esc(x.scopes.join(' / '))+'</small></div></div>').join('')||'<div class="heat-empty">لا يوجد أعضاء مسندون لهذه العملية.</div>';
@@ -326,7 +327,8 @@ function replacementCandidates(memberId,locationId){
 function openRotationModal(memberId,locationId){
  if(!session||!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.',true);
  const current=projectMembers.find(x=>x.id===memberId);rotationContext={memberId,locationId:locationId||null};
- const candidates=replacementCandidates(memberId,locationId);$('rotationMemberMeta').textContent=(current?.display_name||'عضو')+' · '+(locationRows.find(x=>x.id===locationId)?.name||'كل المواقع');
+ const candidates=replacementCandidates(memberId,locationId),locationById=new Map(locationRows.map(x=>[String(x.id),x])),location=locationById.get(String(locationId||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
+ $('rotationMemberMeta').textContent=(current?.display_name||'عضو')+' · '+scope;
  $('replacementMember').innerHTML='<option value="">اختر البديل</option>'+candidates.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name||x.username||'عضو')+'</option>').join('');
  $('confirmRotation').disabled=!candidates.length;$('rotationModal').classList.remove('hidden');$('rotationModal').setAttribute('aria-hidden','false');$('replacementMember').focus();
 }
@@ -827,6 +829,7 @@ $('assignTask').onclick=async()=>{
  if(!session)return toast('لا توجد عملية محددة.');
  if(!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.');
  const memberId=$('assignMember').value,locationId=$('assignLocation').value||null;if(!memberId)return toast('اختر مندوباً');
+ if(!countCapableMembers.some(candidate=>String(candidate.id)===String(memberId)))return toast('المندوب المحدد غير متاح للإسناد إلى هذه العملية.',true);
  if(locationId&&!assignableLocationsForSession().some(row=>String(row.id)===String(locationId)))return toast('الموقع خارج نطاق العملية المحدد؛ اختر موقعاً تابعاً لها.',true);
  const existing=assignmentRows.find(x=>x.member_id===memberId&&(x.location_id||null)===locationId);
  if(existing&&['assigned','active','done'].includes(existing.status))return toast('هذا العضو مسند بالفعل إلى النطاق المحدد.',true);
