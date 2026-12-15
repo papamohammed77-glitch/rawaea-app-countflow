@@ -4083,11 +4083,6 @@ function renderProductUnitEditor(units=[]){
   if(error){console.warn('Product image upload failed',error);throw new Error('تعذر رفع الصورة. تحقق من اتصالك وصلاحية العضوية ثم أعد المحاولة.');}
   return path;
  }
-async function editProduct(id){
- const row=(state.products||[]).find(x=>x.id===id);
- if(row)await openItemEditor(null,row);
-}
-function resetProductForm(){closeItemEditor();}
 async function toggleProduct(id){
   const p=state.products.find(x=>x.id===id);if(!p)return;
   const {error}=await db.from('count_products').update({is_active:!p.is_active,updated_at:new Date().toISOString()}).eq('id',id).eq('project_id',state.project.id);
