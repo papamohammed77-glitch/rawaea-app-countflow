@@ -286,6 +286,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       catalogByBarcode: new Map([[existing.barcode.toLowerCase(), existing]]),
       clientMappingKeys: new Set<string>(),
       rpcCalls: [],
+      realtimeTopics: [],
       catalogInserted: 0,
       catalogMatched: 0,
       clientInserted: 0,
@@ -460,7 +461,10 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
         return { data: [], error: null };
       },
-      channel: () => ({ on() { return this; }, subscribe() { return this; } }),
+      channel: (topic: string) => {
+        state.realtimeTopics.push(topic);
+        return { on() { return this; }, subscribe() { return this; } };
+      },
       removeChannel: async () => ({}),
       functions: { invoke: async () => ({ data: {}, error: null }) },
       storage: {
@@ -565,6 +569,14 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
 
         if (configureSupervisorWorkspace) {
           const primary = state.tables.count_members[0];
+          const supervisorMembership = {
+            id: "00000000-0000-4000-8000-000000000198",
+            user_id: "00000000-0000-4000-8000-000000000197",
+            project_id: project.id, display_name: "مشرف QA", username: "qa.supervisor",
+            role: "supervisor", role_id: "mock-supervisor-role", status: "active",
+          };
+          state.tables.count_members.push(supervisorMembership);
+          session.supervisor_member_id = supervisorMembership.id;
           const replacement = {
             id: "00000000-0000-4000-8000-000000000194",
             user_id: "00000000-0000-4000-8000-000000000195",
@@ -620,6 +632,17 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               branch_location_id: null, site_location_id: null,
               planned_start_at: new Date().toISOString(), started_at: null, closed_at: null,
               created_at: new Date().toISOString(),
+            });
+            const foreignSupervisor = {
+              id: "QA_SCOPE_FOREIGN_SUPERVISOR", user_id: "QA_SCOPE_FOREIGN_USER",
+              project_id: project.id, display_name: "مشرف آخر", username: "other.supervisor",
+              role: "supervisor", role_id: "mock-supervisor-role", status: "active",
+            };
+            state.tables.count_members.push(foreignSupervisor);
+            state.tables.count_sessions.push({
+              ...session, id: "QA_SCOPE_SESSION_FOREIGN", name: "QA Foreign Supervisor Session",
+              supervisor_member_id: foreignSupervisor.id, operation_code: "QA-SCOPE-FOREIGN",
+              status: "planned", created_at: new Date().toISOString(),
             });
           }
           session.status = "paused";
@@ -748,9 +771,14 @@ test("Supervisor assignment locations stay inside the selected operation site an
   }));
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator('#monitorSessionSelect option[value="QA_SCOPE_SESSION_FOREIGN"]')).toHaveCount(0);
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#assignLocationScopeHint")).toContainText("ماركت QA");
+  const realtimeTopics = await page.evaluate(() => (window as any).__countflowImportMock.realtimeTopics);
+  expect(realtimeTopics.some((topic:string)=>topic==="countflow:member:00000000-0000-4000-8000-000000000198")).toBe(true);
+  expect(realtimeTopics.some((topic:string)=>topic==="countflow:session:00000000-0000-4000-8000-000000000141")).toBe(true);
+  expect(realtimeTopics.some((topic:string)=>topic.startsWith("countflow:project:"))).toBe(false);
   const firstOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => ({
     value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
   })));
