@@ -505,13 +505,83 @@ function renderCounterStatus(state={}){
 }
 
 function db(){return new Promise((resolve,reject)=>{const r=indexedDB.open(DB,3);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('queue'))d.createObjectStore('queue',{keyPath:'client_event_id'});if(!d.objectStoreNames.contains('counter_state'))d.createObjectStore('counter_state',{keyPath:'key'});if(!d.objectStoreNames.contains('queue_meta'))d.createObjectStore('queue_meta',{keyPath:'key'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
-async function queuePut(x){const value={...x,created_at:x.created_at||new Date().toISOString()};const d=await db();await new Promise((ok,no)=>{const t=d.transaction(['queue','queue_meta'],'readwrite'),meta=t.objectStore('queue_meta'),request=meta.get('queue-order');request.onsuccess=()=>{const current=Math.max(0,Number(request.result?.value)||0),prior=Math.max(0,Number(value.queue_order)||0),order=prior||current+1;meta.put({key:'queue-order',value:Math.max(current,order)});t.objectStore('queue').put({...value,queue_order:order})};request.onerror=()=>no(request.error);t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close();await queueCount()}
-async function queueAll(){const d=await db();const a=await new Promise((ok,no)=>{const r=d.transaction('queue').objectStore('queue').getAll();r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});d.close();return a}
-async function queueDelete(key){const d=await db();await new Promise(ok=>{const t=d.transaction('queue','readwrite');t.objectStore('queue').delete(key);t.oncomplete=ok});d.close()}
+async function queuePut(x){
+ const value={...x,created_at:x.created_at||new Date().toISOString()},d=await db();
+ try{
+  await new Promise((ok,no)=>{
+   const t=d.transaction(['queue','queue_meta'],'readwrite'),meta=t.objectStore('queue_meta'),request=meta.get('queue-order');
+   request.onsuccess=()=>{
+    const current=Math.max(0,Number(request.result?.value)||0),prior=Math.max(0,Number(value.queue_order)||0),order=prior||current+1;
+    meta.put({key:'queue-order',value:Math.max(current,order)});
+    t.objectStore('queue').put({...value,queue_order:order});
+   };
+   request.onerror=()=>no(request.error||new Error('COUNTER_QUEUE_ORDER_READ_FAILED'));
+   t.oncomplete=ok;
+   t.onerror=()=>no(t.error||new Error('COUNTER_QUEUE_WRITE_FAILED'));
+   t.onabort=()=>no(t.error||new Error('COUNTER_QUEUE_WRITE_ABORTED'));
+  });
+ }finally{d.close()}
+ await queueCount();
+}
+async function queueAll(){
+ const d=await db();
+ try{
+  return await new Promise((ok,no)=>{
+   const t=d.transaction('queue'),request=t.objectStore('queue').getAll();
+   request.onsuccess=()=>ok(request.result);
+   request.onerror=()=>no(request.error||new Error('COUNTER_QUEUE_READ_FAILED'));
+   t.onabort=()=>no(t.error||new Error('COUNTER_QUEUE_READ_ABORTED'));
+  });
+ }finally{d.close()}
+}
+async function queueDelete(key){
+ const d=await db();
+ try{
+  await new Promise((ok,no)=>{
+   const t=d.transaction('queue','readwrite');
+   t.objectStore('queue').delete(key);
+   t.oncomplete=ok;
+   t.onerror=()=>no(t.error||new Error('COUNTER_QUEUE_DELETE_FAILED'));
+   t.onabort=()=>no(t.error||new Error('COUNTER_QUEUE_DELETE_ABORTED'));
+  });
+ }finally{d.close()}
+}
 function counterStateKey(){return project?.id&&session?.id&&member?.id&&deviceId?[project.id,session.id,member.id,deviceId].join(':'):null}
-async function counterStateGet(){const key=counterStateKey();if(!key)return null;const d=await db();const value=await new Promise((ok,no)=>{const r=d.transaction('counter_state').objectStore('counter_state').get(key);r.onsuccess=()=>ok(r.result||null);r.onerror=()=>no(r.error)});d.close();return value}
-async function counterStatePut(value){const key=counterStateKey();if(!key)return;const d=await db();await new Promise((ok,no)=>{const t=d.transaction('counter_state','readwrite');t.objectStore('counter_state').put({...value,key,project_id:project.id,session_id:session.id,member_id:member.id,device_id:deviceId,updated_at:new Date().toISOString()});t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close()}
-async function counterStateDelete(){const key=counterStateKey();if(!key)return;const d=await db();await new Promise((ok,no)=>{const t=d.transaction('counter_state','readwrite');t.objectStore('counter_state').delete(key);t.oncomplete=ok;t.onerror=()=>no(t.error)});d.close()}
+async function counterStateGet(){
+ const key=counterStateKey();if(!key)return null;const d=await db();
+ try{
+  return await new Promise((ok,no)=>{
+   const t=d.transaction('counter_state'),request=t.objectStore('counter_state').get(key);
+   request.onsuccess=()=>ok(request.result||null);
+   request.onerror=()=>no(request.error||new Error('COUNTER_STATE_READ_FAILED'));
+   t.onabort=()=>no(t.error||new Error('COUNTER_STATE_READ_ABORTED'));
+  });
+ }finally{d.close()}
+}
+async function counterStatePut(value){
+ const key=counterStateKey();if(!key)return;const d=await db();
+ try{
+  await new Promise((ok,no)=>{
+   const t=d.transaction('counter_state','readwrite');
+   t.objectStore('counter_state').put({...value,key,project_id:project.id,session_id:session.id,member_id:member.id,device_id:deviceId,updated_at:new Date().toISOString()});
+   t.oncomplete=ok;
+   t.onerror=()=>no(t.error||new Error('COUNTER_STATE_WRITE_FAILED'));
+   t.onabort=()=>no(t.error||new Error('COUNTER_STATE_WRITE_ABORTED'));
+  });
+ }finally{d.close()}
+}
+async function counterStateDelete(){
+ const key=counterStateKey();if(!key)return;const d=await db();
+ try{
+  await new Promise((ok,no)=>{
+   const t=d.transaction('counter_state','readwrite');
+   t.objectStore('counter_state').delete(key);
+   t.oncomplete=ok;
+   t.onerror=()=>no(t.error||new Error('COUNTER_STATE_DELETE_FAILED'));
+   t.onabort=()=>no(t.error||new Error('COUNTER_STATE_DELETE_ABORTED'));
+  });
+ }finally{d.close()}
+}
 function updateCounterSaveState(){const paused=!!localPaused,allowed=session?.status==='active'&&member?.status==='active'&&deviceReady&&!paused;
  if($('counterNoSessionHint'))$('counterNoSessionHint').classList.toggle('hidden',!!session);
  if($('recountTasksDisclosure'))$('recountTasksDisclosure').classList.toggle('hidden',document.querySelector('#counterBottomNav button[data-tab="count"]')?.classList.contains('active')!==true);
