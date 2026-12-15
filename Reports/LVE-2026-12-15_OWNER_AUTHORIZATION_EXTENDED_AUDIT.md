@@ -153,3 +153,57 @@ A rollback-only SQL test was prepared to use the existing active Counter members
 The Supabase MCP database call repeatedly returned an internal tool failure and no SQL result, including project-health reads during the same interval. No PASS is claimed. The post-test zero-count verification for the last attempted transaction has not yet been returned. Re-run this exact DB gate when SQL execution is available, then verify zero QA rows in the existing project/session/member/device/entry/presence scope. Do not create a replacement branch, table, bucket, project, member, or repository merely to work around this tool failure.
 
 **Phase 4 disposition:** source and CI device gate PASS; physical-device / airplane-mode / reload / reconnect acceptance and the live DB rollback E2E remain open.
+
+
+---
+
+## 11. Phase 4 follow-up — Service Worker isolation and live unknown-entry E2E (15 December 2026)
+
+**Latest CI-tested app/test HEAD:** 6986b61784e2a0302b094906df9bdd3f0676d1f7.
+
+### 11.1 Counter reload E2E failure root cause and fix
+The earlier test failure after offline reload was traced from the Playwright artifact. A registered application Service Worker intercepted the Supabase SDK CDN request after page reload, bypassed the test's route-mocked SDK, and caused the test's fake QA email/password to be sent to real Supabase Auth. The resulting invalid_credentials response left the Counter on the login page.
+
+Fix:
+- tests/e2e/playwright.config.ts now sets serviceWorkers: "block" for the mock/API-route-based E2E context.
+- tests/e2e/smoke.spec.ts asserts that zero Service Worker registrations exist after the offline reload before attempting the mocked login.
+- Production Service Worker code and deployment behavior were not changed.
+
+### 11.2 CI on the corrected HEAD
+Both workflows passed on 6986b61784e2a0302b094906df9bdd3f0676d1f7:
+- Counter Quality 49565736561: SUCCESS; 57 Playwright tests discovered; 281/281 unit/source tests; 51 browser passed / 6 skipped.
+- Quality Gate 49565736515: SUCCESS; 57 Playwright tests discovered; 281/281 unit/source tests; 52 production browser passed / 5 skipped. Deno, script/XLSX, Pages build, production E2E and Pages commit parity completed successfully.
+
+The offline reload / IndexedDB queue / re-sync unknown-entry test passed in both workflows. These remain mock-backed browser tests, not a real employee sign-in or physical-device test.
+
+### 11.3 Live database unknown branch/shelf/item E2E — PASS
+A rollback-only SQL test was executed on the existing CountFlow project and active Counter member. It created a temporary operation rooted at the already existing branch, transitioned it to active, registered a fresh QA device through public.count_touch_presence, inserted three count_entries events (branch context marker, shelf context marker, unknown item quantity 7 / unit كرتونة), verified generated base_quantity=7.00000000, and confirmed a repeated client_event_id was rejected.
+
+The SQL result reported:
+- unknown_event_rows=3
+- total_base_quantity=7.00000000
+- qa_device_rows=1 (inside the still-open test transaction)
+
+After explicit ROLLBACK, an independent query verified zero:
+- QA sessions: 0
+- QA devices: 0
+- QA count_entries: 0
+- QA presence: 0
+
+Temporary session ID inside the transaction: 2ca3e78c-a73b-45f9-8abf-1341c26ff9bb. No persistent QA record remains. The earlier live DB unknown-entry gate is therefore **DATABASE VERIFIED / PASS**, superseding the BLOCKED / UNVERIFIED status in Section 10.3. The previous failed attempts were also separately verified at zero.
+
+### 11.4 Updated phase disposition
+- Phase 4 source hardening and CI: PASS.
+- Phase 4 live database unknown-entry insertion / resolver-compatible shape / generated base quantity / duplicate-key rejection: PASS with rollback and zero post-state.
+- Physical device airplane-mode / close / reopen / reconnect acceptance: OPEN.
+- Employee deployed browser acceptance: OPEN.
+- Owner Cockpit CLICK_OK / QA_P3 cleanup: OPEN.
+- Phase 6 release closure: OPEN.
+
+### 11.5 Recommendations for the next phase and continuity handoff
+1. **P0 — physical Counter device:** run airplane-mode → capture branch/shelf/item unknowns → close/reopen → reconnect → one-time sync → queue count zero on a real authorized device; preserve evidence and do not use QA_P3.
+2. **P0 — Owner Cockpit gate:** obtain the exact Owner CLICK_OK for expected 100 / counted 80 / variance -20 / coverage 100%, then perform FK-safe QA_P3 cleanup and prove zero.
+3. **P1 — real employee Admin browser:** test actual manager/auditor, supervisor and counter logins; Owner-only visibility and direct-route/API/RPC denial.
+4. **P1 — Owner audit/override policy:** preserve immutable-balance and session-lifecycle triggers until a reason-bearing, append-only Owner audit and reconciliation-impact design is explicitly approved.
+5. **P2 — Supervisor/Control usability acceptance:** complete task-level screen review, mobile/RTL behavior and legacy pending-intake safety; do not remove the old intake path until records and dependencies are reconciled.
+6. **Phase 6:** not started; do not label the platform release-ready while any P0/P1 acceptance remains open.
