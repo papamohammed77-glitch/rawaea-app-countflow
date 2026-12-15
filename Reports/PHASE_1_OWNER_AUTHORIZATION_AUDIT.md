@@ -147,3 +147,24 @@ Specific Owner protections verified from live function definitions and the appli
 - `count_team_add_members` excludes the Owner identity from team membership.
 
 These controls strongly support the rule that an employee role cannot become Owner. Remaining work: adversarial execution tests using real employee accounts, plus review of all remaining exposed SECURITY DEFINER RPC bodies and Edge Functions. No role or permission change was executed.
+
+
+## 13. Live database authorization tests (transactional, read-only)
+
+Tests ran under PostgreSQL `authenticated` role with JWT claims set to an existing active non-Owner CountFlow member and to the singleton Owner identity. No rows were written; all test transactions were rolled back.
+
+| Test | Result |
+|---|---|
+| Active employee: `count_is_platform_owner()` | FALSE |
+| Active employee: visible `count_platform_settings` rows | 0 |
+| Active employee: visible `count_clients` rows | 0 |
+| Platform Owner: `count_is_platform_owner()` | TRUE |
+| Platform Owner: visible `count_platform_settings` rows | 1 |
+| Platform Owner: visible `count_clients` rows | 1 |
+| Employee call to `count_set_user_default_role` | Denied (insufficient privilege) |
+| Employee call to `count_set_user_account_status` | Denied (insufficient privilege) |
+| Employee call to `count_update_system_role_permissions` | Denied (insufficient privilege) |
+
+The three Owner-only RPC denial checks passed together. The employee identity was confirmed active and non-Owner before the test.
+
+**Scope limitation:** these are live database RLS/RPC checks using a simulated JWT claim under the authenticated SQL role. They are stronger than source inspection, but they are not a real browser sign-in test and do not replace testing each employee app role through the deployed Admin UI. Phase 1 remains open until those UI checks and remaining RPC/Edge Function review are completed.
