@@ -2236,6 +2236,16 @@ test("LVE-791: purchase value is blocked when purchase UoM factor mismatches pro
 });
 
 
+test("Admin catalog surface removes redundant guidance while preserving import and inventory safeguards", () => {
+  const admin=read("countflow-admin.html");
+  assert.ok(!admin.includes("استخدم البحث والفرز والتنقل بين الصفحات للوصول إلى العميل."));
+  assert.ok(!admin.includes("ابحث عن صنف، أو أضف صنفاً جديداً، أو استورد قائمة أصناف."));
+  assert.ok(admin.includes("الصنف المطابق يُربط دون تعديل بياناته العامة؛ الصنف الناقص يُنشأ ثم يُربط بالمؤسسة."));
+  assert.ok(admin.includes("إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون."));
+  assert.ok(admin.includes("إنشاء المهمة لا يسجل كميات ولا يرحّل مخزوناً أو قيوداً مالية."));
+  assert.ok(admin.includes("ولا تُستخدم لمنح صلاحية دخول أو مالك."));
+});
+
 test("Admin product editor lifecycle helpers are declared exactly once", () => {
   const admin=read("countflow-admin.html");
   for(const name of ["editProduct","resetProductForm"]){
