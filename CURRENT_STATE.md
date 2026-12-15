@@ -1,3 +1,21 @@
+# LVE-2026-12-15-PHASE1-OWNER-AUTH-MATRIX — TABLE GRANTS AND AUDIT SUPPRESSION VERIFIED
+
+**Status:** Phase 1 DISCOVERY COMPLETE; source/RPC call-path tracing and adversarial Owner/non-Owner tests remain OPEN.  
+**Evidence:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.  
+**Latest audit commit:** `45bd3ff8204a4efa8433c06f074d2ef24c584e58`.
+
+## New exact findings
+- Owner bypass is implemented in `has_project_permission`, `has_client_permission`, and `is_supervisor`; Owner identity is UUID-bound and requires confirmed Auth email.
+- RLS is enabled on CountFlow base tables. Four views use `security_invoker=true`.
+- Authenticated table grants are deliberately narrower than RLS on several tables. Examples: `count_catalog_products` has DELETE only; `count_platform_settings` has no direct table grants despite Owner RLS policies; multiple team/role/catalog/client entities are likely RPC-managed; audit/evidence/derived records are read/insert-only.
+- Owner audit trigger currently discards Owner-originated `count_audit_log` inserts. This is an accountability gap to decide, not a trigger to remove blindly.
+- 65 public non-CountFlow tables remain without RLS per Supabase advisor; untouched by this work.
+- Existing QA_P3 remains pending Owner browser confirmation.
+
+**Next:** trace all Admin CRUD actions and protected tools to exact RPCs and grants, classify immutable ledgers, and design adversarial role tests. No blanket grants or schema changes.
+
+---
+
 # LVE-2026-12-15-PHASE1-OWNER-AUTH-AUDIT — READ-ONLY DISCOVERY COMPLETE
 
 **Status:** Phase 0 COMPLETE; Phase 1 authorization discovery COMPLETE, definitive call-path matrix and adversarial tests OPEN.  
