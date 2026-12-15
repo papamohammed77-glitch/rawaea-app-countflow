@@ -157,7 +157,7 @@ function excelColumn(index: number) {
   return out;
 }
 
-function sumReconciliationQuantity(lines:any[],field:string):number|null {
+function sumReconciliationQuantity(lines,field) {
   let total=0n,hasValue=false;
   for(const line of lines){
     const scaled=decimalToScaled(line?.[field],4);
@@ -166,6 +166,11 @@ function sumReconciliationQuantity(lines:any[],field:string):number|null {
     hasValue=true;
   }
   return hasValue?scaledToNumber(total,4):null;
+}
+function differenceFromExpected(countedScaled,expectedQuantity) {
+  if(expectedQuantity===null||expectedQuantity===undefined)return null;
+  const expectedScaled=decimalToScaled(expectedQuantity,4);
+  return expectedScaled===null?null:scaledToNumber(countedScaled-expectedScaled,4);
 }
 
 function clientSheetXml(rows: unknown[][], widths: number[], options: {filter?:boolean} = {}) {
@@ -419,7 +424,7 @@ Deno.serve(async (req: Request) => {
         const totalQuantity=scaledToNumber(totalScaled,4);
         const expectedQuantity=sumReconciliationQuantity(productLines,"expected_quantity");
         const hasUncounted=productLines.some((line:any)=>line.result_status==="not_counted");
-        const varianceQuantity=hasUncounted?null:sumReconciliationQuantity(productLines,"variance_quantity");
+        const varianceQuantity=hasUncounted?null:differenceFromExpected(totalScaled,expectedQuantity);
         const cost:any=costMap.get(product.id)||null;
         const costWarnings=Array.isArray(cost?.warning_codes)?cost.warning_codes:[];
         const blockingCostWarnings=costWarnings.filter((w:string)=>[
@@ -441,8 +446,9 @@ Deno.serve(async (req: Request) => {
             String(b.location_path||locationPath(b.location_id)),"ar",{numeric:true,sensitivity:"base"}));
         const countedLocations=orderedLines.filter((line:any)=>
           line.counted_quantity!==null&&line.counted_quantity!==undefined).length;
-        const productLocations=orderedLines.map((line:any)=>
-          line.location_path||locationPath(line.location_id)).join(" | ");
+        const productLocations=orderedLines.filter((line:any)=>
+          line.counted_quantity!==null&&line.counted_quantity!==undefined)
+          .map((line:any)=>line.location_path||locationPath(line.location_id)).join(" | ");
         const notes:string[]=[];
         if(expectedQuantity===null)notes.push("لا يوجد رصيد دفتري مرتبط بهذا الصنف");
         if(!complete)notes.push("توجد مواضع لم يكتمل عدها");

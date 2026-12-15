@@ -785,12 +785,12 @@ test("Client Balance decimal arithmetic preserves purchase-unit to base-unit val
   assert.throws(() => roundDivide(100n, 0n), /INVALID_DECIMAL_DENOMINATOR/);
 });
 
-test("Client Balance sums expected, counted and variance across locations using exact base-unit decimals", () => {
+test("Client Balance aggregates total variance across locations including unexpected counted locations", () => {
   const source=read("functions/counting-export-session/index.ts");
   const decimalStart=source.indexOf("function decimalToScaled(");
   const decimalEnd=source.indexOf("function excelColumn(",decimalStart);
   const sumStart=source.indexOf("function sumReconciliationQuantity(",decimalEnd);
-  const sumEnd=source.indexOf("\n}",sumStart)+2;
+  const sumEnd=source.indexOf("\nfunction clientSheetXml(",sumStart);
   assert.ok(decimalStart>=0&&decimalEnd>decimalStart&&sumStart>=decimalEnd&&sumEnd>sumStart);
 
   const decimalHelpers=source.slice(decimalStart,decimalEnd)
@@ -804,22 +804,31 @@ test("Client Balance sums expected, counted and variance across locations using 
     .replace(/: number/g,"");
   const {decimalToScaled,scaledToNumber}=new Function(decimalHelpers+"; return {decimalToScaled,scaledToNumber};")();
 
-  const sumHelper=source.slice(sumStart,sumEnd)
-    .replace("lines:any[]","lines")
-    .replace("field:string","field")
-    .replace(":number|null","");
-  const sumReconciliationQuantity=new Function("decimalToScaled","scaledToNumber",sumHelper+"; return sumReconciliationQuantity;")(decimalToScaled,scaledToNumber);
+  const aggregationHelpers=source.slice(sumStart,sumEnd);
+  const {sumReconciliationQuantity,differenceFromExpected}=new Function(
+    "decimalToScaled","scaledToNumber",
+    aggregationHelpers+"; return {sumReconciliationQuantity,differenceFromExpected};"
+  )(decimalToScaled,scaledToNumber);
 
   const locations=[
-    {expected_quantity:"40.25",counted_quantity:"30.25",variance_quantity:"-10"},
-    {expected_quantity:"59.75",counted_quantity:"49.75",variance_quantity:"-10"},
+    {expected_quantity:"40.25",counted_quantity:"30.25",variance_quantity:"-10",result_status:"under"},
+    {expected_quantity:"59.75",counted_quantity:"49.75",variance_quantity:"-10",result_status:"under"},
+    {expected_quantity:null,counted_quantity:"5",variance_quantity:null,result_status:"not_expected"},
   ];
-  assert.equal(sumReconciliationQuantity(locations,"expected_quantity"),100);
-  assert.equal(sumReconciliationQuantity(locations,"counted_quantity"),80);
-  assert.equal(sumReconciliationQuantity(locations,"variance_quantity"),-20);
-  assert.equal(sumReconciliationQuantity([{expected_quantity:null}],"expected_quantity"),null);
+  const expected=sumReconciliationQuantity(locations,"expected_quantity");
+  const countedScaled=locations
+    .filter(row=>row.counted_quantity!==null&&row.result_status!=="not_counted")
+    .reduce((sum,row)=>sum+(decimalToScaled(row.counted_quantity,4)??0n),0n);
+  assert.equal(expected,100);
+  assert.equal(scaledToNumber(countedScaled,4),85);
+  assert.equal(differenceFromExpected(countedScaled,expected),-15);
+  assert.equal(differenceFromExpected(countedScaled,null),null);
+
+  const whollyUnbooked=[{expected_quantity:null,counted_quantity:"5",variance_quantity:null,result_status:"not_expected"}];
+  assert.equal(sumReconciliationQuantity(whollyUnbooked,"expected_quantity"),null);
+  assert.equal(differenceFromExpected(countedScaled,null),null);
   assert.equal(sumReconciliationQuantity([{expected_quantity:"0"}],"expected_quantity"),0);
-});;
+});;;
 test("Client Balance workbook is RTL and contains no image or drawing parts", () => {
   const source=read("functions/counting-export-session/index.ts");
   assert.match(source,/rightToLeft="1"/);
