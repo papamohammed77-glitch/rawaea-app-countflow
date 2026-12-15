@@ -2682,7 +2682,8 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
       request.onerror = () => reject(request.error);
     });
     database.close();
-    return rows.filter(row => row.entry_kind === "unknown_count_entry");
+    return rows.filter(row => row.entry_kind === "unknown_count_entry")
+      .sort((a,b) => Number(a.queue_order||0)-Number(b.queue_order||0));
   });
   expect(reloadedQueue).toHaveLength(3);
   expect(reloadedQueue.map(row => row.client_event_id)).toEqual(offlineState.entries.map(row => row.client_event_id));
