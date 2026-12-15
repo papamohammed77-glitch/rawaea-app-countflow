@@ -1,3 +1,18 @@
+## LVE-849 DESIGN CORRECTION — 15 DECEMBER 2026
+
+**Resume point:** the project schema has no explicit Supervisor-to-operation link. Constitution §3 forbids new tables. The correct model is a nullable `count_sessions.supervisor_member_id` column with same-project active Supervisor validation. Do not use `count_assignments` or `count_session_teams` to represent Supervisor; both are Counter assignment systems.
+
+**Confirmed live schema:** `count_sessions` has no supervisor column; `count_assignments` insert guard/RPC requires `count.entry.create`; `count_session_teams` snapshots count-capable members. Admin `loadOperationTeam()` offers only `memberCanCount()` for operation assignments. Supervisor loads all sessions in a project and joins project-level Realtime topic.
+
+**Failed attempt disposition:** The invalid migration file that reused `count_assignments` was removed from `main` (commit e81d02dfc34ed63ddfb7f80eb6146b861f40dc83). Supabase migration history never recorded it; `to_regprocedure(supervisor_has_session_assignment)` and `count_sessions.supervisor_member_id` both returned NULL. No schema/role/policy/data changes resulted.
+
+**Owner permission caveat:** the built-in Supervisor role currently includes `app.admin.access`, `count.entry.create`, `operation.manage`, `location.manage`, `device.manage`, `export.create`, `reconciliation.approve`, etc. Owner-only System Role edits must use the actual Owner-authorized path; do not fake `auth.uid()`/JWT claims.
+
+**Next atomic phase:** Add one nullable `supervisor_member_id` column to `count_sessions`, same-project/active Supervisor guard, and Owner/Admin-only assignment RPC; preserve all Counter assignment guards unchanged. Then separately harden RLS/Realtime/Storage, update Admin/Supervisor UI, test, and document.
+
+**No full workflow test yet:** Supervisor and Monitor must both be complete before integrated workflow acceptance. QA_P3 remains untouched.
+
+---
 # CountFlow — HANDOVER SNAPSHOT (Live State)
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
