@@ -376,7 +376,7 @@ function renderOperationLists(){
  async function selectSession(sessionId){
  const next=sessionRows.find(x=>x.id===sessionId);if(!next)return;
  if(session?.id!==next.id){if(!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails();if(!$('rotationModal').classList.contains('hidden'))closeRotationModal()}
- session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();await loadAssignments();
+ session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();
  await loadSupervisorTab();await subscribe();
 }
 async function loadSessions(){
@@ -384,7 +384,7 @@ async function loadSessions(){
  if(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
  sessionRows=data||[];session=sessionRows.find(x=>x.id===session?.id)||null;
  $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
- if(!$('monitorSessionSelect').dataset.bound){$('monitorSessionSelect').addEventListener('change',e=>{if(e.target.value)selectSession(e.target.value);else{session=null;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();loadAssignments().then(()=>loadSupervisorTab())}});$('monitorSessionSelect').dataset.bound='1'}
+ if(!$('monitorSessionSelect').dataset.bound){$('monitorSessionSelect').addEventListener('change',e=>{if(e.target.value)selectSession(e.target.value);else{session=null;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();loadSupervisorTab()}});$('monitorSessionSelect').dataset.bound='1'}
  renderOperationLists();renderAssignmentLocationOptions();
 }async function openEntryDetails(productId,productName){
  if(!session||!productId)return;
