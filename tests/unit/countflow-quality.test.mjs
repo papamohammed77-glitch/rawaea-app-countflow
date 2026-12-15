@@ -4888,7 +4888,7 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
     "Internal legacy-path explanation must not be shown to supervisors.");
 
   const bodyMarkup = supervisor.slice(supervisor.indexOf("<body>"), supervisor.indexOf("<script>", supervisor.indexOf("<body>")));
-  const staticIds = [...bodyMarkup.matchAll(/\\bid="([^"]+)"/g)].map((match) => match[1]);
+  const staticIds = [...bodyMarkup.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
   const duplicates = staticIds.filter((id, index) => staticIds.indexOf(id) !== index);
   assert.deepEqual([...new Set(duplicates)], [], "Supervisor markup must not contain duplicate static element IDs.");
 });
