@@ -2,8 +2,30 @@
 **Purpose:** Single source of truth for "where we are right now". Read this immediately after `CONSTITUTION.md`.
 **Maintained by:** Every assistant, at the end of every phase (update this file, then commit).
 **Last Updated:** 2026-12-15
-**Latest verified application/test baseline:** d10fea3030efe9e5658ba909904c47c9fa248f6c (main only; documentation commits follow this tested baseline)
+**Latest verified application/test baseline:** 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813 (LVE-848 Supervisor UX; main only)
 **Latest documentation sync:** seven-gap report dcc70611339003cba443eacec200b195a04f3934; CURRENT_STATE.md 756f58e139b3bdf84b0f8617f254b87624852837; this HANDOVER update follows.
+
+---
+
+## 0.2 LVE-848 — Supervisor UX implementation verified (15 DEC 2026)
+
+**Final tested HEAD:** `1bfd47f04f3c3d6f527259e7b16b3cc8c469a813`  
+**Supervisor source commit:** `7e605930670d5891a6e2faea7e4712d7cf897f32`  
+**Execution report:** `Reports/FINAL_EXECUTION_REPORT_LVE-848_SUPERVISOR_UX.md`  
+**Plan:** `Reports/LVE-848_SUPERVISOR_UX_REBUILD_PLAN.md`
+
+### CI
+- Counter Quality [49594307064 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/49594307064): 283/283 unit/source PASS; 57 Playwright discovered; 51 browser PASS / 6 SKIP.
+- Quality Gate [49594306907 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/49594306907): 283/283 unit/source PASS; 57 Playwright discovered; 52 production browser PASS / 5 SKIP; Deno, XLSX, Pages build and production parity PASS.
+
+### الحالة
+- Supervisor UX source implementation: **COMPLETE / VERIFIED**.
+- Four tabs retained: Today, Operations, Team, KPIs. Data ownership separated; Team data and exceptions load only in Team; project metrics separated from operation metrics; full location path shown in assignment/rotation; no eligible counter means assignment disabled; active-tab refresh and RTL keyboard navigation implemented.
+- Legacy `count_pending_intakes` and direct unknown `count_entries` remain separate and read-only in Supervisor. Resolution remains Monitor/Control-owned.
+- No schema, migration, RLS, RPC, Storage, or live business-data changes. No QA_P3 cleanup.
+- Playwright tests use mock-backed sessions. Real user task acceptance and full integrated workflow remain deferred until Monitor simplification is complete.
+
+**Next step:** simplify Monitor/Control as a separate app. Only then run the full integrated workflow and final acceptance of Admin, Counter, Supervisor and Monitor.
 
 ---
 
@@ -11,12 +33,12 @@
 
 **القرار:** الخطة NOT COMPLETE — NOT RELEASE APPROVED.  
 **التقرير التفصيلي:** Reports/LVE-2026-12-15_GAP_CLOSURE_STATUS_AND_EXECUTION_PLAN.md  
-**آخر خط أساس تطبيقي/اختباري:** d10fea3030efe9e5658ba909904c47c9fa248f6c.  
+**آخر خط أساس تطبيقي/اختباري:** 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813 (LVE-848).  
 **آخر تحديث توثيقي:** CURRENT_STATE.md commit 756f58e139b3bdf84b0f8617f254b87624852837؛ gap report commit dcc70611339003cba443eacec200b195a04f3934.
 
 ### CI الحالي
-- Counter Quality 49570389656: SUCCESS — 282/282 unit/source؛ 57 Playwright discovered؛ 51 Counter browser pass / 6 skipped.
-- Quality Gate 49570389819: SUCCESS — 282/282 unit/source؛ 57 Playwright discovered؛ 52 production browser pass / 5 skipped؛ Deno, XLSX, Pages build, production browser and parity PASS.
+- Counter Quality 49594307064: SUCCESS — 283/283 unit/source؛ 57 Playwright discovered؛ 51 Counter browser pass / 6 skipped.
+- Quality Gate 49594306907: SUCCESS — 283/283 unit/source؛ 57 Playwright discovered؛ 52 production browser pass / 5 skipped؛ Deno, XLSX, Pages build, production browser and parity PASS.
 - الاختبارات التي تتطلب أسرار Owner أو دخول موظف حقيقي لم تُعتبر مقبولة لمجرد نجاح mock tests.
 
 ### الحالات
@@ -63,11 +85,11 @@
 
 ## 0. CURRENT TAKEOVER — 15 DECEMBER 2026 (LATEST VERIFIED STATE)
 
-**Latest verified application/test commit:** d10fea3030efe9e5658ba909904c47c9fa248f6c; documentation follows on main. Branch inventory confirms main only.  
+**Latest verified application/test commit:** 1bfd47f04f3c3d6f527259e7b16b3cc8c469a813; documentation follows on main. Branch inventory confirms main only.  
 **Latest LVE:** Reports/LVE-2026-12-15_PHASE4_COUNTER_RELIABILITY_AND_LIVE_E2E.md and Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md §11.  
-**Latest CI:** Counter Quality 49570389656 SUCCESS; Quality Gate 49570389819 SUCCESS; 57 Playwright tests discovered.
+**Latest CI:** Counter Quality 49594307064 SUCCESS; Quality Gate 49594306907 SUCCESS; 57 Playwright tests discovered.
 
-**Latest CI counts:** 282/282 unit/source tests PASS. Counter browser: 51 passed / 6 skipped. Production browser: 52 passed / 5 skipped.
+**Latest CI counts:** 283/283 unit/source tests PASS. Counter browser: 51 passed / 6 skipped. Production browser: 52 passed / 5 skipped.
 
 **Phase 1:** PARTIAL. Backend live RLS/RPC/Edge/Storage evidence is recorded, but deployed employee-browser acceptance and the policy decision for Owner immutable-snapshot/lifecycle override and a persisted Owner audit path remain open.
 
