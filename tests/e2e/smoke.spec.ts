@@ -2881,16 +2881,6 @@ test("Owner count tools are embedded in Operations and can be expanded", async (
   await expect(page.locator("#ownerCockpitVarianceTable")).toBeVisible();
 });
 
-test("Non-Owner cannot see Owner count tools inside Operations", async ({ page }) => {
-  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
-  await installMockOwnerSession(page, false);
-  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
-  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await page.locator('.side .nav[data-tab="operations"]').click();
-  await expect(page.locator("#tab-operations")).toBeVisible();
-  await expect(page.locator("#ownerOperationsTools")).toBeHidden();
-  await expect(page.locator("#ownerCockpitTable")).toBeHidden();
-});
 test("Live Owner verifies QA_P3 count and variance without changing or deleting fixture data", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Read-only Owner acceptance requires protected Owner CI credentials.");
   test.setTimeout(150000);
@@ -3732,6 +3722,8 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
     await expect(page.locator("#sessionWorkflowContent " + selector)).toHaveCount(0);
   }
   await expect(page.locator("#refreshSessionWorkflow")).toBeVisible();
+  await expect(page.locator("#ownerOperationsTools")).toBeHidden();
+  await expect(page.locator("#ownerCockpitTable")).toBeHidden();
 });
 
 test("platform owner bypasses every Admin permission gate and retains all workflow actions", async ({ page }) => {
