@@ -2741,8 +2741,21 @@ test("Owner Cockpit is visible only to the platform Owner and loads the paginate
   await installMockOwnerSession(nonOwnerPage, false);
   await nonOwnerPage.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(nonOwnerPage.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await expect(nonOwnerPage.locator('.side .nav-sub[data-subtab="owner-cockpit"]')).toBeHidden();
-  await expect(nonOwnerPage.locator("#tab-owner-cockpit")).toBeHidden();
+  for (const selector of [
+    '.side .nav-sub[data-subtab="license"]',
+    '.side .nav-sub[data-subtab="audit"]',
+    '.side .nav-sub[data-subtab="owner-cockpit"]',
+    '.side .nav[data-tab="clients"]',
+    "#tab-license",
+    "#tab-audit",
+    "#tab-owner-cockpit",
+    "#tab-clients",
+  ]) {
+    await expect(nonOwnerPage.locator(selector)).toBeHidden();
+  }
+  // A script-triggered click must not make a hidden Owner-only destination visible.
+  await nonOwnerPage.locator('.side .nav-sub[data-subtab="license"]').evaluate((el: HTMLElement) => el.click());
+  await expect(nonOwnerPage.locator("#tab-license")).toBeHidden();
   await nonOwnerContext.close();
 });
 
@@ -2899,9 +2912,12 @@ test("production login shell renders without an authenticated session", async ({
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html");
   await expect(page.locator("#loginView")).toBeVisible({ timeout: 20000 });
-  // The login form intentionally does not expose or assume the immutable owner email.
+  // Owner and employee accounts use the same entry surface; authorization is server-resolved.
+  await expect(page.locator("#loginView h2")).toHaveText("تسجيل الدخول");
+  await expect(page.locator("#loginView")).not.toContainText("مالك المنصة المعتمد");
+  await expect(page.locator("#email")).toHaveAttribute("placeholder", "البريد الإلكتروني");
   await expect(page.locator("#password")).toBeVisible();
-  await expect(page.locator("#loginForm button[type=submit]")).toContainText("دخول آمن");
+  await expect(page.locator("#loginForm button[type=submit]")).toContainText("تسجيل الدخول");
 });
 
 
