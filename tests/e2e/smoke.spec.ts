@@ -2648,7 +2648,7 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   });
 
   // Keep the application in offline mode while restoring transport only for the document reload.
-  // The Service Worker is intentionally disabled in this mock harness, so an offline navigation itself cannot load the shell.
+  // playwright.config.ts blocks Service Workers for the mock E2E context so API/CDN routes remain authoritative after reload.
   await page.evaluate(() => {
     localStorage.setItem("qa-force-offline", "1");
     Object.defineProperty(navigator, "onLine", { configurable: true, get: () => false });
@@ -2663,6 +2663,10 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   await page.context().setOffline(false);
   // Simulate the browser process closing while the application remains offline. IndexedDB and the device approval marker must survive.
   await page.reload();
+  const serviceWorkerRegistrations = await page.evaluate(async () =>
+    "serviceWorker" in navigator ? (await navigator.serviceWorker.getRegistrations()).length : 0
+  );
+  expect(serviceWorkerRegistrations).toBe(0);
   await page.locator("#email").fill("qa.counter@example.invalid");
   await page.locator("#password").fill("qa-counter-password");
   await page.locator("#loginBtn").click();
