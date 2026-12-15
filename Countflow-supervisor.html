@@ -178,7 +178,7 @@ async function auth(){
  $('loginLogoutBtn').classList.add('hidden');
  $('login').classList.add('hidden');$('app').classList.remove('hidden');
  $('who').textContent=member.display_name||user.email;$('logout').style.display='inline-flex';
- try{await loadProjects()}catch(error){
+ try{await subscribe();await loadProjects()}catch(error){
   console.warn('[CountFlow Supervisor] project bootstrap failed',error);
   $('app').classList.add('hidden');$('login').classList.remove('hidden');
   $('loginError').textContent='تم التحقق من الحساب لكن تعذر تحميل ملف التكليف. تحقق من الاتصال ثم أعد المحاولة.';
@@ -187,14 +187,21 @@ async function auth(){
   return;
  }
 }
-async function loadProjects(){
+async function loadProjects(preferredProjectId=null){
  const allowedProjectIds=[...new Set((supervisorMemberships||[]).filter(x=>x.status==='active').map(x=>x.project_id).filter(Boolean))];
- if(!allowedProjectIds.length){projects=[];return toast('لا توجد جهات مرتبطة بعضوية مشرف نشطة.',true)}
+ if(!allowedProjectIds.length){projects=[];project=null;session=null;sessionRows=[];$('projectTitle').textContent='لا توجد عضويات مشرف نشطة.';return}
  try{projects=await fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}]);projects.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));}
  catch(e){console.warn('Supervisor engagement load failed',e);throw e}
  $('projectSelect').innerHTML=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
- if(!projects.length){$('projectTitle').textContent='لا توجد تكليفات متاحة لهذا الحساب.';return}
- project=projects.find(p=>p.id===member?.project_id)||projects[0];$('projectSelect').value=project.id;await loadAll();
+ if(!projects.length){
+  project=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];
+  $('projectTitle').textContent='لا توجد عملية مسندة لهذا الحساب حالياً.';
+  $('operationCount').textContent='0';$('operationsList').innerHTML='<div class="heat-empty">ستظهر العملية هنا بعد تعيين المشرف لها من الإدارة.</div>';
+  renderHeatmap(null);return;
+ }
+ project=projects.find(p=>p.id===preferredProjectId)||projects.find(p=>p.id===member?.project_id)||projects[0];
+ member=supervisorMemberships.find(x=>x.project_id===project.id&&x.status==='active')||supervisorMemberships[0];
+ $('projectSelect').value=project.id;await loadAll();
 }
 async function loadAll(){
  if(!project)return;projectMembers=[];assignmentRows=[];countCapableMembers=[];
@@ -214,6 +221,13 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   $('assignMember').innerHTML='<option value="">جار تحميل المندوبين…</option>';$('assignMember').disabled=true;
   $('assignLocation').innerHTML='<option value="">جار تحميل المواقع…</option>';$('assignLocation').disabled=true;
   $('assignTask').disabled=true;
+  if(!session){
+   $('assignmentList').innerHTML='<div class="heat-empty">لا توجد عملية مسندة محددة.</div>';
+   $('membersList').innerHTML='<div class="heat-empty">اختر عملية مسندة لعرض فريق العدّادين.</div>';
+   $('activeMembers').textContent='0';
+   renderAssignmentLocationOptions();renderPendingIntakes();renderUnknownCountEntries();
+   await loadShelfImages();return;
+  }
   await loadMembers();
   const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
   countCapableMembers=Array.isArray(team)?team:[];
@@ -388,7 +402,8 @@ function renderOperationLists(){
  await loadSupervisorTab();await subscribe();
 }
 async function loadSessions(){
- const {data,error}=await sb.from('count_sessions').select('id,project_id,name,status,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id').eq('project_id',project.id).order('created_at',{ascending:false}).limit(500);
+ if(!member?.id){sessionRows=[];session=null;return}
+ const {data,error}=await sb.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id').eq('project_id',project.id).eq('supervisor_member_id',member.id).order('created_at',{ascending:false}).limit(500);
  if(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
  sessionRows=data||[];session=sessionRows.find(x=>x.id===session?.id)||null;
  $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
@@ -804,13 +819,13 @@ async function subscribe(){
   $('connection').textContent=s==='SUBSCRIBED'?'● متابعة محدثة تلقائياً':'● التحديث الفوري غير متاح · تحقق دوري';
   $('liveBadge').textContent='مزامنة دورية';
  };
- const projectChannel=sb.channel('countflow:project:'+project.id,{config:{private:true}})
+ const membershipChannel=member?.id?sb.channel('countflow:member:'+member.id,{config:{private:true}})
+  .on('broadcast',{event:'INSERT'},handleMembershipBroadcast).on('broadcast',{event:'UPDATE'},handleMembershipBroadcast).on('broadcast',{event:'DELETE'},handleMembershipBroadcast).subscribe(status):null;
+ const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast)
   .on('postgres_changes',{event:'INSERT',schema:'public',table:'count_shelf_images',filter:'project_id=eq.'+project.id},payload=>{if(activeSupervisorTab()==='team'&&payload.new?.session_id===session?.id)loadShelfImages()})
-  .subscribe(status);
- const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
-  .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast).subscribe(status):null;
- channel=[projectChannel,...(sessionChannel?[sessionChannel]:[])];
+  .subscribe(status):null;
+ channel=[...(membershipChannel?[membershipChannel]:[]),...(sessionChannel?[sessionChannel]:[])];
 }
 async function retrySupervisorAuthentication(){
  const button=$('loginBtn');button.disabled=true;$('loginError').textContent='';
@@ -831,7 +846,12 @@ async function retrySupervisorAuthentication(){
 }
 $('loginBtn').onclick=retrySupervisorAuthentication;
 window.addEventListener('online',()=>{if(user)auth().catch(error=>{console.warn('[CountFlow Supervisor] reconnect verification failed',error);$('loginError').textContent=friendlyErrorMessage(error)})});$('loginLogoutBtn').onclick=async()=>{const {error}=await sb.auth.signOut();if(error){$('loginError').textContent=friendlyErrorMessage(error);return}user=null;supervisorMemberships=[];member=null;$('loginError').textContent='';$('loginLogoutBtn').style.display='none'};
-$('projectSelect').onchange=async()=>{project=projects.find(x=>x.id===$('projectSelect').value);session=null;heatmapLocationFilter=undefined;await loadAll()};
+$('projectSelect').onchange=async()=>{
+ project=projects.find(x=>x.id===$('projectSelect').value);
+ member=supervisorMemberships.find(x=>x.project_id===project?.id&&x.status==='active')||null;
+ session=null;heatmapLocationFilter=undefined;
+ await loadAll();
+};
 $('assignTask').onclick=async()=>{
  if(!session)return toast('لا توجد عملية محددة.');
  if(!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.');
