@@ -1331,7 +1331,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'Ù‚Ù
   const full=(state.allMembers||[]).find(x=>x.id===member.id)||member;
   const permissions=new Set(full.application_permissions||[]);
   const role=state.roles.find(r=>r.id===member.role_id);
-  if(permissions.has('app.supervisor.access')||full.role==='supervisor'||role?.role_key==='supervisor')return false;
+  if(permissions.has('app.supervisor.access')||role?.role_key==='supervisor')return false;
   if(permissions.has('app.counter.access'))return true;
   return Boolean(role&&role.is_active&&role.scope==='project'&&role.role_key!=='supervisor'
     &&state.rolePermissions.get(member.role_id)?.has('count.entry.create'));
