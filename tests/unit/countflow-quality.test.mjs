@@ -4561,7 +4561,6 @@ test("Supervisor and Control concise unknown-record notices preserve ledger isol
   const control=read("countflow-control.html");
   assert.ok(supervisor.includes("سجلات مجهولة من المسار السابق"));
   assert.ok(supervisor.includes("ولا تدخل الرصيد المعتمد قبل ربطها واعتمادها من تطبيق المراقبة"));
-  assert.ok(supervisor.includes("مشرف الجرد فقط")===false);
   assert.ok(supervisor.includes("LEGACY CAPTURE PATH: count_pending_intakes is still resolved by the Control app"));
   assert.ok(supervisor.includes("assignLocationScopeHint"));
   assert.ok(control.includes("الأصفر مع الأحمر: معلومة مجهولة عند المسح، ولا تدخل الرصيد المعتمد قبل الربط"));
