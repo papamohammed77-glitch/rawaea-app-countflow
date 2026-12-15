@@ -376,18 +376,18 @@
 </style>
 </head>
 <body>
+<!-- Owner and employee accounts share this login surface; role scope is resolved by the server. Keep copy role-neutral. -->
 <section id="loginView" class="auth">
  <div class="auth-card">
   <div class="brand"><div class="mark">CF</div><div><h1>CountFlow</h1><p>النظام الأم · إدارة منظومة الجرد المستقلة</p></div></div>
-  <h2 style="margin-top:24px">دخول مالك CountFlow</h2>
-  <p>ادخل بحساب مالك CountFlow لإدارة جميع العملاء ومهام الجرد التابعة لهم. حسابات مشرفي التكليفات تبقى محصورة في التكليفات المسندة إليها.</p>
+  <h2 style="margin-top:24px">تسجيل الدخول</h2>
+  <p>إدارة ومتابعة عمليات الجرد وفق الصلاحيات الممنوحة للحساب.</p>
   <form id="loginForm">
-   <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="البريد الإلكتروني لحساب المالك" required></div>
+   <div class="field"><label for="email">البريد الإلكتروني</label><input id="email" type="email" autocomplete="username" placeholder="البريد الإلكتروني" required></div>
    <div class="field"><label for="password">كلمة المرور</label><input id="password" type="password" autocomplete="current-password" required></div>
-   <button class="primary" id="loginBtn" type="submit">دخول آمن</button>\n
+   <button class="primary" id="loginBtn" type="submit">تسجيل الدخول</button>\n
   </form>
   <div id="loginError" class="hint" role="alert" aria-live="assertive" style="color:var(--red);margin-top:10px"></div>
-  <p class="hint">سجّل الدخول باستخدام حساب مالك المنصة المعتمد.</p>
  </div>
 </section>
 <div id="appView" class="hidden">
