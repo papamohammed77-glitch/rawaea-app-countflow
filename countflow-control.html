@@ -64,7 +64,8 @@
    <div class="pager"><span id="entryPageInfo" class="muted small">—</span><div class="pager-actions"><button id="entryPrev" class="outline" type="button" disabled>السابق</button><button id="entryNext" class="outline" type="button" disabled>التالي</button></div></div>
   </div>
 <section class="panel" id="pendingIntakesPanel">
-   <div class="bar"><div><h3 style="margin:0"><i class="fa-solid fa-triangle-exclamation"></i> سجلات ميدانية تحتاج استكمال</h3><small class="muted">الأصفر مع الخط الأحمر يعني أن المعلومة لم تكن معروفة عند المسح. هذه السجلات لا تدخل الرصيد المعتمد قبل الربط.</small></div><span class="pill" id="pendingIntakeCount">0</span></div>
+   <div class="bar"><div><h3 style="margin:0"><i class="fa-solid fa-triangle-exclamation"></i> سجلات ميدانية تحتاج استكمال</h3><!-- LEGACY INTAKE RESOLUTION: this app continues to resolve count_pending_intakes created by older counter clients. Do not remove this path until legacy rows and all FK/RPC dependencies are reconciled with direct count_entries unknown events. -->
+    <small class="muted">الأصفر مع الأحمر: معلومة مجهولة عند المسح، ولا تدخل الرصيد المعتمد قبل الربط.</small></div><span class="pill" id="pendingIntakeCount">0</span></div>
    <div id="pendingIntakeRows"><div class="empty">لا توجد سجلات مجهولة في هذه العملية.</div></div>
   </section>
   <section class="panel" id="reconPanel">
