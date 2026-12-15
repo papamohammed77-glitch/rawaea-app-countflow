@@ -48,11 +48,11 @@ A further advisor warning reports multiple SECURITY DEFINER RPCs executable by a
 6. Owner CRUD tests: per-table operation matrix, excluding immutable/audit/event evidence and operations constrained by FK or lifecycle safeguards.
 7. Storage tests: Owner access versus supervisor/project scope and counter-owned evidence.
 
-## 5. Safety boundary
+## 5. Safety boundary and remediation record
 
-This report records read-only evidence only. No SQL DDL/DML, RLS, GRANT, RPC, trigger, Storage, Auth, source code, or production business-data change was made. No QA data was created or deleted. Existing `QA_P3_` fixtures remain pending the Owner's browser confirmation.
+The original discovery inventory was read-only. One narrowly scoped security remediation has since been applied: revoke the unnecessary anon SELECT grant on public.count_team_overview. It is recorded in migration database/migrations/20261215124234_countflow_revoke_anon_team_overview_view_access_v1.sql and live-verified (anon=false, authenticated=true). No blanket GRANT, broad RLS change, new table, new bucket, new branch, or non-CountFlow table change was made. Employee tests were transactionally rolled back. The separate Owner operation-creation probe was fully rolled back and verified absent. Existing QA_P3_ fixtures remain pending the Owner's browser confirmation.
 
-**Next:** build the definitive per-entity authorization matrix from source call sites and RPC definitions, classify immutable entities, then propose the smallest safe RLS/GRANT/RPC changes and tests. Phase 1 is not closed yet.
+**Next:** complete deployed employee-browser acceptance; agree an auditable Owner override model before touching snapshot/lifecycle triggers; complete the mandatory Owner Cockpit click and QA cleanup under Constitution §15. Phase 1 is not fully closed.
 
 
 ## 6. Exact authenticated table-grant gaps (second read-only query)
