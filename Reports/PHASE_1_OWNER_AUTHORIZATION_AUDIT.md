@@ -129,3 +129,21 @@ Supervisor and Control still reference `count_pending_intakes` / `count_pending_
 - This matches the latest Owner directive and Constitution v4.1. The older five-tab combined wording is superseded.
 - Login helper at line 390 still tells users to sign in with the approved platform Owner account, even though bootstrap accepts employee/client/project managers. This is a user-facing defect for the Admin UX phase.
 
+
+
+## 12. RPC exposure and Owner-role escalation controls
+
+A live inventory of public `count_*` RPCs found **no CountFlow public RPC executable by anon**. The inspected RPCs are either unavailable to anon or require authenticated execution. This is positive exposure evidence, not a substitute for function-body review.
+
+Specific Owner protections verified from live function definitions and the applied identity migration:
+
+- Owner identity is a singleton UUID in `count_platform_settings.owner_user_id`, not a role value.
+- Database constraints reject reserved Owner role keys/names in `count_roles` (`owner`, `platform_owner`, and Arabic/English equivalents).
+- `count_set_user_default_role` and `count_set_user_account_status` require `is_platform_owner()`, reject self-targeting, and reject any target that is the platform Owner.
+- `count_update_system_role_permissions` requires the platform Owner and only updates active system project roles.
+- `count_update_custom_project_role` rejects system roles and requires Owner for global roles or client `role.manage` for client-scoped roles.
+- `count_update_role_permissions` rejects unknown/out-of-scope permissions and blocks escalation permissions such as `client.members.manage`, `client.manage`, and `role.manage` unless the actor is Owner.
+- `count_project_member_directory_v2` explicitly excludes the platform Owner account from employee membership listings.
+- `count_team_add_members` excludes the Owner identity from team membership.
+
+These controls strongly support the rule that an employee role cannot become Owner. Remaining work: adversarial execution tests using real employee accounts, plus review of all remaining exposed SECURITY DEFINER RPC bodies and Edge Functions. No role or permission change was executed.
