@@ -1,23 +1,40 @@
-# LVE-2026-12-15-PHASE4-DEVICE-APPROVAL-REGRESSION — CI PASS / LIVE DB GATE BLOCKED
+# LVE-2026-12-15-PHASE4-COUNTER-RELIABILITY — CI PASS / LIVE UNKNOWN-ENTRY DB E2E PASS / PHYSICAL DEVICE GATE OPEN
 
-**Latest verified application/test commit:** bda434e2cc78a16e0f5dec038e3f7fd5818ec0e6 (main only; documentation commits follow).  
-**CI:** Counter Quality 49558500416 SUCCESS; Quality Gate 49558500513 SUCCESS.  
-**Playwright:** 57 discovered; 280/280 unit/source PASS; Counter 51 passed / 6 skipped; Production 52 passed / 5 skipped.
+**Latest verified application/test HEAD:** 6986b61784e2a0302b094906df9bdd3f0676d1f7 (main only; no other branch).  
+**CI:** Counter Quality 49565736561 SUCCESS; Quality Gate 49565736515 SUCCESS.  
+**Playwright:** 57 discovered; 281/281 unit/source PASS; Counter 51 passed / 6 skipped; Production 52 passed / 5 skipped.
 
-## Device approval regression
-A new Counter browser test confirms the real app flow uses `count_touch_presence` (no direct client write to `count_devices`): pending and revoked devices cannot save; active approved devices can save. The official DB path uses `counting_private.register_count_device` through that RPC; first device with no history may be active, subsequent new devices can require Supervisor approval. Direct authenticated INSERT to `count_devices` was explicitly rejected and is not to be bypassed with broad grants.
+## Confirmed Service Worker mock isolation fix
+- Failure artifact trace proved a registered application Service Worker bypassed Playwright API/CDN route mocks after reload and served the real Supabase SDK, causing fake QA credentials to hit real Auth and fail with invalid_credentials.
+- tests/e2e/playwright.config.ts now sets serviceWorkers="block" for the mock route-based E2E harness.
+- The Counter offline/reload test asserts zero Service Worker registrations after reload.
+- Production Service Worker source/behavior was not changed.
+- The offline unknown branch/shelf/item queue replay test passes on both CI workflows.
 
-## Live DB unknown-barcode E2E
-A rollback-only test was prepared against the existing Counter membership/project: create a temporary session with `count_create_session_with_teams`, transition active with `count_transition_session`, register device with `count_touch_presence`, insert unknown branch/shelf/item events, verify generated `base_quantity=7`, reject duplicate event key, then ROLLBACK. **BLOCKED / UNVERIFIED:** Supabase MCP execute_sql and get_project repeatedly returned internal tool failure before results were returned. Do not report this DB test as PASS and do not assume the final attempt has zero leftovers until a post-query proves it.
+## Live database unknown-barcode E2E — PASS / ROLLBACK VERIFIED
+- Used existing project, active Counter membership, existing branch root, and official count_touch_presence device-registration path.
+- Created a temporary QA operation in a single transaction, transitioned to active, registered one temporary device, inserted three unknown context/item events, verified generated base_quantity=7.00000000, and confirmed repeated client_event_id rejection.
+- SQL result inside transaction: 3 rows; total base quantity 7; 1 temporary device.
+- Explicit ROLLBACK completed. Independent post-rollback query returned 0 sessions, 0 devices, 0 count_entries and 0 presence rows for the QA session/device namespace.
+- The earlier BLOCKED / UNVERIFIED database gate is therefore superseded by DATABASE VERIFIED / PASS. The rollback-only session UUID was 2ca3e78c-a73b-45f9-8abf-1341c26ff9bb; post-rollback count was zero.
 
-## Open gates
+## Other verified security and product controls
+- 43/43 CountFlow base tables RLS enabled; 0/43 anon data grants; 58 public count_* SECURITY DEFINER RPCs, 0 anon executable; all 4 Storage buckets private.
+- The count_team_overview anon SELECT grant was revoked and live-verified false; authenticated SELECT remains true.
+- Auditor/Reviewer, Counter and Supervisor live authenticated-role tests denied Owner-only directory/catalog/system-role operations and showed zero Owner settings/client rows.
+- Six Admin root tabs remain distinct: Overview, Clients, Operations, Items, Roles & Permissions, Users.
+- Admin login wording role-neutral; Owner-only License/Audit/Cockpit/Clients remain Owner-gated.
+- Counter idempotency, resolver-aware replay, sync-time freshness timestamp and IndexedDB queue recovery fixes remain in current tested source.
+- Supervisor/Control explanatory copy is shorter; the legacy pending-intake resolution path remains intentionally supported.
+
+## Open gates — do not mark complete
 - Phase 1 employee real-browser acceptance and Owner override/audit semantics remain open.
-- Phase 3 Owner Cockpit visual CLICK_OK and QA_P3 cleanup remain open; QA_P3 fixtures stay intact.
-- Phase 4 source/CI device approval coverage PASS; real SQL rollback E2E and physical device / airplane-mode / reload / reconnect acceptance remain open.
+- Phase 3 Owner Cockpit visual CLICK_OK and QA_P3 cleanup remain open. Do not clean before exact Owner confirmation.
+- Phase 4 physical device airplane-mode / close / reopen / reconnect acceptance remains open; CI is browser emulation and the DB test was transactional rollback.
 - Phase 5 full screen-by-screen Supervisor/Control usability acceptance remains open.
-- Phase 6 final closure remains open.
+- Phase 6 final release closure remains open.
 
-Detailed evidence appended to `Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md` §10. The previous verified phase state remains below.
+**Detailed follow-up:** Reports/LVE-2026-12-15_OWNER_AUTHORIZATION_EXTENDED_AUDIT.md §11 and Reports/LVE-2026-12-15_PHASE4_COUNTER_RELIABILITY_AND_LIVE_E2E.md.
 
 ---
 
