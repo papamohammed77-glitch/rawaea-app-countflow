@@ -611,9 +611,9 @@
    <div class="field"><label for="itemCountingMethod">طريقة العد *</label><select id="itemCountingMethod" required><option value="count">عدد</option><option value="mass">وزن</option><option value="volume">حجم</option></select></div>
    <div class="field"><label for="itemBaseUnit">وحدة الأساس *</label><select id="itemBaseUnit" required><option value="">اختر وحدة الأساس</option></select></div>
    <div class="field full"><label for="itemCategory">التصنيف</label><select id="itemCategory"><option value="">بدون تصنيف</option></select></div>
-   <div class="field full"><label for="itemImageFile">صورة الصنف (اختياري)</label><input id="itemImageFile" type="file" accept="image/jpeg,image/png"><div id="itemImagePreview" class="product-image-preview hidden"><img id="itemImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="itemImagePreviewTitle">صورة الصنف</b><p id="itemImagePreviewNote" class="hint">ستحفظ الصورة في مساحة CountFlow الخاصة.</p><button id="itemImageClear" type="button" class="danger">إزالة الصورة</button></div></div></div>
+   <div class="field full"><label for="itemImageFile">صورة الصنف (اختياري)</label><input id="itemImageFile" type="file" accept="image/jpeg,image/png"><div id="itemImagePreview" class="product-image-preview hidden"><img id="itemImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="itemImagePreviewTitle">صورة الصنف</b><p id="itemImagePreviewNote" class="hint sr-only">ستحفظ الصورة في مساحة CountFlow الخاصة.</p><button id="itemImageClear" type="button" class="danger">إزالة الصورة</button></div></div></div>
   </div></div>
-  <div class="panel cf-catalog-editor-panel"><h3>الوحدات البديلة (اختياري)</h3><p class="hint">المعامل هو عدد وحدات الأساس داخل الوحدة البديلة.</p><div id="itemUnitsEditor" class="product-unit-list"></div><button id="itemAddUnit" type="button" class="soft">إضافة وحدة بديلة</button></div>
+  <div class="panel cf-catalog-editor-panel"><h3>الوحدات البديلة (اختياري)</h3><!-- UNIT INVARIANT: factor_to_base is the count of base units represented by one alternative unit. --><div id="itemUnitsEditor" class="product-unit-list"></div><button id="itemAddUnit" type="button" class="soft">إضافة وحدة بديلة</button></div>
   <div id="itemClientFields" class="panel hidden"><h3>بيانات المؤسسة (اختياري)</h3><div class="fields"><div class="field"><label for="itemClientSku">كود الصنف لدى المؤسسة</label><input id="itemClientSku" maxlength="100"></div><div class="field"><label for="itemClientBarcode">باركود المؤسسة</label><input id="itemClientBarcode" inputmode="text" maxlength="120"></div><div class="field full"><label for="itemClientName">اسم الصنف لدى المؤسسة</label><input id="itemClientName" maxlength="240"></div></div></div>
   <div class="panel"><div class="actions"><button id="itemSaveButton" class="primary" type="submit">حفظ الصنف</button><button id="itemCancelButton" class="soft" type="button">إلغاء</button></div></div>
  </form>
@@ -652,7 +652,7 @@
      </div>
      <div class="panel">
       <div class="headrow"><div><h3>الأدوار الوظيفية</h3></div></div>
-      <div class="cf-role-catalog-tools"><span class="hint">اضغط على أي سطر لفتح محرر الصلاحيات.</span><input id="roleSearch" type="search" autocomplete="off" placeholder="بحث باسم الدور أو وصفه"></div>
+      <!-- Role rows open the editor on activation; the interaction is discoverable through keyboard and pointer semantics. --><div class="cf-role-catalog-tools"><input id="roleSearch" type="search" autocomplete="off" placeholder="بحث باسم الدور أو وصفه"></div>
       <div id="systemRoleList" class="tablewrap"></div>
      </div>
      <div class="panel">
@@ -696,16 +696,16 @@
           <div class="cf-role-editor-search"><label for="rolePermissionSearch">ابحث في التبويبات والصلاحيات</label><input id="rolePermissionSearch" type="search" autocomplete="off" placeholder="اسم التبويب أو الصلاحية…"></div>
          </div>
          <section class="cf-role-permission-section" aria-labelledby="rolePermissionAppsTitle">
-          <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionAppsTitle">التبويبات والتطبيقات المسموح بفتحها</h4><p>حدد التطبيقات التي يستطيع مستخدمو هذا الدور الدخول إليها.</p></div><span id="rolePermissionAppCount" class="cf-role-permission-count">0 / 0</span></div>
+          <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionAppsTitle">التبويبات والتطبيقات المسموح بفتحها</h4></div><span id="rolePermissionAppCount" class="cf-role-permission-count">0 / 0</span></div>
           <div id="rolePermissionApps" class="cf-role-app-grid"></div>
          </section>
          <div class="cf-role-permission-dual">
           <section class="cf-role-permission-section" aria-labelledby="rolePermissionGrantedTitle">
-           <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionGrantedTitle">الصلاحيات الممنوحة حالياً</h4><p>إلغاء علامة الصح يسحب الصلاحية من الدور.</p></div><span id="rolePermissionGrantedBoxCount" class="cf-role-permission-count">0</span></div>
+           <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionGrantedTitle">الصلاحيات الممنوحة حالياً</h4></div><span id="rolePermissionGrantedBoxCount" class="cf-role-permission-count">0</span></div>
            <div id="rolePermissionGranted" class="cf-role-permission-list"></div>
           </section>
           <section class="cf-role-permission-section" aria-labelledby="rolePermissionAvailableTitle">
-           <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionAvailableTitle">صلاحيات متاحة للإضافة</h4><p>ضع علامة الصح لمنح الصلاحية لهذا الدور.</p></div><span id="rolePermissionAvailableBoxCount" class="cf-role-permission-count">0</span></div>
+           <div class="cf-role-permission-section-head"><div><h4 id="rolePermissionAvailableTitle">صلاحيات متاحة للإضافة</h4></div><span id="rolePermissionAvailableBoxCount" class="cf-role-permission-count">0</span></div>
            <div id="rolePermissionAvailable" class="cf-role-permission-list"></div>
           </section>
          </div>
@@ -720,14 +720,14 @@
      <div id="memberCreatePanel" class="dialog-card cf-member-dialog">
       <div class="headrow"><div><h3 id="memberCreateTitle">مستخدم جديد</h3><p id="memberCreateProjectScope" class="hint">اختر ملف التكليف الذي ستُنشأ فيه العضوية.</p></div><button id="closeMemberCreateModal" type="button" class="soft">إغلاق</button></div>
       <form id="memberForm">
-       <div class="field full"><label for="memberCreateProject">ربط بتكليف (اختياري)</label><select id="memberCreateProject"><option value="">إنشاء الحساب دون ربط حالي</option></select><small id="memberCreateProjectHelp" class="hint">الحساب مستقل. اتركه فارغاً لإضافة المستخدم الآن، أو اختر تكليفاً لإنشاء العضوية معه في نفس الخطوة.</small></div>
+       <div class="field full"><label for="memberCreateProject">ربط بتكليف (اختياري)</label><select id="memberCreateProject"><option value="">إنشاء الحساب دون ربط حالي</option></select><!-- The optional project selector controls whether account creation also creates a project membership. --><small id="memberCreateProjectHelp" class="hint sr-only">الحساب مستقل عند ترك التكليف فارغاً؛ اختيار تكليف ينشئ العضوية معه.</small></div>
        <div id="memberCreatePrerequisite" class="panel cf-member-prerequisite hidden" role="status" aria-live="polite"><p id="memberCreatePrerequisiteText">سيُنشأ الحساب دون عضوية تشغيلية حتى يتم ربطه لاحقاً.</p></div>
        <div id="memberCreateFields" class="cf-member-create-fields">
         <div class="fields">
          <div class="field full"><label for="memberName">الاسم الظاهر</label><input id="memberName" required maxlength="120"></div>
          <div class="field"><label for="memberEmail">البريد الإلكتروني (لتسجيل الدخول)</label><input id="memberEmail" type="email" required autocomplete="email"></div>
          <div class="field"><label for="memberPassword">كلمة المرور الأولية (للحساب الجديد فقط)</label><input id="memberPassword" type="password" minlength="10" autocomplete="new-password"></div>
-         <div class="field full"><label for="memberRole">الدور</label><select id="memberRole" required><option value="">جار تحميل الأدوار العامة…</option></select><small id="memberRoleHelp" class="hint">الأدوار العامة تُدار مستقلاً عن العملاء والعمليات.</small></div>
+         <div class="field full"><label for="memberRole">الدور</label><select id="memberRole" required><option value="">جار تحميل الأدوار العامة…</option></select><!-- Global and client-scoped role assignment is enforced by the role catalog RPC. --><small id="memberRoleHelp" class="hint sr-only">الأدوار العامة مستقلة عن نطاق العميل والعملية.</small></div>
         </div>
         
        </div>
@@ -4181,7 +4181,7 @@ async function toggleProduct(id){
       const actions='<div class="cf-client-row-actions"><button type="button" class="soft" data-client-edit="'+esc(c.id)+'">فتح / تعديل</button><button type="button" class="soft" data-client-locations="'+esc(c.id)+'">الفروع والمواقع</button><button type="button" class="primary" data-client-managers="'+esc(c.id)+'">المديرون ('+managers.length+')</button></div>';
       return '<tr><td><b>'+esc(c.code)+'</b></td><td><b>'+esc(c.name)+'</b><span class="sub">'+esc(c.default_currency||'EGP')+' · '+esc(c.default_timezone||'—')+'</span></td><td>'+esc(c.industry||'—')+'</td><td>'+esc(c.contact_name||'—')+'</td><td>'+clientStatusPill(c.status)+'</td><td>'+date(c.created_at)+'</td><td class="cf-client-manager-cell">'+managerHtml+'</td><td>'+(contact||'<span class="muted">غير مسجل</span>')+'</td><td>'+actions+'</td></tr>';
      }).join('')+'</tbody></table>'
-    :'<div class="empty"><b>لا توجد نتائج مطابقة</b><p class="hint">غيّر عبارة البحث أو حالة العميل، أو أنشئ عميلاً جديداً.</p></div>';
+    :'<div class="empty"><b>لا توجد نتائج مطابقة</b></div>';
    host.querySelectorAll('[data-client-sort]').forEach(b=>b.onclick=()=>{const key=b.dataset.clientSort;if(state.clientSort===key)state.clientSortAsc=!state.clientSortAsc;else{state.clientSort=key;state.clientSortAsc=true;}state.clientDirectoryPage=1;loadClientDirectory().catch(e=>fail('تعذر ترتيب دليل العملاء',e));});
    host.querySelectorAll('[data-client-edit]').forEach(b=>b.onclick=()=>{const c=state.clientDirectoryRows.find(x=>x.id===b.dataset.clientEdit);if(c)openClientModal(c);});
    host.querySelectorAll('[data-client-locations]').forEach(b=>b.onclick=()=>openClientLocations(b.dataset.clientLocations).catch(e=>fail('تعذر فتح فروع العميل ومواقعه',e)));
@@ -4354,7 +4354,8 @@ async function openClientLocations(clientId,options={}){
   const option=(value,label,current)=>'<option value="'+value+'" '+(current===value?'selected':'')+'>'+label+'</option>';
   const html='<div class="cf-client-modal"><div class="cf-client-modal-head"><div><b>'+(edit?'تعديل بيانات العميل':'إضافة عميل جديد')+'</b><small>'+(edit?'تحديث بيانات الجهة دون تغيير سجلها أو علاقاتها.':'إنشاء سجل جهة دائم يمكن ربط ملفات تكليف متعددة به.')+'</small></div>'+(edit?'<button id="cfClientLocations" type="button" class="soft">إدارة الفروع والمواقع</button>':'')+'<span class="pill">'+(edit?'تحرير':'سجل جديد')+'</span></div>'+
    '<form id="cfClientForm" class="fields" autocomplete="off">'+
-    '<div class="field"><label for="cfClientCode">كود العميل (تلقائي)</label><input id="cfClientCode" readonly required maxlength="40" value="'+esc(proposedCode)+'" dir="ltr"><small class="hint">'+(edit?'الكود معرّف ثابت لا يتغير بعد إنشاء العميل.':'يولّد النظام الكود التسلسلي التالي تلقائياً عند الحفظ؛ لا تحتاج إلى إدخاله أو تعديله.')+'</small></div>'+
+    // CLIENT CODE INVARIANT: system-generated sequential read-only code; collision checked by saveClientModal.
+   '<div class="field"><label for="cfClientCode">كود العميل (تلقائي)</label><input id="cfClientCode" readonly required maxlength="40" value="'+esc(proposedCode)+'" dir="ltr"></div>'+
     '<div class="field"><label for="cfClientName">اسم العميل *</label><input id="cfClientName" required minlength="2" maxlength="160" value="'+esc(client?.name||'')+'" placeholder="اسم المؤسسة أو الشركة"></div>'+
     '<div class="field"><label for="cfClientIndustry">النشاط</label><input id="cfClientIndustry" maxlength="120" value="'+esc(client?.industry||'')+'" placeholder="توزيع، تجزئة، تصنيع…"></div>'+
     '<div class="field"><label for="cfClientContact">مسؤول التواصل</label><input id="cfClientContact" maxlength="120" value="'+esc(client?.contact_name||'')+'"></div>'+
