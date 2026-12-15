@@ -112,7 +112,7 @@ Do not restart from zero. Read the new LVE first, then the historical evidence b
 
 | Report | Purpose |
 |--------|---------|
-| `Reports/CONSTITUTION.md` | Governing law (v4.0) |
+| `Reports/CONSTITUTION.md` | Governing law (v4.1) |
 | `Reports/HANDOVER_SNAPSHOT.md` | This file — live state |
 | `CURRENT_STATE.md` | Detailed LVE log |
 | `Reports/PHASE_1_QA_VERIFICATION.md` | Phase 1 evidence (14 PASS) |
