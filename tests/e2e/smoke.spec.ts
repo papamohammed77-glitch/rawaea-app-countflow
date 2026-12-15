@@ -2647,8 +2647,35 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
     raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01",product_id:null,location_id:null,
   });
 
+  // Simulate the browser process closing while offline. IndexedDB and the device approval marker must survive a full page reload.
+  await page.reload();
+  await page.locator("#email").fill("qa.counter@example.invalid");
+  await page.locator("#password").fill("qa-counter-password");
+  await page.locator("#loginBtn").click();
+  await expectCounterToday(page);
+  await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
+  await expect(page.locator("#counterWorkbench")).toBeVisible();
+  await expect(page.locator("#queueCount")).toHaveText("3");
+  const reloadedQueue = await page.evaluate(async () => {
+    const database = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("countflow-offline-v1", 3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise<any[]>((resolve, reject) => {
+      const request = database.transaction("queue").objectStore("queue").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    database.close();
+    return rows.filter(row => row.entry_kind === "unknown_count_entry");
+  });
+  expect(reloadedQueue).toHaveLength(3);
+  expect(reloadedQueue.map(row => row.client_event_id)).toEqual(offlineState.entries.map(row => row.client_event_id));
+  expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+
   await page.context().setOffline(false);
-  // Reconnect drives the same idempotent queue; no pending-intake RPC or table is used.
+  // Reconnect after reload drives the same idempotent queue; no pending-intake RPC or table is used.
   await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(3);
   const synced = await page.evaluate(() => ({
     entries: (window as any).__countflowMockTables.count_entries,
