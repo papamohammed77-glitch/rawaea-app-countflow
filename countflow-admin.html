@@ -870,6 +870,12 @@
       <div class="panel" id="operationEntryLedger"><div class="headrow"><div><h3>سجل الأصناف التي تم جردها</h3></div><span class="pill" id="operationEntryPageLabel">لا توجد سجلات</span></div><div id="operationEntryTable" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض الأصناف.</div></div><div class="actions"><button id="operationEntriesPrev" type="button" class="soft" disabled>السابق</button><button id="operationEntriesNext" type="button" class="soft" disabled>التالي</button></div></div>
       <details class="cf-operation-detail-group"><summary>الفريق والاستيراد وإعدادات المهمة</summary>
        <div class="split">
+       <div class="panel" id="operationSupervisorPanel">
+        <h3>المشرف المسؤول عن العملية</h3>
+        <div class="field"><label for="operationAddSupervisor">مشرف مرتبط بهذا التكليف</label><select id="operationAddSupervisor"><option value="">لا يوجد مشرف محدد</option></select></div>
+        <div class="actions"><button id="operationAssignSupervisor" type="button" class="primary">حفظ تكليف المشرف</button><button id="operationClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
+        <div id="operationSupervisorStatus" class="hint" style="margin-top:8px" aria-live="polite">لا يوجد مشرف محدد لهذه العملية.</div>
+       </div>
        <div class="panel">
         <h3>الفرق المسندة لهذه العملية</h3>
         <div class="field"><label for="operationAddTeam">إضافة فريق جاهز</label><select id="operationAddTeam"><option value="">اختر فريقاً</option></select></div>
@@ -1211,7 +1217,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
    const [members,locations,sessions]=await Promise.all([
     db.from('count_members').select('id,user_id,display_name,username,role,role_id,status,last_seen_at,created_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(500),
     loadProjectLocations(pid),
-    db.from('count_sessions').select('id,project_id,name,status,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(200)
+    db.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(200)
    ]);
    for(const [label,res] of [['الأعضاء',members],['الجلسات',sessions]])if(res.error)throw new Error(label+': '+res.error.message);
    state.products=[];state.productTotal=0;state.members=members.data||[];state.locations=locations;state.sessions=sessions.data||[];
@@ -1320,7 +1326,31 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
  $('itemsPagination').querySelectorAll('[data-product-page]').forEach(b=>b.onclick=()=>loadProductsPage(Number(b.dataset.productPage),state.productQuery).catch(e=>fail('تعذر تحميل صفحة الأصناف',e)));
 }
 
- function memberCanCount(member){if(!member||member.status!=='active')return false;const full=(state.allMembers||[]).find(x=>x.id===member.id)||member;if((full.application_permissions||[]).includes('app.counter.access'))return true;const role=state.roles.find(r=>r.id===member.role_id);return Boolean(role&&role.is_active&&role.scope==='project'&&state.rolePermissions.get(member.role_id)?.has('count.entry.create'));}
+ function memberCanCount(member){
+  if(!member||member.status!=='active')return false;
+  const full=(state.allMembers||[]).find(x=>x.id===member.id)||member;
+  const permissions=new Set(full.application_permissions||[]);
+  const role=state.roles.find(r=>r.id===member.role_id);
+  if(permissions.has('app.supervisor.access')||full.role==='supervisor'||role?.role_key==='supervisor')return false;
+  if(permissions.has('app.counter.access'))return true;
+  return Boolean(role&&role.is_active&&role.scope==='project'&&role.role_key!=='supervisor'
+    &&state.rolePermissions.get(member.role_id)?.has('count.entry.create'));
+ }
+ function memberCanSupervise(member){
+  if(!member||member.status!=='active')return false;
+  const full=(state.allMembers||[]).find(x=>x.id===member.id)||member;
+  const permissions=new Set(full.application_permissions||[]);
+  return permissions.has('app.supervisor.access')
+    &&permissions.has('team.manage')
+    &&permissions.has('operation.read');
+ }
+ function canSetOperationSupervisor(projectId){
+  if(state.platformOwner)return true;
+  const actor=(state.allMembers||[]).find(x=>x.project_id===projectId&&x.user_id===state.user?.id&&x.status==='active');
+  const permissions=new Set(actor?.application_permissions||[]);
+  return Boolean(actor&&permissions.has('app.admin.access')&&!permissions.has('app.supervisor.access')
+    &&state.memberManageProjects?.has(projectId)&&state.operationManageProjects?.has(projectId));
+ }
  function teamStatusName(status){return ({active:'نشط',paused:'متوقف مؤقتاً',archived:'مؤرشف'})[status]||status||'—';}
  async function loadTeams(preferredProjectId=null){
   const ids=state.projects.map(p=>p.id).filter(Boolean);
@@ -2579,7 +2609,7 @@ async function commitClientCatalogImport(){
    }
    const [members,sessions,accounts]=await Promise.all([
     (async()=>{const permittedIds=state.projectRoleMode?ids.filter(id=>{const a=state.projectModeAccess.get(id);return a?.teamRead||a?.teamManage;}):ids;if(!permittedIds.length)return [];const result=await db.rpc('count_project_member_directory_v2',{p_project_ids:permittedIds});if(result.error)throw result.error;return result.data||[];})(),
-    loadGlobalRows('count_sessions','id,project_id,name,status,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
+    loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
     accountRequest
    ]);
    state.allAccounts=accounts;state.allMembers=members;state.allSessions=sessions;state.assignmentCounts={};
@@ -2929,6 +2959,7 @@ async function commitClientCatalogImport(){
   const site=state.operationSites?.get(s.site_location_id)||state.locations.find(x=>x.id===s.site_location_id)||{};
   $('operationDetailMeta').textContent=[client.name||state.project.name,branch.name||'فرع غير محدد',site.name||'كامل الفرع',state.project.code,operationTypeLabel,statusName(s.status)].filter(Boolean).join(' · ')+' · أنشئت '+date(s.created_at);
   $('operationTeamKpiOpen').hidden=!Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id));
+  $('operationSupervisorPanel').classList.toggle('hidden',!canSetOperationSupervisor(s.project_id));
   const editable=['planned','active','paused','review'].includes(s.status);
   const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)),canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
   ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam'].forEach(id=>{const el=$(id);if(!el)return;el.disabled=!editable||!canManageTeam;el.classList.toggle('hidden',!canManageTeam);});
@@ -2969,6 +3000,17 @@ async function commitClientCatalogImport(){
   assignments.sort((a,b)=>String(b.assigned_at||'').localeCompare(String(a.assigned_at||'')));
   const map=Object.fromEntries(members.map(x=>[x.id,x])),used=new Set(assignments.map(x=>x.member_id));
   const canManage=Boolean(state.memberManageProjects?.has(s.project_id));
+  const canSetSupervisor=canSetOperationSupervisor(s.project_id);
+  const supervisorCandidates=(state.allMembers||[]).filter(m=>m.project_id===s.project_id&&memberCanSupervise(m));
+  $('operationAddSupervisor').innerHTML='<option value="">لا يوجد مشرف محدد</option>'+supervisorCandidates.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.display_name||m.username||'مشرف')+' · '+esc(m.username||'')+'</option>').join('');
+  $('operationAddSupervisor').value=supervisorCandidates.some(m=>m.id===s.supervisor_member_id)?s.supervisor_member_id:'';
+  $('operationAddSupervisor').disabled=!canSetSupervisor||!['planned','active','paused','review'].includes(s.status);
+  $('operationAssignSupervisor').disabled=!canSetSupervisor||!['planned','active','paused','review'].includes(s.status);
+  $('operationClearSupervisor').disabled=!canSetSupervisor||!s.supervisor_member_id||!['planned','active','paused','review'].includes(s.status);
+  const currentSupervisor=supervisorCandidates.find(m=>m.id===s.supervisor_member_id);
+  $('operationSupervisorStatus').textContent=currentSupervisor
+    ?'المشرف الحالي: '+(currentSupervisor.display_name||currentSupervisor.username||'مشرف')
+    :(s.supervisor_member_id?'المشرف الحالي غير موجود ضمن العضويات النشطة.':'لا يوجد مشرف محدد لهذه العملية.');
   $('operationAddMember').innerHTML='<option value="">اختر مستخدماً متاحاً</option>'+members.filter(m=>memberCanCount(m)&&!used.has(m.id)).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.display_name)+' · '+esc(m.username)+' · '+esc(roleName(m.role,m.role_id))+'</option>').join('');
   $('operationAddMember').disabled=!canManage||!['planned','active','paused','review'].includes(s.status);
   $('operationAssignMember').disabled=!canManage||!['planned','active','paused','review'].includes(s.status);
@@ -2998,6 +3040,35 @@ async function commitClientCatalogImport(){
    notify('تم إخراج المستخدم من هذه العملية فقط.');await loadOperationTeam();await loadGlobalOperations();
   });
  }
+ async function saveOperationSupervisor(supervisorMemberId){
+  const s=state.selectedSession;
+  if(!s||!canSetOperationSupervisor(s.project_id))return notify('لا تملك صلاحية تعيين مشرف لهذه العملية.',true);
+  if(!['planned','active','paused','review'].includes(s.status))return notify('لا يمكن تغيير تكليف المشرف بعد إغلاق العملية.',true);
+  if(supervisorMemberId&&!((state.allMembers||[]).some(m=>m.id===supervisorMemberId&&m.project_id===s.project_id&&memberCanSupervise(m))))
+   return notify('المستخدم المحدد ليس عضوية مشرف نشطة وصالحة لهذا التكليف.',true);
+  const action=supervisorMemberId?'تعيين هذا المشرف للعملية؟':'إلغاء تكليف المشرف عن هذه العملية؟';
+  if(!await confirmAction(action,{title:'تكليف مشرف العملية',confirmText:'تأكيد'}))return;
+  try{
+   const {data,error}=await db.rpc('count_set_session_supervisor',{p_session_id:s.id,p_supervisor_member_id:supervisorMemberId||null});
+   if(error)throw error;
+   s.supervisor_member_id=supervisorMemberId||null;
+   const globalSession=(state.allSessions||[]).find(x=>x.id===s.id);if(globalSession)globalSession.supervisor_member_id=s.supervisor_member_id;
+   const projectSession=(state.sessions||[]).find(x=>x.id===s.id);if(projectSession)projectSession.supervisor_member_id=s.supervisor_member_id;
+   notify(supervisorMemberId?'تم تعيين مشرف العملية.':'تم إلغاء تكليف المشرف.');
+   await loadOperationTeam();
+   return data;
+  }catch(error){fail('تعذر تحديث تكليف مشرف العملية',error);return null}
+ }
+ async function operationAssignSupervisor(){
+  const supervisorMemberId=$('operationAddSupervisor').value||null;
+  if(!supervisorMemberId)return notify('اختر مشرفاً أولاً أو استخدم إلغاء التكليف.',true);
+  await saveOperationSupervisor(supervisorMemberId);
+ }
+ async function operationClearSupervisor(){
+  if(!state.selectedSession?.supervisor_member_id)return notify('لا يوجد مشرف مرتبط بهذه العملية.');
+  await saveOperationSupervisor(null);
+ }
+
  async function operationAssignTeam(){
   const s=state.selectedSession,teamId=$('operationAddTeam').value;
   if(!s||!teamId)return notify('اختر فريقاً نشطاً أولاً.',true);
@@ -5235,6 +5306,8 @@ $('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تح�
  $('operationEntriesNext').onclick=()=>{state.operationEntryPage++;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));};
  $('operationAssignMember').onclick=operationAssignMember;
  $('operationAssignTeam').onclick=operationAssignTeam;
+ $('operationAssignSupervisor').onclick=operationAssignSupervisor;
+ $('operationClearSupervisor').onclick=operationClearSupervisor;
  
  $('previewOperation').onclick=previewOperation;
  $('exportOperationXlsx').onclick=()=>downloadOperationExport('xlsx');
