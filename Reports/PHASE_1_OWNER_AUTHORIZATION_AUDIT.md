@@ -114,3 +114,18 @@ Inspected the current `countflow-admin.html` on main:
 **New Admin UX defect:** the login screen at line 390 still says «سجّل الدخول باستخدام حساب مالك المنصة المعتمد», although bootstrap supports non-Owner client/project managers. This copy is misleading and must be corrected during the Admin simplification stage.
 
 **Employee visibility acceptance remains OPEN:** test real non-Owner accounts for each employee role; confirm all Owner-only destinations remain absent, direct tab invocation stays blocked, and direct database/RPC/Storage access is denied. Do not repeat the already-accepted Owner credential-change tests.
+
+
+## 11. Application data-access inventory (source scan)
+
+The current Admin app directly references the following CountFlow entities: alerts, assignments, audit log, catalog products/identifiers, client audit/members/products/clients, devices, entries, exports, import batches/mappings/rows, locations, members, operation overview, permissions, platform settings, presence, products, projects, reconciliation lines/runs, recount tasks, role permissions/roles, session teams/members, sessions, team members/teams, user accounts, plus the two private export/catalog-image buckets.
+
+Admin's RPC surface includes the Owner check and platform KPIs, client workspace and task creation, user directory/account updates, project/system role and permission updates, team lifecycle, assignment, import staging/commit, reconciliation, session transitions, and export Edge Function. The exact source inventory was extracted from `countflow-admin.html` on main and should be used as the checklist for the remaining call-path audit.
+
+Supervisor and Control still reference `count_pending_intakes` / `count_pending_intake_resolutions`; Counter writes unknown product/context events directly to `count_entries`. This legacy/new-path divergence is a later convergence task, not a reason to delete the legacy tables now.
+
+### Confirmed root navigation and login copy
+- Current root buttons at `countflow-admin.html:403, 412, 418, 422, 426, 430`: Overview, Clients, Operations, Items, Roles & Permissions, Users.
+- This matches the latest Owner directive and Constitution v4.1. The older five-tab combined wording is superseded.
+- Login helper at line 390 still tells users to sign in with the approved platform Owner account, even though bootstrap accepts employee/client/project managers. This is a user-facing defect for the Admin UX phase.
+
