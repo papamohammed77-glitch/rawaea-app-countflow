@@ -10,11 +10,11 @@
 
 **Recovery plan:** `Reports/RECOVERY_AND_GAP_CLOSURE_PLAN_2026-12-15.md`.  
 **Phase 0:** COMPLETE. Baseline main was `3c2ef0a70e2ef2a42f80ee56ed07c904b78df814`; it was documentation-only. Both workflows passed on that baseline. Main is the only branch.  
-**Phase 1:** READ-ONLY authorization audit IN PROGRESS. CountFlow base tables have RLS enabled; four views use `security_invoker=true`. Owner CRUD coverage is not yet proven across every CountFlow entity; immutable/audit/append-only entities require explicit classification.  
+**Phase 1:** READ-ONLY discovery recorded; definitive call-path matrix and adversarial tests OPEN. See `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`. CountFlow base tables have RLS enabled; four views use `security_invoker=true`. Owner CRUD coverage is not yet proven across every CountFlow entity; immutable/audit/append-only entities require explicit classification.  
 **Critical external finding:** Supabase advisor reports 65 public tables without RLS. They are outside the CountFlow table family and Constitution scope; do not modify them without a separate owner-approved plan.  
 **Prior mandatory gate:** Owner Cockpit `QA_P3_` fixture remains intentionally present. Owner browser `CLICK_OK` and FK-safe cleanup are still pending under Constitution §15. Do not clean before confirmation.
 
-**Next exact step:** finish the CountFlow table-by-table authorization matrix (RLS policies, table grants, RPCs, views and Storage policies), then propose minimal safe changes. No app or database changes have been made in this takeover.
+**Phase 1 report:** `Reports/PHASE_1_OWNER_AUTHORIZATION_AUDIT.md`.\n\n**Next exact step:** trace every Admin/Counter/Supervisor/Monitor action through UI → RPC → grants → RLS → triggers/FKs/Storage; classify immutable entities, then design Owner/non-Owner adversarial tests. No app or database changes have been made in this takeover.
 
 ---
 
