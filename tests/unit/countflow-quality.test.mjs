@@ -1242,7 +1242,7 @@ test("authenticated clients cannot select platform-owner identity columns from p
   const control = read("countflow-control.html");
   assert.ok(admin.includes("count_projects').select('id,client_id,name,code,status,created_at,updated_at')"));
   assert.doesNotMatch(admin, /count_projects'\)\.select\([^)]*created_by/);
-  assert.ok(admin.includes("count_sessions').select('id,project_id,name,status,started_at,closed_at,created_at,updated_at"));
+  assert.ok(admin.includes("count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at"));
   assert.doesNotMatch(counter, /count_projects'\)\.select\(/, "Counter must not depend on project metadata or its RLS visibility");
   assert.ok(counter.includes("count_sessions').select('id,project_id,name,status,started_at,closed_at,created_at,updated_at"));
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at'"));
@@ -3800,7 +3800,7 @@ test("field apps preserve authentication and show concise authorization state wh
   assert.ok(!counterBoot.includes("await sb.auth.signOut()"));
 
   const supervisorStart = supervisor.indexOf("async function auth(){");
-  const supervisorEnd = supervisor.indexOf("async function loadProjects()", supervisorStart);
+  const supervisorEnd = supervisor.indexOf("async function loadProjects(", supervisorStart);
   assert.ok(supervisorStart >= 0 && supervisorEnd > supervisorStart);
   const supervisorAuth = supervisor.slice(supervisorStart, supervisorEnd);
   assert.ok(supervisorAuth.includes("count_my_project_app_memberships"));
