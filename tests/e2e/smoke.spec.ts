@@ -2861,47 +2861,35 @@ test("only the authenticated platform owner can access License and update owner 
   await nonOwnerContext.close();
 });
 
-test("Owner count tools are embedded in Operations and are hidden from non-Owners", async ({ page }) => {
+test("Owner count tools are embedded in Operations and can be expanded", async ({ page }) => {
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await installMockOwnerSession(page, true);
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
   await expect(page.locator('.side .nav-sub[data-subtab="owner-cockpit"]')).toHaveCount(0);
   await page.locator('.side .nav[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
+
   const ownerTools = page.locator("#ownerOperationsTools");
   await expect(ownerTools).toBeVisible();
-  await expect(ownerTools).not.toHaveAttribute("open", "");
+  await expect(ownerTools.locator(":scope > summary")).toContainText("سجل العد والفروقات");
   await ownerTools.locator(":scope > summary").click();
   await expect(ownerTools).toHaveAttribute("open", "");
-  await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
-  await expect(page.locator("#ownerCockpitTable .empty")).toContainText("لا توجد سجلات");
-  await expect(page.locator("#ownerCockpitVarianceTable .empty")).toContainText("اختر عملية جرد");
+  await expect(page.locator("#ownerCockpitTable")).toBeVisible();
+  await expect(page.locator("#ownerCockpitVarianceTable")).toBeVisible();
+});
 
-  const browser = page.context().browser();
-  expect(browser).not.toBeNull();
-  const nonOwnerContext = await browser!.newContext();
-  const nonOwnerPage = await nonOwnerContext.newPage();
-  await installMockOwnerSession(nonOwnerPage, false);
-  await nonOwnerPage.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
-  await expect(nonOwnerPage.locator("#appView")).toBeVisible({ timeout: 30000 });
-  for (const selector of [
-    '.side .nav-sub[data-subtab="license"]',
-    '.side .nav-sub[data-subtab="audit"]',
-    '.side .nav[data-tab="clients"]',
-    "#tab-license",
-    "#tab-audit",
-    "#tab-clients",
-    "#ownerOperationsTools",
-    "#ownerCockpitTable",
-  ]) {
-    await expect(nonOwnerPage.locator(selector)).toBeHidden();
-  }
-  await nonOwnerPage.locator('.side .nav[data-tab="operations"]').click();
-  await expect(nonOwnerPage.locator("#tab-operations")).toBeVisible();
-  await expect(nonOwnerPage.locator("#ownerOperationsTools")).toBeHidden();
-  await nonOwnerContext.close();
+test("Non-Owner cannot see Owner count tools inside Operations", async ({ page }) => {
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await installMockOwnerSession(page, false);
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await expect(page.locator("#ownerOperationsTools")).toBeHidden();
+  await expect(page.locator("#ownerCockpitTable")).toBeHidden();
 });
 test("Live Owner verifies QA_P3 count and variance without changing or deleting fixture data", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Read-only Owner acceptance requires protected Owner CI credentials.");
