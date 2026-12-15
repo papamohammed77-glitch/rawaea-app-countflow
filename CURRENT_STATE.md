@@ -1,5 +1,32 @@
 ## IN PROGRESS — LVE-849 Supervisor Operation-Binding Isolation (15 DEC 2026)
 
+**Phase 0 — Discovery: CLOSED.**
+**Phase 1 — Session supervisor link: APPLIED / DB VERIFIED.** Migration `20261215181450_countflow_supervisor_session_link_phase1` applied to `rawaea-staging`, source committed at `database/migrations/20261215181450_countflow_supervisor_session_link_phase1.sql`.
+
+**Phase 1 changes:**
+- Added nullable `count_sessions.supervisor_member_id uuid` + FK to `count_members(id) ON DELETE SET NULL` and partial index `(supervisor_member_id, project_id)`.
+- Added `counting_private.is_assigned_session_supervisor(uuid)` (authenticated-only) and `guard_session_supervisor_member()`; rejects inactive/wrong-project/non-Supervisor/Owner-actor memberships.
+- Added `public.count_set_session_supervisor(uuid,uuid)` (authenticated-only; Owner or genuine non-Supervisor Admin; NULL clears link). No direct client writes required.
+- Replaced `can_read_count_session` so a membership with `app.supervisor.access` can read only its explicitly assigned session; other Owner/Admin/Monitor/Counter branches retained.
+- Replaced `count_sessions_update` to deny direct Supervisor updates of the operation row/lifecycle; Owner and non-Supervisor Admin operation.manage remain.
+- `count_assignments` and `count_session_teams` were not changed and remain Counter-only.
+
+**Live proof:**
+- Migration history records version `20261215181450`, name `countflow_supervisor_session_link_phase1`.
+- Schema verified: `supervisor_member_id`, FK, partial index, trigger `count_sessions_supervisor_member_guard`, RPC and helper all present.
+- Auth ACL: anon EXECUTE false; authenticated EXECUTE true for assignment RPC/helper.
+- Transactional QA trigger test: valid active same-project Supervisor accepted; active Counter membership rejected as `SESSION_SUPERVISOR_ROLE_NOT_ELIGIBLE`; explicit rollback complete.
+- Post-test counts: `QA_LVE849` sessions = 0; `count_assignments` = 0; `count_entries` = 1 (unchanged). The helper returns false when there is no authenticated context. Unauthenticated assignment RPC returns `AUTHENTICATION_REQUIRED`.
+- No user/role permissions were modified. Owner-only role cleanup remains gated; do not simulate Owner JWT.
+
+**Open gaps (Phase 2 onward):** RLS for all session-bound data, direct RPC guards, project directory/reusable team/device/export/reconciliation denial, Realtime channel/broadcast scope, Storage evidence/shelf image scope, Admin supervisor picker, Supervisor UI subscription/load/KPI isolation, final CI.
+
+**Last verified point:** Phase 1 migration applied and schema/ACL/rollback trigger proof passed. No Supervisor operation has been assigned in live data; the existing session had no assignment and no business data was changed.
+**Next step:** Phase 2 — close all project-wide data/RPC/Realtime/Storage paths using the new `supervisor_member_id` link, retaining Owner/Admin/Monitor/Counter behavior.
+
+---
+## IN PROGRESS — LVE-849 Supervisor Operation-Binding Isolation (15 DEC 2026)
+
 **القرار المعماري المصحح:** لا يوجد في المخطط الحالي رابط مشرف-عملية. يمنع Constitution §3 إنشاء جداول جديدة؛ لذلك سيكون الرابط في سجل العملية نفسه عبر عمود nullable `count_sessions.supervisor_member_id`، مربوطًا بعضوية `count_members` داخل المشروع. **لا تستخدم `count_assignments` للمشرف**؛ هذا الجدول و`count_session_teams` يخصان العدّادين حصريًا.
 
 **Phase 0 — Discovery: CLOSED.** تم فحص Constitution/Handover/Current State والتقارير، مخطط الجلسات والعضويات والتعيينات والفرق والقيود والمشغلات وسياسات RLS وRPCs وRealtime وStorage والمصدرين Admin/Supervisor.
