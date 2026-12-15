@@ -1,3 +1,4 @@
+
 -- LVE-849 Phase 2C: break the mutual count_members <-> count_assignments RLS recursion.
 -- All complex Supervisor-to-counter relationship checks run in narrowly scoped,
 -- SECURITY DEFINER helpers owned by postgres; policies no longer self-join the RLS tables.
@@ -27,6 +28,7 @@ AS $function$
       WHERE supervisor_member.project_id=p_project_id
         AND supervisor_member.user_id=(SELECT auth.uid())
         AND supervisor_member.status='active'
+        AND supervisor_member.id IS NOT NULL
         AND NOT counting_private.is_platform_owner_actor(supervisor_member.user_id)
         AND counting_private.is_countflow_account_active(supervisor_member.user_id)
         AND EXISTS (
@@ -289,3 +291,5 @@ FOR SELECT TO authenticated
 USING (
   counting_private.can_read_count_presence(project_id,session_id,member_id)
 );
+
+COMMIT;
