@@ -374,7 +374,9 @@ function renderOperationLists(){
 }
 // Preserve the chosen operation on refresh; never infer or auto-select a session.
  async function selectSession(sessionId){
- const next=sessionRows.find(x=>x.id===sessionId);if(!next)return;session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();await loadAssignments();
+ const next=sessionRows.find(x=>x.id===sessionId);if(!next)return;
+ if(session?.id!==next.id){if(!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails();if(!$('rotationModal').classList.contains('hidden'))closeRotationModal()}
+ session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();await loadAssignments();
  await loadSupervisorTab();await subscribe();
 }
 async function loadSessions(){
@@ -789,7 +791,7 @@ async function subscribe(){
  };
  const projectChannel=sb.channel('countflow:project:'+project.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast)
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'count_shelf_images',filter:'project_id=eq.'+project.id},payload=>{if(payload.new?.session_id===session?.id)loadShelfImages()})
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'count_shelf_images',filter:'project_id=eq.'+project.id},payload=>{if(activeSupervisorTab()==='team'&&payload.new?.session_id===session?.id)loadShelfImages()})
   .subscribe(status);
  const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast).subscribe(status):null;
@@ -852,7 +854,7 @@ function activateSupervisorTab(button,moveFocus=false){
  });
  ['today','operations','team','kpis'].forEach(name=>$('tab-'+name).classList.toggle('hidden',name!==tab));
  if(moveFocus)button.focus();
- const work=tab==='team'?loadAssignments().then(()=>loadSupervisorTab(tab)):loadSupervisorTab(tab);
+ const work=loadSupervisorTab(tab);
  Promise.resolve(work).catch(error=>{console.warn('[CountFlow Supervisor] tab load failed:',error);toast('تعذر تحميل بيانات هذا القسم. حاول التحديث.',true)});
 }
 const supervisorTablist=document.querySelector('.nav-tabs');
