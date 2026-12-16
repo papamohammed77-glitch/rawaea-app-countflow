@@ -3,7 +3,8 @@
 **Disposition:** OWNER DATABASE BLOCKER FIXED / SQL VERIFIED / OWNER BROWSER CLICK PENDING.  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`, `main` only (branch inventory: `main`).  
 **Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
-**Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`; source `database/migrations/20261216214312_countflow_admin_owner_location_read_acl_fix_v1.sql`.  
+**Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`;
+**Implementation commit:** `b86c8d677afa6689b065d14e3493365525db13d9`; source `database/migrations/20261216214312_countflow_admin_owner_location_read_acl_fix_v1.sql`.  
 **Report:** `Reports/PHASE_3_PERMISSION_FIX.md`.
 
 ### What changed

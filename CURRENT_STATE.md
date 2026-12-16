@@ -3,7 +3,8 @@
 **Status:** DATABASE FIX APPLIED / OWNER SQL VERIFICATION PASS / MANUAL OWNER CLICK PENDING.  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
 **Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
-**Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`; source `database/migrations/20261216214312_countflow_admin_owner_location_read_acl_fix_v1.sql`.  
+**Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`;
+**Implementation commit:** `b86c8d677afa6689b065d14e3493365525db13d9`; source `database/migrations/20261216214312_countflow_admin_owner_location_read_acl_fix_v1.sql`.  
 **Execution report:** `Reports/PHASE_3_PERMISSION_FIX.md`.
 
 **Root cause:** the `count_locations_read` RLS policy invoked two private hierarchy helpers whose ACL omitted `authenticated` EXECUTE. This made Owner location reads fail with 403 and aborted Admin bootstrap. The invoker-secured `count_operation_overview` view already had authenticated SELECT and continued to rely on base-table RLS.

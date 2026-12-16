@@ -5,7 +5,7 @@
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only  
 **Supabase:** `rawaea-staging` — `hfzznsiprnwkpayskzhu`  
 **Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`  
-**Implementation commit:** `__FIX_COMMIT_SHA__`
+**Implementation commit:** `b86c8d677afa6689b065d14e3493365525db13d9`
 
 ## 1. Symptom and root cause
 
