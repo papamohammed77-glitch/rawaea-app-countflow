@@ -1,3 +1,17 @@
+## LVE — TAB_OVERVIEW_STUDY (investigation only) — 17 DEC 2026
+
+**Status:** INVESTIGATION ONLY — SOURCE STUDY DOCUMENTED / OWNER REVIEW PENDING.  
+**Report:** `Reports/TAB_OVERVIEW_STUDY.md`.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
+**Baseline reviewed:** `6cd3ccf813965bd16f2cdee197ad7f1c2f97fae7`.  
+**Scope:** Read-only study of the Admin Overview tab: HTML in `section_002.md` / `section_003.md`, CSS in `section_001.md`, and related JS in `section_005.md`, `section_011.md`, `section_012.md`, `section_022.md`.  
+**Findings summary:** 16 KPI cards (7 primary + 5 additional + 4 active-workspace), 1 actual chart, 3 static buttons, 12 visual/content containers, and 12 statically authored interactive elements; table row actions are dynamic (0–12). See focused report for definitions, line references and UX observations.  
+**Constitution note:** current governing file is v4.1, not the requested v4.0; it explicitly supersedes earlier versions.  
+**Safety:** no application HTML/JS/CSS, database/schema, QA_P3 fixture, deployment, or user data was changed. No branch was created.  
+**Next step:** await Owner review; do not implement fixes under this investigation-only entry.
+
+---
+
 ## PHASE 3 PART 2 — OWNER ADMIN PERMISSION BLOCKER FIX (16 DEC 2026)
 
 **Status:** DATABASE FIX APPLIED / OWNER SQL VERIFICATION PASS / MANUAL OWNER CLICK PENDING.  
