@@ -1,3 +1,34 @@
+## LATEST HANDOVER — PHASE 3 PART 2 OWNER PERMISSION FIX (16 DEC 2026)
+
+**Disposition:** OWNER DATABASE BLOCKER FIXED / SQL VERIFIED / OWNER BROWSER CLICK PENDING.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow`, `main` only (branch inventory: `main`).  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`; source `database/migrations/20261216214312_countflow_admin_owner_location_read_acl_fix_v1.sql`.  
+**Report:** `Reports/PHASE_3_PERMISSION_FIX.md`.
+
+### What changed
+- Granted `authenticated` EXECUTE only on the two private SECURITY DEFINER location-scope helpers used by `count_locations_read`; explicitly revoked PUBLIC / anon / service_role.
+- Added the dedicated Owner-only `count_locations_owner_select` policy.
+- Reasserted the existing `authenticated` SELECT grant on `count_operation_overview`; the view remains `security_invoker=true` and underlying RLS remains authoritative.
+- Function definitions, empty search_path, existing Supervisor/Counter scope predicates and role grants are unchanged.
+
+### Verified
+- Owner JWT simulation under `SET LOCAL ROLE authenticated`: `count_locations=2`, full Operation Overview projection returns 1 QA_P3 operation, `session_location_in_scope=true`, sibling hierarchy helper true.
+- Supervisor and Counter test identities from a different project each see zero QA_P3 project/session/location/overview rows.
+- anon has no SELECT on `count_locations` or `count_operation_overview`; helper EXECUTE is false for anon and service_role.
+- QA_P3 remains exactly 1 project / 1 session / 1 entry; expected 100 / counted 80 / variance -20 / coverage 100%. Read-only verification; no cleanup.
+
+### Open gates / do not cross
+1. Await the actual Owner click and exact `CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%`.
+2. Do not clean QA_P3 before that exact message.
+3. Do not begin LVE-850 Phase 1. The larger Admin navigation/operations simplification is not implemented by this blocker patch.
+4. The separate `beforeinstallprompt` banner warning remains unattributed; no PWA code was changed.
+5. Do not modify the 65 non-CountFlow public ERP tables or other known pre-existing advisor findings as part of this fix.
+
+**No new tables, branches, buckets, projects, or repositories.** No data fixture changes; no temporary artifacts; no SMART ERP changes.
+
+---
+
 ## LVE-849 PHASE 1 — SESSION SUPERVISOR LINK APPLIED (15 DEC 2026)
 
 **Migration:** `20261215181450_countflow_supervisor_session_link_phase1`  

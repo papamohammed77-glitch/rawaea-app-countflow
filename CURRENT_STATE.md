@@ -1,4 +1,28 @@
-## IN PROGRESS — LVE-850 Reverse-Engineering Corrections (15 DEC 2026)
+## PHASE 3 PART 2 — OWNER ADMIN PERMISSION BLOCKER FIX (16 DEC 2026)
+
+**Status:** DATABASE FIX APPLIED / OWNER SQL VERIFICATION PASS / MANUAL OWNER CLICK PENDING.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
+**Supabase:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`).  
+**Migration:** `20261216214312_countflow_admin_owner_location_read_acl_fix_v1`; source `database/migrations/20261216214312_countflow_admin_owner_location_read_acl_fix_v1.sql`.  
+**Execution report:** `Reports/PHASE_3_PERMISSION_FIX.md`.
+
+**Root cause:** the `count_locations_read` RLS policy invoked two private hierarchy helpers whose ACL omitted `authenticated` EXECUTE. This made Owner location reads fail with 403 and aborted Admin bootstrap. The invoker-secured `count_operation_overview` view already had authenticated SELECT and continued to rely on base-table RLS.
+
+**Fix applied:** authenticated-only EXECUTE on `counting_private.session_location_in_scope(uuid,uuid)` and `counting_private.is_location_descendant_or_self(uuid,uuid,uuid)`; explicit Owner SELECT policy `count_locations_owner_select`; idempotent reassertion of the existing authenticated SELECT grant on `count_operation_overview`. Helper bodies, empty search_path, employee predicates, CRUD policies and role permissions unchanged. anon and service_role EXECUTE remain false.
+
+**Owner SQL proof (SET LOCAL ROLE authenticated):** `is_platform_owner=true`; actual Admin location query returned 2 QA_P3 locations; full `count_operation_overview` projection returned the QA operation row; both location-scope functions returned true. Full outputs are in the execution report.
+
+**Isolation:** active non-Owner Supervisor and Counter test identities from a separate customer project each returned 0 rows for QA_P3 projects, sessions, locations and operation overview. No positive assignment test was possible because these memberships had no active operation assignment.
+
+**QA_P3:** still 1 project / 1 session / 1 entry; expected 100, counted 80, variance -20, coverage 100%. Read-only verification only; NO QA_P3 writes or deletes. Await exact Owner `CLICK_OK` before any cleanup.
+
+**Boundaries:** no branches or new tables; no SMART ERP changes; no user/role changes; no broad ERP RLS changes; no LVE-850 Phase 1. The wider Admin simplification and the separate Chrome PWA install-banner warning are not closed by this database permission fix.
+
+**Next step:** Owner re-click using `Reports/PHASE_3_OWNER_CLICK_INSTRUCTIONS.md`; wait for the exact `CLICK_OK` string. Only then may the separate QA cleanup gate be considered.
+
+---
+
+## DEFERRED — LVE-850 Reverse-Engineering Corrections (15 DEC 2026; PHASE 1 NOT STARTED)
 
 **Verified start HEAD:** `5c3dee569e066273af79c8eec132639f75bb0f62` — `main` only.  
 **Scope:** Admin owner-tools navigation, owner QA E2E safety, and customer Client Balance Excel output. No Supabase schema/data, Edge deployment, or user identity changes in the first implementation phase.
@@ -26,8 +50,8 @@
 - Do not claim real Owner or employee browser acceptance from mock-backed Playwright.
 - Do not claim Customer Balance production output is image-free until the matching Edge Function source is deployed and its deployed version/source parity is verified.
 
-**Current last verified point:** discovery complete; implementation not yet committed.  
-**Next step:** Phase 1 — Admin owner-tools consolidation and navigation/test updates, followed by CI verification.
+**Current last verified point:** discovery complete; no LVE-850 Phase 1 implementation has been started or committed.  
+**Next step:** Keep LVE-850 Phase 1 on hold; do not begin it as part of the Phase 3 permission blocker fix.
 
 ---
 
