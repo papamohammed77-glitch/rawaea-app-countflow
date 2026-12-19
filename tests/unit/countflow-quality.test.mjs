@@ -1591,6 +1591,24 @@ test("Admin project bootstrap selects only authenticated-readable project column
 test("Admin overview calculates weighted monthly coverage and excludes zero denominators", () => {
  const admin=read("countflow-admin.html");assert.match(admin,/db\.from\('count_operation_overview'\)/);assert.match(admin,/const measurableRows=monthRows\.filter\(item=>denominator\(item\)>0\)/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);assert.match(admin,/operation_created_at/);assert.doesNotMatch(admin,/overviewStatusChart|overviewPerformanceChart|overviewRecentActivity/);
 });
+test("Overview team counts fail closed when RLS team-read scope is incomplete", () => {
+ const admin=read("countflow-admin.html");
+ const loaderStart=admin.indexOf("async function loadGlobalOperations()");
+ const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
+ const loader=admin.slice(loaderStart,loaderEnd);
+ assert.match(loader,/const teamProjectIds=state\.platformOwner\?ids:ids\.filter\(id=>\{const access=state\.projectModeAccess\.get\(id\);return access\?\.teamRead\|\|access\?\.teamManage;\}\)/);
+ assert.match(loader,/const memberProjectIds=state\.projectRoleMode\?teamProjectIds:ids/);
+ assert.match(loader,/teamRosterScopeReady=teamProjectIds\.length===ids\.length/);
+ assert.match(loader,/teamScopeProjectIds=teamProjectIds/);
+ assert.match(loader,/const sessionIds=sessions\.filter\(x=>teamProjectIds\.includes\(x\.project_id\)\)/);
+ const model=admin.slice(admin.indexOf("function getOverviewAssignmentModel()"),admin.indexOf("function renderAdminOverview()"));
+ assert.match(model,/teamScopeProjectIds:state\.teamScopeProjectIds\|\|\[\]/);
+ const render=admin.slice(admin.indexOf("function renderAdminOverview()"),admin.indexOf("async function renderOverviewTeamDetails()"));
+ assert.match(render,/state\.teamOverviewReady===true&&state\.teamRosterScopeReady===true/);
+ assert.match(render,/تعذر التحقق من توزيع إسناد العدادين ضمن صلاحيات القراءة الحالية/);
+ assert.match(render,/لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي/);
+});
+ 
 test("Admin Overview re-evaluates assignment eligibility after role permissions are loaded", () => {
  const admin=read("countflow-admin.html");
  const loaderStart=admin.indexOf("async function loadRoleCatalog()");
