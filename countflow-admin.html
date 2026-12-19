@@ -4592,8 +4592,12 @@ async function openClientLocations(clientId,options={}){
   };
   const locationTypeOptions=Object.entries({branch:'فرع',site:'موقع',store:'متجر',warehouse:'مستودع',floor:'دور',department:'قسم',zone:'منطقة',aisle:'ممر',rack:'رف تخزين',shelf:'رف',bin:'خانة',role:'موقع مخصص'}).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
   const html='<div class="cf-client-location-manager" dir="rtl"><div class="cf-client-modal-head"><div><b>فروع ومواقع '+esc(client.name)+'</b><small>'+esc(client.code)+'</small></div><button id="cfClientLocationsClose" type="button" class="soft">إغلاق</button></div><div class="cf-client-location-form"><form id="cfClientLocationForm" class="fields"><input id="cfClientLocationEditId" type="hidden"><div class="field"><label for="cfClientLocationType">نوع السجل</label><select id="cfClientLocationType" '+(canAddLocations?'':'disabled')+'>'+locationTypeOptions+'</select></div><div class="field"><label for="cfClientLocationParent">يتبع</label><select id="cfClientLocationParent" '+(canAddLocations?'':'disabled')+'><option value="">مستوى العميل — فرع رئيسي</option></select></div><div class="field"><label for="cfClientLocationCode">الكود</label><input id="cfClientLocationCode" maxlength="80" dir="ltr" placeholder="يُنشأ تلقائياً عند تركه فارغاً" '+(canAddLocations?'':'disabled')+'></div><div class="field"><label for="cfClientLocationName">الاسم</label><input id="cfClientLocationName" required maxlength="150" placeholder="مثال: سيتي سنتر الإسكندرية" '+(canAddLocations?'':'disabled')+'></div><div class="field full actions"><button id="cfClientLocationCancelEdit" class="soft" type="button" hidden>إلغاء التعديل</button><button type="submit" id="cfClientLocationSave" class="primary" '+(canAddLocations?'':'disabled')+'>'+(canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع')+'</button></div></form><p id="cfClientLocationFeedback" class="hint" role="status" aria-live="polite"></p></div><div class="cf-client-location-list"><div class="headrow"><h4>الفروع والمواقع المسجلة</h4><span id="cfClientLocationCount" class="hint"></span></div><div id="cfClientLocationRows" class="tablewrap" aria-live="polite"></div></div><p class="hint">التعديل يغيّر الاسم فقط ويحافظ على هوية الفرع والموقع والعمليات السابقة المرتبطة به. لا يمكن حذف أو نقل المواقع التاريخية من هذه الشاشة.</p></div>';
-  window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didOpen:()=>{
-   const type=$('cfClientLocationType'),parent=$('cfClientLocationParent'),form=$('cfClientLocationForm'),code=$('cfClientLocationCode'),name=$('cfClientLocationName'),editId=$('cfClientLocationEditId'),save=$('cfClientLocationSave'),cancel=$('cfClientLocationCancelEdit');
+  window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didOpen:popup=>{
+   // Scope modal lookups to this popup; async refreshes may finish after it closes.
+   const popupElement=id=>popup?.querySelector('#'+id)||null;
+   const feedback=popupElement('cfClientLocationFeedback'),locationCount=popupElement('cfClientLocationCount'),locationRows=popupElement('cfClientLocationRows');
+   const type=popupElement('cfClientLocationType'),parent=popupElement('cfClientLocationParent'),form=popupElement('cfClientLocationForm'),code=popupElement('cfClientLocationCode'),name=popupElement('cfClientLocationName'),editId=popupElement('cfClientLocationEditId'),save=popupElement('cfClientLocationSave'),cancel=popupElement('cfClientLocationCancelEdit');
+   if(!popup||!type||!parent||!form||!code||!name||!editId||!save||!cancel||!locationCount||!locationRows)return;
    const branchTypes=['site','store','warehouse'];
    const depthOf=x=>{let depth=0,current=x,guard=0;while(current?.parent_id&&guard++<12){depth++;current=locations.find(y=>y.id===current.parent_id);}return depth;};
    const renderParents=()=>{
@@ -4605,22 +4609,23 @@ async function openClientLocations(clientId,options={}){
     parent.disabled=kind==='branch'||!canAddLocations||Boolean(editId.value);
    };
    const resetEditor=()=>{
-    form.reset();editId.value='';if($('cfClientLocationFeedback'))$('cfClientLocationFeedback').textContent='';type.disabled=!canAddLocations;code.disabled=!canAddLocations;name.disabled=!canAddLocations;
+    form.reset();editId.value='';if(feedback)feedback.textContent='';type.disabled=!canAddLocations;code.disabled=!canAddLocations;name.disabled=!canAddLocations;
     cancel.hidden=true;save.textContent=canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع';save.disabled=!canAddLocations;renderParents();
    };
    const render=()=>{
+    if(!popup.isConnected||!locationCount.isConnected||!locationRows.isConnected)return;
     const sorted=[...locations].sort((x,y)=>depthOf(x)-depthOf(y)||Number(x.sort_order||0)-Number(y.sort_order||0)||String(x.name).localeCompare(String(y.name),'ar'));
-    $('cfClientLocationCount').textContent=locations.length.toLocaleString('ar-EG')+' سجل';
-    $('cfClientLocationRows').innerHTML=sorted.length?'<table><thead><tr><th>الفرع / الموقع</th><th>النوع</th><th>الكود</th><th>يتبع</th><th>إجراء</th></tr></thead><tbody>'+sorted.map(x=>{const p=locations.find(y=>y.id===x.parent_id);return '<tr><td>'+('　'.repeat(Math.min(depthOf(x),8)))+'<b>'+esc(x.name)+'</b></td><td>'+esc(locationTypeName(x.location_type))+'</td><td dir="ltr">'+esc(x.code)+'</td><td>'+esc(p?.name||'—')+'</td><td><button type="button" class="soft" data-client-location-edit="'+esc(x.id)+'">تعديل الاسم</button></td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لا توجد فروع بعد. أضف الفرع الرئيسي الأول للعميل.</div>';
-    $('cfClientLocationRows').querySelectorAll('[data-client-location-edit]').forEach(button=>button.onclick=()=>{
+    locationCount.textContent=locations.length.toLocaleString('ar-EG')+' سجل';
+    locationRows.innerHTML=sorted.length?'<table><thead><tr><th>الفرع / الموقع</th><th>النوع</th><th>الكود</th><th>يتبع</th><th>إجراء</th></tr></thead><tbody>'+sorted.map(x=>{const p=locations.find(y=>y.id===x.parent_id);return '<tr><td>'+('　'.repeat(Math.min(depthOf(x),8)))+'<b>'+esc(x.name)+'</b></td><td>'+esc(locationTypeName(x.location_type))+'</td><td dir="ltr">'+esc(x.code)+'</td><td>'+esc(p?.name||'—')+'</td><td><button type="button" class="soft" data-client-location-edit="'+esc(x.id)+'">تعديل الاسم</button></td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لا توجد فروع بعد. أضف الفرع الرئيسي الأول للعميل.</div>';
+    locationRows.querySelectorAll('[data-client-location-edit]').forEach(button=>button.onclick=()=>{
      const row=locations.find(x=>x.id===button.dataset.clientLocationEdit);if(!row)return;
-     editId.value=row.id;type.value=row.location_type;renderParents();type.disabled=true;parent.value=row.parent_id||'';parent.disabled=true;code.value=row.code;code.disabled=true;name.value=row.name;name.disabled=false;save.disabled=false;save.textContent='حفظ الاسم';cancel.hidden=false;$('cfClientLocationFeedback').textContent='تحرير اسم السجل المحدد. لن تتغير هويته أو ارتباطاته التاريخية.';name.focus();
+     editId.value=row.id;type.value=row.location_type;renderParents();type.disabled=true;parent.value=row.parent_id||'';parent.disabled=true;code.value=row.code;code.disabled=true;name.value=row.name;name.disabled=false;save.disabled=false;save.textContent='حفظ الاسم';cancel.hidden=false;if(feedback)feedback.textContent='تحرير اسم السجل المحدد. لن تتغير هويته أو ارتباطاته التاريخية.';name.focus();
     });
    };
    renderLocationRows=render;$('cfClientLocationsClose').onclick=()=>window.Swal.close();type.onchange=renderParents;cancel.onclick=resetEditor;resetEditor();
    form.addEventListener('submit',async event=>{
     event.preventDefault();if(form.dataset.saving==='true')return;
-    const title=name.value.trim();if(title.length<2){const message='أدخل اسماً صحيحاً من حرفين على الأقل.';$('cfClientLocationFeedback').textContent=message;return notify(message,true);}
+    const title=name.value.trim();if(title.length<2){const message='أدخل اسماً صحيحاً من حرفين على الأقل.';feedback.textContent=message;return notify(message,true);}
     const editing=Boolean(editId.value),kind=type.value,parentId=parent.value||null,parentRow=locations.find(x=>x.id===parentId);
     if(!editing){
      if(!canAddLocations)return notify('لا يمكن إضافة فروع جديدة إلى عميل غير نشط.',true);
@@ -4629,8 +4634,8 @@ async function openClientLocations(clientId,options={}){
      if(!['branch',...branchTypes].includes(kind)&&(!parentRow||!locations.some(x=>x.id===parentRow.id)))return notify('اختر الموقع الأب لهذا المستوى.',true);
     }
     const normalizeName=value=>String(value||'').trim().toLocaleLowerCase('ar');
-    if(kind==='branch'&&locations.some(x=>x.location_type==='branch'&&x.id!==(editId.value||null)&&normalizeName(x.name)===normalizeName(title))){const message='اسم الفرع مستخدم بالفعل لدى هذا العميل. اختر اسماً مختلفاً.';$('cfClientLocationFeedback').textContent=message;return notify(message,true);}
-    const submitLabel=save.textContent;form.dataset.saving='true';save.disabled=true;save.textContent=editing?'جار حفظ الاسم…':'جار حفظ الفرع / الموقع…';$('cfClientLocationFeedback').textContent=editing?'جار حفظ التعديل والتحقق من ارتباط السجل بالعميل…':'جار حفظ الفرع أو الموقع وتسجيله ضمن هيكل العميل…';
+    if(kind==='branch'&&locations.some(x=>x.location_type==='branch'&&x.id!==(editId.value||null)&&normalizeName(x.name)===normalizeName(title))){const message='اسم الفرع مستخدم بالفعل لدى هذا العميل. اختر اسماً مختلفاً.';feedback.textContent=message;return notify(message,true);}
+    const submitLabel=save.textContent;form.dataset.saving='true';save.disabled=true;save.textContent=editing?'جار حفظ الاسم…':'جار حفظ الفرع / الموقع…';feedback.textContent=editing?'جار حفظ التعديل والتحقق من ارتباط السجل بالعميل…':'جار حفظ الفرع أو الموقع وتسجيله ضمن هيكل العميل…';
     try{
      let targetProjectId=projectId;
      if(!targetProjectId){
@@ -4649,8 +4654,8 @@ async function openClientLocations(clientId,options={}){
       let auditError=null;try{auditError=await writeClientAudit(clientId,'location.renamed','location',data.id,{project_id:targetProjectId,location_type:data.location_type,code:data.code,previous_name:previousName,name:data.name});}catch(auditFailure){auditError=auditFailure;}
       locations=locations.map(x=>x.id===data.id?data:x);render();resetEditor();
       const successMessage=data.location_type==='branch'?'تم حفظ اسم الفرع بنجاح مع الاحتفاظ بارتباطاته.':'تم حفظ اسم الموقع بنجاح مع الاحتفاظ بارتباطاته.';
-      $('cfClientLocationFeedback').textContent=successMessage;notify(successMessage);
-      if(auditError){const warning='تم حفظ الاسم، لكن تعذر تسجيل حدث التدقيق.';$('cfClientLocationFeedback').textContent+=' '+warning;notify(warning,true);}
+      feedback.textContent=successMessage;notify(successMessage);
+      if(auditError){const warning='تم حفظ الاسم، لكن تعذر تسجيل حدث التدقيق.';feedback.textContent+=' '+warning;notify(warning,true);}
      }else{
       const generated='CF-'+kind.toUpperCase()+'-'+(crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,16).toUpperCase():String(Date.now()));
       const locationCode=code.value.trim()||generated;
@@ -4660,8 +4665,8 @@ async function openClientLocations(clientId,options={}){
       let auditError=null;try{auditError=await writeClientAudit(clientId,'location.created','location',data.id,{project_id:targetProjectId,parent_id:data.parent_id,location_type:data.location_type,code:data.code,name:data.name});}catch(auditFailure){auditError=auditFailure;}
       projectId=targetProjectId;locations.push(data);render();resetEditor();
       const successMessage=kind==='branch'?'تم إضافة الفرع بنجاح.':'تم إضافة الموقع داخل الفرع بنجاح.';
-      $('cfClientLocationFeedback').textContent=successMessage;notify(successMessage);
-      if(auditError){const warning='تم حفظ السجل، لكن تعذر تسجيل حدث التدقيق.';$('cfClientLocationFeedback').textContent+=' '+warning;notify(warning,true);}
+      feedback.textContent=successMessage;notify(successMessage);
+      if(auditError){const warning='تم حفظ السجل، لكن تعذر تسجيل حدث التدقيق.';feedback.textContent+=' '+warning;notify(warning,true);}
      }
      if(state.project?.id===targetProjectId){state.locations=[...locations];renderLocations();renderTaskLocationOptions();}
      try{await refresh();}catch(refreshError){console.warn('[CountFlow] location saved but refresh failed',refreshError);notify('تم الحفظ، لكن تعذر تحديث القائمة بالكامل. استخدم تحديث البيانات للمراجعة.',true);}
@@ -4675,7 +4680,7 @@ async function openClientLocations(clientId,options={}){
      else if(detail.includes('location_parent_cycle'))message='لا يمكن إنشاء تسلسل مواقع دائري.';
      else if(detail.includes('client_has_multiple_workspaces'))message='للعميل أكثر من مساحة بيانات تاريخية؛ يلزم تحديد المساحة الأساسية.';
      else message=(editing?'تعذر حفظ الاسم':'تعذر إضافة الفرع أو الموقع')+'. '+(error?.message==='Failed to fetch'?'تحقق من الاتصال ثم أعد المحاولة.':'يرجى مراجعة البيانات وإعادة المحاولة.');
-     $('cfClientLocationFeedback').textContent=message;notify(message,true);
+     feedback.textContent=message;notify(message,true);
     }finally{
      delete form.dataset.saving;save.disabled=Boolean(editId.value?false:!canAddLocations);
      if(editId.value)save.textContent=submitLabel||'حفظ الاسم';else save.textContent=canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع';
