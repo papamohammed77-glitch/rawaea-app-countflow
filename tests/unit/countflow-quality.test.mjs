@@ -5253,6 +5253,8 @@ test("Client location refresh is scoped to its live popup and cannot throw after
  const manager=admin.slice(start,end);
  assert.match(manager,/didOpen:popup=>/);
  assert.match(manager,/didClose:\(\)=>\{managerOpen=false;renderLocationRows=\(\)=>\{\};\}/);
+ assert.match(manager,/const locationRequestToken=\(state\.clientLocationRequestToken\|\|0\)\+1;state\.clientLocationRequestToken=locationRequestToken/);
+ assert.match(manager,/state\.clientLocationRequestToken!==locationRequestToken/);
  assert.match(manager,/if\(!managerOpen\|\|!popup\?\.isConnected\)return/);
  assert.match(manager,/const currentCount=popup\.querySelector\('#cfClientLocationCount'\),currentRows=popup\.querySelector\('#cfClientLocationRows'\)/);
  assert.match(manager,/currentCount\.textContent=/);
