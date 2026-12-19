@@ -2594,6 +2594,7 @@ async function commitClientCatalogImport(){
   if(assignment.status==='done')return 'done';
   if(!['assigned','active','paused'].includes(assignment.status))return 'integrity';
   if(!session||session.id!==assignment.session_id||session.project_id!==assignment.project_id)return 'integrity';
+  if(['completed','cancelled','closed','archived'].includes(session.status))return 'integrity';
   if(assignment.status==='paused'||session.status==='paused')return 'paused';
   if(session.status==='planned')return 'planned';
   if(session.status==='review')return 'review';
@@ -2704,12 +2705,19 @@ async function commitClientCatalogImport(){
   const completionNotice=completionDateMissing.length?' · تعذر تحديد شهر الإغلاق لـ'+fmt(completionDateMissing.length)+' مهام منتهية لغياب تاريخ الإغلاق':'';
   $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':updatedAt+qaNotice+completionNotice;
   const assignmentModel=getOverviewAssignmentModel();
-  if(state.teamOverviewReady===true){
+  if(state.teamOverviewReady===true&&state.teamRosterScopeReady===true){
    const x=assignmentModel.counts;
    state.overviewTeamCounts=x;
-   const teamCount=state.teamRosterScopeReady?fmt(assignmentModel.activeTeams):'—';
+   const teamCount=fmt(assignmentModel.activeTeams);
    $('overviewTeamText').textContent='عدادون مؤهلون: '+fmt(x.eligible)+' · فرق مسجلة نشطة: '+teamCount+' · مسندون لمهام جارية: '+fmt(x.running)+' · مخططة: '+fmt(x.planned)+' · متوقفة: '+fmt(x.paused)+' · قيد المراجعة: '+fmt(x.review)+' · بلا إسناد مفتوح: '+fmt(x.unassigned);
-   $('overviewTeamBasis').textContent='تُحسب الأعداد من عضويات العد وصلاحية count.entry.create وإسنادات المهام المحفوظة. لا تعني أن الموظف متصل أو موجود ميدانياً.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
+   $('overviewTeamBasis').textContent='توزيع الإسناد داخل نطاق صلاحيات القراءة، وفق عضويات العد وصلاحية count.entry.create والإسنادات المحفوظة؛ لا يثبت اتصال الموظف أو وجوده ميدانياً.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
+   $('overviewTeamDetails').disabled=false;
+   $('overviewTeamLine').hidden=false;
+  }else if(state.teamOverviewReady===true){
+   state.overviewTeamCounts=null;
+   $('overviewTeamText').textContent='تعذر التحقق من توزيع إسناد العدادين ضمن صلاحيات القراءة الحالية.';
+   $('overviewTeamBasis').textContent='لم تُعرض أصفار افتراضية؛ سجل الفرق أو العضويات غير متاح للقراءة ضمن هذا النطاق.';
+   $('overviewTeamDetails').disabled=true;
    $('overviewTeamLine').hidden=false;
   }else{
    state.overviewTeamCounts=null;
