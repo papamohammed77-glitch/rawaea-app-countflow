@@ -4567,12 +4567,14 @@ async function openClientLocations(clientId,options={}){
   if(workspaces.length>1&&!workspaces.some(x=>x.code===canonicalCode))throw new Error('لدى العميل أكثر من مساحة بيانات تاريخية دون مساحة أساسية معتمدة. لم يتم دمجها أو تعديلها.');
   let projectId=workspace?.id||null;
   let locations=[],renderLocationRows=()=>{},managerOpen=true;
+  const locationRequestToken=(state.clientLocationRequestToken||0)+1;state.clientLocationRequestToken=locationRequestToken;
   const canAddLocations=client.status==='active';
   const refresh=async()=>{
    const refreshed=projectId?await loadProjectLocations(projectId):[];
+   if(!managerOpen||state.clientLocationRequestToken!==locationRequestToken)return;
    locations=refreshed;
    if(state.project?.id===projectId&&projectId){state.locations=locations;renderLocations();renderTaskLocationOptions();}
-   if(managerOpen)renderLocationRows();
+   renderLocationRows();
   };
   const locationTypeOptions=Object.entries({branch:'فرع',site:'موقع',store:'متجر',warehouse:'مستودع',floor:'دور',department:'قسم',zone:'منطقة',aisle:'ممر',rack:'رف تخزين',shelf:'رف',bin:'خانة',role:'موقع مخصص'}).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
   const html='<div class="cf-client-location-manager" dir="rtl"><div class="cf-client-modal-head"><div><b>فروع ومواقع '+esc(client.name)+'</b><small>'+esc(client.code)+'</small></div><button id="cfClientLocationsClose" type="button" class="soft">إغلاق</button></div><div class="cf-client-location-form"><form id="cfClientLocationForm" class="fields"><input id="cfClientLocationEditId" type="hidden"><div class="field"><label for="cfClientLocationType">نوع السجل</label><select id="cfClientLocationType" '+(canAddLocations?'':'disabled')+'>'+locationTypeOptions+'</select></div><div class="field"><label for="cfClientLocationParent">يتبع</label><select id="cfClientLocationParent" '+(canAddLocations?'':'disabled')+'><option value="">مستوى العميل — فرع رئيسي</option></select></div><div class="field"><label for="cfClientLocationCode">الكود</label><input id="cfClientLocationCode" maxlength="80" dir="ltr" placeholder="يُنشأ تلقائياً عند تركه فارغاً" '+(canAddLocations?'':'disabled')+'></div><div class="field"><label for="cfClientLocationName">الاسم</label><input id="cfClientLocationName" required maxlength="150" placeholder="مثال: سيتي سنتر الإسكندرية" '+(canAddLocations?'':'disabled')+'></div><div class="field full actions"><button id="cfClientLocationCancelEdit" class="soft" type="button" hidden>إلغاء التعديل</button><button type="submit" id="cfClientLocationSave" class="primary" '+(canAddLocations?'':'disabled')+'>'+(canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع')+'</button></div></form><p id="cfClientLocationFeedback" class="hint" role="status" aria-live="polite"></p></div><div class="cf-client-location-list"><div class="headrow"><h4>الفروع والمواقع المسجلة</h4><span id="cfClientLocationCount" class="hint"></span></div><div id="cfClientLocationRows" class="tablewrap" aria-live="polite"></div></div><p class="hint">التعديل يغيّر الاسم فقط ويحافظ على هوية الفرع والموقع والعمليات السابقة المرتبطة به. لا يمكن حذف أو نقل المواقع التاريخية من هذه الشاشة.</p></div>';
@@ -4657,8 +4659,8 @@ async function openClientLocations(clientId,options={}){
       feedback.textContent=successMessage;notify(successMessage);
       if(auditError){const warning='تم حفظ السجل، لكن تعذر تسجيل حدث التدقيق.';feedback.textContent+=' '+warning;notify(warning,true);}
      }
-     if(state.project?.id===targetProjectId){state.locations=[...locations];renderLocations();renderTaskLocationOptions();}
-     try{await refresh();}catch(refreshError){console.warn('[CountFlow] location saved but refresh failed',refreshError);notify('تم الحفظ، لكن تعذر تحديث القائمة بالكامل. استخدم تحديث البيانات للمراجعة.',true);}
+     if(state.project?.id===targetProjectId&&state.clientLocationRequestToken===locationRequestToken){state.locations=[...locations];renderLocations();renderTaskLocationOptions();}
+     try{await refresh();}catch(refreshError){console.warn('[CountFlow] location saved but refresh failed',refreshError);if(managerOpen)notify('تم الحفظ، لكن تعذر تحديث القائمة بالكامل. استخدم تحديث البيانات للمراجعة.',true);}
     }catch(error){
      const detail=[error?.constraint,error?.message,error?.details,error?.hint].filter(Boolean).join(' ').toLowerCase();
      console.warn('[CountFlow] client branch/location save failed',{code:error?.code||null,message:error?.message||String(error)});
@@ -4678,7 +4680,7 @@ async function openClientLocations(clientId,options={}){
      }
     }
    });
-   refresh().catch(error=>fail('تعذر تحميل الفروع والمواقع',error));
+   refresh().catch(error=>{if(managerOpen&&state.clientLocationRequestToken===locationRequestToken)fail('تعذر تحميل الفروع والمواقع',error);});
   }}).then(async()=>{
    await loadProjects();
    const desiredProjectId=options.forTask?projectId:previousProjectId;
