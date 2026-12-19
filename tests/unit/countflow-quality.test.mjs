@@ -4972,6 +4972,10 @@ test("Supervisor product variance drill-down is product-first, location-complete
   assert.ok(source.includes("count_expected_balances"));
   assert.ok(source.includes("count_recount_tasks"));
   assert.ok(source.includes("counting-product-images"));
+  assert.ok(source.includes("count_shelf_images"));
+  assert.ok(source.includes("shelf-images"));
+  assert.ok(source.includes("createSignedUrls(paths,900)"));
+  assert.ok(source.includes("data-shelf-image-location"));
   assert.ok(source.includes("supervisorProductImageReference(product,projectId)"));
   assert.ok(source.includes("data-product-variance-detail"));
   assert.ok(source.includes("fullyCounted"));

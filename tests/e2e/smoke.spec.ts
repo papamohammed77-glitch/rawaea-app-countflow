@@ -990,7 +990,35 @@ test("Supervisor product variance opens all locations with effective counts, var
       product_id: productId, location_id: secondShelf.id, expected_quantity: 30, unit: "قطعة",
     }];
     state.tables.count_recount_tasks = [];
-    const originalRpc = db.rpc.bind(db);
+    state.tables.count_shelf_images = [{
+      id: "QA_SHELF_IMAGE_A", project_id: project.id, session_id: session.id,
+      member_id: "qa-supervisor-member", location_id: firstShelf.id,
+      storage_path: project.id + "/" + session.id + "/qa-supervisor/" + firstShelf.id + "/shelf-1700000000000-qa-a.jpg",
+      created_at: "2026-12-19T08:10:00.000Z",
+    }, {
+      id: "QA_SHELF_IMAGE_B", project_id: project.id, session_id: session.id,
+      member_id: "qa-supervisor-member", location_id: secondShelf.id,
+      storage_path: project.id + "/" + session.id + "/qa-supervisor/" + secondShelf.id + "/shelf-1700000000001-qa-b.jpg",
+      created_at: "2026-12-19T08:11:00.000Z",
+    }];
+    const originalStorageFrom = db.storage.from.bind(db.storage);
+    db.storage.from = (bucket: string) => {
+      const storage = originalStorageFrom(bucket);
+      if (bucket !== "shelf-images") return storage;
+      return {
+        ...storage,
+        createSignedUrls: async (paths: string[]) => ({
+          data: paths.map(path => ({
+            path,
+            signedUrl: path.includes("QA-SHELF-01")
+              ? "https://example.invalid/shelf-signed-a"
+              : "https://example.invalid/shelf-signed-b",
+          })),
+          error: null,
+        }),
+      };
+    };
+    const originalRpc = db.rpc.bind(db.rpc);
     db.rpc = async (name: string, args: any) => {
       if (name === "count_session_heatmap") return { data: {
         expected_positions_total: 2, counted_positions_total: 2, coverage_percent_total: 100,
@@ -1047,6 +1075,8 @@ test("Supervisor product variance opens all locations with effective counts, var
   expect(latinTotals).toContain("المعدود: 50");
   expect(latinTotals).toContain("الفرق: -20");
   await expect(page.locator("#qa-swal-modal img[alt='صورة كوكاكولا 400 مل']")).toHaveAttribute("src", "https://example.invalid/signed");
+  await expect(page.locator("#qa-swal-modal img[data-shelf-image-location='" + "00000000-0000-4000-8000-000000000186" + "']")).toHaveAttribute("src", "https://example.invalid/shelf-signed-a");
+  await expect(page.locator("#qa-swal-modal img[data-shelf-image-location='QA_VARIANCE_SHELF_2']")).toHaveAttribute("src", "https://example.invalid/shelf-signed-b");
   const totals = await page.evaluate(() => ({
     entries: (window as any).__countflowImportMock.tables.count_entries.length,
     expected: (window as any).__countflowImportMock.tables.count_expected_balances.length,
