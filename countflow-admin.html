@@ -2709,7 +2709,7 @@ async function commitClientCatalogImport(){
    const x=assignmentModel.counts;
    state.overviewTeamCounts=x;
    const teamCount=fmt(assignmentModel.activeTeams);
-   $('overviewTeamText').textContent='عدادون مؤهلون: '+fmt(x.eligible)+' · فرق مسجلة نشطة: '+teamCount+' · مسندون لمهام جارية: '+fmt(x.running)+' · مخططة: '+fmt(x.planned)+' · متوقفة: '+fmt(x.paused)+' · قيد المراجعة: '+fmt(x.review)+' · بلا إسناد مفتوح: '+fmt(x.unassigned);
+   $('overviewTeamText').textContent='عدادون مؤهلون: '+fmt(x.eligible)+' · فرق مسجلة نشطة: '+teamCount+' · عضويات فرق نشطة: '+fmt(assignmentModel.activeTeamMemberships)+' · أشخاص داخل فرق: '+fmt(assignmentModel.teamPeople)+' · مسندون لمهام جارية: '+fmt(x.running)+' · مخططة: '+fmt(x.planned)+' · متوقفة: '+fmt(x.paused)+' · قيد المراجعة: '+fmt(x.review)+' · بلا إسناد مفتوح: '+fmt(x.unassigned);
    $('overviewTeamBasis').textContent='توزيع الإسناد داخل نطاق صلاحيات القراءة، وفق عضويات العد وصلاحية count.entry.create والإسنادات المحفوظة؛ لا يثبت اتصال الموظف أو وجوده ميدانياً.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
    $('overviewTeamDetails').disabled=false;
    $('overviewTeamLine').hidden=false;
