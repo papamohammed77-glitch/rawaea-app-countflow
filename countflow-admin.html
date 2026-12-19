@@ -95,18 +95,12 @@
 .cf-overview-team-text{color:var(--ink);font-size:12px;font-weight:850;line-height:1.8}
 .cf-overview-team-basis{color:var(--muted);font-size:10px;line-height:1.6}
 .cf-overview-team-link,.cf-overview-show-all{border:0;background:transparent;color:#1d4ed8;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
-.cf-overview-team-dialog .dialog-card{width:min(860px,100%);max-height:min(82vh,860px);overflow:auto}
-.cf-overview-team-dialog .headrow{align-items:flex-start}
-.cf-overview-team-dialog .headrow h3{margin:0 0 4px;font-size:17px}
-.cf-overview-team-dialog .headrow p{margin:0}
-.cf-overview-team-table{min-width:620px}
-.cf-overview-team-table .team-state{display:inline-flex;padding:4px 9px;border-radius:99px;font-size:11px;font-weight:850}
-.cf-overview-team-table .team-state.running{background:#eff6ff;color:#1d4ed8}
-.cf-overview-team-table .team-state.planned{background:#f8fafc;color:#475569}
-.cf-overview-team-table .team-state.paused{background:#fff7ed;color:#c2410c}
-.cf-overview-team-table .team-state.review{background:#fef3c7;color:#92400e}
-.cf-overview-team-table .team-state.integrity{background:#fef2f2;color:#b91c1c}
-.cf-overview-team-table .team-state.unassigned{background:#f1f5f9;color:#475569}
+.cf-overview-team-dialog .dialog-card{width:min(420px,100%);max-height:none;overflow:visible}
+.cf-overview-team-dialog .headrow{align-items:center}
+.cf-overview-team-dialog .headrow h3{margin:0;font-size:17px}
+.cf-overview-team-detail-list{display:grid;gap:8px}
+.cf-overview-team-detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-size:13px;font-weight:800}
+.cf-overview-team-detail-row strong{font-variant-numeric:tabular-nums}
 .cf-overview-attention-panel{padding:0;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
 .cf-overview-attention-list{display:grid}
 .cf-overview-attention-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(76px,.55fr) minmax(100px,.7fr) 66px;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid #eef2f6}
@@ -419,13 +413,13 @@
       <button class="cf-overview-kpi-button" type="button" data-overview-metric="coverage" data-tone="green"><span>تغطية الكتالوج</span><strong id="overviewCoverageCount">—</strong><small>الأصناف الفريدة المعدودة ÷ الكتالوج النشط لكل عملية</small></button>
      </div>
      <div id="overviewTeamLine" class="cf-overview-team-line" hidden>
-      <div class="cf-overview-team-copy"><span id="overviewTeamText" class="cf-overview-team-text"></span><small id="overviewTeamPopulationText" class="cf-overview-team-basis">حساب المستخدم وعضويته في كل مشروع حالتان منفصلتان.</small><small id="overviewTeamBasis" class="cf-overview-team-basis">يعرض الإسناد المسجل في قاعدة البيانات، وليس اتصال الموظف أو وجوده الميداني.</small></div>
+      <div class="cf-overview-team-copy"><span id="overviewTeamText" class="cf-overview-team-text"></span></div>
       <button id="overviewTeamDetails" class="cf-overview-team-link" type="button" aria-haspopup="dialog" aria-controls="overviewTeamDetailsModal">تفصيل الفريق والمهام</button>
      </div>
      <div id="overviewTeamDetailsModal" class="dialog-backdrop hidden cf-overview-team-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="overviewTeamDetailsTitle">
       <div class="dialog-card">
-       <div class="headrow"><div><h3 id="overviewTeamDetailsTitle">تفصيل مؤشرات الفريق والمهام</h3><p id="overviewTeamDetailsSummary" class="hint">الفريق المسجل في المشروع مستقل عن إسناد الشخص إلى مهمة.</p></div><button id="overviewTeamDetailsClose" type="button" class="soft">إغلاق</button></div>
-       <div id="overviewTeamDetailsContent" class="tablewrap"><div class="empty">جارٍ تجهيز بيانات الفريق…</div></div>
+       <div class="headrow"><div><h3 id="overviewTeamDetailsTitle">تفصيل الفريق والمهام</h3></div><button id="overviewTeamDetailsClose" type="button" class="soft">إغلاق</button></div>
+       <div id="overviewTeamDetailsContent" class="cf-overview-team-detail-list" role="list"><div class="empty">جارٍ تجهيز بيانات الفريق…</div></div>
       </div>
      </div>
      <div class="cf-overview-section-heading"><h3>تحتاج انتباهك</h3><button id="overviewShowAllAttention" class="cf-overview-show-all" type="button">عرض الكل</button></div>
@@ -2862,18 +2856,14 @@ async function commitClientCatalogImport(){
    state.overviewTeamModel=assignmentModel;
    const x=assignmentModel.counts;
    state.overviewTeamCounts=x;
-   const teamCount=fmt(assignmentModel.activeTeams);
-   $('overviewTeamText').textContent='عدادون مؤهلون: '+fmt(x.eligible)+' · فرق مسجلة نشطة: '+teamCount+' · عضويات العدّادين في الفرق: '+fmt(assignmentModel.activeCounterTeamMemberships)+' · عدّادون داخل فرق: '+fmt(assignmentModel.counterTeamPeople)+' · مسندون لمهام جارية: '+fmt(x.running)+' · مخططة: '+fmt(x.planned)+' · متوقفة: '+fmt(x.paused)+' · قيد المراجعة: '+fmt(x.review)+' · بلا إسناد مفتوح: '+fmt(x.unassigned);
-   const membership=assignmentModel.membershipCounts,account=assignmentModel.accountCounts,roleCount=key=>membership.byRole[key]?.memberships||0;
-   $('overviewTeamPopulationText').textContent=(state.platformOwner&&!account.available?'تعذر تحميل دليل حسابات الدخول؛ لم تُعرض أعداد افتراضية. ':'')+(account.available?'حسابات الموظفين في الدليل: '+fmt(account.total)+' (نشطة '+fmt(account.active)+' · متوقفة '+fmt(account.paused)+') · مرتبطة بعضوية مشروع: '+fmt(account.withProjectMembership)+' · بلا عضوية مشروع: '+fmt(account.withoutProjectMembership)+' · أشخاص بعضوية نشطة بلا سجل في دليل الحسابات: '+fmt(account.membersWithoutAccount)+' · عضويات مالك المنصة خارج دليل حسابات الموظفين: '+fmt(account.platformOwnerMemberships)+' · ':'')+'عضويات المشاريع: '+fmt(membership.total)+' (نشطة '+fmt(membership.active)+' · متوقفة '+fmt(membership.paused)+') · أشخاص فريدون: '+fmt(membership.uniquePeople)+' · حسب دور العضوية: عدّاد '+fmt(roleCount('counter'))+' · مشرف '+fmt(roleCount('supervisor'))+' · مراقب '+fmt(roleCount('auditor'))+' · أخرى '+fmt(Math.max(0,membership.total-roleCount('counter')-roleCount('supervisor')-roleCount('auditor')));
-   $('overviewTeamBasis').textContent='حالة حساب الدخول منفصلة عن حالة عضويته في كل مشروع، والدور الافتراضي للحساب ليس بالضرورة دور عضويته. مؤشرات الفريق تخص صلاحية count.entry.create والإسنادات المحفوظة؛ لا تثبت الاتصال أو الحضور الميداني.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
+   const teamLine=[fmt(x.running)+' يعملون',fmt(x.unassigned)+' متاحون'];
+   if(x.paused>0)teamLine.push(fmt(x.paused)+' متوقف');
+   $('overviewTeamText').textContent=teamLine.join(' · ');
    $('overviewTeamDetails').disabled=false;
    $('overviewTeamLine').hidden=false;
   }else if(state.teamOverviewReady===true){
    state.overviewTeamCounts=null;
-   $('overviewTeamText').textContent='تعذر التحقق من توزيع إسناد العدادين ضمن صلاحيات القراءة الحالية.';
-   $('overviewTeamPopulationText').textContent='لا تُعرض أعداد الفرق أو العضويات عندما لا تسمح صلاحيات القراءة بالتحقق من النطاق الكامل.';
-   $('overviewTeamBasis').textContent='لم تُعرض أصفار افتراضية؛ سجل الفرق أو العضويات غير متاح للقراءة ضمن هذا النطاق.';
+   $('overviewTeamText').textContent='تعذر التحقق من بيانات الفريق ضمن صلاحيات القراءة الحالية.';
    $('overviewTeamDetails').disabled=true;
    $('overviewTeamLine').hidden=false;
   }else{
@@ -2900,82 +2890,36 @@ async function commitClientCatalogImport(){
    else if(kind==='coverage')openOperationsForRows(measurableRows.filter(item=>visibleRows.includes(item)));
   });
   $('overviewShowAllAttention').onclick=()=>openOperationsForRows(visibleAttention);
-  $('overviewTeamDetails').onclick=async()=>{
+  $('overviewTeamDetails').onclick=()=>{
    const dialog=$('overviewTeamDetailsModal');dialog.classList.remove('hidden');dialog.setAttribute('aria-hidden','false');
-   $('overviewTeamDetailsContent').innerHTML='<div class="empty">جار تحميل تفاصيل الإسناد…</div>';
    $('overviewTeamDetailsClose').focus();
-   try{await renderOverviewTeamDetails();}
-   catch(error){$('overviewTeamDetailsSummary').textContent='تعذر تحميل جميع علاقات الفريق والمهمة. لم تُعرض قراءة جزئية.';$('overviewTeamDetailsContent').innerHTML='<div class="cf-overview-empty" role="alert">تعذر قراءة علاقات الفرق وإسنادات المهام. أعد المحاولة بعد تحديث البيانات.</div>';console.error('[CountFlow Admin] overview assignment details failed',error);}
+   try{renderOverviewTeamDetails();}
+   catch(error){$('overviewTeamDetailsContent').innerHTML='<div class="cf-overview-empty" role="alert">تعذر عرض تفاصيل الفريق. أعد تحميل الصفحة.</div>';console.error('[CountFlow Admin] overview team details failed',error);}
   };
   document.querySelectorAll('[data-overview-open-operation]').forEach(button=>button.onclick=()=>{
    const id=button.dataset.overviewOpenOperation,item=visibleAttention.find(row=>row.session_id===id);
    if(!item)return;openOperationsForRows([item]);selectOperation(id).catch(error=>fail('تعذر فتح المهمة',error));
   });
  }
- async function renderOverviewTeamDetails(){
-  const summary=$('overviewTeamDetailsSummary'),content=$('overviewTeamDetailsContent');
-  if(!summary||!content)return;
-  const model=state.overviewTeamModel||getOverviewAssignmentModel();
-  if(!state.teamRosterScopeReady){summary.textContent='لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي؛ لم يتم استنتاج غياب الفرق من بيانات غير مقروءة.';content.innerHTML='<div class="cf-overview-empty">تعذر التحقق من سجل الفرق ضمن الصلاحيات الحالية.</div>';return;}
-  content.innerHTML='<div class="empty">جار تحميل روابط الفريق والمهمة من قاعدة البيانات…</div>';
-  const [sessionTeamLinks,sessionTeamMembers]=model.teamScopeProjectIds.length?await Promise.all([
-   loadGlobalRows('count_session_teams','id,project_id,session_id,team_id,status,created_at,removed_at',model.teamScopeProjectIds,'created_at'),
-   loadGlobalRows('count_session_team_members','id,project_id,session_team_id,member_id,assignment_id,assignment_origin,status,created_at,removed_at',model.teamScopeProjectIds,'created_at')
-  ]):[[],[]];
-  const sessionTeamById=new Map(sessionTeamLinks.map(link=>[link.id,link])),canonicalAssignmentById=new Map((model.allAssignments||[]).map(assignment=>[assignment.id,assignment]));
-  const snapshotByAssignmentId=new Map(),invalidSnapshotAssignmentIds=new Set(),invalidTeamLinkIds=new Set();let invalidTeamLinks=0,invalidTeamSnapshots=0;
-  for(const link of sessionTeamLinks){const team=model.teamById.get(link.team_id),session=model.sessionsById.get(link.session_id);if(link.status==='active'&&(!team||team.status!=='active'||team.project_id!==link.project_id||!session||session.project_id!==link.project_id||!['planned','active','paused','review'].includes(session.status))){invalidTeamLinks++;invalidTeamLinkIds.add(link.id);}}
-  for(const snapshot of sessionTeamMembers){
-   if(snapshot.status==='removed')continue;
-   const link=sessionTeamById.get(snapshot.session_team_id),team=link?model.teamById.get(link.team_id):null,assignment=snapshot.assignment_id?canonicalAssignmentById.get(snapshot.assignment_id):null,session=link?model.sessionsById.get(link.session_id):null;
-   const valid=Boolean(snapshot.assignment_id&&link&&link.status==='active'&&link.project_id===snapshot.project_id&&team&&team.status==='active'&&team.project_id===snapshot.project_id&&session&&session.id===link.session_id&&session.project_id===snapshot.project_id&&assignment&&assignment.project_id===snapshot.project_id&&assignment.member_id===snapshot.member_id&&assignment.session_id===link.session_id);
-   if(!valid){invalidTeamSnapshots++;if(snapshot.assignment_id)invalidSnapshotAssignmentIds.add(snapshot.assignment_id);continue;}
-   snapshotByAssignmentId.set(snapshot.assignment_id,{team,origin:snapshot.assignment_origin});
+  function renderOverviewTeamDetails(){
+   const content=$('overviewTeamDetailsContent');
+   if(!content)return;
+   const model=state.overviewTeamModel||getOverviewAssignmentModel();
+   if(state.teamOverviewReady!==true||state.teamRosterScopeReady!==true||!model){
+    content.innerHTML='<div class="cf-overview-empty" role="alert">تعذر التحقق من بيانات الفريق ضمن الصلاحيات الحالية.</div>';
+    return;
+   }
+   const counts=model.counts||{},fmt=value=>Number(value||0).toLocaleString('ar-EG');
+   const other=(Number(counts.planned)||0)+(Number(counts.review)||0)+(Number(counts.integrity)||0);
+   const rows=[
+    ['يعملون',counts.running],
+    ['متاحون (بلا إسناد)',counts.unassigned]
+   ];
+   if(Number(counts.paused)>0)rows.push(['متوقفون',counts.paused]);
+   if(other>0)rows.push(['أخرى (مخططة / مراجعة)',other]);
+   content.innerHTML=rows.map(([label,value])=>'<div class="cf-overview-team-detail-row" role="listitem"><span>'+label+':</span><strong>'+fmt(value)+'</strong></div>').join('');
   }
-  const priority={running:0,paused:1,planned:2,review:3,integrity:4,unassigned:5};
-  const statusLabels={running:'مهمة جارية',planned:'مهمة مخططة',paused:'مهمة متوقفة',review:'قيد المراجعة',integrity:'علاقة تحتاج مراجعة',unassigned:'بلا إسناد مفتوح'};
-  const rows=[...model.people.values()].map(person=>{
-   const tasks=person.assignments.map(row=>{
-    const source=snapshotByAssignmentId.get(row.assignment.id),origin=invalidSnapshotAssignmentIds.has(row.assignment.id)?'تعارض في ربط لقطة الفريق بالإسناد الأساسي — يحتاج مراجعة':source?.origin==='team_created'?'إسناد أنشأه الفريق: '+source.team.name:source?.origin==='preexisting'?'إسناد فردي سابق؛ الفريق ارتبط بالمهمة لاحقاً':'إسناد فردي';
-    return (statusLabels[row.bucket]||row.bucket)+': '+(row.session?.name||'مهمة غير معروفة')+' — '+origin;
-   });
-   const projectNames=[...new Set(person.memberships.map(member=>(state.projects||[]).find(item=>item.id===member.project_id)?.name||'مساحة غير مسماة'))];
-   return {...person,projectNames,teamNames:[...person.teams],tasksText:tasks.join('، ')||'لا يوجد إسناد مفتوح حالياً'};
-  }).sort((a,b)=>priority[a.status]-priority[b.status]||a.name.localeCompare(b.name,'ar'));
-  const x=model.counts,membership=model.membershipCounts,account=model.accountCounts,fmt=fmtOverviewNumber,projectName=id=>(state.projects||[]).find(project=>project.id===id)?.name||'مشروع خارج النطاق المعروض';
-  const metric=(label,value)=>'<article class="stat"><small>'+label+'</small><strong>'+fmt(value)+'</strong></article>';
-  const roleRows=Object.values(membership.byRole).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
-  const roleHtml='<section class="cf-overview-population-section"><h4>عضويات المشاريع — تفصيل العدد الظاهر خارج النافذة</h4><p class="hint">كل صف هنا عضوية مستقلة، وليس شخصاً فريداً. قد يظهر الشخص نفسه في أكثر من مشروع. هذه الأرقام لا تعني أن جميع الأعضاء عدّادون.</p><div class="cf-role-stat-grid">'+metric('إجمالي العضويات',membership.total)+metric('عضويات نشطة',membership.active)+metric('أشخاص فريدون',membership.uniquePeople)+metric('عضويات غير نشطة',membership.paused+membership.removed+membership.other)+'</div><table class="cf-overview-team-table cf-overview-membership-role-table"><thead><tr><th>دور العضوية</th><th>كل العضويات</th><th>النشطة</th><th>أشخاص فريدون</th></tr></thead><tbody>'+(roleRows.length?roleRows.map(group=>'<tr><td>'+esc(group.name)+'</td><td>'+fmt(group.memberships)+'</td><td>'+fmt(group.active)+'</td><td>'+fmt(group.uniqueUsers)+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد عضويات ضمن النطاق.</td></tr>')+'</tbody></table></section>';
-  const missingAccountPeople=new Map();
-  if(account.available)for(const member of model.membershipRows){
-   if(member.status!=='active'||!member.user_id||model.accountByUserId.has(member.user_id)||(state.platformOwner&&member.user_id===state.user?.id))continue;
-   if(!missingAccountPeople.has(member.user_id))missingAccountPeople.set(member.user_id,{name:member.display_name||member.username||'عضو دون اسم',memberships:[]});
-   const roleName=member.role_name||(state.roles||[]).find(role=>role.id===member.role_id)?.name||member.role||'دور غير محدد';
-   missingAccountPeople.get(member.user_id).memberships.push(projectName(member.project_id)+' — '+roleName);
-  }
-  const missingAccountRows=[...missingAccountPeople.values()];
-  const accountHtml=account.available
-   ?'<section class="cf-overview-population-section"><h4>دليل حسابات الموظفين — منفصل عن عضويات المشاريع</h4><p class="hint">هذا الدليل يضم الحسابات المُدارة، وليس كل هوية لها عضوية مشروع. عضويات مالك المنصة تُدار خارج دليل حسابات الموظفين؛ لذلك لا تُعدّ كسجل حساب مفقود.</p><div class="cf-role-stat-grid">'+metric('حسابات الدخول',account.total)+metric('حسابات نشطة',account.active)+metric('حسابات متوقفة',account.paused)+metric('بلا عضوية مشروع',account.withoutProjectMembership)+metric('أشخاص بلا سجل حساب',account.membersWithoutAccount)+metric('عضويات مالك المنصة خارج الدليل',account.platformOwnerMemberships)+'</div>'+
-    (missingAccountRows.length?'<table class="cf-overview-team-table cf-overview-missing-account-table"><thead><tr><th>عضو المشروع</th><th>العضويات النشطة المرتبطة به</th></tr></thead><tbody>'+missingAccountRows.map(person=>'<tr><td>'+esc(person.name)+'</td><td>'+esc(person.memberships.join('، '))+'</td></tr>').join('')+'</tbody></table>':'<p class="hint">كل أعضاء المشروع من غير مالك المنصة لديهم سجل في دليل حسابات الموظفين؛ عضويات مالك المنصة خارج هذا الدليل.</p>')+'</section>'
-   :'<section class="cf-overview-population-section"><h4>دليل حسابات الموظفين</h4><p class="hint">دليل حسابات الموظفين غير متاح ضمن صلاحيات هذه الجلسة؛ لم تُعرض أعداد افتراضية.</p></section>';
-  const activeTeamRows=[...model.teamById.values()].filter(team=>team.status==='active').map(team=>{
-   const roster=(model.teamMembers||[]).filter(row=>row.status==='active'&&row.team_id===team.id&&row.project_id===team.project_id).map(row=>model.eligibleMembershipById.get(row.member_id)).filter(Boolean);
-   const links=sessionTeamLinks.filter(link=>link.team_id===team.id&&link.project_id===team.project_id&&link.status==='active');
-   const taskNames=links.map(link=>invalidTeamLinkIds.has(link.id)?'رابط يحتاج مراجعة':model.sessionsById.get(link.session_id)?.name||'مهمة غير متاحة');return {team,roster,taskNames};
-  }).sort((a,b)=>a.team.name.localeCompare(b.team.name,'ar'));
-  const teamHtml='<section class="cf-overview-population-section"><h4>الفرق المسجلة والربط بالمهام</h4><p class="hint">عدد الفرق وعضويات العدّادين هنا هو نفس العدد المعروض في الملخص الخارجي. ربط الفريق بمهمة يظهر مستقلاً عن عضوية الفريق الدائمة.</p>'+(activeTeamRows.length?'<table class="cf-overview-team-table cf-overview-team-roster-table"><thead><tr><th>الفريق</th><th>المشروع</th><th>العدّادون المؤهلون في الفريق</th><th>مهام الفريق المرتبطة</th></tr></thead><tbody>'+activeTeamRows.map(item=>'<tr><td><b>'+esc(item.team.name)+'</b><span class="sub" dir="ltr">'+esc(item.team.code||'—')+'</span></td><td>'+esc(projectName(item.team.project_id))+'</td><td>'+fmt(item.roster.length)+(item.roster.length?'<span class="sub">'+item.roster.map(member=>esc(member.display_name||member.username||'عضو دون اسم')).join('، ')+'</span>':'<span class="sub">لا توجد عضوية عدّاد مؤهلة</span>')+'</td><td>'+esc(item.taskNames.join('، ')||'لا توجد مهمة مرتبطة')+'</td></tr>').join('')+'</tbody></table>':'<div class="cf-overview-empty">لا توجد فرق نشطة مسجلة في نطاق المشاريع الحالي.</div>')+'<p class="hint">روابط الفرق النشطة إلى المهام: '+fmt(sessionTeamLinks.filter(link=>link.status==='active').length)+' · لقطات أعضاء الفريق غير المسحوبة: '+fmt(sessionTeamMembers.filter(row=>row.status!=='removed').length)+'.</p></section>';
-  const counterHtml='<section class="cf-overview-population-section"><h4>العدّادون المؤهلون — نفس الأشخاص المحسوبين في الملخص</h4><p class="hint">يضم هذا الجدول الأشخاص الفريدين ذوي عضوية نشطة وصلاحية count.entry.create، بعد استبعاد المشرفين والمراقبين. يُحسب كل شخص مرة واحدة حسب أعلى حالة إسناد؛ وقد يكون له أكثر من إسناد محفوظ.</p>'+(rows.length?'<table class="cf-overview-team-table cf-overview-counter-table"><thead><tr><th>العدّاد</th><th>المشاريع</th><th>الفرق المسجل بها</th><th>الحالة المحسوبة</th><th>تفاصيل المهام المفتوحة</th></tr></thead><tbody>'+rows.map(person=>'<tr><td><b>'+esc(person.name)+'</b></td><td>'+esc(person.projectNames.join('، ')||'—')+'</td><td>'+esc(person.teamNames.join('، ')||'لا ينتمي إلى فريق مسجل')+'</td><td><span class="team-state '+person.status+'">'+statusLabels[person.status]+'</span></td><td>'+esc(person.tasksText)+'</td></tr>').join('')+'</tbody></table>':'<div class="cf-overview-empty">لا توجد عضويات عدّ مؤكدة الصلاحية ضمن نطاق صلاحياتك.</div>')+'</section>';
-  const assignmentRows=rows.flatMap(person=>person.assignments.map(row=>{
-   const source=snapshotByAssignmentId.get(row.assignment.id),sourceLabel=invalidSnapshotAssignmentIds.has(row.assignment.id)?'تعارض لقطة الفريق مع الإسناد الأساسي':source?.origin==='team_created'?'أنشأه الفريق: '+source.team.name:source?.origin==='preexisting'?'إسناد فردي سابق؛ رُبط الفريق لاحقاً':'إسناد فردي';return {person,row,sourceLabel};
-  }));
-  const assignmentHtml='<section class="cf-overview-population-section"><h4>سجل الإسنادات الفعلية — صف لكل إسناد محفوظ</h4><p class="hint">هذا الجدول يعدّ سجلات الإسناد، بينما الملخص الخارجي يعدّ الأشخاص الفريدين. لذلك قد يختلف عدد صفوفه عن عدد الأشخاص إذا كان للشخص أكثر من مهمة.</p>'+(assignmentRows.length?'<table class="cf-overview-team-table cf-overview-assignment-table"><thead><tr><th>العدّاد</th><th>المشروع</th><th>المهمة</th><th>حالة الإسناد</th><th>مصدر الإسناد</th></tr></thead><tbody>'+assignmentRows.map(item=>'<tr><td>'+esc(item.person.name)+'</td><td>'+esc(projectName(item.row.assignment.project_id))+'</td><td>'+esc(item.row.session?.name||'مهمة غير معروفة')+'</td><td>'+esc(statusLabels[item.row.bucket]||item.row.bucket)+'</td><td>'+esc(item.sourceLabel)+'</td></tr>').join('')+'</tbody></table>':'<div class="cf-overview-empty">لا توجد سجلات إسناد مفتوحة محفوظة في count_assignments.</div>')+'</section>';
-  summary.textContent='مطابقة الملخص الخارجي: '+fmt(x.eligible)+' عدّاد مؤهل · '+fmt(model.activeTeams)+' فريق نشط · '+fmt(model.activeCounterTeamMemberships)+' عضوية عدّاد في فريق · '+fmt(model.counterTeamPeople)+' عدّاد داخل الفرق · '+fmt(x.running)+' جارية · '+fmt(x.planned)+' مخططة · '+fmt(x.paused)+' متوقفة · '+fmt(x.review)+' قيد المراجعة · '+fmt(x.unassigned)+' بلا إسناد مفتوح. عضويات المشاريع: '+fmt(membership.total)+'؛ أشخاص فريدون: '+fmt(membership.uniquePeople)+'.';
-  if(model.unknownEligibilityMemberships)summary.textContent+=' تعذر التحقق من أهلية '+fmt(model.unknownEligibilityMemberships)+' عضوية.';
-  summary.textContent+=' روابط فرق غير صالحة: '+fmt(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة: '+fmt(invalidTeamSnapshots)+'.';
-  content.innerHTML='<section class="cf-overview-population-section"><h4>مطابقة مؤشرات الفريق مع الملخص الخارجي</h4><div class="cf-role-stat-grid">'+metric('العدّادون المؤهلون',x.eligible)+metric('الفرق النشطة',model.activeTeams)+metric('عضويات العدّادين في الفرق',model.activeCounterTeamMemberships)+metric('عدّادون داخل فرق',model.counterTeamPeople)+metric('أشخاص لديهم مهمة جارية',x.running)+metric('أشخاص لديهم مهمة مخططة',x.planned)+metric('أشخاص بمهمة متوقفة',x.paused)+metric('أشخاص قيد المراجعة',x.review)+metric('بلا إسناد مفتوح',x.unassigned)+'</div><p class="hint">التوزيع حسب حالة الشخص وليس عدد المهام. إذا كان للشخص أكثر من إسناد، يظهر كل سجل في جدول «سجل الإسنادات الفعلية» أدناه، بينما يُحسب الشخص مرة واحدة في الملخص.</p></section>'+roleHtml+accountHtml+teamHtml+counterHtml+assignmentHtml+'<section class="cf-overview-population-section"><h4>سلامة العلاقات</h4><p class="hint">روابط فرق غير صالحة: '+fmt(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة مع الإسناد الأساسي: '+fmt(invalidTeamSnapshots)+'. لا تُحتسب العلاقة غير المتطابقة كإسناد فريق صحيح.</p></section>';
- }
 
- function fmtOverviewNumber(value){return Number(value||0).toLocaleString('ar-EG');}
  function renderGlobalOperations(){
   const rawSessions=state.allSessions||[];
   const qaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
