@@ -3167,53 +3167,93 @@ test("Admin login keeps the authenticated workspace visible when a session query
   await expect(page.locator("#identity")).toContainText("owner@rawaea.com");
 });
 
-test("Admin Overview renders the four monthly metrics and filters Operations by exact session", async ({ page }) => {
+test("Admin Overview excludes QA projects, reports unique counters, and opens real session records", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientA = "00000000-0000-4000-8000-000000000011";
   const clientB = "00000000-0000-4000-8000-000000000012";
   const projectA = "00000000-0000-4000-8000-000000000021";
   const projectB = "00000000-0000-4000-8000-000000000022";
+  const projectQA = "00000000-0000-4000-8000-000000000023";
   const sessionA = "00000000-0000-4000-8000-000000000031";
   const sessionB = "00000000-0000-4000-8000-000000000032";
+  const sessionPaused = "00000000-0000-4000-8000-000000000033";
+  const sessionQA = "00000000-0000-4000-8000-000000000034";
+  const userA = "00000000-0000-4000-8000-000000000051";
+  const userB = "00000000-0000-4000-8000-000000000052";
+  const userD = "00000000-0000-4000-8000-000000000053";
+  const userQA = "00000000-0000-4000-8000-000000000054";
+  const memberA1 = "00000000-0000-4000-8000-000000000061";
+  const memberA2 = "00000000-0000-4000-8000-000000000062";
+  const memberB = "00000000-0000-4000-8000-000000000063";
+  const memberD = "00000000-0000-4000-8000-000000000064";
+  const memberQA = "00000000-0000-4000-8000-000000000065";
 
-  await page.addInitScript(({ clientA, clientB, projectA, projectB, sessionA, sessionB }) => {
+  await page.addInitScript(({ clientA, clientB, projectA, projectB, projectQA, sessionA, sessionB, sessionPaused, sessionQA,
+    userA, userB, userD, userQA, memberA1, memberA2, memberB, memberD, memberQA }) => {
     const state = (window as any).__countflowImportMock;
     state.tables.count_clients.push({
-      id: clientB, code: "QA-ZARA", name: "QA Zara", industry: "retail", status: "active",
-      default_timezone: "Africa/Cairo", default_currency: "EGP",
-      created_at: "2026-12-02T00:00:00.000Z",
+      id: clientB, code: "ZR-AX", name: "Zara Alexandria", industry: "retail", status: "active",
+      default_timezone: "Africa/Cairo", default_currency: "EGP", created_at: "2026-12-02T00:00:00.000Z",
     });
     state.tables.count_projects.push(
-      { id: projectA, client_id: clientA, name: "QA Carrefour Workspace", code: "QA-CF-01", status: "active", created_at: "2026-12-01T00:00:00.000Z" },
-      { id: projectB, client_id: clientB, name: "QA Zara Workspace", code: "QA-ZR-01", status: "active", created_at: "2026-12-02T00:00:00.000Z" },
+      { id: projectA, client_id: clientA, name: "Carrefour Maadi Workspace", code: "CF-MD-01", status: "active", created_at: "2026-12-01T00:00:00.000Z" },
+      { id: projectB, client_id: clientB, name: "Zara Alexandria Workspace", code: "ZR-AX-01", status: "active", created_at: "2026-12-02T00:00:00.000Z" },
+      { id: projectQA, client_id: null, name: "QA_P3 Owner Cockpit", code: "QAP3-OWNER-20261215", status: "active", created_at: "2026-12-02T00:00:01.000Z" },
     );
     state.tables.count_sessions.push(
-      { id: sessionA, project_id: projectA, name: "QA Carrefour Count", status: "active", operation_type: "full_inventory", operation_code: "QA-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
-      { id: sessionB, project_id: projectB, name: "QA Zara Count", status: "completed", operation_type: "full_inventory", operation_code: "QA-OP-B", created_at: "2026-12-03T01:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
+      { id: sessionA, project_id: projectA, name: "Carrefour Maadi Count", status: "active", operation_type: "full_inventory", operation_code: "CF-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
+      { id: sessionB, project_id: projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: "2026-12-03T01:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
+      { id: sessionPaused, project_id: projectB, name: "Zara Alexandria Recount", status: "paused", operation_type: "recount", operation_code: "ZR-OP-C", created_at: "2026-12-03T02:00:00.000Z", planned_start_at: "2026-12-05T10:00:00.000Z" },
+      { id: sessionQA, project_id: projectQA, name: "QA_P3 Owner Cockpit Operation", status: "active", operation_type: "full_inventory", operation_code: "QAP3-OP", created_at: "2026-12-03T03:00:00.000Z", planned_start_at: "2026-12-05T11:00:00.000Z" },
     );
     state.tables.count_operation_overview = [
       {
-        client_id: clientA, project_id: projectA, project_name: "QA Carrefour Workspace", project_code: "QA-CF-01",
-        session_id: sessionA, operation_name: "QA Carrefour Count", operation_status: "active",
+        client_id: clientA, project_id: projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01",
+        session_id: sessionA, operation_name: "Carrefour Maadi Count", operation_status: "active",
         active_products: 20, counted_products: 5, operation_created_at: "2026-12-03T00:00:00.000Z",
       },
       {
-        client_id: clientB, project_id: projectB, project_name: "QA Zara Workspace", project_code: "QA-ZR-01",
-        session_id: sessionB, operation_name: "QA Zara Count", operation_status: "completed",
+        client_id: clientB, project_id: projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
+        session_id: sessionB, operation_name: "Zara Alexandria Count", operation_status: "completed",
         active_products: 10, counted_products: 10, operation_created_at: "2026-12-03T01:00:00.000Z",
       },
+      {
+        client_id: clientB, project_id: projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
+        session_id: sessionPaused, operation_name: "Zara Alexandria Recount", operation_status: "paused",
+        active_products: 0, counted_products: 0, operation_created_at: "2026-12-03T02:00:00.000Z",
+      },
+      {
+        client_id: null, project_id: projectQA, project_name: "QA_P3 Owner Cockpit", project_code: "QAP3-OWNER-20261215",
+        session_id: sessionQA, operation_name: "QA_P3 Owner Cockpit Operation", operation_status: "active",
+        active_products: 1, counted_products: 1, operation_created_at: "2026-12-03T03:00:00.000Z",
+      },
     ];
+    state.tables.count_assignments.push(
+      { id: "mock-assignment-a", project_id: projectA, session_id: sessionA, member_id: memberA1, status: "assigned" },
+      { id: "mock-assignment-d", project_id: projectB, session_id: sessionPaused, member_id: memberD, status: "assigned" },
+      { id: "mock-assignment-qa", project_id: projectQA, session_id: sessionQA, member_id: memberQA, status: "active" },
+    );
     state.platformKpiCalls = [];
     const db = (window as any).__countflowMockDb;
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
+      if (name === "count_project_member_directory_v2") {
+        return { data: [
+          { id: memberA1, user_id: userA, project_id: projectA, display_name: "Counter A", username: "counter-a", role: "counter", status: "active", application_permissions: [] },
+          { id: memberA2, user_id: userA, project_id: projectB, display_name: "Counter A · second membership", username: "counter-a", role: "counter", status: "active", application_permissions: [] },
+          { id: memberB, user_id: userB, project_id: projectA, display_name: "Counter B", username: "counter-b", role: "counter", status: "active", application_permissions: [] },
+          { id: memberD, user_id: userD, project_id: projectB, display_name: "Counter D", username: "counter-d", role: "counter", status: "active", application_permissions: [] },
+          { id: memberQA, user_id: userQA, project_id: projectQA, display_name: "QA Counter", username: "qa-counter", role: "counter", status: "active", application_permissions: [] },
+        ], error: null };
+      }
       if (name === "count_admin_platform_kpis") {
         state.platformKpiCalls.push({ name, args });
-        return { data: [{ operations_this_month: 4, active_operations: 1, completed_operations: 1 }], error: null };
+        return { data: [{ operations_this_month: 99, active_operations: 99, completed_operations: 99 }], error: null };
       }
       return originalRpc(name, args);
     };
-  }, { clientA, clientB, projectA, projectB, sessionA, sessionB });
+  }, { clientA, clientB, projectA, projectB, projectQA, sessionA, sessionB, sessionPaused, sessionQA,
+    userA, userB, userD, userQA, memberA1, memberA2, memberB, memberD, memberQA });
 
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -3223,23 +3263,46 @@ test("Admin Overview renders the four monthly metrics and filters Operations by 
   await expect(page.locator("#overviewMonthTitle")).toHaveText("هذا الشهر");
   await expect(page.locator("#overviewCompletedCount")).toHaveText("١");
   await expect(page.locator("#overviewActiveCount")).toHaveText("١");
-  await expect(page.locator("#overviewAttentionCount")).toHaveText("١");
+  await expect(page.locator("#overviewAttentionCount")).toHaveText("٢");
   await expect(page.locator("#overviewCoverageCount")).toHaveText("50.0%");
-  await expect(page.locator("#overviewAttentionList")).toContainText("QA Carrefour Count");
-  await expect(page.locator("#overviewAttentionList")).not.toContainText("QA Zara Count");
+  await expect(page.locator("#overviewAttentionList")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("#overviewAttentionList")).toContainText("Zara Alexandria Recount");
+  await expect(page.locator("#overviewAttentionList")).not.toContainText("QA_P3");
+  await expect(page.locator("#overviewConnectionState")).toContainText("استُبعدت ١ مهمة اختبار");
   await expect(page.locator("#overviewNewOperation")).toBeVisible();
   await expect(page.locator("#overviewProjectFilter")).toHaveCount(0);
 
+  await expect(page.locator("#overviewTeamText")).toContainText("١ يعملون · ١ متاحون · ١ متوقف");
+  await page.locator("#overviewTeamDetails").click();
+  await expect(page.locator("#overviewTeamDetailsModal")).toBeVisible();
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("٣ عدّاداً نشطاً فريداً");
+  await expect(page.locator("#overviewTeamDetailsContent tbody tr")).toHaveCount(3);
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter A");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter B");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter D");
+  await expect(page.locator("#overviewTeamDetailsContent")).not.toContainText("QA Counter");
+  await expect(page.locator("#overviewTeamDetailsContent").getByText("Counter A", { exact: true })).toHaveCount(1);
+  await page.locator("#overviewTeamDetailsClose").click();
+
   await page.locator('[data-overview-metric="active"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
-  await expect(page.locator("#operationsTable")).toContainText("QA Carrefour Count");
-  await expect(page.locator("#operationsTable")).not.toContainText("QA Zara Count");
+  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
+  await expect(page.locator("#operationsTable")).not.toContainText("Zara Alexandria Count");
 
   await page.locator('.side .nav[data-tab="overview"]').click();
   await page.locator('[data-overview-metric="completed"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
-  await expect(page.locator("#operationsTable")).toContainText("QA Zara Count");
-  await expect(page.locator("#operationsTable")).not.toContainText("QA Carrefour Count");
+  await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Count");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
+  await expect(page.locator("#operationsTable")).not.toContainText("Carrefour Maadi Count");
+
+  await page.locator('.side .nav[data-tab="overview"]').click();
+  await page.locator('[data-overview-metric="attention"]').click();
+  await expect(page.locator("#operationResultCount")).toHaveText("٢ مهمة");
+  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Recount");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
 
   const legacyKpiCalls = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls);
   expect(legacyKpiCalls).toHaveLength(0);
