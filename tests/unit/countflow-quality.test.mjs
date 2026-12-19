@@ -5101,6 +5101,29 @@ test("Admin Client Directory is last-request-wins and commits a complete client-
  assert.match(admin,/async function loadClientDirectorySummary\(\)[\s\S]*?const requestToken=\+\+state\.clientSummaryRequestToken/);
 });
 
+test("Admin defaults a fresh Owner workspace selection to business data before a newer QA fixture", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("async function loadProjects()");
+ const end=admin.indexOf("function clearProjectViews()",start);
+ const loader=admin.slice(start,end);
+ assert.match(loader,/const defaultBusinessProject=state\.projects\.find\(project=>!isOverviewQaProject\(project\)\)\|\|state\.projects\[0\]/);
+ assert.match(loader,/const keep=state\.project&&state\.projects\.some\(project=>project\.id===state\.project\.id\)\?state\.project\.id:defaultBusinessProject\.id/);
+ assert.match(admin,/function isOverviewQaProject\(record\)/);
+});
+
+test("Operations register includes completed date and distinguishes a truly empty database scope from active filters", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("function renderGlobalOperations()");
+ const end=admin.indexOf("function stopGlobalRealtime()",start);
+ const renderer=admin.slice(start,end);
+ assert.match(renderer,/\['closed_at','تاريخ الإغلاق'\]/);
+ assert.match(renderer,/date\(x\.closed_at\)/);
+ assert.match(renderer,/const hasExplicitFilters=Boolean\(q\|\|status\|\|typeFilter\|\|from\|\|to\|\|state\.operationOverviewSessionIds\)/);
+ assert.match(renderer,/لا توجد مهام عملاء مسجلة ضمن مساحات البيانات الحالية/);
+ assert.match(renderer,/لا توجد مهام مسجلة ضمن مساحات البيانات الحالية/);
+ assert.match(renderer,/لا توجد مهام تطابق المرشحات الحالية/);
+});
+
 test("Admin global Operations and selected Project loads ignore stale asynchronous responses", () => {
  const admin=read("countflow-admin.html");
  const globalStart=admin.indexOf("async function loadGlobalOperations()");
