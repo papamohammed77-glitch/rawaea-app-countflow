@@ -879,7 +879,7 @@
  const SUPABASE_PUBLISHABLE_KEY=window.CF_Core.PUBLISHABLE_KEY;
  const db=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const $=id=>document.getElementById(id);
- const state={user:null,platformOwner:false,projectRoleMode:null,projectAdminMemberships:[],projectModeAccess:new Map(),canManageRoles:false,allowedApplicationCodes:new Set(),roleClientId:null,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientsRequestToken:0,clientSummaryRequestToken:0,clientDirectoryRequestToken:0,projectsRequestToken:0,projectDataRequestToken:0,globalOperationsRequestToken:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],allTeams:[],allTeamMembers:[],teamRosterScopeReady:false,teamScopeProjectIds:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allAccounts:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),operationManageProjects:new Set(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,ownerCockpitRows:[],ownerCockpitPage:1,ownerCockpitPageSize:50,ownerCockpitTotal:0,ownerCockpitUnknownTotal:0,ownerCockpitRequestToken:0,ownerCockpitProducts:new Map(),ownerCockpitLocations:new Map(),ownerCockpitMembers:new Map(),ownerCockpitSearch:'',productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
+ const state={user:null,platformOwner:false,projectRoleMode:null,projectAdminMemberships:[],projectModeAccess:new Map(),canManageRoles:false,allowedApplicationCodes:new Set(),roleClientId:null,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientsRequestToken:0,clientSummaryRequestToken:0,clientDirectoryRequestToken:0,projectsRequestToken:0,projectDataRequestToken:0,globalOperationsRequestToken:0,globalOperationsLoaded:false,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],allTeams:[],allTeamMembers:[],teamRosterScopeReady:false,teamScopeProjectIds:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allAccounts:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),operationManageProjects:new Set(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,ownerCockpitRows:[],ownerCockpitPage:1,ownerCockpitPageSize:50,ownerCockpitTotal:0,ownerCockpitUnknownTotal:0,ownerCockpitRequestToken:0,ownerCockpitProducts:new Map(),ownerCockpitLocations:new Map(),ownerCockpitMembers:new Map(),ownerCockpitSearch:'',productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
  const IMPORT_DETAIL_PAGE_SIZE=500,MAX_PRODUCT_IMAGE_BYTES=1024*1024;let importDetailBatchId=null,importDetailTargetId='productImportDetails',importDetailOffsets={errors:0,warnings:0},importDetailTotals={errors:0,warnings:0};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const notify=(msg,bad=false)=>{const el=$('toast');el.textContent=msg;el.style.background=bad?'#8f2630':'var(--navy)';el.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.add('hidden'),3600)};
@@ -1078,6 +1078,7 @@
  
  async function loadProjects(){
   const requestToken=++state.projectsRequestToken,userId=state.user?.id||null;
+  state.globalOperationsLoaded=false;
   const isCurrent=()=>requestToken===state.projectsRequestToken&&state.user?.id===userId;
   // A project refresh invalidates older global and selected-project snapshots immediately.
   state.globalOperationsRequestToken++;
@@ -2553,14 +2554,14 @@ async function commitClientCatalogImport(){
   if(!isCurrent())return false;
   state.teamOverviewReady=false;state.teamRosterScopeReady=false;state.teamScopeProjectIds=[];state.allAssignments=[];
   try{
-   return await withTableSkeletons([['memberTable',5,6],['operationsTable',6,9]],async()=>{
+   const loadSnapshot=async()=>{
     const accountRequest=platformOwner
      ?db.rpc('count_user_directory').then(result=>{if(result.error)throw result.error;return result.data||[];})
      :Promise.resolve([]);
     if(!ids.length){
      const accounts=await accountRequest;
      if(!isCurrent())return false;
-     state.allAccounts=accounts;state.allMembers=[];state.allSessions=[];state.allTeams=[];state.allTeamMembers=[];state.teamRosterScopeReady=true;state.teamScopeProjectIds=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.allAssignments=[];state.teamOverviewReady=true;state.memberManageProjects=new Set();
+     state.allAccounts=accounts;state.allMembers=[];state.allSessions=[];state.allTeams=[];state.allTeamMembers=[];state.teamRosterScopeReady=true;state.teamScopeProjectIds=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.allAssignments=[];state.teamOverviewReady=true;state.memberManageProjects=new Set();state.globalOperationsLoaded=true;
      applyPermissionVisibility();renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
      if(!isCurrent())return false;
      if(!projectRoleMode)await loadAdminOverview().catch(error=>console.warn('[CountFlow Admin] dashboard refresh failed',error));
@@ -2618,8 +2619,9 @@ async function commitClientCatalogImport(){
     }
     if(!isCurrent())return false;
     for(const id of Object.keys(state.assignmentCounts))state.assignmentCounts[id]=state.assignmentCounts[id].size;
+    state.globalOperationsLoaded=true;
     state.teamOverviewReady=true;
-    renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
+    renderMembers();renderRoles();renderCustomRoles();
     if(!isCurrent())return false;
     if($('tab-teams')?.classList.contains('active'))await loadTeams().catch(error=>console.warn('[CountFlow Admin] team list refresh failed',error));
     if(!isCurrent())return false;
@@ -2631,7 +2633,10 @@ async function commitClientCatalogImport(){
     if(!isCurrent())return false;
     if(!projectRoleMode)await loadAdminOverview().catch(error=>console.warn('[CountFlow Admin] dashboard query failed',error));
     return isCurrent();
-   });
+   };
+   // Background reconciliation keeps the last committed rows visible; skeletons are initial-load only.
+   if(state.globalOperationsLoaded)return await loadSnapshot();
+   return await withTableSkeletons([['memberTable',5,6],['operationsTable',6,9]],loadSnapshot);
   }catch(error){
    if(!isCurrent())return false;
    throw error;
@@ -3052,7 +3057,7 @@ async function commitClientCatalogImport(){
     if(label&&!state.overviewError){
      label.textContent=status==='SUBSCRIBED'?'مزامنة آنية متصلة · مراجعة دورية كل 30 ثانية':(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'?'القناة الآنية غير متصلة · المراجعة الدورية مستمرة':'جارٍ الاتصال بالمزامنة الآنية…');
     }
-    if(status==='SUBSCRIBED')scheduleGlobalRefresh();
+    // Initial global data is loaded before subscribing; do not immediately blank and reload the Operations table.
    }
   });
   if(!state.globalChannel){
