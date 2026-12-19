@@ -1597,7 +1597,7 @@ test("Overview team counts fail closed when RLS team-read scope is incomplete", 
  const loaderStart=admin.indexOf("async function loadGlobalOperations()");
  const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
  const loader=admin.slice(loaderStart,loaderEnd);
- assert.match(loader,/const teamProjectIds=state\.platformOwner\?ids:ids\.filter\(id=>\{const access=state\.projectModeAccess\.get\(id\);return access\?\.teamRead\|\|access\?\.teamManage;\}\)/);
+ assert.match(loader,/const hasWorkflowPermission=projectId=>\{[\s\S]*?return access\.teamRead===true\|\|access\.teamManage===true;[\s\S]*?const teamProjectIds=platformOwner\?ids:ids\.filter\(hasWorkflowPermission\)/);
  assert.match(loader,/const memberProjectIds=state\.projectRoleMode\?teamProjectIds:ids/);
  assert.match(loader,/teamRosterScopeReady=teamProjectIds\.length===ids\.length/);
  assert.match(loader,/teamScopeProjectIds=teamProjectIds/);
@@ -1635,7 +1635,7 @@ test("Admin Overview uses database-verified assignment states, not employee pres
  assert.match(admin,/session\.status==='review'\)return 'review'/);
  assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);
  assert.match(admin,/state\.allAssignments\.push\(\.\.\.page\)/);
- assert.match(admin,/لا يثبت اتصال الموظف أو وجوده ميدانياً/);
+ assert.match(admin,/لا تثبت الاتصال أو الحضور الميداني/);
  assert.doesNotMatch(admin,/يعملون · .*متاحون/);
  assert.doesNotMatch(admin,/آخر ظهور/);
  const renderer=admin.slice(admin.indexOf("function getOverviewAssignmentModel()"),admin.indexOf("function renderAdminOverview()"));
@@ -1677,7 +1677,7 @@ test("Admin Overview opens linked team snapshots separately from canonical task 
  assert.match(admin,/assignment\.member_id===snapshot\.member_id/);
  assert.match(admin,/assignment\.session_id===link\.session_id/);
  assert.match(admin,/invalidSnapshotAssignmentIds/);
- assert.match(admin,/لقطات أعضاء غير متطابقة مع الإسناد/);
+ assert.match(admin,/لقطات أعضاء غير متطابقة/);
  assert.match(admin,/تعارض في ربط لقطة الفريق بالإسناد الأساسي/);
  assert.match(admin,/snapshotByAssignmentId/);
  assert.match(admin,/assignment_origin/);
@@ -1872,7 +1872,7 @@ test("Client and manager status labels use customer lifecycle language instead o
  const admin=read("countflow-admin.html");
  assert.match(admin,/function clientStatusLabel\(status\)/);
  assert.match(admin,/function clientStatusPill\(status\)/);
- assert.match(admin,/clientStatusPill\(c\.status\)/);
+ assert.match(admin,/clientStatusPill\(client\.status\)/);
  assert.match(admin,/clientStatusPill\(m\.status\)/);
  assert.match(admin,/active:'نشط',suspended:'موقوف',archived:'مؤرشف',paused:'معلق',removed:'أزيل'/);
 });
@@ -1888,7 +1888,7 @@ test("Client lifecycle labels remain isolated from project-member status renderi
  const clientStart=admin.indexOf("async function loadClientDirectory()");
  const clientEnd=admin.indexOf("function openClientModal",clientStart);
  assert.ok(clientStart>=0&&clientEnd>clientStart);
- assert.match(admin.slice(clientStart,clientEnd),/clientStatusPill\(c\.status\)/);
+ assert.match(admin.slice(clientStart,clientEnd),/clientStatusPill\(client\.status\)/);
 });
 
 
@@ -3247,7 +3247,7 @@ test("platform owner bypasses all Admin workflow permission gates; scoped users 
   assert.ok(admin.includes("if(!hasProjectPermission(state.workflowData?.session?.project_id,'reconciliation.approve'))return notify"));
   assert.ok(admin.includes("if(!hasProjectPermission(state.workflowData?.session?.project_id,'alerts.manage'))return notify"));
   assert.ok(admin.includes("if(!session||!hasProjectPermission(session.project_id,'device.manage'))return notify"));
-  assert.ok(admin.includes("async function loadProjectWorkflowPermissions()"));
+  assert.ok(admin.includes("async function loadProjectWorkflowPermissions(expectedRequestToken=null)"));
   assert.ok(admin.includes("count_my_project_workflow_permissions"));
 });
 
@@ -5134,7 +5134,7 @@ test("Customer Operations excludes QA projects consistently from counters, filte
  assert.match(renderer,/const excludedQaOperations=rawSessions\.filter\(session=>qaProjectIds\.has\(session\.project_id\)\)\.length/);
  assert.match(renderer,/const all=rawSessions\.filter\(session=>!qaProjectIds\.has\(session\.project_id\)\)/);
  assert.match(renderer,/operationQaExclusionNotice/);
- assert.match(renderer,/مهمة اختبار QA مستبعدة/);
+ assert.match(renderer,/مهمة اختبار من سجلات التشغيل/);
  const markup=admin.slice(admin.indexOf('id="operationResultCount"')-160,admin.indexOf('id="operationResultCount"')+260);
  assert.match(markup,/id="operationQaExclusionNotice"/);
 });
@@ -5146,7 +5146,7 @@ test("Overview separates global account status from project membership role and 
  const model=admin.slice(modelStart,modelEnd);
  assert.match(model,/const membershipRows=\(state\.allMembers\|\|\[\]\)\.filter/);
  assert.match(model,/const accountRows=state\.platformOwner\?\(state\.allAccounts\|\|\[\]\):\[\]/);
- assert.match(model,/uniquePeople:membershipPeople\.size/);
+ assert.match(model,/membershipCounts\.uniquePeople=membershipPeople\.size/);
  assert.match(model,/accountCounts/);
  assert.match(model,/withProjectMembership/);
  const render=admin.slice(modelEnd,admin.indexOf("async function renderOverviewTeamDetails()",modelEnd));
