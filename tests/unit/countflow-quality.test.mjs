@@ -1588,6 +1588,19 @@ test("Admin project bootstrap selects only authenticated-readable project column
 test("Admin overview calculates weighted monthly coverage and excludes zero denominators", () => {
  const admin=read("countflow-admin.html");assert.match(admin,/db\.from\('count_operation_overview'\)/);assert.match(admin,/const measurableRows=monthRows\.filter\(item=>denominator\(item\)>0\)/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);assert.match(admin,/operation_created_at/);assert.doesNotMatch(admin,/overviewStatusChart|overviewPerformanceChart|overviewRecentActivity/);
 });
+test("Admin Overview re-evaluates assignment eligibility after role permissions are loaded", () => {
+ const admin=read("countflow-admin.html");
+ const loaderStart=admin.indexOf("async function loadRoleCatalog()");
+ const loaderEnd=admin.indexOf("function rolePermissionGroupLabel",loaderStart);
+ assert.ok(loaderStart>=0&&loaderEnd>loaderStart);
+ const loader=admin.slice(loaderStart,loaderEnd);
+ assert.match(loader,/state\.roles=\[\.\.\.\(systemResult\.data\|\|\[\]\)/);
+ assert.match(loader,/state\.permissions=permissionResult\.data\|\|\[\]/);
+ assert.match(loader,/state\.rolePermissions=new Map\(\)/);
+ assert.match(loader,/renderMembers\(\);if\(state\.teamOverviewReady===true\)renderAdminOverview\(\)/);
+ assert.match(loader,/renderMembers\(\);if\(state\.teamOverviewReady===true\)renderAdminOverview\(\);return/);
+});
+ 
 test("Admin Overview uses database-verified assignment states, not employee presence or availability", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/function overviewCountEligibility\(member\)/);
