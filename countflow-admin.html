@@ -2637,6 +2637,7 @@ async function commitClientCatalogImport(){
     state.operationManageProjects=new Set(projects.filter(project=>platformOwner||(projectModeAccess.get(project.id)||{}).operationManage===true).map(project=>project.id));
     state.allAssignments=nextAssignments;state.assignmentCounts=nextAssignmentCounts;
     state.globalOperationsLoaded=true;state.teamOverviewReady=true;
+    const connectionLabel=$('overviewConnectionState');if(connectionLabel&&state.overviewRealtimeStatus==='SUBSCRIBED')connectionLabel.textContent='مزامنة آنية متصلة · مراجعة دورية كل 30 ثانية';
     applyPermissionVisibility();applyProjectRoleNavigation();
     renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
     if(!isCurrent())return false;
@@ -3057,8 +3058,17 @@ async function commitClientCatalogImport(){
   if(state.globalPollTimer){clearInterval(state.globalPollTimer);state.globalPollTimer=null;}
   if(state.globalRefreshTimer){clearTimeout(state.globalRefreshTimer);state.globalRefreshTimer=null;}
  }
+ function handleGlobalRefreshFailure(error){
+  console.warn('[CountFlow Admin] background global refresh failed; the last successful snapshot remains visible',error);
+  if(state.globalOperationsLoaded){
+   const label=$('overviewConnectionState');
+   if(label)label.textContent='تعذر تحديث البيانات؛ يعرض النظام آخر لقطة ناجحة دون مسح السجلات.';
+   return;
+  }
+  fail('تعذر تحميل العمليات العامة',error);
+ }
  function scheduleGlobalRefresh(){
-  clearTimeout(state.globalRefreshTimer);state.globalRefreshTimer=setTimeout(()=>loadGlobalOperations().catch(e=>fail('تعذر تحديث العمليات العامة',e)),450);
+  clearTimeout(state.globalRefreshTimer);state.globalRefreshTimer=setTimeout(()=>loadGlobalOperations().catch(handleGlobalRefreshFailure),450);
  }
  function subscribeGlobalRealtime(){
   stopGlobalRealtime();
@@ -3078,7 +3088,7 @@ async function commitClientCatalogImport(){
   });
   if(!state.globalChannel){
    state.overviewRealtimeStatus='POLLING';
-   state.globalPollTimer=setInterval(()=>{if(!document.hidden)loadGlobalOperations().catch(e=>console.warn('[CountFlow Admin] polling refresh failed',e));},30000);
+   state.globalPollTimer=setInterval(()=>{if(!document.hidden)loadGlobalOperations().catch(handleGlobalRefreshFailure);},30000);
   }
  }
  function renderRecent(){ if(!$('recentSessions'))return; $('recentSessions').innerHTML=state.sessions.slice(0,6).map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+esc(x.name)+'</b><span style="float:left">'+statusPill(x.status)+'</span><div class="sub muted">'+date(x.created_at)+'</div></div>').join('')||'<div class="empty">لا توجد جلسات بعد.</div>'; }
