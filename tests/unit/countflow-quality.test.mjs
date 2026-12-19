@@ -1601,7 +1601,7 @@ test("Overview team counts fail closed when RLS team-read scope is incomplete", 
  assert.match(loader,/const memberProjectIds=projectRoleMode\?teamProjectIds:ids/);
  assert.match(loader,/teamRosterScopeReady=teamProjectIds\.length===ids\.length/);
  assert.match(loader,/teamScopeProjectIds=teamProjectIds/);
- assert.match(loader,/const sessionIds=sessions\.filter\(x=>teamProjectIds\.includes\(x\.project_id\)\)/);
+ assert.match(loader,/const sessionIds=sessions\.filter\(session=>teamProjectIds\.includes\(session\.project_id\)\)\.map\(session=>session\.id\)/);
  const model=admin.slice(admin.indexOf("function getOverviewAssignmentModel()"),admin.indexOf("function renderAdminOverview()"));
  assert.match(model,/teamScopeProjectIds:state\.teamScopeProjectIds\|\|\[\]/);
  const render=admin.slice(admin.indexOf("function renderAdminOverview()"),admin.indexOf("async function renderOverviewTeamDetails()"));
