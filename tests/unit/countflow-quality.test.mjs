@@ -1676,7 +1676,7 @@ test("Admin Overview opens linked team snapshots separately from canonical task 
  assert.match(admin,/loadGlobalRows\('count_session_teams'/);
  assert.match(admin,/loadGlobalRows\('count_session_team_members'/);
  assert.match(admin,/select\('id,session_id,member_id,status,project_id'\)/);
- assert.match(admin,/canonicalAssignmentById=new Map\(\(state\.allAssignments\|\|\[\]\)\.map\(assignment=>\[assignment\.id,assignment\]\)\)/);
+ assert.match(admin,/canonicalAssignmentById=new Map\(\(model\.allAssignments\|\|\[\]\)\.map\(assignment=>\[assignment\.id,assignment\]\)\)/);
  assert.match(admin,/assignment\.member_id===snapshot\.member_id/);
  assert.match(admin,/assignment\.session_id===link\.session_id/);
  assert.match(admin,/invalidSnapshotAssignmentIds/);
