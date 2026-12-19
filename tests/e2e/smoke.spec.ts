@@ -2738,6 +2738,9 @@ test("CountFlow Control lists unknown field scans and resolves site, shelf and p
 
 
 test("Counter saves unknown branch, shelf and item directly into count_entries offline, syncs idempotently and shows only the signed-in member's rows", async ({ page }) => {
+  // This full offline → IndexedDB → reload → reconnect sequence once exceeded the 30s
+  // suite default under CI load, then passed in 1.6s on retry; keep step assertions strict.
+  test.setTimeout(60000);
   await installMockCounterSession(page);
   await page.goto("/countflow.html");
   await page.locator("#email").fill("qa.counter@example.invalid");
