@@ -1,3 +1,23 @@
+# CTO DEEP PLATFORM ASSESSMENT ADDENDUM — 19 DEC 2026
+
+**Disposition:** Deep technical/competitive review recorded; documentation only.  
+**Report:** Reports/CTO_PLATFORM_DEEP_ASSESSMENT_2026-12-19.md  
+**Repository / branch:** papamohammed77-glitch/rawaea-app-countflow / main only.  
+**HEAD before report commit:** 85b6bf855de8eb3a8cbf1e027e9f458fa8369584.
+
+- Four application surfaces confirmed: Admin, Counter, Supervisor, Control. Admin has six root tabs; Counter five; Supervisor four workspaces.
+- Live SELECT-only security snapshot: 43 public CountFlow-prefixed tables, all RLS enabled; 122 policies; 4 CountFlow views all security_invoker; all three current CountFlow storage buckets are private.
+- Live Supabase ledger has 318 migration rows for the whole project and 248 CountFlow-named rows; latest CountFlow entry 20261216214312 / countflow_admin_owner_location_read_acl_fix_v1.
+- Critical reconciliation: applied database migration version 20261211214853, name 20261211231900_countflow_direct_unknown_context_entries_v1, has no corresponding SQL file in current database/migrations. Its live SQL adds zero-quantity branch/shelf context support and assignment subtree checks. Do not reapply; recover exact SQL and reconcile source history.
+- Counter current source uses PostgREST direct insert for unknown count events; rollback test uses RPC, leaving a specific authenticated REST/JWT test gap.
+- External reference study covers Dynamics 365, SAP EWM, Oracle Fusion, Odoo, ERPNext, Manhattan, GreaterWMS, OpenBoxes, InvenTree, OpenWMS, GS1, Supabase and MDN. Exact URLs and product differentiation are in the report.
+- Owner sign-in, exact QA_P3 CLICK_OK/cleanup, physical offline acceptance, employee real-browser access matrix, migration source reconciliation, concurrency and export benchmarks remain open.
+- No code/database writes, QA mutations, new tables, branches, buckets or new repositories were made.
+
+**Last verified point:** this report records the new source/database drift evidence and next priorities. The next assistant must inspect the report's final recommendations before changing code or data.
+
+---
+
 # CTO TAKEOVER ADDENDUM — ARCHITECTURE AND EVIDENCE REVIEW (19 DEC 2026)
 
 **Disposition:** DOCUMENTATION-ONLY TAKEOVER REVIEW COMPLETE.  

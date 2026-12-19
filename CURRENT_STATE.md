@@ -1,3 +1,27 @@
+## CTO DEEP PLATFORM ASSESSMENT — 19 DEC 2026
+
+**Report:** Reports/CTO_PLATFORM_DEEP_ASSESSMENT_2026-12-19.md  
+**Repository / branch:** papamohammed77-glitch/rawaea-app-countflow / main only.  
+**HEAD before this report commit:** 85b6bf855de8eb3a8cbf1e027e9f458fa8369584.  
+**Application/test baseline:** 626b5204c74ff1934e653f15094e60712443a0ca.  
+**Database:** rawaea-staging / hfzznsiprnwkpayskzhu.
+
+**Read-only live findings:** 43 public CountFlow-prefixed tables all have RLS enabled; 122 RLS policies cover those 43 tables; four CountFlow-prefixed views all use security_invoker, with security_barrier also on the two reconciliation views. The three CountFlow evidence/product/shelf Storage buckets exist and are private. Supabase migration ledger contains 318 rows overall and 248 CountFlow-named rows; latest CountFlow migration is 20261216214312 / countflow_admin_owner_location_read_acl_fix_v1.
+
+**Critical source-history gap:** live Supabase records version 20261211214853, name 20261211231900_countflow_direct_unknown_context_entries_v1. Its applied SQL changes set_count_entry_unit_factor and guard_unknown_count_entry_scope to support zero-quantity branch/shelf context events and enforce session/assignment subtree scope. The corresponding SQL file is absent from current database/migrations (only 20261211021254 unknown-entry correction file is tracked for that date). Preserve current DB; recover and reconcile the applied statement before any clean rebuild or migration deployment.
+
+**Unknown-entry verification gap:** Counter source inserts directly through PostgREST count_entries; the current rollback test uses count_record_unknown_entry RPC. Trigger-level behavior is tested, but the exact REST/JWT request path still needs a dedicated authenticated test.
+
+**Competitive scan:** public documentation and repositories reviewed include Microsoft Dynamics 365, SAP EWM RF, Oracle Fusion cycle count, Odoo Barcode, ERPNext Stock Reconciliation, Manhattan Active, GreaterWMS, OpenBoxes, InvenTree, OpenWMS, GS1, Supabase Realtime, and MDN IndexedDB/Service Worker guidance. The detailed comparison and links are in the report.
+
+**Current priority gates:** Owner authenticated Admin sign-in; exact QA_P3 CLICK_OK before cleanup; direct PostgREST unknown-entry verification; physical-device offline/reopen/reconnect; employee real-browser authorization; migration source reconciliation; concurrency/export benchmarks.
+
+**Safety:** documentation-only task. Supabase access was SELECT-only. No source code, schema, policies, QA rows, storage objects, Edge deployment, branches, or tables were changed. The prior QA_P3 fixture remains untouched.
+
+**Last verified point:** CTO architecture/competitive/DB review completed; exact findings, classifications, and acceptance steps are in the linked report. Continue from its final “توصيات المرحلة التالية وتسليم الاستمرارية” section.
+
+---
+
 ## CTO TAKEOVER COMPREHENSION — DOCUMENTATION ONLY — 19 DEC 2026
 
 **Report:** Reports/CTO_TAKEOVER_COMPREHENSION_REPORT_2026-12-19.md  
