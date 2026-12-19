@@ -2747,9 +2747,9 @@ async function commitClientCatalogImport(){
   const accountRows=accountDirectoryAvailable?(state.allAccounts||[]):[];
   const accountCounts={available:accountDirectoryAvailable,total:accountRows.length,active:0,paused:0,other:0,withProjectMembership:0,withoutProjectMembership:0,uniqueProjectPeople:membershipPeople.size,membersWithoutAccount:null,platformOwnerMemberships:0};
   const accountByUserId=new Map(accountRows.map(account=>[account.user_id,account]));
-  accountCounts.platformOwnerMemberships=platformOwner?membershipRows.filter(member=>member.status==='active'&&member.user_id===state.user?.id).length:0;
+  accountCounts.platformOwnerMemberships=state.platformOwner===true?membershipRows.filter(member=>member.status==='active'&&member.user_id===state.user?.id).length:0;
   accountCounts.membersWithoutAccount=accountDirectoryAvailable
-   ?new Set(membershipRows.filter(member=>member.status==='active'&&member.user_id&&!accountByUserId.has(member.user_id)&&!(platformOwner&&member.user_id===state.user?.id)).map(member=>member.user_id)).size
+   ?new Set(membershipRows.filter(member=>member.status==='active'&&member.user_id&&!accountByUserId.has(member.user_id)&&!(state.platformOwner===true&&member.user_id===state.user?.id)).map(member=>member.user_id)).size
    :null;
   for(const account of accountRows){
    if(account.status==='active')accountCounts.active++;else if(account.status==='paused')accountCounts.paused++;else accountCounts.other++;
