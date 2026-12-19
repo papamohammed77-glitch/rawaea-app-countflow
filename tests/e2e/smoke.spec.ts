@@ -3415,6 +3415,13 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table").getByText("Counter A", { exact: true })).toHaveCount(1);
   await page.locator("#overviewTeamDetailsClose").click();
 
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#operationQaExclusionNotice")).toContainText("تم استبعاد ١ مهمة اختبار");
+  await expect(page.locator("#operationResultCount")).toContainText("٤");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
+  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
+  await page.locator('.side .nav[data-tab="overview"]').click();
+
   await expect(page.locator('[data-overview-open-operation="' + sessionA + '"]')).toHaveCount(1);
   await page.locator('[data-overview-open-operation="' + sessionA + '"]').click();
   await expect(page.locator("#operationDetail")).toBeVisible();
@@ -3437,7 +3444,72 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await page.locator('.side .nav[data-tab="overview"]').click();
   await page.locator('[data-overview-metric="attention"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("٣ مهمة");
-  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("
+
+test("Admin Client Directory keeps the latest filtered snapshot when an older query completes late", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const clientA = "00000000-0000-4000-8000-000000000111";
+  const clientB = "00000000-0000-4000-8000-000000000112";
+  await page.addInitScript((ids: any) => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_clients = [
+      { id: ids.clientA, code: "CLIENT-ALPHA", name: "Alpha Distribution", industry: "retail", contact_name: "Contact A", contact_email: "alpha@example.invalid", contact_phone: "01000000001", default_timezone: "Africa/Cairo", default_currency: "EGP", status: "active", created_at: "2026-12-01T00:00:00.000Z" },
+      { id: ids.clientB, code: "CLIENT-BETA", name: "Beta Wholesale", industry: "distribution", contact_name: "Contact B", contact_email: "beta@example.invalid", contact_phone: "01000000002", default_timezone: "Africa/Cairo", default_currency: "EGP", status: "suspended", created_at: "2026-12-02T00:00:00.000Z" },
+    ];
+    state.tables.count_projects = [];
+    state.tables.count_client_members = [];
+    state.tables.count_user_accounts = [];
+    state.delayNextClientListRequest = 0;
+    const db = (window as any).__countflowMockDb;
+    const originalFrom = db.from.bind(db);
+    db.from = (table: string) => {
+      const query = originalFrom(table);
+      if (table === "count_clients") {
+        const originalThen = query.then.bind(query);
+        query.then = (resolve: any, reject: any) => originalThen((result: any) => {
+          const delay = Number(state.delayNextClientListRequest || 0);
+          if (delay > 0 && result.data) {
+            state.delayNextClientListRequest = 0;
+            return new Promise(done => setTimeout(() => done(resolve ? resolve(result) : result), delay));
+          }
+          return resolve ? resolve(result) : result;
+        }, reject);
+      }
+      return query;
+    };
+  }, { clientA, clientB });
+
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="clients"]').click();
+  await expect(page.locator("#clientList")).toContainText("Alpha Distribution");
+  await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
+  await expect(page.locator("#clientResultCount")).toContainText("٢ عميل");
+  await expect(page.locator("#clientSummaryTotal")).toHaveText("٢");
+  await expect(page.locator("#clientSummaryActive")).toHaveText("١");
+  await expect(page.locator("#clientSummarySuspended")).toHaveText("١");
+  await expect(page.locator("#clientSummaryManagers")).toHaveText("٠");
+
+  await page.evaluate(() => { (window as any).__countflowImportMock.delayNextClientListRequest = 1100; });
+  await page.locator("#clientSearch").fill("Alpha");
+  await page.waitForTimeout(350);
+  await page.locator("#clientSearch").fill("Beta");
+  await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
+  await expect(page.locator("#clientList")).not.toContainText("Alpha Distribution");
+  await page.waitForTimeout(1200);
+  await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
+  await expect(page.locator("#clientList")).not.toContainText("Alpha Distribution");
+  await expect(page.locator("#clientResultCount")).toContainText("١–١ من ١ عميل");
+
+  await page.locator("#clientClearFilters").click();
+  await expect(page.locator("#clientList")).toContainText("Alpha Distribution");
+  await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
+  await page.waitForTimeout(500);
+  await expect(page.locator("#clientList")).toContainText("Alpha Distribution");
+  await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
+});
+#operationsTable")).toContainText("Carrefour Maadi Count");
   await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Recount");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Follow-up");
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
