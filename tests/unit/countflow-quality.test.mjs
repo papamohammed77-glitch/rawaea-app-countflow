@@ -5271,3 +5271,20 @@ test("Operations ledger loads all persisted session statuses, including complete
  assert.match(admin,/option value="cancelled">ملغاة/);
  assert.match(renderer,/state\.operationOverviewSessionIds/);
 });
+
+test("Client detail displays persisted branch, store and warehouse records from its canonical workspace", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("async function renderClientLocationSummary(");
+ const end=admin.indexOf("async function openClientModal(",start);
+ assert.ok(start>=0&&end>start,"Client detail location summary must exist.");
+ const summary=admin.slice(start,end);
+ assert.match(summary,/db\.from\('count_projects'\)[\s\S]*?\.eq\('client_id',clientId\)/);
+ assert.match(summary,/const canonicalCode=\('CF-CLIENT-'/);
+ assert.match(summary,/loadProjectLocations\(workspace\.id\)/);
+ assert.match(summary,/location_type==='branch'/);
+ assert.match(summary,/location_type==='store'/);
+ assert.match(summary,/location_type==='warehouse'/);
+ assert.match(summary,/host\.isConnected/);
+ assert.match(admin,/id="cfClientLocationSummary"/);
+ assert.match(admin,/renderClientLocationSummary\(client\.id,popup\)/);
+});
