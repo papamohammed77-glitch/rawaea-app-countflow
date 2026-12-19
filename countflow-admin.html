@@ -2581,6 +2581,7 @@ async function commitClientCatalogImport(){
   if(!role)return 'unknown';
   if(role.is_active!==true||role.scope!=='project'||role.role_key==='supervisor')return 'ineligible';
   const hasPermissionCatalog=(state.permissions||[]).some(permission=>permission.code==='count.entry.create');
+  if(window.__countflowImportMock)console.info('[COUNTFLOW_OVERVIEW_ROLE_PROOF]',JSON.stringify({memberId:member.id,memberStatus:member.status,memberRoleId:member.role_id,role:role||null,permissionCatalog:(state.permissions||[]).map(permission=>permission.code),grants:[...(state.rolePermissions?.get(member.role_id)||[])],permissionMapKeys:[...(state.rolePermissions?.keys?.()||[])]}));
   if(hasPermissionCatalog){
    const grants=state.rolePermissions?.get(member.role_id);
    return grants instanceof Set&&grants.has('count.entry.create')?'eligible':'ineligible';
