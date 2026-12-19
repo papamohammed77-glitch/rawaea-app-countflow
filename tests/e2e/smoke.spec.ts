@@ -3349,7 +3349,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewProjectFilter")).toHaveCount(0);
 
   await expect(page.locator("#overviewTeamText")).toContainText("عدادون مؤهلون: ٤ · فرق مسجلة نشطة: ٢");
-  await expect(page.locator("#overviewTeamText")).toContainText("عضويات فرق نشطة: ٢ · أشخاص داخل فرق: ٢");
+  await expect(page.locator("#overviewTeamText")).toContainText("عضويات العدّادين في الفرق: ٢ · عدّادون داخل فرق: ٢");
   await expect(page.locator("#overviewTeamText")).toContainText("مسندون لمهام جارية: ١ · مخططة: ١ · متوقفة: ١");
   await expect(page.locator("#overviewTeamText")).toContainText("بلا إسناد مفتوح: ١");
   await expect(page.locator("#overviewTeamBasis")).toContainText("لا يثبت اتصال الموظف أو وجوده ميدانياً");
@@ -3358,7 +3358,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsModal")).toBeVisible();
   await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("العدادون المؤهلون الفريدون: ٤");
   await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("الفرق النشطة المسجلة: ٢");
-  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("عضويات الفرق النشطة: ٢");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("عضويات العدّادين في الفرق: ٢");
   await expect(page.locator("#overviewTeamDetailsContent tbody tr")).toHaveCount(4);
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter A");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter B");
