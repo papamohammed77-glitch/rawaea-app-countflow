@@ -1088,7 +1088,7 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.equal(new Set(navTabs).size, 6);
   assert.ok(navTabs.includes("operations"));
   assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
-  const subTabs = [...admin.matchAll(/data-subtab="([^"]+)"/g)].map((match) => match[1]);
+  const subTabs = [...admin.matchAll(/<button class="nav-sub" data-subtab="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(subTabs, ["audit", "license", "teams"]);
   assert.match(admin, /<button class="nav-sub" data-subtab="teams"[^>]*>إدارة فرق العمل<\/button>/);
   assert.doesNotMatch(admin, /<section id="tab-teams"[^>]*\shidden(?:\s|>)/);
@@ -2443,8 +2443,8 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(overviewSecurity, /REVOKE ALL ON public\.count_operation_overview FROM anon/);
   assert.match(overviewSecurity, /GRANT SELECT ON public\.count_projects TO authenticated/);
 
-  assert.match(admin, /id="tab-teams" class="section hidden" hidden/);
-  assert.doesNotMatch(admin, /data-subtab="teams"/);
+  assert.match(admin, /id="tab-teams" class="section hidden" aria-hidden="true"/);
+  assert.match(admin, /<button class="nav-sub" data-subtab="teams"/);
   assert.match(admin, /id="tab-teams"/);
   assert.match(admin, /async function loadTeams\(/);
   assert.match(admin, /async function loadTeamDetail\(/);
@@ -3229,7 +3229,7 @@ test("admin role management is separated from user and membership management", (
   assert.ok(admin.includes("count_project_assignable_roles"));
   assert.ok(admin.includes("id=\"roleSelect-'+x.id+'\""));
   assert.doesNotMatch(admin, /<details id="roleManagementPanel"/);
-  assert.doesNotMatch(admin, /data-subtab="teams"/);
+  assert.match(admin, /<button class="nav-sub" data-subtab="teams"/);
   assert.doesNotMatch(admin, /id="memberUsername"/);
 });
 
@@ -3634,7 +3634,8 @@ test("functional project roles open a grouped modal with separate granted and av
   assert.match(admin, /db\.rpc\('count_update_system_role_permissions'/);
   assert.match(admin, /currentRole\?\.is_system/);
   assert.match(admin, /function renderRoles\(\)\{renderCustomRoles\(\);\}/);
-  assert.match(admin, /view=requested==='teams'\?'members':requested/);
+  assert.match(admin, /const requested=String\(tab\|\|'overview'\),view=requested,primary=TAB_PRIMARY_FOR_VIEW\[view\]\|\|view/);
+  assert.match(admin, /teams:'members'/);
 });
 
 test("custom role editor exposes guarded deletion only for unused project-scoped custom roles", () => {
