@@ -1,3 +1,27 @@
+## LVE — ADMIN OPERATIONS / CLIENT LOCATIONS / TAB DATA AUDIT (LIVE READ + UI FIX + E2E VERIFIED) — 19 DEC 2026
+
+**Status:** LIVE DB READ-ONLY AUDIT PASS / CLIENT LOCATION REFRESH RACE FIXED / CLIENT DETAILS LOCATION SUMMARY ADDED / OPERATIONS HISTORY TESTED / CURRENT MAIN CI PASS.  
+**Detailed report:** `Reports/ADMIN_OPERATIONS_CLIENT_LOCATIONS_DATA_AUDIT_2026-12-19.md`.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Database:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**Verified HEAD:** `626b5204c74ff1934e653f15094e60712443a0ca`.
+
+**Operations conclusion:** CountFlow currently has exactly one `count_sessions` row, active in the separate `QA_P3 Owner Cockpit`. Customer workspaces have zero sessions; total completed=0 and cancelled=0. The central Operations loader reads all statuses and paginates; QA is intentionally excluded from the customer ledger. There is no live evidence of a completed customer operation hidden by the completed/cancelled status filter.
+
+**Customer locations:** 3 root branches across 2 clients; no store or warehouse rows yet. Parent integrity query returned zero orphan/cross-project/invalid-parent records. Client edit details now load the canonical client workspace and display branch/store/warehouse counts and branch children. Store/warehouse parent selection is branch-scoped.
+
+**Console root cause closed:** the old location refresh could finish after the SweetAlert popup closed, then render through a global DOM lookup to a detached/missing element. The current manager uses popup-scoped elements, manager-open checks and refresh-generation tokens; stale responses do not overwrite a newer modal. Playwright covers delayed refresh + close/reopen + branch/store/warehouse create + branch rename + client detail summary.
+
+**Other live data facts:** 6 active global user accounts; 9 project memberships; 0 client-level memberships; 0 teams, team members, team-session links, snapshots or assignments; 1 active global catalog product but 0 client mappings; 1 project product (QA_P3 only); roles=4, permissions=33, grants=56; project audit events=5 and client audit events=1.
+
+**CI proof on the verified application HEAD:**
+- Quality Gate [50513597734 SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50513597734): Deno, scripts/XLSX, Pages build, Playwright discovery, exact Pages production commit expectation and public production browser E2E **55/55 PASS**.
+- Counter Quality [50513597739 SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50513597739): unit/source contracts **307/307 PASS** and Counter browser E2E **53/53 PASS**.
+
+**Safety:** No live Supabase INSERT/UPDATE/DELETE/DDL/migration/RLS/grant/RPC change. No real customer records or QA_P3 rows changed. Automated authenticated UI tests use mocked Supabase fixtures; real Owner account/manual visual acceptance remains unverified.
+
+---
+
 ## LVE — OVERVIEW DATA / TEAM / TASK RELATIONSHIPS (LIVE DATA + RLS + E2E VERIFIED) — 19 DEC 2026
 
 **Status:** LIVE READ-ONLY DB AUDIT PASS / SOURCE RELATIONSHIP MODEL UPDATED / 294 UNIT TESTS PASS / COUNTER + PUBLIC PRODUCTION BROWSER E2E PASS / PAGES COMMIT PARITY PASS.  
