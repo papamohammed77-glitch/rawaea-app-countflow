@@ -1,3 +1,22 @@
+# CTO HANDOVER ADDENDUM — SUPERVISOR PRODUCT LOCATION DETAIL + CI — 19 DEC 2026
+
+**Latest HEAD:** 340c45ee85de5c5e915f0c0e163ca130928a4211 — main only.  
+**Execution report:** Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md
+
+- Product → All Locations is implemented in Countflow-supervisor.html from the existing Location → Products variance modal. It displays each location, expected, effective counted quantity, variance, totals, coverage state and product image.
+- It reuses buildEffectiveLocationCountMap so approved recount baselines and later count events are respected. No final total variance is claimed while an expected location remains uncounted.
+- Product image storage path is converted to a signed URL; test covers the returned signed URL. Existing shelf-photo gallery is separate in Supervisor Team and uses count_shelf_images + private shelf-images.
+- Latest CI: Counter Quality 50524098553 SUCCESS (308/308 source/unit; 55 browser pass, 6 skipped); Quality Gate 50524098508 SUCCESS (56 production browser pass, 5 skipped; Deno/Pages/XLSX/discovery passed). Pages parity equals latest main.
+- Unknown branch/shelf/item Offline → reload → reconnect test now passes without retry on latest HEAD after test timeout raised to 60s; individual step assertions unchanged.
+- New product modal is read-only. Recount/correction controls, inline shelf photo strip and integration to Control/Owner remain separate scope.
+- Do not remove barcode UNIQUE constraints yet: catalog and project layers currently enforce uniqueness, resolver alias uses LIMIT 1, and unknown-entry auto-link picks the first matching product. Duplicate barcodes require product_id identity and an explicit candidate-selection path across importer, scanner and triggers.
+- Remaining: real PostgREST/JWT proof for direct count_entries insert, physical-device offline lifecycle, real Owner/employee authorization, exact QA_P3 CLICK_OK before cleanup, platform-wide Control RBAC, and legacy pending-intake reconciliation.
+- No database writes, QA data changes, Storage object changes, new schema objects, or branches were performed.
+
+**Next action:** map every barcode identity caller/constraint and design ambiguity-safe resolution before any database migration.
+
+---
+
 # CTO HANDOVER ADDENDUM — UNKNOWN-CONTEXT SOURCE RECOVERY & PRODUCT-VISION GAPS — 19 DEC 2026
 
 **Completed:** exact applied migration source recovered from `supabase_migrations.schema_migrations.statements[1]` and tracked as `database/migrations/20261211214853_countflow_direct_unknown_context_entries_v1.sql`. Live ledger version/name: `20261211214853` / `20261211231900_countflow_direct_unknown_context_entries_v1`; one statement; rollback NULL. This is source recovery only. Do not replay it.

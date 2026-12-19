@@ -1,3 +1,39 @@
+## LVE — SUPERVISOR PRODUCT → ALL LOCATIONS + UNKNOWN BARCODE CI STABILIZATION — 19 DEC 2026
+
+**Status:** SUPERVISOR PRODUCT-LOCATION READ VIEW IMPLEMENTED / PUBLISHED / CI VERIFIED.  
+**Report:** Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md  
+**Latest main HEAD:** 340c45ee85de5c5e915f0c0e163ca130928a4211  
+**Cloudflare Pages:** https://rawaea-app-countflow.pages.dev  
+**Supabase:** rawaea-staging / hfzznsiprnwkpayskzhu.
+
+### Closed in this LVE
+- Supervisor Location → Products drill-down now retains product_id and allows Product → All Locations from the product row.
+- Reads count_entries, count_expected_balances, count_recount_tasks within the selected project/session and reuses effective recount aggregation.
+- Displays expected/counted/variance per location, totals, product metadata and product image. The total variance remains non-final until every expected-balance location has a count.
+- Private product image path is converted to a signed URL; Playwright verifies the image element receives the signed URL.
+- Current shelf-photo gallery already exists in Supervisor Team via count_shelf_images and the private shelf-images bucket; it is not yet embedded per location in the Product detail modal.
+- Added unit/source contract and mocked browser E2E for two shelves: expected 70 / counted 50 / variance -20.
+
+### CI evidence on latest main HEAD
+- Counter Quality run 50524098553 — success: 308/308 source/unit tests; Counter browser E2E 55 passed, 6 skipped.
+- Quality Gate run 50524098508 — success: Pages parity/build, Edge type-check, scripts/XLSX and Playwright discovery all passed; public production E2E 56 passed, 5 skipped.
+- Product-location browser E2E passed in both runs.
+- Unknown branch/shelf/item browser test passed without retry after its total timeout was raised from 30s to 60s; per-step Playwright expectations remain unchanged.
+- Cloudflare Pages check passed; Pages production commit parity matched latest main.
+
+### Newly confirmed vision corrections / open gaps
+- Product identity is the UUID product_id; barcode is an identifier, not a universally unique identity if the owner requires duplicate barcode usage.
+- Current DB uniqueness constraints and LIMIT 1 behavior in alias resolver / unknown-entry auto-link are incompatible with duplicate product barcodes. Do not remove constraints until all importer, scan, resolver and trigger callers are designed to return ambiguity and force explicit choice.
+- Unknown branch and shelf are zero-quantity context events; unknown product holds actual entered quantity/unit and raw barcode. Browser test is mocked; live authenticated PostgREST/JWT verification remains open.
+- Shelf image infrastructure already exists (count_shelf_images, private shelf-images, RLS and Supervisor Team gallery). Only inline display within Product → All Locations is outstanding.
+- Product modal is read-only; recount/correction actions are not added in this LVE.
+- Owner/Control all-project view, Owner real-browser acceptance, QA_P3 CLICK_OK/cleanup, real employee authorization and device Offline/Restart/Reconnect remain open.
+- No SQL, DML/DDL, QA rows, Auth accounts, Storage objects, new tables, buckets or branches were created.
+
+**Next exact step:** complete the duplicate-barcode dependency graph and safe design before touching identity UNIQUE indexes or auto-link triggers. Preserve count_pending_intakes legacy consumers until reconciliation is separately approved.
+
+---
+
 ## LVE — DIRECT UNKNOWN CONTEXT MIGRATION SOURCE RECOVERY — 19 DEC 2026
 
 **Status:** EXACT LIVE SQL SOURCE RECOVERED / TRACKED IN MAIN / NO DATABASE APPLY.

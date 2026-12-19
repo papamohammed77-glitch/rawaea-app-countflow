@@ -564,3 +564,26 @@ HEAD الحالي قبل هذا التقرير كان \`85b6bf855de8eb3a8cbf1e02
 - **العمل المنفذ في هذه المهمة:** قراءة ومراجعة GitHub ومصادر عامة وSELECT-only على Supabase ثم إعداد هذا التقرير.
 - **لم ينفذ:** لا تغيير كود، لا DDL/DML، لا تعديل صلاحيات أو Triggers أو Edge، لا QA seed/cleanup، لا فرع جديد ولا جدول جديد.
 - **آخر نقطة مثبتة:** تم تحديد مصدر migration مطبق في قاعدة البيانات لا يقابله ملف في migrations الحالية، مع فجوة اختبار PostgREST direct unknown؛ يبدأ التنفيذ التالي من P0 وP1 أعلاه ولا يعيد Phase 2 المغلقة.
+
+
+---
+
+## ADDENDUM — EXECUTED AFTER THE DEEP ASSESSMENT — 19 DEC 2026
+
+The former "Product → All Locations" gap has been addressed for the Supervisor application:
+- Product-first drill-down is now available from the existing location variance modal.
+- It reads count_entries, count_expected_balances and count_recount_tasks inside the selected project/session; reuses effective recount aggregation; displays per-location expected/counted/variance, image, and total coverage.
+- A total variance is withheld while expected-balance locations remain uncounted.
+- Latest main HEAD: 340c45ee85de5c5e915f0c0e163ca130928a4211.
+- CI: Counter Quality run 50524098553 SUCCESS (308/308 source/unit; 55 browser pass / 6 skipped); Quality Gate run 50524098508 SUCCESS (56 public production pass / 5 skipped); Cloudflare Pages parity passed.
+
+The image model was clarified: count_shelf_images, private shelf-images and Supervisor Team gallery already exist; the shelf-image gallery is not yet embedded inside Product → All Locations. Product variance modal remains read-only; no recount/correction buttons were added.
+
+The unresolved duplicate-barcode concern is now confirmed as a structural identity issue: global/project barcode uniqueness plus LIMIT 1 in alias resolution and unknown-entry auto-link conflict with the product owner's duplicate-barcode requirement. Do not relax UNIQUE constraints without fixing import, scan, resolver, trigger and historical auto-link callers to return multiple candidates and require explicit disambiguation.
+
+Unknown barcode browser verification remains mocked at the Supabase boundary. It proves UI/IndexedDB queue/reload/idempotent direct insert call behavior, not a real JWT/PostgREST RLS proof or physical-device Offline acceptance.
+
+Full implementation, test evidence and remaining gates: Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md.
+
+---
+
