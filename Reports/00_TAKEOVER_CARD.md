@@ -6,7 +6,7 @@
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 - **LAST LVE:** UNKNOWN — Team Now simplification implementation (2026-12-19; no numeric LVE sequence established).
-- **LAST COMMIT (main):** 9832bf1f687e17a5faa5a21933d973ffb62fcd21 (Admin feature + dead-code cleanup; task report/state/Card update follows).
+- **LAST COMMIT (main):** 31d68694324e58cc8493ec9ef2977c7c2f30d806 (Task B implementation report, CURRENT_STATE, and LIVE STATE Card update).
 - **CURRENT OPEN GAP:** Golden QA insert blocked by existing countflow_broadcast_changes() error (record "m" is not assigned yet); 7 stale Overview unit/source assertions fail and E2E did not run.
 - **NEXT STEP:** Owner authorizes separate trigger repair and update of 7 stale Overview tests; then repeat Golden QA, full CI/E2E, and Owner CLICK_OK.
 - **QA FIXTURES PRESENT:** none — QA transaction rolled back; zero matching project/location/session/member/assignment/audit rows proven.

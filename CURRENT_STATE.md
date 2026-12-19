@@ -7669,6 +7669,7 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 **رقم LVE التسلسلي:** UNKNOWN — لم يظهر رقم تسلسلي جديد في CURRENT_STATE قبل المهمة؛ لا يتم اختراعه.
 **التقرير النهائي:** Reports/TEAM_NOW_IMPLEMENTATION_REPORT.md
 **Commits التطبيق:** 68815d04866b999e1ccfe50718b653e30c661b8e (feature implementation), ثم 9832bf1f687e17a5faa5a21933d973ffb62fcd21 (dead-code cleanup).
+**Task B documentation commit (main):** 31d68694324e58cc8493ec9ef2977c7c2f30d806.
 **Admin source blob:** 5d8a574127e323e63b8f761ab913a95459606563.
 
 ### التنفيذ المثبت
