@@ -126,3 +126,18 @@ CSS used only by the removed elements was replaced with the new responsive Overv
 **Automated CI / JavaScript parser:** PENDING at this report revision; do not treat the redesign as fully verified until the main-branch quality workflows complete successfully.
 
 **Database:** read-only catalog inspection only. No tables, views, RPCs, migrations, policies, triggers, or business rows changed. No `QA_` rows were created. QA_P3 was not queried for modification or changed. No other app, project, bucket, or repository was touched. No branch was created.
+
+
+## 6. Post-implementation surgical review — 19 December 2026
+
+A second source-to-state trace found one implementation defect before acceptance: the paged `count_assignments` read was used for the legacy per-session assignment count but the returned rows were not retained in `state.allAssignments`, while the new team renderer consumed that array. This would have produced incorrect team counts despite a successful query. Corrected in commit `e522c1358c8608537207f368c2ed909afc06e4fd` by appending each fetched page to `state.allAssignments` before deriving existing assignment counts. Added a source-contract assertion in commit `c1cac48ef015c98844aab55e00260b3e57919ac7`.
+
+### Verification after correction
+- **PASS:** main-branch source/unit contract suite on `c1cac48ef015c98844aab55e00260b3e57919ac7` completed successfully. The earlier failed run was traced to stale assertions for the old Overview navigation and the old dual-scope prohibition; those assertions were corrected to the new action reset behavior and a precise `state.project` identifier check.
+- **PASS:** Counter Playwright test discovery in the latest Counter Quality workflow.
+- **PASS:** Edge Function type-check, application-script/XLSX validation, Cloudflare Pages allowlist build, and Playwright discovery in the latest quality-gate workflow.
+- **PENDING:** Counter browser E2E and public production browser E2E are still running. Do not mark the LVE fully closed until both workflows reach terminal success or their exact failure is diagnosed.
+- **PASS:** Owner-only create-task visibility remains guarded by `data-operation-manage` and the existing project permission visibility logic.
+- **PASS:** branch inventory contains only `main`; no DB writes, migrations, QA fixtures, or QA_P3 changes were made.
+
+**Last verified source point:** assignment pages are now retained and the unit/source-contract suite passes. **Next step:** record terminal results of both workflows, then update `CURRENT_STATE.md` to COMPLETED only if both pass; otherwise fix the precise failing gate. Owner visual verification remains separate from CI and deployment.
