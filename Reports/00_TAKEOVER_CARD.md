@@ -6,7 +6,8 @@
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 - **LAST LVE:** UNKNOWN — Task B-closure technical verification completed (2026-12-19; no numeric LVE sequence established).
-- **LAST COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (trigger migration history, tests, E2E, and database README synchronized; closure report/state commit follows).
+- **LAST IMPLEMENTATION/QA COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (trigger migration history, tests, E2E, and database README synchronized).
+- **CLOSURE REPORT + STATE COMMIT (main):** 3cd281949f69ec759624e5be3786ce8d2cdd04f7 (closure report, CURRENT_STATE, prior-status supersession, and LIVE STATE Card update).
 - **TASK B-CLOSURE STATUS:** TECHNICAL PASS — both CI workflows SUCCESS, Unit/source 309/309 in each, Playwright Admin Team Now E2E PASS, Golden QA PASS and fixtures deleted.
 - **TRIGGER FIX:** live function alias m → cm at two count_members query sites. Migration ledger v1 + recovery v2 tracked; v2 is final. SECURITY DEFINER, owner/ACL, empty search_path, triggers enabled; no RLS changes.
 - **GOLDEN QA:** running=1, unassigned=0, paused=1 (eligible=2); fixture cleanup complete; zero projects/locations/sessions/members/assignments/audit/entries/expected_balances rows remain.

@@ -7703,6 +7703,7 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 **الحالة: TECHNICAL CLOSURE PASS — OWNER VISUAL CLICK_OK PENDING.**
 **رقم LVE التسلسلي:** UNKNOWN — لا يوجد رقم تسلسلي مثبت أحدث من السجل السابق؛ لم يتم اختراعه.
 **التقرير النهائي:** Reports/TASK_B_CLOSURE_REPORT.md
+**Closure report/state commit (main):** 3cd281949f69ec759624e5be3786ce8d2cdd04f7.
 **Commits:**
 - fdf4a1b797e2c778de04e806560e18ac3cbaf98b — DB alias migration + تحديث اختبارات Overview السبعة.
 - 1f6f3c12831c837064fb29ec328407436318e31e — تحديث Playwright Team Now.
