@@ -948,6 +948,106 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#tab-today")).toBeVisible();
 });
 
+
+test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const project = state.tables.count_projects[0];
+    const session = state.tables.count_sessions[0];
+    const shelves = state.tables.count_locations.filter((row: any) => row.location_type === "shelf");
+    const firstShelf = shelves[0];
+    const secondShelf = {
+      id: "QA_VARIANCE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
+      name: "رف A2", location_type: "shelf", parent_id: firstShelf.parent_id, sort_order: 2,
+    };
+    state.tables.count_locations.push(secondShelf);
+    const productId = "QA_VARIANCE_PRODUCT_MULTI_LOCATION";
+    state.tables.count_products = [{
+      id: productId, project_id: project.id, sku: "QA-COCA-400", barcode: "QA-COCA-BC",
+      name: "كوكاكولا 400 مل", category: "مشروبات", base_unit: "قطعة",
+      image_url: "https://example.invalid/countflow/qa-coca.jpg", catalog_product_id: null, is_active: true,
+    }];
+    state.tables.count_entries = [{
+      id: "QA_VARIANCE_ENTRY_A", project_id: project.id, session_id: session.id,
+      product_id: productId, location_id: firstShelf.id, base_quantity: 30,
+      counted_at: "2026-12-19T08:00:00.000Z", recount_task_id: null,
+    }, {
+      id: "QA_VARIANCE_ENTRY_B", project_id: project.id, session_id: session.id,
+      product_id: productId, location_id: secondShelf.id, base_quantity: 20,
+      counted_at: "2026-12-19T08:05:00.000Z", recount_task_id: null,
+    }];
+    state.tables.count_expected_balances = [{
+      id: "QA_VARIANCE_EXPECTED_A", project_id: project.id, session_id: session.id,
+      product_id: productId, location_id: firstShelf.id, expected_quantity: 40, unit: "قطعة",
+    }, {
+      id: "QA_VARIANCE_EXPECTED_B", project_id: project.id, session_id: session.id,
+      product_id: productId, location_id: secondShelf.id, expected_quantity: 30, unit: "قطعة",
+    }];
+    state.tables.count_recount_tasks = [];
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_session_heatmap") return { data: {
+        expected_positions_total: 2, counted_positions_total: 2, coverage_percent_total: 100,
+        locations: [{
+          location_id: firstShelf.id, code: firstShelf.code, name: firstShelf.name,
+          path: "فرع QA / ماركت QA / رف A1", status: "complete", coverage_percent: 100,
+          counted_positions: 1, expected_positions: 1, variance_quantity: -10,
+          count_events: 1, last_count_at: "2026-12-19T08:00:00.000Z",
+        }],
+      }, error: null };
+      return originalRpc(name, args);
+    };
+    const getHost = () => {
+      let host = document.getElementById("qa-swal-modal");
+      if (!host) {
+        host = document.createElement("div");
+        host.id = "qa-swal-modal";
+        host.style.cssText = "position:fixed;inset:0;z-index:99999;overflow:auto;background:#fff;padding:18px";
+        document.body.appendChild(host);
+      }
+      return host;
+    };
+    (window as any).Swal = {
+      fire: async (options: any) => {
+        getHost().innerHTML = options.html || "";
+        if (typeof options.didOpen === "function") options.didOpen();
+        return { isConfirmed: false };
+      },
+      showLoading: () => {},
+      hideLoading: () => {},
+      isVisible: () => !!document.getElementById("qa-swal-modal"),
+      update: (options: any) => {
+        const host = getHost();
+        if (Object.prototype.hasOwnProperty.call(options, "html")) host.innerHTML = options.html || "";
+        host.dataset.title = options.title || "";
+      },
+      close: () => document.getElementById("qa-swal-modal")?.remove(),
+    };
+  });
+  await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]')).toBeVisible();
+  await page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]').click();
+  await expect(page.locator("#qa-swal-modal")).toContainText("كوكاكولا 400 مل");
+  await page.locator("#qa-swal-modal [data-product-variance-detail='QA_VARIANCE_PRODUCT_MULTI_LOCATION']").click();
+  await expect(page.locator("#qa-swal-modal")).toContainText("أماكن تواجد الصنف وفروقه");
+  await expect(page.locator("#qa-swal-modal")).toContainText("رف A1");
+  await expect(page.locator("#qa-swal-modal")).toContainText("رف A2");
+  await expect(page.locator("#qa-swal-modal")).toContainText("المتوقع: 70");
+  await expect(page.locator("#qa-swal-modal")).toContainText("المعدود: 50");
+  await expect(page.locator("#qa-swal-modal")).toContainText("الفرق: -20");
+  await expect(page.locator("#qa-swal-modal img[alt='صورة كوكاكولا 400 مل']")).toHaveAttribute("src", "https://example.invalid/countflow/qa-coca.jpg");
+  const totals = await page.evaluate(() => ({
+    entries: (window as any).__countflowImportMock.tables.count_entries.length,
+    expected: (window as any).__countflowImportMock.tables.count_expected_balances.length,
+  }));
+  expect(totals).toEqual({ entries: 2, expected: 2 });
+});
+
+
 async function expectCounterToday(page: Page, timeout = 15000) {
   await expect(page.locator("#login")).toBeHidden({ timeout });
   await expect(page.locator("#todayView")).toBeVisible({ timeout });

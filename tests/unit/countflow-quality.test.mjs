@@ -4962,6 +4962,24 @@ test("Supervisor displays direct unresolved count_entries read-only within the s
 
 
 
+
+test("Supervisor product variance drill-down is product-first, location-complete, image-aware, and honest about partial coverage", () => {
+  const source=read("Countflow-supervisor.html");
+  assert.ok(source.includes("async function fetchProductScopeRows(table,columns,projectId,sessionId,productId)"));
+  assert.match(source,/\.eq\('project_id',projectId\)\.eq\('session_id',sessionId\)\.eq\('product_id',productId\)/);
+  assert.ok(source.includes("async function openProductVarianceDetails(productId,productName)"));
+  assert.ok(source.includes("buildEffectiveLocationCountMap(locationEntries,locationTasks)"));
+  assert.ok(source.includes("count_expected_balances"));
+  assert.ok(source.includes("count_recount_tasks"));
+  assert.ok(source.includes("counting-product-images"));
+  assert.ok(source.includes("supervisorProductImageReference(product,projectId)"));
+  assert.ok(source.includes("data-product-variance-detail"));
+  assert.ok(source.includes("fullyCounted"));
+  assert.ok(source.includes("غير نهائي — توجد مواقع لم يكتمل عدها"));
+  assert.match(source,/document\.addEventListener\('click',event=>\{const button=event\.target\.closest\?\.\('\[data-product-variance-detail\]'\)/);
+});
+
+
 test("Supervisor task workspaces separate monitoring, team exceptions and performance while preserving source paths", () => {
   const supervisor = read("Countflow-supervisor.html");
   const todayStart = supervisor.indexOf('<div id="tab-today"');
