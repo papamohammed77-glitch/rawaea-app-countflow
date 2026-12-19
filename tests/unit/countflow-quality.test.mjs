@@ -1607,7 +1607,8 @@ test("Overview team counts fail closed when RLS team-read scope is incomplete", 
  const render=admin.slice(admin.indexOf("function renderAdminOverview()"),admin.indexOf("async function renderOverviewTeamDetails()"));
  assert.match(render,/state\.teamOverviewReady===true&&state\.teamRosterScopeReady===true/);
  assert.match(render,/تعذر التحقق من توزيع إسناد العدادين ضمن صلاحيات القراءة الحالية/);
- assert.match(render,/لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي/);
+ const detail=admin.slice(admin.indexOf("async function renderOverviewTeamDetails()"),admin.indexOf("function fmtOverviewNumber"));
+ assert.match(detail,/لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي/);
 });
  
 test("Admin Overview re-evaluates assignment eligibility after role permissions are loaded", () => {
