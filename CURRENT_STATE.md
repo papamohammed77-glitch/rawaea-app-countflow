@@ -8,8 +8,8 @@
 **Metrics:** Cairo month based on `operation_created_at`; completed, active, attention, and weighted coverage; zero denominators excluded. Coverage is operation-row/project-catalog weighted, matching the existing view's actual denominator.  
 **Removed:** old KPI collections, chart, advanced filters, details accordion, performance/workspace panels, duplicate project selector, and their Overview-only styling/rendering.  
 **Safety:** no DB writes/DDL, no QA data, QA_P3 untouched, no branches, no other app changes.  
-**Last verified point:** source and unit-contract blobs prepared; automated parser/unit/CI results not yet recorded.  
-**Next step:** commit to `main`, run both quality workflows, fix any source/test failure, then change this entry to COMPLETED only after verified green results.
+**Last verified point:** implementation and follow-up assignment-retention fix are committed to `main`; source/unit-contract suite PASS; both workflows have passed source/build/test-discovery stages, while Counter browser E2E and public production browser E2E remain IN PROGRESS. Owner-only create-task guard preserved.  
+**Next step:** record terminal results of both workflows. Change this LVE to COMPLETED only after both workflows are green; then hand the deployed UI to the Owner for visual/task verification.
 
 ---
 
