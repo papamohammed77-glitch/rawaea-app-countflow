@@ -1,3 +1,27 @@
+## LVE — DIRECT UNKNOWN CONTEXT MIGRATION SOURCE RECOVERY — 19 DEC 2026
+
+**Status:** EXACT LIVE SQL SOURCE RECOVERED / TRACKED IN MAIN / NO DATABASE APPLY.
+**Report:** `Reports/FINAL_EXECUTION_REPORT_UNKNOWN_CONTEXT_MIGRATION_RECOVERY_2026-12-19.md`.
+**Source:** `database/migrations/20261211214853_countflow_direct_unknown_context_entries_v1.sql`.
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main`.
+**Database:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+Supabase ledger row confirmed: version `20261211214853`, name `20261211231900_countflow_direct_unknown_context_entries_v1`, one stored SQL statement, `rollback=NULL`. The recovered SQL body matches the live `statements[1]` after trimming boundary whitespace. It replaces only the two existing functions for zero-quantity raw branch/shelf context events and scoped unknown count entries.
+
+**Safety:** source-only recovery. No migration was applied, no DDL/RLS/ACL changed, no QA rows or Storage objects created, no branches/tables/buckets created, and no operational data changed. The file is named with the existing applied version prefix; do not replay it.
+
+**New product-vision gaps identified (not changed in this phase):**
+- Same barcode on distinct products is currently blocked by global and project UNIQUE indexes. The auto-link function selects the first project product by barcode. This conflicts with the Owner's duplicate-barcode requirement and must be solved using product IDs plus unique-only auto-link / visual candidate disambiguation before any constraint is relaxed.
+- Supervisor currently supports Location → Products drill-down; Product → all locations with per-location expected/counted/variance and product image is not yet present.
+- Client Balance export has `images_embedded=0`; full internal export has an evidence-images worksheet containing paths and temporary links and must not be treated as the customer deliverable.
+- Control access is permission-scoped to accessible project memberships; global all-project monitor scope remains unverified/not implemented by this finding.
+- Counter's exact PostgREST/JWT write path, physical Offline restart/reconnect, real Owner sign-in, employee browser RLS acceptance and QA_P3 CLICK_OK remain open.
+
+**Last verified point:** migration source restored and matched to the live ledger statement. No direct REST E2E or duplicate-barcode change was started.
+**Next step:** trace all barcode identity writers/readers and uniqueness dependencies, then design and test ambiguity-safe resolution before modifying the database contract.
+
+---
+
 ## CTO DEEP PLATFORM ASSESSMENT — 19 DEC 2026
 
 **Report:** Reports/CTO_PLATFORM_DEEP_ASSESSMENT_2026-12-19.md  

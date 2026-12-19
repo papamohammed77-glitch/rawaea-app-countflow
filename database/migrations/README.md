@@ -1,3 +1,21 @@
+## 2026-12-19 — Recovery of direct unknown branch/shelf context migration source
+
+Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`).
+
+| Live ledger version | Live ledger name | Recovered source |
+|---|---|---|
+| `20261211214853` | `20261211231900_countflow_direct_unknown_context_entries_v1` | `20261211214853_countflow_direct_unknown_context_entries_v1.sql` |
+
+The exact single SQL statement was recovered from `supabase_migrations.schema_migrations.statements[1]`. It replaces `counting_private.set_count_entry_unit_factor()` and `counting_private.guard_unknown_count_entry_scope()` to permit zero-quantity branch/shelf context markers while enforcing active session, active Counter membership, registered device, and session/assignment subtree scope.
+
+The file is named with the **already-applied ledger version** (`20261211214853`), not the different time prefix embedded in the ledger `name`. This is intentional so the recovered source maps to the existing applied version rather than appearing as a new migration. Its SQL body was checked against the exact live ledger statement.
+
+**Source recovery only. Do not apply/replay this file on the initialized staging database.** The live ledger already contains this version. Its `rollback` field is NULL; no rollback SQL has been fabricated. No database writes, schema changes, or QA data were performed during recovery.
+
+The direct Counter REST/JWT path remains a separate open test: the existing `tests/countflow-direct-unknown-entry-rollback.sql` uses `count_record_unknown_entry` RPC, whereas the Counter source inserts directly through PostgREST.
+
+---
+
 ## 2026-12-14 — Platform Owner DELETE access to the global catalogue
 
 Live project: `rawaea-staging` (`hfzznsiprnwkpayskzhu`).

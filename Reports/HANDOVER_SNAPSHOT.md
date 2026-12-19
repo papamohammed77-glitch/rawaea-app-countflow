@@ -1,3 +1,23 @@
+# CTO HANDOVER ADDENDUM — UNKNOWN-CONTEXT SOURCE RECOVERY & PRODUCT-VISION GAPS — 19 DEC 2026
+
+**Completed:** exact applied migration source recovered from `supabase_migrations.schema_migrations.statements[1]` and tracked as `database/migrations/20261211214853_countflow_direct_unknown_context_entries_v1.sql`. Live ledger version/name: `20261211214853` / `20261211231900_countflow_direct_unknown_context_entries_v1`; one statement; rollback NULL. This is source recovery only. Do not replay it.
+
+**Repository change:** source recovery commit created on `main`; documentation/report commit follows this snapshot update. No database mutation, no QA data, no branch, no table or bucket created.
+
+**Corrected product understanding:**
+- Four existing app surfaces: Admin (six constitution-mandated root tabs), Counter (five tabs), Supervisor (four workspaces), and Control/Monitor. A separate Owner mobile app is future scope, not an existing app.
+- Central product master: `count_catalog_products`; optional client mapping: `count_client_products`; task/project item snapshot: `count_products`. These layers are distinct.
+- Barcode cannot safely be treated as a universal unique identity if the same code is reused on distinct products. Current global/project UNIQUE indexes prevent the requested case; current count-entry auto-link selects the first match. Do not merely remove constraints: product UUID is authoritative, auto-link only on one candidate, and multiple candidates require visual/operator disambiguation.
+- Supervisor has a Location → Products heatmap drill-down today; Product → all locations with per-location expected/counted/variance and product image remains a gap.
+- Client Balance workbook reports `images_embedded=0`; internal full audit workbook includes an `أدلة الصور` sheet with evidence references/temporary links. Keep these exports separate; the customer deliverable must not expose image content/links.
+- Control currently scopes through project memberships with `app.monitoring.access`; "all projects" visibility requires an explicit platform-level RBAC design and isolation test.
+
+**Still open and must not be overstated:** real Owner sign-in/bootstrap; exact QA_P3 `CLICK_OK: expected=100; counted=80; variance=-20; coverage=100%` before cleanup; direct authenticated PostgREST/JWT unknown-entry test; physical-device offline/restart/reconnect; employee browser authorization; product-barcode ambiguity design and E2E.
+
+**Next:** inspect the complete identity/import/scan/trigger dependency graph and prepare an ambiguity-safe barcode change set. Do not change uniqueness indexes, identity resolver, or trigger auto-link until their callers/tests are mapped. Preserve legacy `count_pending_intakes` consumers until historical reconciliation is designed.
+
+---
+
 # CTO DEEP PLATFORM ASSESSMENT ADDENDUM — 19 DEC 2026
 
 **Disposition:** Deep technical/competitive review recorded; documentation only.  
