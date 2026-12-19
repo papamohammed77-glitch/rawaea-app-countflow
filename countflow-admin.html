@@ -1054,14 +1054,13 @@
    if($('memberProjectFilter')){const keepProjectFilter=$('memberProjectFilter').value;$('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+(state.platformOwner?'<option value="__unlinked__">غير مرتبط بأي تكليف</option>':'')+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepProjectFilter)||keepProjectFilter==='__unlinked__')$('memberProjectFilter').value=keepProjectFilter;}
    $('projectPicker').innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
    $('projectList').innerHTML=state.projects.length?'<div class="tablewrap"><table><thead><tr><th>التكليف</th><th>الكود</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>'+state.projects.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+statusPill(p.status)+'</td><td>'+date(p.created_at)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تكليفات مرتبطة بهذا الحساب. سجّل تكليفاً من النموذج.</div>';
-   $('kProjects').textContent=state.projects.length;
    if(!state.projects.length){state.project=null;state.memberManageProjects=new Set();state.operationManageProjects=new Set();$('projectPicker').innerHTML='<option value="">لا توجد جهة</option>';clearProjectViews();state.allMembers=[];state.allSessions=[];await loadGlobalOperations();renderRoles();applyPermissionVisibility();subscribeGlobalRealtime();return;}
    const keep=state.project&&state.projects.some(p=>p.id===state.project.id)?state.project.id:state.projects[0].id;
    $('projectPicker').value=keep;state.project=state.projects.find(p=>p.id===keep);await loadProjectData();await loadGlobalOperations();subscribeGlobalRealtime();
   });
  }
 
- function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['kProducts','kMembers','kSessions'].forEach(id=>$(id).textContent='0');['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>';});if($('projectSummary'))$('projectSummary').textContent='لا يوجد تكليف محدد.';}
+ function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>';});if($('projectSummary'))$('projectSummary').textContent='لا يوجد تكليف محدد.';}
 function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'قيد التنفيذ',ready:'جاهز',completed:'مكتمل',paused:'متوقف مؤقتاً',review:'قيد المراجعة',planned:'مخطط',draft:'مسودة',closed:'مغلق',archived:'مؤرشف',cancelled:'ملغى',removed:'موقوف',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',dismissed:'مستبعد',committed:'تم الاعتماد',committing:'قيد الاعتماد',failed:'لم يكتمل',processing:'جارٍ الفحص',staged:'قيد الفحص',pending:'بانتظار الاعتماد',assigned:'مسند',in_progress:'قيد التنفيذ',online:'متصل',idle:'غير نشط',offline:'غير متصل',revoked:'موقوف',waived:'تم التجاوز بتوثيق',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',info:'معلومات',computed:'تم الاحتساب',approved:'معتمد',matched:'متطابق',variance:'يوجد فرق',uncounted:'غير معدود',unexpected:'غير متوقع',no_baseline:'لا يوجد رصيد متوقع',not_started:'لم يبدأ العد',complete:'مكتمل','نشط':'نشط','موقوف':'موقوف'};return labels[key]||'غير محدد';}
   function locationTypeName(s){return ({site:'موقع',store:'متجر',warehouse:'مستودع',department:'قسم',zone:'منطقة',aisle:'ممر',shelf:'رف',bin:'خانة',role:'موقع مخصص',branch:'فرع',other:'موقع آخر'})[String(s||'').toLowerCase()]||'موقع مخصص';}
   function statusPill(s){const key=String(s||'').toLowerCase(),cls=['active','ready','completed','committed','resolved','online','approved','matched','نشط'].includes(key)?'ok':['paused','review','planned','draft','pending','committing','open','processing','staged','assigned','in_progress','idle','critical','high','medium','computed','variance'].includes(key)?'warn':['closed','archived','cancelled','removed','failed','dismissed','revoked','offline','low','uncounted','unexpected','موقوف'].includes(key)?'off':'';return '<span class="pill '+cls+'">'+esc(statusName(key))+'</span>';}
@@ -1109,7 +1108,6 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
  }
  function renderProject(){
   const p=state.project;if($('projectSummary'))$('projectSummary').innerHTML='<b>'+esc(p.name)+'</b><p class="muted">الكود: '+esc(p.code)+'</p><p>الحالة: '+statusPill(p.status)+'</p><p class="hint">تم الإنشاء '+date(p.created_at)+'</p>';
-  $('kProducts').textContent=state.productTotal;$('kMembers').textContent=state.members.filter(x=>x.status==='active').length;$('kSessions').textContent=state.sessions.length;
   $('productCount').textContent=state.productTotal+' صنف';renderProductImportSessions();renderProducts();renderMembers();renderRoles();renderLocations();renderSessions();renderRecent();
  }
  function loadProjectRows(table,columns,projectId,orderColumn,pageSize=500){
@@ -2513,8 +2511,6 @@ async function commitClientCatalogImport(){
    }
    for(const id of Object.keys(state.assignmentCounts))state.assignmentCounts[id]=state.assignmentCounts[id].size;
    state.teamOverviewReady=true;
-   $('kMembers').textContent=members.filter(x=>x.status==='active').length;
-   $('kSessions').textContent=sessions.length;
    renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
    if($('tab-teams')?.classList.contains('active'))await loadTeams().catch(e=>console.warn('[CountFlow Admin] team list refresh failed',e));
    if(state.selectedSession&&$('operationDetail')&&!$('operationDetail').classList.contains('hidden')){
@@ -3676,7 +3672,7 @@ function switchCatalogView(view){
   if(error)throw error;
   if(state.project?.id!==projectId)return;
   await loadProductsPage(1,state.productQuery||'');
-  $('kProducts').textContent=String(state.productTotal||0);
+
   notify(data?.already_linked
    ?'هذا الصنف مرتبط بالفعل بملف التكليف؛ لم يُنشأ سجل مكرر.'
    :'تم إضافة الصنف ونسخ وحدته الأساسية ووحداته البديلة وباركوداتها إلى أصناف التكليف. لم يُنشأ رصيد مرجعي أو حركة جرد.');
