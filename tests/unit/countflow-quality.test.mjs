@@ -5162,3 +5162,46 @@ test("Overview separates global account status from project membership role and 
  assert.match(detail,/roleKey==='supervisor'/);
  assert.match(detail,/roleKey==='auditor'/);
 });
+
+
+test("Admin global refresh keeps the last committed snapshot until a complete replacement succeeds", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("async function loadGlobalOperations()");
+ const end=admin.indexOf("function isOverviewQaProject",start);
+ const loader=admin.slice(start,end);
+ assert.match(loader,/if\(!state\.globalOperationsLoaded\)\{[\s\S]*?state\.teamOverviewReady=false/);
+ assert.match(loader,/const loadSnapshot=async\(\)=>\{/);
+ assert.match(loader,/const nextAssignments=\[\],nextAssignmentCounts=\{\}/);
+ assert.match(loader,/nextAssignments\.push\(\.\.\.page\)/);
+ assert.match(loader,/state\.allAssignments=nextAssignments;state\.assignmentCounts=nextAssignmentCounts/);
+ assert.match(loader,/if\(state\.globalOperationsLoaded\)return await loadSnapshot\(\)/);
+ assert.match(loader,/return await withTableSkeletons\(\[\['memberTable',5,6\],\['operationsTable',6,9\]\],loadSnapshot\)/);
+ assert.match(admin,/function handleGlobalRefreshFailure\(error\)/);
+ assert.match(admin,/تعذر تحديث البيانات؛ يعرض النظام آخر لقطة ناجحة دون مسح السجلات/);
+ const realtimeStart=admin.indexOf("function subscribeGlobalRealtime()");
+ const realtimeEnd=admin.indexOf("function renderRecent()",realtimeStart);
+ const realtime=admin.slice(realtimeStart,realtimeEnd);
+ assert.doesNotMatch(realtime,/status==='SUBSCRIBED'\)scheduleGlobalRefresh\(\)/);
+ assert.match(realtime,/reconcileMs:30000/);
+});
+
+test("Owner account-directory failure cannot block Operations and cannot be rendered as zero accounts", () => {
+ const admin=read("countflow-admin.html");
+ const loader=admin.slice(admin.indexOf("async function loadGlobalOperations()"),admin.indexOf("function isOverviewQaProject"));
+ assert.match(loader,/count_user_directory'[\s\S]*?ready:false,error/);
+ assert.match(loader,/accountDirectoryReady=accountResult\.ready/);
+ assert.match(admin,/const accountDirectoryAvailable=state\.platformOwner===true&&state\.accountDirectoryReady===true/);
+ assert.match(admin,/const accountRows=accountDirectoryAvailable\?\(state\.allAccounts\|\|\[\]\):\[\]/);
+ assert.match(admin,/تعذر تحميل دليل حسابات الدخول؛ لم تُعرض أعداد افتراضية/);
+});
+
+test("Client directory and project refresh tokens protect the current owner and selected project scope", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/const requestToken=\+\+state\.clientsRequestToken/);
+ assert.match(admin,/requestToken===state\.clientsRequestToken&&Boolean\(userId\)/);
+ assert.match(admin,/const requestToken=\+\+state\.clientDirectoryRequestToken/);
+ assert.match(admin,/requestToken===state\.clientDirectoryRequestToken&&state\.platformOwner===true/);
+ assert.match(admin,/const requestToken=\+\+state\.projectsRequestToken/);
+ assert.match(admin,/const requestToken=\+\+state\.projectDataRequestToken/);
+ assert.match(admin,/state\.project\?\.id===pid/);
+});
