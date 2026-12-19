@@ -1181,7 +1181,7 @@ test("Admin exposes one unified operations entry and distinct client/task scopes
   assert.match(admin, /id="tab-sessions" class="section hidden"/);
   assert.ok(navTabs.includes("clients") && navTabs.includes("products"));
   assert.ok(admin.includes('id="newOperationButton"'), "Missing dedicated create-task action");
-  assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{activateTab\('operations'\);openOperationCreateModal\(\);\}/);
+  assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{state\.operationOverviewSessionIds=null;activateTab\('operations'\);renderGlobalOperations\(\);openOperationCreateModal\(\);\}/);
   assert.match(admin, /id="operationCreateModal"/);
   assert.match(admin, /id="taskClient"/);
   assert.match(admin, /id="taskBranchLocation"/);
@@ -1327,7 +1327,7 @@ test("Admin task creation is a dedicated client/branch-first modal with team ass
   assert.match(admin, /id="sessionStart" type="datetime-local" required/);
   assert.match(admin, /id="sessionTeam"[^>]*multiple/);
   assert.match(admin, /async function openOperationCreateModal\(\)/);
-  assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{activateTab\('operations'\);openOperationCreateModal\(\);\}/);
+  assert.match(admin, /newOperationButton'\)\.onclick=\(\)=>\{state\.operationOverviewSessionIds=null;activateTab\('operations'\);renderGlobalOperations\(\);openOperationCreateModal\(\);\}/);
   assert.match(admin, /db\.rpc\('count_create_task_for_client_v3',payload\)/);
   assert.match(admin, /id="sessionTeams"/);
   assert.match(admin, /count_assign_member_to_session/);
@@ -2695,7 +2695,7 @@ test("Admin Overview keeps a stable platform title separate from the active clie
 
 test("Admin Overview uses one authorized project scope and Cairo operation-created month", () => {
  const admin=read("countflow-admin.html"),loadStart=admin.indexOf("async function loadAdminOverview()"),loadEnd=admin.indexOf("function renderAdminOverview()",loadStart),renderEnd=admin.indexOf("function renderGlobalOperations()",loadEnd);assert.ok(loadStart>=0&&loadEnd>loadStart&&renderEnd>loadEnd);
- const load=admin.slice(loadStart,loadEnd),render=admin.slice(loadEnd,renderEnd);assert.ok(load.includes("db.from('count_operation_overview')"));assert.ok(load.includes(".in('project_id',projectIds)"));assert.ok(load.includes("operation_created_at"));assert.ok(!load.includes("count_admin_platform_kpis"));assert.ok(render.includes("Africa/Cairo"));assert.ok(render.includes("const monthRows=(state.overviewRows||[]).filter"));assert.ok(render.includes("const measurableRows=monthRows.filter"));assert.ok(render.includes("const attentionRows=monthRows.filter"));assert.ok(render.includes("state.allMembers"));assert.ok(render.includes("state.allAssignments"));assert.ok(!render.includes("state.project"));
+ const load=admin.slice(loadStart,loadEnd),render=admin.slice(loadEnd,renderEnd);assert.ok(load.includes("db.from('count_operation_overview')"));assert.ok(load.includes(".in('project_id',projectIds)"));assert.ok(load.includes("operation_created_at"));assert.ok(!load.includes("count_admin_platform_kpis"));assert.ok(render.includes("Africa/Cairo"));assert.ok(render.includes("const monthRows=(state.overviewRows||[]).filter"));assert.ok(render.includes("const measurableRows=monthRows.filter"));assert.ok(render.includes("const attentionRows=monthRows.filter"));assert.ok(render.includes("state.allMembers"));assert.ok(render.includes("state.allAssignments"));assert.doesNotMatch(render, /\bstate\.project\b/);
 });
 
 test("Admin operations section has one root and balanced list-panel markup", () => {
