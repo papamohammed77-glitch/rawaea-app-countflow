@@ -604,3 +604,17 @@ Full implementation, test evidence and remaining gates: Reports/FINAL_EXECUTION_
 See `Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md`.
 
 ---
+
+
+---
+
+## CTO UPDATE — BARCODE IDENTITY DUPLICATE AUDIT — 19 DEC 2026
+
+- The product UUID is the only authoritative product identity; barcode is a search identifier and may resolve to multiple candidates.
+- Confirmed blockers: global catalog barcode and identifier UNIQUE indexes; client/project barcode UNIQUE indexes; alias table PK permits only one product per code/project; identity resolver returns CONFLICT matches but current Admin UI doesn't surface them; import seenIdentity can skip a distinct-SKU row on barcode collision; alias RPC uses LIMIT 1; unknown-entry auto-link picks the earliest product using LIMIT 1.
+- Counter scan currently checks alternate-unit barcode before primary barcode and returns the single unit match early. With duplicate barcode support this can choose the wrong product/unit unless both primary and alternate-unit candidates are aggregated first.
+- Safe resolution: new scoped multi-candidate resolver; explicit product picker in Counter/Admin/editor/import; relax only cross-product barcode uniqueness after caller coverage; auto-link only when one candidate exists; preserve already-linked historical product_id.
+- No database/schema mutation or QA writes were performed. See Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md.
+- CI stabilization: commit 867e90a258ccd7f5c859d1471f9511d6c171b49a passed both workflows and Pages; 309 source/unit, 55 Counter browser, 56 public production browser. Unknown offline barcode E2E passed first run; no retry markers. Supervisor no-session stale function fixed.
+
+---

@@ -460,3 +460,18 @@ HANDOVER_SNAPSHOT يعتبر Phase 2 مغلقة مع توثيق Owner CLICK_OK �
 
 الباركود المتكرر، اختبار JWT/PostgREST الحقيقي، قبول الجهاز الفعلي، دخول المالك الحقيقي وQA_P3، وعزل موظف حقيقي لم تُغلق بعد. التفاصيل في تقرير التنفيذ المحدث.
 
+
+
+---
+
+## تحديث CTO — الباركود المتكرر واستقرار CI — 19 ديسمبر 2026
+
+- تم إصلاح Supervisor no-session ReferenceError: الاستدعاء القديم renderUnknownCountEntries استبدل بـloadUnknownCountEntries.
+- اختبار unknown barcode أصبح ينتظر اعتماد الجهاز Online قبل الانتقال إلى Offline؛ حماية الجهاز لم تتغير.
+- أحدث HEAD 867e90a258ccd7f5c859d1471f9511d6c171b49a. CI: Quality Gate 50526561833 SUCCESS؛ Counter Quality 50526561851 SUCCESS؛ Pages SUCCESS.
+- اختبارات 309/309 source-unit، و55 Counter E2E PASS / 6 skipped، و56 production E2E PASS / 5 skipped. Unknown barcode E2E مر دون retry أو timeout.
+- تدقيق الباركود أثبت أن UUID product_id يجب أن يصبح الهوية، وأن barcode قد يعيد عدة مرشحين. القيود الحالية والـLIMIT 1 والـAdmin import dedup تمنع هذا التصور أو قد تربط سجل العد خطأً إذا أزيلت القيود منفردة.
+- لم يتم تغيير أي قيد أو trigger أو RPC أو بيانات. المرحلة التالية تصميم multi-candidate resolver واختباره قبل Migration.
+
+راجع Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md.
+

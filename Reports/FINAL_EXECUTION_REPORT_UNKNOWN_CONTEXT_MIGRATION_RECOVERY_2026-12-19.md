@@ -98,3 +98,21 @@ Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md
 
 ---
 
+
+
+---
+
+## تحديث استقرار اختبار الباركود المجهول — 19 ديسمبر 2026
+
+أثبت الفشل السابق أن اختبار Offline بدأ قبل اعتماد الجهاز Online؛ أضيف انتظار #saveBtn enabled قبل فصل الشبكة مع إبقاء deviceReady guard كما هو. كما أصلح استدعاء Supervisor no-session المفقود باستخدام loadUnknownCountEntries.
+
+على HEAD 867e90a258ccd7f5c859d1471f9511d6c171b49a:
+- 309 source/unit PASS.
+- 55 Counter E2E PASS / 6 skipped.
+- 56 public production E2E PASS / 5 skipped.
+- Quality Gate وCounter Quality وPages PASS.
+- اختبار unknown branch/shelf/item مر من أول محاولة؛ لا retries ولا timeout.
+لا DB writes ولا QA data.
+راجع Reports/FINAL_EXECUTION_REPORT_CI_STABILITY_AND_SUPERVISOR_NO_SESSION_FIX_2026-12-19.md.
+
+---

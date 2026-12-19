@@ -1,3 +1,26 @@
+## LVE — BARCODE IDENTITY AUDIT + CI STABILITY — 19 DEC 2026
+
+**HEAD:** 867e90a258ccd7f5c859d1471f9511d6c171b49a — main only.  
+**Reports:** 
+- Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md
+- Reports/FINAL_EXECUTION_REPORT_CI_STABILITY_AND_SUPERVISOR_NO_SESSION_FIX_2026-12-19.md
+
+### Closed in this LVE
+- Confirmed/fixed Supervisor Team no-session ReferenceError: stale renderUnknownCountEntries() replaced with await loadUnknownCountEntries(), which clears/hides the unknown-record panel when no session/project exists.
+- Unknown barcode E2E now waits for #saveBtn enabled (live device approval confirmed) before switching browser Offline. No device approval guard was bypassed.
+- Latest CI: Quality Gate 50526561833 SUCCESS; Counter Quality 50526561851 SUCCESS; Cloudflare Pages SUCCESS.
+- Tests: 309/309 source/unit; Counter E2E 55 passed / 6 skipped; public production E2E 56 passed / 5 skipped. Unknown branch/shelf/item Offline→IndexedDB→reload→reconnect test passed first attempt in 1.9s/1.8s. No retry markers or timeout.
+- No DB DDL/DML, QA rows, Auth users, Storage objects, new tables/buckets or branches.
+
+### Next P1 — barcode identity
+- Duplicate-barcode identity audit is complete. UUID product_id must be authoritative; barcode can return multiple candidates.
+- Current global/client/project UNIQUE constraints and count_product_barcode_aliases PK prevent product duplicates. Identity resolver returns CONFLICT with matches but UIs don't surface candidate choices. Alias RPC uses LIMIT 1. Unknown-entry auto-link selects first match using ORDER BY + LIMIT 1. Admin import dedupes by barcode and can skip a distinct-SKU row before RPC.
+- Do not relax constraints until resolver, Counter picker, Admin editor/import, alias RPC and auto-link triggers are redesigned and regression-tested as one change set.
+- See barcode audit report for phased plan and acceptance matrix.
+
+**Safety:** source/test/documentation only. No Supabase mutation or QA write in the barcode audit.
+
+---
 ## LVE — SUPERVISOR PRODUCT DETAIL + INLINE SHELF EVIDENCE — 19 DEC 2026
 
 **Status:** IMPLEMENTED / PUBLISHED / CI VERIFIED on app/test HEAD `ece21484d4345941472e70cde382132bc850e1cf`.  

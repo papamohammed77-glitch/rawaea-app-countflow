@@ -1,3 +1,17 @@
+# CTO HANDOVER ADDENDUM — BARCODE IDENTITY P1 + LATEST CI — 19 DEC 2026
+
+**HEAD:** 867e90a258ccd7f5c859d1471f9511d6c171b49a — main only.
+**Reports:** Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md and Reports/FINAL_EXECUTION_REPORT_CI_STABILITY_AND_SUPERVISOR_NO_SESSION_FIX_2026-12-19.md.
+
+- Supervisor no-session Team path fixed; uses loadUnknownCountEntries, not the missing renderUnknownCountEntries.
+- Unknown barcode E2E waits for online device approval before Offline transition. No device guard bypass.
+- CI 50526561833 Quality Gate SUCCESS; 50526561851 Counter Quality SUCCESS; Pages SUCCESS.
+- 309 source/unit passed; Counter E2E 55 pass / 6 skipped; public production E2E 56 pass / 5 skipped. Unknown offline barcode test passed first try; no timeout or retries.
+
+**Critical next:** duplicate barcode audit confirms global/client/project uniqueness, alias RPC LIMIT 1, unknown-entry auto-link first-match, and Admin import seenIdentity barcode de-dup. Do not remove UNIQUE indexes without multi-candidate resolver + UI choice + unique-only auto-link + full E2E.
+
+---
+
 # CTO HANDOVER ADDENDUM — INLINE SHELF IMAGES IN PRODUCT DETAIL — 19 DEC 2026
 
 **Current app/test HEAD:** `ece21484d4345941472e70cde382132bc850e1cf` on `main`; only branch remains `main`.  

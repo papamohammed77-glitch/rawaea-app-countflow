@@ -182,3 +182,14 @@ Exact test totals:
 **Remaining:** validate real supervisor Storage reads under RLS with actual shelf-image objects; consider pagination beyond the latest session-wide 80 image records for unusually high-volume sessions. Recount/correction actions remain intentionally absent from this read-only modal.
 
 ---
+
+
+---
+
+## تحديث 19 ديسمبر 2026 — تثبيت CI وفجوة هوية الباركود
+
+- تم إصلاح Supervisor Team no-session reference وتثبيت ترتيب اختبار Offline للباركود المجهول بحيث ينتظر اعتماد الجهاز Online قبل فصل الاتصال.
+- HEAD 867e90a258ccd7f5c859d1471f9511d6c171b49a: 309 source/unit PASS؛ 55 Counter E2E PASS / 6 skipped؛ 56 production E2E PASS / 5 skipped؛ Quality Gate/Counter Quality/Pages كلها PASS.
+- تدقيق الباركود المتكرر منفصل عن هذا التنفيذ: القيود الحالية والـalias resolver والـauto-link وExcel dedup تمنع أو تهدد السيناريو المطلوب. لم يتم تعديلها. انظر Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md.
+
+---
