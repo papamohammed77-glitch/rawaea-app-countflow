@@ -3317,7 +3317,6 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
       ] },
       { user_id: ids.userB, email: "counter-b@example.invalid", display_name: "Counter B", default_role_id: ids.roleCustomCounter, status: "active", project_assignments: [{ project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01", membership_status: "active", membership_role_name: "مساعد عدّ", operation_count: 1 }] },
       { user_id: ids.userD, email: "counter-d@example.invalid", display_name: "Counter D", default_role_id: ids.roleCounter, status: "active", project_assignments: [{ project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01", membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 1 }] },
-      { user_id: ids.userE, email: "counter-e@example.invalid", display_name: "Counter E", default_role_id: ids.roleCounter, status: "active", project_assignments: [{ project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01", membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 0 }] },
       { user_id: ids.userQA, email: "qa-counter@example.invalid", display_name: "QA Counter", default_role_id: ids.roleCounter, status: "active", project_assignments: [{ project_id: ids.projectQA, project_name: "QA_P3 Owner Cockpit", project_code: "QAP3-OWNER-20261215", membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 1 }] },
       { user_id: ids.userAuditor, email: "auditor@example.invalid", display_name: "Auditor Not Counter", default_role_id: ids.roleAuditor, status: "active", project_assignments: [{ project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01", membership_status: "active", membership_role_name: "مراقب", operation_count: 1 }] },
       { user_id: ids.userSupervisorA, email: "supervisor-a@example.invalid", display_name: "Supervisor A", default_role_id: ids.roleSupervisor, status: "active", project_assignments: [{ project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01", membership_status: "active", membership_role_name: "مشرف", operation_count: 1 }] },
@@ -3379,8 +3378,8 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamText")).toContainText("عضويات العدّادين في الفرق: ٢ · عدّادون داخل فرق: ٢");
   await expect(page.locator("#overviewTeamText")).toContainText("مسندون لمهام جارية: ١ · مخططة: ١ · متوقفة: ١");
   await expect(page.locator("#overviewTeamText")).toContainText("بلا إسناد مفتوح: ١");
-  await expect(page.locator("#overviewTeamPopulationText")).toContainText("حسابات المستخدمين: ٨ (نشطة ٨");
-  await expect(page.locator("#overviewTeamPopulationText")).toContainText("مرتبطة بعضوية مشروع: ٧ · بلا عضوية مشروع: ١");
+  await expect(page.locator("#overviewTeamPopulationText")).toContainText("حسابات المستخدمين: ٧ (نشطة ٧");
+  await expect(page.locator("#overviewTeamPopulationText")).toContainText("مرتبطة بعضوية مشروع: ٦ · بلا عضوية مشروع: ١ · أشخاص بعضوية نشطة بلا سجل في دليل الحسابات: ١");
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("عضويات المشاريع: ٨ (نشطة ٨ · متوقفة ٠) · أشخاص فريدون: ٧");
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("عداد ٤ · مشرف ٢ · مراقب ١ · أخرى ١");
   await expect(page.locator("#overviewTeamBasis")).toContainText("الدور الافتراضي للحساب ليس بالضرورة دور عضويته");
@@ -3402,6 +3401,8 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table")).toContainText("مشرف");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table")).toContainText("مراقب");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("حسابات الدخول — ليست عضويات المشروع");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-missing-account-table tbody tr")).toHaveCount(1);
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-missing-account-table")).toContainText("Counter E");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table tbody tr")).toHaveCount(2);
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table tbody tr")).toHaveCount(4);
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table tbody tr")).toHaveCount(3);
