@@ -5,23 +5,19 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — Task B-closure completed; Owner CLICK_OK final acceptance PASS (Paused=0) on 2026-12-19.
-- **LAST IMPLEMENTATION/QA COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (trigger migration history, tests, E2E, and database README synchronized).
-- **LAST VERIFIED HEAD (main):** 832f74a16d4ddb4e52af518a4372f491d6b7ea9a (CI 309/309 in both workflows; Team Now E2E PASS; Pages Production SHA parity PASS).
-- **TASK B-CLOSURE STATUS:** COMPLETE — technical verification, Golden QA cleanup, both CI workflows, and Owner visual CLICK_OK all PASS.
-- **TRIGGER FIX:** live function alias m → cm at two count_members query sites. Migration ledger v1 + recovery v2 tracked; v2 is final. SECURITY DEFINER, owner/ACL, empty search_path, triggers enabled; no RLS changes.
-- **GOLDEN QA FIXTURE:** running=1, unassigned=0, paused=1 (eligible=2); test fixture cleaned; zero QA projects/locations/sessions/members/assignments/audit/entries/expected_balances rows remain. Separate from current Owner data.
-- **CI ON VERIFIED HEAD:** Quality Gate #50543644375 SUCCESS (309/309; Production E2E 53 passed/5 skipped; 3 flaky retries outside Team Now); Counter Quality #50543644502 SUCCESS (309/309; Counter E2E 55 passed/6 skipped).
-- **QA FIXTURES PRESENT:** none.
-- **LATEST CI ON VERIFIED HEAD:** Quality Gate #50543644375 SUCCESS; Counter Quality #50543644502 SUCCESS.
-- **OWNER VISUAL ACCEPTANCE:** PASS — `CLICK_OK: line=[1 يعملون · 1 متاحون], modal=[يعملون, متاحون]`; Paused=0 confirmed. Previous 1-paused snapshot was stale.
-- **NEXT STEP:** Task B-closure CLOSED. No further Team Now work unless a new regression is demonstrated.
-- **LAST REPORT:** Reports/TASK_B_CLOSURE_REPORT.md
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-19 (Owner final CLICK_OK acceptance; documentation-only)
-
-**Rule:** Whoever commits MUST update this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
-
----
+- **LAST LVE:** UNKNOWN — TASK C1 Clients Tab Study + Plan + Code COMPLETE (READ-ONLY); Owner decision pending (2026-12-20).
+- **LAST APP/QA IMPLEMENTATION COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (last recorded app/QA sync; C1 made no app/DB changes).
+- **C1 BASE SOURCE HEAD (main):** c5aa96bb19aa6e003a182f0cb8f3d314edf43cad; Admin source blob 5d8a574127e323e63b8f761ab913a95459606563; shared Edge Function blob 6c1a23961d1263fc5b49e19ecb306c41ebadfb06.
+- **C1 DOCUMENTATION:** Reports/admin_sections3/CLIENTS_STUDY_AND_PLAN.md + CLIENTS_CODE/ (6 verbatim code excerpt files + INDEX.md; each file <=250 lines).
+- **TASK B-CLOSURE STATUS:** COMPLETE — previous Owner CLICK_OK (Paused=0), CI and QA cleanup remain closed; not modified by C1.
+- **C1 FINDINGS:** 9-column Clients directory; client tables count_clients, count_client_members, count_roles, count_client_audit_log, count_projects, count_locations; no client/manager delete UI found.
+- **DATABASE VERIFIED:** Six Client-domain tables exist in rawaea-staging with RLS enabled; count_ensure_client_workspace exists and checks auth, active client, and owner/project.create permission. No RPC invoked.
+- **SECURITY NOTE:** Supabase inventory continues to flag 65 public-schema tables without RLS (separate known risk; no change made). Client-domain tables inspected for C1 have RLS enabled.
+- **QA / CI:** No QA fixtures; no CI run (documentation-only change). Existing app CI evidence remains tied to its prior verified application SHA, not a claim about the new docs commits.
+- **OWNER DECISION:** PENDING — Option 1 recommended (compact list + on-demand details) vs Option 2 (5-column table).
+- **NEXT STEP:** Await Owner's explicit selection of Option 1 or Option 2. Do not edit application code or DB before approval.
+- **LAST REPORT:** Reports/admin_sections3/CLIENTS_STUDY_AND_PLAN.md
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (Task C1 read-only study, code excerpts and state sync; no application/DB changes).
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
