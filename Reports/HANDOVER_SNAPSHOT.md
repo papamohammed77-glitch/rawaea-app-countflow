@@ -1,3 +1,20 @@
+# LATEST HANDOVER ADDENDUM — ADMIN BOOTSTRAP NULL-DOM INCIDENT (19 DEC 2026)
+
+**Current disposition:** Source root cause fixed; static reference audit and unit/source-contract tests pass; Counter browser E2E and public production browser E2E were in progress at last verification. This addendum supersedes older Admin Overview state in the historical snapshot below for this incident only.
+
+- **Repository/branch:** `papamohammed77-glitch/rawaea-app-countflow`, `main` only.
+- **Root cause:** Overview redesign removed `kProjects`, `kProducts`, `kMembers`, and `kSessions` markup, leaving direct DOM writes behind. Admin bootstrap failed in `loadProjects()` with a null `textContent` assignment at the reported source line.
+- **Source repair:** `b60b2e4a9708f73bd11c6ac693e85efd093c6144` — removed all remaining obsolete writes to the retired KPI IDs across project loading/reset/rendering, global member/session loading, and catalog attach completion.
+- **Regression contract:** `3a5719e0292e4364ec88a71b797f755b1fa7f37d` — verifies there is no static markup or direct DOM selector for any of the four retired IDs.
+- **Incident report:** `Reports/ADMIN_BOOTSTRAP_NULL_DOM_FIX.md`.
+- **State record:** `CURRENT_STATE.md`, section `LVE — ADMIN BOOTSTRAP NULL DOM REFERENCE`.
+- **Static proof:** zero remaining direct selectors to the four IDs; the optional `projectSummary` / `recentSessions` references remain guarded.
+- **CI at last observed code/test head:** Counter unit/source-contract suite PASS; Counter Playwright discovery PASS; Quality Gate Deno type-check, application/XLSX validation, Pages allowlist build, Playwright discovery and Chromium install PASS. Both browser E2E steps were still running. Do not mark full CI green until terminal success.
+- **Safety:** no Supabase schema/data changes, no QA data or QA_P3 change, no deployment command, no other app/tab modification, no branch/table created.
+- **Next step:** obtain terminal results of both workflows, then verify deployed Pages commit parity and Owner browser sign-in/bootstrap. Real deployed Owner acceptance has not yet been observed.
+
+---
+
 ## LATEST HANDOVER — PHASE 3 PART 2 OWNER PERMISSION FIX (16 DEC 2026)
 
 **Disposition:** OWNER DATABASE BLOCKER FIXED / SQL VERIFIED / OWNER BROWSER CLICK PENDING.  
