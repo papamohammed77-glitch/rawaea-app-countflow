@@ -5,12 +5,15 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — Team Now simplification implementation (2026-12-19; no numeric LVE sequence established).
-- **LAST COMMIT (main):** 31d68694324e58cc8493ec9ef2977c7c2f30d806 (Task B implementation report, CURRENT_STATE, and LIVE STATE Card update).
-- **CURRENT OPEN GAP:** Golden QA insert blocked by existing countflow_broadcast_changes() error (record "m" is not assigned yet); 7 stale Overview unit/source assertions fail and E2E did not run.
-- **NEXT STEP:** Owner authorizes separate trigger repair and update of 7 stale Overview tests; then repeat Golden QA, full CI/E2E, and Owner CLICK_OK.
-- **QA FIXTURES PRESENT:** none — QA transaction rolled back; zero matching project/location/session/member/assignment/audit rows proven.
-- **CI STATUS:** FAIL — Quality Gate #50538866187 and Counter Quality #50538866189; 302/309 passed, 7 failed in each; E2E skipped.
+- **LAST LVE:** UNKNOWN — Task B-closure technical verification completed (2026-12-19; no numeric LVE sequence established).
+- **LAST COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (trigger migration history, tests, E2E, and database README synchronized; closure report/state commit follows).
+- **TASK B-CLOSURE STATUS:** TECHNICAL PASS — both CI workflows SUCCESS, Unit/source 309/309 in each, Playwright Admin Team Now E2E PASS, Golden QA PASS and fixtures deleted.
+- **TRIGGER FIX:** live function alias m → cm at two count_members query sites. Migration ledger v1 + recovery v2 tracked; v2 is final. SECURITY DEFINER, owner/ACL, empty search_path, triggers enabled; no RLS changes.
+- **GOLDEN QA:** running=1, unassigned=0, paused=1 (eligible=2); fixture cleanup complete; zero projects/locations/sessions/members/assignments/audit/entries/expected_balances rows remain.
+- **CI:** Quality Gate #50541139371 SUCCESS (309/309; Production E2E 56 passed/5 skipped); Counter Quality #50541139379 SUCCESS (309/309; Counter E2E 55 passed/6 skipped).
+- **QA FIXTURES PRESENT:** none.
+- **NEXT STEP:** Owner visual check only — record CLICK_OK: line=[...], modal=[...]. Do not claim visual approval before Owner action.
+- **LAST REPORT:** Reports/TASK_B_CLOSURE_REPORT.md
 - **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-19
 
 **Rule:** Whoever commits MUST update this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
@@ -93,7 +96,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - Non-CountFlow tables cleanup — deferred.
 - **P1 duplicate barcode identity contract — OPEN** (do not fix without an approved plan).
 - **QA_P3 fixture — do not delete until Owner CLICK_OK.**
-- **Team Now simplification:** UI change committed (2026-12-19); static checks pass. Golden QA remains blocked by the existing countflow_broadcast_changes() record/alias error; 7 Overview source assertions must be updated to the new approved UI contract before CI/E2E closure.
+- **Team Now simplification / Task B-closure:** technical scope passed (2026-12-19). Trigger alias fix + recovery migrations applied; seven Unit assertions and Playwright contract updated; Golden QA counts verified and all fixtures removed; both CI workflows SUCCESS. Only Owner visual CLICK_OK remains.
 - "Owner Cockpit" inside Operations — needs verification after simplification.
 
 ## 8. WHAT TO READ (AND WHAT NOT)

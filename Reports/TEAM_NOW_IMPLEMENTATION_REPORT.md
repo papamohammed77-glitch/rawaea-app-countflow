@@ -148,5 +148,8 @@ TABLE(id uuid, project_id uuid, user_id uuid, email text, display_name text, use
 3. إعادة Golden QA من البداية وإثبات counts ثم حذف fixture وإثبات صفر صفوف.
 4. بعد توفر browser run، ينجز المالك التحقق البصري اليدوي ويؤكد CLICK_OK.
 
-**قرار هذه المرحلة:** لا نعلن Task B مكتملة وظيفياً ولا نعلن QA verified. الواجهة المطلوبة نُفذت وتحققت ساكناً، أما بوابات القبول المتبقية موثقة أعلاه.
+**قرار التنفيذ الأول:** كانت الواجهة منفذة والتحقق الساكن ناجحاً، بينما كانت Golden QA وCI محجوبتين آنذاك. تم إغلاق تلك العوائق لاحقاً في Reports/TASK_B_CLOSURE_REPORT.md؛ هذا التقرير السابق لا يمثل الحالة الحية الحالية.
 
+
+
+**Superseded status:** Task B-closure report Reports/TASK_B_CLOSURE_REPORT.md is authoritative for trigger repair, Golden QA, cleanup, and final CI/E2E outcomes.

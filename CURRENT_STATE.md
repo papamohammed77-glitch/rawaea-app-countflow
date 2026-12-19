@@ -7695,3 +7695,41 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 - لا تعديل في بيانات الأعمال أو تطبيقات أخرى أو P1.
 - QA fixtures: none (creation transaction rolled back; zero-row proof complete).
 - CI STATUS: FAIL (runs 50538866187 / 50538866189).
+
+---
+
+## LVE-UNKNOWN — TASK B-CLOSURE: TRIGGER, TESTS, GOLDEN QA & CI (2026-12-19)
+
+**الحالة: TECHNICAL CLOSURE PASS — OWNER VISUAL CLICK_OK PENDING.**
+**رقم LVE التسلسلي:** UNKNOWN — لا يوجد رقم تسلسلي مثبت أحدث من السجل السابق؛ لم يتم اختراعه.
+**التقرير النهائي:** Reports/TASK_B_CLOSURE_REPORT.md
+**Commits:**
+- fdf4a1b797e2c778de04e806560e18ac3cbaf98b — DB alias migration + تحديث اختبارات Overview السبعة.
+- 1f6f3c12831c837064fb29ec328407436318e31e — تحديث Playwright Team Now.
+- 2fe5453beac9eba8fe5c7f686b93187bdae29656 — مواءمة ملفات migration مع ledger وREADME.
+
+### Trigger repair
+- Root cause: PL/pgSQL variable m record conflicted with alias m in count_members reads in count_assignments and count_devices.
+- Final function uses cm at both sites; old alias absent and TG_SCHEMA absent.
+- Live migration versions: 20261219211513 (initial v1) and 20261219211558 (recovery v2). Initial payload drifted in a few tokens; recovery v2 restored the reviewed original function body with the two intended alias replacements. Both statements are preserved under database/migrations. Do not treat v1 alone as final.
+- Final function owner postgres; ACL {postgres=X/postgres,service_role=X/postgres}; SECURITY DEFINER true; empty search_path; triggers enabled. No trigger disablement, RLS/policy/grant changes.
+
+### Unit and E2E tests
+- Updated test cases 68,82,84,89,302,304,309 to assert the approved short summary/modal and preserve eligibility, RLS, account-directory, Realtime and operation-team behavior.
+- Updated existing Team Now Playwright test: exact one-line summary, four modal rows, no legacy nodes/tables/paragraphs, no inner scroll; test inventory remains 63.
+- Quality Gate run 50541139371: SUCCESS; Unit/source 309/309, Production browser E2E 56 passed / 5 skipped.
+- Counter Quality run 50541139379: SUCCESS; Unit/source 309/309, Counter browser E2E 55 passed / 6 skipped.
+- Admin Overview Team Now browser test passed.
+
+### Golden QA
+- QA fixture in rawaea-staging used two existing active Counter identities; no Auth identities created.
+- Actual DB-derived counts: eligible=2; running=1; unassigned=0; paused=1; planned=0; review=0; integrity=0.
+- Fixture removed child-first in a single DO transaction; final verification projects=0, locations=0, sessions=0, members=0, assignments=0, audit_rows=0, count_entries=0, expected_balances=0, devices=0, presence=0.
+- Direct parent deletion first failed at the project-scoped audit FK and rolled back. Cleanup then succeeded with child-first deletion while preserving audit triggers. No trigger/FK bypass.
+
+### Governance and next step
+- main only; one branch only.
+- No new tables, schema changes, RLS weakening, P1 or other app changes.
+- QA fixtures present: none.
+- CI SUCCESS for both workflows at HEAD 2fe5453beac9eba8fe5c7f686b93187bdae29656.
+- NEXT STEP: Owner visual check only — record CLICK_OK: line=[...], modal=[...]. Do not claim visual acceptance before Owner action.
