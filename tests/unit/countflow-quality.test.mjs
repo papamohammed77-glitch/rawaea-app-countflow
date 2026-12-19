@@ -5235,3 +5235,38 @@ test("Client directory and project refresh tokens protect the current owner and 
  assert.match(admin,/const requestToken=\+\+state\.projectDataRequestToken/);
  assert.match(admin,/state\.project\?\.id===pid/);
 });
+
+test("Client location refresh is scoped to its live popup and cannot throw after modal close", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("async function openClientLocations(");
+ const end=admin.indexOf("\n async function ",start+30);
+ assert.ok(start>=0&&end>start,"Client location manager must remain discoverable.");
+ const manager=admin.slice(start,end);
+ assert.match(manager,/didOpen:popup=>/);
+ assert.match(manager,/const popupElement=id=>popup\?\.querySelector\('#'\+id\)\|\|null/);
+ assert.match(manager,/if\(!popup\.isConnected\|\|!locationCount\.isConnected\|\|!locationRows\.isConnected\)return/);
+ assert.match(manager,/locationCount\.textContent=/);
+ assert.match(manager,/locationRows\.innerHTML=/);
+ assert.doesNotMatch(manager,/\$\('cfClientLocation(?:Count|Rows|Feedback)'\)\.textContent/);
+ assert.match(manager,/branch:'فرع'/);
+ assert.match(manager,/store:'متجر'/);
+ assert.match(manager,/warehouse:'مستودع'/);
+ assert.match(manager,/const branchTypes=\['site','store','warehouse'\]/);
+});
+
+test("Operations ledger loads all persisted session statuses, including completed and cancelled history", () => {
+ const admin=read("countflow-admin.html");
+ const loaderStart=admin.indexOf("async function loadGlobalOperations()");
+ const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
+ const loader=admin.slice(loaderStart,loaderEnd);
+ const sessionRead=loader.slice(loader.indexOf("loadGlobalRows('count_sessions'"),loader.indexOf("accountRequest,"));
+ assert.match(sessionRead,/loadGlobalRows\('count_sessions'/);
+ assert.doesNotMatch(sessionRead,/\.eq\('status'/);
+ const rendererStart=admin.indexOf("function renderGlobalOperations()");
+ const rendererEnd=admin.indexOf("function stopGlobalRealtime()",rendererStart);
+ const renderer=admin.slice(rendererStart,rendererEnd);
+ assert.match(renderer,/const all=rawSessions\.filter\(session=>!qaProjectIds\.has\(session\.project_id\)\)/);
+ assert.match(admin,/option value="completed">مكتملة/);
+ assert.match(admin,/option value="cancelled">ملغاة/);
+ assert.match(renderer,/state\.operationOverviewSessionIds/);
+});
