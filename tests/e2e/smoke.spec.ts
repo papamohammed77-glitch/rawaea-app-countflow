@@ -4313,8 +4313,8 @@ test("Admin Operations ledger shows completed and cancelled sessions and filters
   await page.locator('.side .nav[data-tab="operations"]').click();
   await expect(page.locator("#operationsTable")).toContainText("Closed December Inventory");
   await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
-  await expect(page.locator("#operationsTable")).toContainText("مكتملة");
-  await expect(page.locator("#operationsTable")).toContainText("ملغاة");
+  await expect(page.locator("#operationsTable")).toContainText("مكتمل");
+  await expect(page.locator("#operationsTable")).toContainText("ملغى");
   await expect(page.locator("#operationResultCount")).toHaveText("٢ مهمة");
 
   await page.locator("#operationStatus").selectOption("completed");
