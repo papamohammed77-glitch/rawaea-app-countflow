@@ -1383,6 +1383,9 @@ test("Overview excludes marked QA operations and derives distinct people from ve
  assert.match(admin,/const personId=member\.user_id\|\|member\.id/);
  assert.match(admin,/const counts=\{eligible:people\.size,running:0,planned:0,paused:0,review:0,integrity:0,unassigned:0\}/);
  assert.match(admin,/activeTeamMemberships/);
+ assert.match(admin,/أعضاء داخل فرق/);
+ assert.match(admin,/عضويات فرق نشطة:/);
+ assert.match(admin,/أشخاص داخل فرق:/);
  assert.match(admin,/state\.allTeams/);
  assert.match(admin,/state\.allTeamMembers/);
  assert.match(admin,/data-overview-open-operation=/);
