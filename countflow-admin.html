@@ -4597,7 +4597,7 @@ async function openClientLocations(clientId,options={}){
    const popupElement=id=>popup?.querySelector('#'+id)||null;
    const feedback=popupElement('cfClientLocationFeedback'),locationCount=popupElement('cfClientLocationCount'),locationRows=popupElement('cfClientLocationRows');
    const type=popupElement('cfClientLocationType'),parent=popupElement('cfClientLocationParent'),form=popupElement('cfClientLocationForm'),code=popupElement('cfClientLocationCode'),name=popupElement('cfClientLocationName'),editId=popupElement('cfClientLocationEditId'),save=popupElement('cfClientLocationSave'),cancel=popupElement('cfClientLocationCancelEdit');
-   if(!popup||!type||!parent||!form||!code||!name||!editId||!save||!cancel||!locationCount||!locationRows)return;
+   if(!popup||!type||!parent||!form||!code||!name||!editId||!save||!cancel||!feedback||!locationCount||!locationRows)return;
    const branchTypes=['site','store','warehouse'];
    const depthOf=x=>{let depth=0,current=x,guard=0;while(current?.parent_id&&guard++<12){depth++;current=locations.find(y=>y.id===current.parent_id);}return depth;};
    const renderParents=()=>{
