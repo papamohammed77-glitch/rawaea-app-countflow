@@ -7632,3 +7632,30 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 ### آخر نقطة مثبتة والخطوة التالية
 آخر نقطة مثبتة: إعادة بناء My Log وإدخال ربط أولي للمسح الموحد في `countflow.html`، مع وجود بوابات تحقق واختبارات غير مكتملة.
 الخطوة التالية: تدقيق DOM/JS للمرحلة 2، إصلاح جميع معرفات الحقول والـhandlers، تحديث fixtures التي تمثل موقعاً رئيسياً وأرففاً مسندة، ثم تشغيل Unit وPlaywright قبل الانتقال إلى المرحلة 3.
+
+---
+
+## LVE-UNKNOWN — TEAM NOW STUDY & PLAN (2026-12-19)
+
+**الحالة: STUDY COMPLETE — READ-ONLY; OWNER DECISION PENDING.**
+**رقم LVE التسلسلي: UNKNOWN** — لم يثبت رقم لاحق من آخر حالة مقروءة؛ لم يتم اختراع رقم.
+**التقرير:** Reports/admin_sections2/TEAM_NOW_STUDY_AND_PLAN.md
+**مقاطع المصدر:** Reports/admin_sections2/TEAM_NOW_CODE/ (7 code files + INDEX.md).
+**HEAD قبل التوثيق:** ae3f5978d067d88258a95e59dcdce018a85c336e — main فقط.
+**مصدر Admin:** countflow-admin.html blob 89ee1795a06ac71f844d678496acec3deccb788c.
+
+### النتيجة المثبتة
+- ملخص الفريق الحالي يطبع تسعة مؤشرات وفقرة حسابات وفقرة تفسير؛ ومودال التفاصيل يبني جداول عضويات وحسابات وفرق وإسنادات وسلامة علاقات.
+- counts.running يمكن استخدامه لـ«يعملون» بوصفه إسناداً جارياً؛ counts.unassigned يعني بلا إسناد مفتوح فقط، ولا يثبت الحضور/التواجد؛ counts.paused هو توقف الإسناد/الجلسة وليس توقف حساب الدخول.
+- الحالات planned/review/integrity منفصلة، ولا يجوز دمجها تلقائياً ضمن المتاحين.
+- عقد count_project_member_directory_v2 ووجود أرقام فعلية/heartbeat لم يثبتا؛ لم تُقرأ قاعدة البيانات.
+
+### القرار والخطوة التالية
+- التوصية: Option 2 — سطر مختصر + مودال من 3 أسطر دون جداول، بشرط اعتماد تعريف «متاحون = بلا إسناد مفتوح».
+- NEXT STEP: Owner chooses Option 1 or Option 2. لا تعديل في كود التطبيق قبل القرار الصريح.
+
+### الحوكمة
+- Read-only للتطبيق وقاعدة البيانات؛ لم ينفذ SQL أو DB access أو QA fixtures أو حذف.
+- لا جداول جديدة ولا فروع جديدة؛ main فقط.
+- لم يتم تشغيل CI لأن المهمة توثيقية ولا يوجد تغيير في التطبيق.
+- ملف `Reports/admin_sections2/test` كان موجوداً مسبقاً عند HEAD قبل المهمة ولم يتم لمسه.

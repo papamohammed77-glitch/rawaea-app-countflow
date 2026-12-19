@@ -5,13 +5,13 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** [number + title — from CURRENT_STATE.md]
-- **LAST COMMIT (main):** [short SHA]
-- **CURRENT OPEN GAP:** [one line]
-- **NEXT STEP:** [one line]
-- **QA FIXTURES PRESENT:** [list QA_ ids or "none"]
-- **CI STATUS:** [PASS / FAIL / PENDING]
-- **Last Updated By:** [assistant name + date]
+- **LAST LVE:** UNKNOWN — Team Now Study & Plan (2026-12-19; no numeric LVE sequence is established in the current-state tail).
+- **LAST COMMIT (main):** ae3f5978d067d88258a95e59dcdce018a85c336e (verified HEAD before Task A artifact commit; task content SHA will be recorded in the immediate Card sync).
+- **CURRENT OPEN GAP:** Team Now still renders multi-metric paragraphs and a table-heavy details modal; true staff availability/presence is unprovable from the current assignment model.
+- **NEXT STEP:** Owner chooses Option 1 or Option 2; no application-code implementation before that decision.
+- **QA FIXTURES PRESENT:** QA_P3 is listed in §7; presence was not revalidated in this read-only task. No QA fixture was created or deleted.
+- **CI STATUS:** PENDING (not run; documentation-only study).
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-19
 
 **Rule:** Whoever commits MUST update this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
 
