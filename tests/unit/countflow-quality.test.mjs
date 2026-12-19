@@ -5109,7 +5109,10 @@ test("Admin global Operations and selected Project loads ignore stale asynchrono
  assert.match(global,/const requestToken=\+\+state\.globalOperationsRequestToken/);
  assert.match(global,/const isCurrent=\(\)=>requestToken===state\.globalOperationsRequestToken/);
  assert.match(global,/if\(!isCurrent\(\)\)return false/);
- assert.ok(global.indexOf("if(!isCurrent())return false;",global.indexOf("const nextAssignments"))<global.indexOf("state.allAccounts=accountResult.rows"),"The whole global snapshot must commit only after the final current-request check.");
+ const assignmentsStart=global.indexOf("const nextAssignments");
+ const fullSnapshotCommit=global.lastIndexOf("state.allAccounts=accountResult.rows;");
+ const finalSnapshotGuard=global.lastIndexOf("if(!isCurrent())return false;",fullSnapshotCommit);
+ assert.ok(assignmentsStart>=0&&finalSnapshotGuard>assignmentsStart&&fullSnapshotCommit>finalSnapshotGuard,"The full project snapshot must commit only after assignment pages finish and the request is still current.");
  assert.match(global,/if\(!isCurrent\(\)\)return false;[\s\S]*?renderGlobalOperations\(\)/);
  const projectsStart=admin.indexOf("async function loadProjects()");
  const projectsEnd=admin.indexOf("function clearProjectViews()",projectsStart);
