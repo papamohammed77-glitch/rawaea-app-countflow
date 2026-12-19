@@ -1597,7 +1597,7 @@ test("Overview team counts fail closed when RLS team-read scope is incomplete", 
  const loaderStart=admin.indexOf("async function loadGlobalOperations()");
  const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
  const loader=admin.slice(loaderStart,loaderEnd);
- assert.match(loader,/const hasWorkflowPermission=projectId=>\{[\s\S]*?return access\.teamRead===true\|\|access\.teamManage===true;[\s\S]*?const teamProjectIds=platformOwner\?ids:ids\.filter\(hasWorkflowPermission\)/);
+ assert.match(loader,/const hasWorkflowPermission=projectId=>\{[\s\S]*?return access\.teamRead===true\|\|access\.teamManage===true\|\|access\.controlRead===true;[\s\S]*?const teamProjectIds=platformOwner\?ids:ids\.filter\(hasWorkflowPermission\)/);
  assert.match(loader,/const memberProjectIds=projectRoleMode\?teamProjectIds:ids/);
  assert.match(loader,/teamRosterScopeReady=teamProjectIds\.length===ids\.length/);
  assert.match(loader,/teamScopeProjectIds=teamProjectIds/);
@@ -1634,7 +1634,7 @@ test("Admin Overview uses database-verified assignment states, not employee pres
  assert.match(admin,/session\.status==='planned'\)return 'planned'/);
  assert.match(admin,/session\.status==='review'\)return 'review'/);
  assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);
- assert.match(admin,/state\.allAssignments\.push\(\.\.\.page\)/);
+ assert.match(admin,/nextAssignments\.push\(\.\.\.page\)/);\n  assert.match(admin,/state\.allAssignments=nextAssignments/);
  assert.match(admin,/لا تثبت الاتصال أو الحضور الميداني/);
  assert.doesNotMatch(admin,/يعملون · .*متاحون/);
  assert.doesNotMatch(admin,/آخر ظهور/);
@@ -5108,7 +5108,7 @@ test("Admin global Operations and selected Project loads ignore stale asynchrono
  assert.match(global,/const requestToken=\+\+state\.globalOperationsRequestToken/);
  assert.match(global,/const isCurrent=\(\)=>requestToken===state\.globalOperationsRequestToken/);
  assert.match(global,/if\(!isCurrent\(\)\)return false/);
- assert.ok(global.indexOf("if(!isCurrent())return false;")<global.indexOf("state.allAccounts=accounts;"),"Global rows must not be committed by an obsolete request.");
+ assert.ok(global.indexOf("if(!isCurrent())return false;",global.indexOf("const nextAssignments"))<global.indexOf("state.allAccounts=accountResult.rows"),"The whole global snapshot must commit only after the final current-request check.");
  assert.match(global,/if\(!isCurrent\(\)\)return false;[\s\S]*?renderGlobalOperations\(\)/);
  const projectsStart=admin.indexOf("async function loadProjects()");
  const projectsEnd=admin.indexOf("function clearProjectViews()",projectsStart);
@@ -5145,7 +5145,7 @@ test("Overview separates global account status from project membership role and 
  const modelEnd=admin.indexOf("function renderAdminOverview()",modelStart);
  const model=admin.slice(modelStart,modelEnd);
  assert.match(model,/const membershipRows=\(state\.allMembers\|\|\[\]\)\.filter/);
- assert.match(model,/const accountRows=state\.platformOwner\?\(state\.allAccounts\|\|\[\]\):\[\]/);
+ assert.match(model,/const accountDirectoryAvailable=state\.platformOwner===true&&state\.accountDirectoryReady===true/);\n  assert.match(model,/const accountRows=accountDirectoryAvailable\?\(state\.allAccounts\|\|\[\]\):\[\]/);
  assert.match(model,/membershipCounts\.uniquePeople=membershipPeople\.size/);
  assert.match(model,/accountCounts/);
  assert.match(model,/withProjectMembership/);
