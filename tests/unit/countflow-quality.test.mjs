@@ -5076,3 +5076,89 @@ test("LVE-849 project product Storage images are readable only for assigned-sess
   assert.match(migration,/counting_private\.is_platform_owner\(\)/);
   assert.match(migration,/counting_private\.has_active_counter_catalog_assignment\(m\.project_id\)/);
 });
+
+
+test("Admin Client Directory is last-request-wins and commits a complete client-manager snapshot atomically", () => {
+ const admin=read("countflow-admin.html");
+ const clientsStart=admin.indexOf("async function loadClients()");
+ const clientsEnd=admin.indexOf("function clientById",clientsStart);
+ const clients=admin.slice(clientsStart,clientsEnd);
+ assert.match(clients,/const requestToken=\+\+state\.clientsRequestToken/);
+ assert.match(clients,/state\.clientDirectoryRequestToken\+\+/);
+ assert.match(clients,/state\.clientSummaryRequestToken\+\+/);
+ assert.match(clients,/if\(!isCurrent\(\)\)return false/);
+ const directoryStart=admin.indexOf("async function loadClientDirectory()");
+ const directoryEnd=admin.indexOf("async function generateNextClientCode",directoryStart);
+ const directory=admin.slice(directoryStart,directoryEnd);
+ assert.match(directory,/const requestToken=\+\+state\.clientDirectoryRequestToken/);
+ assert.match(directory,/const isCurrent=\(\)=>requestToken===state\.clientDirectoryRequestToken/);
+ assert.match(directory,/const managerRows=\[\]/);
+ assert.match(directory,/await db\.from\('count_client_members'\)/);
+ assert.match(directory,/if\(!isCurrent\(\)\)return false/);
+ assert.ok(directory.indexOf("state.clientDirectoryRows=clientRows")>directory.indexOf("managerRows.push(...managerPage)"),"Client rows must not commit before manager relations finish loading.");
+ assert.match(directory,/if\(isCurrent\(\)\)host\.removeAttribute\('aria-busy'\)/);
+ assert.match(admin,/async function loadClientDirectorySummary\(\)[\s\S]*?const requestToken=\+\+state\.clientSummaryRequestToken/);
+});
+
+test("Admin global Operations and selected Project loads ignore stale asynchronous responses", () => {
+ const admin=read("countflow-admin.html");
+ const globalStart=admin.indexOf("async function loadGlobalOperations()");
+ const globalEnd=admin.indexOf("function isOverviewQaProject",globalStart);
+ const global=admin.slice(globalStart,globalEnd);
+ assert.match(global,/const requestToken=\+\+state\.globalOperationsRequestToken/);
+ assert.match(global,/const isCurrent=\(\)=>requestToken===state\.globalOperationsRequestToken/);
+ assert.match(global,/if\(!isCurrent\(\)\)return false/);
+ assert.ok(global.indexOf("if(!isCurrent())return false;")<global.indexOf("state.allAccounts=accounts;"),"Global rows must not be committed by an obsolete request.");
+ assert.match(global,/if\(!isCurrent\(\)\)return false;[\s\S]*?renderGlobalOperations\(\)/);
+ const projectsStart=admin.indexOf("async function loadProjects()");
+ const projectsEnd=admin.indexOf("function clearProjectViews()",projectsStart);
+ const projects=admin.slice(projectsStart,projectsEnd);
+ assert.match(projects,/const requestToken=\+\+state\.projectsRequestToken/);
+ assert.match(projects,/state\.globalOperationsRequestToken\+\+/);
+ assert.match(projects,/state\.projectDataRequestToken\+\+/);
+ assert.match(projects,/if\(!isCurrent\(\)\)return false/);
+ const dataStart=admin.indexOf("async function loadProjectData()");
+ const dataEnd=admin.indexOf("function renderProductImportSessions()",dataStart);
+ const data=admin.slice(dataStart,dataEnd);
+ assert.match(data,/const requestToken=\+\+state\.projectDataRequestToken/);
+ assert.match(data,/state\.project\?\.id===pid/);
+ assert.match(data,/if\(!isCurrent\(\)\)return false/);
+});
+
+test("Customer Operations excludes QA projects consistently from counters, filters and visible rows", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("function renderGlobalOperations()");
+ const end=admin.indexOf("function stopGlobalRealtime()",start);
+ const renderer=admin.slice(start,end);
+ assert.match(renderer,/const qaProjectIds=new Set\(\(state\.projects\|\|\[\]\)\.filter\(isOverviewQaProject\)/);
+ assert.match(renderer,/const excludedQaOperations=rawSessions\.filter\(session=>qaProjectIds\.has\(session\.project_id\)\)\.length/);
+ assert.match(renderer,/const all=rawSessions\.filter\(session=>!qaProjectIds\.has\(session\.project_id\)\)/);
+ assert.match(renderer,/operationQaExclusionNotice/);
+ assert.match(renderer,/مهمة اختبار QA مستبعدة/);
+ const markup=admin.slice(admin.indexOf('id="operationResultCount"')-160,admin.indexOf('id="operationResultCount"')+260);
+ assert.match(markup,/id="operationQaExclusionNotice"/);
+});
+
+test("Overview separates global account status from project membership role and membership status", () => {
+ const admin=read("countflow-admin.html");
+ const modelStart=admin.indexOf("function getOverviewAssignmentModel()");
+ const modelEnd=admin.indexOf("function renderAdminOverview()",modelStart);
+ const model=admin.slice(modelStart,modelEnd);
+ assert.match(model,/const membershipRows=\(state\.allMembers\|\|\[\]\)\.filter/);
+ assert.match(model,/const accountRows=state\.platformOwner\?\(state\.allAccounts\|\|\[\]\):\[\]/);
+ assert.match(model,/uniquePeople:membershipPeople\.size/);
+ assert.match(model,/accountCounts/);
+ assert.match(model,/withProjectMembership/);
+ const render=admin.slice(modelEnd,admin.indexOf("async function renderOverviewTeamDetails()",modelEnd));
+ assert.match(render,/حسابات المستخدمين:/);
+ assert.match(render,/عضويات المشاريع:/);
+ assert.match(render,/الدور الافتراضي للحساب ليس بالضرورة دور عضويته/);
+ const detailStart=admin.indexOf("async function renderOverviewTeamDetails()");
+ const detailEnd=admin.indexOf("function fmtOverviewNumber",detailStart);
+ const detail=admin.slice(detailStart,detailEnd);
+ assert.match(detail,/حسابات الدخول — الحالة والدور الافتراضي/);
+ assert.match(detail,/عضويات المستخدمين داخل المشاريع/);
+ assert.match(detail,/حالة حساب الدخول/);
+ assert.match(detail,/roleKey==='supervisor'/);
+ assert.match(detail,/roleKey==='auditor'/);
+});
