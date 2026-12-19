@@ -3284,6 +3284,12 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
   await expect(page.locator("#overviewTeamDetailsContent").getByText("Counter A", { exact: true })).toHaveCount(1);
   await page.locator("#overviewTeamDetailsClose").click();
 
+  await expect(page.locator('[data-overview-open-operation="' + sessionA + '"]')).toHaveCount(1);
+  await page.locator('[data-overview-open-operation="' + sessionA + '"]').click();
+  await expect(page.locator("#operationDetail")).toBeVisible();
+  await expect(page.locator("#operationDetailTitle")).toHaveText("Carrefour Maadi Count");
+  await page.locator('.side .nav[data-tab="overview"]').click();
+
   await page.locator('[data-overview-metric="active"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
