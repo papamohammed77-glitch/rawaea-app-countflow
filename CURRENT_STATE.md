@@ -1,3 +1,15 @@
+## LVE — TAB_OVERVIEW_REDESIGN (BLOCKED — data readiness gate) — 19 DEC 2026
+
+**Status:** BLOCKED BEFORE APPLICATION IMPLEMENTATION — live team-count source contract not yet proven.
+**Report:** `Reports/TAB_OVERVIEW_REDESIGN.md`.
+**Baseline:** current governing Constitution v4.1; prior Overview study `Reports/TAB_OVERVIEW_STUDY.md`.
+**Confirmed:** existing `count_operation_overview` provides operation status, creation date, product coverage numerator/denominator, and activity/assignment aggregates. Existing Admin loader fetches project members through `count_project_member_directory_v2`, sessions, and assignments.
+**Unresolved proof gate:** exact global member-directory RPC output contract and proof that `last_seen_at` is a real five-minute heartbeat. The permitted active-session fallback still needs a proven member-directory/assignment join and role/status semantics to count working and available members without double-counting.
+**Safety:** no Admin HTML/CSS/JS changed; no DB objects or data changed; QA_P3 and Phase 3 Part 2 untouched; no other tabs changed; no branch created.
+**Next step:** inspect the SQL definition and returned columns for `count_project_member_directory_v2`, trace all writers of `count_members.last_seen_at`, and verify assignment status/member eligibility. Only then resume the Overview redesign. No guessed metrics or UI placeholders are permitted.
+
+---
+
 ## LVE — TAB_OVERVIEW_STUDY (investigation only) — 17 DEC 2026
 
 **Status:** INVESTIGATION ONLY — SOURCE STUDY DOCUMENTED / OWNER REVIEW PENDING.  
