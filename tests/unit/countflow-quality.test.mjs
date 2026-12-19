@@ -1535,7 +1535,7 @@ test("Admin overview calculates weighted monthly coverage and excludes zero deno
  const admin=read("countflow-admin.html");assert.match(admin,/db\.from\('count_operation_overview'\)/);assert.match(admin,/const measurableRows=monthRows\.filter\(item=>denominator\(item\)>0\)/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);assert.match(admin,/operation_created_at/);assert.doesNotMatch(admin,/overviewStatusChart|overviewPerformanceChart|overviewRecentActivity/);
 });
 test("Admin Overview team line uses active counter memberships and session assignments, never heartbeat", () => {
- const admin=read("countflow-admin.html");assert.match(admin,/m\.role==='counter'&&m\.status==='active'/);assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);assert.match(admin,/session\.status==='paused'&&\['assigned','active','paused'\]\.includes\(assignment\.status\)/);assert.match(admin,/count_project_member_directory_v2/);
+ const admin=read("countflow-admin.html");assert.match(admin,/m\.role==='counter'&&m\.status==='active'/);assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);assert.match(admin,/session\.status==='paused'&&\['assigned','active','paused'\]\.includes\(assignment\.status\)/);assert.match(admin,/count_project_member_directory_v2/);assert.match(admin,/state\.allAssignments\.push\(\.\.\.page\)/);
  const renderer=admin.slice(admin.indexOf("function renderAdminOverview()"),admin.indexOf("function renderGlobalOperations()"));assert.doesNotMatch(renderer,/last_seen_at/);
 });
 test("Admin overview leaves coverage unavailable when denominator is zero", () => {
