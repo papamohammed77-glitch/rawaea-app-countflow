@@ -1,3 +1,14 @@
+## LVE — ADMIN BOOTSTRAP NULL DOM REFERENCE (INVESTIGATION / REPAIR IN PROGRESS) — 19 DEC 2026
+
+**Status:** ROOT CAUSE CONFIRMED; SOURCE REPAIR AND REGRESSION TEST IN PROGRESS.  
+**Repository/branch:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Incident:** Admin authentication/bootstrap rejects after `loadProjects()` attempts to write `textContent` on the removed `#kProjects` KPI node at source line 1057. The Overview redesign deleted the KPI markup but left legacy project/workspace KPI DOM writes.  
+**Plan:** (1) enumerate all references to removed Overview KPI IDs and compare against static DOM IDs; (2) remove obsolete DOM writes without changing project/member/product/session data flow; (3) add a regression assertion covering all removed KPI IDs; (4) run Counter Quality and Quality Gate; (5) publish an incident report and sync this state/handover.  
+**Safety:** no database/DDL/DML, auth/RLS, QA_P3, deployment, or other app/tab changes.  
+**Last verified point:** exact failing selector found; initial static reference inventory identified all four orphaned KPI IDs (`kProjects`, `kProducts`, `kMembers`, `kSessions`).
+
+---
+
 ## LVE — TAB_OVERVIEW_REDESIGN (IMPLEMENTED — AUTOMATED CI PENDING) — 19 DEC 2026
 
 **Status:** SOURCE IMPLEMENTED / STATIC CONTRACTS UPDATED / CI PENDING.  
