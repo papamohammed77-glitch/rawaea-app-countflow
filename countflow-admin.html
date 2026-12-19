@@ -879,7 +879,7 @@
  const SUPABASE_PUBLISHABLE_KEY=window.CF_Core.PUBLISHABLE_KEY;
  const db=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  const $=id=>document.getElementById(id);
- const state={user:null,platformOwner:false,projectRoleMode:null,projectAdminMemberships:[],projectModeAccess:new Map(),canManageRoles:false,allowedApplicationCodes:new Set(),roleClientId:null,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],allTeams:[],allTeamMembers:[],teamRosterScopeReady:false,teamScopeProjectIds:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allAccounts:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),operationManageProjects:new Set(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,ownerCockpitRows:[],ownerCockpitPage:1,ownerCockpitPageSize:50,ownerCockpitTotal:0,ownerCockpitUnknownTotal:0,ownerCockpitRequestToken:0,ownerCockpitProducts:new Map(),ownerCockpitLocations:new Map(),ownerCockpitMembers:new Map(),ownerCockpitSearch:'',productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
+ const state={user:null,platformOwner:false,projectRoleMode:null,projectAdminMemberships:[],projectModeAccess:new Map(),canManageRoles:false,allowedApplicationCodes:new Set(),roleClientId:null,clientId:null,clientRole:null,clients:[],clientDirectoryRows:[],clientDirectoryManagers:[],clientDirectoryPage:1,clientDirectoryPageSize:25,clientDirectoryTotal:0,clientsRequestToken:0,clientSummaryRequestToken:0,clientDirectoryRequestToken:0,projectsRequestToken:0,projectDataRequestToken:0,globalOperationsRequestToken:0,clientSort:'created_at',clientSortAsc:false,clientSearchTimer:null,roles:[],permissions:[],roleMap:new Map(),rolePermissions:new Map(),catalogProducts:[],catalogPage:1,catalogTotal:0,catalogSort:'name',catalogSortAsc:true,catalogImageUrls:new Map(),catalogImageToken:0,catalogRequestToken:0,catalogEditorImageToken:0,catalogSearchTimer:null,globalImagePreviewObjectUrl:null,globalImageCleared:false,catalogClientId:null,catalogOptionProducts:[],catalogClientRows:[],catalogView:'global',canManageClientCatalog:false,overviewRows:[],overviewLoadedAt:null,overviewRequestToken:0,overviewError:null,overviewRealtimeStatus:'CONNECTING',platformKpis:{},teamRows:[],teamRosterRows:[],allTeams:[],allTeamMembers:[],teamRosterScopeReady:false,teamScopeProjectIds:[],teamSelectedId:null,project:null,projects:[],products:[],members:[],locations:[],sessions:[],allMembers:[],allAccounts:[],allSessions:[],operationBranches:new Map(),operationSites:new Map(),operationManageProjects:new Set(),assignmentCounts:{},operationRecentRequestToken:0,operationMemberKpisRequestToken:0,operationEntryPage:0,operationEntryPageSize:50,ownerCockpitRows:[],ownerCockpitPage:1,ownerCockpitPageSize:50,ownerCockpitTotal:0,ownerCockpitUnknownTotal:0,ownerCockpitRequestToken:0,ownerCockpitProducts:new Map(),ownerCockpitLocations:new Map(),ownerCockpitMembers:new Map(),ownerCockpitSearch:'',productImageUrls:new Map(),productImageToken:0,editingProductImageRef:null,productImageCleared:false,productImagePreviewObjectUrl:null,passwordResetMemberId:null,selectedSession:null,workflowSessionId:null,workflowData:null,operationImportRows:[],operationImportRowCount:0,operationImportFormat:'csv',clientCatalogImport:{file:null,count:0,headers:[],sample:[],mapping:{},busy:false,checksum:'',sourceFormat:'',stats:{processed:0,catalogInserted:0,catalogMatched:0,clientInserted:0,clientUpdated:0,duplicates:0,rejected:0,errors:[]}},productImportChecksum:'',productImportRows:[],productImportRowCount:0,productImportHeaders:[],productImportMapping:{},productImportMappingId:null,productImportSourceFormat:'csv',productImportFileName:'',productPage:1,productTotal:0,productQuery:'',productScrollTop:0,operationSort:'created_at',operationSortAsc:false,operationPage:1,globalChannel:null,globalRefreshTimer:null,globalPollTimer:null,busy:false};
  const IMPORT_DETAIL_PAGE_SIZE=500,MAX_PRODUCT_IMAGE_BYTES=1024*1024;let importDetailBatchId=null,importDetailTargetId='productImportDetails',importDetailOffsets={errors:0,warnings:0},importDetailTotals={errors:0,warnings:0};
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const notify=(msg,bad=false)=>{const el=$('toast');el.textContent=msg;el.style.background=bad?'#8f2630':'var(--navy)';el.classList.remove('hidden');clearTimeout(notify.timer);notify.timer=setTimeout(()=>el.classList.add('hidden'),3600)};
@@ -4198,23 +4198,39 @@ async function toggleProduct(id){
  $('loginForm').addEventListener('submit',async e=>{e.preventDefault();const f=e.currentTarget;setBusy(f,true);$('loginError').textContent='';try{const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});if(error)throw error;state.user=data.user;await bootstrap();}catch(err){console.error('Admin sign-in failed',err);if(state.user){showApp();fail('تعذر تحميل بعض بيانات النظام. تم الاحتفاظ بجلسة الدخول؛ أعد المحاولة من القسم المطلوب.',err);}else showLogin(friendlyErrorMessage(err));}finally{setBusy(f,false);}});
  
  async function loadClients(){
-  if(!state.user)return;
+  const requestToken=++state.clientsRequestToken;
+  const userId=state.user?.id||null;
+  const isCurrent=()=>requestToken===state.clientsRequestToken&&Boolean(userId)&&state.user?.id===userId;
+  if(!userId)return false;
+  // Invalidate a directory query that began against the previous client snapshot.
+  state.clientDirectoryRequestToken++;
+  state.clientSummaryRequestToken++;
   const rows=[];let offset=0;const pageSize=500;
   while(true){
    let q=db.from('count_clients').select('id,code,name,industry,contact_name,contact_email,contact_phone,default_timezone,default_currency,status,created_at').order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
    if(!state.platformOwner&&state.clientId)q=q.eq('id',state.clientId);
-   const {data,error}=await q;if(error)throw error;
+   const {data,error}=await q;
+   if(!isCurrent())return false;
+   if(error)throw error;
    const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;
   }
+  if(!isCurrent())return false;
   state.clients=rows;
+  if(state.platformOwner&&state.clientId&&!rows.some(client=>client.id===state.clientId))state.clientId=rows[0]?.id||null;
   if(!state.clientId&&state.platformOwner&&state.clients.length)state.clientId=state.clients[0].id;
-  const activeClients=state.clients.filter(c=>c.status==='active');
-  if($('projectClient'))$('projectClient').innerHTML='<option value="">اختر العميل</option>'+activeClients.map(c=>'<option value="'+esc(c.id)+'" '+(c.id===state.clientId?'selected':'')+'>'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');
-  if(!state.catalogClientId)state.catalogClientId=state.clientId||state.clients[0]?.id||null;
-  if($('catalogClientScope')){$('catalogClientScope').innerHTML='<option value="">بدون تحديد مؤسسة</option>'+state.clients.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');if(state.catalogClientId)$('catalogClientScope').value=state.catalogClientId;}
+  const activeClients=state.clients.filter(client=>client.status==='active');
+  if($('projectClient'))$('projectClient').innerHTML='<option value="">اختر العميل</option>'+activeClients.map(client=>'<option value="'+esc(client.id)+'" '+(client.id===state.clientId?'selected':'')+'>'+esc(client.name)+' · '+esc(client.code)+'</option>').join('');
+  if(!state.catalogClientId||!rows.some(client=>client.id===state.catalogClientId))state.catalogClientId=state.clientId||state.clients[0]?.id||null;
+  if($('catalogClientScope')){$('catalogClientScope').innerHTML='<option value="">بدون تحديد مؤسسة</option>'+state.clients.map(client=>'<option value="'+esc(client.id)+'">'+esc(client.name)+' · '+esc(client.code)+'</option>').join('');if(state.catalogClientId)$('catalogClientScope').value=state.catalogClientId;}
   updateCatalogImportActions();
-  if($('clientList')&&state.platformOwner){await loadClientDirectorySummary();await loadClientDirectory();}
+  if($('clientList')&&state.platformOwner){
+   await loadClientDirectorySummary();
+   if(!isCurrent())return false;
+   await loadClientDirectory();
+  }
+  return isCurrent();
  }
+ 
  function clientById(id){return state.clients.find(c=>c.id===id)||state.clientDirectoryRows.find(c=>c.id===id)||null;}
  function clientStatusLabel(status){return ({active:'نشط',suspended:'موقوف',archived:'مؤرشف',paused:'معلق',removed:'أزيل'})[String(status||'').toLowerCase()]||statusName(status);}
  function clientStatusPill(status){const key=String(status||'').toLowerCase(),cls=key==='active'?'ok':(['suspended','archived','removed'].includes(key)?'off':key==='paused'?'warn':'');return '<span class="pill '+cls+'">'+esc(clientStatusLabel(key))+'</span>';}
@@ -4223,83 +4239,109 @@ async function toggleProduct(id){
   return error||null;
  }
  async function loadClientDirectorySummary(){
+  const requestToken=++state.clientSummaryRequestToken,userId=state.user?.id||null;
   const [all,active,suspended,managerRows]=await Promise.all([
    db.from('count_clients').select('id',{count:'exact',head:true}),
    db.from('count_clients').select('id',{count:'exact',head:true}).eq('status','active'),
    db.from('count_clients').select('id',{count:'exact',head:true}).eq('status','suspended'),
    db.from('count_client_members').select('id,count_roles!inner(role_key,scope)',{count:'exact',head:true}).eq('status','active').eq('count_roles.role_key','client_admin').eq('count_roles.scope','client')
   ]);
+  if(requestToken!==state.clientSummaryRequestToken||!state.platformOwner||state.user?.id!==userId)return false;
   for(const [label,result] of [['العملاء',all],['العملاء النشطون',active],['العملاء الموقوفون',suspended],['مديرو العملاء',managerRows]])if(result.error)throw new Error(label+': '+result.error.message);
   $('clientSummaryTotal').textContent=Number(all.count||0).toLocaleString('ar-EG');
   $('clientSummaryActive').textContent=Number(active.count||0).toLocaleString('ar-EG');
   $('clientSummarySuspended').textContent=Number(suspended.count||0).toLocaleString('ar-EG');
   $('clientSummaryManagers').textContent=Number(managerRows.count||0).toLocaleString('ar-EG');
+  return true;
  }
+ 
  async function loadClientDirectory(){
-  if(!state.user||!state.platformOwner)return;
-  const host=$('clientList');if(!host)return;
+  if(!state.user||!state.platformOwner)return false;
+  const host=$('clientList');if(!host)return false;
+  const requestToken=++state.clientDirectoryRequestToken,userId=state.user.id;
+  const isCurrent=()=>requestToken===state.clientDirectoryRequestToken&&state.platformOwner===true&&state.user?.id===userId;
   host.setAttribute('aria-busy','true');
   try{
+   // Snapshot every filter at request start. A later search/sort/page request supersedes this one.
    const rawTerm=$('clientSearch')?.value||'';
    const term=rawTerm.trim().replace(/[%,().]/g,' ').replace(/["'\\]/g,' ').replace(/\s+/g,' ').slice(0,80).trim();
    const status=$('clientStatusFilter')?.value||'all';
-   const sortKeys=['created_at','code','name','industry','status'];const sort=sortKeys.includes(state.clientSort)?state.clientSort:'created_at';
+   const sortKeys=['created_at','code','name','industry','status'];
+   const sort=sortKeys.includes(state.clientSort)?state.clientSort:'created_at';
+   const ascending=Boolean(state.clientSortAsc);
+   const page=Math.max(1,Number(state.clientDirectoryPage)||1),size=Math.max(1,Number(state.clientDirectoryPageSize)||25);
    let managerClientIds=[];
    if(term){
     const matchedClientIds=new Set();let managerOffset=0;const managerPageSize=500;
     while(true){
      const managers=await db.from('count_client_members').select('client_id,count_roles!inner(role_key,scope)').eq('count_roles.role_key','client_admin').eq('count_roles.scope','client').or('display_name.ilike.%'+term+'%,username.ilike.%'+term+'%').order('client_id',{ascending:true}).order('id',{ascending:true}).range(managerOffset,managerOffset+managerPageSize-1);
+     if(!isCurrent())return false;
      if(managers.error)throw managers.error;
-     const managerPage=managers.data||[];for(const m of managerPage)if(m.client_id)matchedClientIds.add(m.client_id);
+     const managerPage=managers.data||[];for(const member of managerPage)if(member.client_id)matchedClientIds.add(member.client_id);
      if(managerPage.length<managerPageSize)break;managerOffset+=managerPageSize;
     }
     managerClientIds=[...matchedClientIds];
    }
-   let q=db.from('count_clients').select('id,code,name,industry,contact_name,contact_email,contact_phone,default_timezone,default_currency,status,created_at',{count:'exact'}).order(sort,{ascending:state.clientSortAsc}).order('id',{ascending:true});
+   let q=db.from('count_clients').select('id,code,name,industry,contact_name,contact_email,contact_phone,default_timezone,default_currency,status,created_at',{count:'exact'}).order(sort,{ascending}).order('id',{ascending:true});
    if(status!=='all')q=q.eq('status',status);
    if(term){
-    const clientFields=['name','code','industry','contact_name','contact_email','contact_phone'].map(k=>k+'.ilike.%'+term+'%').join(',');
+    const clientFields=['name','code','industry','contact_name','contact_email','contact_phone'].map(key=>key+'.ilike.%'+term+'%').join(',');
     const filters=managerClientIds.length?[clientFields,'id.in.('+managerClientIds.join(',')+')'].join(','):clientFields;
     q=q.or(filters);
    }
-   const page=Math.max(1,Number(state.clientDirectoryPage)||1),size=state.clientDirectoryPageSize||25;
-   const {data,error,count}=await q.range((page-1)*size,page*size-1);if(error)throw error;
-   state.clientDirectoryRows=data||[];state.clientDirectoryTotal=Number(count||0);
-   const clientIds=state.clientDirectoryRows.map(c=>c.id);
+   const {data,error,count}=await q.range((page-1)*size,page*size-1);
+   if(!isCurrent())return false;
+   if(error)throw error;
+   const clientRows=data||[],clientIds=clientRows.map(client=>client.id);
+   const managerRows=[];
    if(clientIds.length){
-    const managerRows=[];let managerOffset=0;const managerPageSize=500;
+    let managerOffset=0;const managerPageSize=500;
     while(true){
-     const m=await db.from('count_client_members').select('id,client_id,user_id,role_id,display_name,username,status,created_at,count_roles!inner(role_key,name,scope)').in('client_id',clientIds).eq('count_roles.role_key','client_admin').eq('count_roles.scope','client').order('created_at',{ascending:false}).order('id',{ascending:true}).range(managerOffset,managerOffset+managerPageSize-1);
-     if(m.error)throw m.error;
-     const managerPage=m.data||[];managerRows.push(...managerPage);
+     const result=await db.from('count_client_members').select('id,client_id,user_id,role_id,display_name,username,status,created_at,count_roles!inner(role_key,name,scope)').in('client_id',clientIds).eq('count_roles.role_key','client_admin').eq('count_roles.scope','client').order('created_at',{ascending:false}).order('id',{ascending:true}).range(managerOffset,managerOffset+managerPageSize-1);
+     if(!isCurrent())return false;
+     if(result.error)throw result.error;
+     const managerPage=result.data||[];managerRows.push(...managerPage);
      if(managerPage.length<managerPageSize)break;managerOffset+=managerPageSize;
     }
-    state.clientDirectoryManagers=managerRows;
-   }else state.clientDirectoryManagers=[];
+   }
+   if(!isCurrent())return false;
+   const total=Number(count||0),pages=Math.max(1,Math.ceil(total/size));
+   // Commit the row snapshot only after the client query and every manager relation page succeed.
+   state.clientDirectoryRows=clientRows;
+   state.clientDirectoryManagers=managerRows;
+   state.clientDirectoryTotal=total;
    const managerByClient=new Map();
-   for(const m of state.clientDirectoryManagers){if(!managerByClient.has(m.client_id))managerByClient.set(m.client_id,[]);managerByClient.get(m.client_id).push(m);}
+   for(const member of managerRows){if(!managerByClient.has(member.client_id))managerByClient.set(member.client_id,[]);managerByClient.get(member.client_id).push(member);}
    const headers=[['code','الكود'],['name','اسم العميل'],['industry','النشاط'],['contact_name','مسؤول التواصل'],['status','الحالة'],['created_at','تاريخ التسجيل']];
-   const headerHtml=headers.map(([key,label])=>'<th><button type="button" class="cf-client-sort" data-client-sort="'+key+'">'+label+(sort===key?(state.clientSortAsc?' ↑':' ↓'):' ↕')+'</button></th>').join('');
-   host.innerHTML=state.clientDirectoryRows.length
-    ?'<table class="cf-client-table"><thead><tr>'+headerHtml+'<th>مدير العميل</th><th>التواصل والتهيئة</th><th>إجراءات</th></tr></thead><tbody>'+state.clientDirectoryRows.map(c=>{
-      const managers=managerByClient.get(c.id)||[];
-      const managerHtml=managers.length?managers.map(m=>'<div><b>'+esc(m.display_name||'مدير دون اسم')+'</b><span class="sub" dir="auto">@'+esc(m.username||'—')+' · '+esc(clientStatusLabel(m.status))+'</span></div>').join(''):'<span class="pill warn">لم يُعيّن مدير</span>';
-      const contact=[c.contact_email,c.contact_phone].filter(Boolean).map(esc).join('<br>');
-      const actions='<div class="cf-client-row-actions"><button type="button" class="soft" data-client-edit="'+esc(c.id)+'">فتح / تعديل</button><button type="button" class="soft" data-client-locations="'+esc(c.id)+'">الفروع والمواقع</button><button type="button" class="primary" data-client-managers="'+esc(c.id)+'">المديرون ('+managers.length+')</button></div>';
-      return '<tr><td><b>'+esc(c.code)+'</b></td><td><b>'+esc(c.name)+'</b><span class="sub">'+esc(c.default_currency||'EGP')+' · '+esc(c.default_timezone||'—')+'</span></td><td>'+esc(c.industry||'—')+'</td><td>'+esc(c.contact_name||'—')+'</td><td>'+clientStatusPill(c.status)+'</td><td>'+date(c.created_at)+'</td><td class="cf-client-manager-cell">'+managerHtml+'</td><td>'+(contact||'<span class="muted">غير مسجل</span>')+'</td><td>'+actions+'</td></tr>';
+   const headerHtml=headers.map(([key,label])=>'<th><button type="button" class="cf-client-sort" data-client-sort="'+key+'">'+label+(sort===key?(ascending?' ↑':' ↓'):' ↕')+'</button></th>').join('');
+   host.innerHTML=clientRows.length
+    ?'<table class="cf-client-table"><thead><tr>'+headerHtml+'<th>مدير العميل</th><th>التواصل والتهيئة</th><th>إجراءات</th></tr></thead><tbody>'+clientRows.map(client=>{
+      const managers=managerByClient.get(client.id)||[];
+      const managerHtml=managers.length?managers.map(member=>'<div><b>'+esc(member.display_name||'مدير دون اسم')+'</b><span class="sub" dir="auto">@'+esc(member.username||'—')+' · '+esc(clientStatusLabel(member.status))+'</span></div>').join(''):'<span class="pill warn">لم يُعيّن مدير عميل</span>';
+      const contact=[client.contact_email,client.contact_phone].filter(Boolean).map(esc).join('<br>');
+      const actions='<div class="cf-client-row-actions"><button type="button" class="soft" data-client-edit="'+esc(client.id)+'">فتح / تعديل</button><button type="button" class="soft" data-client-locations="'+esc(client.id)+'">الفروع والمواقع</button><button type="button" class="primary" data-client-managers="'+esc(client.id)+'">المديرون ('+managers.length+')</button></div>';
+      return '<tr><td><b>'+esc(client.code)+'</b></td><td><b>'+esc(client.name)+'</b><span class="sub">'+esc(client.default_currency||'EGP')+' · '+esc(client.default_timezone||'—')+'</span></td><td>'+esc(client.industry||'—')+'</td><td>'+esc(client.contact_name||'—')+'</td><td>'+clientStatusPill(client.status)+'</td><td>'+date(client.created_at)+'</td><td class="cf-client-manager-cell">'+managerHtml+'</td><td>'+(contact||'<span class="muted">غير مسجل</span>')+'</td><td>'+actions+'</td></tr>';
      }).join('')+'</tbody></table>'
     :'<div class="empty"><b>لا توجد نتائج مطابقة</b></div>';
-   host.querySelectorAll('[data-client-sort]').forEach(b=>b.onclick=()=>{const key=b.dataset.clientSort;if(state.clientSort===key)state.clientSortAsc=!state.clientSortAsc;else{state.clientSort=key;state.clientSortAsc=true;}state.clientDirectoryPage=1;loadClientDirectory().catch(e=>fail('تعذر ترتيب دليل العملاء',e));});
-   host.querySelectorAll('[data-client-edit]').forEach(b=>b.onclick=()=>{const c=state.clientDirectoryRows.find(x=>x.id===b.dataset.clientEdit);if(c)openClientModal(c);});
-   host.querySelectorAll('[data-client-locations]').forEach(b=>b.onclick=()=>openClientLocations(b.dataset.clientLocations).catch(e=>fail('تعذر فتح فروع العميل ومواقعه',e)));
-   host.querySelectorAll('[data-client-managers]').forEach(b=>b.onclick=()=>openClientManagers(b.dataset.clientManagers));
-   const pages=Math.max(1,Math.ceil(state.clientDirectoryTotal/size));
-   $('clientResultCount').textContent='عرض '+(state.clientDirectoryTotal?(page-1)*size+1:0)+'–'+Math.min(page*size,state.clientDirectoryTotal)+' من '+state.clientDirectoryTotal.toLocaleString('ar-EG')+' عميل';
+   host.querySelectorAll('[data-client-sort]').forEach(button=>button.onclick=()=>{
+    const key=button.dataset.clientSort;
+    if(state.clientSort===key)state.clientSortAsc=!state.clientSortAsc;else{state.clientSort=key;state.clientSortAsc=true;}
+    state.clientDirectoryPage=1;loadClientDirectory().catch(error=>fail('تعذر ترتيب دليل العملاء',error));
+   });
+   host.querySelectorAll('[data-client-edit]').forEach(button=>button.onclick=()=>{const client=state.clientDirectoryRows.find(row=>row.id===button.dataset.clientEdit);if(client)openClientModal(client);});
+   host.querySelectorAll('[data-client-locations]').forEach(button=>button.onclick=()=>openClientLocations(button.dataset.clientLocations).catch(error=>fail('تعذر فتح فروع العميل ومواقعه',error)));
+   host.querySelectorAll('[data-client-managers]').forEach(button=>button.onclick=()=>openClientManagers(button.dataset.clientManagers));
+   $('clientResultCount').textContent='عرض '+(total?(page-1)*size+1:0)+'–'+Math.min(page*size,total)+' من '+total.toLocaleString('ar-EG')+' عميل';
    $('clientPagination').innerHTML='<span class="hint">الصفحة '+page+' من '+pages+' · '+size+' سجلاً في الصفحة</span><div class="actions"><button id="clientPagePrev" class="soft" type="button" '+(page<=1?'disabled':'')+'>السابق</button><button id="clientPageNext" class="soft" type="button" '+(page>=pages?'disabled':'')+'>التالي</button></div>';
-   $('clientPagePrev').onclick=()=>{if(state.clientDirectoryPage>1){state.clientDirectoryPage--;loadClientDirectory().catch(e=>fail('تعذر تحميل صفحة العملاء',e));}};
-   $('clientPageNext').onclick=()=>{if(state.clientDirectoryPage<pages){state.clientDirectoryPage++;loadClientDirectory().catch(e=>fail('تعذر تحميل صفحة العملاء',e));}};
-  }finally{host.removeAttribute('aria-busy');}
+   $('clientPagePrev').onclick=()=>{if(state.clientDirectoryPage>1){state.clientDirectoryPage--;loadClientDirectory().catch(error=>fail('تعذر تحميل صفحة العملاء',error));}};
+   $('clientPageNext').onclick=()=>{if(state.clientDirectoryPage<pages){state.clientDirectoryPage++;loadClientDirectory().catch(error=>fail('تعذر تحميل صفحة العملاء',error));}};
+   return true;
+  }finally{
+   // A stale request must never clear the busy state owned by a newer request.
+   if(isCurrent())host.removeAttribute('aria-busy');
+  }
  }
+ 
  async function generateNextClientCode(){
   if(!state.platformOwner)throw new Error('توليد أكواد العملاء متاح لمالك المنصة فقط.');
   const existing=new Set();let offset=0;const size=500;
