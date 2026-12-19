@@ -3327,6 +3327,10 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
     const db = (window as any).__countflowMockDb;
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
+      if (name === "count_user_directory") return { data: state.tables.count_user_accounts.map((account: any) => {
+        const role = state.tables.count_roles.find((item: any) => item.id === account.default_role_id);
+        return { ...account, role_id: account.default_role_id, role_key: role?.role_key || null, role_name: role?.name || null };
+      }), error: null };
       if (name === "count_project_member_directory_v2") {
         return { data: [
           { id: ids.memberA1, user_id: ids.userA, project_id: ids.projectA, display_name: "Counter A", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
