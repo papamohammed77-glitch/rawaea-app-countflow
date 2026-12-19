@@ -1634,7 +1634,8 @@ test("Admin Overview uses database-verified assignment states, not employee pres
  assert.match(admin,/session\.status==='planned'\)return 'planned'/);
  assert.match(admin,/session\.status==='review'\)return 'review'/);
  assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);
- assert.match(admin,/nextAssignments\.push\(\.\.\.page\)/);\n  assert.match(admin,/state\.allAssignments=nextAssignments/);
+ assert.match(admin,/nextAssignments\.push\(\.\.\.page\)/);
+  assert.match(admin,/state\.allAssignments=nextAssignments/);
  assert.match(admin,/لا تثبت الاتصال أو الحضور الميداني/);
  assert.doesNotMatch(admin,/يعملون · .*متاحون/);
  assert.doesNotMatch(admin,/آخر ظهور/);
@@ -5145,7 +5146,8 @@ test("Overview separates global account status from project membership role and 
  const modelEnd=admin.indexOf("function renderAdminOverview()",modelStart);
  const model=admin.slice(modelStart,modelEnd);
  assert.match(model,/const membershipRows=\(state\.allMembers\|\|\[\]\)\.filter/);
- assert.match(model,/const accountDirectoryAvailable=state\.platformOwner===true&&state\.accountDirectoryReady===true/);\n  assert.match(model,/const accountRows=accountDirectoryAvailable\?\(state\.allAccounts\|\|\[\]\):\[\]/);
+ assert.match(model,/const accountDirectoryAvailable=state\.platformOwner===true&&state\.accountDirectoryReady===true/);
+  assert.match(model,/const accountRows=accountDirectoryAvailable\?\(state\.allAccounts\|\|\[\]\):\[\]/);
  assert.match(model,/membershipCounts\.uniquePeople=membershipPeople\.size/);
  assert.match(model,/accountCounts/);
  assert.match(model,/withProjectMembership/);
