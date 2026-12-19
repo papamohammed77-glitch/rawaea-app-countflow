@@ -2928,12 +2928,40 @@ async function commitClientCatalogImport(){
    return {...person,projectNames,teamNames:[...person.teams],tasksText:tasks.join('، ')||'لا يوجد إسناد مفتوح حالياً'};
   }).sort((a,b)=>priority[a.status]-priority[b.status]||a.name.localeCompare(b.name,'ar'));
   const x=model.counts;
-  $('overviewTeamDetailsSummary').textContent='العدادون المؤهلون الفريدون: '+fmtOverviewNumber(x.eligible)+' · الفرق النشطة المسجلة: '+fmtOverviewNumber(model.activeTeams)+' · عضويات العدّادين في الفرق: '+fmtOverviewNumber(model.activeCounterTeamMemberships)+' · عدّادون داخل فرق: '+fmtOverviewNumber(model.counterTeamPeople)+'. عضوية الفريق مستقلة عن إسناد المهمة. روابط فرق غير صالحة: '+fmtOverviewNumber(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة مع الإسناد: '+fmtOverviewNumber(invalidTeamSnapshots)+'.';
-  if(model.unknownEligibilityMemberships)$('overviewTeamDetailsSummary').textContent+=' تعذر التحقق من أهلية '+fmtOverviewNumber(model.unknownEligibilityMemberships)+' عضوية أخرى ضمن النطاق الحالي.';
+  const membership=model.membershipCounts,account=model.accountCounts,roleCount=key=>membership.byRole[key]?.memberships||0;
+  $('overviewTeamDetailsSummary').textContent=(account.available?'حسابات الدخول: '+fmtOverviewNumber(account.total)+' (نشطة '+fmtOverviewNumber(account.active)+' · متوقفة '+fmtOverviewNumber(account.paused)+') · بلا عضوية مشروع: '+fmtOverviewNumber(account.withoutProjectMembership)+' · ':'')+'عضويات المشاريع: '+fmtOverviewNumber(membership.total)+' · أشخاص فريدون: '+fmtOverviewNumber(membership.uniquePeople)+' · عدّادون مؤهلون: '+fmtOverviewNumber(x.eligible)+' · فرق نشطة: '+fmtOverviewNumber(model.activeTeams)+' · عضويات عدّادين بفرق: '+fmtOverviewNumber(model.activeCounterTeamMemberships)+'. عضوية المشروع تختلف عن حساب الدخول، وعضوية الفريق تختلف عن إسناد المهمة. روابط فرق غير صالحة: '+fmtOverviewNumber(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة: '+fmtOverviewNumber(invalidTeamSnapshots)+'.';
+  if(model.unknownEligibilityMemberships)$('overviewTeamDetailsSummary').textContent+=' تعذر التحقق من أهلية '+fmtOverviewNumber(model.unknownEligibilityMemberships)+' عضوية أخرى.';
+  const membershipStatusLabel=status=>({active:'نشطة',paused:'متوقفة',removed:'مسحوبة'})[status]||status||'غير محددة';
+  const eligibilityLabel=member=>{
+   if(member.status!=='active')return 'ليست عضوية نشطة';
+   const role=(state.roles||[]).find(item=>item.id===member.role_id);
+   const roleKey=role?.role_key||member.role||'';
+   if(roleKey==='supervisor')return 'عضوية مشرف — ليست عدّاداً';
+   if(roleKey==='auditor')return 'عضوية مراقب — ليست عدّاداً';
+   const result=overviewCountEligibility(member);
+   return result==='eligible'?'عداد مؤهل':result==='unknown'?'تعذر التحقق من صلاحية العد':'غير مؤهل للعد';
+  };
+  const projectName=id=>(state.projects||[]).find(project=>project.id===id)?.name||'مشروع خارج النطاق المعروض';
+  const memberRoleName=member=>{
+   const role=(state.roles||[]).find(item=>item.id===member.role_id);
+   return role?.name||member.role_name||({counter:'مسؤول الجرد',supervisor:'مشرف الجرد',auditor:'المراقب / المراجع'}[member.role]||member.role||'دور غير محدد');
+  };
+  const accountPopulationHtml=account.available
+   ?'<section class="cf-overview-population-section"><h4>حسابات الدخول — الحالة والدور الافتراضي</h4><p class="hint">هذه الحسابات ليست هي عضويات المشروع. الدور الافتراضي للحساب لا يستبدل الدور المعيّن له داخل كل مشروع.</p><table class="cf-overview-team-table"><thead><tr><th>الحساب</th><th>حالة الحساب</th><th>الدور الافتراضي</th><th>عضويات المشاريع الفعلية</th></tr></thead><tbody>'+model.accountRows.map(row=>{
+    const memberships=model.membershipRows.filter(member=>member.user_id===row.user_id);
+    const membershipText=memberships.length?memberships.map(member=>esc(projectName(member.project_id))+' — '+esc(memberRoleName(member))+' — '+esc(membershipStatusLabel(member.status))).join('<br>'):'<span class="muted">لا توجد عضوية مشروع ظاهرة لهذا الحساب</span>';
+    return '<tr><td><b>'+esc(row.display_name||'حساب دون اسم')+'</b><span class="sub" dir="auto">'+esc(row.email||'—')+'</span></td><td>'+clientStatusPill(row.status)+'</td><td>'+esc(row.role_name||row.role_key||'—')+'</td><td>'+membershipText+'</td></tr>';
+   }).join('')+'</tbody></table><p class="hint">حسابات بلا عضوية مشروع: '+fmtOverviewNumber(account.withoutProjectMembership)+'. هذه الحسابات لا تظهر في شريط العدّادين لمجرد إنشائها.</p></section>'
+   :'<section class="cf-overview-population-section"><h4>حسابات الدخول</h4><p class="hint">قائمة الحسابات العامة غير متاحة ضمن صلاحيات هذه الجلسة؛ يعرض الجدول التالي عضويات المشاريع المقروءة فقط.</p></section>';
+  const membershipHtml='<section class="cf-overview-population-section"><h4>عضويات المستخدمين داخل المشاريع</h4><p class="hint">كل صف عضوية مستقلة. قد يكون للحساب الواحد عضويات متعددة في مشاريع مختلفة، وقد يختلف دوره أو حالته من مشروع إلى آخر.</p><table class="cf-overview-team-table"><thead><tr><th>المستخدم</th><th>المشروع</th><th>دور العضوية</th><th>حالة العضوية</th><th>أهلية العد</th><th>حالة حساب الدخول</th></tr></thead><tbody>'+model.membershipRows.map(member=>{
+   const accountRow=model.accountByUserId.get(member.user_id);
+   return '<tr><td><b>'+esc(member.display_name||'عضو دون اسم')+'</b><span class="sub" dir="auto">'+esc(member.email||'—')+'</span></td><td>'+esc(projectName(member.project_id))+'</td><td>'+esc(memberRoleName(member))+'</td><td>'+esc(membershipStatusLabel(member.status))+'</td><td>'+esc(eligibilityLabel(member))+'</td><td>'+esc(accountRow?clientStatusLabel(accountRow.status):'غير متاح في دليل الحسابات')+'</td></tr>';
+  }).join('')+'</tbody></table></section>';
   const statusLabels={running:'مسند لمهمة جارية',planned:'مسند لمهمة مخططة',paused:'مسند لمهمة متوقفة',review:'مسند لمهمة قيد المراجعة',integrity:'تحتاج مراجعة العلاقة',unassigned:'بلا إسناد مفتوح'};
-  $('overviewTeamDetailsContent').innerHTML=rows.length
+  const counterHtml='<section class="cf-overview-population-section"><h4>العدادون المؤهلون وإسنادهم</h4><p class="hint">هذا الجدول يضم فقط العضويات النشطة ذات صلاحية count.entry.create، بعد استبعاد المشرفين والمراقبين.</p>'+(rows.length
    ?'<table class="cf-overview-team-table"><thead><tr><th>العداد</th><th>المشروع</th><th>الفرق المسجل بها</th><th>حالة الإسناد</th><th>إسنادات المهام المحفوظة</th></tr></thead><tbody>'+rows.map(person=>'<tr><td><b>'+esc(person.name)+'</b></td><td>'+esc(person.projectNames.join('، ')||'—')+'</td><td>'+esc(person.teamNames.join('، ')||'لا ينتمي إلى فريق مسجل')+'</td><td><span class="team-state '+person.status+'">'+statusLabels[person.status]+'</span></td><td>'+esc(person.tasksText)+'</td></tr>').join('')+'</tbody></table>'
-   :'<div class="cf-overview-empty">لا توجد عضويات عدّ مؤكدة الصلاحية ضمن نطاق صلاحياتك. العضوية غير المتحقق من صلاحيتها لا تُحتسب كعداد مؤهل.</div>';
+   :'<div class="cf-overview-empty">لا توجد عضويات عدّ مؤكدة الصلاحية ضمن نطاق صلاحياتك.</div>')+'</section>';
+  $('overviewTeamDetailsContent').innerHTML=accountPopulationHtml+membershipHtml+counterHtml;
  }
  function fmtOverviewNumber(value){return Number(value||0).toLocaleString('ar-EG');}
  function renderGlobalOperations(){
