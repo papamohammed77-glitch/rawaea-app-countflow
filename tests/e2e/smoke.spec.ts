@@ -3202,7 +3202,7 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
     );
     state.tables.count_sessions.push(
       { id: sessionA, project_id: projectA, name: "Carrefour Maadi Count", status: "active", operation_type: "full_inventory", operation_code: "CF-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
-      { id: sessionB, project_id: projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: "2026-12-03T01:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
+      { id: sessionB, project_id: projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: "2026-11-28T01:00:00.000Z", closed_at: "2026-12-05T09:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
       { id: sessionPaused, project_id: projectB, name: "Zara Alexandria Recount", status: "paused", operation_type: "recount", operation_code: "ZR-OP-C", created_at: "2026-12-03T02:00:00.000Z", planned_start_at: "2026-12-05T10:00:00.000Z" },
       { id: sessionQA, project_id: projectQA, name: "QA_P3 Owner Cockpit Operation", status: "active", operation_type: "full_inventory", operation_code: "QAP3-OP", created_at: "2026-12-03T03:00:00.000Z", planned_start_at: "2026-12-05T11:00:00.000Z" },
     );
@@ -3215,7 +3215,7 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
       {
         client_id: clientB, project_id: projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
         session_id: sessionB, operation_name: "Zara Alexandria Count", operation_status: "completed",
-        active_products: 10, counted_products: 10, operation_created_at: "2026-12-03T01:00:00.000Z",
+        active_products: 10, counted_products: 10, operation_created_at: "2026-11-28T01:00:00.000Z",
       },
       {
         client_id: clientB, project_id: projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
@@ -3264,7 +3264,7 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
   await expect(page.locator("#overviewCompletedCount")).toHaveText("١");
   await expect(page.locator("#overviewActiveCount")).toHaveText("١");
   await expect(page.locator("#overviewAttentionCount")).toHaveText("٢");
-  await expect(page.locator("#overviewCoverageCount")).toHaveText("50.0%");
+  await expect(page.locator("#overviewCoverageCount")).toHaveText("25.0%");
   await expect(page.locator("#overviewAttentionList")).toContainText("Carrefour Maadi Count");
   await expect(page.locator("#overviewAttentionList")).toContainText("Zara Alexandria Recount");
   await expect(page.locator("#overviewAttentionList")).not.toContainText("QA_P3");
