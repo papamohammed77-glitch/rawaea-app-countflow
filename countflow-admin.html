@@ -93,6 +93,15 @@
 .cf-overview-team-line[hidden]{display:none}
 .cf-overview-team-text{color:#166534;font-size:12px;font-weight:850;line-height:1.8}
 .cf-overview-team-link,.cf-overview-show-all{border:0;background:transparent;color:#1d4ed8;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.cf-overview-team-dialog .dialog-card{width:min(860px,100%);max-height:min(82vh,860px);overflow:auto}
+.cf-overview-team-dialog .headrow{align-items:flex-start}
+.cf-overview-team-dialog .headrow h3{margin:0 0 4px;font-size:17px}
+.cf-overview-team-dialog .headrow p{margin:0}
+.cf-overview-team-table{min-width:620px}
+.cf-overview-team-table .team-state{display:inline-flex;padding:4px 9px;border-radius:99px;font-size:11px;font-weight:850}
+.cf-overview-team-table .team-state.working{background:#eff6ff;color:#1d4ed8}
+.cf-overview-team-table .team-state.available{background:#ecfdf5;color:#047857}
+.cf-overview-team-table .team-state.paused{background:#fff7ed;color:#c2410c}
 .cf-overview-attention-panel{padding:0;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
 .cf-overview-attention-list{display:grid}
 .cf-overview-attention-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(76px,.55fr) minmax(100px,.7fr) 66px;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid #eef2f6}
@@ -401,7 +410,13 @@
       <button class="cf-overview-kpi-button" type="button" data-overview-metric="attention" data-tone="amber"><span>تحتاج انتباه</span><strong id="overviewAttentionCount">—</strong><small>اضغط لمراجعة المهام</small></button>
       <button class="cf-overview-kpi-button" type="button" data-overview-metric="coverage" data-tone="green"><span>تغطية</span><strong id="overviewCoverageCount">—</strong><small>نسبة الأصناف المسجلة للعد</small></button>
      </div>
-     <div id="overviewTeamLine" class="cf-overview-team-line" hidden><span id="overviewTeamText" class="cf-overview-team-text"></span><button id="overviewTeamDetails" class="cf-overview-team-link" type="button">تفاصيل</button></div>
+     <div id="overviewTeamLine" class="cf-overview-team-line" hidden><span id="overviewTeamText" class="cf-overview-team-text"></span><button id="overviewTeamDetails" class="cf-overview-team-link" type="button" aria-haspopup="dialog" aria-controls="overviewTeamDetailsModal">تفاصيل</button></div>
+     <div id="overviewTeamDetailsModal" class="dialog-backdrop hidden cf-overview-team-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="overviewTeamDetailsTitle">
+      <div class="dialog-card">
+       <div class="headrow"><div><h3 id="overviewTeamDetailsTitle">تفاصيل فريق العد</h3><p id="overviewTeamDetailsSummary" class="hint">بيانات العضويات النشطة ضمن نطاق صلاحياتك.</p></div><button id="overviewTeamDetailsClose" type="button" class="soft">إغلاق</button></div>
+       <div id="overviewTeamDetailsContent" class="tablewrap"><div class="empty">جارٍ تجهيز بيانات الفريق…</div></div>
+      </div>
+     </div>
      <div class="cf-overview-section-heading"><h3>تحتاج انتباهك</h3><button id="overviewShowAllAttention" class="cf-overview-show-all" type="button">عرض الكل</button></div>
      <section class="cf-overview-attention-panel" aria-label="المهام التي تحتاج انتباهاً"><div id="overviewAttentionList" class="cf-overview-attention-list" aria-live="polite"><div class="cf-overview-empty">جارٍ تحميل المهام…</div></div></section>
     </section>
@@ -2521,6 +2536,11 @@ async function commitClientCatalogImport(){
   });
  }
 
+ function isOverviewQaProject(record){
+  const hasMarker=value=>/^QA(?:[_\s-]|P\d|$)/i.test(String(value||'').trim());
+  const code=record?.code??record?.project_code,name=record?.name??record?.project_name;
+  return hasMarker(code)&&hasMarker(name);
+ }
  async function loadAdminOverview(){
   const requestToken=(state.overviewRequestToken||0)+1;state.overviewRequestToken=requestToken;
   const projectIds=(state.projects||[]).map(p=>p.id).filter(Boolean);
@@ -2529,7 +2549,7 @@ async function commitClientCatalogImport(){
    const rows=[];let offset=0;const pageSize=500,maxRows=10000;
    while(true){
     const {data,error}=await db.from('count_operation_overview')
-     .select('client_id,project_id,project_name,session_id,operation_name,operation_status,active_products,counted_products,operation_created_at')
+     .select('client_id,project_id,project_name,project_code,session_id,operation_name,operation_status,active_products,counted_products,operation_created_at')
      .in('project_id',projectIds).order('operation_created_at',{ascending:false}).range(offset,offset+pageSize-1);
     if(error)throw error;
     const page=data||[];rows.push(...page);
@@ -2557,7 +2577,11 @@ async function commitClientCatalogImport(){
   const previousKey=previousDate.getUTCFullYear()+'-'+String(previousDate.getUTCMonth()+1).padStart(2,'0');
   const selectedMonth=$('overviewMonth')?.value==='previous'?'previous':'current';
   const selectedKey=selectedMonth==='previous'?previousKey:currentYear+'-'+String(currentMonth).padStart(2,'0');
-  const monthRows=(state.overviewRows||[]).filter(item=>monthKey(item.operation_created_at)===selectedKey);
+  const allOverviewRows=state.overviewRows||[];
+  const qaRows=allOverviewRows.filter(isOverviewQaProject);
+  const businessRows=allOverviewRows.filter(item=>!isOverviewQaProject(item));
+  const monthRows=businessRows.filter(item=>monthKey(item.operation_created_at)===selectedKey);
+  const qaMonthRows=qaRows.filter(item=>monthKey(item.operation_created_at)===selectedKey);
   const number=value=>Number.isFinite(Number(value))?Number(value):0;
   const denominator=item=>number(item.active_products);
   const coverageFor=item=>denominator(item)>0?number(item.counted_products)/denominator(item)*100:null;
@@ -2572,22 +2596,34 @@ async function commitClientCatalogImport(){
   $('overviewActiveCount').textContent=state.overviewError?'—':fmt(visibleRows.filter(x=>x.operation_status==='active').length);
   $('overviewAttentionCount').textContent=state.overviewError?'—':fmt(visibleAttention.length);
   $('overviewCoverageCount').textContent=state.overviewError?'—':monthlyCoverage===null?'—':monthlyCoverage.toFixed(1)+'%';
-  $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':state.overviewLoadedAt?'آخر تحديث '+new Date(state.overviewLoadedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'جارٍ تحميل البيانات…';
-  const counters=(state.allMembers||[]).filter(m=>m.role==='counter'&&m.status==='active');
-  const counterIds=new Set(counters.map(m=>m.id)),sessionsById=new Map((state.allSessions||[]).map(session=>[session.id,session]));
-  const workingMembers=new Set(),pausedMembers=new Set();
+  const updatedAt=state.overviewLoadedAt?'آخر تحديث '+new Date(state.overviewLoadedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'جارٍ تحميل البيانات…';
+  const qaNotice=qaMonthRows.length?' · استُبعدت '+fmt(qaMonthRows.length)+' مهمة اختبار موسومة QA من مؤشرات الأعمال':'';
+  $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':updatedAt+qaNotice;
+  const excludedQaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
+  const counters=(state.allMembers||[]).filter(m=>m.role==='counter'&&m.status==='active'&&!excludedQaProjectIds.has(m.project_id));
+  const counterMemberships=new Map(counters.map(m=>[m.id,m]));
+  const counterPeople=new Set(counters.map(m=>m.user_id||m.id));
+  const sessionsById=new Map((state.allSessions||[]).filter(session=>!excludedQaProjectIds.has(session.project_id)).map(session=>[session.id,session]));
+  const workingPeople=new Set(),pausedCandidates=new Set();
   if(state.teamOverviewReady===true){
    for(const assignment of state.allAssignments||[]){
-    if(!counterIds.has(assignment.member_id))continue;
+    const member=counterMemberships.get(assignment.member_id);
+    if(!member)continue;
     const session=sessionsById.get(assignment.session_id);
-    if(!session||session.project_id!==assignment.project_id)continue;
-    if(session.status==='active'&&['assigned','active'].includes(assignment.status))workingMembers.add(assignment.member_id);
-    if(session.status==='paused'&&['assigned','active','paused'].includes(assignment.status))pausedMembers.add(assignment.member_id);
+    if(!session||session.project_id!==assignment.project_id||member.project_id!==assignment.project_id)continue;
+    const personId=member.user_id||member.id;
+    if(session.status==='active'&&['assigned','active'].includes(assignment.status))workingPeople.add(personId);
+    if(session.status==='paused'&&['assigned','active','paused'].includes(assignment.status))pausedCandidates.add(personId);
    }
-   const available=counters.filter(m=>!workingMembers.has(m.id)).length,paused=pausedMembers.size;
-   $('overviewTeamText').textContent='🟢 فريقك الآن: '+fmt(workingMembers.size)+' يعملون · '+fmt(available)+' متاحون'+(paused>0?' · '+fmt(paused)+' متوقف':'');
+   const pausedPeople=new Set([...pausedCandidates].filter(id=>!workingPeople.has(id)));
+   const availablePeople=[...counterPeople].filter(id=>!workingPeople.has(id)&&!pausedPeople.has(id));
+   state.overviewTeamCounts={working:workingPeople.size,available:availablePeople.length,paused:pausedPeople.size};
+   $('overviewTeamText').textContent='🟢 فريقك الآن: '+fmt(workingPeople.size)+' يعملون · '+fmt(availablePeople.length)+' متاحون'+(pausedPeople.size>0?' · '+fmt(pausedPeople.size)+' متوقف':'');
    $('overviewTeamLine').hidden=false;
-  }else $('overviewTeamLine').hidden=true;
+  }else{
+   state.overviewTeamCounts=null;
+   $('overviewTeamLine').hidden=true;
+  }
   const statusLabel={active:'جارية',paused:'متوقفة',planned:'لم تبدأ'},statusClass={active:'active',paused:'paused',planned:'planned'};
   $('overviewAttentionList').innerHTML=state.overviewError?'<div class="cf-overview-empty" role="alert">تعذر تحميل المهام التي تحتاج إلى انتباه.</div>':
    visibleAttention.length?visibleAttention.slice(0,5).map(item=>{
@@ -2608,11 +2644,51 @@ async function commitClientCatalogImport(){
    else if(kind==='coverage')openOperationsForRows(measurableRows.filter(item=>visibleRows.includes(item)));
   });
   $('overviewShowAllAttention').onclick=()=>openOperationsForRows(visibleAttention);
-  $('overviewTeamDetails').onclick=()=>activateTab('members');
+  $('overviewTeamDetails').onclick=()=>{
+   renderOverviewTeamDetails();
+   const dialog=$('overviewTeamDetailsModal');dialog.classList.remove('hidden');dialog.setAttribute('aria-hidden','false');
+   $('overviewTeamDetailsClose').focus();
+  };
   document.querySelectorAll('[data-overview-open-operation]').forEach(button=>button.onclick=()=>{
    const id=button.dataset.overviewOpenOperation,item=visibleAttention.find(row=>row.session_id===id);
    if(!item)return;openOperationsForRows([item]);selectOperation(id).catch(error=>fail('تعذر فتح المهمة',error));
   });
+ }
+ function renderOverviewTeamDetails(){
+  const excludedQaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
+  const counters=(state.allMembers||[]).filter(member=>member.role==='counter'&&member.status==='active'&&!excludedQaProjectIds.has(member.project_id));
+  const membershipById=new Map(counters.map(member=>[member.id,member]));
+  const sessionById=new Map((state.allSessions||[]).filter(session=>!excludedQaProjectIds.has(session.project_id)).map(session=>[session.id,session]));
+  const people=new Map();
+  for(const member of counters){
+   const personId=member.user_id||member.id;
+   let person=people.get(personId);
+   if(!person){person={id:personId,name:member.display_name||member.username||'عضو بدون اسم',projects:new Set(),workingTasks:new Set(),pausedTasks:new Set()};people.set(personId,person);}
+   const project=(state.projects||[]).find(item=>item.id===member.project_id);
+   if(project)person.projects.add(project.name);
+  }
+  for(const assignment of state.allAssignments||[]){
+   const member=membershipById.get(assignment.member_id);
+   if(!member)continue;
+   const session=sessionById.get(assignment.session_id);
+   if(!session||session.project_id!==assignment.project_id||member.project_id!==assignment.project_id)continue;
+   const person=people.get(member.user_id||member.id);
+   if(!person)continue;
+   const label=session.name||'مهمة بدون اسم';
+   if(session.status==='active'&&['assigned','active'].includes(assignment.status))person.workingTasks.add(label);
+   if(session.status==='paused'&&['assigned','active','paused'].includes(assignment.status))person.pausedTasks.add(label);
+  }
+  const priority={working:0,paused:1,available:2};
+  const rows=[...people.values()].map(person=>{
+   const status=person.workingTasks.size?'working':person.pausedTasks.size?'paused':'available';
+   const tasks=[...person.workingTasks].map(name=>'جارية: '+name).concat([...person.pausedTasks].map(name=>'متوقفة: '+name));
+   return {...person,status,tasks:tasks.join('، ')||'لا يوجد إسناد نشط أو متوقف حالياً'};
+  }).sort((a,b)=>priority[a.status]-priority[b.status]||a.name.localeCompare(b.name,'ar'));
+  $('overviewTeamDetailsSummary').textContent='يعرض '+rows.length.toLocaleString('ar-EG')+' عدّاداً نشطاً فريداً ضمن نطاق الصلاحيات. يُحتسب الشخص مرة واحدة حتى مع تعدد عضوياته بين المشاريع.';
+  const statusLabels={working:'يعمل',paused:'متوقف',available:'متاح'};
+  $('overviewTeamDetailsContent').innerHTML=rows.length
+   ?'<table class="cf-overview-team-table"><thead><tr><th>الاسم</th><th>مساحات العمل</th><th>الحالة</th><th>المهام المرتبطة</th></tr></thead><tbody>'+rows.map(person=>'<tr><td><b>'+esc(person.name)+'</b></td><td>'+esc([...person.projects].join('، ')||'—')+'</td><td><span class="team-state '+person.status+'">'+statusLabels[person.status]+'</span></td><td>'+esc(person.tasks)+'</td></tr>').join('')+'</tbody></table>'
+   :'<div class="cf-overview-empty">لا توجد عضويات عدّ نشطة ضمن نطاق الصلاحيات الحالي.</div>';
  }
  function renderGlobalOperations(){
   const all=state.allSessions||[];
@@ -5130,6 +5206,16 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('overviewNewOperation').onclick=()=>{state.operationOverviewSessionIds=null;activateTab('operations');renderGlobalOperations();openOperationCreateModal();};
  
  
+ $('overviewTeamDetailsClose').onclick=()=>{
+  const dialog=$('overviewTeamDetailsModal');dialog.classList.add('hidden');dialog.setAttribute('aria-hidden','true');$('overviewTeamDetails').focus();
+ };
+ $('overviewTeamDetailsModal').addEventListener('click',event=>{
+  if(event.target===$('overviewTeamDetailsModal'))$('overviewTeamDetailsClose').click();
+ });
+ document.addEventListener('keydown',event=>{
+  const dialog=$('overviewTeamDetailsModal');
+  if(event.key==='Escape'&&!dialog.classList.contains('hidden'))$('overviewTeamDetailsClose').click();
+ });
  $('overviewMonth').addEventListener('change',renderAdminOverview);
  $('refreshOperations').onclick=()=>loadGlobalOperations().then(()=>notify('تم تحديث جميع عمليات الجرد والمستخدمين')).catch(e=>fail('تعذر التحديث',e));
  ['operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).addEventListener('change',()=>{state.operationOverviewSessionIds=null;state.operationPage=1;renderGlobalOperations();}));
