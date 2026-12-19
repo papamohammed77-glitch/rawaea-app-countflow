@@ -5179,6 +5179,8 @@ test("Overview separates global account status from project membership role and 
   assert.match(model,/const accountRows=accountDirectoryAvailable\?\(state\.allAccounts\|\|\[\]\):\[\]/);
  assert.match(model,/membershipCounts\.uniquePeople=membershipPeople\.size/);
  assert.match(model,/accountCounts/);
+ assert.match(model,/teamMembers:state\.allTeamMembers\|\|\[\]/);
+ assert.match(model,/allAssignments:state\.allAssignments\|\|\[\]/);
  assert.match(model,/membersWithoutAccount:null/);
  assert.match(model,/platformOwnerMemberships:0/);
  assert.match(model,/member\.user_id===state\.user\?\.id/);
@@ -5311,6 +5313,8 @@ test("Overview team details reconcile the visible summary and distinguish people
  const detail=admin.slice(start,end);
  assert.match(admin,/aria-controls="overviewTeamDetailsModal">تفصيل الفريق والمهام<\/button>/);
  assert.match(detail,/const model=state\.overviewTeamModel\|\|getOverviewAssignmentModel\(\)/);
+ assert.match(detail,/canonicalAssignmentById=new Map\(\(model\.allAssignments\|\|\[\]\)\.map/);
+ assert.match(detail,/\(model\.teamMembers\|\|\[\]\)\.filter/);
  assert.match(detail,/مطابقة الملخص الخارجي/);
  assert.match(detail,/metric\('العدّادون المؤهلون',x\.eligible\)/);
  assert.match(detail,/metric\('الفرق النشطة',model\.activeTeams\)/);
