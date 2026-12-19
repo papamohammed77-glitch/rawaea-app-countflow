@@ -1,3 +1,20 @@
+# CTO HANDOVER ADDENDUM — SERVER-SIDE CANDIDATE SELECTION GAP — 19 DEC 2026
+
+**Code HEAD:** `eadd21b452c529e496e069719b01bf67646ee5fd` — main only.  
+**Audit:** `Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md`.
+
+Newly confirmed:
+- Identity resolver candidate rows contain ID + coarse kind only; UI details require a scoped candidate fetch or a richer resolver result.
+- `item.candidate_id` is a create-new UUID, not a choose-existing-candidate parameter.
+- `item.id` does not disambiguate: resolver still returns CONFLICT before the later edit block when more than one barcode/SKU candidate exists.
+- Implement a distinct server-validated selected product ID; recompute candidate scope inside SECURITY DEFINER, confirm the chosen ID is in that set, recheck client/project mapping and authorization, and reject stale choices.
+- UI-only candidate picking is insufficient. Do not relax barcode UNIQUE indexes before this contract and unique-only auto-link are implemented and tested.
+- No DB or code changes were made by this refinement.
+
+Docs-only head `eadd21b`: Quality Gate 50527157327 SUCCESS; Counter Quality 50527157302 SUCCESS.
+
+---
+
 # CTO HANDOVER ADDENDUM — BARCODE IDENTITY P1 + LATEST CI — 19 DEC 2026
 
 **HEAD:** 867e90a258ccd7f5c859d1471f9511d6c171b49a — main only.

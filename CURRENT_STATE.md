@@ -1,3 +1,18 @@
+## LVE — BARCODE AUDIT CONTRACT REFINEMENT — 19 DEC 2026
+
+**Latest code HEAD:** `eadd21b452c529e496e069719b01bf67646ee5fd` (main).  
+**Audit:** `Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md`.
+
+Additional finding from the live `counting_private.upsert_item_unified(jsonb)` definition:
+- Resolver `matches` currently returns only candidate UUID + coarse kind, not product name/image/SKU/UOM/matched identifier type.
+- `item.candidate_id` is only used as the UUID for a newly created master row after NOT_FOUND; it does not select an existing candidate.
+- `item.id` is passed as a resolver hint, but the resolver still returns CONFLICT when barcode/SKU produces more than one candidate, before the later edit-ID block.
+- Therefore a frontend candidate picker alone cannot fix this. The server save RPC needs an explicit selected-product field, must recompute/validate candidates and verify client/project scope and authorization itself, and reject stale candidate sets.
+- No resolver/schema/index/code change was made. Duplicate-barcode P1 remains open.
+
+The docs-only commit `eadd21b` itself passed both CI workflows: Quality Gate 50527157327 SUCCESS; Counter Quality 50527157302 SUCCESS.
+
+---
 ## LVE — BARCODE IDENTITY AUDIT + CI STABILITY — 19 DEC 2026
 
 **HEAD:** 867e90a258ccd7f5c859d1471f9511d6c171b49a — main only.  

@@ -158,3 +158,42 @@ count_resolve_pending_intake وcount_pending_intakes وcount_product_barcode_ali
 إزالة القيود وحدها ستخلق احتمال ربط عداد بصنف خاطئ. الحل هو فصل هوية الصنف (UUID) عن معرّف البحث (barcode)، وإعادة تصميم resolver والواجهات والـauto-link والاستيراد كوحدة واحدة قابلة للاختبار.
 
 **الحالة: تشخيص P1 مثبت. الإصلاح البنيوي لم يُطبق.**
+
+
+---
+
+## ADDENDUM — EXPLICIT CANDIDATE SELECTION IS NOT YET SUPPORTED BY THE SAVE CONTRACT — 19 DEC 2026
+
+This is a critical refinement discovered by inspecting the live `counting_private.upsert_item_unified(jsonb)` definition after the initial audit.
+
+### What the current resolver returns
+`counting_private.resolve_item_identity_scoped(...)` returns `CONFLICT` with a `matches` JSON array, but each element currently contains only:
+- `catalog_product_id` or `project_product_id`
+- a coarse `kind` such as `catalog`, `unlinked_project`, `barcode_sku_mismatch`, or `legacy_target`
+
+It does **not** include display-ready product name, image reference, SKU, base unit, or matched identifier kind (primary barcode vs alternate-unit barcode vs client barcode). The UI would need a second scoped fetch for each candidate, or the resolver contract would need to enrich the candidate payload.
+
+### Why the existing ID fields do not implement a user choice
+In `upsert_item_unified`:
+- `item.candidate_id` becomes `v_candidate_id`, used as the UUID for a newly inserted catalogue row when the resolver returns `NOT_FOUND`. It is **not** an explicit selection of an existing candidate.
+- `item.id` becomes `v_item_id` and is passed to the resolver as `p_catalog_product_id`. The resolver adds that ID to its candidate set, but it still returns `CONFLICT` when other barcode/SKU candidates exist.
+- The save function handles `CONFLICT` and returns before the later edit-ID reconciliation block. Therefore setting `item.id` to the visually selected candidate does not resolve a multi-candidate match.
+
+Consequently, adding a candidate picker to Counter/Admin without changing and validating the server save contract would be cosmetic: the server would still reject the chosen candidate or could be coaxed into an unsafe identity path.
+
+### Required server contract
+Before relaxing uniqueness, the save contract needs a distinct explicit-selection field, e.g. `selected_catalog_product_id` (name to be finalized in implementation), with all of these checks performed server-side:
+1. Recompute the scoped candidate set inside the SECURITY DEFINER function; never trust a client-supplied array of candidate IDs.
+2. Verify that the selected ID is in the current result set for the supplied barcode/SKU/client/project scope.
+3. Verify the selected product and any required active client mapping/project attachment still exist and are authorized for the caller.
+4. Reject stale selections if the candidate set changed between display and save; return a structured conflict requiring refresh.
+5. Preserve the distinction between an existing selected product and an explicit owner-authorized request to create a separate product that reuses an already assigned barcode.
+6. Keep unit conversion validation bound to the selected product's own unit table; never choose a UOM based on barcode alone.
+
+### Revised release gate
+Do not implement a UI-only picker. Do not reuse `candidate_id` for selection. Do not treat `item.id` as sufficient. The server-side explicit-selection contract, scoped candidate enrichment, importer behavior, alias resolver, and unique-only auto-link must ship as one coherent and regression-tested change set.
+
+This discovery is read-only; no SQL function, schema, index, policy, data or application code was changed by this addendum.
+
+---
+
