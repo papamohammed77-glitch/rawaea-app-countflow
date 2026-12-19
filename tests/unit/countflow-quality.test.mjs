@@ -1348,10 +1348,10 @@ test("Admin overview uses the safe operation view and four requested monthly met
 
 test("Overview completion KPI is based on the server-managed closed_at timestamp", () => {
  const admin=read("countflow-admin.html");
- assert.match(admin,/const sessionsById=new Map\(\(state\.allSessions\|\|\[\]\)\.map\(session=>\[session\.id,session\]\)\)/);
+ assert.match(admin,/const completionSessionById=new Map\(\(state\.allSessions\|\|\[\]\)\.map\(session=>\[session\.id,session\]\)\)/);
  assert.match(admin,/const completedBusinessRows=businessRows\.filter\(item=>item\.operation_status==='completed'\)/);
- assert.match(admin,/monthKey\(sessionsById\.get\(item\.session_id\)\?\.closed_at\)===selectedKey/);
- assert.match(admin,/const completionDateMissing=completedBusinessRows\.filter\(item=>!sessionsById\.get\(item\.session_id\)\?\.closed_at\)/);
+ assert.match(admin,/monthKey\(completionSessionById\.get\(item\.session_id\)\?\.closed_at\)===selectedKey/);
+ assert.match(admin,/const completionDateMissing=completedBusinessRows\.filter\(item=>!completionSessionById\.get\(item\.session_id\)\?\.closed_at\)/);
  assert.match(admin,/state\.overviewError\|\|!completionMetricReady\?'—':fmt\(visibleCompleted\.length\)/);
  assert.match(admin,/kind==='completed'&&completionMetricReady\)openOperationsForRows\(visibleCompleted\)/);
  assert.match(admin,/استُبعدت .*مهام منتهية لغياب تاريخ الإغلاق/);
