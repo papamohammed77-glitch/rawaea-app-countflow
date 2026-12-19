@@ -139,3 +139,46 @@
 **النقطة التالية ليست إعادة بناء شاشة الفروقات.** الخطوة التالية هندسة هوية الباركود: استكمال خريطة القيود والـtriggers والـRPCs والاستيراد والبحث، ثم كتابة اختبارات تحدد نتيجة تطابق واحد وتطابق متعدد قبل أي تعديل لقواعد التفرد. بعد ذلك يضاف عرض صور الأرفف وربط إجراءات إعادة العد/التصحيح بحسب صلاحيات الخادم.
 
 ---
+
+
+---
+
+## ADDENDUM — INLINE SHELF EVIDENCE NOW INCLUDED — 19 DEC 2026
+
+**App/test HEAD:** `ece21484d4345941472e70cde382132bc850e1cf`  
+**Feature commit:** `da33c3cf4dc5cb30dba5626230bd85f92fc65774`  
+**Latest test fixture correction:** `ece21484d4345941472e70cde382132bc850e1cf`
+
+The product-first location detail now includes shelf evidence images beneath each location:
+- Reads existing `count_shelf_images` rows scoped to the selected project and session; uses the most recent 80 image records for that session.
+- Filters the records to the product's displayed locations.
+- Signs paths with the existing private `shelf-images` bucket for 900 seconds; raw Storage paths are not rendered as image URLs.
+- Displays up to two thumbnails per location, each under its own location row, and opens the signed image in a new tab.
+- Shelf-image read/sign failures are isolated and do not prevent expected/counted/variance data from rendering.
+- Existing RLS and private bucket are reused; no schema, policy, grant, trigger or bucket was changed.
+
+### Browser test evidence
+
+The Supervisor product variance E2E seeds two mocked shelf-image rows in two locations and verifies the expected signed URL is attached to A1 vs A2, while retaining the product image and expected 70 / counted 50 / variance -20.
+
+The test uses a mocked Supabase/Storage boundary. It proves correct location-to-image association in the deployed browser UI, but does **not** replace real authenticated Storage/RLS acceptance using a supervisor account and actual Storage objects.
+
+### Latest CI on app/test HEAD `ece2148`
+
+| Check | Run | Result |
+|---|---:|---|
+| CountFlow Counter Quality | 50524973203 | SUCCESS |
+| CountFlow quality gate | 50524973240 | SUCCESS |
+| Cloudflare Pages deployment | check on `ece2148` | SUCCESS |
+
+Exact test totals:
+- Source/unit tests: 308 passed, 0 failed.
+- Counter browser E2E: 55 passed, 6 skipped.
+- Public production browser E2E: 56 passed, 5 skipped.
+- No flaky or retry-marked test in either run.
+- Product/all-locations/shelf-image test passed in both browser runs.
+- Unknown branch/shelf/item offline-reload-reconnect test passed on first attempt in both runs.
+
+**Remaining:** validate real supervisor Storage reads under RLS with actual shelf-image objects; consider pagination beyond the latest session-wide 80 image records for unusually high-volume sessions. Recount/correction actions remain intentionally absent from this read-only modal.
+
+---

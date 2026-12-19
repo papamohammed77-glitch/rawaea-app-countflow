@@ -1,3 +1,37 @@
+## LVE — SUPERVISOR PRODUCT DETAIL + INLINE SHELF EVIDENCE — 19 DEC 2026
+
+**Status:** IMPLEMENTED / PUBLISHED / CI VERIFIED on app/test HEAD `ece21484d4345941472e70cde382132bc850e1cf`.  
+**Report:** `Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md`.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.
+
+### Completed in Supervisor
+- Location → Products is retained; clicking a product opens Product → All Locations.
+- Per-location expected, effective counted quantity, variance and overall coverage are shown.
+- Reuses `buildEffectiveLocationCountMap` for accepted recount baselines and later count events.
+- Product image is signed from private `counting-product-images`.
+- Shelf evidence is now embedded beneath each location using existing `count_shelf_images` and private `shelf-images`; the latest 80 session images are filtered to the product's locations; up to two signed thumbnails per location (900 seconds).
+- Shelf image failures do not block variance rendering.
+- Modal remains read-only; recount/correction actions are not included.
+
+### CI evidence on `ece2148`
+- Counter Quality run 50524973203 — SUCCESS: 308/308 source/unit tests; Counter browser E2E 55 passed, 6 skipped.
+- Quality Gate run 50524973240 — SUCCESS: 308/308 source/unit tests; public production browser E2E 56 passed, 5 skipped.
+- Cloudflare Pages — SUCCESS.
+- Product/location/shelf image E2E passed in both browser runs.
+- Unknown branch/shelf/item IndexedDB/reload/reconnect mocked E2E passed on first attempt; no flaky/retry-marked tests in these runs.
+
+### Boundaries / remaining gates
+- Shelf-photo browser fixture mocks Supabase/Storage. Real supervisor-authenticated Storage/RLS test remains open.
+- The shelf-photo query uses the latest 80 session records; older images may be outside that window.
+- Duplicate barcode/ambiguity remains unresolved; no UNIQUE index or resolver changes have been made.
+- Real authenticated PostgREST/JWT proof for Counter direct `count_entries` insert remains open.
+- Physical device Offline/Restart/Reconnect, real Owner sign-in and QA_P3 CLICK_OK/cleanup, employee real-browser authorization remain open.
+- No database DDL/DML, QA rows, Auth users, Storage objects, new tables, buckets or branches were created in this LVE.
+
+**Next:** design duplicate-barcode ambiguity safely before changing identity constraints or auto-link functions; separately validate real Storage reads under Supervisor RLS.
+
+---
+
 ## LVE — SUPERVISOR PRODUCT → ALL LOCATIONS + UNKNOWN BARCODE CI STABILIZATION — 19 DEC 2026
 
 **Status:** SUPERVISOR PRODUCT-LOCATION READ VIEW IMPLEMENTED / PUBLISHED / CI VERIFIED.  

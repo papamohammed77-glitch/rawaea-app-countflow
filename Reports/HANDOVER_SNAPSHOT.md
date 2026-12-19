@@ -1,3 +1,21 @@
+# CTO HANDOVER ADDENDUM — INLINE SHELF IMAGES IN PRODUCT DETAIL — 19 DEC 2026
+
+**Current app/test HEAD:** `ece21484d4345941472e70cde382132bc850e1cf` on `main`; only branch remains `main`.  
+**Report:** `Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md`.
+
+- Supervisor Product → All Locations now shows shelf evidence thumbnails beneath each location row.
+- Uses existing `count_shelf_images` and private `shelf-images`; scoped to current project/session, filtered to displayed product locations, signs via `createSignedUrls(...,900)`, shows at most two images per location from the latest 80 session records.
+- Read/sign errors are isolated from variance rendering; raw Storage paths are not placed in image src.
+- E2E seeds two shelf-image rows and asserts the correct signed URL is attached to A1 vs A2.
+- Latest CI: Counter Quality 50524973203 SUCCESS; Quality Gate 50524973240 SUCCESS; Pages SUCCESS. 308/308 source/unit; Counter 55 pass / 6 skipped; public production 56 pass / 5 skipped. No flaky/retry-marked tests on this HEAD.
+- Browser test uses mocked Supabase/Storage. Real authenticated supervisor Storage/RLS validation remains open.
+- Modal remains read-only; recount/correction buttons are not added. Latest-80 image window can omit older evidence after high-volume capture.
+- No SQL, DB writes, RLS/ACL changes, QA records, Auth users, Storage files, tables/buckets, or branches were added.
+
+**Next exact step:** duplicate-barcode/ambiguity dependency analysis. Do not relax UNIQUE constraints or change auto-link resolver/trigger before all callers and regression tests are mapped.
+
+---
+
 # CTO HANDOVER ADDENDUM — SUPERVISOR PRODUCT LOCATION DETAIL + CI — 19 DEC 2026
 
 **Latest HEAD:** 340c45ee85de5c5e915f0c0e163ca130928a4211 — main only.  

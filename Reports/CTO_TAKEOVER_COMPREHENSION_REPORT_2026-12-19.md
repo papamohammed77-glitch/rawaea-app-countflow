@@ -443,3 +443,20 @@ HANDOVER_SNAPSHOT يعتبر Phase 2 مغلقة مع توثيق Owner CLICK_OK �
 
 انظر: Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md.
 
+
+
+---
+
+## تحديث الاستلام — صور الأرفف داخل تفاصيل الصنف (19 ديسمبر 2026)
+
+تم تجاوز فجوة عرض صور الرف التي كانت مسجلة في النسخة السابقة:
+- نافذة Supervisor Product → All Locations تعرض الآن صور الرفوف تحت الموقع الصحيح.
+- تستخدم الجدول الحالي `count_shelf_images` والـbucket الخاص `shelf-images` وسياسة القراءة الحالية؛ لا توجد بنية جديدة.
+- تقرأ أحدث 80 صورة في الجلسة وتوقّع الروابط لمدة 900 ثانية، وتعرض حتى صورتين لكل موقع.
+- اختبار Playwright يؤكد فصل صورة A1 عن صورة A2. الاختبار Mock Supabase/Storage ولا يُعد قبول RLS حقيقياً.
+- أحدث app/test HEAD: `ece21484d4345941472e70cde382132bc850e1cf`.
+- CI: 308/308 source/unit، 55 Counter E2E PASS / 6 skipped، 56 Production E2E PASS / 5 skipped، Pages PASS. لا Flaky أو retries في التشغيلين الأخيرين.
+- تبقى صور الرف محدودة بأحدث 80 سجل جلسة؛ وتظل النافذة للقراءة فقط.
+
+الباركود المتكرر، اختبار JWT/PostgREST الحقيقي، قبول الجهاز الفعلي، دخول المالك الحقيقي وQA_P3، وعزل موظف حقيقي لم تُغلق بعد. التفاصيل في تقرير التنفيذ المحدث.
+

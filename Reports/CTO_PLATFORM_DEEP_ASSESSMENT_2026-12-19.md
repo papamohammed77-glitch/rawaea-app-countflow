@@ -587,3 +587,20 @@ Full implementation, test evidence and remaining gates: Reports/FINAL_EXECUTION_
 
 ---
 
+
+
+---
+
+## POST-ASSESSMENT UPDATE — INLINE SHELF EVIDENCE — 19 DEC 2026
+
+- Existing `count_shelf_images` and private `shelf-images` are now surfaced in Supervisor Product → All Locations under the correct location.
+- Uses latest 80 image metadata rows for the session, filters to displayed product locations, signs with 900-second URLs, and displays up to two images per location.
+- Variance remains usable if shelf image SELECT/signing fails.
+- Mock Playwright fixture verifies two different signed images map to A1 and A2.
+- App/test HEAD `ece21484d4345941472e70cde382132bc850e1cf`; CI: Counter Quality 50524973203 SUCCESS (308 source/unit; 55 browser pass / 6 skipped); Quality Gate 50524973240 SUCCESS (56 production pass / 5 skipped); Cloudflare Pages SUCCESS.
+- No database/security mutation or QA/Storage writes occurred. Real supervisor Storage/RLS validation remains open.
+- Barcode ambiguity remains unresolved; existing uniqueness and LIMIT 1 semantics were not changed. Modal is read-only; recount/correction actions remain out of scope.
+
+See `Reports/FINAL_EXECUTION_REPORT_PRODUCT_VARIANCE_ALL_LOCATIONS_2026-12-19.md`.
+
+---
