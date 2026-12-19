@@ -2506,6 +2506,7 @@ async function commitClientCatalogImport(){
     while(true){
      const {data,error}=await db.from('count_assignments').select('session_id,member_id,status,project_id').in('session_id',chunk).range(offset,offset+999);
      if(error)throw error;const page=data||[];
+     state.allAssignments.push(...page);
      for(const a of page){if(a.status==='done')continue;state.assignmentCounts[a.session_id]??=new Set();state.assignmentCounts[a.session_id].add(a.member_id);}
      if(page.length<1000)break;offset+=1000;
     }
