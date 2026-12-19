@@ -17,7 +17,7 @@
 - Owner real-account bootstrap and the exact QA_P3 Owner Cockpit CLICK_OK remain manual acceptance gates. Do not clean QA_P3 before CLICK_OK. Counter physical offline/reopen/reconnect and employee real-browser isolation remain open.
 - This addendum is documentation only. No database writes, source changes, QA mutations, new tables, branches, buckets, or repositories.
 
-**Last verified point:** takeover report and state note are being committed against the verified main HEAD above. Read the report's final section, “توصيات المرحلة التالية وتسليم الاستمرارية”, before the next execution phase.
+**Last verified point:** takeover report, CURRENT_STATE note and this snapshot addendum were recorded on main in documentation commits 291b2152fdcec29f59ff5085b5aabe25dda133a8 and f07c06bba1d1a1d4d2a401194945b8fb145f892d (the latter only moves the report boundary note before the final recommendations section). Read the report's final section, “توصيات المرحلة التالية وتسليم الاستمرارية”, before the next execution phase.
 
 ---
 
