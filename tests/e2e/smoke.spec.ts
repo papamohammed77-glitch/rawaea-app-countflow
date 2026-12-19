@@ -3167,7 +3167,7 @@ test("Admin login keeps the authenticated workspace visible when a session query
   await expect(page.locator("#identity")).toContainText("owner@rawaea.com");
 });
 
-test("Admin Overview keeps platform KPIs and title stable across client workspace and analysis filters", async ({ page }) => {
+test("Admin Overview renders the four monthly metrics and filters Operations by exact session", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientA = "00000000-0000-4000-8000-000000000011";
   const clientB = "00000000-0000-4000-8000-000000000012";
@@ -3175,6 +3175,7 @@ test("Admin Overview keeps platform KPIs and title stable across client workspac
   const projectB = "00000000-0000-4000-8000-000000000022";
   const sessionA = "00000000-0000-4000-8000-000000000031";
   const sessionB = "00000000-0000-4000-8000-000000000032";
+
   await page.addInitScript(({ clientA, clientB, projectA, projectB, sessionA, sessionB }) => {
     const state = (window as any).__countflowImportMock;
     state.tables.count_clients.push({
@@ -3192,22 +3193,14 @@ test("Admin Overview keeps platform KPIs and title stable across client workspac
     );
     state.tables.count_operation_overview = [
       {
-        project_id: projectA, project_name: "QA Carrefour Workspace", project_code: "QA-CF-01", project_status: "active",
-        session_id: sessionA, operation_name: "QA Carrefour Count", operation_code: "QA-OP-A", operation_status: "active",
-        planned_start_at: "2026-12-05T08:00:00.000Z", planned_end_at: null, schedule_timezone: "Africa/Cairo",
-        priority: 3, counting_mode: "mixed", active_products: 20, entry_events: 5, counted_products: 5,
-        counted_locations: 1, active_counters: 1, assigned_members: 1, active_assignments: 2, location_count: 10,
-        last_counted_at: "2026-12-04T10:00:00.000Z", operation_created_at: "2026-12-03T00:00:00.000Z",
-        operation_type: "full_inventory", active_teams: 1, active_team_members: 2,
+        client_id: clientA, project_id: projectA, project_name: "QA Carrefour Workspace", project_code: "QA-CF-01",
+        session_id: sessionA, operation_name: "QA Carrefour Count", operation_status: "active",
+        active_products: 20, counted_products: 5, operation_created_at: "2026-12-03T00:00:00.000Z",
       },
       {
-        project_id: projectB, project_name: "QA Zara Workspace", project_code: "QA-ZR-01", project_status: "active",
-        session_id: sessionB, operation_name: "QA Zara Count", operation_code: "QA-OP-B", operation_status: "completed",
-        planned_start_at: "2026-12-05T09:00:00.000Z", planned_end_at: null, schedule_timezone: "Africa/Cairo",
-        priority: 3, counting_mode: "mixed", active_products: 10, entry_events: 30, counted_products: 10,
-        counted_locations: 2, active_counters: 1, assigned_members: 1, active_assignments: 1, location_count: 5,
-        last_counted_at: "2026-12-04T11:00:00.000Z", operation_created_at: "2026-12-03T01:00:00.000Z",
-        operation_type: "full_inventory", active_teams: 1, active_team_members: 1,
+        client_id: clientB, project_id: projectB, project_name: "QA Zara Workspace", project_code: "QA-ZR-01",
+        session_id: sessionB, operation_name: "QA Zara Count", operation_status: "completed",
+        active_products: 10, counted_products: 10, operation_created_at: "2026-12-03T01:00:00.000Z",
       },
     ];
     state.platformKpiCalls = [];
@@ -3216,13 +3209,7 @@ test("Admin Overview keeps platform KPIs and title stable across client workspac
     db.rpc = async (name: string, args: any) => {
       if (name === "count_admin_platform_kpis") {
         state.platformKpiCalls.push({ name, args });
-        return {
-          data: [{
-            operations_this_month: 4, active_operations: 1, completed_operations: 1,
-            active_teams: 2, active_team_people: 3, active_assigned_people: 1,
-          }],
-          error: null,
-        };
+        return { data: [{ operations_this_month: 4, active_operations: 1, completed_operations: 1 }], error: null };
       }
       return originalRpc(name, args);
     };
@@ -3231,35 +3218,31 @@ test("Admin Overview keeps platform KPIs and title stable across client workspac
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator("#welcomeTitle")).toHaveText("نظرة عامة على المنصة");
-  await expect(page.locator("#overviewTotalOperations")).toHaveText("٢");
-  await expect(page.locator("#overviewOperationsThisMonth")).toHaveText("٤");
-  await expect(page.locator("#overviewActiveOperations")).toHaveText("١");
-  await expect(page.locator("#overviewCompletedTotal")).toHaveText("١");
-  await expect(page.locator("#overviewAssignmentsTotal")).toHaveText("٣");
-  await expect(page.locator("#overviewEntryEvents")).toHaveText("٣٥");
-  await expect(page.locator("#overviewCoverage")).toHaveText("50.0%");
-  await expect(page.locator("#overviewActiveTeams")).toHaveText("٢");
-  await expect(page.locator("#overviewActiveTeamPeople")).toHaveText("٣");
-  await expect(page.locator("#overviewAssignedPeople")).toHaveText("١");
+  await expect(page.locator("#loginView")).toBeHidden();
+  await expect(page.locator("#overviewMonth")).toHaveValue("current");
+  await expect(page.locator("#overviewMonthTitle")).toHaveText("هذا الشهر");
+  await expect(page.locator("#overviewCompletedCount")).toHaveText("١");
+  await expect(page.locator("#overviewActiveCount")).toHaveText("١");
+  await expect(page.locator("#overviewAttentionCount")).toHaveText("١");
+  await expect(page.locator("#overviewCoverageCount")).toHaveText("50.0%");
+  await expect(page.locator("#overviewAttentionList")).toContainText("QA Carrefour Count");
+  await expect(page.locator("#overviewAttentionList")).not.toContainText("QA Zara Count");
+  await expect(page.locator("#overviewNewOperation")).toBeVisible();
+  await expect(page.locator("#overviewProjectFilter")).toHaveCount(0);
 
-  await page.locator("#projectPicker").selectOption(projectA);
-  await expect(page.locator("#projectSummary")).toContainText("QA Carrefour Workspace");
-  await expect(page.locator("#welcomeTitle")).toHaveText("نظرة عامة على المنصة");
-  await page.locator("#projectPicker").selectOption(projectB);
-  await expect(page.locator("#projectSummary")).toContainText("QA Zara Workspace");
-  await expect(page.locator("#welcomeTitle")).toHaveText("نظرة عامة على المنصة");
-  await expect(page.locator("#overviewTotalOperations")).toHaveText("٢");
-  await expect(page.locator("#overviewEntryEvents")).toHaveText("٣٥");
-  await page.locator("#overviewProjectFilter").selectOption(projectA);
-  await expect(page.locator("#overviewPerformanceChart")).toContainText("QA Carrefour Count");
-  await expect(page.locator("#overviewPerformanceChart")).not.toContainText("QA Zara Count");
-  await expect(page.locator("#overviewTotalOperations")).toHaveText("٢");
-  await expect(page.locator("#overviewEntryEvents")).toHaveText("٣٥");
-  await expect(page.locator("#overviewCoverage")).toHaveText("50.0%");
-  const rpcScopes = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls.map((call: any) => call.args?.p_project_id ?? null));
-  expect(rpcScopes.length).toBeGreaterThan(0);
-  expect(rpcScopes.every((scope: any) => scope === null)).toBe(true);
+  await page.locator('[data-overview-metric="active"]').click();
+  await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
+  await expect(page.locator("#operationsTable")).toContainText("QA Carrefour Count");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA Zara Count");
+
+  await page.locator('.side .nav[data-tab="overview"]').click();
+  await page.locator('[data-overview-metric="completed"]').click();
+  await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
+  await expect(page.locator("#operationsTable")).toContainText("QA Zara Count");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA Carrefour Count");
+
+  const legacyKpiCalls = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls);
+  expect(legacyKpiCalls).toHaveLength(0);
 });
 
 test("roles and users E2E edits a functional role from its row, then manages custom roles and accounts separately", async ({ page }) => {
