@@ -1366,27 +1366,27 @@ test("Overview completion KPI is based on the server-managed closed_at timestamp
  assert.match(admin,/تعذر تحديد شهر الإغلاق لـ.*مهام منتهية لغياب تاريخ الإغلاق/);
 });
  
-test("Overview excludes marked QA operations and shows the exact unique active counter roster", () => {
+test("Overview excludes marked QA operations and derives distinct people from verified count-entry roles", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/project_name,project_code,session_id/);
  assert.match(admin,/function isOverviewQaProject\(record\)/);
  assert.match(admin,/hasMarker\(code\)&&hasMarker\(name\)/);
  assert.match(admin,/const qaRows=allOverviewRows\.filter\(isOverviewQaProject\)/);
- assert.match(admin,/const businessRows=allOverviewRows\.filter\(item=>!isOverviewQaProject\(item\)\)/);
+ assert.match(admin,/const businessRows=allOverviewRows\.filter\(item=>!isOverviewQaProject\(item\)/);
  assert.match(admin,/استُبعدت .* مهمة اختبار موسومة QA من مؤشرات الأعمال/);
- assert.match(admin,/const counterPeople=new Set\(counters\.map\(m=>m\.user_id\|\|m\.id\)\)/);
- assert.match(admin,/const workingPeople=new Set\(\),pausedCandidates=new Set\(\)/);
- assert.match(admin,/const pausedPeople=new Set\(\[\.\.\.pausedCandidates\]\.filter\(id=>!workingPeople\.has\(id\)\)\)/);
- assert.match(admin,/const availablePeople=\[\.\.\.counterPeople\]\.filter\(id=>!workingPeople\.has\(id\)&&!pausedPeople\.has\(id\)\)/);
- assert.match(admin,/id="overviewTeamDetailsModal"/);
- assert.match(admin,/function renderOverviewTeamDetails\(\)/);
+ assert.match(admin,/function overviewCountEligibility\(member\)/);
+ assert.match(admin,/grants\.has\('count\.entry\.create'\)/);
+ assert.match(admin,/role\.scope!=='project'\|\|role\.role_key==='supervisor'/);
  assert.match(admin,/const personId=member\.user_id\|\|member\.id/);
+ assert.match(admin,/const counts=\{eligible:people\.size,running:0,planned:0,paused:0,review:0,integrity:0,unassigned:0\}/);
+ assert.match(admin,/activeTeamMemberships/);
+ assert.match(admin,/state\.allTeams/);
+ assert.match(admin,/state\.allTeamMembers/);
  assert.match(admin,/data-overview-open-operation=/);
  assert.match(admin,/selectOperation\(id\)\.catch/);
- const detailHandler=admin.slice(admin.indexOf("$('overviewTeamDetails').onclick="),admin.indexOf("document.querySelectorAll('[data-overview-open-operation]')"));
- assert.ok(detailHandler.includes("renderOverviewTeamDetails()"));
- assert.ok(!detailHandler.includes("activateTab('members')"));
 });
+ 
+
  
 test("Admin bootstrap does not access workspace KPI nodes removed by the Overview redesign", () => {
  const admin=read("countflow-admin.html");
@@ -1585,9 +1585,22 @@ test("Admin project bootstrap selects only authenticated-readable project column
 test("Admin overview calculates weighted monthly coverage and excludes zero denominators", () => {
  const admin=read("countflow-admin.html");assert.match(admin,/db\.from\('count_operation_overview'\)/);assert.match(admin,/const measurableRows=monthRows\.filter\(item=>denominator\(item\)>0\)/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);assert.match(admin,/operation_created_at/);assert.doesNotMatch(admin,/overviewStatusChart|overviewPerformanceChart|overviewRecentActivity/);
 });
-test("Admin Overview team line uses active counter memberships and session assignments, never heartbeat", () => {
- const admin=read("countflow-admin.html");assert.match(admin,/m\.role==='counter'&&m\.status==='active'/);assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);assert.match(admin,/session\.status==='paused'&&\['assigned','active','paused'\]\.includes\(assignment\.status\)/);assert.match(admin,/count_project_member_directory_v2/);assert.match(admin,/state\.allAssignments\.push\(\.\.\.page\)/);
- const renderer=admin.slice(admin.indexOf("function renderAdminOverview()"),admin.indexOf("function renderGlobalOperations()"));assert.doesNotMatch(renderer,/last_seen_at/);
+test("Admin Overview uses database-verified assignment states, not employee presence or availability", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/function overviewCountEligibility\(member\)/);
+ assert.match(admin,/grants\.has\('count\.entry\.create'\)/);
+ assert.match(admin,/function overviewAssignmentBucket\(assignment,session\)/);
+ assert.match(admin,/assignment\.status==='done'\)return 'done'/);
+ assert.match(admin,/assignment\.status==='paused'\|\|session\.status==='paused'\)return 'paused'/);
+ assert.match(admin,/session\.status==='planned'\)return 'planned'/);
+ assert.match(admin,/session\.status==='review'\)return 'review'/);
+ assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);
+ assert.match(admin,/state\.allAssignments\.push\(\.\.\.page\)/);
+ assert.match(admin,/لا تعني أن الموظف متصل أو موجود ميدانياً/);
+ assert.doesNotMatch(admin,/يعملون · .*متاحون/);
+ assert.doesNotMatch(admin,/آخر ظهور/);
+ const renderer=admin.slice(admin.indexOf("function getOverviewAssignmentModel()"),admin.indexOf("function renderAdminOverview()"));
+ assert.doesNotMatch(renderer,/last_seen_at/);
 });
 test("Admin overview leaves coverage unavailable when denominator is zero", () => {
  const admin=read("countflow-admin.html");assert.match(admin,/denominator\(item\)>0\?number\(item\.counted_products\)\/denominator\(item\)\*100:null/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);
@@ -1604,8 +1617,24 @@ test("Admin overview launch action opens the existing operation-create workflow 
  const admin=read("countflow-admin.html");assert.match(admin,/overviewNewOperation'\)\.onclick=\(\)=>\{state\.operationOverviewSessionIds=null;activateTab\('operations'\);renderGlobalOperations\(\);openOperationCreateModal\(\);\}/);assert.match(admin,/'count_sessions','count_members','count_entries'/);assert.match(admin,/reconcileMs:30000/);assert.match(admin,/state\.overviewRealtimeStatus=status/);
 });
 
-test("Admin Overview month and task links filter Operations by exact session IDs", () => {
- const admin=read("countflow-admin.html");assert.match(admin,/overviewMonth'\)\.addEventListener\('change',renderAdminOverview\)/);assert.match(admin,/state\.operationOverviewSessionIds=new Set\(rows\.map\(item=>item\.session_id\)/);assert.match(admin,/state\.operationOverviewSessionIds&&!state\.operationOverviewSessionIds\.has\(x\.id\)/);assert.match(admin,/overviewTeamDetails'\)\.onclick=\(\)=>\{/);assert.match(admin,/renderOverviewTeamDetails\(\)/);assert.match(admin,/id="overviewTeamDetailsModal"/);assert.doesNotMatch(admin,/overviewTeamDetails'\)\.onclick=\(\)=>activateTab\('members'\)/);assert.match(admin,/overviewShowAllAttention'\)\.onclick=\(\)=>openOperationsForRows\(visibleAttention\)/);
+test("Admin Overview opens linked team snapshots separately from canonical task assignments", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/overviewMonth'\)\.addEventListener\('change',renderAdminOverview\)/);
+ assert.match(admin,/state\.operationOverviewSessionIds=new Set\(rows\.map\(item=>item\.session_id\)/);
+ assert.match(admin,/state\.operationOverviewSessionIds&&!state\.operationOverviewSessionIds\.has\(x\.id\)/);
+ assert.match(admin,/loadGlobalRows\('count_teams'/);
+ assert.match(admin,/loadGlobalRows\('count_team_members'/);
+ assert.match(admin,/loadGlobalRows\('count_session_teams'/);
+ assert.match(admin,/loadGlobalRows\('count_session_team_members'/);
+ assert.match(admin,/select\('id,session_id,member_id,status,project_id'\)/);
+ assert.match(admin,/snapshotByAssignmentId/);
+ assert.match(admin,/assignment_origin/);
+ assert.match(admin,/إسناد أنشأه الفريق/);
+ assert.match(admin,/إسناد فردي سابق؛ الفريق ارتبط بالمهمة لاحقاً/);
+ assert.match(admin,/id="overviewTeamDetailsModal"/);
+ assert.match(admin,/overviewTeamDetails'\)\.onclick=async/);
+ assert.doesNotMatch(admin,/overviewTeamDetails'\)\.onclick=\(\)=>activateTab\('members'\)/);
+ assert.match(admin,/overviewShowAllAttention'\)\.onclick=\(\)=>openOperationsForRows\(visibleAttention\)/);
 });
 
 test("Unified item editor stores base and alternative units while preserving barcode text", () => {
