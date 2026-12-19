@@ -751,7 +751,7 @@
        </div><div class="actions"><button id="resetOperationFilters" type="button" class="soft">مسح المرشحات</button></div>
       </details>
      </div>
-     <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
+     <div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><p id="operationQaExclusionNotice" class="hint" aria-live="polite"></p><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetail" class="hidden">
       <div class="panel">
        <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق التفاصيل</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
@@ -2904,7 +2904,13 @@ async function commitClientCatalogImport(){
  }
  function fmtOverviewNumber(value){return Number(value||0).toLocaleString('ar-EG');}
  function renderGlobalOperations(){
-  const all=state.allSessions||[];
+  const rawSessions=state.allSessions||[];
+  const qaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
+  const excludedQaOperations=rawSessions.filter(session=>qaProjectIds.has(session.project_id)).length;
+  const all=rawSessions.filter(session=>!qaProjectIds.has(session.project_id));
+  $('operationQaExclusionNotice').textContent=excludedQaOperations
+   ?'تم استبعاد '+excludedQaOperations.toLocaleString('ar-EG')+' مهمة اختبار من سجلات التشغيل؛ بيانات QA لا تظهر كعمليات عملاء.'
+   :'';
   $('kActiveOperations').textContent=all.filter(x=>x.status==='active').length;
   $('kPendingOperations').textContent=all.filter(x=>['planned','paused'].includes(x.status)).length;
   $('kReviewOperations').textContent=all.filter(x=>x.status==='review').length;
@@ -2951,7 +2957,7 @@ async function commitClientCatalogImport(){
    const type=({full_inventory:'جرد شامل',cycle_count:'جرد دوري',spot_check:'جرد جزئي',recount:'إعادة جرد',audit:'تدقيق',other:'أخرى'})[x.operation_type]||'غير مصنف';
    return '<tr><td><b>'+esc(client.name||p.name||'—')+'</b><span class="sub">'+esc(client.code||'')+'</span></td><td>'+esc(branch.name||'—')+(branch.code?'<span class="sub">'+esc(branch.code)+'</span>':'')+'</td><td>'+esc(site.name||'—')+(site.code?'<span class="sub">'+esc(site.code)+'</span>':'')+'</td><td><b>'+esc(x.name)+'</b><span class="sub">'+esc(x.operation_code||'')+'</span></td><td>'+statusPill(x.status)+'</td><td>'+type+'</td><td>'+Number(state.assignmentCounts[x.id]||0).toLocaleString('ar-EG')+'</td><td>'+date(x.created_at)+'</td><td><button type="button" class="soft" data-open-operation="'+x.id+'">فتح المهمة</button></td></tr>';
   }).join('');
-  $('operationsTable').innerHTML=rows.length?'<table>'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد مهام تطابق البحث أو المرشحات. أنشئ مهمة جديدة أو امسح المرشحات.</div>';
+  $('operationsTable').innerHTML=rows.length?'<table>'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">'+(excludedQaOperations?'لا توجد مهام عملاء ضمن المرشحات الحالية. توجد '+excludedQaOperations.toLocaleString('ar-EG')+' مهمة QA مستبعدة من هذا السجل.':'لا توجد مهام تطابق البحث أو المرشحات. أنشئ مهمة جديدة أو امسح المرشحات.')+'</div>';
   $('operationsPager').innerHTML='<span class="hint">صفحة '+state.operationPage+' من '+totalPages+' · '+rows.length.toLocaleString('ar-EG')+' مهمة</span><button class="soft" type="button" id="operationPrev" '+(state.operationPage<=1?'disabled':'')+'>السابق</button><button class="soft" type="button" id="operationNext" '+(state.operationPage>=totalPages?'disabled':'')+'>التالي</button>';
   document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    const key=b.dataset.sortOperation;
@@ -5585,6 +5591,7 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   
   document.querySelectorAll('.nav[data-tab],.nav-sub[data-subtab]').forEach(button=>button.addEventListener('click',()=>{
    const tab=button.dataset.tab||button.dataset.subtab;
+   if(tab==='operations'){state.operationOverviewSessionIds=null;state.operationPage=1;renderGlobalOperations();}
    activateTab(tab);
    if(tab==='audit')loadAudit().catch(e=>fail('تعذر تحديث سجل التدقيق',e));
    if(tab==='license'&&state.platformOwner)loadLicenseSettings();
