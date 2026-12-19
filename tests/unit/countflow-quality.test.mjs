@@ -1636,6 +1636,13 @@ test("Admin overview launch action opens the existing operation-create workflow 
  const admin=read("countflow-admin.html");assert.match(admin,/overviewNewOperation'\)\.onclick=\(\)=>\{state\.operationOverviewSessionIds=null;activateTab\('operations'\);renderGlobalOperations\(\);openOperationCreateModal\(\);\}/);assert.match(admin,/'count_sessions','count_members','count_entries'/);assert.match(admin,/reconcileMs:30000/);assert.match(admin,/state\.overviewRealtimeStatus=status/);
 });
 
+test("Overview global team and assignment pagination has deterministic primary-key ordering", () => {
+ const admin=read("countflow-admin.html");
+ const globalLoader=admin.slice(admin.indexOf("async function loadGlobalRows"),admin.indexOf("async function loadGlobalOperations"));
+ assert.match(globalLoader,/\.order\(orderColumn,\{ascending:false\}\)\.order\('id',\{ascending:true\}\)\.range\(offset,offset\+pageSize-1\)/);
+ assert.match(admin,/from\('count_assignments'\)\.select\('id,session_id,member_id,status,project_id'\)\.in\('session_id',chunk\)\.order\('id',\{ascending:true\}\)\.range\(offset,offset\+999\)/);
+});
+ 
 test("Admin Overview opens linked team snapshots separately from canonical task assignments", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/overviewMonth'\)\.addEventListener\('change',renderAdminOverview\)/);
