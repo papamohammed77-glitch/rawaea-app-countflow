@@ -3516,15 +3516,6 @@ test("Admin Client Directory keeps the latest filtered snapshot when an older qu
   await expect(page.locator("#clientList")).toContainText("Alpha Distribution");
   await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
 });
-#operationsTable")).toContainText("Carrefour Maadi Count");
-  await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Recount");
-  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Follow-up");
-  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
-
-  const legacyKpiCalls = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls);
-  expect(legacyKpiCalls).toHaveLength(0);
-});
-
 test("roles and users E2E edits a functional role from its row, then manages custom roles and accounts separately", async ({ page }) => {
   await installMockOwnerPermissionWorkspace(page);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
