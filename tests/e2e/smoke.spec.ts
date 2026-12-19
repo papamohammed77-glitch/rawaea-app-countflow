@@ -485,13 +485,13 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         const client = state.tables.count_clients[0];
         const project = {
           id: "00000000-0000-4000-8000-000000000131",
-          client_id: client.id, name: "QA Supervisor Workflow", code: "QA-SUP-01",
+          client_id: client.id, name: "Supervisor Workflow", code: "SUP-01",
           status: "active", created_at: "2026-12-03T00:00:00.000Z", updated_at: "2026-12-03T00:00:00.000Z",
         };
         const session = {
           id: "00000000-0000-4000-8000-000000000141", project_id: project.id,
-          name: "QA Supervisor Session", status: "paused", operation_type: "full_inventory",
-          operation_code: "QA-SUP-SESSION", branch_location_id: null, site_location_id: null,
+          name: "Supervisor Session", status: "paused", operation_type: "full_inventory",
+          operation_code: "SUP-SESSION", branch_location_id: null, site_location_id: null,
           planned_start_at: "2026-12-03T10:00:00.000Z", planned_end_at: null,
           schedule_timezone: "Africa/Cairo", priority: 3, counting_mode: "mixed",
           created_at: "2026-12-03T09:00:00.000Z", started_at: "2026-12-03T10:00:00.000Z",
@@ -2793,7 +2793,7 @@ test("six-tab navigation keeps role management separate from users for an isolat
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
-  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(2);
+  await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(3);
   for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
@@ -3381,7 +3381,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("حسابات الموظفين في الدليل: ٧ (نشطة ٧");
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("مرتبطة بعضوية مشروع: ٦ · بلا عضوية مشروع: ١ · أشخاص بعضوية نشطة بلا سجل في دليل الحسابات: ١ · عضويات مالك المنصة خارج دليل حسابات الموظفين: ٠");
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("عضويات المشاريع: ٨ (نشطة ٨ · متوقفة ٠) · أشخاص فريدون: ٧");
-  await expect(page.locator("#overviewTeamPopulationText")).toContainText("عداد ٤ · مشرف ٢ · مراقب ١ · أخرى ١");
+  await expect(page.locator("#overviewTeamPopulationText")).toContainText("عدّاد ٤ · مشرف ٢ · مراقب ١ · أخرى ١");
   await expect(page.locator("#overviewTeamBasis")).toContainText("الدور الافتراضي للحساب ليس بالضرورة دور عضويته");
 
   await expect(page.locator("#overviewTeamDetails")).toHaveText("تفصيل الفريق والمهام");
@@ -3515,7 +3515,7 @@ test("Admin Client Directory keeps the latest filtered snapshot when an older qu
   await page.waitForTimeout(1200);
   await expect(page.locator("#clientList")).toContainText("Beta Wholesale");
   await expect(page.locator("#clientList")).not.toContainText("Alpha Distribution");
-  await expect(page.locator("#clientResultCount")).toContainText("١–١ من ١ عميل");
+  await expect(page.locator("#clientResultCount")).toContainText("عرض 1–1 من ١ عميل");
 
   await page.locator("#clientClearFilters").click();
   await expect(page.locator("#clientList")).toContainText("Alpha Distribution");
@@ -3813,8 +3813,8 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
     const project = {
       id: "00000000-0000-4000-8000-000000000031",
       client_id: client.id,
-      name: "QA Monitor Read Only",
-      code: "QA-MON-01",
+      name: "Monitor Read Only Workspace",
+      code: "MON-01",
       status: "active",
       created_at: "2026-12-03T00:00:00.000Z",
       updated_at: "2026-12-03T00:00:00.000Z",
@@ -3822,10 +3822,10 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
     const session = {
       id: "00000000-0000-4000-8000-000000000041",
       project_id: project.id,
-      name: "QA Monitor Session",
+      name: "Read Only Monitoring Session",
       status: "paused",
       operation_type: "full_inventory",
-      operation_code: "QA-MON-SESSION",
+      operation_code: "MON-SESSION",
       branch_location_id: null,
       site_location_id: null,
       planned_start_at: "2026-12-03T10:00:00.000Z",
