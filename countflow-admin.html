@@ -2582,6 +2582,11 @@ async function commitClientCatalogImport(){
   const businessRows=allOverviewRows.filter(item=>!isOverviewQaProject(item));
   const monthRows=businessRows.filter(item=>monthKey(item.operation_created_at)===selectedKey);
   const qaMonthRows=qaRows.filter(item=>monthKey(item.operation_created_at)===selectedKey);
+  const sessionsById=new Map((state.allSessions||[]).map(session=>[session.id,session]));
+  const completedBusinessRows=businessRows.filter(item=>item.operation_status==='completed');
+  const completedRows=completedBusinessRows.filter(item=>monthKey(sessionsById.get(item.session_id)?.closed_at)===selectedKey);
+  const completionDateMissing=completedBusinessRows.filter(item=>!sessionsById.get(item.session_id)?.closed_at);
+  const completionMetricReady=completionDateMissing.length===0;
   const number=value=>Number.isFinite(Number(value))?Number(value):0;
   const denominator=item=>number(item.active_products);
   const coverageFor=item=>denominator(item)>0?number(item.counted_products)/denominator(item)*100:null;
@@ -2591,14 +2596,21 @@ async function commitClientCatalogImport(){
   const monthlyCoverage=coverageDenominator>0?coverageNumerator/coverageDenominator*100:null;
   const attentionRows=monthRows.filter(item=>item.operation_status==='paused'||item.operation_status==='planned'||(item.operation_status==='active'&&coverageFor(item)!==null&&coverageFor(item)<70));
   const visibleRows=state.overviewError?[]:monthRows,visibleAttention=state.overviewError?[]:attentionRows;
+  const visibleCompleted=state.overviewError||!completionMetricReady?[]:completedRows;
   $('overviewMonthTitle').textContent=selectedMonth==='previous'?'الشهر السابق':'هذا الشهر';
-  $('overviewCompletedCount').textContent=state.overviewError?'—':fmt(visibleRows.filter(x=>x.operation_status==='completed').length);
+  $('overviewCompletedCount').textContent=state.overviewError||!completionMetricReady?'—':fmt(visibleCompleted.length);
+  const completedMetricButton=document.querySelector('[data-overview-metric="completed"]');
+  if(completedMetricButton){
+   completedMetricButton.disabled=Boolean(state.overviewError||!completionMetricReady);
+   completedMetricButton.title=completionMetricReady?'':'تعذر تحديد شهر الإغلاق لبعض المهام المنتهية لغياب تاريخ الإغلاق.';
+  }
   $('overviewActiveCount').textContent=state.overviewError?'—':fmt(visibleRows.filter(x=>x.operation_status==='active').length);
   $('overviewAttentionCount').textContent=state.overviewError?'—':fmt(visibleAttention.length);
   $('overviewCoverageCount').textContent=state.overviewError?'—':monthlyCoverage===null?'—':monthlyCoverage.toFixed(1)+'%';
   const updatedAt=state.overviewLoadedAt?'آخر تحديث '+new Date(state.overviewLoadedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'جارٍ تحميل البيانات…';
   const qaNotice=qaMonthRows.length?' · استُبعدت '+fmt(qaMonthRows.length)+' مهمة اختبار موسومة QA من مؤشرات الأعمال':'';
-  $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':updatedAt+qaNotice;
+  const completionNotice=completionDateMissing.length?' · تعذر تحديد شهر الإغلاق لـ'+fmt(completionDateMissing.length)+' مهام منتهية لغياب تاريخ الإغلاق':'';
+  $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':updatedAt+qaNotice+completionNotice;
   const excludedQaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
   const counters=(state.allMembers||[]).filter(m=>m.role==='counter'&&m.status==='active'&&!excludedQaProjectIds.has(m.project_id));
   const counterMemberships=new Map(counters.map(m=>[m.id,m]));
@@ -2638,7 +2650,7 @@ async function commitClientCatalogImport(){
   };
   document.querySelectorAll('[data-overview-metric]').forEach(button=>button.onclick=()=>{
    const kind=button.dataset.overviewMetric;
-   if(kind==='completed')openOperationsForRows(visibleRows.filter(item=>item.operation_status==='completed'));
+   if(kind==='completed'&&completionMetricReady)openOperationsForRows(visibleCompleted);
    else if(kind==='active')openOperationsForRows(visibleRows.filter(item=>item.operation_status==='active'));
    else if(kind==='attention')openOperationsForRows(visibleAttention);
    else if(kind==='coverage')openOperationsForRows(measurableRows.filter(item=>visibleRows.includes(item)));
