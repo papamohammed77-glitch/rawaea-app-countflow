@@ -1,3 +1,18 @@
+## LVE — TAB_OVERVIEW_REDESIGN (IMPLEMENTED — AUTOMATED CI PENDING) — 19 DEC 2026
+
+**Status:** SOURCE IMPLEMENTED / STATIC CONTRACTS UPDATED / CI PENDING.  
+**Report:** `Reports/TAB_OVERVIEW_REDESIGN.md`.  
+**Implementation scope:** `countflow-admin.html` Overview + minimal exact-session filter handoff to Operations; `tests/unit/countflow-quality.test.mjs`.  
+**Verified sources:** live `count_operation_overview` view definition and columns; `count_members`, `count_sessions`, `count_assignments` columns/constraints; `count_project_member_directory_v2(uuid[])` signature and return contract. See the report for the captured outputs and semantic qualifications.  
+**Row 2:** INCLUDED. Uses active counter memberships and `count_assignments` joined to session status; no `last_seen_at` heartbeat. Hidden if any required source load fails.  
+**Metrics:** Cairo month based on `operation_created_at`; completed, active, attention, and weighted coverage; zero denominators excluded. Coverage is operation-row/project-catalog weighted, matching the existing view's actual denominator.  
+**Removed:** old KPI collections, chart, advanced filters, details accordion, performance/workspace panels, duplicate project selector, and their Overview-only styling/rendering.  
+**Safety:** no DB writes/DDL, no QA data, QA_P3 untouched, no branches, no other app changes.  
+**Last verified point:** source and unit-contract blobs prepared; automated parser/unit/CI results not yet recorded.  
+**Next step:** commit to `main`, run both quality workflows, fix any source/test failure, then change this entry to COMPLETED only after verified green results.
+
+---
+
 ## LVE — TAB_OVERVIEW_REDESIGN (BLOCKED — data readiness gate) — 19 DEC 2026
 
 **Status:** BLOCKED BEFORE APPLICATION IMPLEMENTATION — live team-count source contract not yet proven.

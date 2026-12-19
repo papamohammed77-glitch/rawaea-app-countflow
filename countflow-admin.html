@@ -69,96 +69,44 @@
 @media(max-width:900px){.cf-analytics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-chart-row{grid-template-columns:1fr}.cf-role-stat-grid,.cf-member-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.cf-analytics-grid{grid-template-columns:1fr 1fr}.cf-modal-wide .fields{grid-template-columns:1fr}.cf-filter-grid{grid-template-columns:1fr}.cf-chart-item{grid-template-columns:minmax(85px,1fr) minmax(70px,1.4fr) 34px}}
 
-/* LVE-772 — Admin overview executive dashboard */
-.cf-overview{--cf-blue:#2563eb;--cf-green:#059669;--cf-violet:#7c3aed;--cf-teal:#0f766e;--cf-slate:#475569}
-.cf-overview-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:22px;flex-wrap:wrap;padding:26px 28px;margin:4px 0 16px;border-radius:24px;background:radial-gradient(circle at 8% 12%,rgba(96,165,250,.23),transparent 30%),linear-gradient(118deg,#0f172a 0%,#172554 55%,#1d4ed8 100%);color:#fff;box-shadow:0 18px 48px rgba(15,23,42,.14)}
-.cf-overview-brand{min-width:260px;flex:1}.cf-overview-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#bfdbfe;font-size:10px;font-weight:900;letter-spacing:.12em}.cf-overview-hero h2{margin:9px 0 5px;font-size:clamp(20px,2.2vw,27px);font-weight:900;line-height:1.5}.cf-overview-hero p{max-width:740px;margin:0;color:#dbeafe;font-size:13px;line-height:1.9}
-.cf-overview-meta{display:flex;gap:15px;align-items:center;flex-wrap:wrap;margin-top:16px;color:#bfdbfe;font-size:11px}.cf-overview-live{display:inline-flex;gap:7px;align-items:center}.cf-live-dot{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 0 4px rgba(74,222,128,.14)}
-.cf-overview-hero-actions{display:flex;gap:8px;flex-wrap:wrap}.cf-overview-hero-actions button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:10px 14px;border-radius:12px;font-size:12px}.cf-overview-hero-button{background:#fff;color:#1d4ed8}.cf-overview-hero-refresh{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.23)}
-.cf-overview-filter-note{margin:8px 3px 0;line-height:1.7}.cf-overview-filter-panel{padding:13px 15px 10px;margin-bottom:16px;border:1px solid var(--line);border-radius:18px;background:#fff;box-shadow:var(--shadow)}.cf-overview-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.cf-overview-filter-heading b{display:block;font-size:13px}.cf-overview-filter-heading small{display:block;color:var(--muted);font-size:10px;margin-top:2px}.cf-overview-reset{padding:7px 10px;background:#f1f5f9;color:#475569;font-size:11px;border-radius:9px}.cf-overview-filter-panel .cf-analytics-toolbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:0;background:transparent;padding:10px 0 0;margin:0}.cf-overview-filter-panel .field{min-width:0;margin:0}.cf-overview-filter-panel .field label{font-size:11px}.cf-overview-filter-panel .field input,.cf-overview-filter-panel .field select{width:100%;padding:9px 10px;font-size:12px}
-.cf-overview-section-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:18px 2px 10px}.cf-overview-section-heading h3{font-size:16px;margin:0;font-weight:900}.cf-overview-section-heading p{font-size:11px;color:var(--muted);margin:3px 0 0}.cf-overview-unit{font-size:10px;color:#475569;background:#f1f5f9;padding:6px 9px;border-radius:999px}
-.cf-overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.cf-overview-kpi{min-width:0;position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 17px;box-shadow:var(--shadow)}.cf-overview-kpi:after{content:"";position:absolute;width:82px;height:82px;left:-22px;bottom:-40px;border-radius:50%;background:var(--tone,#2563eb);opacity:.07}.cf-overview-kpi .cf-kpi-top{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--muted);font-size:11px;font-weight:800}.cf-overview-kpi .cf-kpi-top i{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--tone-bg,#eff6ff);color:var(--tone,#2563eb);font-size:15px}.cf-overview-kpi strong{display:block;font-size:30px;line-height:1.3;margin:10px 0 3px;font-weight:950;font-variant-numeric:tabular-nums;color:#111827}.cf-overview-kpi small{font-size:10px;color:#64748b}.cf-overview-kpi.tone-blue{--tone:#2563eb;--tone-bg:#eff6ff}.cf-overview-kpi.tone-green{--tone:#059669;--tone-bg:#ecfdf5}.cf-overview-kpi.tone-violet{--tone:#7c3aed;--tone-bg:#f5f3ff}.cf-overview-kpi.tone-teal{--tone:#0f766e;--tone-bg:#f0fdfa}
-.cf-overview-secondary-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}.cf-overview-secondary-kpis article{display:flex;align-items:center;gap:10px;min-width:0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 13px}.cf-secondary-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;background:#f1f5f9;color:#475569}.cf-overview-secondary-kpis small{display:block;font-size:10px;color:var(--muted)}.cf-overview-secondary-kpis strong{display:block;margin-top:3px;font-size:18px;font-weight:900;color:#172033;font-variant-numeric:tabular-nums}
-.cf-overview-project-heading{margin-top:20px}.cf-overview-project-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}.cf-overview-project-kpis article{padding:10px 13px;background:#f8fafc;border:1px solid #e9eef4;border-radius:13px}.cf-overview-project-kpis small{display:block;font-size:10px;color:var(--muted)}.cf-overview-project-kpis strong{display:block;font-size:20px;margin-top:3px;font-weight:900}
-.cf-overview-analytics-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:13px;margin-top:14px}.cf-overview-chart-panel{min-width:0;margin:0;padding:16px}.cf-overview-panel-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}.cf-overview-panel-heading h3{font-size:14px;margin:0;font-weight:900}.cf-overview-panel-heading small{display:block;margin-top:3px;color:var(--muted);font-size:10px;line-height:1.7}.cf-overview-panel-icon{display:grid;place-items:center;width:34px;height:34px;flex:0 0 34px;border-radius:11px;background:#eff6ff;color:#2563eb}
-.cf-overview-status-chart{display:flex;align-items:center;justify-content:center;gap:22px;min-height:175px}.cf-overview-donut{width:156px;height:156px;flex:0 0 156px;border-radius:50%;display:grid;place-items:center;position:relative}.cf-overview-donut:before{content:"";position:absolute;inset:15px;border-radius:50%;background:#fff}.cf-overview-donut-center{position:relative;z-index:1;text-align:center}.cf-overview-donut-center strong{display:block;font-size:27px;font-weight:950;line-height:1.15}.cf-overview-donut-center small{font-size:10px;color:var(--muted)}.cf-overview-legend{display:grid;gap:9px;min-width:125px;flex:1}.cf-overview-legend-item{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:11px}.cf-overview-legend-label{display:flex;align-items:center;gap:7px;color:#475569}.cf-overview-swatch{width:9px;height:9px;flex:0 0 9px;border-radius:3px}.cf-overview-legend-item b{font-size:11px;font-variant-numeric:tabular-nums}
-.cf-overview-activity-list{display:grid;gap:0}.cf-overview-activity-item{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid #eef2f6}.cf-overview-activity-item:last-child{border-bottom:0}.cf-overview-activity-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:#eff6ff;color:#2563eb}.cf-overview-activity-main{min-width:0}.cf-overview-activity-main b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}.cf-overview-activity-main small{display:block;margin-top:3px;color:var(--muted);font-size:10px}.cf-overview-activity-meta{text-align:left;font-size:10px;color:#475569;white-space:nowrap}.cf-overview-activity-meta b{display:block;font-size:12px;color:#172033}
-.cf-overview-performance-panel{margin-top:13px;padding:16px;min-width:0}.cf-overview-performance-table{min-width:0}.cf-overview-performance-table .tablewrap{max-height:430px}.cf-overview-performance-table table{min-width:760px}.cf-overview-performance-table thead th{position:sticky;top:0;background:#f8fafc;z-index:2}.cf-overview-operation-button{background:#eff6ff;color:#1d4ed8;padding:6px 9px;font-size:10px;border-radius:8px;font-weight:900}.cf-overview-progress-cell{display:flex;align-items:center;gap:8px;min-width:130px}.cf-overview-progress-track{height:8px;flex:1;min-width:55px;background:#e8eef5;border-radius:99px;overflow:hidden}.cf-overview-progress-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#2563eb,#10b981)}.cf-overview-progress-cell b{min-width:43px;font-size:11px;font-variant-numeric:tabular-nums}
-.cf-overview-project-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:13px}.cf-overview-project-details>.panel{margin:0;padding:15px}.cf-overview-quicklinks{margin-top:13px;padding:15px}.cf-overview-links{display:flex;gap:9px;flex-wrap:wrap}.cf-overview-links a{display:inline-flex;align-items:center;gap:7px;padding:9px 11px;border-radius:10px;background:#f8fafc;border:1px solid #e8edf3;font-size:11px}
-@media(max-width:1050px){.cf-overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-overview-filter-panel .cf-analytics-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-overview-secondary-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.cf-overview-hero{padding:19px}.cf-overview-analytics-grid,.cf-overview-project-details{grid-template-columns:1fr}.cf-overview-status-chart{justify-content:flex-start;gap:18px}.cf-overview-donut{width:132px;height:132px;flex-basis:132px}.cf-overview-donut:before{inset:13px}.cf-overview-donut-center strong{font-size:23px}}
-@media(max-width:520px){.cf-overview-hero{align-items:stretch}.cf-overview-hero-actions{display:grid;grid-template-columns:1fr 1fr}.cf-overview-filter-panel .cf-analytics-toolbar{grid-template-columns:1fr 1fr}.cf-overview-kpis{gap:8px}.cf-overview-kpi{padding:13px}.cf-overview-kpi strong{font-size:25px}.cf-overview-secondary-kpis{gap:7px}.cf-overview-secondary-kpis article{padding:9px}.cf-overview-project-kpis{gap:7px}.cf-overview-project-kpis article{padding:9px}.cf-overview-status-chart{gap:10px}.cf-overview-donut{width:112px;height:112px;flex-basis:112px}.cf-overview-donut:before{inset:11px}.cf-overview-legend{gap:7px}.cf-overview-legend-item{font-size:10px}.cf-overview-links a{width:100%}}
-
-
-/* LVE-775 — calmer overview: essentials first, detail on demand */
-.cf-overview-hero{align-items:center;padding:18px 20px;margin:4px 0 12px;border:1px solid var(--line);border-radius:18px;background:#fff;color:var(--ink);box-shadow:var(--shadow)}
-.cf-overview-eyebrow{color:#2563eb;letter-spacing:0;font-size:11px}
-.cf-overview-hero h2{margin:4px 0;font-size:21px;color:var(--ink)}
-.cf-overview-hero p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
-.cf-overview-meta{gap:10px;margin-top:9px;color:var(--muted);font-size:10px}
-.cf-overview-live{gap:6px;padding:4px 8px;border-radius:99px;background:#f0fdf4;color:#166534}
-.cf-live-dot{width:7px;height:7px;box-shadow:none}
-.cf-overview-hero-actions{gap:7px}
-.cf-overview-hero-actions button{min-height:38px;padding:8px 12px;font-size:12px}
-.cf-overview-hero-button{background:#2563eb;color:#fff}
-.cf-overview-hero-refresh{background:#f1f5f9;color:#334155;border:1px solid #e2e8f0}
-.cf-overview-filter-panel{padding:12px 14px;margin-bottom:11px;border-radius:15px;box-shadow:none}
-.cf-overview-primary-filter{display:flex;align-items:flex-end;gap:10px}
-.cf-overview-primary-filter .field{flex:1;min-width:0;max-width:440px}
-.cf-overview-primary-filter .field label{font-size:11px}
-.cf-overview-primary-filter .field select{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.cf-overview-reset{min-height:38px;padding:8px 11px;white-space:nowrap}
-.cf-overview-advanced{margin-top:9px;padding-top:8px;border-top:1px solid #eef2f6}
-.cf-overview-advanced>summary,.cf-overview-more>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;color:#475569;font-size:12px;font-weight:800;user-select:none}
-.cf-overview-advanced>summary::-webkit-details-marker,.cf-overview-more>summary::-webkit-details-marker{display:none}
-.cf-overview-advanced>summary span{margin-inline-start:auto;color:#94a3b8;font-size:10px;font-weight:600}
-.cf-overview-advanced[open]>summary,.cf-overview-more[open]>summary{color:#1d4ed8}
-.cf-overview-advanced-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:10px 0 2px}
-.cf-overview-advanced-fields .field{min-width:0}
-.cf-overview-advanced-fields input,.cf-overview-advanced-fields select{width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
-.cf-overview-section-heading{margin:14px 2px 8px}
-.cf-overview-section-heading h3{font-size:15px}
-.cf-overview-kpis{gap:10px}
-.cf-overview-kpi{padding:14px 15px;border-radius:15px;box-shadow:none}
-.cf-overview-kpi .cf-kpi-top{font-size:11px}
-.cf-overview-kpi .cf-kpi-top i{width:30px;height:30px;border-radius:9px}
-.cf-overview-kpi strong{font-size:27px;margin:8px 0 0}
-.cf-overview-kpi small{display:block;margin-top:4px;font-size:10px;line-height:1.5}
-.cf-overview-analytics-grid{gap:10px;margin-top:11px}
-.cf-overview-chart-panel{padding:14px;border-radius:15px;box-shadow:none}
-.cf-overview-panel-heading{align-items:center;margin-bottom:9px}
-.cf-overview-panel-heading h3{font-size:13px}
-.cf-overview-panel-icon{width:30px;height:30px;border-radius:9px}
-.cf-overview-status-chart{min-height:145px;gap:16px}
-.cf-overview-donut{width:132px;height:132px;flex-basis:132px}
-.cf-overview-more{margin-top:12px;padding:12px 14px;border:1px solid var(--line);border-radius:15px;background:#fff}
-.cf-overview-more-content{padding-top:5px}
-.cf-overview-more-content>.cf-overview-section-heading{margin-top:13px}
-.cf-overview-more-content>.panel{box-shadow:none}
-.cf-overview-more .cf-overview-quicklinks{margin-top:12px;padding:12px}
-.cf-overview-more .cf-overview-links a{padding:8px 10px}
-@media(max-width:760px){
- .cf-overview-hero{align-items:flex-start;padding:15px}
- .cf-overview-hero-actions{width:100%}
- .cf-overview-hero-actions button{flex:1}
- .cf-overview-primary-filter{align-items:stretch}
- .cf-overview-primary-filter .field{max-width:none}
- .cf-overview-advanced-fields{grid-template-columns:1fr}
- .cf-overview-analytics-grid{grid-template-columns:1fr}
-}
-@media(max-width:520px){
- .cf-overview-hero-actions{display:flex;grid-template-columns:none}
- .cf-overview-hero-actions button{justify-content:center}
- .cf-overview-primary-filter{flex-direction:column}
- .cf-overview-reset{align-self:flex-start}
- .cf-overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
- .cf-overview-kpi{padding:11px}
- .cf-overview-kpi strong{font-size:23px}
- .cf-overview-status-chart{min-height:125px;gap:12px}
- .cf-overview-donut{width:112px;height:112px;flex-basis:112px}
-}
-
-
+/* LVE-850 — focused Admin Overview */
+.cf-overview{--cf-blue:#2563eb;--cf-green:#059669;--cf-amber:#d97706;min-width:0}
+.cf-overview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:4px 0 18px}
+.cf-overview-title{margin:0;color:var(--ink);font-size:clamp(21px,2vw,27px);font-weight:900}
+.cf-overview-toolbar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.cf-overview-month{min-width:142px;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font:inherit;font-size:12px}
+.cf-overview-new-operation{min-height:40px;padding:9px 14px;border:0;border-radius:11px;background:#2563eb;color:#fff;font-size:12px;font-weight:850}
+.cf-overview-status-note{min-height:18px;margin:-8px 2px 10px;color:var(--muted);font-size:11px}
+.cf-overview-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:15px 2px 9px}
+.cf-overview-section-heading h3{margin:0;color:var(--ink);font-size:15px;font-weight:900}
+.cf-overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.cf-overview-kpi-button{display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:9px;min-width:0;min-height:112px;padding:15px 16px;border:1px solid var(--line);border-radius:15px;background:#fff;text-align:right;box-shadow:var(--shadow);transition:border-color .15s,box-shadow .15s}
+.cf-overview-kpi-button:hover{border-color:#93c5fd;box-shadow:0 8px 22px rgba(15,23,42,.08)}
+.cf-overview-kpi-button:focus-visible,.cf-overview-month:focus-visible,.cf-overview-new-operation:focus-visible{outline:3px solid rgba(37,99,235,.25);outline-offset:2px}
+.cf-overview-kpi-button span{color:var(--muted);font-size:12px;font-weight:800}
+.cf-overview-kpi-button strong{color:#172033;font-size:29px;font-weight:950;line-height:1.1;font-variant-numeric:tabular-nums}
+.cf-overview-kpi-button[data-tone="green"] strong{color:#047857}
+.cf-overview-kpi-button[data-tone="amber"] strong{color:#b45309}
+.cf-overview-kpi-button[data-tone="blue"] strong{color:#1d4ed8}
+.cf-overview-kpi-button small{color:#64748b;font-size:10px}
+.cf-overview-team-line{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 15px;border:1px solid #d1fae5;border-radius:13px;background:#f0fdf4}
+.cf-overview-team-line[hidden]{display:none}
+.cf-overview-team-text{color:#166534;font-size:12px;font-weight:850;line-height:1.8}
+.cf-overview-team-link,.cf-overview-show-all{border:0;background:transparent;color:#1d4ed8;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+.cf-overview-attention-panel{padding:0;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
+.cf-overview-attention-list{display:grid}
+.cf-overview-attention-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(76px,.55fr) minmax(100px,.7fr) 66px;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid #eef2f6}
+.cf-overview-attention-row:last-child{border-bottom:0}
+.cf-overview-attention-task{min-width:0;color:var(--ink);font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.cf-overview-attention-coverage{color:#334155;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
+.cf-overview-status{justify-self:start;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:850;white-space:nowrap}
+.cf-overview-status.active{background:#eff6ff;color:#1d4ed8}
+.cf-overview-status.paused{background:#fff7ed;color:#c2410c}
+.cf-overview-status.planned{background:#f1f5f9;color:#475569}
+.cf-overview-open{padding:7px 10px;border:1px solid #dbeafe;border-radius:9px;background:#eff6ff;color:#1d4ed8;font-size:10px;font-weight:850}
+.cf-overview-empty{padding:22px 15px;color:var(--muted);font-size:12px;text-align:center}
+@media(max-width:760px){.cf-overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-overview-attention-row{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}.cf-overview-attention-task{grid-column:1/-1}.cf-overview-attention-coverage{grid-column:1}.cf-overview-status{grid-column:2;grid-row:2}.cf-overview-open{grid-column:2;grid-row:3;justify-self:end}}
+@media(max-width:520px){.cf-overview-toolbar{align-items:stretch}.cf-overview-toolbar-actions{width:100%}.cf-overview-month,.cf-overview-new-operation{flex:1}.cf-overview-kpi-button{min-height:100px;padding:12px}.cf-overview-kpi-button strong{font-size:25px}.cf-overview-team-line{align-items:flex-start}.cf-overview-attention-row{padding:11px 12px}}
 /* LVE-776 permanent catalog UI */
 .cf-catalog-tabs,.cf-catalog-editor-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:14px}
 .cf-catalog-tab,.cf-catalog-editor-tabs button{background:#f8fafc;color:#475569;border:1px solid #e8edf3;padding:9px 13px;font-size:12px;border-radius:10px}
@@ -438,104 +386,26 @@
    <main class="content">
     
     <section id="tab-overview" class="section active cf-overview">
-     <div class="cf-overview-hero">
-      <div class="cf-overview-brand">
-       <span class="cf-overview-eyebrow"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> لوحة التحكم</span>
-       <h2 id="welcomeTitle">نظرة عامة على المنصة</h2>
-       <p>مؤشرات CountFlow لجميع العملاء وملفات التكليف ضمن نطاق صلاحياتك، مع إمكانية تحليل التفاصيل حسب العميل والحالة والتاريخ.</p>
-       <div class="cf-overview-meta">
-        <span class="cf-overview-live"><i class="cf-live-dot" aria-hidden="true"></i><span id="overviewConnectionState">جارٍ تحديث البيانات</span></span>
-        <span id="overviewLastUpdated">آخر تحديث —</span>
-       </div>
+     <header class="cf-overview-toolbar">
+      <h2 class="cf-overview-title">نظرة عامة</h2>
+      <div class="cf-overview-toolbar-actions">
+       <select id="overviewMonth" class="cf-overview-month" aria-label="الفترة الزمنية"><option value="current">هذا الشهر</option><option value="previous">الشهر السابق</option></select>
+       <button id="overviewNewOperation" data-operation-manage class="cf-overview-new-operation" type="button">+ مهمة جديدة</button>
       </div>
-      <div class="cf-overview-hero-actions">
-       <button id="overviewNewOperation" data-operation-manage class="cf-overview-hero-button" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> إنشاء مهمة جرد</button>
-       <button id="overviewRefresh" class="cf-overview-hero-refresh" type="button" aria-label="تحديث المؤشرات" title="تحديث المؤشرات"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span>تحديث</span></button>
-      </div>
+     </header>
+     <p id="overviewConnectionState" class="cf-overview-status-note" aria-live="polite">جارٍ تحميل البيانات…</p>
+     <div class="cf-overview-section-heading"><h3 id="overviewMonthTitle">هذا الشهر</h3></div>
+     <div class="cf-overview-kpis" aria-label="مؤشرات الشهر">
+      <button class="cf-overview-kpi-button" type="button" data-overview-metric="completed" data-tone="green"><span>منتهية</span><strong id="overviewCompletedCount">—</strong><small>اضغط لعرض المهام المنتهية</small></button>
+      <button class="cf-overview-kpi-button" type="button" data-overview-metric="active" data-tone="blue"><span>جارية</span><strong id="overviewActiveCount">—</strong><small>اضغط لعرض المهام الجارية</small></button>
+      <button class="cf-overview-kpi-button" type="button" data-overview-metric="attention" data-tone="amber"><span>تحتاج انتباه</span><strong id="overviewAttentionCount">—</strong><small>اضغط لمراجعة المهام</small></button>
+      <button class="cf-overview-kpi-button" type="button" data-overview-metric="coverage" data-tone="green"><span>تغطية</span><strong id="overviewCoverageCount">—</strong><small>نسبة الأصناف المسجلة للعد</small></button>
      </div>
-
-     <div class="cf-overview-filter-panel">
-      <div class="cf-overview-primary-filter">
-       <div class="field">
-        <label for="overviewProjectFilter">تصفية التحليل حسب مساحة العميل</label>
-        <select id="overviewProjectFilter"><option value="">جميع العملاء وملفات التكليف</option></select>
-       </div>
-       <button id="overviewReset" class="cf-overview-reset" type="button"><i class="fa-solid fa-filter-circle-xmark" aria-hidden="true"></i> مسح التصفية</button>
-      </div>
-      
-      <details class="cf-overview-advanced" id="overviewAdvancedFilters">
-       <summary><i class="fa-solid fa-sliders" aria-hidden="true"></i> تصفية متقدمة <span>اختياري</span></summary>
-       <div class="cf-overview-advanced-fields">
-        <div class="field"><label for="overviewStatusFilter">حالة المهمة</label><select id="overviewStatusFilter"><option value="">جميع الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div>
-        <div class="field"><label for="overviewFrom">من تاريخ البداية</label><input id="overviewFrom" type="date"></div>
-        <div class="field"><label for="overviewTo">إلى تاريخ البداية</label><input id="overviewTo" type="date"></div>
-       </div>
-      </details>
-     </div>
-
-     <div class="cf-overview-section-heading"><div><h3>مؤشرات المنصة</h3><p class="hint">جميع العملاء وملفات التكليف المتاحة ضمن صلاحيات حسابك</p></div><span class="cf-overview-unit">نطاق النظام</span></div>
-     <div class="cf-overview-kpis">
-      <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>إجمالي المهام</span><i class="fa-solid fa-clipboard-list" aria-hidden="true"></i></div><strong id="overviewTotalOperations">0</strong></article>
-      <article class="cf-overview-kpi tone-green"><div class="cf-kpi-top"><span>قيد التنفيذ</span><i class="fa-solid fa-play-circle" aria-hidden="true"></i></div><strong id="overviewActiveOperations">0</strong></article>
-      <article class="cf-overview-kpi tone-violet"><div class="cf-kpi-top"><span>أحداث العد</span><i class="fa-solid fa-barcode" aria-hidden="true"></i></div><strong id="overviewEntryEvents">0</strong></article>
-      <article class="cf-overview-kpi tone-teal"><div class="cf-kpi-top"><span>تغطية الأصناف</span><i class="fa-solid fa-bullseye" aria-hidden="true"></i></div><strong id="overviewCoverage">—</strong><small id="overviewCoverageCaption">نسبة الأصناف التي سُجل لها عدّ</small></article>
-      <article class="cf-overview-kpi tone-blue"><div class="cf-kpi-top"><span>مهام هذا الشهر</span><i class="fa-solid fa-calendar-check" aria-hidden="true"></i></div><strong id="overviewOperationsThisMonth">0</strong><small>تاريخ الإنشاء حسب توقيت القاهرة</small></article>
-      <article class="cf-overview-kpi tone-green"><div class="cf-kpi-top"><span>فرق نشطة</span><i class="fa-solid fa-people-group" aria-hidden="true"></i></div><strong id="overviewActiveTeams">0</strong></article>
-      <article class="cf-overview-kpi tone-violet"><div class="cf-kpi-top"><span>أفراد الفرق النشطة</span><i class="fa-solid fa-users" aria-hidden="true"></i></div><strong id="overviewActiveTeamPeople">0</strong></article>
-     </div>
-
-     <div class="cf-overview-analytics-grid">
-      <section class="panel cf-overview-chart-panel">
-       <div class="cf-overview-panel-heading"><div><h3>تحليل حالة المهام حسب التصفية</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i></span></div>
-       <div id="overviewStatusChart" class="cf-overview-status-chart" aria-live="polite"><div class="empty">جارٍ تحميل البيانات…</div></div>
-      </section>
-      <section class="panel cf-overview-chart-panel">
-       <div class="cf-overview-panel-heading"><div><h3>آخر نشاط ضمن التصفية</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-wave-square" aria-hidden="true"></i></span></div>
-       <div id="overviewRecentActivity" class="cf-overview-activity-list" aria-live="polite"><div class="empty">جارٍ تحميل النشاط…</div></div>
-      </section>
-     </div>
-
-     <details class="cf-overview-more" id="overviewMoreDetails">
-      <summary><i class="fa-solid fa-chart-column" aria-hidden="true"></i> عرض تفاصيل إضافية</summary>
-      <div class="cf-overview-more-content">
-       <div class="cf-overview-section-heading"><div><h3>مؤشرات إضافية للمنصة</h3></div></div>
-       <div class="cf-overview-secondary-kpis">
-        <article><span class="cf-secondary-icon"><i class="fa-solid fa-check-double" aria-hidden="true"></i></span><div><small>عمليات مكتملة</small><strong id="overviewCompletedTotal">0</strong></div></article>
-        <article><span class="cf-secondary-icon"><i class="fa-solid fa-users-gear" aria-hidden="true"></i></span><div><small>إسنادات نشطة</small><strong id="overviewAssignmentsTotal">0</strong></div></article>
-        <article><span class="cf-secondary-icon"><i class="fa-solid fa-location-dot" aria-hidden="true"></i></span><div><small>تغطية المواقع</small><strong id="overviewLocationCoverage">—</strong></div></article>
-        <article><span class="cf-secondary-icon"><i class="fa-solid fa-user-check" aria-hidden="true"></i></span><div><small>أفراد مسندون لعمليات نشطة</small><strong id="overviewAssignedPeople">0</strong></div></article>
-        <article><span class="cf-secondary-icon"><i class="fa-solid fa-clock" aria-hidden="true"></i></span><div><small>آخر نشاط عدّ</small><strong id="overviewLastActivity">—</strong></div></article>
-       </div>
-
-       <div class="cf-overview-section-heading cf-overview-project-heading"><div><h3>تفاصيل مساحة العمل النشطة</h3></div></div>
-       <div class="cf-overview-project-kpis">
-        <article><small>ملفات التكليف ضمن نطاقك</small><strong id="kProjects">0</strong></article>
-        <article><small>أصناف مساحة العمل النشطة</small><strong id="kProducts">0</strong></article>
-        <article><small>أعضاء مساحة العمل النشطة</small><strong id="kMembers">0</strong></article>
-        <article><small>مهام مساحة العمل النشطة</small><strong id="kSessions">0</strong></article>
-       </div>
-
-       <section class="panel cf-overview-performance-panel">
-        <div class="cf-overview-panel-heading"><div><h3>أداء المهام وتغطية الأصناف حسب التصفية</h3></div><span class="cf-overview-panel-icon"><i class="fa-solid fa-chart-column" aria-hidden="true"></i></span></div>
-        <div id="overviewPerformanceChart" class="cf-overview-performance-table" aria-live="polite"><div class="empty">جارٍ تحميل بيانات الأداء…</div></div>
-       </section>
-
-       <div class="cf-overview-project-details">
-        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>ملخص مساحة العمل النشطة</h3></div></div><div id="projectSummary" class="empty">اختر ملف تكليف لعرض ملخصه.</div></section>
-        <section class="panel"><div class="cf-overview-panel-heading"><div><h3>آخر المهام في مساحة العمل النشطة</h3></div></div><div id="recentSessions" class="empty">لا توجد جلسات بعد.</div></section>
-       </div>
-
-       <section class="panel cf-overview-quicklinks">
-        <div class="cf-overview-panel-heading"><div><h3>التطبيقات المرتبطة</h3></div></div>
-        <div class="cf-overview-links">
-         <a class="link" href="./Countflow-supervisor.html"><i class="fa-solid fa-people-group" aria-hidden="true"></i> المشرف</a>
-         <a class="link" href="./countflow.html"><i class="fa-solid fa-barcode" aria-hidden="true"></i> العد الميداني</a>
-         <a class="link" href="./countflow-control.html"><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> المراقبة والمراجعة</a>
-        </div>
-       </section>
-      </div>
-     </details>
+     <div id="overviewTeamLine" class="cf-overview-team-line" hidden><span id="overviewTeamText" class="cf-overview-team-text"></span><button id="overviewTeamDetails" class="cf-overview-team-link" type="button">تفاصيل</button></div>
+     <div class="cf-overview-section-heading"><h3>تحتاج انتباهك</h3><button id="overviewShowAllAttention" class="cf-overview-show-all" type="button">عرض الكل</button></div>
+     <section class="cf-overview-attention-panel" aria-label="المهام التي تحتاج انتباهاً"><div id="overviewAttentionList" class="cf-overview-attention-list" aria-live="polite"><div class="cf-overview-empty">جارٍ تحميل المهام…</div></div></section>
     </section>
+
 <section id="tab-clients" class="section" data-owner-only>
  <div class="headrow">
   <div><h2>دليل العملاء</h2></div>
@@ -1182,7 +1052,6 @@
   return withTableSkeletons([['projectList',4,4]],async()=>{
    let rows=[];if(state.projectRoleMode){rows=(state.projectAdminMemberships||[]).map(m=>({id:m.project_id,client_id:m.client_id,name:m.project_name,code:m.project_code,status:'active'}));}else{let offset=0,pageSize=500;while(true){const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;}}state.projects=rows;await loadProjectWorkflowPermissions();
    if($('memberProjectFilter')){const keepProjectFilter=$('memberProjectFilter').value;$('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+(state.platformOwner?'<option value="__unlinked__">غير مرتبط بأي تكليف</option>':'')+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepProjectFilter)||keepProjectFilter==='__unlinked__')$('memberProjectFilter').value=keepProjectFilter;}
-   if($('overviewProjectFilter')){const keepOverviewFilter=$('overviewProjectFilter').value;$('overviewProjectFilter').innerHTML='<option value="">جميع العملاء وملفات التكليف</option>'+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepOverviewFilter))$('overviewProjectFilter').value=keepOverviewFilter;}
    $('projectPicker').innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
    $('projectList').innerHTML=state.projects.length?'<div class="tablewrap"><table><thead><tr><th>التكليف</th><th>الكود</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>'+state.projects.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+statusPill(p.status)+'</td><td>'+date(p.created_at)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تكليفات مرتبطة بهذا الحساب. سجّل تكليفاً من النموذج.</div>';
    $('kProjects').textContent=state.projects.length;
@@ -1192,7 +1061,7 @@
   });
  }
 
- function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['kProducts','kMembers','kSessions'].forEach(id=>$(id).textContent='0');['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>');$('projectSummary').textContent='لا يوجد تكليف محدد.';}
+ function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['kProducts','kMembers','kSessions'].forEach(id=>$(id).textContent='0');['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>';});if($('projectSummary'))$('projectSummary').textContent='لا يوجد تكليف محدد.';}
 function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'قيد التنفيذ',ready:'جاهز',completed:'مكتمل',paused:'متوقف مؤقتاً',review:'قيد المراجعة',planned:'مخطط',draft:'مسودة',closed:'مغلق',archived:'مؤرشف',cancelled:'ملغى',removed:'موقوف',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',dismissed:'مستبعد',committed:'تم الاعتماد',committing:'قيد الاعتماد',failed:'لم يكتمل',processing:'جارٍ الفحص',staged:'قيد الفحص',pending:'بانتظار الاعتماد',assigned:'مسند',in_progress:'قيد التنفيذ',online:'متصل',idle:'غير نشط',offline:'غير متصل',revoked:'موقوف',waived:'تم التجاوز بتوثيق',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',info:'معلومات',computed:'تم الاحتساب',approved:'معتمد',matched:'متطابق',variance:'يوجد فرق',uncounted:'غير معدود',unexpected:'غير متوقع',no_baseline:'لا يوجد رصيد متوقع',not_started:'لم يبدأ العد',complete:'مكتمل','نشط':'نشط','موقوف':'موقوف'};return labels[key]||'غير محدد';}
   function locationTypeName(s){return ({site:'موقع',store:'متجر',warehouse:'مستودع',department:'قسم',zone:'منطقة',aisle:'ممر',shelf:'رف',bin:'خانة',role:'موقع مخصص',branch:'فرع',other:'موقع آخر'})[String(s||'').toLowerCase()]||'موقع مخصص';}
   function statusPill(s){const key=String(s||'').toLowerCase(),cls=['active','ready','completed','committed','resolved','online','approved','matched','نشط'].includes(key)?'ok':['paused','review','planned','draft','pending','committing','open','processing','staged','assigned','in_progress','idle','critical','high','medium','computed','variance'].includes(key)?'warn':['closed','archived','cancelled','removed','failed','dismissed','revoked','offline','low','uncounted','unexpected','موقوف'].includes(key)?'off':'';return '<span class="pill '+cls+'">'+esc(statusName(key))+'</span>';}
@@ -1239,7 +1108,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   if(eligible.some(s=>s.id===keep))select.value=keep;
  }
  function renderProject(){
-  const p=state.project;$('projectSummary').innerHTML='<b>'+esc(p.name)+'</b><p class="muted">الكود: '+esc(p.code)+'</p><p>الحالة: '+statusPill(p.status)+'</p><p class="hint">تم الإنشاء '+date(p.created_at)+'</p>';
+  const p=state.project;if($('projectSummary'))$('projectSummary').innerHTML='<b>'+esc(p.name)+'</b><p class="muted">الكود: '+esc(p.code)+'</p><p>الحالة: '+statusPill(p.status)+'</p><p class="hint">تم الإنشاء '+date(p.created_at)+'</p>';
   $('kProducts').textContent=state.productTotal;$('kMembers').textContent=state.members.filter(x=>x.status==='active').length;$('kSessions').textContent=state.sessions.length;
   $('productCount').textContent=state.productTotal+' صنف';renderProductImportSessions();renderProducts();renderMembers();renderRoles();renderLocations();renderSessions();renderRecent();
  }
@@ -2599,13 +2468,14 @@ async function commitClientCatalogImport(){
   return result;
  }
  async function loadGlobalOperations(){
+  state.teamOverviewReady=false;state.allAssignments=[];
   return withTableSkeletons([['memberTable',5,6],['operationsTable',6,9]],async()=>{
    const ids=state.projects.map(p=>p.id);
    const accountRequest=state.platformOwner
     ?db.rpc('count_user_directory').then(r=>{if(r.error)throw r.error;return r.data||[];})
     :Promise.resolve([]);
    if(!ids.length){
-    state.allAccounts=await accountRequest;state.allMembers=[];state.allSessions=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.memberManageProjects=new Set();
+    state.allAccounts=await accountRequest;state.allMembers=[];state.allSessions=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.allAssignments=[];state.teamOverviewReady=true;state.memberManageProjects=new Set();
     applyPermissionVisibility();renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
     if(!state.projectRoleMode)await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard refresh failed',e));
     return;
@@ -2615,7 +2485,7 @@ async function commitClientCatalogImport(){
     loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
     accountRequest
    ]);
-   state.allAccounts=accounts;state.allMembers=members;state.allSessions=sessions;state.assignmentCounts={};
+   state.allAccounts=accounts;state.allMembers=members;state.allSessions=sessions;state.allAssignments=[];state.assignmentCounts={};
    const branchIds=[...new Set(sessions.map(x=>x.branch_location_id).filter(Boolean))];
    const siteIds=[...new Set(sessions.map(x=>x.site_location_id).filter(Boolean))];
    const permittedLocationProjects=Boolean(state.projectRoleMode)?new Set(ids.filter(id=>{const access=state.projectModeAccess.get(id);return Boolean(access&&(access.locationRead||access.locationManage));})):new Set(ids);
@@ -2634,13 +2504,14 @@ async function commitClientCatalogImport(){
    for(let i=0;i<sessionIds.length;i+=80){
     const chunk=sessionIds.slice(i,i+80);let offset=0;
     while(true){
-     const {data,error}=await db.from('count_assignments').select('session_id,member_id,status').in('session_id',chunk).range(offset,offset+999);
+     const {data,error}=await db.from('count_assignments').select('session_id,member_id,status,project_id').in('session_id',chunk).range(offset,offset+999);
      if(error)throw error;const page=data||[];
      for(const a of page){if(a.status==='done')continue;state.assignmentCounts[a.session_id]??=new Set();state.assignmentCounts[a.session_id].add(a.member_id);}
      if(page.length<1000)break;offset+=1000;
     }
    }
    for(const id of Object.keys(state.assignmentCounts))state.assignmentCounts[id]=state.assignmentCounts[id].size;
+   state.teamOverviewReady=true;
    $('kMembers').textContent=members.filter(x=>x.status==='active').length;
    $('kSessions').textContent=sessions.length;
    renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
@@ -2655,133 +2526,97 @@ async function commitClientCatalogImport(){
 
  async function loadAdminOverview(){
   const requestToken=(state.overviewRequestToken||0)+1;state.overviewRequestToken=requestToken;
-  const projectIds=state.projects.map(p=>p.id).filter(Boolean);
-  if(!projectIds.length){
-   state.overviewRows=[];state.platformKpis={total_operations:0,operations_this_month:0,active_operations:0,completed_operations:0,active_teams:0,active_team_people:0,active_assigned_people:0};state.overviewLoadedAt=Date.now();state.overviewError=null;
-   renderAdminOverview();return;
-  }
+  const projectIds=(state.projects||[]).map(p=>p.id).filter(Boolean);
+  if(!projectIds.length){state.overviewRows=[];state.overviewLoadedAt=Date.now();state.overviewError=null;renderAdminOverview();return;}
   try{
-   const [{data:kpiData,error:kpiError},{count:totalOperations,error:countError}]=await Promise.all([
-    db.rpc('count_admin_platform_kpis',{p_project_id:null}),
-    db.from('count_sessions').select('id',{count:'exact',head:true}).in('project_id',projectIds)
-   ]);
-   if(kpiError)throw kpiError;
-   if(countError)throw countError;
-   const platformKpis=Array.isArray(kpiData)?(kpiData[0]||{}):(kpiData||{});
-   platformKpis.total_operations=Number(totalOperations||0);
-   if(requestToken!==state.overviewRequestToken)return;
-   state.platformKpis=platformKpis;
    const rows=[];let offset=0;const pageSize=500,maxRows=10000;
    while(true){
     const {data,error}=await db.from('count_operation_overview')
-     .select('project_id,project_name,project_code,project_status,session_id,operation_name,operation_code,operation_status,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,active_products,entry_events,counted_products,counted_locations,active_counters,assigned_members,active_assignments,location_count,last_counted_at,operation_created_at,operation_type,active_teams,active_team_members')
-     .in('project_id',projectIds).order('planned_start_at',{ascending:false}).range(offset,offset+pageSize-1);
+     .select('client_id,project_id,project_name,session_id,operation_name,operation_status,active_products,counted_products,operation_created_at')
+     .in('project_id',projectIds).order('operation_created_at',{ascending:false}).range(offset,offset+pageSize-1);
     if(error)throw error;
     const page=data||[];rows.push(...page);
-    if(rows.length>maxRows)throw new Error('تجاوز عدد العمليات حد القراءة الآمن 10,000 صف؛ لم تُعرض قراءة جزئية للمؤشرات. يلزم تحسين التجميع الخادمي قبل تجاوز هذا الحد.');
-    if(page.length<pageSize)break;
-    offset+=pageSize;
+    if(rows.length>maxRows)throw new Error('تجاوز عدد العمليات حد القراءة الآمن 10,000 صف؛ لم تُعرض قراءة جزئية للمؤشرات.');
+    if(page.length<pageSize)break;offset+=pageSize;
    }
    if(requestToken!==state.overviewRequestToken)return;
-   state.platformKpis=platformKpis;
-   state.overviewRows=rows;state.overviewLoadedAt=Date.now();state.overviewError=null;
-   renderAdminOverview();
+   state.overviewRows=rows;state.overviewLoadedAt=Date.now();state.overviewError=null;renderAdminOverview();
   }catch(error){
-   if(requestToken===state.overviewRequestToken){state.overviewError=String(error?.message||error||'تعذر تحميل المؤشرات');renderAdminOverview();}
+   if(requestToken===state.overviewRequestToken){state.overviewError=String(error?.message||error||'تعذر تحميل مؤشرات النظرة العامة');renderAdminOverview();}
    throw error;
   }
  }
  function renderAdminOverview(){
-  const statusNames={active:'قيد التنفيذ',planned:'مخططة',paused:'متوقفة مؤقتاً',review:'قيد المراجعة',completed:'مكتملة',cancelled:'ملغاة',other:'حالات أخرى'};
-  const statusColors={active:'#16a34a',planned:'#2563eb',paused:'#d97706',review:'#7c3aed',completed:'#0f766e',cancelled:'#dc2626',other:'#64748b'};
-  const projectFilter=$('overviewProjectFilter')?.value||'',statusFilter=$('overviewStatusFilter')?.value||'';
-  const from=$('overviewFrom')?.value||'',to=$('overviewTo')?.value||'';
-  const platformRows=state.overviewRows||[];
-  const rows=platformRows.filter(item=>{
-   const plannedDay=String(item.planned_start_at||'').slice(0,10);
-   return (!projectFilter||item.project_id===projectFilter)&&(!statusFilter||item.operation_status===statusFilter)&&(!from||(plannedDay&&plannedDay>=from))&&(!to||(plannedDay&&plannedDay<=to));
-  });
+  const fmt=value=>Number(value||0).toLocaleString('ar-EG');
+  const monthKey=value=>{
+   if(!value)return '';const dateValue=new Date(value);if(Number.isNaN(dateValue.getTime()))return '';
+   const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit'}).formatToParts(dateValue);
+   const year=parts.find(x=>x.type==='year')?.value||'',month=parts.find(x=>x.type==='month')?.value||'';
+   return year&&month?year+'-'+month:'';
+  };
+  const currentParts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit'}).formatToParts(new Date());
+  const currentYear=Number(currentParts.find(x=>x.type==='year')?.value||0),currentMonth=Number(currentParts.find(x=>x.type==='month')?.value||0);
+  const previousDate=new Date(Date.UTC(currentYear,currentMonth-2,1));
+  const previousKey=previousDate.getUTCFullYear()+'-'+String(previousDate.getUTCMonth()+1).padStart(2,'0');
+  const selectedMonth=$('overviewMonth')?.value==='previous'?'previous':'current';
+  const selectedKey=selectedMonth==='previous'?previousKey:currentYear+'-'+String(currentMonth).padStart(2,'0');
+  const monthRows=(state.overviewRows||[]).filter(item=>monthKey(item.operation_created_at)===selectedKey);
   const number=value=>Number.isFinite(Number(value))?Number(value):0;
-  const fmt=value=>number(value).toLocaleString('ar-EG');
-  const percent=value=>value==null?'—':number(value).toFixed(1)+'%';
-  const sum=(list,key)=>list.reduce((total,item)=>total+number(item[key]),0);
-  const platformKpis=state.platformKpis||{};
-  const detailMetricsAvailable=!state.overviewError||platformRows.length>0;
-  const countedProductTotal=sum(platformRows,'counted_products');
-  const activeProductTotal=sum(platformRows,'active_products');
-  const countedLocationTotal=sum(platformRows,'counted_locations');
-  const totalLocationPositions=sum(platformRows,'location_count');
-  const productCoverage=activeProductTotal>0?Math.min(100,countedProductTotal/activeProductTotal*100):null;
-  const locationCoverage=totalLocationPositions>0?Math.min(100,countedLocationTotal/totalLocationPositions*100):null;
-  const totalEntries=sum(platformRows,'entry_events');
-  const activeOperations=number(platformKpis.active_operations);
-  const completedOperations=number(platformKpis.completed_operations);
-  const activeAssignments=sum(platformRows,'active_assignments');
-  $('overviewOperationsThisMonth').textContent=fmt(platformKpis.operations_this_month);
-  $('overviewActiveTeams').textContent=fmt(platformKpis.active_teams);
-  $('overviewActiveTeamPeople').textContent=fmt(platformKpis.active_team_people);
-  $('overviewAssignedPeople').textContent=fmt(platformKpis.active_assigned_people);
-  $('overviewTotalOperations').textContent=fmt(platformKpis.total_operations);
-  $('overviewActiveOperations').textContent=fmt(activeOperations);
-  $('overviewEntryEvents').textContent=detailMetricsAvailable?fmt(totalEntries):'—';
-  $('overviewCoverage').textContent=detailMetricsAvailable?percent(productCoverage):'—';
-  $('overviewCoverageCaption').textContent=!detailMetricsAvailable?'تعذر تحميل تفاصيل تغطية الأصناف.':activeProductTotal>0?fmt(countedProductTotal)+' من '+fmt(activeProductTotal)+' صنفاً عبر جميع العمليات ضمن نطاقك':'لا توجد قائمة أصناف نشطة تسمح بحساب التغطية';
-  $('overviewCompletedTotal').textContent=fmt(completedOperations);
-  $('overviewAssignmentsTotal').textContent=detailMetricsAvailable?fmt(activeAssignments):'—';
-  $('overviewLocationCoverage').textContent=detailMetricsAvailable?percent(locationCoverage):'—';
-  const lastActivity=platformRows.map(x=>x.last_counted_at).filter(Boolean).sort((a,b)=>new Date(b)-new Date(a))[0]||null;
-  $('overviewLastActivity').textContent=lastActivity?new Date(lastActivity).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'—';
-  $('overviewLastActivity').title=lastActivity?new Date(lastActivity).toLocaleString('ar-EG'):'لا يوجد نشاط عدّ مسجل';
-  $('overviewLastUpdated').textContent=state.overviewLoadedAt?'آخر تحديث: '+new Date(state.overviewLoadedAt).toLocaleString('ar-EG'):'لم يتم تحديث المؤشرات بعد';
-
-  const statusOrder=['active','planned','paused','review','completed','cancelled'];
-  const statusCounts=statusOrder.map(key=>({key,label:statusNames[key],count:rows.filter(x=>x.operation_status===key).length})).filter(x=>x.count>0);
-  const knownCount=statusCounts.reduce((total,item)=>total+item.count,0);
-  const otherCount=Math.max(0,rows.length-knownCount);
-  if(otherCount)statusCounts.push({key:'other',label:statusNames.other,count:otherCount});
-  if(state.overviewError){
-   $('overviewConnectionState').textContent='تعذر تحديث المؤشرات؛ تُعرض آخر قراءة ناجحة إن وجدت';
-   $('overviewStatusChart').innerHTML='<div class="empty" role="alert">تعذر تحميل ملخص الحالات. تحقق من الاتصال والصلاحية ثم أعد المحاولة.</div>';
-  }else if(!rows.length){
-   $('overviewConnectionState').textContent='لا توجد عمليات ضمن نطاق المرشحات';
-   $('overviewStatusChart').innerHTML='<div class="empty">لا توجد عمليات ضمن المرشحات المحددة.</div>';
-  }else{
-   const total=statusCounts.reduce((n,item)=>n+item.count,0);
-   let cursor=0;
-   const stops=statusCounts.map(item=>{
-    const start=cursor;cursor+=item.count/total*100;
-    return statusColors[item.key]+' '+start.toFixed(2)+'% '+cursor.toFixed(2)+'%';
-   });
-   const gradient='conic-gradient('+(stops.length?stops.join(', '):'#e2e8f0 0% 100%')+')';
-   const legend=statusCounts.map(item=>'<div class="cf-overview-legend-item"><span class="cf-overview-legend-label"><i class="cf-overview-swatch" style="background:'+statusColors[item.key]+'"></i>'+esc(item.label)+'</span><b>'+fmt(item.count)+'</b></div>').join('');
-   $('overviewStatusChart').innerHTML='<div class="cf-overview-donut" role="img" aria-label="توزيع '+fmt(total)+' عملية حسب الحالة" style="background:'+gradient+'"><div class="cf-overview-donut-center"><strong>'+fmt(total)+'</strong><small>عملية</small></div></div><div class="cf-overview-legend">'+legend+'</div>';
-  }
-
-  const ranked=[...rows].sort((a,b)=>{
-   const ac=number(a.active_products)>0?number(a.counted_products)/number(a.active_products):-1;
-   const bc=number(b.active_products)>0?number(b.counted_products)/number(b.active_products):-1;
-   return bc-ac||number(b.entry_events)-number(a.entry_events);
-  }).slice(0,12);
-  $('overviewPerformanceChart').innerHTML=state.overviewError&&!state.overviewRows?.length?'<div class="empty" role="alert">لا تتوفر بيانات أداء مؤكدة حالياً.</div>':ranked.length?'<div class="tablewrap"><table><thead><tr><th>العملية / ملف التكليف</th><th>الحالة</th><th>أحداث العد</th><th>الأصناف التي سُجل لها عدّ</th><th>نسبة الأصناف</th><th>آخر نشاط</th><th>فتح</th></tr></thead><tbody>'+ranked.map(item=>{
-   const denominator=number(item.active_products),numerator=number(item.counted_products);
-   const pct=denominator>0?Math.min(100,numerator/denominator*100):null;
-   const last=item.last_counted_at?new Date(item.last_counted_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}):'—';
-   return '<tr><td><b>'+esc(item.operation_name||'عملية غير مسماة')+'</b><span class="sub">'+esc(item.project_name||'')+' · '+esc(item.project_code||'')+'</span></td><td>'+statusPill(item.operation_status)+'</td><td>'+fmt(item.entry_events)+'</td><td>'+fmt(numerator)+' / '+fmt(denominator)+'</td><td><div class="cf-overview-progress-cell"><div class="cf-overview-progress-track"><span style="width:'+(pct==null?0:pct).toFixed(1)+'%"></span></div><b>'+percent(pct)+'</b></div></td><td>'+last+'</td><td><button type="button" class="cf-overview-operation-button" data-open-overview-operation="'+esc(item.session_id)+'" '+(!item.session_id?'disabled':'')+'>فتح العملية</button></td></tr>';
-  }).join('')+'</tbody></table></div>':'<div class="empty">لا توجد عمليات لعرض أدائها.</div>';
-  $('overviewPerformanceChart').querySelectorAll('[data-open-overview-operation]').forEach(button=>button.addEventListener('click',()=>{
-   const id=button.dataset.openOverviewOperation;
-   if(id)selectOperation(id);
-  }));
-
-  const activity=[...rows].filter(item=>item.last_counted_at).sort((a,b)=>new Date(b.last_counted_at)-new Date(a.last_counted_at)).slice(0,4);
-  $('overviewRecentActivity').innerHTML=activity.length?activity.map(item=>'<div class="cf-overview-activity-item"><span class="cf-overview-activity-icon"><i class="fa-solid fa-barcode" aria-hidden="true"></i></span><div class="cf-overview-activity-main"><b>'+esc(item.operation_name||'عملية غير مسماة')+'</b><small>'+esc(item.project_name||'')+' · '+new Date(item.last_counted_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})+'</small></div><div class="cf-overview-activity-meta"><b>'+fmt(item.entry_events)+'</b> حدث عدّ</div></div>').join(''):'<div class="empty">'+(state.overviewError?'تعذر تحميل النشاط من قاعدة البيانات.':'لم يُسجل نشاط عدّ ضمن العمليات المعروضة بعد.')+'</div>';
-
-  if(!state.overviewError&&state.overviewLoadedAt){
-   const realtimeStatus=state.overviewRealtimeStatus;
-   $('overviewConnectionState').textContent=realtimeStatus==='SUBSCRIBED'?'متصل':realtimeStatus==='POLLING'?'تحديث دوري':'حالة الاتصال غير مؤكدة';
-  }
+  const denominator=item=>number(item.active_products);
+  const coverageFor=item=>denominator(item)>0?number(item.counted_products)/denominator(item)*100:null;
+  const measurableRows=monthRows.filter(item=>denominator(item)>0);
+  const coverageDenominator=measurableRows.reduce((total,item)=>total+denominator(item),0);
+  const coverageNumerator=measurableRows.reduce((total,item)=>total+number(item.counted_products),0);
+  const monthlyCoverage=coverageDenominator>0?coverageNumerator/coverageDenominator*100:null;
+  const attentionRows=monthRows.filter(item=>item.operation_status==='paused'||item.operation_status==='planned'||(item.operation_status==='active'&&coverageFor(item)!==null&&coverageFor(item)<70));
+  const visibleRows=state.overviewError?[]:monthRows,visibleAttention=state.overviewError?[]:attentionRows;
+  $('overviewMonthTitle').textContent=selectedMonth==='previous'?'الشهر السابق':'هذا الشهر';
+  $('overviewCompletedCount').textContent=state.overviewError?'—':fmt(visibleRows.filter(x=>x.operation_status==='completed').length);
+  $('overviewActiveCount').textContent=state.overviewError?'—':fmt(visibleRows.filter(x=>x.operation_status==='active').length);
+  $('overviewAttentionCount').textContent=state.overviewError?'—':fmt(visibleAttention.length);
+  $('overviewCoverageCount').textContent=state.overviewError?'—':monthlyCoverage===null?'—':monthlyCoverage.toFixed(1)+'%';
+  $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':state.overviewLoadedAt?'آخر تحديث '+new Date(state.overviewLoadedAt).toLocaleTimeString('ar-EG',{hour:'2-digit',minute:'2-digit'}):'جارٍ تحميل البيانات…';
+  const counters=(state.allMembers||[]).filter(m=>m.role==='counter'&&m.status==='active');
+  const counterIds=new Set(counters.map(m=>m.id)),sessionsById=new Map((state.allSessions||[]).map(session=>[session.id,session]));
+  const workingMembers=new Set(),pausedMembers=new Set();
+  if(state.teamOverviewReady===true){
+   for(const assignment of state.allAssignments||[]){
+    if(!counterIds.has(assignment.member_id))continue;
+    const session=sessionsById.get(assignment.session_id);
+    if(!session||session.project_id!==assignment.project_id)continue;
+    if(session.status==='active'&&['assigned','active'].includes(assignment.status))workingMembers.add(assignment.member_id);
+    if(session.status==='paused'&&['assigned','active','paused'].includes(assignment.status))pausedMembers.add(assignment.member_id);
+   }
+   const available=counters.filter(m=>!workingMembers.has(m.id)).length,paused=pausedMembers.size;
+   $('overviewTeamText').textContent='🟢 فريقك الآن: '+fmt(workingMembers.size)+' يعملون · '+fmt(available)+' متاحون'+(paused>0?' · '+fmt(paused)+' متوقف':'');
+   $('overviewTeamLine').hidden=false;
+  }else $('overviewTeamLine').hidden=true;
+  const statusLabel={active:'جارية',paused:'متوقفة',planned:'لم تبدأ'},statusClass={active:'active',paused:'paused',planned:'planned'};
+  $('overviewAttentionList').innerHTML=state.overviewError?'<div class="cf-overview-empty" role="alert">تعذر تحميل المهام التي تحتاج إلى انتباه.</div>':
+   visibleAttention.length?visibleAttention.slice(0,5).map(item=>{
+    const project=(state.projects||[]).find(p=>p.id===item.project_id),client=(state.clients||[]).find(c=>c.id===(item.client_id||project?.client_id));
+    const taskName=item.operation_name||'مهمة غير مسماة',clientName=client?.name||'عميل غير محدد',coverage=coverageFor(item);
+    return '<div class="cf-overview-attention-row"><div class="cf-overview-attention-task">'+esc(taskName)+' · '+esc(clientName)+'</div><div class="cf-overview-attention-coverage">'+(coverage===null?'—':coverage.toFixed(1)+'%')+'</div><span class="cf-overview-status '+(statusClass[item.operation_status]||'')+'">'+esc(statusLabel[item.operation_status]||item.operation_status||'—')+'</span><button class="cf-overview-open" type="button" data-overview-open-operation="'+esc(item.session_id)+'">افتح</button></div>';
+   }).join(''):'<div class="cf-overview-empty">لا توجد مهام تحتاج إلى انتباه في هذه الفترة.</div>';
+  const openOperationsForRows=rows=>{
+   state.operationOverviewSessionIds=new Set(rows.map(item=>item.session_id).filter(Boolean));state.operationPage=1;
+   ['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'].forEach(id=>{if($(id))$(id).value='';});
+   activateTab('operations');renderGlobalOperations();
+  };
+  document.querySelectorAll('[data-overview-metric]').forEach(button=>button.onclick=()=>{
+   const kind=button.dataset.overviewMetric;
+   if(kind==='completed')openOperationsForRows(visibleRows.filter(item=>item.operation_status==='completed'));
+   else if(kind==='active')openOperationsForRows(visibleRows.filter(item=>item.operation_status==='active'));
+   else if(kind==='attention')openOperationsForRows(visibleAttention);
+   else if(kind==='coverage')openOperationsForRows(measurableRows.filter(item=>visibleRows.includes(item)));
+  });
+  $('overviewShowAllAttention').onclick=()=>openOperationsForRows(visibleAttention);
+  $('overviewTeamDetails').onclick=()=>activateTab('members');
+  document.querySelectorAll('[data-overview-open-operation]').forEach(button=>button.onclick=()=>{
+   const id=button.dataset.overviewOpenOperation,item=visibleAttention.find(row=>row.session_id===id);
+   if(!item)return;openOperationsForRows([item]);selectOperation(id).catch(error=>fail('تعذر فتح المهمة',error));
+  });
  }
-
  function renderGlobalOperations(){
   const all=state.allSessions||[];
   $('kActiveOperations').textContent=all.filter(x=>x.status==='active').length;
@@ -2791,6 +2626,7 @@ async function commitClientCatalogImport(){
   const q=($('operationSearch')?.value||'').trim().toLowerCase();
   const status=$('operationStatus')?.value||'',typeFilter=$('operationTypeFilter')?.value||'',from=$('operationFrom')?.value||'',to=$('operationTo')?.value||'';
   const rows=all.filter(x=>{
+   if(state.operationOverviewSessionIds&&!state.operationOverviewSessionIds.has(x.id))return false;
    const p=state.projects.find(v=>v.id===x.project_id)||{};
    const client=state.clients.find(c=>c.id===p.client_id)||{};
    const branch=state.operationBranches?.get(x.branch_location_id)||{},site=state.operationSites?.get(x.site_location_id)||{};
@@ -2871,7 +2707,7 @@ async function commitClientCatalogImport(){
    state.globalPollTimer=setInterval(()=>{if(!document.hidden)loadGlobalOperations().catch(e=>console.warn('[CountFlow Admin] polling refresh failed',e));},30000);
   }
  }
- function renderRecent(){ $('recentSessions').innerHTML=state.sessions.slice(0,6).map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+esc(x.name)+'</b><span style="float:left">'+statusPill(x.status)+'</span><div class="sub muted">'+date(x.created_at)+'</div></div>').join('')||'<div class="empty">لا توجد جلسات بعد.</div>'; }
+ function renderRecent(){ if(!$('recentSessions'))return; $('recentSessions').innerHTML=state.sessions.slice(0,6).map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+esc(x.name)+'</b><span style="float:left">'+statusPill(x.status)+'</span><div class="sub muted">'+date(x.created_at)+'</div></div>').join('')||'<div class="empty">لا توجد جلسات بعد.</div>'; }
  async function loadLicenseSettings(){
   const status=$('licenseEmailStatus');status.textContent='جار تحميل الإعدادات…';
   const {data,error}=await db.from('count_platform_settings').select('license_emails,updated_at').eq('id',1).maybeSingle();
@@ -5292,17 +5128,17 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   }catch(e){fail('تعذر تحميل مساحة العميل وفريقه',e);}
  });
 
-  $('newOperationButton').onclick=()=>{activateTab('operations');openOperationCreateModal();};
-$('overviewRefresh').onclick=()=>loadAdminOverview().then(()=>notify('تم تحديث مؤشرات الأداء')).catch(e=>fail('تعذر تحديث لوحة المؤشرات',e));
- $('overviewNewOperation').onclick=()=>{activateTab('operations');openOperationCreateModal();};
- $('overviewProjectFilter').addEventListener('change',()=>loadAdminOverview().catch(e=>fail('تعذر تحديث مؤشرات ملف التكليف',e)));
- ['overviewStatusFilter','overviewFrom','overviewTo'].forEach(id=>$(id).addEventListener('change',renderAdminOverview));
- $('overviewReset').onclick=()=>{['overviewProjectFilter','overviewStatusFilter','overviewFrom','overviewTo'].forEach(id=>$(id).value='');loadAdminOverview().catch(e=>fail('تعذر تحديث لوحة المؤشرات',e));};
+  $('newOperationButton').onclick=()=>{state.operationOverviewSessionIds=null;activateTab('operations');renderGlobalOperations();openOperationCreateModal();};
+
+ $('overviewNewOperation').onclick=()=>{state.operationOverviewSessionIds=null;activateTab('operations');renderGlobalOperations();openOperationCreateModal();};
+ 
+ 
+ $('overviewMonth').addEventListener('change',renderAdminOverview);
  $('refreshOperations').onclick=()=>loadGlobalOperations().then(()=>notify('تم تحديث جميع عمليات الجرد والمستخدمين')).catch(e=>fail('تعذر التحديث',e));
- ['operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).addEventListener('change',()=>{state.operationPage=1;renderGlobalOperations();}));
- $('resetOperationFilters').onclick=()=>{['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).value='');state.operationPage=1;renderGlobalOperations();};
- $('operationSearch').addEventListener('input',()=>{state.operationPage=1;renderGlobalOperations();});
- $('operationStatus').addEventListener('change',()=>{state.operationPage=1;renderGlobalOperations();});
+ ['operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).addEventListener('change',()=>{state.operationOverviewSessionIds=null;state.operationPage=1;renderGlobalOperations();}));
+ $('resetOperationFilters').onclick=()=>{state.operationOverviewSessionIds=null;['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'].forEach(id=>$(id).value='');state.operationPage=1;renderGlobalOperations();};
+ $('operationSearch').addEventListener('input',()=>{state.operationOverviewSessionIds=null;state.operationPage=1;renderGlobalOperations();});
+ $('operationStatus').addEventListener('change',()=>{state.operationOverviewSessionIds=null;state.operationPage=1;renderGlobalOperations();});
  $('operationDetailClose').onclick=()=>{state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;closeOperationTeamKpiModal();state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;$('operationDetail').classList.add('hidden');$('sessionWorkflowPanel').classList.add('hidden');};
  $('refreshOperationRecent').onclick=()=>loadOperationRecentEntries().catch(e=>fail('تعذر تحديث سجل العد',e));
  $('operationEntriesPrev').onclick=()=>{if(state.operationEntryPage>0){state.operationEntryPage--;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));}};

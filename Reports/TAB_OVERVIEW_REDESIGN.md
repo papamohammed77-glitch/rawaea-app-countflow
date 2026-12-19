@@ -1,65 +1,128 @@
-# TAB 1 — Overview Redesign: Data Readiness Gate
+# TAB 1 — Overview Redesign: Implementation & Verification
 
-**Status:** BLOCKED BEFORE IMPLEMENTATION — required live-team metric not yet proven.
-**Date:** 19 December 2026 (Africa/Cairo).
-**Branch:** `main` only.
-**Baseline documentation:** `Reports/CONSTITUTION.md` v4.1 (current; v4.0 is superseded), `Reports/HANDOVER_SNAPSHOT.md`, `CURRENT_STATE.md`, and `Reports/TAB_OVERVIEW_STUDY.md`.
-**Scope of this report:** read-only source inspection. No application, database, QA_P3, deployment, or user-data changes.
+**Status:** IMPLEMENTED — STATIC CONTRACTS UPDATED — AUTOMATED CI PENDING.  
+**Date:** 19 December 2026 (Africa/Cairo).  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**Scope:** Admin Overview redesign only, plus the minimum Operations-list filter integration required by the Overview metric clicks. Read-only database inspection; no DDL/DML, migrations, QA fixtures, or deployment.
 
-## 1. Confirmed existing sources
+## 1. Live source verification (Step 1)
 
-| Required output | Existing source found | Readiness |
+### 1.1 `public.count_operation_overview`
+
+**Live view definition inspected with `pg_get_viewdef`:** one row per project/session. The relevant verified projection is:
+
+| Column | Type | Meaning |
 |---|---|---|
-| Completed tasks for selected month | `count_operation_overview.operation_status` + `operation_created_at` | **LIKELY DERIVABLE**; month-boundary calculation must use Cairo timezone. |
-| Ongoing tasks for selected month | Same view fields; status `active` | **LIKELY DERIVABLE**. |
-| Attention tasks and coverage | View fields `operation_status`, `active_products`, `counted_products`, `operation_created_at` | **PARTIALLY DERIVABLE**; per-operation coverage can be calculated where `active_products > 0`. The behavior for active tasks with zero/missing denominator must be explicitly handled, not guessed. |
-| Monthly aggregate coverage | Sum of `counted_products` / sum of `active_products` across selected-month rows | **LIKELY DERIVABLE** as weighted operation-position coverage; must document that it is aggregated across operations, not unique products across the month. |
-| Customer name in attention row | Existing `state.projects` includes `client_id`; `state.clients` is used elsewhere to resolve client names | **LIKELY DERIVABLE**, subject to confirming the exact loaded client projection at implementation. |
-| Team: working / available | Existing global loader calls `count_project_member_directory_v2`, loads `count_sessions`, and reads `count_assignments` for accessible sessions | **NOT YET PROVEN END-TO-END**; see section 2. |
+| `client_id` | uuid | Owning client from `count_projects.client_id` |
+| `project_id` | uuid | Project/customer workspace |
+| `project_name` | text | Project name |
+| `project_code` | text | Project code |
+| `session_id` | uuid | Operation/session identifier |
+| `operation_name` | text | Operation name |
+| `operation_status` | text | Session status |
+| `planned_start_at` / `planned_end_at` | timestamptz | Planned schedule |
+| `active_products` | bigint | Active product count for the **project** |
+| `counted_products` | bigint | Distinct non-null product IDs in count entries for this session/project |
+| `operation_created_at` | timestamptz | `count_sessions.created_at` |
+| `last_counted_at` | timestamptz | Latest count-entry timestamp |
 
-## 2. Exact blocker — live team counts
+Other view columns observed: `project_status`, `operation_code`, `schedule_timezone`, `priority`, `counting_mode`, `show_expected_quantity`, `capture_images`, `require_images`, `branch_location_id`, `entry_events`, `counted_locations`, `active_counters`, `assigned_members`, `active_assignments`, `location_count`, `operation_type`, `active_teams`, and `active_team_members`.
 
-The Admin source proves the following:
+**Important semantic qualification:** the live view calculates `active_products` by counting active `count_products` for the project, not by counting session-specific expected-balance rows. Therefore the requested `SUM(counted_products) / SUM(active_products)` is implemented as the **weighted operation-row/project-catalog coverage** exactly as specified. It is not a unique-SKU-across-the-month metric. If a future operation is intentionally scoped to only a subset of its project catalog, this existing view does not prove that narrower denominator.
 
-- `loadGlobalOperations()` calls `count_project_member_directory_v2({p_project_ids: permittedIds})` and assigns its result to `state.allMembers` (source: `Reports/admin_sections/section_011.md`, original lines 2601–2618).
-- It loads session status and identifiers from `count_sessions` (same source, original line 2615).
-- It reads `count_assignments(session_id, member_id, status)`, excludes rows whose assignment status is `done`, and builds per-session member sets (same source, original lines 2633–2643).
-- The project-local member loader explicitly selects `count_members.status` and `last_seen_at` (source: `Reports/admin_sections/section_005.md`, original lines 1216–1226).
+### 1.2 Members, sessions, and assignments
 
-What is not proven by the inspected source:
+Live `information_schema.columns` output verified:
 
-1. The exact output contract of `count_project_member_directory_v2` (including whether it returns the member primary key, role, and active status for every project in the global scope).
-2. Whether `count_members.last_seen_at` is actually updated by a counter heartbeat/scan within five minutes. Selecting the column is not evidence that it is a live heartbeat.
-3. Whether an active assignment attached to an active session is sufficient evidence that a member is currently working, and whether the assignment rows cover every relevant member type without omissions.
-4. Whether the global member directory includes all active members needed to calculate `available = active members without an active task`.
+| Relation | Columns used | Verified status constraints |
+|---|---|---|
+| `count_members` | `id uuid`, `project_id uuid`, `user_id uuid`, `role text`, `status text`, `last_seen_at timestamptz` | Roles: `supervisor`, `counter`, `auditor`, `custom`. Status: `active`, `paused`, `removed`. |
+| `count_sessions` | `id uuid`, `project_id uuid`, `status text`, `supervisor_member_id uuid` | `planned`, `active`, `paused`, `review`, `completed`, `cancelled`. |
+| `count_assignments` | `id uuid`, `session_id uuid`, `member_id uuid`, `location_id uuid`, `status text`, `project_id uuid` | `assigned`, `active`, `paused`, `done`. |
 
-The fallback permitted in the request — counting active members with an active session — may avoid a heartbeat requirement, but it still requires the exact RPC result contract and a verified join from assignment `member_id` to active directory members. That contract was not established from the available source excerpts. Therefore the dashboard must not show guessed zeroes or approximate counts.
+Foreign keys and project-composite constraints confirm assignments belong to a session and member in the same project. The Admin source now selects `session_id, member_id, status, project_id` from `count_assignments`, retaining the same paged assignment read already used by the app.
 
-## 3. Existing Overview code map
+### 1.3 Member directory RPC
 
-- HTML shell: `Reports/admin_sections/section_002.md`, original lines 440–498; continued in `section_003.md`, original lines 499–537.
-- Existing Overview data loader and view projection: `section_011.md`, original lines 2656–2692. It selects `count_operation_overview` fields including `operation_status`, `active_products`, `counted_products`, `active_counters`, `assigned_members`, `active_assignments`, and `operation_created_at` (original line 2677).
-- Existing Overview rendering: `section_011.md`, original lines 2694–2739; `section_012.md`, original lines 2741–2783.
-- Overview event handlers: `section_022.md`, original lines 5296–5300.
-- Overview-only styling is grouped under LVE-772/LVE-775 in `section_001.md`, original lines 72–159; this has not been deleted.
-- Previous complete UX inventory: `Reports/TAB_OVERVIEW_STUDY.md`.
+Live SQL output:
 
-## 4. Scope and safety disposition
+- **Signature:** `public.count_project_member_directory_v2(uuid[])`
+- **Return contract:** `TABLE(id uuid, project_id uuid, user_id uuid, email text, display_name text, username text, role text, role_id uuid, role_name text, status text, last_seen_at timestamptz, created_at timestamptz, application_permissions text[])`.
+- **Security:** `STABLE SECURITY DEFINER`, empty `search_path`; rejects missing `auth.uid()`; limits project scope to supplied project IDs and enforces Owner/team/client permission checks.
+- **Eligibility detail:** returned status is forced to `paused` when `counting_private.is_countflow_account_active(user_id)` is false. Thus `role='counter' AND status='active'` excludes inactive CountFlow accounts without using a heartbeat.
 
-- **No application edits:** `countflow-admin.html` and split source sections remain unchanged.
-- **No database changes:** no table, view, RPC, migration, DDL, or DML created or modified.
-- **No QA_P3 access or changes:** fixture remains protected; Phase 3 Part 2 remains untouched.
-- **No other tabs changed.**
-- **No branch created.**
-- No redesigned KPI, team line, or attention list is claimed complete.
+### 1.4 How the existing Admin loader obtains the sources
 
-## 5. Exact evidence required to resume
+Source inspection of `countflow-admin.html` confirms:
 
-Before implementation, inspect and prove:
+1. `loadGlobalOperations()` calls `count_project_member_directory_v2({p_project_ids: permittedIds})` and stores the rows in `state.allMembers`.
+2. It loads `count_sessions` through the existing paged `loadGlobalRows` helper and stores them in `state.allSessions`.
+3. It loads `count_assignments` in session-ID chunks and 1,000-row pages. The redesign retains those same reads and additionally preserves the assignment rows in `state.allAssignments`.
+4. `loadAdminOverview()` reads only the existing `count_operation_overview` view for the authorized project IDs. It no longer calls `count_admin_platform_kpis` or performs the former duplicate count query.
 
-1. The SQL definition/signature and returned columns of `count_project_member_directory_v2`, including project scope and member identifiers/status/role.
-2. The source that updates `count_members.last_seen_at`; if no heartbeat exists, explicitly adopt the permitted active-session fallback and prove the assignment/member join.
-3. The status semantics for assignments and the eligible member roles, so `working` and `available` are disjoint and counted once across all accessible projects.
-4. The view's monthly row semantics and the handling of operations with `active_products = 0` before displaying coverage and the attention list.
+The old code selected `last_seen_at` in the directory projection but did not prove a five-minute heartbeat. **The redesigned team calculation never reads or uses `last_seen_at`.**
 
-**Gate:** Do not modify the Overview HTML/CSS/JS until these proofs are available. No new database objects are requested at this stage.
+## 2. Row 2 — team line without heartbeat
+
+The line is rendered only after the member-directory, session, and assignment loads complete successfully (`state.teamOverviewReady === true`). If any required load fails, Row 2 is hidden rather than displaying guessed zeroes.
+
+- **يعملون:** distinct active counter membership IDs having an assignment with status `assigned` or `active` in a session whose status is `active`.
+- **متاحون:** active counter memberships with no such active-session assignment.
+- **متوقف:** distinct active counter membership IDs with an assignment status `assigned`, `active`, or `paused` in a session whose status is `paused`. The text is appended only when this count is greater than zero.
+- Member IDs are stored in Sets, preventing multiple assignments or multiple active sessions from counting the same member more than once in the working count.
+- The paused count is a separate paused-session indicator; the prompt does not define it as a mutually exclusive partition from available members.
+
+The assignment status semantics are supported by the live constraints and function definitions: `can_insert_count_entry` accepts `assigned/active`; `count_rotate_session_member` pauses an `assigned/active` assignment and resumes a paused assignment as `assigned`.
+
+## 3. Final Overview data rules
+
+### Row 1 — four clickable monthly numbers
+
+- Month membership is determined from `operation_created_at`, formatted in the `Africa/Cairo` timezone. The selector switches between the current Cairo month and the previous Cairo month.
+- **منتهية:** count of selected-month rows with `operation_status='completed'`.
+- **جارية:** count of selected-month rows with `operation_status='active'`.
+- **تحتاج انتباه:** selected-month rows with status `paused` or `planned`, plus active rows whose measurable coverage is below 70%.
+- **تغطية:** `SUM(counted_products) / SUM(active_products) * 100`, using only rows with `active_products > 0`. The numerator is summed over the same measurable rows. No denominator means the UI displays an em dash, not 0%.
+- Active rows with a zero denominator are not assigned a fabricated coverage and therefore are not added to the low-coverage attention category. Planned and paused rows remain attention rows regardless of denominator.
+- Attention list shows at most five rows, latest operation-created rows first, with operation name, resolved client name, coverage, status, and open action.
+
+### Navigation
+
+- Each Row-1 metric builds an exact `Set` of the matching `session_id` values and opens the existing Operations tab with that ID filter.
+- **عرض الكل** opens Operations filtered to all attention rows in the selected month.
+- **افتح** narrows Operations to the selected session and opens its existing operation detail.
+- **تفاصيل** opens the Members tab.
+- Manual Operations search/filter/reset clears the Overview ID filter so it cannot trap later manual browsing.
+- `+ مهمة جديدة` retains the existing `data-operation-manage` permission gate and the existing create-operation workflow.
+
+## 4. Removed Overview content
+
+Removed from the Overview tab:
+
+- Seven primary KPI cards, five hidden KPI cards, and four active-workspace KPI cards.
+- Doughnut chart, chart legend, and chart-only containers/styles/JS.
+- Advanced filter panel and its project/status/date controls.
+- “عرض تفاصيل إضافية” and all hidden performance table, workspace summary, recent-task and app-link content.
+- Duplicate scope selector `overviewProjectFilter`; the authorized `state.projects` scope is now the only project source.
+- Old Overview KPI/chart/activity IDs and event handlers.
+
+CSS used only by the removed elements was replaced with the new responsive Overview styles. The legacy project renderer still supports other workspace flows; its writes to the removed `projectSummary` / `recentSessions` nodes are now null-guarded, rather than leaving dangling DOM assumptions.
+
+## 5. Static verification and safety
+
+**PASS — source assertions performed before commit:**
+
+- Required new Overview IDs exist; retired Overview IDs and selectors are absent from `countflow-admin.html`.
+- Exact Arabic labels are present in the Overview markup.
+- Team logic uses `role='counter'`, `status='active'`, session status, and assignment status; it contains no `last_seen_at` reference in the renderer.
+- The month calculation uses `Africa/Cairo` and `operation_created_at`.
+- Operations filter integration is keyed by exact session IDs.
+- Existing `data-operation-manage` button guard and operation-create workflow are retained.
+- The existing Operations and Members DOM roots were not redesigned; only the filter handoff needed by Overview clicks was integrated.
+
+**Unit contract updates:** obsolete Overview assertions were replaced with tests for the four metrics, weighted coverage, zero denominators, assignment-based team line, exact labels, removed blocks, Cairo month selection, and exact-session Operations filtering.
+
+**Automated CI / JavaScript parser:** PENDING at this report revision; do not treat the redesign as fully verified until the main-branch quality workflows complete successfully.
+
+**Database:** read-only catalog inspection only. No tables, views, RPCs, migrations, policies, triggers, or business rows changed. No `QA_` rows were created. QA_P3 was not queried for modification or changed. No other app, project, bucket, or repository was touched. No branch was created.

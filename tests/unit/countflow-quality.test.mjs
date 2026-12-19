@@ -1339,15 +1339,11 @@ test("Admin task creation is a dedicated client/branch-first modal with team ass
 });
 
 
-test("Admin overview uses live operation analytics and user-visible filters, without sample KPI data", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /from\('count_operation_overview'\)/);
-  assert.match(admin, /async function loadAdminOverview\(\)/);
-  assert.match(admin, /function renderAdminOverview\(\)/);
-  for (const id of ["overviewProjectFilter", "overviewStatusFilter", "overviewFrom", "overviewTo", "overviewTotalOperations", "overviewEntryEvents", "overviewCoverage", "overviewStatusChart", "overviewPerformanceChart"]) {
-    assert.ok(admin.includes('id="' + id + '"'), "Missing overview element: " + id);
-  }
-  assert.match(admin, /loadAdminOverview\(\)\.catch/);
+test("Admin overview uses the safe operation view and four requested monthly metrics", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/from\('count_operation_overview'\)/);assert.match(admin,/operation_created_at/);assert.match(admin,/active_products/);assert.match(admin,/counted_products/);assert.match(admin,/Africa\/Cairo/);
+ for(const id of ["overviewMonth","overviewCompletedCount","overviewActiveCount","overviewAttentionCount","overviewCoverageCount","overviewTeamLine","overviewAttentionList"])assert.ok(admin.includes('id="'+id+'"'),"Missing Overview element: "+id);
+ assert.match(admin,/loadAdminOverview\(\)\.catch/);
 });
 
 test("Unified item identity retains stable records and owner-only deactivate controls", () => {
@@ -1535,61 +1531,31 @@ test("Admin project bootstrap selects only authenticated-readable project column
   assert.equal(projection.includes("*"), false);
 });
 
-test("Admin overview uses the safe aggregate view and weighted measured coverage", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /db\.from\('count_operation_overview'\)/);
-  assert.match(admin, /const productCoverage=activeProductTotal>0\?Math\.min\(100,countedProductTotal\/activeProductTotal\*100\):null/);
-  assert.match(admin, /overviewCoverageCaption/);
-  assert.match(admin, /overviewRecentActivity/);
-  assert.match(admin, /overviewPerformanceChart/);
-  assert.match(admin, /count_entries/);
-  assert.doesNotMatch(admin, /chart\.js|Chart\.js/i);
+test("Admin overview calculates weighted monthly coverage and excludes zero denominators", () => {
+ const admin=read("countflow-admin.html");assert.match(admin,/db\.from\('count_operation_overview'\)/);assert.match(admin,/const measurableRows=monthRows\.filter\(item=>denominator\(item\)>0\)/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);assert.match(admin,/operation_created_at/);assert.doesNotMatch(admin,/overviewStatusChart|overviewPerformanceChart|overviewRecentActivity/);
 });
-
-test("Admin overview does not report percentages when the measurement denominator is absent", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /activeProductTotal>0\?Math\.min\(100,countedProductTotal\/activeProductTotal\*100\):null/);
-  assert.match(admin, /totalLocationPositions>0\?Math\.min\(100,countedLocationTotal\/totalLocationPositions\*100\):null/);
-  assert.ok(admin.includes("$('overviewCoverage').textContent=detailMetricsAvailable?percent(productCoverage):'—';"));
-  assert.ok(admin.includes("$('overviewLocationCoverage').textContent=detailMetricsAvailable?percent(locationCoverage):'—';"));
+test("Admin Overview team line uses active counter memberships and session assignments, never heartbeat", () => {
+ const admin=read("countflow-admin.html");assert.match(admin,/m\.role==='counter'&&m\.status==='active'/);assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);assert.match(admin,/session\.status==='paused'&&\['assigned','active','paused'\]\.includes\(assignment\.status\)/);assert.match(admin,/count_project_member_directory_v2/);
+ const renderer=admin.slice(admin.indexOf("function renderAdminOverview()"),admin.indexOf("function renderGlobalOperations()"));assert.doesNotMatch(renderer,/last_seen_at/);
 });
-
-test("Admin overview keeps operational navigation and responsive executive dashboard surfaces", () => {
-  const admin = read("countflow-admin.html");
-  for (const id of ["overviewNewOperation","overviewRefresh","overviewProjectFilter","overviewStatusFilter","overviewFrom","overviewTo","overviewReset","overviewStatusChart","overviewRecentActivity","overviewPerformanceChart","projectSummary","recentSessions"]) {
-    assert.ok(admin.includes('id="' + id + '"'), "Missing Admin overview element: " + id);
-  }
-  assert.match(admin, /cf-overview-kpis/);
-  assert.match(admin, /@media\(max-width:520px\)\{\.cf-overview-hero/);
-  assert.match(admin, /data-open-overview-operation/);
+test("Admin overview leaves coverage unavailable when denominator is zero", () => {
+ const admin=read("countflow-admin.html");assert.match(admin,/denominator\(item\)>0\?number\(item\.counted_products\)\/denominator\(item\)\*100:null/);assert.match(admin,/coverageDenominator>0\?coverageNumerator\/coverageDenominator\*100:null/);
+});
+test("Admin overview has only four metrics, team line, and attention list", () => {
+ const admin=read("countflow-admin.html");const start=admin.indexOf('<section id="tab-overview"'),end=admin.indexOf('<section id="tab-clients"',start);assert.ok(start>=0&&end>start);
+ const overview=admin.slice(start,end);for(const id of ["overviewMonth","overviewNewOperation","overviewCompletedCount","overviewActiveCount","overviewAttentionCount","overviewCoverageCount","overviewTeamLine","overviewAttentionList"])assert.ok(overview.includes('id="'+id+'"'),"Missing element "+id);
+ for(const removed of ["overviewProjectFilter","overviewStatusFilter","overviewFrom","overviewTo","overviewAdvancedFilters","overviewMoreDetails","overviewStatusChart","overviewRecentActivity","overviewPerformanceChart","projectSummary","recentSessions"])assert.ok(!overview.includes(removed),"Removed element remains "+removed);
+ for(const label of ["نظرة عامة","هذا الشهر","الشهر السابق","منتهية","جارية","تحتاج انتباه","تغطية","تحتاج انتباهك","عرض الكل","+ مهمة جديدة"])assert.ok(overview.includes(label),"Missing exact label "+label);
+ assert.match(admin,/cf-overview-kpis/);assert.match(admin,/@media\(max-width:520px\)\{\.cf-overview-toolbar/);assert.match(admin,/data-overview-open-operation/);
 });
 
 test("Admin overview launch action opens the existing operation-create workflow and Realtime subscribes to count entries", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /overviewNewOperation'\)\.onclick=\(\)=>\{activateTab\('operations'\);openOperationCreateModal\(\);\}/);
-  assert.match(admin, /'count_sessions','count_members','count_entries'/);
-  assert.match(admin, /reconcileMs:30000/);
-  assert.match(admin, /state\.overviewRealtimeStatus=status/);
+ const admin=read("countflow-admin.html");assert.match(admin,/overviewNewOperation'\)\.onclick=\(\)=>\{state\.operationOverviewSessionIds=null;activateTab\('operations'\);renderGlobalOperations\(\);openOperationCreateModal\(\);\}/);assert.match(admin,/'count_sessions','count_members','count_entries'/);assert.match(admin,/reconcileMs:30000/);assert.match(admin,/state\.overviewRealtimeStatus=status/);
 });
 
-test("Admin overview keeps the first screen simple and moves advanced analytics behind closed details", () => {
-  const admin = read("countflow-admin.html");
-  const start = admin.indexOf('<section id="tab-overview"');
-  const end = admin.indexOf('<section id="tab-clients"', start);
-  assert.ok(start >= 0 && end > start, "Admin overview section must remain present");
-  const overview = admin.slice(start, end);
-  assert.match(overview, /<details class="cf-overview-advanced" id="overviewAdvancedFilters">/);
-  assert.match(overview, /<details class="cf-overview-more" id="overviewMoreDetails">/);
-  assert.doesNotMatch(overview, /<details[^>]*\sopen(?:=|\s|>)/, "Optional details must start collapsed");
-  assert.match(overview, /id="overviewNewOperation"/);
-  assert.match(overview, /id="overviewProjectFilter"/);
-  for (const id of ["overviewTotalOperations", "overviewActiveOperations", "overviewEntryEvents", "overviewCoverage", "overviewStatusChart", "overviewRecentActivity"]) {
-    assert.ok(overview.includes('id="' + id + '"'), "Missing essential dashboard element: " + id);
-  }
-  assert.doesNotMatch(overview, /COUNTING OPERATIONS INTELLIGENCE|صورة تشغيلية موحّدة/);
-  assert.match(overview, /مؤشرات CountFlow لجميع العملاء وملفات التكليف ضمن نطاق صلاحياتك/);
+test("Admin Overview month and task links filter Operations by exact session IDs", () => {
+ const admin=read("countflow-admin.html");assert.match(admin,/overviewMonth'\)\.addEventListener\('change',renderAdminOverview\)/);assert.match(admin,/state\.operationOverviewSessionIds=new Set\(rows\.map\(item=>item\.session_id\)/);assert.match(admin,/state\.operationOverviewSessionIds&&!state\.operationOverviewSessionIds\.has\(x\.id\)/);assert.match(admin,/overviewTeamDetails'\)\.onclick=\(\)=>activateTab\('members'\)/);assert.match(admin,/overviewShowAllAttention'\)\.onclick=\(\)=>openOperationsForRows\(visibleAttention\)/);
 });
-
 
 test("Unified item editor stores base and alternative units while preserving barcode text", () => {
  const admin=read("countflow-admin.html");
@@ -2360,8 +2326,6 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(admin, /count_team_unassign_from_session/);
   assert.match(admin, /count_assign_member_to_session/);
   assert.match(admin, /count_remove_member_from_session/);
-  assert.match(admin, /count_admin_platform_kpis/);
-  assert.match(admin, /overviewActiveTeamPeople/);
   assert.match(admin, /'count_assignments','count_teams','count_team_members','count_session_teams','count_session_team_members'/);
   assert.match(admin, /memberCanCount/);
   assert.match(admin, /countflow-control\.html/);
@@ -2725,42 +2689,14 @@ test("Task creator keeps the first screen minimal and collapses secondary settin
 });
 
 test("Admin Overview keeps a stable platform title separate from the active client workspace", () => {
-  const admin = read("countflow-admin.html");
-  const start = admin.indexOf("function renderProject()");
-  const end = admin.indexOf("function loadProjectRows(", start);
-  assert.ok(start >= 0 && end > start, "Project renderer must be bounded");
-  const projectRenderer = admin.slice(start, end);
-  assert.ok(admin.includes('<h2 id="welcomeTitle">نظرة عامة على المنصة</h2>'));
-  assert.ok(!projectRenderer.includes("welcomeTitle"), "Project context must never replace the platform dashboard title");
-  assert.ok(admin.includes('<label for="overviewProjectFilter">تصفية التحليل حسب مساحة العميل</label>'));
-  assert.ok(admin.includes("<h3>مؤشرات المنصة</h3>"));
-  assert.ok(admin.includes("<h3>ملخص مساحة العمل النشطة</h3>"));
-  assert.ok(admin.includes("<h3>آخر المهام في مساحة العمل النشطة</h3>"));
-  assert.match(admin, /id="operationResultCount">0 مهمة</);
+ const admin=read("countflow-admin.html"),start=admin.indexOf("function renderProject()"),end=admin.indexOf("function loadProjectRows(",start);assert.ok(start>=0&&end>start);
+ const projectRenderer=admin.slice(start,end);assert.ok(admin.includes('<h2 class="cf-overview-title">نظرة عامة</h2>'));assert.ok(!projectRenderer.includes("cf-overview-title"));assert.ok(!admin.includes('overviewProjectFilter'));assert.ok(!admin.includes('overviewMoreDetails'));assert.match(admin,/id="operationResultCount">0 مهمة</);
 });
 
-test("Admin Overview platform KPIs are independent from client and date filters", () => {
-  const admin = read("countflow-admin.html");
-  const loadStart = admin.indexOf("async function loadAdminOverview()");
-  const loadEnd = admin.indexOf("function renderAdminOverview()", loadStart);
-  const renderEnd = admin.indexOf("function renderGlobalOperations()", loadEnd);
-  assert.ok(loadStart >= 0 && loadEnd > loadStart && renderEnd > loadEnd, "Overview functions must be bounded");
-  const load = admin.slice(loadStart, loadEnd);
-  const render = admin.slice(loadEnd, renderEnd);
-  assert.ok(load.includes("count_admin_platform_kpis',{p_project_id:null}"));
-  assert.ok(load.includes("count_sessions').select('id',{count:'exact',head:true}).in('project_id',projectIds)"));
-  assert.ok(load.indexOf("state.platformKpis=platformKpis;")>0 && load.indexOf("state.platformKpis=platformKpis;")<load.indexOf("while(true)"), "Platform aggregates must be retained before bounded detail loading");
-  assert.ok(render.includes("const platformRows=state.overviewRows||[];"));
-  assert.ok(render.includes("const rows=platformRows.filter(item=>"));
-  assert.ok(render.includes("sum(platformRows,'entry_events')"));
-  assert.ok(render.includes("sum(platformRows,'counted_products')"));
-  assert.ok(render.includes("overviewTotalOperations').textContent=fmt(platformKpis.total_operations)"));
-  assert.ok(render.includes("number(platformKpis.active_operations)"));
-  assert.ok(render.includes("number(platformKpis.completed_operations)"));
-  assert.ok(render.includes("detailMetricsAvailable?fmt(totalEntries):'—'"));
-  assert.ok(render.includes("statusOrder.map(key=>({key,label:statusNames[key],count:rows.filter"));
+test("Admin Overview uses one authorized project scope and Cairo operation-created month", () => {
+ const admin=read("countflow-admin.html"),loadStart=admin.indexOf("async function loadAdminOverview()"),loadEnd=admin.indexOf("function renderAdminOverview()",loadStart),renderEnd=admin.indexOf("function renderGlobalOperations()",loadEnd);assert.ok(loadStart>=0&&loadEnd>loadStart&&renderEnd>loadEnd);
+ const load=admin.slice(loadStart,loadEnd),render=admin.slice(loadEnd,renderEnd);assert.ok(load.includes("db.from('count_operation_overview')"));assert.ok(load.includes(".in('project_id',projectIds)"));assert.ok(load.includes("operation_created_at"));assert.ok(!load.includes("count_admin_platform_kpis"));assert.ok(render.includes("Africa/Cairo"));assert.ok(render.includes("const monthRows=(state.overviewRows||[]).filter"));assert.ok(render.includes("const measurableRows=monthRows.filter"));assert.ok(render.includes("const attentionRows=monthRows.filter"));assert.ok(render.includes("state.allMembers"));assert.ok(render.includes("state.allAssignments"));assert.ok(!render.includes("state.project"));
 });
-
 
 test("Admin operations section has one root and balanced list-panel markup", () => {
   const admin = read("countflow-admin.html");
