@@ -1,3 +1,22 @@
+# LATEST HANDOVER ADDENDUM — OVERVIEW DATA / TEAM / TASK RELATIONSHIPS (19 DEC 2026)
+
+**Current disposition:** Live customer data and database relations were checked read-only; the old “0 working / 2 available” semantics were corrected. Source contracts, 294 unit tests, Counter browser E2E, production Quality Gate, and deployed Pages browser E2E all PASS on application commit `5ff0fd157a77a9e578414d939d2adfb0632cd9c7`.
+
+- **Authoritative report:** `Reports/OVERVIEW_DATA_RELATIONSHIP_AUDIT.md`.
+- **Live customer project facts:** 2 active eligible Counter memberships / 2 distinct Counter people; 0 formal teams; 0 Counter memberships in teams; 0 sessions/tasks; 0 team-to-session links; 0 session team snapshots; 0 canonical assignments; 0 count entries. Both eligible Counters have no open assignment. Do not describe them as online/physically present or “available”.
+- **Separate QA:** `QA_P3 Owner Cockpit` has one QA session and one QA count entry; excluded from business Overview. No QA data was changed/deleted.
+- **Data model:** `count_members` project membership is distinct from `count_teams/count_team_members` permanent roster, `count_session_teams` session-team relation, `count_session_team_members` member snapshot, `count_assignments` canonical assignment, and `count_entries` recorded count activity.
+- **Eligibility:** Active project role + `count.entry.create`; deduplicate users by `user_id`; exclude Supervisor and non-Counter roles. Unknown role permission metadata is disclosed, not silently counted.
+- **RLS:** team/assignment reads are scoped to projects with `team.read` or `team.manage`. Member-directory scope is separate. Partial team read coverage displays “تعذر التحقق” instead of zero and disables full-scope details.
+- **Assignment states:** running/planned/paused/review/no open assignment are derived from canonical assignments together with actual session status. They do not represent employee presence.
+- **Integrity:** team snapshot detail validates the canonical assignment ID plus matching member/project/session and active team/session link; mismatches are surfaced. Global live read-only scan found no existing orphaned or mismatched relationship rows.
+- **Metric semantics:** completed month uses server-managed `closed_at`; running/attention use Cairo-local creation month; coverage is “تغطية الكتالوج” (distinct counted products / active project catalogue), not expected session position completion; QA rows excluded.
+- **Pagination:** stable ID tie-breakers added to relationship/assignment paged reads.
+- **CI:** [Counter Quality 50450638365 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50450638365), [Quality Gate 50450638295 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50450638295). The latter verified the exact tested Pages commit and public production browser E2E.
+- **Safety:** No DB DML/DDL, schema, RLS, grant, RPC or QA change. No manual Owner browser sign-in/visual acceptance is claimed; the DB checks were authenticated Owner-context read-only SQL and the UI E2E uses its configured browser fixture.
+
+---
+
 # LATEST HANDOVER ADDENDUM — ADMIN BOOTSTRAP NULL-DOM INCIDENT (19 DEC 2026)
 
 **Current disposition:** Source repair, static audit, source/unit tests, Counter browser E2E, production Quality Gate, and Pages deployment commit-parity verification all PASS. Only a real Owner-account sign-in confirmation remains.
