@@ -1151,24 +1151,29 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   return rows;
  }
  async function loadProjectData(){
-  if(!state.project){clearProjectViews();return;}
+  const requestToken=++state.projectDataRequestToken;
+  const userId=state.user?.id||null,pid=state.project?.id||null;
+  const isCurrent=()=>requestToken===state.projectDataRequestToken&&state.user?.id===userId&&state.project?.id===pid;
+  if(!pid){clearProjectViews();return false;}
   return withTableSkeletons([['memberTable',5,6],['locationTable',5,4],['sessionTable',5,6]],async()=>{
-   const pid=state.project.id;
    const [members,locations,sessions]=await Promise.all([
-    db.from('count_members').select('id,user_id,display_name,username,role,role_id,status,last_seen_at,created_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(500),
+    db.from('count_members').select('id,user_id,display_name,username,role,role_id,status,last_seen_at,created_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(500),
     loadProjectLocations(pid),
-    db.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).limit(200)
+    db.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(200)
    ]);
+   if(!isCurrent())return false;
    for(const [label,res] of [['الأعضاء',members],['الجلسات',sessions]])if(res.error)throw new Error(label+': '+res.error.message);
    state.products=[];state.productTotal=0;state.members=members.data||[];state.locations=locations;state.sessions=sessions.data||[];
    state.productPage=1;state.productQuery=$('catalogSearch').value.trim();state.productScrollTop=0;
    renderProject();
    await Promise.all([loadProductsPage(1,state.productQuery),loadAudit(),loadProductImportHistory()]);
+   if(!isCurrent())return false;
    if(state.workflowSessionId&&state.sessions.some(x=>x.id===state.workflowSessionId))await loadSessionWorkflow(state.workflowSessionId);
+   return isCurrent();
   });
  }
-
- function renderProductImportSessions(){
+ 
+function renderProductImportSessions(){
   const select=$('productImportSession');if(!select)return;
   const keep=select.value;
   const eligible=(state.sessions||[]).filter(s=>['planned','active','paused','review'].includes(s.status));
