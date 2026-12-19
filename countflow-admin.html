@@ -2485,7 +2485,7 @@ async function commitClientCatalogImport(){
  async function loadGlobalRows(table,columns,projectIds,orderColumn){
   const result=[];const chunkSize=80,pageSize=500;
   for(let i=0;i<projectIds.length;i+=chunkSize){const ids=projectIds.slice(i,i+chunkSize);let offset=0;
-   while(true){const {data,error}=await db.from(table).select(columns).in('project_id',ids).order(orderColumn,{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];result.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
+   while(true){const {data,error}=await db.from(table).select(columns).in('project_id',ids).order(orderColumn,{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];result.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
   }
   return result;
  }
@@ -2529,7 +2529,7 @@ async function commitClientCatalogImport(){
    for(let i=0;i<sessionIds.length;i+=80){
     const chunk=sessionIds.slice(i,i+80);let offset=0;
     while(true){
-     const {data,error}=await db.from('count_assignments').select('id,session_id,member_id,status,project_id').in('session_id',chunk).range(offset,offset+999);
+     const {data,error}=await db.from('count_assignments').select('id,session_id,member_id,status,project_id').in('session_id',chunk).order('id',{ascending:true}).range(offset,offset+999);
      if(error)throw error;const page=data||[];
      state.allAssignments.push(...page);
      for(const a of page){if(a.status==='done')continue;state.assignmentCounts[a.session_id]??=new Set();state.assignmentCounts[a.session_id].add(a.member_id);}
