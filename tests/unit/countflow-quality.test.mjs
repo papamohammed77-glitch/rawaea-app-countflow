@@ -3123,7 +3123,7 @@ test("client branch editing confirms persisted rows, handles conflicts, and keep
   assert.match(admin, /type="submit" id="cfClientLocationSave"/);
   assert.match(admin, /if\(String\(error\?\.code\|\|''\)==='23505'\)/);
   assert.match(admin, /form\.addEventListener\('submit',async event=>\{[\s\S]*?catch\(error\)\{[\s\S]*?finally\{/);
-  assert.match(admin, /if\(form\.dataset\.saving==='true'\)return/);
+  assert.match(admin, /if\(!managerOpen\|\|!form\.isConnected\|\|form\.dataset\.saving==='true'\)return/);
   assert.match(admin, /const candidates=kind==='branch'\?\[\]:branchTypes\.includes\(kind\)\?locations\.filter\(x=>x\.location_type==='branch'\)/);
   assert.match(admin, /count_locations'\)\.insert\(\{project_id:targetProjectId,parent_id:parentId/);
   assert.match(admin, /renderLocationRows=render/);
@@ -5187,11 +5187,11 @@ test("Overview separates global account status from project membership role and 
  const detailStart=admin.indexOf("async function renderOverviewTeamDetails()");
  const detailEnd=admin.indexOf("function fmtOverviewNumber",detailStart);
  const detail=admin.slice(detailStart,detailEnd);
- assert.match(detail,/حسابات الدخول — الحالة والدور الافتراضي/);
- assert.match(detail,/عضويات المستخدمين داخل المشاريع/);
- assert.match(detail,/حالة حساب الدخول/);
- assert.match(detail,/roleKey==='supervisor'/);
- assert.match(detail,/roleKey==='auditor'/);
+ assert.match(detail,/حسابات الدخول — ليست عضويات المشروع/);
+ assert.match(detail,/عضويات المشاريع — تفصيل العدد الظاهر خارج النافذة/);
+ assert.match(detail,/هذه الأرقام لا تعني أن جميع الأعضاء عدّادون/);
+ assert.match(detail,/count\.entry\.create/);
+ assert.match(detail,/بعد استبعاد المشرفين والمراقبين/);
 });
 
 
