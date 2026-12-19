@@ -2582,10 +2582,10 @@ async function commitClientCatalogImport(){
   const businessRows=allOverviewRows.filter(item=>!isOverviewQaProject(item));
   const monthRows=businessRows.filter(item=>monthKey(item.operation_created_at)===selectedKey);
   const qaMonthRows=qaRows.filter(item=>monthKey(item.operation_created_at)===selectedKey);
-  const sessionsById=new Map((state.allSessions||[]).map(session=>[session.id,session]));
+  const completionSessionById=new Map((state.allSessions||[]).map(session=>[session.id,session]));
   const completedBusinessRows=businessRows.filter(item=>item.operation_status==='completed');
-  const completedRows=completedBusinessRows.filter(item=>monthKey(sessionsById.get(item.session_id)?.closed_at)===selectedKey);
-  const completionDateMissing=completedBusinessRows.filter(item=>!sessionsById.get(item.session_id)?.closed_at);
+  const completedRows=completedBusinessRows.filter(item=>monthKey(completionSessionById.get(item.session_id)?.closed_at)===selectedKey);
+  const completionDateMissing=completedBusinessRows.filter(item=>!completionSessionById.get(item.session_id)?.closed_at);
   const completionMetricReady=completionDateMissing.length===0;
   const number=value=>Number.isFinite(Number(value))?Number(value):0;
   const denominator=item=>number(item.active_products);
