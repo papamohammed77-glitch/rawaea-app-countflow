@@ -1010,7 +1010,7 @@ test("Supervisor product variance opens all locations with effective counts, var
         createSignedUrls: async (paths: string[]) => ({
           data: paths.map(path => ({
             path,
-            signedUrl: path.includes("QA-SHELF-01")
+            signedUrl: path.includes("00000000-0000-4000-8000-000000000186")
               ? "https://example.invalid/shelf-signed-a"
               : "https://example.invalid/shelf-signed-b",
           })),
