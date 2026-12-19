@@ -5244,10 +5244,12 @@ test("Client location refresh is scoped to its live popup and cannot throw after
  assert.ok(start>=0&&end>start,"Client location manager must remain discoverable.");
  const manager=admin.slice(start,end);
  assert.match(manager,/didOpen:popup=>/);
- assert.match(manager,/const popupElement=id=>popup\?\.querySelector\('#'\+id\)\|\|null/);
- assert.match(manager,/if\(!popup\.isConnected\|\|!locationCount\.isConnected\|\|!locationRows\.isConnected\)return/);
- assert.match(manager,/locationCount\.textContent=/);
- assert.match(manager,/locationRows\.innerHTML=/);
+ assert.match(manager,/didClose:\(\)=>\{managerOpen=false;renderLocationRows=\(\)=>\{\};\}/);
+ assert.match(manager,/if\(!managerOpen\|\|!popup\?\.isConnected\)return/);
+ assert.match(manager,/const currentCount=popup\.querySelector\('#cfClientLocationCount'\),currentRows=popup\.querySelector\('#cfClientLocationRows'\)/);
+ assert.match(manager,/currentCount\.textContent=/);
+ assert.match(manager,/currentRows\.innerHTML=/);
+ assert.doesNotMatch(manager,/locationCount\.textContent=/);
  assert.doesNotMatch(manager,/\$\('cfClientLocation(?:Count|Rows|Feedback)'\)\.textContent/);
  assert.match(manager,/branch:'فرع'/);
  assert.match(manager,/store:'متجر'/);
@@ -5287,4 +5289,26 @@ test("Client detail displays persisted branch, store and warehouse records from 
  assert.match(summary,/host\.isConnected/);
  assert.match(admin,/id="cfClientLocationSummary"/);
  assert.match(admin,/renderClientLocationSummary\(client\.id,popup\)/);
+});
+
+
+test("Overview team details reconcile the visible summary and distinguish people from assignment rows", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("async function renderOverviewTeamDetails()");
+ const end=admin.indexOf("\n function fmtOverviewNumber",start);
+ assert.ok(start>=0&&end>start,"Overview drill-down renderer must exist.");
+ const detail=admin.slice(start,end);
+ assert.match(admin,/aria-controls="overviewTeamDetailsModal">تفصيل الفريق والمهام<\/button>/);
+ assert.match(detail,/مطابقة الملخص الخارجي/);
+ assert.match(detail,/metric\('العدّادون المؤهلون',x\.eligible\)/);
+ assert.match(detail,/metric\('الفرق النشطة',model\.activeTeams\)/);
+ assert.match(detail,/metric\('عضويات العدّادين في الفرق',model\.activeCounterTeamMemberships\)/);
+ assert.match(detail,/metric\('عدّادون داخل فرق',model\.counterTeamPeople\)/);
+ assert.match(detail,/rows\.flatMap\(person=>person\.assignments\.map/);
+ assert.match(detail,/الملخص الخارجي يعدّ الأشخاص الفريدين/);
+ assert.match(detail,/cf-overview-membership-role-table/);
+ assert.match(detail,/cf-overview-team-roster-table/);
+ assert.match(detail,/cf-overview-counter-table/);
+ assert.match(detail,/cf-overview-assignment-table/);
+ assert.doesNotMatch(detail,/cf-overview-account-table/);
 });
