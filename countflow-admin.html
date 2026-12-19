@@ -420,11 +420,11 @@
      </div>
      <div id="overviewTeamLine" class="cf-overview-team-line" hidden>
       <div class="cf-overview-team-copy"><span id="overviewTeamText" class="cf-overview-team-text"></span><small id="overviewTeamPopulationText" class="cf-overview-team-basis">حساب المستخدم وعضويته في كل مشروع حالتان منفصلتان.</small><small id="overviewTeamBasis" class="cf-overview-team-basis">يعرض الإسناد المسجل في قاعدة البيانات، وليس اتصال الموظف أو وجوده الميداني.</small></div>
-      <button id="overviewTeamDetails" class="cf-overview-team-link" type="button" aria-haspopup="dialog" aria-controls="overviewTeamDetailsModal">تفاصيل الإسناد</button>
+      <button id="overviewTeamDetails" class="cf-overview-team-link" type="button" aria-haspopup="dialog" aria-controls="overviewTeamDetailsModal">تفصيل الفريق والمهام</button>
      </div>
      <div id="overviewTeamDetailsModal" class="dialog-backdrop hidden cf-overview-team-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="overviewTeamDetailsTitle">
       <div class="dialog-card">
-       <div class="headrow"><div><h3 id="overviewTeamDetailsTitle">تفاصيل إسناد العدادين</h3><p id="overviewTeamDetailsSummary" class="hint">الفريق المسجل في المشروع مستقل عن إسناد الشخص إلى مهمة.</p></div><button id="overviewTeamDetailsClose" type="button" class="soft">إغلاق</button></div>
+       <div class="headrow"><div><h3 id="overviewTeamDetailsTitle">تفصيل مؤشرات الفريق والمهام</h3><p id="overviewTeamDetailsSummary" class="hint">الفريق المسجل في المشروع مستقل عن إسناد الشخص إلى مهمة.</p></div><button id="overviewTeamDetailsClose" type="button" class="soft">إغلاق</button></div>
        <div id="overviewTeamDetailsContent" class="tablewrap"><div class="empty">جارٍ تجهيز بيانات الفريق…</div></div>
       </div>
      </div>
@@ -2908,90 +2908,57 @@ async function commitClientCatalogImport(){
   });
  }
  async function renderOverviewTeamDetails(){
+  const summary=$('overviewTeamDetailsSummary'),content=$('overviewTeamDetailsContent');
+  if(!summary||!content)return;
   const model=getOverviewAssignmentModel();
-  if(!state.teamRosterScopeReady){
-   $('overviewTeamDetailsSummary').textContent='لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي؛ لم يتم استنتاج غياب الفرق من بيانات غير مقروءة.';
-   $('overviewTeamDetailsContent').innerHTML='<div class="cf-overview-empty">تعذر التحقق من سجل الفرق ضمن الصلاحيات الحالية.</div>';
-   return;
-  }
-  $('overviewTeamDetailsContent').innerHTML='<div class="empty">جار تحميل روابط الفريق والمهمة من قاعدة البيانات…</div>';
+  if(!state.teamRosterScopeReady){summary.textContent='لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي؛ لم يتم استنتاج غياب الفرق من بيانات غير مقروءة.';content.innerHTML='<div class="cf-overview-empty">تعذر التحقق من سجل الفرق ضمن الصلاحيات الحالية.</div>';return;}
+  content.innerHTML='<div class="empty">جار تحميل روابط الفريق والمهمة من قاعدة البيانات…</div>';
   const [sessionTeamLinks,sessionTeamMembers]=model.teamScopeProjectIds.length?await Promise.all([
    loadGlobalRows('count_session_teams','id,project_id,session_id,team_id,status,created_at,removed_at',model.teamScopeProjectIds,'created_at'),
    loadGlobalRows('count_session_team_members','id,project_id,session_team_id,member_id,assignment_id,assignment_origin,status,created_at,removed_at',model.teamScopeProjectIds,'created_at')
   ]):[[],[]];
-  const sessionTeamById=new Map(sessionTeamLinks.map(link=>[link.id,link]));
-  const canonicalAssignmentById=new Map((state.allAssignments||[]).map(assignment=>[assignment.id,assignment]));
-  const snapshotByAssignmentId=new Map(),invalidSnapshotAssignmentIds=new Set();
-  let invalidTeamLinks=0,invalidTeamSnapshots=0;
-  for(const link of sessionTeamLinks){
-   const team=model.teamById.get(link.team_id),session=model.sessionsById.get(link.session_id);
-   if(link.status==='active'&&(!team||team.status!=='active'||team.project_id!==link.project_id||!session||session.project_id!==link.project_id||!['planned','active','paused','review'].includes(session.status)))invalidTeamLinks++;
-  }
+  const sessionTeamById=new Map(sessionTeamLinks.map(link=>[link.id,link])),canonicalAssignmentById=new Map((state.allAssignments||[]).map(assignment=>[assignment.id,assignment]));
+  const snapshotByAssignmentId=new Map(),invalidSnapshotAssignmentIds=new Set(),invalidTeamLinkIds=new Set();let invalidTeamLinks=0,invalidTeamSnapshots=0;
+  for(const link of sessionTeamLinks){const team=model.teamById.get(link.team_id),session=model.sessionsById.get(link.session_id);if(link.status==='active'&&(!team||team.status!=='active'||team.project_id!==link.project_id||!session||session.project_id!==link.project_id||!['planned','active','paused','review'].includes(session.status))){invalidTeamLinks++;invalidTeamLinkIds.add(link.id);}}
   for(const snapshot of sessionTeamMembers){
    if(snapshot.status==='removed')continue;
-   const link=sessionTeamById.get(snapshot.session_team_id);
-   const team=link?model.teamById.get(link.team_id):null;
-   const assignment=snapshot.assignment_id?canonicalAssignmentById.get(snapshot.assignment_id):null;
-   const session=link?model.sessionsById.get(link.session_id):null;
+   const link=sessionTeamById.get(snapshot.session_team_id),team=link?model.teamById.get(link.team_id):null,assignment=snapshot.assignment_id?canonicalAssignmentById.get(snapshot.assignment_id):null,session=link?model.sessionsById.get(link.session_id):null;
    const valid=Boolean(snapshot.assignment_id&&link&&link.status==='active'&&link.project_id===snapshot.project_id&&team&&team.status==='active'&&team.project_id===snapshot.project_id&&session&&session.id===link.session_id&&session.project_id===snapshot.project_id&&assignment&&assignment.project_id===snapshot.project_id&&assignment.member_id===snapshot.member_id&&assignment.session_id===link.session_id);
-   if(!valid){
-    invalidTeamSnapshots++;
-    if(snapshot.assignment_id)invalidSnapshotAssignmentIds.add(snapshot.assignment_id);
-    continue;
-   }
-   snapshotByAssignmentId.set(snapshot.assignment_id,{team,origin:snapshot.assignment_origin,status:snapshot.status,memberId:snapshot.member_id,projectId:snapshot.project_id,sessionId:link.session_id});
+   if(!valid){invalidTeamSnapshots++;if(snapshot.assignment_id)invalidSnapshotAssignmentIds.add(snapshot.assignment_id);continue;}
+   snapshotByAssignmentId.set(snapshot.assignment_id,{team,origin:snapshot.assignment_origin});
   }
   const priority={running:0,paused:1,planned:2,review:3,integrity:4,unassigned:5};
+  const statusLabels={running:'مهمة جارية',planned:'مهمة مخططة',paused:'مهمة متوقفة',review:'قيد المراجعة',integrity:'علاقة تحتاج مراجعة',unassigned:'بلا إسناد مفتوح'};
   const rows=[...model.people.values()].map(person=>{
    const tasks=person.assignments.map(row=>{
-    const label=row.session?.name||'مهمة غير معروفة';
-    const source=snapshotByAssignmentId.get(row.assignment.id);
-    const invalidTeamLink=invalidSnapshotAssignmentIds.has(row.assignment.id);
-    const sourceLabel=invalidTeamLink?'تعارض في ربط لقطة الفريق بالإسناد الأساسي — يحتاج مراجعة':
-      source?.origin==='team_created'?'إسناد أنشأه الفريق: '+source.team.name:
-      source?.origin==='preexisting'?'إسناد فردي سابق؛ الفريق ارتبط بالمهمة لاحقاً':'إسناد فردي';
-    const statusLabels={running:'مهمة جارية',planned:'مهمة مخططة',paused:'مهمة متوقفة',review:'قيد المراجعة',integrity:'علاقة تحتاج مراجعة'};
-    return statusLabels[row.bucket]+': '+label+' — '+sourceLabel;
+    const source=snapshotByAssignmentId.get(row.assignment.id),origin=invalidSnapshotAssignmentIds.has(row.assignment.id)?'تعارض في ربط لقطة الفريق بالإسناد الأساسي — يحتاج مراجعة':source?.origin==='team_created'?'إسناد أنشأه الفريق: '+source.team.name:source?.origin==='preexisting'?'إسناد فردي سابق؛ الفريق ارتبط بالمهمة لاحقاً':'إسناد فردي';
+    return (statusLabels[row.bucket]||row.bucket)+': '+(row.session?.name||'مهمة غير معروفة')+' — '+origin;
    });
    const projectNames=[...new Set(person.memberships.map(member=>(state.projects||[]).find(item=>item.id===member.project_id)?.name||'مساحة غير مسماة'))];
    return {...person,projectNames,teamNames:[...person.teams],tasksText:tasks.join('، ')||'لا يوجد إسناد مفتوح حالياً'};
   }).sort((a,b)=>priority[a.status]-priority[b.status]||a.name.localeCompare(b.name,'ar'));
-  const x=model.counts;
-  const membership=model.membershipCounts,account=model.accountCounts,roleCount=key=>membership.byRole[key]?.memberships||0;
-  $('overviewTeamDetailsSummary').textContent=(account.available?'حسابات الدخول: '+fmtOverviewNumber(account.total)+' (نشطة '+fmtOverviewNumber(account.active)+' · متوقفة '+fmtOverviewNumber(account.paused)+') · بلا عضوية مشروع: '+fmtOverviewNumber(account.withoutProjectMembership)+' · ':'')+'عضويات المشاريع: '+fmtOverviewNumber(membership.total)+' · أشخاص فريدون: '+fmtOverviewNumber(membership.uniquePeople)+' · عدّادون مؤهلون: '+fmtOverviewNumber(x.eligible)+' · فرق نشطة: '+fmtOverviewNumber(model.activeTeams)+' · عضويات عدّادين بفرق: '+fmtOverviewNumber(model.activeCounterTeamMemberships)+'. عضوية المشروع تختلف عن حساب الدخول، وعضوية الفريق تختلف عن إسناد المهمة. روابط فرق غير صالحة: '+fmtOverviewNumber(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة: '+fmtOverviewNumber(invalidTeamSnapshots)+'.';
-  if(model.unknownEligibilityMemberships)$('overviewTeamDetailsSummary').textContent+=' تعذر التحقق من أهلية '+fmtOverviewNumber(model.unknownEligibilityMemberships)+' عضوية أخرى.';
-  const membershipStatusLabel=status=>({active:'نشطة',paused:'متوقفة',removed:'مسحوبة'})[status]||status||'غير محددة';
-  const eligibilityLabel=member=>{
-   if(member.status!=='active')return 'ليست عضوية نشطة';
-   const role=(state.roles||[]).find(item=>item.id===member.role_id);
-   const roleKey=role?.role_key||member.role||'';
-   if(roleKey==='supervisor')return 'عضوية مشرف — ليست عدّاداً';
-   if(roleKey==='auditor')return 'عضوية مراقب — ليست عدّاداً';
-   const result=overviewCountEligibility(member);
-   return result==='eligible'?'عداد مؤهل':result==='unknown'?'تعذر التحقق من صلاحية العد':'غير مؤهل للعد';
-  };
-  const projectName=id=>(state.projects||[]).find(project=>project.id===id)?.name||'مشروع خارج النطاق المعروض';
-  const memberRoleName=member=>{
-   const role=(state.roles||[]).find(item=>item.id===member.role_id);
-   return role?.name||member.role_name||({counter:'مسؤول الجرد',supervisor:'مشرف الجرد',auditor:'المراقب / المراجع'}[member.role]||member.role||'دور غير محدد');
-  };
-  const accountPopulationHtml=account.available
-   ?'<section class="cf-overview-population-section"><h4>حسابات الدخول — الحالة والدور الافتراضي</h4><p class="hint">هذه الحسابات ليست هي عضويات المشروع. الدور الافتراضي للحساب لا يستبدل الدور المعيّن له داخل كل مشروع.</p><table class="cf-overview-team-table cf-overview-account-table"><thead><tr><th>الحساب</th><th>حالة الحساب</th><th>الدور الافتراضي</th><th>عضويات المشاريع الفعلية</th></tr></thead><tbody>'+model.accountRows.map(row=>{
-    const memberships=model.membershipRows.filter(member=>member.user_id===row.user_id);
-    const membershipText=memberships.length?memberships.map(member=>esc(projectName(member.project_id))+' — '+esc(memberRoleName(member))+' — '+esc(membershipStatusLabel(member.status))).join('<br>'):'<span class="muted">لا توجد عضوية مشروع ظاهرة لهذا الحساب</span>';
-    return '<tr><td><b>'+esc(row.display_name||'حساب دون اسم')+'</b><span class="sub" dir="auto">'+esc(row.email||'—')+'</span></td><td>'+clientStatusPill(row.status)+'</td><td>'+esc(row.role_name||row.role_key||'—')+'</td><td>'+membershipText+'</td></tr>';
-   }).join('')+'</tbody></table><p class="hint">حسابات بلا عضوية مشروع: '+fmtOverviewNumber(account.withoutProjectMembership)+'. هذه الحسابات لا تظهر في شريط العدّادين لمجرد إنشائها.</p></section>'
-   :'<section class="cf-overview-population-section"><h4>حسابات الدخول</h4><p class="hint">قائمة الحسابات العامة غير متاحة ضمن صلاحيات هذه الجلسة؛ يعرض الجدول التالي عضويات المشاريع المقروءة فقط.</p></section>';
-  const membershipHtml='<section class="cf-overview-population-section"><h4>عضويات المستخدمين داخل المشاريع</h4><p class="hint">كل صف عضوية مستقلة. قد يكون للحساب الواحد عضويات متعددة في مشاريع مختلفة، وقد يختلف دوره أو حالته من مشروع إلى آخر.</p><table class="cf-overview-team-table cf-overview-member-table"><thead><tr><th>المستخدم</th><th>المشروع</th><th>دور العضوية</th><th>حالة العضوية</th><th>أهلية العد</th><th>حالة حساب الدخول</th></tr></thead><tbody>'+model.membershipRows.map(member=>{
-   const accountRow=model.accountByUserId.get(member.user_id);
-   return '<tr><td><b>'+esc(member.display_name||'عضو دون اسم')+'</b><span class="sub" dir="auto">'+esc(member.email||'—')+'</span></td><td>'+esc(projectName(member.project_id))+'</td><td>'+esc(memberRoleName(member))+'</td><td>'+esc(membershipStatusLabel(member.status))+'</td><td>'+esc(eligibilityLabel(member))+'</td><td>'+esc(accountRow?clientStatusLabel(accountRow.status):'غير متاح في دليل الحسابات')+'</td></tr>';
-  }).join('')+'</tbody></table></section>';
-  const statusLabels={running:'مسند لمهمة جارية',planned:'مسند لمهمة مخططة',paused:'مسند لمهمة متوقفة',review:'مسند لمهمة قيد المراجعة',integrity:'تحتاج مراجعة العلاقة',unassigned:'بلا إسناد مفتوح'};
-  const counterHtml='<section class="cf-overview-population-section"><h4>العدادون المؤهلون وإسنادهم</h4><p class="hint">هذا الجدول يضم فقط العضويات النشطة ذات صلاحية count.entry.create، بعد استبعاد المشرفين والمراقبين.</p>'+(rows.length
-   ?'<table class="cf-overview-team-table cf-overview-counter-table"><thead><tr><th>العداد</th><th>المشروع</th><th>الفرق المسجل بها</th><th>حالة الإسناد</th><th>إسنادات المهام المحفوظة</th></tr></thead><tbody>'+rows.map(person=>'<tr><td><b>'+esc(person.name)+'</b></td><td>'+esc(person.projectNames.join('، ')||'—')+'</td><td>'+esc(person.teamNames.join('، ')||'لا ينتمي إلى فريق مسجل')+'</td><td><span class="team-state '+person.status+'">'+statusLabels[person.status]+'</span></td><td>'+esc(person.tasksText)+'</td></tr>').join('')+'</tbody></table>'
-   :'<div class="cf-overview-empty">لا توجد عضويات عدّ مؤكدة الصلاحية ضمن نطاق صلاحياتك.</div>')+'</section>';
-  $('overviewTeamDetailsContent').innerHTML=accountPopulationHtml+membershipHtml+counterHtml;
+  const x=model.counts,membership=model.membershipCounts,account=model.accountCounts,fmt=fmtOverviewNumber,projectName=id=>(state.projects||[]).find(project=>project.id===id)?.name||'مشروع خارج النطاق المعروض';
+  const metric=(label,value)=>'<article class="stat"><small>'+label+'</small><strong>'+fmt(value)+'</strong></article>';
+  const roleRows=Object.values(membership.byRole).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  const roleHtml='<section class="cf-overview-population-section"><h4>عضويات المشاريع — تفصيل العدد الظاهر خارج النافذة</h4><p class="hint">كل صف هنا عضوية مستقلة، وليس شخصاً فريداً. قد يظهر الشخص نفسه في أكثر من مشروع. هذه الأرقام لا تعني أن جميع الأعضاء عدّادون.</p><div class="cf-role-stat-grid">'+metric('إجمالي العضويات',membership.total)+metric('عضويات نشطة',membership.active)+metric('أشخاص فريدون',membership.uniquePeople)+metric('عضويات غير نشطة',membership.paused+membership.removed+membership.other)+'</div><table class="cf-overview-team-table cf-overview-membership-role-table"><thead><tr><th>دور العضوية</th><th>كل العضويات</th><th>النشطة</th><th>أشخاص فريدون</th></tr></thead><tbody>'+(roleRows.length?roleRows.map(group=>'<tr><td>'+esc(group.name)+'</td><td>'+fmt(group.memberships)+'</td><td>'+fmt(group.active)+'</td><td>'+fmt(group.uniqueUsers)+'</td></tr>').join(''):'<tr><td colspan="4">لا توجد عضويات ضمن النطاق.</td></tr>')+'</tbody></table></section>';
+  const accountHtml=account.available?'<section class="cf-overview-population-section"><h4>حسابات الدخول — ليست عضويات المشروع</h4><p class="hint">هذه الأرقام تخص حسابات الدخول الفريدة، ولا تضاف إلى عدد العدّادين أو الفرق.</p><div class="cf-role-stat-grid">'+metric('حسابات الدخول',account.total)+metric('حسابات نشطة',account.active)+metric('حسابات متوقفة',account.paused)+metric('بلا عضوية مشروع',account.withoutProjectMembership)+'</div></section>':'<section class="cf-overview-population-section"><h4>حسابات الدخول</h4><p class="hint">دليل حسابات الدخول غير متاح ضمن صلاحيات هذه الجلسة؛ لم تُعرض أعداد افتراضية.</p></section>';
+  const activeTeamRows=[...model.teamById.values()].filter(team=>team.status==='active').map(team=>{
+   const roster=(state.allTeamMembers||[]).filter(row=>row.status==='active'&&row.team_id===team.id&&row.project_id===team.project_id).map(row=>model.eligibleMembershipById.get(row.member_id)).filter(Boolean);
+   const links=sessionTeamLinks.filter(link=>link.team_id===team.id&&link.project_id===team.project_id&&link.status==='active');
+   const taskNames=links.map(link=>invalidTeamLinkIds.has(link.id)?'رابط يحتاج مراجعة':model.sessionsById.get(link.session_id)?.name||'مهمة غير متاحة');return {team,roster,taskNames};
+  }).sort((a,b)=>a.team.name.localeCompare(b.team.name,'ar'));
+  const teamHtml='<section class="cf-overview-population-section"><h4>الفرق المسجلة والربط بالمهام</h4><p class="hint">عدد الفرق وعضويات العدّادين هنا هو نفس العدد المعروض في الملخص الخارجي. ربط الفريق بمهمة يظهر مستقلاً عن عضوية الفريق الدائمة.</p>'+(activeTeamRows.length?'<table class="cf-overview-team-table cf-overview-team-roster-table"><thead><tr><th>الفريق</th><th>المشروع</th><th>العدّادون المؤهلون في الفريق</th><th>مهام الفريق المرتبطة</th></tr></thead><tbody>'+activeTeamRows.map(item=>'<tr><td><b>'+esc(item.team.name)+'</b><span class="sub" dir="ltr">'+esc(item.team.code||'—')+'</span></td><td>'+esc(projectName(item.team.project_id))+'</td><td>'+fmt(item.roster.length)+(item.roster.length?'<span class="sub">'+item.roster.map(member=>esc(member.display_name||member.username||'عضو دون اسم')).join('، ')+'</span>':'<span class="sub">لا توجد عضوية عدّاد مؤهلة</span>')+'</td><td>'+esc(item.taskNames.join('، ')||'لا توجد مهمة مرتبطة')+'</td></tr>').join('')+'</tbody></table>':'<div class="cf-overview-empty">لا توجد فرق نشطة مسجلة في نطاق المشاريع الحالي.</div>')+'<p class="hint">روابط الفرق النشطة إلى المهام: '+fmt(sessionTeamLinks.filter(link=>link.status==='active').length)+' · لقطات أعضاء الفريق غير المسحوبة: '+fmt(sessionTeamMembers.filter(row=>row.status!=='removed').length)+'.</p></section>';
+  const counterHtml='<section class="cf-overview-population-section"><h4>العدّادون المؤهلون — نفس الأشخاص المحسوبين في الملخص</h4><p class="hint">يضم هذا الجدول الأشخاص الفريدين ذوي عضوية نشطة وصلاحية count.entry.create، بعد استبعاد المشرفين والمراقبين. يُحسب كل شخص مرة واحدة حسب أعلى حالة إسناد؛ وقد يكون له أكثر من إسناد محفوظ.</p>'+(rows.length?'<table class="cf-overview-team-table cf-overview-counter-table"><thead><tr><th>العدّاد</th><th>المشاريع</th><th>الفرق المسجل بها</th><th>الحالة المحسوبة</th><th>تفاصيل المهام المفتوحة</th></tr></thead><tbody>'+rows.map(person=>'<tr><td><b>'+esc(person.name)+'</b></td><td>'+esc(person.projectNames.join('، ')||'—')+'</td><td>'+esc(person.teamNames.join('، ')||'لا ينتمي إلى فريق مسجل')+'</td><td><span class="team-state '+person.status+'">'+statusLabels[person.status]+'</span></td><td>'+esc(person.tasksText)+'</td></tr>').join('')+'</tbody></table>':'<div class="cf-overview-empty">لا توجد عضويات عدّ مؤكدة الصلاحية ضمن نطاق صلاحياتك.</div>')+'</section>';
+  const assignmentRows=rows.flatMap(person=>person.assignments.map(row=>{
+   const source=snapshotByAssignmentId.get(row.assignment.id),sourceLabel=invalidSnapshotAssignmentIds.has(row.assignment.id)?'تعارض لقطة الفريق مع الإسناد الأساسي':source?.origin==='team_created'?'أنشأه الفريق: '+source.team.name:source?.origin==='preexisting'?'إسناد فردي سابق؛ رُبط الفريق لاحقاً':'إسناد فردي';return {person,row,sourceLabel};
+  }));
+  const assignmentHtml='<section class="cf-overview-population-section"><h4>سجل الإسنادات الفعلية — صف لكل إسناد محفوظ</h4><p class="hint">هذا الجدول يعدّ سجلات الإسناد، بينما الملخص الخارجي يعدّ الأشخاص الفريدين. لذلك قد يختلف عدد صفوفه عن عدد الأشخاص إذا كان للشخص أكثر من مهمة.</p>'+(assignmentRows.length?'<table class="cf-overview-team-table cf-overview-assignment-table"><thead><tr><th>العدّاد</th><th>المشروع</th><th>المهمة</th><th>حالة الإسناد</th><th>مصدر الإسناد</th></tr></thead><tbody>'+assignmentRows.map(item=>'<tr><td>'+esc(item.person.name)+'</td><td>'+esc(projectName(item.row.assignment.project_id))+'</td><td>'+esc(item.row.session?.name||'مهمة غير معروفة')+'</td><td>'+esc(statusLabels[item.row.bucket]||item.row.bucket)+'</td><td>'+esc(item.sourceLabel)+'</td></tr>').join('')+'</tbody></table>':'<div class="cf-overview-empty">لا توجد سجلات إسناد مفتوحة محفوظة في count_assignments.</div>')+'</section>';
+  summary.textContent='مطابقة الملخص الخارجي: '+fmt(x.eligible)+' عدّاد مؤهل · '+fmt(model.activeTeams)+' فريق نشط · '+fmt(model.activeCounterTeamMemberships)+' عضوية عدّاد في فريق · '+fmt(model.counterTeamPeople)+' عدّاد داخل الفرق · '+fmt(x.running)+' جارية · '+fmt(x.planned)+' مخططة · '+fmt(x.paused)+' متوقفة · '+fmt(x.review)+' قيد المراجعة · '+fmt(x.unassigned)+' بلا إسناد مفتوح. عضويات المشاريع: '+fmt(membership.total)+'؛ أشخاص فريدون: '+fmt(membership.uniquePeople)+'.';
+  if(model.unknownEligibilityMemberships)summary.textContent+=' تعذر التحقق من أهلية '+fmt(model.unknownEligibilityMemberships)+' عضوية.';
+  summary.textContent+=' روابط فرق غير صالحة: '+fmt(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة: '+fmt(invalidTeamSnapshots)+'.';
+  content.innerHTML='<section class="cf-overview-population-section"><h4>مطابقة مؤشرات الفريق مع الملخص الخارجي</h4><div class="cf-role-stat-grid">'+metric('العدّادون المؤهلون',x.eligible)+metric('الفرق النشطة',model.activeTeams)+metric('عضويات العدّادين في الفرق',model.activeCounterTeamMemberships)+metric('عدّادون داخل فرق',model.counterTeamPeople)+metric('أشخاص لديهم مهمة جارية',x.running)+metric('أشخاص لديهم مهمة مخططة',x.planned)+metric('أشخاص بمهمة متوقفة',x.paused)+metric('أشخاص قيد المراجعة',x.review)+metric('بلا إسناد مفتوح',x.unassigned)+'</div><p class="hint">التوزيع حسب حالة الشخص وليس عدد المهام. إذا كان للشخص أكثر من إسناد، يظهر كل سجل في جدول «سجل الإسنادات الفعلية» أدناه، بينما يُحسب الشخص مرة واحدة في الملخص.</p></section>'+roleHtml+accountHtml+teamHtml+counterHtml+assignmentHtml+'<section class="cf-overview-population-section"><h4>سلامة العلاقات</h4><p class="hint">روابط فرق غير صالحة: '+fmt(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة مع الإسناد الأساسي: '+fmt(invalidTeamSnapshots)+'. لا تُحتسب العلاقة غير المتطابقة كإسناد فريق صحيح.</p></section>';
  }
+
  function fmtOverviewNumber(value){return Number(value||0).toLocaleString('ar-EG');}
  function renderGlobalOperations(){
   const rawSessions=state.allSessions||[];
@@ -4584,16 +4551,17 @@ async function openClientLocations(clientId,options={}){
   const workspace=workspaces.find(x=>x.code===canonicalCode)||(workspaces.length===1?workspaces[0]:null);
   if(workspaces.length>1&&!workspaces.some(x=>x.code===canonicalCode))throw new Error('لدى العميل أكثر من مساحة بيانات تاريخية دون مساحة أساسية معتمدة. لم يتم دمجها أو تعديلها.');
   let projectId=workspace?.id||null;
-  let locations=[],renderLocationRows=()=>{};
+  let locations=[],renderLocationRows=()=>{},managerOpen=true;
   const canAddLocations=client.status==='active';
   const refresh=async()=>{
-   locations=projectId?await loadProjectLocations(projectId):[];
+   const refreshed=projectId?await loadProjectLocations(projectId):[];
+   locations=refreshed;
    if(state.project?.id===projectId&&projectId){state.locations=locations;renderLocations();renderTaskLocationOptions();}
-   renderLocationRows();
+   if(managerOpen)renderLocationRows();
   };
   const locationTypeOptions=Object.entries({branch:'فرع',site:'موقع',store:'متجر',warehouse:'مستودع',floor:'دور',department:'قسم',zone:'منطقة',aisle:'ممر',rack:'رف تخزين',shelf:'رف',bin:'خانة',role:'موقع مخصص'}).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
   const html='<div class="cf-client-location-manager" dir="rtl"><div class="cf-client-modal-head"><div><b>فروع ومواقع '+esc(client.name)+'</b><small>'+esc(client.code)+'</small></div><button id="cfClientLocationsClose" type="button" class="soft">إغلاق</button></div><div class="cf-client-location-form"><form id="cfClientLocationForm" class="fields"><input id="cfClientLocationEditId" type="hidden"><div class="field"><label for="cfClientLocationType">نوع السجل</label><select id="cfClientLocationType" '+(canAddLocations?'':'disabled')+'>'+locationTypeOptions+'</select></div><div class="field"><label for="cfClientLocationParent">يتبع</label><select id="cfClientLocationParent" '+(canAddLocations?'':'disabled')+'><option value="">مستوى العميل — فرع رئيسي</option></select></div><div class="field"><label for="cfClientLocationCode">الكود</label><input id="cfClientLocationCode" maxlength="80" dir="ltr" placeholder="يُنشأ تلقائياً عند تركه فارغاً" '+(canAddLocations?'':'disabled')+'></div><div class="field"><label for="cfClientLocationName">الاسم</label><input id="cfClientLocationName" required maxlength="150" placeholder="مثال: سيتي سنتر الإسكندرية" '+(canAddLocations?'':'disabled')+'></div><div class="field full actions"><button id="cfClientLocationCancelEdit" class="soft" type="button" hidden>إلغاء التعديل</button><button type="submit" id="cfClientLocationSave" class="primary" '+(canAddLocations?'':'disabled')+'>'+(canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع')+'</button></div></form><p id="cfClientLocationFeedback" class="hint" role="status" aria-live="polite"></p></div><div class="cf-client-location-list"><div class="headrow"><h4>الفروع والمواقع المسجلة</h4><span id="cfClientLocationCount" class="hint"></span></div><div id="cfClientLocationRows" class="tablewrap" aria-live="polite"></div></div><p class="hint">التعديل يغيّر الاسم فقط ويحافظ على هوية الفرع والموقع والعمليات السابقة المرتبطة به. لا يمكن حذف أو نقل المواقع التاريخية من هذه الشاشة.</p></div>';
-  window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didOpen:popup=>{
+  window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didClose:()=>{managerOpen=false;renderLocationRows=()=>{};},didOpen:popup=>{
    // Scope modal lookups to this popup; async refreshes may finish after it closes.
    const popupElement=id=>popup?.querySelector('#'+id)||null;
    const feedback=popupElement('cfClientLocationFeedback'),locationCount=popupElement('cfClientLocationCount'),locationRows=popupElement('cfClientLocationRows');
@@ -4602,6 +4570,7 @@ async function openClientLocations(clientId,options={}){
    const branchTypes=['site','store','warehouse'];
    const depthOf=x=>{let depth=0,current=x,guard=0;while(current?.parent_id&&guard++<12){depth++;current=locations.find(y=>y.id===current.parent_id);}return depth;};
    const renderParents=()=>{
+    if(!managerOpen||!type?.isConnected||!parent?.isConnected)return;
     const kind=type.value,previous=parent.value;
     const candidates=kind==='branch'?[]:branchTypes.includes(kind)?locations.filter(x=>x.location_type==='branch'):[...locations];
     const placeholder=kind==='branch'?'مستوى العميل — فرع رئيسي':'اختر الموقع الأب';
@@ -4610,22 +4579,26 @@ async function openClientLocations(clientId,options={}){
     parent.disabled=kind==='branch'||!canAddLocations||Boolean(editId.value);
    };
    const resetEditor=()=>{
-    form.reset();editId.value='';if(feedback)feedback.textContent='';type.disabled=!canAddLocations;code.disabled=!canAddLocations;name.disabled=!canAddLocations;
+    if(!managerOpen||!form?.isConnected)return;
+    form.reset();editId.value='';if(feedback?.isConnected)feedback.textContent='';type.disabled=!canAddLocations;code.disabled=!canAddLocations;name.disabled=!canAddLocations;
     cancel.hidden=true;save.textContent=canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع';save.disabled=!canAddLocations;renderParents();
    };
    const render=()=>{
-    if(!popup.isConnected||!locationCount.isConnected||!locationRows.isConnected)return;
+    if(!managerOpen||!popup?.isConnected)return;
+    const currentCount=popup.querySelector('#cfClientLocationCount'),currentRows=popup.querySelector('#cfClientLocationRows');
+    if(!currentCount||!currentRows||currentCount!==locationCount||currentRows!==locationRows||!currentCount.isConnected||!currentRows.isConnected)return;
     const sorted=[...locations].sort((x,y)=>depthOf(x)-depthOf(y)||Number(x.sort_order||0)-Number(y.sort_order||0)||String(x.name).localeCompare(String(y.name),'ar'));
-    locationCount.textContent=locations.length.toLocaleString('ar-EG')+' سجل';
-    locationRows.innerHTML=sorted.length?'<table><thead><tr><th>الفرع / الموقع</th><th>النوع</th><th>الكود</th><th>يتبع</th><th>إجراء</th></tr></thead><tbody>'+sorted.map(x=>{const p=locations.find(y=>y.id===x.parent_id);return '<tr><td>'+('　'.repeat(Math.min(depthOf(x),8)))+'<b>'+esc(x.name)+'</b></td><td>'+esc(locationTypeName(x.location_type))+'</td><td dir="ltr">'+esc(x.code)+'</td><td>'+esc(p?.name||'—')+'</td><td><button type="button" class="soft" data-client-location-edit="'+esc(x.id)+'">تعديل الاسم</button></td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لا توجد فروع بعد. أضف الفرع الرئيسي الأول للعميل.</div>';
-    locationRows.querySelectorAll('[data-client-location-edit]').forEach(button=>button.onclick=()=>{
+    currentCount.textContent=locations.length.toLocaleString('ar-EG')+' سجل';
+    currentRows.innerHTML=sorted.length?'<table><thead><tr><th>الفرع / الموقع</th><th>النوع</th><th>الكود</th><th>يتبع</th><th>إجراء</th></tr></thead><tbody>'+sorted.map(x=>{const p=locations.find(y=>y.id===x.parent_id);return '<tr><td>'+('　'.repeat(Math.min(depthOf(x),8)))+'<b>'+esc(x.name)+'</b></td><td>'+esc(locationTypeName(x.location_type))+'</td><td dir="ltr">'+esc(x.code)+'</td><td>'+esc(p?.name||'—')+'</td><td><button type="button" class="soft" data-client-location-edit="'+esc(x.id)+'">تعديل الاسم</button></td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لا توجد فروع بعد. أضف الفرع الرئيسي الأول للعميل.</div>';
+    currentRows.querySelectorAll('[data-client-location-edit]').forEach(button=>button.onclick=()=>{
+     if(!managerOpen||!form?.isConnected)return;
      const row=locations.find(x=>x.id===button.dataset.clientLocationEdit);if(!row)return;
-     editId.value=row.id;type.value=row.location_type;renderParents();type.disabled=true;parent.value=row.parent_id||'';parent.disabled=true;code.value=row.code;code.disabled=true;name.value=row.name;name.disabled=false;save.disabled=false;save.textContent='حفظ الاسم';cancel.hidden=false;if(feedback)feedback.textContent='تحرير اسم السجل المحدد. لن تتغير هويته أو ارتباطاته التاريخية.';name.focus();
+     editId.value=row.id;type.value=row.location_type;renderParents();type.disabled=true;parent.value=row.parent_id||'';parent.disabled=true;code.value=row.code;code.disabled=true;name.value=row.name;name.disabled=false;save.disabled=false;save.textContent='حفظ الاسم';cancel.hidden=false;if(feedback?.isConnected)feedback.textContent='تحرير اسم السجل المحدد. لن تتغير هويته أو ارتباطاته التاريخية.';name.focus();
     });
    };
    renderLocationRows=render;$('cfClientLocationsClose').onclick=()=>window.Swal.close();type.onchange=renderParents;cancel.onclick=resetEditor;resetEditor();
    form.addEventListener('submit',async event=>{
-    event.preventDefault();if(form.dataset.saving==='true')return;
+    event.preventDefault();if(!managerOpen||!form.isConnected||form.dataset.saving==='true')return;
     const title=name.value.trim();if(title.length<2){const message='أدخل اسماً صحيحاً من حرفين على الأقل.';feedback.textContent=message;return notify(message,true);}
     const editing=Boolean(editId.value),kind=type.value,parentId=parent.value||null,parentRow=locations.find(x=>x.id===parentId);
     if(!editing){
@@ -4681,10 +4654,13 @@ async function openClientLocations(clientId,options={}){
      else if(detail.includes('location_parent_cycle'))message='لا يمكن إنشاء تسلسل مواقع دائري.';
      else if(detail.includes('client_has_multiple_workspaces'))message='للعميل أكثر من مساحة بيانات تاريخية؛ يلزم تحديد المساحة الأساسية.';
      else message=(editing?'تعذر حفظ الاسم':'تعذر إضافة الفرع أو الموقع')+'. '+(error?.message==='Failed to fetch'?'تحقق من الاتصال ثم أعد المحاولة.':'يرجى مراجعة البيانات وإعادة المحاولة.');
-     feedback.textContent=message;notify(message,true);
+     if(managerOpen&&feedback?.isConnected)feedback.textContent=message;notify(message,true);
     }finally{
-     delete form.dataset.saving;save.disabled=Boolean(editId.value?false:!canAddLocations);
-     if(editId.value)save.textContent=submitLabel||'حفظ الاسم';else save.textContent=canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع';
+     delete form.dataset.saving;
+     if(managerOpen&&save?.isConnected){
+      save.disabled=Boolean(editId.value?false:!canAddLocations);
+      if(editId.value)save.textContent=submitLabel||'حفظ الاسم';else save.textContent=canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع';
+     }
     }
    });
    refresh().catch(error=>fail('تعذر تحميل الفروع والمواقع',error));
