@@ -951,6 +951,15 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const project = state.tables.count_projects[0];
+    const firstShelf = state.tables.count_locations.find((row: any) => row.location_type === "shelf");
+    state.tables.count_locations.push({
+      id: "QA_VARIANCE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
+      name: "رف A2", location_type: "shelf", parent_id: firstShelf.parent_id, sort_order: 2,
+    });
+  });
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await page.evaluate(async () => {
@@ -958,14 +967,9 @@ test("Supervisor product variance opens all locations with effective counts, var
     const db = (window as any).__countflowMockDb;
     const project = state.tables.count_projects[0];
     const session = state.tables.count_sessions[0];
-    const shelves = state.tables.count_locations.filter((row: any) => row.location_type === "shelf");
-    const firstShelf = shelves[0];
-    const secondShelf = {
-      id: "QA_VARIANCE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
-      name: "رف A2", location_type: "shelf", parent_id: firstShelf.parent_id, sort_order: 2,
-    };
-    state.tables.count_locations.push(secondShelf);
-    await (window as any).loadLocations();
+    const firstShelf = state.tables.count_locations.find((row: any) => row.location_type === "shelf");
+    const secondShelf = state.tables.count_locations.find((row: any) => row.id === "QA_VARIANCE_SHELF_2");
+    if (!secondShelf) throw new Error("QA second shelf must exist before supervisor bootstrap");
     const productId = "QA_VARIANCE_PRODUCT_MULTI_LOCATION";
     state.tables.count_products = [{
       id: productId, project_id: project.id, sku: "QA-COCA-400", barcode: "QA-COCA-BC",
