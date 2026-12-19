@@ -2859,6 +2859,7 @@ async function commitClientCatalogImport(){
   $('overviewConnectionState').textContent=state.overviewError?'تعذر تحديث البيانات؛ أعد المحاولة لاحقاً':updatedAt+qaNotice+completionNotice;
   const assignmentModel=getOverviewAssignmentModel();
   if(state.teamOverviewReady===true&&state.teamRosterScopeReady===true){
+   state.overviewTeamModel=assignmentModel;
    const x=assignmentModel.counts;
    state.overviewTeamCounts=x;
    const teamCount=fmt(assignmentModel.activeTeams);
@@ -2914,7 +2915,7 @@ async function commitClientCatalogImport(){
  async function renderOverviewTeamDetails(){
   const summary=$('overviewTeamDetailsSummary'),content=$('overviewTeamDetailsContent');
   if(!summary||!content)return;
-  const model=getOverviewAssignmentModel();
+  const model=state.overviewTeamModel||getOverviewAssignmentModel();
   if(!state.teamRosterScopeReady){summary.textContent='لا تتوفر صلاحية قراءة سجل الفرق لكل المشاريع ضمن النطاق الحالي؛ لم يتم استنتاج غياب الفرق من بيانات غير مقروءة.';content.innerHTML='<div class="cf-overview-empty">تعذر التحقق من سجل الفرق ضمن الصلاحيات الحالية.</div>';return;}
   content.innerHTML='<div class="empty">جار تحميل روابط الفريق والمهمة من قاعدة البيانات…</div>';
   const [sessionTeamLinks,sessionTeamMembers]=model.teamScopeProjectIds.length?await Promise.all([
