@@ -2806,7 +2806,7 @@ async function commitClientCatalogImport(){
   }
   const counts={eligible:people.size,running:0,planned:0,paused:0,review:0,integrity:0,unassigned:0};
   for(const person of people.values())counts[person.status]++;
-  return {people,counts,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamScopeProjectIds:state.teamScopeProjectIds||[],membershipRows,membershipPeople,membershipCounts,accountRows,accountCounts,accountByUserId};
+  return {people,counts,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamMembers:state.allTeamMembers||[],allAssignments:state.allAssignments||[],teamScopeProjectIds:state.teamScopeProjectIds||[],membershipRows,membershipPeople,membershipCounts,accountRows,accountCounts,accountByUserId};
  }
  
  function renderAdminOverview(){
@@ -2922,7 +2922,7 @@ async function commitClientCatalogImport(){
    loadGlobalRows('count_session_teams','id,project_id,session_id,team_id,status,created_at,removed_at',model.teamScopeProjectIds,'created_at'),
    loadGlobalRows('count_session_team_members','id,project_id,session_team_id,member_id,assignment_id,assignment_origin,status,created_at,removed_at',model.teamScopeProjectIds,'created_at')
   ]):[[],[]];
-  const sessionTeamById=new Map(sessionTeamLinks.map(link=>[link.id,link])),canonicalAssignmentById=new Map((state.allAssignments||[]).map(assignment=>[assignment.id,assignment]));
+  const sessionTeamById=new Map(sessionTeamLinks.map(link=>[link.id,link])),canonicalAssignmentById=new Map((model.allAssignments||[]).map(assignment=>[assignment.id,assignment]));
   const snapshotByAssignmentId=new Map(),invalidSnapshotAssignmentIds=new Set(),invalidTeamLinkIds=new Set();let invalidTeamLinks=0,invalidTeamSnapshots=0;
   for(const link of sessionTeamLinks){const team=model.teamById.get(link.team_id),session=model.sessionsById.get(link.session_id);if(link.status==='active'&&(!team||team.status!=='active'||team.project_id!==link.project_id||!session||session.project_id!==link.project_id||!['planned','active','paused','review'].includes(session.status))){invalidTeamLinks++;invalidTeamLinkIds.add(link.id);}}
   for(const snapshot of sessionTeamMembers){
@@ -2959,7 +2959,7 @@ async function commitClientCatalogImport(){
     (missingAccountRows.length?'<table class="cf-overview-team-table cf-overview-missing-account-table"><thead><tr><th>عضو المشروع</th><th>العضويات النشطة المرتبطة به</th></tr></thead><tbody>'+missingAccountRows.map(person=>'<tr><td>'+esc(person.name)+'</td><td>'+esc(person.memberships.join('، '))+'</td></tr>').join('')+'</tbody></table>':'<p class="hint">كل أعضاء المشروع من غير مالك المنصة لديهم سجل في دليل حسابات الموظفين؛ عضويات مالك المنصة خارج هذا الدليل.</p>')+'</section>'
    :'<section class="cf-overview-population-section"><h4>دليل حسابات الموظفين</h4><p class="hint">دليل حسابات الموظفين غير متاح ضمن صلاحيات هذه الجلسة؛ لم تُعرض أعداد افتراضية.</p></section>';
   const activeTeamRows=[...model.teamById.values()].filter(team=>team.status==='active').map(team=>{
-   const roster=(state.allTeamMembers||[]).filter(row=>row.status==='active'&&row.team_id===team.id&&row.project_id===team.project_id).map(row=>model.eligibleMembershipById.get(row.member_id)).filter(Boolean);
+   const roster=(model.teamMembers||[]).filter(row=>row.status==='active'&&row.team_id===team.id&&row.project_id===team.project_id).map(row=>model.eligibleMembershipById.get(row.member_id)).filter(Boolean);
    const links=sessionTeamLinks.filter(link=>link.team_id===team.id&&link.project_id===team.project_id&&link.status==='active');
    const taskNames=links.map(link=>invalidTeamLinkIds.has(link.id)?'رابط يحتاج مراجعة':model.sessionsById.get(link.session_id)?.name||'مهمة غير متاحة');return {team,roster,taskNames};
   }).sort((a,b)=>a.team.name.localeCompare(b.team.name,'ar'));
