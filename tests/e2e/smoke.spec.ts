@@ -965,6 +965,7 @@ test("Supervisor product variance opens all locations with effective counts, var
       name: "رف A2", location_type: "shelf", parent_id: firstShelf.parent_id, sort_order: 2,
     };
     state.tables.count_locations.push(secondShelf);
+    await (window as any).loadLocations();
     const productId = "QA_VARIANCE_PRODUCT_MULTI_LOCATION";
     state.tables.count_products = [{
       id: productId, project_id: project.id, sku: "QA-COCA-400", barcode: "QA-COCA-BC",

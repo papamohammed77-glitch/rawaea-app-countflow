@@ -771,8 +771,12 @@ async function openProductVarianceDetails(productId,productName){
   const expectedTotal=rows.reduce((sum,row)=>sum+(row.expected===null?0:row.expected),0);
   const countedTotal=rows.reduce((sum,row)=>sum+(row.hasCount?row.counted:0),0);
   const expectedLocations=rows.filter(row=>row.expected!==null);
-  const fullyCounted=expectedLocations.length>0&&expectedLocations.every(row=>row.hasCount);
+  const hasExpected=expectedLocations.length>0;
+  const fullyCounted=hasExpected&&expectedLocations.every(row=>row.hasCount);
   const varianceTotal=fullyCounted?countedTotal-expectedTotal:null;
+  const incomplete=hasExpected&&!fullyCounted;
+  const varianceSummary=!hasExpected?'لا يوجد رصيد دفتري':fullyCounted?varianceNumber(varianceTotal):'غير نهائي — توجد مواقع لم يكتمل عدها';
+  const coverageNote=!hasExpected?'لا توجد مواقع ذات أرصدة دفترية لهذا الصنف في العملية.':incomplete?'التجميع مؤقت؛ لا يُحتسب فرق نهائي قبل استكمال العد في كل المواقع ذات الرصيد الدفتري.':'تم استكمال العد في كل المواقع ذات الرصيد الدفتري.';
   let imageUrl=supervisorProductImageReference(product,projectId);
   if(imageUrl&&!/^https:\/\//i.test(imageUrl)){
    const {data,error}=await sb.storage.from('counting-product-images').createSignedUrl(imageUrl,3600);
@@ -786,12 +790,11 @@ async function openProductVarianceDetails(productId,productName){
    return '<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:10px;text-align:right"><b>'+esc(row.label)+'</b><small style="display:block;color:#64748b">'+esc(row.unit)+'</small></td><td style="padding:10px;text-align:center">'+(row.expected===null?'—':varianceNumber(row.expected))+'</td><td style="padding:10px;text-align:center">'+(row.hasCount?varianceNumber(row.counted):'—')+'</td><td style="padding:10px;text-align:center;color:'+color+';font-weight:800">'+(row.variance===null?'—':(row.variance>0?'+':'')+varianceNumber(row.variance))+'<small style="display:block;font-weight:600">'+stateLabel(row)+'</small></td></tr>';
   }).join('')||'<tr><td colspan="4" style="padding:24px;text-align:center;color:#64748b">لا يوجد رصيد متوقع أو حدث عدّ لهذا الصنف في مواقع العملية.</td></tr>';
   const image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="صورة '+esc(product.name||productName||'الصنف')+'" style="width:76px;height:76px;object-fit:contain;border-radius:12px;border:1px solid #e2e8f0;background:#fff" loading="lazy">':'<div aria-label="لا توجد صورة للصنف" style="width:76px;height:76px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;color:#64748b">لا توجد صورة</div>';
-  const incomplete=expectedLocations.some(row=>!row.hasCount);
   const html='<div style="text-align:right;margin-bottom:12px;color:#64748b;font-size:13px">'+esc(project.name||'')+' · '+esc(session.name||'')+'</div>'+
    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">'+image+'<div style="min-width:0"><b style="font-size:16px">'+esc(product.name||productName||'صنف بدون اسم')+'</b><div style="color:#64748b;font-size:12px">الباركود: '+esc(product.barcode||'—')+' · الكود: '+esc(product.sku||'—')+' · الوحدة: '+esc(product.base_unit||'—')+'</div></div></div>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">أماكن التواجد: '+rows.length+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المتوقع: '+varianceNumber(expectedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المعدود: '+varianceNumber(countedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">الفرق: '+(varianceTotal===null?'غير نهائي — توجد مواقع لم يكتمل عدها':varianceNumber(varianceTotal))+'</span></div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">أماكن التواجد: '+rows.length+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المتوقع: '+varianceNumber(expectedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المعدود: '+varianceNumber(countedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">الفرق: '+varianceSummary+'</span></div>'+
    '<div style="max-height:55vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="position:sticky;top:0;background:#f8fafc;z-index:1"><th style="padding:11px;text-align:right">الموقع / الرف</th><th style="padding:11px">المتوقع</th><th style="padding:11px">المعدود</th><th style="padding:11px">الفرق / الحالة</th></tr></thead><tbody>'+rowHtml+'</tbody></table></div>'+
-   '<div style="margin-top:9px;color:#64748b;font-size:11px">'+(incomplete?'التجميع مؤقت؛ لا يُحتسب فرق نهائي قبل استكمال العد في كل المواقع ذات الرصيد الدفتري.':'تم استكمال العد في كل المواقع ذات الرصيد الدفتري.')+'</div>';
+   '<div style="margin-top:9px;color:#64748b;font-size:11px">'+coverageNote+'</div>';
   if(!window.Swal.isVisible())return;
   window.Swal.hideLoading();window.Swal.update({title:'أماكن تواجد الصنف وفروقه',html,icon:'info',showConfirmButton:true,confirmButtonText:'إغلاق',confirmButtonColor:'#0f766e',allowOutsideClick:true,allowEscapeKey:true});
  }catch(error){
