@@ -1,6 +1,8 @@
 # TAB 1 — Overview Redesign: Implementation & Verification
 
-**Status:** IMPLEMENTED — STATIC CONTRACTS UPDATED — AUTOMATED CI PENDING.  
+> **Superseding audit (19 Dec 2026):** This file records the initial UI redesign and its original KPI assumptions. Its original team-line “working / available” definition and “automated CI pending” status are no longer authoritative. The live database relationship audit, revised role/assignment calculations, RLS scope handling, corrected catalogue-coverage semantics, and final CI proof are documented in [`Reports/OVERVIEW_DATA_RELATIONSHIP_AUDIT.md`](OVERVIEW_DATA_RELATIONSHIP_AUDIT.md). Use that report for current behavior.
+
+**Status:** INITIAL REDESIGN IMPLEMENTED — SUPERSEDED FOR TEAM / ASSIGNMENT SEMANTICS BY LIVE RELATIONSHIP AUDIT.  
 **Date:** 19 December 2026 (Africa/Cairo).  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow` — `main` only.  
 **Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
