@@ -3444,7 +3444,14 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await page.locator('.side .nav[data-tab="overview"]').click();
   await page.locator('[data-overview-metric="attention"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("٣ مهمة");
-  await expect(page.locator("
+  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Recount");
+  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Follow-up");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
+
+  const legacyKpiCalls = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls);
+  expect(legacyKpiCalls).toHaveLength(0);
+});
 
 test("Admin Client Directory keeps the latest filtered snapshot when an older query completes late", async ({ page }) => {
   await installMockOwnerImportSession(page);
