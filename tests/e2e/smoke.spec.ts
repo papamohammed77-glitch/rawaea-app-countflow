@@ -3301,6 +3301,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
     );
     state.tables.count_session_team_members.push(
       { id: "mock-session-team-member-a", project_id: ids.projectA, session_team_id: ids.sessionTeamA, member_id: ids.memberA1, assignment_id: ids.assignmentA, assignment_origin: "team_created", status: "active", created_at: "2026-12-03T00:21:00.000Z", removed_at: null },
+      { id: "mock-session-team-member-bad", project_id: ids.projectA, session_team_id: ids.sessionTeamA, member_id: ids.memberA1, assignment_id: ids.assignmentB, assignment_origin: "team_created", status: "active", created_at: "2026-12-03T00:22:00.000Z", removed_at: null },
     );
     state.platformKpiCalls = [];
     const db = (window as any).__countflowMockDb;
@@ -3359,6 +3360,8 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("العدادون المؤهلون الفريدون: ٤");
   await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("الفرق النشطة المسجلة: ٢");
   await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("عضويات العدّادين في الفرق: ٢");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("لقطات أعضاء غير متطابقة مع الإسناد: ١");
+
   await expect(page.locator("#overviewTeamDetailsContent tbody tr")).toHaveCount(4);
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter A");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter B");
@@ -3369,6 +3372,8 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Carrefour Morning Team");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Zara Warehouse Team");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("إسناد أنشأه الفريق");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("تعارض في ربط لقطة الفريق بالإسناد الأساسي");
+
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("مهمة مخططة");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("مهمة متوقفة");
   await expect(page.locator("#overviewTeamDetailsContent").getByText("Counter A", { exact: true })).toHaveCount(1);
