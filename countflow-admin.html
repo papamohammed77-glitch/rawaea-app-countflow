@@ -93,7 +93,6 @@
 .cf-overview-team-line[hidden]{display:none}
 .cf-overview-team-copy{display:grid;gap:2px;min-width:0}
 .cf-overview-team-text{color:var(--ink);font-size:12px;font-weight:850;line-height:1.8}
-.cf-overview-team-basis{color:var(--muted);font-size:10px;line-height:1.6}
 .cf-overview-team-link,.cf-overview-show-all{border:0;background:transparent;color:#1d4ed8;font-size:11px;font-weight:850;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
 .cf-overview-team-dialog .dialog-card{width:min(420px,100%);max-height:none;overflow:visible}
 .cf-overview-team-dialog .headrow{align-items:center}
@@ -2855,19 +2854,16 @@ async function commitClientCatalogImport(){
   if(state.teamOverviewReady===true&&state.teamRosterScopeReady===true){
    state.overviewTeamModel=assignmentModel;
    const x=assignmentModel.counts;
-   state.overviewTeamCounts=x;
    const teamLine=[fmt(x.running)+' يعملون',fmt(x.unassigned)+' متاحون'];
    if(x.paused>0)teamLine.push(fmt(x.paused)+' متوقف');
    $('overviewTeamText').textContent=teamLine.join(' · ');
    $('overviewTeamDetails').disabled=false;
    $('overviewTeamLine').hidden=false;
   }else if(state.teamOverviewReady===true){
-   state.overviewTeamCounts=null;
    $('overviewTeamText').textContent='تعذر التحقق من بيانات الفريق ضمن صلاحيات القراءة الحالية.';
    $('overviewTeamDetails').disabled=true;
    $('overviewTeamLine').hidden=false;
   }else{
-   state.overviewTeamCounts=null;
    $('overviewTeamLine').hidden=true;
   }
   const statusLabel={active:'جارية',paused:'متوقفة',planned:'لم تبدأ'},statusClass={active:'active',paused:'paused',planned:'planned'};
