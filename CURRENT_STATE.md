@@ -1,3 +1,32 @@
+## LVE — OVERVIEW DATA / TEAM / TASK RELATIONSHIPS (LIVE DATA + RLS + E2E VERIFIED) — 19 DEC 2026
+
+**Status:** LIVE READ-ONLY DB AUDIT PASS / SOURCE RELATIONSHIP MODEL UPDATED / 294 UNIT TESTS PASS / COUNTER + PUBLIC PRODUCTION BROWSER E2E PASS / PAGES COMMIT PARITY PASS.  
+**Detailed report:** `Reports/OVERVIEW_DATA_RELATIONSHIP_AUDIT.md`.  
+**Repository:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
+**Database:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.  
+**Verified app commit:** `5ff0fd157a77a9e578414d939d2adfb0632cd9c7`.
+
+**Live customer-project facts (Owner-context SELECTs only):**
+- Eligible active Counter memberships: **2**; distinct Counter people: **2**.
+- Formal active teams: **0**; active Counter memberships in those teams: **0**; unique Counters in teams: **0**.
+- Sessions/tasks: **0**; team-session links: **0**; team-member snapshots: **0**; canonical assignments: **0**; count entries: **0**.
+- Therefore both eligible Counters have **no open assignment**; this must not be called “available” or interpreted as physical/online presence.
+- Separate `QA_P3 Owner Cockpit` has one QA session and one count entry; excluded from business metrics, not modified/deleted.
+
+**Root semantic defect closed:** the old Overview team line calculated “working/available” from only active session assignments, conflating project membership with task assignment and implying presence that the schema does not record. The new model deduplicates by `user_id`, validates role + `count.entry.create`, distinguishes formal teams/team roster/session-team links/snapshots/canonical assignments, and reports running/planned/paused/review/no-open-assignment states.
+
+**RLS scope fix:** member-directory scope is separate from team/assignment scope. Teams, team members, team-session links, snapshots, and assignments are read only for projects with `team.read` or `team.manage`; partial team scope fails closed with “تعذر التحقق” instead of false zeroes. No policy/grant changed.
+
+**Relationship integrity:** detail view validates snapshot `assignment_id` against the canonical assignment and exact member/project/session/team link. Invalid links/snapshots are surfaced as integrity issues. Read-only live scan found no orphaned/mismatched snapshots, invalid same-project assignment references, open assignments on inactive members, or open assignments on terminal sessions. Browser fixture includes one deliberately mismatched in-memory snapshot and asserts it is flagged.
+
+**Other metric semantics:** completed KPI uses server-managed `closed_at`; running/attention uses Cairo-local creation month; coverage label is `تغطية الكتالوج` and explicitly means distinct counted products against the active project catalogue, not expected session positions. QA rows are excluded. Relationship pagination now has stable `id` tie-breakers.
+
+**CI proof:** Counter Quality [50450638365 SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50450638365) — 294 unit/source tests, Counter browser E2E, Overview relationship fixture PASS. Quality Gate [50450638295 SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50450638295) — Deno, scripts/XLSX, Pages build, discovery, exact Pages production commit parity and public production browser E2E PASS.
+
+**Safety:** No Supabase INSERT/UPDATE/DELETE/DDL/migration/RLS/RPC/grant change was executed. QA snapshot mismatch exists only in in-memory Playwright fixture. No manual Owner browser sign-in/visual acceptance is claimed. The older `Reports/TAB_OVERVIEW_REDESIGN.md` is superseded for team semantics and CI status by the detailed relationship audit.
+
+---
+
 ## LVE — ADMIN BOOTSTRAP NULL DOM REFERENCE (SOURCE + CI FIXED — OWNER REAL-ACCOUNT CHECK PENDING) — 19 DEC 2026
 
 **Status:** ROOT CAUSE CONFIRMED / SOURCE FIX COMMITTED / STATIC AUDIT PASS / UNIT + COUNTER BROWSER E2E PASS / PRODUCTION QUALITY GATE PASS.  
