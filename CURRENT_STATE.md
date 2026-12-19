@@ -7847,3 +7847,43 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 1. يسجل المالك اختياره بين Option 1 وOption 2.
 2. بعد الموافقة فقط، تُجهّز خطة اختبار واجهة ومراجعة regression ثم يُسمح بتعديل محدود داخل Clients.
 3. لا تغييرات في DB/RLS/RPC/Edge Function ولا تعديل Task B أو P1 دون تفويض منفصل.
+
+
+---
+
+## LVE-UNKNOWN — TASK D1: USERS/MEMBERS TAB STUDY + PLAN + CODE (READ-ONLY) — 2026-12-20
+
+**الحالة: STUDY COMPLETE — READ-ONLY — OWNER DECISION PENDING.**
+**رقم LVE التسلسلي:** UNKNOWN — لم يتم اختراع رقم جديد.
+**Base HEAD قبل توثيق D1:** `b739f773e0b89498e7b70c294a37f5cccc9c15aa` — `main` فقط.
+**مصدر Admin:** `countflow-admin.html`, blob `5d8a574127e323e63b8f761ab913a95459606563`.
+**مصدر Edge Function:** `functions/counting-provision-member/index.ts`, blob `6c1a23961d1263fc5b49e19ecb306c41ebadfb06`.
+**التقرير:** `Reports/admin_sections4/USERS_STUDY_AND_PLAN.md` (أقل من 250 سطرًا).
+**حزمة الكود:** `Reports/admin_sections4/USERS_CODE/` — 9 ملفات مقتطفات مصدر + `INDEX.md`؛ كل ملف ≤250 سطرًا.
+
+### النتيجة المثبتة
+- التنقل الحالي يعرض `roles` و`members` كعنصرين منفصلين؛ Card §3#9 يطلب Admin tab واحدة Users&Roles.
+- المالك يرى دليل الحسابات العامة ذي 7 أعمدة من `count_user_directory()`; مدير المشروع المخوّل يرى عضويات المشروع ذات 6 أعمدة من `count_project_member_directory_v2(uuid[])`.
+- الحساب `count_user_accounts` والعضوية `count_members` والدور `count_roles` كِيانات مستقلة. تغيير default role لا يغير role_id لعضوية المشروع.
+- **CODE VERIFIED:** إضافة/ربط الحساب، تعديل الاسم، دور الحساب الافتراضي، دور العضوية، إيقاف/استئناف الحساب، إيقاف/استئناف العضوية، إعادة كلمة المرور، وإدارة صلاحيات الدور. Edge Function `counting-provision-member`؛ RPCs الموثقة في التقرير.
+- **DATABASE VERIFIED:** جميع جداول D1 الخاصة بالحساب/العضوية/الدور/التدقيق والإسناد ذات الصلة موجودة وRLS enabled؛ قُرئت سياسة الجداول وتعريفات RPCs دون قراءة صفوف المستخدمين.
+- **OWNER SCOPE:** `client_admin` / `count_client_members` غير داخل D1؛ لم تُنسخ فروع Edge الخاصة بمدير العميل.
+- **TEST SOURCES VERIFIED:** Unit `tests/unit/countflow-quality.test.mjs:3233-3251,3294-3315,3453-3469`; Playwright `tests/e2e/smoke.spec.ts:3670-3777,4120-4141`. الاختبارات الحالية تفترض فصل التبويبين؛ لم تُشغّل.
+- **REVIEW NOTE:** اختلاف قيد إعادة تعيين كلمة مرور العضوية الذاتية بين الواجهة وEdge مسجل في التقرير كمسألة policy intent للمراجعة، لا كتغيير ضمن المهمة.
+
+### التوصية والخطوة التالية
+- Option 1: Admin tab واحدة «المستخدمون والأدوار» بداخلها عرضان مستقلان للحسابات/العضويات وللأدوار. Option 2: إبقاء التبويبين وتخفيف كثافة الدليل.
+- التوصية Option 1 لمطابقة Card §3#9 وتحسين البساطة دون دمج كيانات الحساب والعضوية والدور.
+- **NEXT STEP:** Owner chooses Option 1 or Option 2. لا تعديل تطبيق أو DB قبل القرار الصريح.
+
+### الحوكمة والحدود
+- لا تعديل في `countflow-admin.html` أو Edge Function أو SQL/RLS/GRANT/RPC/Trigger. لم يتم استدعاء أي RPC أو Edge Function ولم تُقرأ بيانات صفوف الحسابات/الأعضاء.
+- لا QA fixtures ولا تغيير Auth أو بيانات الأعمال. CI/E2E لم تُشغّل؛ المهمة دراسة وتوثيق فقط.
+- لا تعديل Task B أو ملفات C1 أو P1. placeholder `Reports/admin_sections4/test` بقي دون تغيير.
+- محاولة raw + `?nocache=1` لم تنجح؛ المصدر قُرئ عبر GitHub Contents API على `main` مع توثيق blobs.
+- لا تغيير في الفرع: `main` فقط.
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+1. يسجل المالك اختياره بين Option 1 وOption 2.
+2. بعد الاختيار فقط، تُحدّث خريطة التنقل والاختبارات القائمة قبل تعديل واجهة Admin.
+3. يبقى فصل account / project membership / operation assignment وقيود الخادم كما هي؛ لا توسيع لنطاق client_admin ولا تعديل DB دون تفويض.
