@@ -953,7 +953,7 @@ test("Supervisor product variance opens all locations with effective counts, var
   await installMockOwnerImportSession(page, true, true);
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
-  await page.evaluate(() => {
+  await page.evaluate(async () => {
     const state = (window as any).__countflowImportMock;
     const db = (window as any).__countflowMockDb;
     const project = state.tables.count_projects[0];
