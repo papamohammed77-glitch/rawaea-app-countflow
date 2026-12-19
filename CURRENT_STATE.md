@@ -7769,3 +7769,38 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 - أعد فحص Overview بعد التحديث مع إبقاء حالة 1/1/1 نفسها، ثم افتح المودال وتحقق من ظهور «متوقفون».
 - إذا تكرر التعارض في نفس اللقطة، احفظ screenshot واحدة تعرض الملخص والمودال معاً؛ بعدها فقط يتم تشخيص وإصلاح مصدر اختلاف الحالة مع اختبار انحدار.
 - لا تُسجل Owner visual acceptance كاملة قبل ظهور «متوقفون» عندما paused=1.
+
+---
+
+## LVE-UNKNOWN — OWNER CLICK_OK FINAL ACCEPTANCE (2026-12-19)
+
+**الحالة: TASK B-CLOSURE COMPLETE — OWNER VISUAL ACCEPTANCE PASS.**
+**رقم LVE:** UNKNOWN — لم يُعتمد رقم تسلسلي جديد.
+**HEAD عند التحقق من CI والنشر:** `832f74a16d4ddb4e52af518a4372f491d6b7ea9a`.
+**التقرير النهائي:** `Reports/TASK_B_CLOSURE_REPORT.md`.
+
+### إفادة المالك النهائية
+`CLICK_OK: line=[1 يعملون · 1 متاحون], modal=[يعملون, متاحون]`
+**Paused=0 confirmed.**
+
+أوضح المالك أن اللقطة السابقة التي أظهرت `1 متوقف` كانت stale data وليست الحالة الحالية. السطر الحالي والمودال متطابقان، وغياب «متوقفون» صحيح لأن `Paused=0`. صف التوقف مشروط فقط بكون `counts.paused > 0`.
+
+### تسوية سجل التعارض السابق
+- ملاحظة التعارض السابقة في سجل 2026-12-19 تم supersede بها التوضيح النهائي للمالك: مصدر الاختلاف كان stale screenshot/data، لا خللًا مثبتًا في modal renderer.
+- لا يوجد تعارض مع Golden QA: `paused=1` هناك كان في fixture QA منفصلة؛ بيانات Owner الحالية `Paused=0`.
+
+### الأدلة
+- **OWNER VERIFIED:** line `[1 يعملون · 1 متاحون]` وmodal `[يعملون, متاحون]` مع paused=0.
+- **CODE VERIFIED:** modal يضيف «متوقفون» فقط إذا كانت paused>0.
+- **E2E VERIFIED:** Team Now test عند paused=1 يثبت ظهور الصف؛ نجاح الاختبار على HEAD أعلاه.
+- **CI VERIFIED:** Quality Gate `50543644375` SUCCESS (309/309؛ Production E2E 53 passed / 5 skipped، 3 flaky retries غير مرتبطة بـTeam Now). Counter Quality `50543644502` SUCCESS (309/309؛ Counter E2E 55 passed / 6 skipped).
+- **DEPLOYMENT VERIFIED:** Pages Production SHA parity مع `832f74a16d4ddb4e52af518a4372f491d6b7ea9a` ناجح.
+- **QA CLEANUP VERIFIED سابقًا:** لا توجد QA fixtures متبقية.
+
+### تغييرات/آثار
+- لا تغيير كود أو قاعدة بيانات أو صلاحيات.
+- لا migrations جديدة ولا fixtures جديدة.
+- `main` فقط.
+
+### القرار
+**Task B-closure CLOSED.** لا توجد فجوة Team Now متبقية. لا حاجة إلى إجراء آخر ضمن هذا النطاق.
