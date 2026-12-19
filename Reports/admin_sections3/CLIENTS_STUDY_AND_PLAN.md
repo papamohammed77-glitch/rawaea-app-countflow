@@ -21,7 +21,7 @@
 |---|---|---|---|
 | زر التنقل وملكية التبويب | `countflow-admin.html:368, 428-452` | «دليل العملاء»؛ `data-tab=clients` و`data-owner-only` على الزر والقسم. | لا استعلام هنا |
 | غلاف التبويب وأزراره | `countflow-admin.html:428-435` | عنوان؛ تحديث؛ عميل جديد. | `count_clients` عبر loaders |
-| مؤشرات الملخص | `countflow-admin.html:436-440`; JS `4351-4378` تقريبًا | إجمالي العملاء، النشطون، الموقوفون، مديرو العملاء النشطون. | `count_clients`, `count_client_members`, `count_roles` |
+| مؤشرات الملخص | `countflow-admin.html:436-440`; JS `4362-4378` | إجمالي العملاء، النشطون، الموقوفون، مديرو العملاء النشطون. | `count_clients`, `count_client_members`, `count_roles` |
 | البحث والحالة ومسح المرشحات | `countflow-admin.html:443-450`; JS `4379-4459` | بحث ذكي؛ all/active/suspended/archived؛ زر مسح؛ نتيجة؛ حاوية قائمة؛ صفحات. | `count_clients`; وبحث أسماء/أسماء دخول المديرين من `count_client_members` مع `count_roles` |
 | أعمدة الجدول الديناميكية | JS `4379-4459` (renderer داخل `loadClientDirectory`) | 9 أعمدة: الكود؛ اسم العميل (وتحته العملة والمنطقة الزمنية)؛ النشاط؛ مسؤول التواصل؛ الحالة؛ تاريخ التسجيل؛ مدير/مديرو العميل؛ البريد والهاتف؛ الإجراءات. لا يوجد جدول HTML ثابت؛ renderer ينشئه. | صفوف `count_clients`؛ علاقات المديرين من `count_client_members` + `count_roles` |
 | الفرز والترقيم | state `877`; JS `4379-4459` | 25 سجلًا/صفحة افتراضيًا؛ فرز created_at/code/name/industry/status؛ صفحات سابقة/تالية. | `count_clients`؛ العدد الإجمالي من exact count |
