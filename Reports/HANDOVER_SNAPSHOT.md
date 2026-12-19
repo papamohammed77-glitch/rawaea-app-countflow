@@ -1,6 +1,6 @@
 # CTO HANDOVER ADDENDUM — SERVER-SIDE CANDIDATE SELECTION GAP — 19 DEC 2026
 
-**Code HEAD:** `eadd21b452c529e496e069719b01bf67646ee5fd` — main only.  
+**Latest verified code HEAD:** `867e90a258ccd7f5c859d1471f9511d6c171b49a` — main only.  
 **Audit:** `Reports/BARCODE_IDENTITY_DUPLICATE_AUDIT_2026-12-19.md`.
 
 Newly confirmed:
@@ -11,7 +11,7 @@ Newly confirmed:
 - UI-only candidate picking is insufficient. Do not relax barcode UNIQUE indexes before this contract and unique-only auto-link are implemented and tested.
 - No DB or code changes were made by this refinement.
 
-Docs-only head `eadd21b`: Quality Gate 50527157327 SUCCESS; Counter Quality 50527157302 SUCCESS.
+Code HEAD `867e90a`: Quality Gate 50526561833 SUCCESS; Counter Quality 50526561851 SUCCESS; Pages SUCCESS. Subsequent documentation-only commit `eadd21b` also passed CI.
 
 ---
 
