@@ -5180,6 +5180,8 @@ test("Overview separates global account status from project membership role and 
  assert.match(model,/membershipCounts\.uniquePeople=membershipPeople\.size/);
  assert.match(model,/accountCounts/);
  assert.match(model,/membersWithoutAccount:null/);
+ assert.match(model,/platformOwnerMemberships:0/);
+ assert.match(model,/member\.user_id===state\.user\?\.id/);
  assert.match(model,/accountCounts\.membersWithoutAccount=accountDirectoryAvailable/);
  assert.match(model,/withProjectMembership/);
  const render=admin.slice(modelEnd,admin.indexOf("async function renderOverviewTeamDetails()",modelEnd));
@@ -5190,8 +5192,9 @@ test("Overview separates global account status from project membership role and 
  const detailStart=admin.indexOf("async function renderOverviewTeamDetails()");
  const detailEnd=admin.indexOf("function fmtOverviewNumber",detailStart);
  const detail=admin.slice(detailStart,detailEnd);
- assert.match(detail,/حسابات الدخول — ليست عضويات المشروع/);
+ assert.match(detail,/دليل حسابات الموظفين — منفصل عن عضويات المشاريع/);
  assert.match(detail,/أشخاص بلا سجل حساب/);
+ assert.match(detail,/عضويات مالك المنصة تُدار خارج دليل حسابات الموظفين/);
  assert.match(detail,/cf-overview-missing-account-table/);
  assert.match(detail,/عضويات المشاريع — تفصيل العدد الظاهر خارج النافذة/);
  assert.match(detail,/هذه الأرقام لا تعني أن جميع الأعضاء عدّادون/);
