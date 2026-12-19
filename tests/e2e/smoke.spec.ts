@@ -4175,7 +4175,10 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await page.locator('.side .nav[data-tab="clients"]').click();
   await expect(page.locator("#clientList")).toContainText("QA Carrefour");
-  await page.locator('[data-client-locations="' + clientId + '"]').click();
+  await page.locator('[data-client-edit="' + clientId + '"]').click();
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("الفروع: ٠");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("المتاجر: ٠");
+  await page.locator("#cfClientLocations").click();
   await expect(page.locator(".cf-client-location-manager")).toBeVisible();
   await expect(page.locator("#cfClientLocationCount")).toHaveText("٠ سجل");
 
@@ -4243,4 +4246,12 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
     { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع", parent_id: "mock-row-0" },
   ]);
   expect(persisted.audit).toEqual(["location.created", "location.created", "location.renamed"]);
+
+  await page.locator("#cfClientLocationsClose").click();
+  await page.locator('[data-client-edit="' + clientId + '"]').click();
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("الفروع: ١");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("المتاجر: ١");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("المستودعات: ٠");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("فرع QA السيوف بعد التعديل");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("متجر QA داخل الفرع");
 });
