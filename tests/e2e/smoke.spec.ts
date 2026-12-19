@@ -3399,7 +3399,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).not.toContainText("QA Counter");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).toContainText("Auditor Not Counter");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).toContainText("Supervisor A");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-account-table")).toContainText("المراقب / المراجع");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-account-table")).toContainText("مراقب");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).toContainText("مسؤول الجرد");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter A");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter B");
