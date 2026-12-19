@@ -1,3 +1,22 @@
+# LATEST HANDOVER ADDENDUM — ADMIN OPERATIONS / CLIENT LOCATIONS / TAB DATA AUDIT (19 DEC 2026)
+
+**Current disposition:** The live CountFlow staging database was audited read-only. The missing customer completed operations are not hidden by the central Operations status filter: no customer `count_sessions` exist in the checked workspaces. The only persisted session belongs to `QA_P3 Owner Cockpit` and is intentionally excluded from the customer ledger. The location manager post-save refresh race is fixed and the client detail modal now shows its persisted branch/store/warehouse structure.
+
+- **Authoritative report:** `Reports/ADMIN_OPERATIONS_CLIENT_LOCATIONS_DATA_AUDIT_2026-12-19.md`.
+- **Repository / branch:** `papamohammed77-glitch/rawaea-app-countflow`, `main` only.
+- **Database:** `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+- **Verified code/test HEAD before this documentation-only handover update:** `626b5204c74ff1934e653f15094e60712443a0ca`.
+- **Live customer data:** 2 clients, 3 branches (2 + 1), 0 stores, 0 warehouses, 0 customer operations, 0 customer project products, 0 client catalogue mappings, 0 client-level memberships, 0 teams, 0 assignments.
+- **Separate QA:** one active QA_P3 session, one QA project product, one QA entry and two QA locations. Do not modify or delete these rows. QA exclusion from the customer Operations ledger is intentional.
+- **Users / roles:** 6 active global user accounts, 9 project memberships, 4 roles, 33 permissions, 56 role-permission grants.
+- **Location manager repair:** stale refresh requests cannot render into a closed/newer popup; branch/store/warehouse parent validation is enforced in the form; rename retains location identity. Client edit details now query the canonical workspace and show branch hierarchy.
+- **Operations:** `loadGlobalOperations()` reads all session statuses via paged reads; renderer exposes completed/cancelled filters. The current live DB contains no customer completed/cancelled rows to render.
+- **Other empty views:** teams and assignments are zero-row datasets; customer project products and client mappings are zero-row datasets. Do not diagnose these as UI failures without new persisted rows in the same permission scope.
+- **CI:** [Quality Gate 50513597734 — SUCCESS, public production E2E 55/55](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50513597734); [Counter Quality 50513597739 — SUCCESS, source tests 307/307 and Counter E2E 53/53](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50513597739).
+- **Safety:** no Supabase DML/DDL/migration/RLS/grant/RPC changes and no QA/customer rows mutated. E2E uses mocked Supabase fixtures; real Owner login/manual visual acceptance remains pending.
+
+---
+
 # LATEST HANDOVER ADDENDUM — OVERVIEW DATA / TEAM / TASK RELATIONSHIPS (19 DEC 2026)
 
 **Current disposition:** Live customer data and database relations were checked read-only; the old “0 working / 2 available” semantics were corrected. Source contracts, 294 unit tests, Counter browser E2E, production Quality Gate, and deployed Pages browser E2E all PASS on application commit `5ff0fd157a77a9e578414d939d2adfb0632cd9c7`.
