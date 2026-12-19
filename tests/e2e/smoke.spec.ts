@@ -904,7 +904,7 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#monitorSessionSelect")).toHaveValue("");
   await expect(page.locator("#todayOperations [data-open-session]")).toHaveCount(1);
   await page.locator("#todayOperations [data-open-session]").click();
-  await expect(page.locator("#selectedOperationSummary")).toContainText("QA Supervisor Session");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
 
   await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#operationsList [data-open-session]")).toHaveCount(1);
@@ -3412,7 +3412,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter E");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table")).toContainText("Carrefour Morning Team");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table")).toContainText("Zara Warehouse Team");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("إسناد أنشأه الفريق");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("أنشأه الفريق: Carrefour Morning Team");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("تعارض لقطة الفريق مع الإسناد الأساسي");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("مهمة مخططة");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("مهمة متوقفة");
@@ -4327,6 +4327,8 @@ test("Admin Operations ledger shows completed and cancelled sessions and filters
   await expect(page.locator("#operationsTable")).not.toContainText("Closed December Inventory");
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
 
+  await page.locator(".cf-operation-advanced > summary").click();
+  await expect(page.locator(".cf-operation-advanced")).toHaveJSProperty("open", true);
   await page.locator("#resetOperationFilters").click();
   await expect(page.locator("#operationsTable")).toContainText("Closed December Inventory");
   await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
