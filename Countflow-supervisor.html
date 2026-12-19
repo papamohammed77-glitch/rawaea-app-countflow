@@ -227,7 +227,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
    $('assignmentList').innerHTML='<div class="heat-empty">لا توجد عملية مسندة محددة.</div>';
    $('membersList').innerHTML='<div class="heat-empty">اختر عملية مسندة لعرض فريق العدّادين.</div>';
    $('activeMembers').textContent='0';
-   renderAssignmentLocationOptions();renderPendingIntakes();renderUnknownCountEntries();
+   renderAssignmentLocationOptions();renderPendingIntakes();await loadUnknownCountEntries();
    await loadShelfImages();return;
   }
   await loadMembers();

@@ -2779,6 +2779,8 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   await expectCounterToday(page);
   await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
   await expect(page.locator("#counterWorkbench")).toBeVisible();
+  // Offline counting is allowed only after the device approval marker has been issued online.
+  await expect(page.locator("#saveBtn")).toBeEnabled();
   await page.context().setOffline(true);
 
   await page.locator("#branchBarcodeInput").fill("QA_UNKNOWN_SITE_01");

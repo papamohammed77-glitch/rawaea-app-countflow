@@ -4945,6 +4945,13 @@ test("Counter My Log lists unresolved raw count_entries for the signed-in member
 });
 
 
+test("Supervisor Team no-session path clears unknown-entry panel through the existing loader", () => {
+  const source=read("Countflow-supervisor.html");
+  assert.ok(source.includes("renderAssignmentLocationOptions();renderPendingIntakes();await loadUnknownCountEntries();"));
+  assert.doesNotMatch(source,/renderUnknownCountEntries\s*\(/);
+  assert.ok(source.includes("if(!projectId||!sessionId){panel.classList.add('hidden');rowsEl.innerHTML='';countEl.textContent='0';return}"));
+});
+
 test("Supervisor displays direct unresolved count_entries read-only within the selected project and session", () => {
   const source=read("Countflow-supervisor.html");
   assert.ok(source.includes('id="unknownCountEntriesPanel"'));
