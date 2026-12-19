@@ -2603,6 +2603,7 @@ async function commitClientCatalogImport(){
   return 'integrity';
  }
  function getOverviewAssignmentModel(){
+  if(window.__countflowImportMock)console.info('[COUNTFLOW_OVERVIEW_MODEL_INPUT]',JSON.stringify({members:(state.allMembers||[]).length,teams:(state.allTeams||[]).length,teamMembers:(state.allTeamMembers||[]).length,sessions:(state.allSessions||[]).length,roleCount:(state.roles||[]).length,permissionCodes:(state.permissions||[]).map(permission=>permission.code),rolePermissionKeys:[...(state.rolePermissions?.keys?.()||[])]}));
   const excludedQaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
   const sessionsById=new Map((state.allSessions||[]).filter(session=>!excludedQaProjectIds.has(session.project_id)).map(session=>[session.id,session]));
   const teamById=new Map((state.allTeams||[]).filter(team=>!excludedQaProjectIds.has(team.project_id)).map(team=>[team.id,team]));
