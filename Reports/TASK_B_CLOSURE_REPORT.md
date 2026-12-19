@@ -181,20 +181,52 @@ ERROR 55000: record "m" is not assigned yet.
 - QA rows المتبقية = صفر.
 - تقرير Task B implementation السابق يصف الحالة السابقة للإغلاق؛ هذا التقرير هو المرجع الأحدث لحالة QA وCI.
 
-## 8. حالة التسليم
+## 8. الإغلاق الفني ونتيجة CI النهائية
 
-**Task B-closure تقنياً: COMPLETED.** Trigger fix، وتحديث Unit/E2E، وGolden QA، وتنظيف fixture، وCI كلاهما SUCCESS.
+**Task B-closure تقنياً: PASS.** تم إصلاح Trigger alias، ومواءمة اختبارات المصدر وPlaywright، وتنفيذ Golden QA وتنظيف بياناته بالكامل.
 
-**Owner CLICK_OK لم يتم تسجيله.** لا يمكن استبدال الفحص البصري الذي يملكه صاحب القرار بادعاء من النظام. التطبيق جاهز لفحص المالك النهائي للسطر والمودال.
+على آخر `main` قبل هذا التحديث التوثيقي (`3413204cebe593949f84457b7e6bdc789384cfc4`) انتهى كلا مساري CI السابقين على كود التطبيق بنجاح، كما أن CI المرتبط برأس main السابق أكد مطابقة النشر:
+- Quality Gate run [50541618280](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50541618280) — SUCCESS.
+- Counter Quality run [50541618270](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50541618270) — SUCCESS؛ 55 browser tests passed و6 skipped.
+- Unit/source: 309/309 PASS في كل مسار.
+- Team Now Admin Overview Playwright test (`smoke.spec.ts:3312`) PASS، ويؤكد في fixture الاختبار وجود صف «متوقفون» عند paused=1.
+- Production Pages SHA parity مع `main` عند `0a082fd` = PASS. Commit `3413204` حذف ملفاً توثيقياً واحداً من `Reports/admin_sections2/test` ولم يغير التطبيق.
 
-### تحقق المالك المطلوب
+Golden QA ما زالت نتيجته السابقة كما هي: eligible=2؛ running=1؛ unassigned=0؛ paused=1؛ planned/review/integrity=0. وقد حُذفت كل صفوف QA وأثبت التحقق النهائي الصفر؛ لا توجد fixtures متبقية.
 
-- line: [X يعملون · Y متاحون · Z متوقف] مع ظهور Z فقط إذا كان أكبر من صفر.
-- modal: [يعملون, متاحون (بلا إسناد), متوقفون عند >0, أخرى (مخططة / مراجعة) عند >0].
-- بعد النقر والفحص، يسجل المالك: CLICK_OK: line=[...], modal=[...].
+## 9. OWNER VISUAL CHECK — CLICK_OK REPORTED / MODAL CONFLICT
+
+**نص إفادة المالك كما ورد حرفياً:**
+
+`CLICK_OK: line=[1 يعملون · 1 متاحون · 1 متوقف], modal=[يعملون, متاحون]`
+
+**التصنيف: OWNER RESULT RECEIVED — CONFLICT / VISUAL ACCEPTANCE NOT CLOSED.**
+
+الملخص المبلغ عنه يتضمن حالة متوقفة واحدة، لكن قائمة المودال المبلغ عنها لا تتضمن «متوقفون». وفق العقد المعتمد، يجب إضافة الصف عندما تكون `counts.paused > 0`. لذلك لا يمكن تسجيل هذه الإفادة كقبول بصري كامل.
+
+### التحقق من المصدر المنشور
+
+- **CODE VERIFIED:** `renderAdminOverview()` يبني `assignmentModel` مرة واحدة، ويحفظه في `state.overviewTeamModel`، ويستخدم `assignmentModel.counts` لبناء سطر الملخص.
+- **CODE VERIFIED:** `renderOverviewTeamDetails()` يقرأ نموذج `state.overviewTeamModel` نفسه، ويضيف `['متوقفون', counts.paused]` عندما تكون `Number(counts.paused) > 0`.
+- **CODE VERIFIED:** CSS الخاص بصفوف المودال لا يخفي صف «متوقفون» حسب الترتيب أو الحالة.
+- **E2E VERIFIED:** الاختبار القائم يضع running=1 وunassigned=1 وpaused=1 وother=1، ويتحقق من الصفوف الأربعة بما فيها «متوقفون»؛ الاختبار نجح في CI على آخر كود منشور.
+- **DEPLOYMENT VERIFIED:** Cloudflare Production على `main` ويعرض commit `0a082fd`؛ فحص Pages في Quality Gate طابق SHA المتوقع مع آخر `main` وقت التشغيل.
+
+### اختلاف لقطة المتصفح عن إفادة المالك
+
+عند قراءة تبويب Admin المفتوح عبر جلسة المتصفح المتصلة، كانت اللقطة الحالية مختلفة: السطر `٠ يعملون · ٢ متاحون` والمودال يعرض «يعملون» و«متاحون (بلا إسناد)» فقط. هذان الصفان متسقان مع هذه اللقطة التي لا تحتوي على paused>0، لكنهما لا يعيدان إنتاج الحالة التي أبلغ عنها المالك (1/1/1).
+
+**UNKNOWN:** لم تتوفر حتى الآن لقطة واحدة قابلة للمراجعة تجمع السطر 1/1/1 والمودال ذي الصفين في الجلسة نفسها. لا يوجد دليل كافٍ يثبت عيباً برمجياً أو يحدد سبب اختلاف اللقطة.
+
+### حدود التنفيذ
+
+- لم يتم تعديل ملفات التطبيق أو الاختبارات في هذا التحقق.
+- لم يتم تنفيذ DDL/DML أو تغيير RLS/GRANT/RPC/Trigger.
+- لم تُنشأ بيانات QA، ولم تُعدّل بيانات الأعمال.
+- لا نعيد فتح إصلاح Trigger أو Golden QA؛ لا يوجد دليل جديد متعلق بهما.
 
 ## توصيات المرحلة التالية وتسليم الاستمرارية
 
-1. Owner visual check فقط: فتح Overview، فحص سطر Team Now، فتح المودال، والتأكد من عدد الأسطر وعدم وجود تمرير أو جداول، ثم تسجيل CLICK_OK.
-2. بعد CLICK_OK، تحديث LIVE STATE في Card وCURRENT_STATE بقرار القبول النهائي دون إعادة تنفيذ QA أو تغيير البيانات.
-3. لا توجد خطوة تطوير أو migration أخرى مطلوبة لإغلاق Task B-closure. لا تعِد تشغيل إصلاح trigger أو إعادة إنشاء بيانات QA دون سبب جديد مثبت.
+1. **P1 — إعادة تحقق بصري من نفس اللقطة:** على المالك تحديث Overview، ثم التأكد من أن سطر Team Now ما زال يعرض `1 يعملون · 1 متاحون · 1 متوقف`، وفتح المودال في العرض نفسه. عند وجود paused=1 يجب أن يظهر صف ثالث باسم «متوقفون». أرسل النتيجة الحرفية بعد التحديث.
+2. **P1 — عند تكرار التعارض:** احتفظ بلقطة شاشة واحدة يظهر فيها السطر والمودال معاً، مع تسجيل وقت الفحص. بعدها نعيد تتبع `state.overviewTeamModel.counts` بين وقت رسم الملخص ووقت فتح المودال وننفذ إصلاحاً محدوداً واختبار انحدار يثبت الحالة. لا تعديل قبل هذا الدليل.
+3. **قرار الإغلاق:** الحالة الفنية وCI مكتملتان؛ قبول المالك البصري يظل **CONFLICT / PENDING** إلى أن تتطابق قائمة المودال مع الحالة في السطر. لا حاجة لإعادة Golden QA أو CI ما لم ينتج عن إعادة الفحص تغيير كود.

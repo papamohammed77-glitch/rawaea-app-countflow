@@ -7734,3 +7734,38 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 - QA fixtures present: none.
 - CI SUCCESS for both workflows at HEAD 2fe5453beac9eba8fe5c7f686b93187bdae29656.
 - NEXT STEP: Owner visual check only — record CLICK_OK: line=[...], modal=[...]. Do not claim visual acceptance before Owner action.
+
+---
+
+## LVE-UNKNOWN — OWNER CLICK_OK RETURN / MODAL MISMATCH (2026-12-19)
+
+**الحالة: TECHNICAL PASS — OWNER VISUAL ACCEPTANCE CONFLICT / NOT CLOSED.**
+**رقم LVE:** UNKNOWN — لم يُعتمد رقم تسلسلي جديد.
+**آخر main قبل هذا التحديث التوثيقي:** `3413204cebe593949f84457b7e6bdc789384cfc4`.
+**التقرير المرجعي:** `Reports/TASK_B_CLOSURE_REPORT.md`.
+
+### إفادة المالك
+`CLICK_OK: line=[1 يعملون · 1 متاحون · 1 متوقف], modal=[يعملون, متاحون]`
+
+تم استلام الإفادة، لكن لا تُسجل كقبول بصري نهائي: السطر يعلن paused=1، بينما قائمة المودال المرسلة لا تتضمن «متوقفون».
+
+### أدلة التحقق
+
+- **CODE VERIFIED:** `renderAdminOverview()` يحفظ نموذج الفريق في `state.overviewTeamModel` ويستخدم counts نفسها في الملخص.
+- **CODE VERIFIED:** `renderOverviewTeamDetails()` يقرأ النموذج نفسه ويضيف صف «متوقفون» عند `Number(counts.paused)>0`.
+- **E2E VERIFIED:** اختبار Admin Overview عند line=1/1/1 يتوقع صف «متوقفون» (وأربع صفوف عند وجود other=1) وقد نجح في CI.
+- **DEPLOYMENT VERIFIED:** Cloudflare Pages Production على main commit `0a082fd`، وفحص SHA في Quality Gate ناجح.
+- **CI VERIFIED:** Quality Gate run `50541618280` SUCCESS وCounter Quality run `50541618270` SUCCESS؛ 309/309 في اختبارات المصدر بكل مسار.
+- **BROWSER OBSERVATION:** تبويب Admin المفتوح في جلسة المتصفح المتصلة أظهر لقطة مختلفة: `٠ يعملون · ٢ متاحون` والمودال يعرض صفين، وهو متسق مع لقطة paused=0 ولا يعيد إنتاج إفادة 1/1/1.
+- **UNKNOWN:** لا توجد لقطة واحدة مثبتة تجمع line=1/1/1 والمودال الذي لا يحتوي «متوقفون» في الحالة نفسها. السبب غير مثبت.
+
+### تغييرات/آثار
+- لا تعديل في كود التطبيق أو الاختبارات.
+- لا تعديل في قاعدة البيانات أو صلاحياتها أو Trigger.
+- لا fixtures أو آثار QA جديدة؛ إثبات الصفر السابق يظل سارياً.
+- الفرع الوحيد هو `main`.
+
+### توصية الاستمرارية
+- أعد فحص Overview بعد التحديث مع إبقاء حالة 1/1/1 نفسها، ثم افتح المودال وتحقق من ظهور «متوقفون».
+- إذا تكرر التعارض في نفس اللقطة، احفظ screenshot واحدة تعرض الملخص والمودال معاً؛ بعدها فقط يتم تشخيص وإصلاح مصدر اختلاف الحالة مع اختبار انحدار.
+- لا تُسجل Owner visual acceptance كاملة قبل ظهور «متوقفون» عندما paused=1.

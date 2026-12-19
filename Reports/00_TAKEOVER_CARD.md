@@ -5,17 +5,19 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — Task B-closure technical verification completed (2026-12-19; no numeric LVE sequence established).
+- **LAST LVE:** UNKNOWN — Task B technical closure completed; Owner visual result received with unresolved modal mismatch (2026-12-19).
 - **LAST IMPLEMENTATION/QA COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (trigger migration history, tests, E2E, and database README synchronized).
-- **CLOSURE REPORT + STATE COMMIT (main):** 3cd281949f69ec759624e5be3786ce8d2cdd04f7 (closure report, CURRENT_STATE, prior-status supersession, and LIVE STATE Card update).
-- **TASK B-CLOSURE STATUS:** TECHNICAL PASS — both CI workflows SUCCESS, Unit/source 309/309 in each, Playwright Admin Team Now E2E PASS, Golden QA PASS and fixtures deleted.
+- **LAST VERIFIED BASE HEAD (main):** 3413204cebe593949f84457b7e6bdc789384cfc4 (CI and Production Pages verified before this Owner-result documentation update).
+- **TASK B-CLOSURE STATUS:** TECHNICAL PASS — both latest CI workflows SUCCESS, Unit/source 309/309 in each, Admin Team Now E2E PASS, Golden QA PASS and all fixtures deleted.
 - **TRIGGER FIX:** live function alias m → cm at two count_members query sites. Migration ledger v1 + recovery v2 tracked; v2 is final. SECURITY DEFINER, owner/ACL, empty search_path, triggers enabled; no RLS changes.
 - **GOLDEN QA:** running=1, unassigned=0, paused=1 (eligible=2); fixture cleanup complete; zero projects/locations/sessions/members/assignments/audit/entries/expected_balances rows remain.
 - **CI:** Quality Gate #50541139371 SUCCESS (309/309; Production E2E 56 passed/5 skipped); Counter Quality #50541139379 SUCCESS (309/309; Counter E2E 55 passed/6 skipped).
 - **QA FIXTURES PRESENT:** none.
-- **NEXT STEP:** Owner visual check only — record CLICK_OK: line=[...], modal=[...]. Do not claim visual approval before Owner action.
+- **LATEST CI ON BASE HEAD:** Quality Gate #50541618280 SUCCESS; Counter Quality #50541618270 SUCCESS.
+- **OWNER VISUAL RESULT:** CLICK_OK REPORTED, BUT CONFLICT — line has 1 paused; reported modal omits «متوقفون». Not final visual acceptance.
+- **NEXT STEP:** Owner refreshes Overview and rechecks the same 1/1/1 snapshot; modal must include «متوقفون». If reproduced, capture one screenshot with line + modal before code changes.
 - **LAST REPORT:** Reports/TASK_B_CLOSURE_REPORT.md
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-19
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-19 (Owner visual mismatch follow-up; no application/DB changes)
 
 **Rule:** Whoever commits MUST update this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
 
@@ -97,7 +99,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - Non-CountFlow tables cleanup — deferred.
 - **P1 duplicate barcode identity contract — OPEN** (do not fix without an approved plan).
 - **QA_P3 fixture — do not delete until Owner CLICK_OK.**
-- **Team Now simplification / Task B-closure:** technical scope passed (2026-12-19). Trigger alias fix + recovery migrations applied; seven Unit assertions and Playwright contract updated; Golden QA counts verified and all fixtures removed; both CI workflows SUCCESS. Only Owner visual CLICK_OK remains.
+- **Team Now simplification / Task B-closure:** technical scope passed (2026-12-19). Trigger alias fix + recovery migrations applied; seven Unit assertions and Playwright contract updated; Golden QA counts verified and all fixtures removed; both CI workflows SUCCESS. Owner reported CLICK_OK but modal omitted «متوقفون» while line showed paused=1; visual acceptance remains CONFLICT until rechecked on the same snapshot.
 - "Owner Cockpit" inside Operations — needs verification after simplification.
 
 ## 8. WHAT TO READ (AND WHAT NOT)
