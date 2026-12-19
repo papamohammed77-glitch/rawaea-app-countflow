@@ -3303,7 +3303,20 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
       { id: "mock-session-team-member-a", project_id: ids.projectA, session_team_id: ids.sessionTeamA, member_id: ids.memberA1, assignment_id: ids.assignmentA, assignment_origin: "team_created", status: "active", created_at: "2026-12-03T00:21:00.000Z", removed_at: null },
     );
     state.platformKpiCalls = [];
+    state.overviewPermissionQueries = [];
     const db = (window as any).__countflowMockDb;
+    const originalFrom = db.from.bind(db);
+    db.from = (table: string) => {
+      const query = originalFrom(table);
+      if (["count_roles", "count_permissions", "count_role_permissions"].includes(table)) {
+        const originalThen = query.then.bind(query);
+        query.then = (resolve: any, reject: any) => originalThen((result: any) => {
+          state.overviewPermissionQueries.push({ table, rows: result.data || [] });
+          return resolve ? resolve(result) : result;
+        }, reject);
+      }
+      return query;
+    };
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
       if (name === "count_project_member_directory_v2") {
@@ -3334,6 +3347,8 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#loginView")).toBeHidden();
+  const permissionQueryAudit = await page.evaluate(() => (window as any).__countflowImportMock.overviewPermissionQueries);
+  console.log("COUNT FLOW OVERVIEW ROLE/PERMISSION QUERY AUDIT:", JSON.stringify(permissionQueryAudit));
   await expect(page.locator("#overviewMonth")).toHaveValue("current");
   await expect(page.locator("#overviewMonthTitle")).toHaveText("هذا الشهر");
   await expect(page.locator("#overviewCompletedCount")).toHaveText("١");
