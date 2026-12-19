@@ -2581,7 +2581,6 @@ async function commitClientCatalogImport(){
   if(!role)return 'unknown';
   if(role.is_active!==true||role.scope!=='project'||role.role_key==='supervisor')return 'ineligible';
   const hasPermissionCatalog=(state.permissions||[]).some(permission=>permission.code==='count.entry.create');
-  if(window.__countflowImportMock)console.info('[COUNTFLOW_OVERVIEW_ROLE_PROOF]',JSON.stringify({memberId:member.id,memberStatus:member.status,memberRoleId:member.role_id,role:role||null,permissionCatalog:(state.permissions||[]).map(permission=>permission.code),grants:[...(state.rolePermissions?.get(member.role_id)||[])],permissionMapKeys:[...(state.rolePermissions?.keys?.()||[])]}));
   if(hasPermissionCatalog){
    const grants=state.rolePermissions?.get(member.role_id);
    return grants instanceof Set&&grants.has('count.entry.create')?'eligible':'ineligible';
@@ -2603,7 +2602,6 @@ async function commitClientCatalogImport(){
   return 'integrity';
  }
  function getOverviewAssignmentModel(){
-  if(window.__countflowImportMock)console.info('[COUNTFLOW_OVERVIEW_MODEL_INPUT]',JSON.stringify({members:(state.allMembers||[]).length,teams:(state.allTeams||[]).length,teamMembers:(state.allTeamMembers||[]).length,sessions:(state.allSessions||[]).length,roleCount:(state.roles||[]).length,permissionCodes:(state.permissions||[]).map(permission=>permission.code),rolePermissionKeys:[...(state.rolePermissions?.keys?.()||[])]}));
   const excludedQaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
   const sessionsById=new Map((state.allSessions||[]).filter(session=>!excludedQaProjectIds.has(session.project_id)).map(session=>[session.id,session]));
   const teamById=new Map((state.allTeams||[]).filter(team=>!excludedQaProjectIds.has(team.project_id)).map(team=>[team.id,team]));
@@ -4716,7 +4714,7 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
  async function loadRoleCatalog(){
   if(!state.user)return;
   if(state.platformOwner&&$('roleClientScope')){$('roleClientScope').innerHTML='<option value="">عام — لجميع العملاء والتكليفات</option>'+(state.clients||[]).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · '+esc(c.code)+'</option>').join('');$('roleClientScope').value=state.roleClientId||'';}
-  if(!state.platformOwner&&(state.projectRoleMode||!state.canManageRoles)){const projects=(state.projects||[]).filter(p=>state.projectRoleMode?state.projectModeAccess.get(p.id)?.teamManage:state.memberManageProjects?.has(p.id)),rows=[];for(const p of projects){const r=await db.rpc('count_project_assignable_roles',{p_project_id:p.id});if(r.error)throw r.error;rows.push(...(r.data||[]).map(x=>({...x,is_active:true})));}state.roles=[...new Map(rows.map(x=>[x.id,x])).values()];state.permissions=[];state.roleMap=new Map(state.roles.map(x=>[x.id,x]));state.rolePermissions=new Map();if($('memberRole'))$('memberRole').innerHTML='<option value="">اختر الدور</option>'+state.roles.filter(r=>r.scope==='project'&&r.is_active).map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');renderMembers();return;}
+  if(!state.platformOwner&&(state.projectRoleMode||!state.canManageRoles)){const projects=(state.projects||[]).filter(p=>state.projectRoleMode?state.projectModeAccess.get(p.id)?.teamManage:state.memberManageProjects?.has(p.id)),rows=[];for(const p of projects){const r=await db.rpc('count_project_assignable_roles',{p_project_id:p.id});if(r.error)throw r.error;rows.push(...(r.data||[]).map(x=>({...x,is_active:true})));}state.roles=[...new Map(rows.map(x=>[x.id,x])).values()];state.permissions=[];state.roleMap=new Map(state.roles.map(x=>[x.id,x]));state.rolePermissions=new Map();if($('memberRole'))$('memberRole').innerHTML='<option value="">اختر الدور</option>'+state.roles.filter(r=>r.scope==='project'&&r.is_active).map(r=>'<option value="'+esc(r.id)+'">'+esc(r.name)+'</option>').join('');renderMembers();if(state.teamOverviewReady===true)renderAdminOverview();return;}
   const roleClientId=state.platformOwner?state.roleClientId:state.clientId;
   const [systemResult,globalRoleResult,customResult,permissionResult]=await Promise.all([
    db.from('count_roles').select('id,client_id,role_key,name,description,scope,is_system,is_active').eq('is_system',true).order('name'),
@@ -4734,7 +4732,7 @@ let memberCreateAssignableRoles=[],memberCreateRoleRequestToken=0,memberCreateEx
   const selectedPermissions=[...(state.roleEditorPermissions||new Set([...$('rolePermissionOptions').querySelectorAll('input:checked')].map(input=>input.value)))];
   const ids=state.roles.map(x=>x.id);let grants=[];for(let i=0;i<ids.length;i+=100){const g=await db.from('count_role_permissions').select('role_id,permission_code').in('role_id',ids.slice(i,i+100));if(g.error)throw g.error;grants.push(...(g.data||[]));}
   state.rolePermissions=new Map();for(const g of grants){if(!state.rolePermissions.has(g.role_id))state.rolePermissions.set(g.role_id,new Set());state.rolePermissions.get(g.role_id).add(g.permission_code);}
-  renderRolePermissions(selectedPermissions);syncRoleScopeGuidance();renderCustomRoles();renderMembers();
+  renderRolePermissions(selectedPermissions);syncRoleScopeGuidance();renderCustomRoles();renderMembers();if(state.teamOverviewReady===true)renderAdminOverview();
  } function rolePermissionGroupLabel(group){
    return ({
     alerts:'التنبيهات',catalog:'الأصناف ودليل المنتجات',control:'المراقبة والرقابة',
