@@ -7660,3 +7660,37 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 - لا جداول جديدة ولا فروع جديدة؛ main فقط.
 - لم يتم تشغيل CI لأن المهمة توثيقية ولا يوجد تغيير في التطبيق.
 - ملف `Reports/admin_sections2/test` كان موجوداً مسبقاً عند HEAD قبل المهمة ولم يتم لمسه.
+
+---
+
+## LVE-UNKNOWN — TEAM NOW SIMPLIFICATION IMPLEMENTATION (2026-12-19)
+
+**الحالة: UI IMPLEMENTED + STATIC VERIFIED — FUNCTIONAL QA BLOCKED — CI FAIL.**
+**رقم LVE التسلسلي:** UNKNOWN — لم يظهر رقم تسلسلي جديد في CURRENT_STATE قبل المهمة؛ لا يتم اختراعه.
+**التقرير النهائي:** Reports/TEAM_NOW_IMPLEMENTATION_REPORT.md
+**Commits التطبيق:** 68815d04866b999e1ccfe50718b653e30c661b8e (feature implementation), ثم 9832bf1f687e17a5faa5a21933d973ffb62fcd21 (dead-code cleanup).
+**Admin source blob:** 5d8a574127e323e63b8f761ab913a95459606563.
+
+### التنفيذ المثبت
+- ملخص Team Now أصبح X يعملون · Y متاحون ويضيف Z متوقف فقط إذا كانت counts.paused > 0.
+- modal يعرض يعملون، متاحون (بلا إسناد)، ومتوقفون وأخرى (planned + review + integrity) عند القيم غير الصفرية فقط. لا جداول أو فقرات أو تمرير داخلي.
+- إزالة عقدتي population/basis، renderer الجداول القديم، formatter القديم، وCSS والحالة غير المستخدمة.
+- getOverviewAssignmentModel بقي كما هو لحساب أهلية الأعضاء وحالات الإسناد.
+- الاستخدامات الأخرى لـ count_session_teams / count_session_team_members بقيت في Realtime وتبويب تفاصيل فريق العملية؛ لا توجد قراءة منهما داخل مودال Team Now.
+
+### الإثبات والقيود
+- RPC contract مثبت بالقراءة فقط: RETURNS TABLE يشمل الحقول السبعة المطلوبة (id, user_id, status, role_id, application_permissions, display_name, username).
+- Static JS parse PASS؛ فحوص المودال والسميات والـCSS PASS.
+- Golden QA fixture: BLOCKED عند INSERT count_assignments بسبب خطأ سابق في public.countflow_broadcast_changes(): record "m" is not assigned yet (variable m record يتعارض مع alias m في فرع الإسناد). لم يتم تعطيل/تعديل trigger.
+- كتلة QA تراجعت كاملة؛ الاستعلام اللاحق أثبت صفر صفوف مطابقة في projects/locations/sessions/members/assignments/audit_log. لا توجد QA_TEAMNOW fixtures متبقية.
+- CI على HEAD التنفيذ: Quality Gate run 50538866187 وCounter Quality run 50538866189، كلاهما FAIL: 302/309 PASS و7 اختبارات Overview قديمة تطلب النصوص والجداول والقراءات التي أزيلت بموجب قرار المالك. Production/Counter Playwright E2E تخطت بسبب فشل source/Unit step.
+- لم يتم تنفيذ Owner CLICK_OK؛ لا يعلن القبول البصري.
+
+### الخطوة التالية
+- NEXT STEP: Owner authorizes a separate repair of the existing countflow_broadcast_changes trigger and an update to the seven stale Overview tests, then repeat Golden QA, CI/E2E, and Owner CLICK_OK. No additional Admin code change is pending from this implementation unless verification reveals a defect.
+
+### الحوكمة
+- main فقط؛ لا فروع ولا جداول أو migrations جديدة.
+- لا تعديل في بيانات الأعمال أو تطبيقات أخرى أو P1.
+- QA fixtures: none (creation transaction rolled back; zero-row proof complete).
+- CI STATUS: FAIL (runs 50538866187 / 50538866189).

@@ -5,12 +5,12 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — Team Now Study & Plan (2026-12-19; no numeric LVE sequence is established in the current-state tail).
-- **LAST COMMIT (main):** c2a4ee3d36f437f1fb3475439da2c37c4d57cc98 (Task A study, source extracts, CURRENT_STATE and LIVE STATE content commit).
-- **CURRENT OPEN GAP:** Team Now still renders multi-metric paragraphs and a table-heavy details modal; true staff availability/presence is unprovable from the current assignment model.
-- **NEXT STEP:** Owner chooses Option 1 or Option 2; no application-code implementation before that decision.
-- **QA FIXTURES PRESENT:** QA_P3 is listed in §7; presence was not revalidated in this read-only task. No QA fixture was created or deleted.
-- **CI STATUS:** PENDING (not run; documentation-only study).
+- **LAST LVE:** UNKNOWN — Team Now simplification implementation (2026-12-19; no numeric LVE sequence established).
+- **LAST COMMIT (main):** 9832bf1f687e17a5faa5a21933d973ffb62fcd21 (Admin feature + dead-code cleanup; task report/state/Card update follows).
+- **CURRENT OPEN GAP:** Golden QA insert blocked by existing countflow_broadcast_changes() error (record "m" is not assigned yet); 7 stale Overview unit/source assertions fail and E2E did not run.
+- **NEXT STEP:** Owner authorizes separate trigger repair and update of 7 stale Overview tests; then repeat Golden QA, full CI/E2E, and Owner CLICK_OK.
+- **QA FIXTURES PRESENT:** none — QA transaction rolled back; zero matching project/location/session/member/assignment/audit rows proven.
+- **CI STATUS:** FAIL — Quality Gate #50538866187 and Counter Quality #50538866189; 302/309 passed, 7 failed in each; E2E skipped.
 - **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-19
 
 **Rule:** Whoever commits MUST update this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
@@ -93,7 +93,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - Non-CountFlow tables cleanup — deferred.
 - **P1 duplicate barcode identity contract — OPEN** (do not fix without an approved plan).
 - **QA_P3 fixture — do not delete until Owner CLICK_OK.**
-- The "فريقك الآن" tile + its details modal — UX overcrowded (to be redesigned in the Overview simplification).
+- **Team Now simplification:** UI change committed (2026-12-19); static checks pass. Golden QA remains blocked by the existing countflow_broadcast_changes() record/alias error; 7 Overview source assertions must be updated to the new approved UI contract before CI/E2E closure.
 - "Owner Cockpit" inside Operations — needs verification after simplification.
 
 ## 8. WHAT TO READ (AND WHAT NOT)
