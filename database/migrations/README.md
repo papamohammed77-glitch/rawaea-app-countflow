@@ -719,3 +719,18 @@ Migration `20261205033142_countflow_counter_cart_totals_base_unit_canonical_v2` 
 The checked-in `20261211021254_countflow_unknown_entry_rls_scope_correction_v1.sql` is an idempotent consolidated final-state snapshot of the contract after both live versions. It includes the current function definitions, trigger registrations, columns and indexes so the applied result is reproducible without inventing table migrations. It is a state snapshot, not a request to reapply migrations to the already-migrated staging database. No new table was created; the legacy pending-intake tables were retained untouched.
 
 **Important implementation details:** `count_locations.code` is the location barcode field (there is no `count_locations.barcode`); matching is project-scoped and refuses ambiguous duplicate location codes. `count_entries.base_quantity` is generated and is never directly written. Unresolved raw count rows keep their original quantity/unit; their base conversion is recalculated only after a valid product link. The INSERT policy helper keeps its exact pre-existing argument signature.
+
+## 2026-12-19 — Task B-closure: Realtime broadcast alias fix and recovery
+
+**Project:** \`rawaea-staging\` (\`hfzznsiprnwkpayskzhu\`).
+
+| Live migration version | Name | Repository source |
+|---|---|---|
+| \`20261219211513\` | \`countflow_broadcast_record_alias_conflict_fix_v1\` | \`20261219211513_countflow_broadcast_record_alias_conflict_fix_v1.sql\` |
+| \`20261219211558\` | \`countflow_broadcast_record_alias_conflict_fix_recovery_v2\` | \`20261219211558_countflow_broadcast_record_alias_conflict_fix_recovery_v2.sql\` |
+
+The first migration was applied with a manually reconstructed function body whose payload drifted from the reviewed source (several \`TG_SCHEMA\` tokens and one owner-redaction assignment were incorrect). The recovery migration immediately restored the exact original \`pg_get_functiondef\` body, with only the two intended \`count_members\` query aliases changed to \`cm\`. Both actual SQL statements are preserved here from \`supabase_migrations.schema_migrations.statements\` so the repository accurately reflects the live migration ledger. Do not treat v1 alone as the final state; v2 is required to reach the verified function definition.
+
+**Verified final state after v2:** two query aliases use \`cm\`; no \`TG_SCHEMA\` remains; owner = \`postgres\`; ACL = \`{postgres=X/postgres,service_role=X/postgres}\`; \`SECURITY DEFINER\` remains enabled; \`search_path\` remains empty; all registered broadcast triggers remain enabled. No trigger was disabled, no RLS policy or table privilege was weakened, and no schema/table was added.
+
+The trigger fix unblocked the assignment INSERT path and was exercised by the Task B-closure Golden QA. The QA fixture used two existing active Counter identities, and the complete fixture was subsequently removed with a zero-row proof. Details are in \`Reports/TASK_B_CLOSURE_REPORT.md\`.

@@ -57,7 +57,7 @@ BEGIN
 
     PERFORM realtime.broadcast_changes(
       'countflow:session:'||v_session_id::text,
-      TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,
+      TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,
       v_session_new,v_session_old
     );
 
@@ -73,7 +73,7 @@ BEGIN
     LOOP
       PERFORM realtime.broadcast_changes(
         'countflow:member:'||v_member_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,
         v_session_new,v_session_old
       );
     END LOOP;
@@ -131,18 +131,18 @@ BEGIN
     IF NOT counting_private.is_platform_owner_actor(v_actor_id) THEN
       PERFORM realtime.broadcast_changes(
         'countflow:project:'||v_project_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
       PERFORM realtime.broadcast_changes(
         'countflow:member:'||v_member_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
     END IF;
 
     IF v_session_id IS NOT NULL THEN
       PERFORM realtime.broadcast_changes(
         'countflow:session:'||v_session_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
     END IF;
 
@@ -155,7 +155,7 @@ BEGIN
       IF v_session_id IS NOT NULL THEN
         PERFORM realtime.broadcast_changes(
           'countflow:session:'||v_session_id::text,
-          TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+          TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
         );
       END IF;
     END IF;
@@ -166,7 +166,7 @@ BEGIN
     v_project_id:=coalesce(NEW.project_id,OLD.project_id);
     PERFORM realtime.broadcast_changes(
       'countflow:project:'||v_project_id::text,
-      TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+      TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
     );
 
   ELSIF TG_TABLE_NAME='count_devices' THEN
@@ -179,11 +179,11 @@ BEGIN
     IF NOT counting_private.is_platform_owner_actor(v_actor_id) THEN
       PERFORM realtime.broadcast_changes(
         'countflow:project:'||v_project_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
       PERFORM realtime.broadcast_changes(
         'countflow:member:'||v_member_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
     END IF;
 
@@ -204,7 +204,7 @@ BEGIN
     LOOP
       PERFORM realtime.broadcast_changes(
         'countflow:session:'||m.session_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
     END LOOP;
 
@@ -213,7 +213,7 @@ BEGIN
       v_project_id:=coalesce(NEW.project_id,OLD.project_id);
       PERFORM realtime.broadcast_changes(
         'countflow:project:'||v_project_id::text,
-        TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+        TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
       );
     END IF;
 
@@ -224,14 +224,14 @@ BEGIN
       v_alert_new:=NEW;
       v_alert_old:=OLD;
       IF counting_private.is_platform_owner_actor(v_alert_new.acknowledged_by) THEN v_alert_new.acknowledged_by:=NULL; END IF;
-      IF counting_private.is_platform_owner_actor(v_alert_new.resolved_by) THEN v_alert_new.resolved_by:=NULL; END IF;
+      IF counting_private.is_platform_owner_actor(v_alert_new.resolved_by) THEN v_alert_old.resolved_by:=NULL; END IF;
       IF counting_private.is_platform_owner_actor(v_alert_old.acknowledged_by) THEN v_alert_old.acknowledged_by:=NULL; END IF;
       IF counting_private.is_platform_owner_actor(v_alert_old.resolved_by) THEN v_alert_old.resolved_by:=NULL; END IF;
 
       IF v_session_id IS NOT NULL THEN
         PERFORM realtime.broadcast_changes(
           'countflow:session:'||v_session_id::text,
-          TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,v_alert_new,v_alert_old
+          TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,v_alert_new,v_alert_old
         );
       END IF;
 
@@ -259,7 +259,7 @@ BEGIN
       IF v_session_id IS NOT NULL THEN
         PERFORM realtime.broadcast_changes(
           'countflow:session:'||v_session_id::text,
-          TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,v_recount_new,v_recount_old
+          TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,v_recount_new,v_recount_old
         );
       END IF;
 
@@ -268,7 +268,7 @@ BEGIN
       IF v_member_id IS NOT NULL AND NOT counting_private.is_platform_owner_actor(v_actor_id) THEN
         PERFORM realtime.broadcast_changes(
           'countflow:member:'||v_member_id::text,
-          TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,v_recount_new,v_recount_old
+          TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,v_recount_new,v_recount_old
         );
       END IF;
 
@@ -301,7 +301,7 @@ BEGIN
          AND v_session_id IS NOT NULL THEN
         PERFORM realtime.broadcast_changes(
           'countflow:session:'||v_session_id::text,
-          TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,v_presence_new,v_presence_old
+          TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,v_presence_new,v_presence_old
         );
       END IF;
 
@@ -309,7 +309,7 @@ BEGIN
       IF v_session_id IS NOT NULL THEN
         PERFORM realtime.broadcast_changes(
           'countflow:session:'||v_session_id::text,
-          TG_OP,TG_OP,TG_TABLE_NAME,TG_TABLE_SCHEMA,NEW,OLD
+          TG_OP,TG_OP,TG_TABLE_NAME,TG_SCHEMA,NEW,OLD
         );
       END IF;
     END IF;
@@ -317,5 +317,4 @@ BEGIN
 
   RETURN NULL;
 END;
-$function$
-
+$function$;
