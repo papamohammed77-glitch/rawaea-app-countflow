@@ -2769,20 +2769,35 @@ async function commitClientCatalogImport(){
    loadGlobalRows('count_session_team_members','id,project_id,session_team_id,member_id,assignment_id,assignment_origin,status,created_at,removed_at',model.teamScopeProjectIds,'created_at')
   ]):[[],[]];
   const sessionTeamById=new Map(sessionTeamLinks.map(link=>[link.id,link]));
-  const snapshotByAssignmentId=new Map();
+  const canonicalAssignmentById=new Map((state.allAssignments||[]).map(assignment=>[assignment.id,assignment]));
+  const snapshotByAssignmentId=new Map(),invalidSnapshotAssignmentIds=new Set();
+  let invalidTeamLinks=0,invalidTeamSnapshots=0;
+  for(const link of sessionTeamLinks){
+   const team=model.teamById.get(link.team_id),session=model.sessionsById.get(link.session_id);
+   if(link.status==='active'&&(!team||team.status!=='active'||team.project_id!==link.project_id||!session||session.project_id!==link.project_id||!['planned','active','paused','review'].includes(session.status)))invalidTeamLinks++;
+  }
   for(const snapshot of sessionTeamMembers){
-   if(snapshot.status==='removed'||!snapshot.assignment_id)continue;
+   if(snapshot.status==='removed')continue;
    const link=sessionTeamById.get(snapshot.session_team_id);
-   if(!link||link.status!=='active'||link.project_id!==snapshot.project_id)continue;
-   const team=model.teamById.get(link.team_id);
-   if(team)snapshotByAssignmentId.set(snapshot.assignment_id,{team,origin:snapshot.assignment_origin,status:snapshot.status});
+   const team=link?model.teamById.get(link.team_id):null;
+   const assignment=snapshot.assignment_id?canonicalAssignmentById.get(snapshot.assignment_id):null;
+   const session=link?model.sessionsById.get(link.session_id):null;
+   const valid=Boolean(snapshot.assignment_id&&link&&link.status==='active'&&link.project_id===snapshot.project_id&&team&&team.status==='active'&&team.project_id===snapshot.project_id&&session&&session.id===link.session_id&&session.project_id===snapshot.project_id&&assignment&&assignment.project_id===snapshot.project_id&&assignment.member_id===snapshot.member_id&&assignment.session_id===link.session_id);
+   if(!valid){
+    invalidTeamSnapshots++;
+    if(snapshot.assignment_id)invalidSnapshotAssignmentIds.add(snapshot.assignment_id);
+    continue;
+   }
+   snapshotByAssignmentId.set(snapshot.assignment_id,{team,origin:snapshot.assignment_origin,status:snapshot.status,memberId:snapshot.member_id,projectId:snapshot.project_id,sessionId:link.session_id});
   }
   const priority={running:0,paused:1,planned:2,review:3,integrity:4,unassigned:5};
   const rows=[...model.people.values()].map(person=>{
    const tasks=person.assignments.map(row=>{
     const label=row.session?.name||'مهمة غير معروفة';
     const source=snapshotByAssignmentId.get(row.assignment.id);
-    const sourceLabel=source?.origin==='team_created'?'إسناد أنشأه الفريق: '+source.team.name:
+    const invalidTeamLink=invalidSnapshotAssignmentIds.has(row.assignment.id);
+    const sourceLabel=invalidTeamLink?'تعارض في ربط لقطة الفريق بالإسناد الأساسي — يحتاج مراجعة':
+      source?.origin==='team_created'?'إسناد أنشأه الفريق: '+source.team.name:
       source?.origin==='preexisting'?'إسناد فردي سابق؛ الفريق ارتبط بالمهمة لاحقاً':'إسناد فردي';
     const statusLabels={running:'مهمة جارية',planned:'مهمة مخططة',paused:'مهمة متوقفة',review:'قيد المراجعة',integrity:'علاقة تحتاج مراجعة'};
     return statusLabels[row.bucket]+': '+label+' — '+sourceLabel;
@@ -2791,7 +2806,7 @@ async function commitClientCatalogImport(){
    return {...person,projectNames,teamNames:[...person.teams],tasksText:tasks.join('، ')||'لا يوجد إسناد مفتوح حالياً'};
   }).sort((a,b)=>priority[a.status]-priority[b.status]||a.name.localeCompare(b.name,'ar'));
   const x=model.counts;
-  $('overviewTeamDetailsSummary').textContent='العدادون المؤهلون الفريدون: '+fmtOverviewNumber(x.eligible)+' · الفرق النشطة المسجلة: '+fmtOverviewNumber(model.activeTeams)+' · عضويات العدّادين في الفرق: '+fmtOverviewNumber(model.activeCounterTeamMemberships)+' · عدّادون داخل فرق: '+fmtOverviewNumber(model.counterTeamPeople)+'. عضوية الفريق مستقلة عن إسناد المهمة.';
+  $('overviewTeamDetailsSummary').textContent='العدادون المؤهلون الفريدون: '+fmtOverviewNumber(x.eligible)+' · الفرق النشطة المسجلة: '+fmtOverviewNumber(model.activeTeams)+' · عضويات العدّادين في الفرق: '+fmtOverviewNumber(model.activeCounterTeamMemberships)+' · عدّادون داخل فرق: '+fmtOverviewNumber(model.counterTeamPeople)+'. عضوية الفريق مستقلة عن إسناد المهمة. روابط فرق غير صالحة: '+fmtOverviewNumber(invalidTeamLinks)+' · لقطات أعضاء غير متطابقة مع الإسناد: '+fmtOverviewNumber(invalidTeamSnapshots)+'.';
   if(model.unknownEligibilityMemberships)$('overviewTeamDetailsSummary').textContent+=' تعذر التحقق من أهلية '+fmtOverviewNumber(model.unknownEligibilityMemberships)+' عضوية أخرى ضمن النطاق الحالي.';
   const statusLabels={running:'مسند لمهمة جارية',planned:'مسند لمهمة مخططة',paused:'مسند لمهمة متوقفة',review:'مسند لمهمة قيد المراجعة',integrity:'تحتاج مراجعة العلاقة',unassigned:'بلا إسناد مفتوح'};
   $('overviewTeamDetailsContent').innerHTML=rows.length
