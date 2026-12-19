@@ -3395,7 +3395,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
 
   await page.locator('.side .nav[data-tab="overview"]').click();
   await page.locator('[data-overview-metric="attention"]').click();
-  await expect(page.locator("#operationResultCount")).toHaveText("٣ مهام");
+  await expect(page.locator("#operationResultCount")).toHaveText("٣ مهمة");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
   await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Recount");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Follow-up");
