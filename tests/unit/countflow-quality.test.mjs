@@ -1089,7 +1089,9 @@ test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky
   assert.ok(navTabs.includes("operations"));
   assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
   const subTabs = [...admin.matchAll(/data-subtab="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(subTabs, ["audit", "license"]);
+  assert.deepEqual(subTabs, ["audit", "license", "teams"]);
+  assert.match(admin, /<button class="nav-sub" data-subtab="teams"[^>]*>إدارة فرق العمل<\/button>/);
+  assert.doesNotMatch(admin, /<section id="tab-teams"[^>]*\shidden(?:\s|>)/);
   assert.match(admin, /class="nav-group"/);
   assert.match(admin, /class="nav-group-title"/);
   assert.match(admin, /data-icon="gauge-high"/);
@@ -2864,7 +2866,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
   }));
-  const secondary = ["audit", "license"].map(subtab => ({
+  const secondary = ["audit", "license", "teams"].map(subtab => ({
     dataset: { subtab }, classList: createClassList(), attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -2884,14 +2886,14 @@ test("Admin five-domain navigation activates the correct contextual parent and c
   const context = vm.createContext({ document, Object, String });
   vm.runInContext(source, context, { timeout: 10000 });
   for (const [view, expectedPrimary, expectedSection] of [
-    ["teams", "members", "members"], ["roles", "roles", "roles"],
+    ["teams", "members", "teams"], ["roles", "roles", "roles"],
     ["audit", "overview", "audit"], ["license", "overview", "license"],
   ]) {
     context.__activateTab(view);
     assert.equal(primary.find(x => x.classList.contains("active"))?.dataset.tab, expectedPrimary);
     assert.equal(sections.find(x => x.classList.contains("active"))?.id, "tab-" + expectedSection);
     const activeSecondary=secondary.find(x => x.classList.contains("active"));
-    if (view === "audit" || view === "license") {
+    if (view === "audit" || view === "license" || view === "teams") {
       assert.equal(activeSecondary?.dataset.subtab, view);
       assert.equal(secondary.find(x => x.dataset.subtab === view)?.attributes["aria-current"], "page");
     } else assert.equal(activeSecondary, undefined);
