@@ -235,14 +235,14 @@ function ean13(serial: number) {
   return base + String((10 - (sum % 10)) % 10);
 }
 
-async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false, configureSupervisorPendingScenario = false) {
+async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false, configureSupervisorPendingScenario = false, configureSupervisorVarianceScenario = false) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
-  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean; configureSupervisorPendingScenario: boolean }) => {
-    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario } = options;
+  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean; configureSupervisorPendingScenario: boolean; configureSupervisorVarianceScenario: boolean }) => {
+    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario, configureSupervisorVarianceScenario } = options;
     const client = {
       id: "00000000-0000-4000-8000-000000000011",
       code: "QA-CARREFOUR",
@@ -605,6 +605,12 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           };
           state.tables.count_members.push(replacement);
           state.tables.count_locations = [location, site, shelf, outsideBranch, outsideShelf];
+          if (configureSupervisorVarianceScenario) {
+            state.tables.count_locations.push({
+              id: "QA_VARIANCE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
+              name: "رف A2", location_type: "shelf", parent_id: site.id, sort_order: 2,
+            });
+          }
           session.site_location_id = site.id;
           if (configureSupervisorScopeScenario) {
             const secondBranch = {
@@ -735,7 +741,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
     
     }
-  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario });
+  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario, configureSupervisorVarianceScenario });
 }
 
 function requireEnv(...values: string[]) {
@@ -950,16 +956,7 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
 
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
-  await installMockOwnerImportSession(page, true, true);
-  await page.addInitScript(() => {
-    const state = (window as any).__countflowImportMock;
-    const project = state.tables.count_projects[0];
-    const firstShelf = state.tables.count_locations.find((row: any) => row.location_type === "shelf");
-    state.tables.count_locations.push({
-      id: "QA_VARIANCE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
-      name: "رف A2", location_type: "shelf", parent_id: firstShelf.parent_id, sort_order: 2,
-    });
-  });
+  await installMockOwnerImportSession(page, true, true, false, false, true);
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await page.evaluate(async () => {
@@ -967,9 +964,9 @@ test("Supervisor product variance opens all locations with effective counts, var
     const db = (window as any).__countflowMockDb;
     const project = state.tables.count_projects[0];
     const session = state.tables.count_sessions[0];
-    const firstShelf = state.tables.count_locations.find((row: any) => row.location_type === "shelf");
+    const firstShelf = state.tables.count_locations.find((row: any) => row.code === "QA-SHELF-01");
     const secondShelf = state.tables.count_locations.find((row: any) => row.id === "QA_VARIANCE_SHELF_2");
-    if (!secondShelf) throw new Error("QA second shelf must exist before supervisor bootstrap");
+    if (!firstShelf || !secondShelf) throw new Error("QA location fixtures must exist before supervisor bootstrap");
     const productId = "QA_VARIANCE_PRODUCT_MULTI_LOCATION";
     state.tables.count_products = [{
       id: productId, project_id: project.id, sku: "QA-COCA-400", barcode: "QA-COCA-BC",
