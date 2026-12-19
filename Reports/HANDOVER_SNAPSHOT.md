@@ -1,19 +1,19 @@
 # LATEST HANDOVER ADDENDUM — ADMIN BOOTSTRAP NULL-DOM INCIDENT (19 DEC 2026)
 
-**Current disposition:** Source root cause fixed; static reference audit and unit/source-contract tests pass; Counter browser E2E and public production browser E2E were in progress at last verification. This addendum supersedes older Admin Overview state in the historical snapshot below for this incident only.
+**Current disposition:** Source repair, static audit, source/unit tests, Counter browser E2E, production Quality Gate, and Pages deployment commit-parity verification all PASS. Only a real Owner-account sign-in confirmation remains.
 
 - **Repository/branch:** `papamohammed77-glitch/rawaea-app-countflow`, `main` only.
 - **Root cause:** Overview redesign removed `kProjects`, `kProducts`, `kMembers`, and `kSessions` markup, leaving direct DOM writes behind. Admin bootstrap failed in `loadProjects()` with a null `textContent` assignment at the reported source line.
 - **Source repair:** `b60b2e4a9708f73bd11c6ac693e85efd093c6144` — removed all remaining obsolete writes to the retired KPI IDs across project loading/reset/rendering, global member/session loading, and catalog attach completion.
 - **Regression contract:** `3a5719e0292e4364ec88a71b797f755b1fa7f37d` — verifies there is no static markup or direct DOM selector for any of the four retired IDs.
+- **Playwright contract correction:** `bcbc7da2143d094206a85cef8cac0bf3ad98c066` — replaced the outdated Overview E2E test that expected the removed `#welcomeTitle`, old KPI nodes, and removed filters. The new test covers the four monthly figures, attention list, absence of retired UI, no legacy KPI RPC, and exact-session filtering.
 - **Incident report:** `Reports/ADMIN_BOOTSTRAP_NULL_DOM_FIX.md`.
 - **State record:** `CURRENT_STATE.md`, section `LVE — ADMIN BOOTSTRAP NULL DOM REFERENCE`.
-- **Static proof:** zero remaining direct selectors to the four IDs; the optional `projectSummary` / `recentSessions` references remain guarded.
-- **CI at last observed code/test head:** Counter unit/source-contract suite PASS; Counter Playwright discovery PASS; Quality Gate Deno type-check, application/XLSX validation, Pages allowlist build, Playwright discovery and Chromium install PASS. Both browser E2E steps were still running. Do not mark full CI green until terminal success.
+- **CI proof:** Counter Quality [50443413765 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50443413765); Quality Gate [50443413793 — SUCCESS](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50443413793).
+- **Production parity:** Quality Gate's exact Pages commit expectation passed for `bcbc7da2143d094206a85cef8cac0bf3ad98c066`, followed by public production browser E2E success.
+- **Static proof:** zero remaining direct selectors to the four retired IDs; optional `projectSummary` / `recentSessions` references remain guarded.
 - **Safety:** no Supabase schema/data changes, no QA data or QA_P3 change, no deployment command, no other app/tab modification, no branch/table created.
-- **Next step:** obtain terminal results of both workflows, then verify deployed Pages commit parity and Owner browser sign-in/bootstrap. Real deployed Owner acceptance has not yet been observed.
-
----
+- **Next step:** Owner reloads the deployed Admin app, signs in with the real account, and confirms successful bootstrap with no null-DOM Console error. This is a runtime confirmation only; no database or QA operation is required.
 
 ## LATEST HANDOVER — PHASE 3 PART 2 OWNER PERMISSION FIX (16 DEC 2026)
 

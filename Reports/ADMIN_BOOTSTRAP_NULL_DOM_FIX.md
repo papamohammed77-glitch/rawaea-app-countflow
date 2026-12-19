@@ -1,7 +1,7 @@
 # Admin Bootstrap — Retired Overview KPI Null-DOM Fix
 
 **Date:** 19 December 2026 (Africa/Cairo)  
-**Status:** SOURCE FIX COMMITTED — STATIC REFERENCE AUDIT PASS — CI PENDING  
+**Status:** SOURCE FIX / STATIC AUDIT / UNIT + COUNTER BROWSER E2E / PRODUCTION QUALITY GATE PASS — OWNER REAL-ACCOUNT CHECK PENDING  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
 **Incident class:** Frontend bootstrap regression / stale DOM dependency
@@ -69,14 +69,17 @@ At `3a5719e0292e4364ec88a71b797f755b1fa7f37d`:
 
 ## 5. CI and acceptance
 
-- Counter Quality run: [50443096067](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50443096067) — pending at report creation.
-- Quality Gate run: [50443096102](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50443096102) — queued at report creation.
-- No claim of browser/runtime acceptance is made until both workflows finish successfully.
-- Git commits do not themselves prove that the Pages deployment has picked up the fix. After CI, confirm deployed commit parity and verify an actual Owner sign-in/bootstrap in the browser.
+**Latest tested source/test commit:** `bcbc7da2143d094206a85cef8cac0bf3ad98c066`.
+
+- **Counter Quality — SUCCESS:** [Run 50443413765](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50443413765). Unit/source-contract tests, Playwright discovery, Chromium install, and Counter browser E2E all passed.
+- **Quality Gate — SUCCESS:** [Run 50443413793](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50443413793). Deno Edge Function type-check, application-script/XLSX validation, Cloudflare Pages allowlist build, Playwright discovery, Chromium install, production commit-parity gate, and public production browser E2E all passed.
+- **Production parity:** the `Resolve Pages production commit expectation` step passed for `bcbc7da2143d094206a85cef8cac0bf3ad98c066`; the browser workflow reached the exact deployed commit under test.
+- **Historical test gap closed:** Counter Quality run `50443133176` failed only because an obsolete Overview Playwright test expected `#welcomeTitle`, old KPI IDs, and `overviewProjectFilter` / `overviewPerformanceChart`, all removed by the redesign. The current Admin source has no `#welcomeTitle`. Replaced that stale test in `tests/e2e/smoke.spec.ts` with coverage for the four monthly metrics, attention list, absence of retired UI, no legacy KPI RPC call, and exact-session Operations filtering. The updated test passed in both final workflows.
+- **Remaining owner gate:** CI and public production mock-backed E2E do not replace a real Owner-account sign-in in the user's browser. That one live authenticated bootstrap observation remains for Owner confirmation.
 
 ## 6. Safety boundary
 
 No Supabase schema or data changes, no migrations, no RLS/RPC/trigger changes, no QA fixtures, no QA_P3 reads/writes/cleanup, no deployment action, no unrelated tabs/apps, and no new branches or tables were performed.
 
-**Last verified point:** all four stale KPI DOM dependencies have been removed and a regression test added.  
-**Next step:** record terminal results for both CI workflows, then perform deployed Owner sign-in/bootstrap verification. Do not declare the incident fully closed before those gates pass.
+**Last verified point:** all four stale KPI DOM dependencies have been removed; unit/source and Counter browser E2E passed; production Quality Gate and deployed commit parity passed.  
+**Next step:** Owner reloads the deployed Admin app and repeats sign-in/bootstrap with the real account, confirming no null-DOM error. No QA cleanup or database action is required for this incident.

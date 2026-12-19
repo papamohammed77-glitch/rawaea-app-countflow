@@ -1,16 +1,20 @@
-## LVE — ADMIN BOOTSTRAP NULL DOM REFERENCE (SOURCE FIXED — CI BROWSER ACCEPTANCE PENDING) — 19 DEC 2026
+## LVE — ADMIN BOOTSTRAP NULL DOM REFERENCE (SOURCE + CI FIXED — OWNER REAL-ACCOUNT CHECK PENDING) — 19 DEC 2026
 
-**Status:** ROOT CAUSE CONFIRMED / SOURCE FIX COMMITTED / STATIC AND UNIT-SOURCE TESTS PASS / BROWSER WORKFLOWS IN PROGRESS.  
+**Status:** ROOT CAUSE CONFIRMED / SOURCE FIX COMMITTED / STATIC AUDIT PASS / UNIT + COUNTER BROWSER E2E PASS / PRODUCTION QUALITY GATE PASS.  
 **Report:** `Reports/ADMIN_BOOTSTRAP_NULL_DOM_FIX.md`.  
 **Repository/branch:** `papamohammed77-glitch/rawaea-app-countflow` / `main` only.  
 **Root cause:** Overview redesign removed the four legacy workspace KPI nodes but left direct JavaScript writes to `kProjects`, `kProducts`, `kMembers`, and `kSessions`. The first null dereference occurred in `loadProjects()` at the reported line 1057 and aborted authenticated bootstrap/sign-in completion.  
 **Source fix:** `b60b2e4a9708f73bd11c6ac693e85efd093c6144` — all obsolete writes to the four retired KPI IDs removed across project load/reset/render, global member/session load, and catalog-attach completion. Data loading and business operations retained.  
 **Regression test:** `3a5719e0292e4364ec88a71b797f755b1fa7f37d` — asserts those IDs are neither present in static markup nor referenced via direct `$()` selectors.  
-**Verification:** static scan PASS; zero remaining references to the four retired KPI IDs; no remaining unguarded `projectSummary` / `recentSessions` references. On report HEAD `4ab637f99e5e04547679dd355b74a71d7d92ec66`, Counter unit/source-contract tests PASS, Counter Playwright discovery PASS, Quality Gate Deno/script/XLSX/Pages build/Playwright discovery/Chromium setup PASS. Counter browser E2E and public production browser E2E were still running at last check.  
+**Browser test correction:** `bcbc7da2143d094206a85cef8cac0bf3ad98c066` — replaced the obsolete Overview Playwright test (which still expected `#welcomeTitle`, retired KPIs, and removed filters) with assertions for the current four metrics, attention list, and exact-session navigation.  
+**Verification:** zero remaining references to the four retired KPI IDs; optional `projectSummary` / `recentSessions` refs remain guarded. Counter Quality run `50443413765` SUCCESS (unit/source + Counter browser E2E). Quality Gate run `50443413793` SUCCESS (Deno, script/XLSX, Pages build, discovery, Pages production commit parity, public production browser E2E).  
+**Production parity:** Quality Gate confirmed the deployed Pages commit equals the exact tested commit `bcbc7da2143d094206a85cef8cac0bf3ad98c066`.  
 **Safety:** no database/DDL/DML, migrations, RLS/RPC, QA data, QA_P3, deployment action, other app/tab, branch, or table changes.  
-**Files modified:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, this file, and `Reports/ADMIN_BOOTSTRAP_NULL_DOM_FIX.md`.  
-**Last verified point:** all four stale KPI references removed; regression test present and unit/source-contract suite successful; full browser workflow conclusions pending.  
-**Next step:** record terminal results for both workflows. Then verify Pages commit parity and ask Owner to repeat Admin sign-in/bootstrap; do not claim deployed runtime acceptance until observed.
+**Files modified:** `countflow-admin.html`, `tests/unit/countflow-quality.test.mjs`, `tests/e2e/smoke.spec.ts`, `Reports/ADMIN_BOOTSTRAP_NULL_DOM_FIX.md`, this file, and `Reports/HANDOVER_SNAPSHOT.md`.  
+**Last verified point:** source repair, regression contract, updated browser contract, Counter Quality, production Quality Gate, and Pages parity all pass.  
+**Next step:** Owner performs one real authenticated sign-in/bootstrap on the deployed Admin app and confirms the console no longer reports the null `textContent` exception. No QA cleanup is part of this fix.
+
+---
 
 ## LVE — TAB_OVERVIEW_REDESIGN (IMPLEMENTED — AUTOMATED CI PENDING) — 19 DEC 2026
 
