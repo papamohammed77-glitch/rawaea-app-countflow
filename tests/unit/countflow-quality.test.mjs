@@ -1547,7 +1547,7 @@ test("Admin script declarations remain syntactically unique after UI refactors",
 
 test("Admin member role reassignment requires the database team-management permission and protects the last supervisor", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /async function loadProjectWorkflowPermissions\(\)/);
+  assert.match(admin, /async function loadProjectWorkflowPermissions\(expectedRequestToken=null\)/);
   assert.match(admin, /db\.rpc\('count_my_project_workflow_permissions'\)/);
   assert.match(admin, /state\.memberManageProjects=new Set\(projects\.filter\(project=>hasProjectPermission\(project\.id,'team\.manage'\)\)/);
   assert.match(admin, /data-save-member-role=/);
