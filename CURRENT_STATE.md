@@ -7804,3 +7804,46 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 
 ### القرار
 **Task B-closure CLOSED.** لا توجد فجوة Team Now متبقية. لا حاجة إلى إجراء آخر ضمن هذا النطاق.
+
+
+---
+
+## LVE-UNKNOWN — TASK C1: CLIENTS TAB STUDY + PLAN + CODE (READ-ONLY) — 2026-12-20
+
+**الحالة: STUDY COMPLETE — READ-ONLY — OWNER DECISION PENDING.**
+**رقم LVE التسلسلي:** UNKNOWN — لم يتم اختراع رقم جديد.
+**Base HEAD قبل توثيق C1:** `c5aa96bb19aa6e003a182f0cb8f3d314edf43cad` — `main` فقط.
+**مصدر Admin:** `countflow-admin.html`, blob `5d8a574127e323e63b8f761ab913a95459606563`.
+**مصدر Edge Function المشترك:** `functions/counting-provision-member/index.ts`, blob `6c1a23961d1263fc5b49e19ecb306c41ebadfb06`.
+**التقرير:** `Reports/admin_sections3/CLIENTS_STUDY_AND_PLAN.md` (138 سطرًا، بعد تصحيح نطاق أسطر الملخص).
+**حزمة الكود:** `Reports/admin_sections3/CLIENTS_CODE/` — ستة ملفات مقتطفات مصدر + `INDEX.md`؛ جميع الملفات أقل من 250 سطرًا.
+
+### النتيجة
+- تبويب Clients في `countflow-admin.html` عند الأسطر 428–452، زر التنقل عند السطر 368، ويقتصر على مالك المنصة.
+- الدليل الحالي جدول ديناميكي من 9 أعمدة، بعرض أدنى 1120px؛ بحث وحالة وفرز وترقيم 25 سجلًا للصفحة؛ إضافة/تعديل العميل في modal.
+- لا يوجد زر أو handler حذف مادي للعميل أو مديره في هذا النطاق. العميل يغيّر حالته فقط؛ مدير العميل يمكن تعديله/إيقافه/إعادة تفعيله/إعادة تعيين كلمة مروره. مواقع العميل يمكن إضافتها أو إعادة تسميتها فقط؛ لا حذف أو نقل تاريخي.
+- **CODE VERIFIED:** `count_clients` سجل العميل؛ `count_client_members` المديرون؛ `count_roles` تحديد دور client_admin؛ `count_client_audit_log` سجل تدقيق؛ `count_projects` مساحة العميل؛ `count_locations` شجرة الفروع/المواقع؛ Edge Function `counting-provision-member` لإجراءات ربط مدير العميل وكلمة مروره.
+- **DATABASE VERIFIED:** الجداول الستة المذكورة موجودة في `rawaea-staging` وRLS enabled عليها. RPC `count_ensure_client_workspace(p_client_id uuid)` موجود؛ SECURITY DEFINER / owner postgres / empty search_path، مع فحص المصادقة ونشاط العميل وصلاحية owner أو `project.create`. قراءة فقط؛ لم يتم استدعاؤه.
+- **DOCUMENT ONLY:** قائمة Admin الخماسية توجد في Card §3#9، وليس §8 (الذي هو WHAT TO READ). تفضيل البساطة وتقليل الضوضاء في Card §12.
+
+### الخيار والتوصية
+- Option 1: قائمة مضغوطة وتفاصيل عند الطلب. Option 2: جدول مختصر من 5 أعمدة.
+- التوصية Option 1 لتقليل الازدحام المرئي، مع الإبقاء على البحث والمرشحات والصفحات والإجراءات الحالية.
+- **NEXT STEP:** انتظار اختيار المالك Option 1 أو Option 2؛ لا تعديل في التطبيق قبل موافقة صريحة.
+
+### commits التوثيق على main
+- Study + HTML + JS + Edge + CSS + INDEX: `46260f838869e0d1507fb8e08882ac5174e487a7`, `81270dd7f82ebaa7e002623d027e257095139407`, `d7f7a1b2205d362b348903d6292325998d150ea7`, `3ca63886bed30eb8c516aeda9c6c165753326772`, `cf270912320b0ef5ee833cc9504e6246463f9fef`, `0ecaa878237b72b9e2bda676d3120426fcd07b93`, `7459526f5272b2ee6bf98e0c4d0b639a2dfb690d`, `1b3034dc398cb6b7b5ce1123fbda5914d3c7021e`.
+- تصحيح نطاق الأسطر في التقرير: `78a7360e7e293bbdecc8ff088f507b1525fd76d3`.
+
+### الحوكمة والحدود
+- لا تعديل في `countflow-admin.html` أو Edge Function أو ملفات migrations أو قاعدة البيانات؛ لم يتم تنفيذ SQL mutations أو RPC calls.
+- لا إنشاء QA fixtures أو تعديل بيانات العملاء؛ CI غير مشغّل لأن التغييرات توثيقية فقط.
+- لم يتم لمس Task B أو P1؛ Task B لا يزال CLOSED وP1 لا يزال OPEN دون تعديل.
+- قراءة raw URL مع `?nocache=1` لم تنجح في أداة التصفح؛ استُخدمت GitHub Contents API على `main` مع تسجيل blob SHA. لا يُدّعى نجاح فتح raw nocache.
+- فحص schema أعاد تحذيرًا منفصلًا بوجود 65 جدولًا في `public` بلا RLS؛ جداول Client الستة نفسها RLS enabled. لم تُجر أي معالجة لهذا الخطر خارج نطاق المهمة.
+- الفرع الوحيد `main`.
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+1. يسجل المالك اختياره بين Option 1 وOption 2.
+2. بعد الموافقة فقط، تُجهّز خطة اختبار واجهة ومراجعة regression ثم يُسمح بتعديل محدود داخل Clients.
+3. لا تغييرات في DB/RLS/RPC/Edge Function ولا تعديل Task B أو P1 دون تفويض منفصل.
