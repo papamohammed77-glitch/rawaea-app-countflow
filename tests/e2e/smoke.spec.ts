@@ -3385,33 +3385,37 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("عداد ٤ · مشرف ٢ · مراقب ١ · أخرى ١");
   await expect(page.locator("#overviewTeamBasis")).toContainText("الدور الافتراضي للحساب ليس بالضرورة دور عضويته");
 
+  await expect(page.locator("#overviewTeamDetails")).toHaveText("تفصيل الفريق والمهام");
   await page.locator("#overviewTeamDetails").click();
   await expect(page.locator("#overviewTeamDetailsModal")).toBeVisible();
-  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("العدادون المؤهلون الفريدون: ٤");
-  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("الفرق النشطة المسجلة: ٢");
-  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("عضويات العدّادين في الفرق: ٢");
-  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("لقطات أعضاء غير متطابقة مع الإسناد: ١");
+  await expect(page.locator("#overviewTeamDetailsTitle")).toHaveText("تفصيل مؤشرات الفريق والمهام");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("مطابقة الملخص الخارجي: ٤ عدّاد مؤهل");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("٢ فريق نشط");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("٢ عضوية عدّاد في فريق");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("١ جارية");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("١ مخططة");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("١ متوقفة");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("١ بلا إسناد مفتوح");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("لقطات أعضاء غير متطابقة: ١");
 
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-account-table tbody tr")).toHaveCount(8);
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table tbody tr")).toHaveCount(8);
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table tbody tr")).toHaveCount(4);
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table")).toContainText("مشرف");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table")).toContainText("مراقب");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("حسابات الدخول — ليست عضويات المشروع");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table tbody tr")).toHaveCount(2);
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table tbody tr")).toHaveCount(4);
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-account-table")).toContainText("QA Counter");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).not.toContainText("QA Counter");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).toContainText("Auditor Not Counter");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).toContainText("Supervisor A");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-account-table")).toContainText("مراقب");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-member-table")).toContainText("مسؤول الجرد");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table tbody tr")).toHaveCount(3);
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter A");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter B");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter D");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Counter E");
-  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table")).toContainText("Carrefour Morning Team");
-  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Zara Warehouse Team");
-  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("إسناد أنشأه الفريق");
-  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("تعارض في ربط لقطة الفريق بالإسناد الأساسي");
-
-  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("مهمة مخططة");
-  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("مهمة متوقفة");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table")).toContainText("Carrefour Morning Team");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table")).toContainText("Zara Warehouse Team");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("إسناد أنشأه الفريق");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("تعارض لقطة الفريق مع الإسناد الأساسي");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("مهمة مخططة");
+  await expect(page.locator("#overviewTeamDetailsContent .cf-overview-assignment-table")).toContainText("مهمة متوقفة");
+  await expect(page.locator("#overviewTeamDetailsContent")).not.toContainText("QA Counter");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-counter-table").getByText("Counter A", { exact: true })).toHaveCount(1);
   await page.locator("#overviewTeamDetailsClose").click();
 
@@ -4164,10 +4168,11 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   }, { clientId, projectId });
 
   const refreshWarnings: string[] = [];
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   page.on("console", message => {
-    if (message.type() === "warning" && message.text().includes("location saved but refresh failed")) {
-      refreshWarnings.push(message.text());
-    }
+    if (message.type() === "warning" && message.text().includes("location saved but refresh failed")) refreshWarnings.push(message.text());
+    if (message.type() === "error") pageErrors.push(message.text());
   });
 
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
@@ -4210,12 +4215,14 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await page.waitForFunction(() => (window as any).__countflowImportMock.tables.count_locations.length === 1);
   await page.locator("#cfClientLocationsClose").click();
   await expect(page.locator(".cf-client-location-manager")).toHaveCount(0);
-  await page.waitForTimeout(1100);
-  expect(refreshWarnings).toHaveLength(0);
-
+  // Reopen immediately while the first modal's delayed refresh is still in flight.
   await page.locator('[data-client-locations="' + clientId + '"]').click();
+  await expect(page.locator(".cf-client-location-manager")).toBeVisible();
   await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
   await expect(page.locator("#cfClientLocationCount")).toHaveText("١ سجل");
+  await page.waitForTimeout(1100);
+  expect(refreshWarnings).toHaveLength(0);
+  expect(pageErrors).toHaveLength(0);
 
   await page.locator("#cfClientLocationType").selectOption("store");
   await expect(page.locator("#cfClientLocationParent option")).toContainText(["فرع QA السيوف"]);
@@ -4225,6 +4232,14 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع");
   await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
   await expect(page.locator("#cfClientLocationCount")).toHaveText("٢ سجل");
+
+  await page.locator("#cfClientLocationType").selectOption("warehouse");
+  await expect(page.locator("#cfClientLocationParent option")).toContainText(["فرع QA السيوف"]);
+  await page.locator("#cfClientLocationParent").selectOption("mock-row-0");
+  await page.locator("#cfClientLocationName").fill("مستودع QA داخل الفرع");
+  await page.locator("#cfClientLocationForm button[type='submit']").click();
+  await expect(page.locator("#cfClientLocationRows")).toContainText("مستودع QA داخل الفرع");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٣ سجل");
 
   await page.locator('[data-client-location-edit="mock-row-0"]').click();
   await page.locator("#cfClientLocationName").fill("فرع QA السيوف بعد التعديل");
@@ -4244,16 +4259,19 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   expect(persisted.locations).toEqual([
     { id: "mock-row-0", type: "branch", name: "فرع QA السيوف بعد التعديل", parent_id: null },
     { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع", parent_id: "mock-row-0" },
+    { id: "mock-row-2", type: "warehouse", name: "مستودع QA داخل الفرع", parent_id: "mock-row-0" },
   ]);
-  expect(persisted.audit).toEqual(["location.created", "location.created", "location.renamed"]);
+  expect(persisted.audit).toEqual(["location.created", "location.created", "location.created", "location.renamed"]);
 
   await page.locator("#cfClientLocationsClose").click();
   await page.locator('[data-client-edit="' + clientId + '"]').click();
   await expect(page.locator("#cfClientLocationSummary")).toContainText("الفروع: ١");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("المتاجر: ١");
-  await expect(page.locator("#cfClientLocationSummary")).toContainText("المستودعات: ٠");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("المستودعات: ١");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("فرع QA السيوف بعد التعديل");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("متجر QA داخل الفرع");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("مستودع QA داخل الفرع");
+  expect(pageErrors).toHaveLength(0);
 });
 
 test("Admin Operations ledger shows completed and cancelled sessions and filters without dropping history", async ({ page }) => {
