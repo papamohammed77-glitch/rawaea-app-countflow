@@ -1339,6 +1339,15 @@ test("Admin task creation is a dedicated client/branch-first modal with team ass
 });
 
 
+test("Overview exposes the real date basis and denominator for monthly metrics", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/id="overviewMetricBasis"/);
+ assert.match(admin,/الجارية والتنبيه والتغطية حسب شهر إنشاء المهمة؛ المنتهية حسب شهر إغلاقها/);
+ assert.match(admin,/التغطية موزونة على أصناف الكتالوج النشطة لكل عملية/);
+ assert.match(admin,/monthKey\(completionSessionById\.get\(item\.session_id\)\?\.closed_at\)===selectedKey/);
+ assert.match(admin,/monthKey\(item\.operation_created_at\)===selectedKey/);
+});
+ 
 test("Admin overview uses the safe operation view and four requested monthly metrics", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/from\('count_operation_overview'\)/);assert.match(admin,/operation_created_at/);assert.match(admin,/active_products/);assert.match(admin,/counted_products/);assert.match(admin,/Africa\/Cairo/);
