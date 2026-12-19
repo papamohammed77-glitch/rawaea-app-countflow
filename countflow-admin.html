@@ -1048,17 +1048,19 @@
   })[permissionCode];
   return Boolean(key&&flags[key]===true);
  }
- async function loadProjectWorkflowPermissions(){
+ async function loadProjectWorkflowPermissions(expectedRequestToken=null){
   const projects=state.projects||[];
   let rows=[];
   if(state.platformOwner){
    rows=projects.map(project=>({project_id:project.id,operation_read:true,operation_manage:true,team_read:true,team_manage:true,location_read:true,location_manage:true,control_read:true,reconciliation_read:true,reconciliation_approve:true,alerts_manage:true,device_manage:true}));
   }else if(projects.length){
    const {data,error}=await db.rpc('count_my_project_workflow_permissions');
+   if(expectedRequestToken!==null&&expectedRequestToken!==state.projectsRequestToken)return false;
    if(error)throw error;
    const allowedIds=new Set(projects.map(project=>project.id));
    rows=(data||[]).filter(row=>allowedIds.has(row.project_id));
   }
+  if(expectedRequestToken!==null&&expectedRequestToken!==state.projectsRequestToken)return false;
   state.projectModeAccess=new Map(rows.map(row=>[row.project_id,{
    operationRead:row.operation_read===true,operationManage:row.operation_manage===true,
    teamRead:row.team_read===true,teamManage:row.team_manage===true,
@@ -1071,19 +1073,62 @@
   state.operationManageProjects=new Set(projects.filter(project=>hasProjectPermission(project.id,'operation.manage')).map(project=>project.id));
   applyProjectRoleNavigation();
   applyPermissionVisibility();
+  return true;
  }
+ 
  async function loadProjects(){
-  return withTableSkeletons([['projectList',4,4]],async()=>{
-   let rows=[];if(state.projectRoleMode){rows=(state.projectAdminMemberships||[]).map(m=>({id:m.project_id,client_id:m.client_id,name:m.project_name,code:m.project_code,status:'active'}));}else{let offset=0,pageSize=500;while(true){const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;}}state.projects=rows;await loadProjectWorkflowPermissions();
-   if($('memberProjectFilter')){const keepProjectFilter=$('memberProjectFilter').value;$('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+(state.platformOwner?'<option value="__unlinked__">غير مرتبط بأي تكليف</option>':'')+rows.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');if(rows.some(p=>p.id===keepProjectFilter)||keepProjectFilter==='__unlinked__')$('memberProjectFilter').value=keepProjectFilter;}
-   $('projectPicker').innerHTML=state.projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
-   $('projectList').innerHTML=state.projects.length?'<div class="tablewrap"><table><thead><tr><th>التكليف</th><th>الكود</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>'+state.projects.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+esc(p.code)+'</td><td>'+statusPill(p.status)+'</td><td>'+date(p.created_at)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تكليفات مرتبطة بهذا الحساب. سجّل تكليفاً من النموذج.</div>';
-   if(!state.projects.length){state.project=null;state.memberManageProjects=new Set();state.operationManageProjects=new Set();$('projectPicker').innerHTML='<option value="">لا توجد جهة</option>';clearProjectViews();state.allMembers=[];state.allSessions=[];await loadGlobalOperations();renderRoles();applyPermissionVisibility();subscribeGlobalRealtime();return;}
-   const keep=state.project&&state.projects.some(p=>p.id===state.project.id)?state.project.id:state.projects[0].id;
-   $('projectPicker').value=keep;state.project=state.projects.find(p=>p.id===keep);await loadProjectData();await loadGlobalOperations();subscribeGlobalRealtime();
-  });
+  const requestToken=++state.projectsRequestToken,userId=state.user?.id||null;
+  const isCurrent=()=>requestToken===state.projectsRequestToken&&state.user?.id===userId;
+  // A project refresh invalidates older global and selected-project snapshots immediately.
+  state.globalOperationsRequestToken++;
+  state.projectDataRequestToken++;
+  if(!userId)return false;
+  try{
+   return await withTableSkeletons([['projectList',4,4]],async()=>{
+    let rows=[];
+    if(state.projectRoleMode){
+     rows=(state.projectAdminMemberships||[]).map(member=>({id:member.project_id,client_id:member.client_id,name:member.project_name,code:member.project_code,status:'active'}));
+    }else{
+     let offset=0,pageSize=500;
+     while(true){
+      const {data,error}=await db.from('count_projects').select('id,client_id,name,code,status,created_at,updated_at').order('created_at',{ascending:false}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+      if(!isCurrent())return false;
+      if(error)throw error;
+      const page=data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;
+     }
+    }
+    if(!isCurrent())return false;
+    state.projects=rows;
+    const permissionLoadOk=await loadProjectWorkflowPermissions(requestToken);
+    if(!permissionLoadOk||!isCurrent())return false;
+    if($('memberProjectFilter')){
+     const keepProjectFilter=$('memberProjectFilter').value;
+     $('memberProjectFilter').innerHTML='<option value="">كل ملفات التكليف</option>'+(state.platformOwner?'<option value="__unlinked__">غير مرتبط بأي تكليف</option>':'')+rows.map(project=>'<option value="'+esc(project.id)+'">'+esc(project.name)+' · '+esc(project.code)+'</option>').join('');
+     if(rows.some(project=>project.id===keepProjectFilter)||keepProjectFilter==='__unlinked__')$('memberProjectFilter').value=keepProjectFilter;
+    }
+    $('projectPicker').innerHTML=state.projects.map(project=>'<option value="'+project.id+'">'+esc(project.name)+' · '+esc(project.code)+'</option>').join('');
+    $('projectList').innerHTML=state.projects.length?'<div class="tablewrap"><table><thead><tr><th>التكليف</th><th>الكود</th><th>الحالة</th><th>تاريخ الإنشاء</th></tr></thead><tbody>'+state.projects.map(project=>'<tr><td>'+esc(project.name)+'</td><td>'+esc(project.code)+'</td><td>'+statusPill(project.status)+'</td><td>'+date(project.created_at)+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty">لا توجد تكليفات مرتبطة بهذا الحساب. سجّل تكليفاً من النموذج.</div>';
+    if(!state.projects.length){
+     state.project=null;state.memberManageProjects=new Set();state.operationManageProjects=new Set();$('projectPicker').innerHTML='<option value="">لا توجد جهة</option>';clearProjectViews();state.allMembers=[];state.allSessions=[];
+     await loadGlobalOperations();
+     if(!isCurrent())return false;
+     renderRoles();applyPermissionVisibility();subscribeGlobalRealtime();return true;
+    }
+    const keep=state.project&&state.projects.some(project=>project.id===state.project.id)?state.project.id:state.projects[0].id;
+    $('projectPicker').value=keep;state.project=state.projects.find(project=>project.id===keep);
+    await loadProjectData();
+    if(!isCurrent())return false;
+    await loadGlobalOperations();
+    if(!isCurrent())return false;
+    subscribeGlobalRealtime();
+    return true;
+   });
+  }catch(error){
+   if(!isCurrent())return false;
+   throw error;
+  }
  }
-
+ 
  function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>';});if($('projectSummary'))$('projectSummary').textContent='لا يوجد تكليف محدد.';}
 function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'قيد التنفيذ',ready:'جاهز',completed:'مكتمل',paused:'متوقف مؤقتاً',review:'قيد المراجعة',planned:'مخطط',draft:'مسودة',closed:'مغلق',archived:'مؤرشف',cancelled:'ملغى',removed:'موقوف',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',dismissed:'مستبعد',committed:'تم الاعتماد',committing:'قيد الاعتماد',failed:'لم يكتمل',processing:'جارٍ الفحص',staged:'قيد الفحص',pending:'بانتظار الاعتماد',assigned:'مسند',in_progress:'قيد التنفيذ',online:'متصل',idle:'غير نشط',offline:'غير متصل',revoked:'موقوف',waived:'تم التجاوز بتوثيق',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',info:'معلومات',computed:'تم الاحتساب',approved:'معتمد',matched:'متطابق',variance:'يوجد فرق',uncounted:'غير معدود',unexpected:'غير متوقع',no_baseline:'لا يوجد رصيد متوقع',not_started:'لم يبدأ العد',complete:'مكتمل','نشط':'نشط','موقوف':'موقوف'};return labels[key]||'غير محدد';}
   function locationTypeName(s){return ({site:'موقع',store:'متجر',warehouse:'مستودع',department:'قسم',zone:'منطقة',aisle:'ممر',shelf:'رف',bin:'خانة',role:'موقع مخصص',branch:'فرع',other:'موقع آخر'})[String(s||'').toLowerCase()]||'موقع مخصص';}
@@ -2490,65 +2535,104 @@ async function commitClientCatalogImport(){
   return result;
  }
  async function loadGlobalOperations(){
+  const requestToken=++state.globalOperationsRequestToken;
+  const userId=state.user?.id||null;
+  const platformOwner=state.platformOwner===true,projectRoleMode=state.projectRoleMode;
+  const projects=(state.projects||[]).map(project=>({...project}));
+  const ids=projects.map(project=>project.id).filter(Boolean);
+  const projectScopeKey=JSON.stringify(projects.map(project=>[project.id,project.client_id,project.code,project.status]));
+  const projectModeAccess=new Map(state.projectModeAccess||[]);
+  const isCurrent=()=>requestToken===state.globalOperationsRequestToken&&state.user?.id===userId&&
+   state.platformOwner===platformOwner&&state.projectRoleMode===projectRoleMode&&
+   JSON.stringify((state.projects||[]).map(project=>[project.id,project.client_id,project.code,project.status]))===projectScopeKey;
+  if(!isCurrent())return false;
   state.teamOverviewReady=false;state.teamRosterScopeReady=false;state.teamScopeProjectIds=[];state.allAssignments=[];
-  return withTableSkeletons([['memberTable',5,6],['operationsTable',6,9]],async()=>{
-   const ids=state.projects.map(p=>p.id);
-   const accountRequest=state.platformOwner
-    ?db.rpc('count_user_directory').then(r=>{if(r.error)throw r.error;return r.data||[];})
-    :Promise.resolve([]);
-   if(!ids.length){
-    state.allAccounts=await accountRequest;state.allMembers=[];state.allSessions=[];state.allTeams=[];state.allTeamMembers=[];state.teamRosterScopeReady=true;state.teamScopeProjectIds=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.allAssignments=[];state.teamOverviewReady=true;state.memberManageProjects=new Set();
-    applyPermissionVisibility();renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
-    if(!state.projectRoleMode)await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard refresh failed',e));
-    return;
-   }
-   const teamProjectIds=state.platformOwner?ids:ids.filter(id=>{const access=state.projectModeAccess.get(id);return access?.teamRead||access?.teamManage;});
-   const memberProjectIds=state.projectRoleMode?teamProjectIds:ids;
-   const [members,sessions,accounts,teams,teamMembers]=await Promise.all([
-    (async()=>{if(!memberProjectIds.length)return [];const result=await db.rpc('count_project_member_directory_v2',{p_project_ids:memberProjectIds});if(result.error)throw result.error;return result.data||[];})(),
-    loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
-    accountRequest,
-    loadGlobalRows('count_teams','id,project_id,code,name,status,created_at',teamProjectIds,'created_at'),
-    loadGlobalRows('count_team_members','id,project_id,team_id,member_id,team_role,status,created_at,updated_at',teamProjectIds,'created_at')
-   ]);
-   state.allAccounts=accounts;state.allMembers=members;state.allSessions=sessions;state.allTeams=teams;state.allTeamMembers=teamMembers;state.teamRosterScopeReady=teamProjectIds.length===ids.length;state.teamScopeProjectIds=teamProjectIds;state.allAssignments=[];state.assignmentCounts={};
-   const branchIds=[...new Set(sessions.map(x=>x.branch_location_id).filter(Boolean))];
-   const siteIds=[...new Set(sessions.map(x=>x.site_location_id).filter(Boolean))];
-   const permittedLocationProjects=Boolean(state.projectRoleMode)?new Set(ids.filter(id=>{const access=state.projectModeAccess.get(id);return Boolean(access&&(access.locationRead||access.locationManage));})):new Set(ids);
-   const permittedLocationIds=new Set(sessions.filter(x=>permittedLocationProjects.has(x.project_id)).flatMap(x=>[x.branch_location_id,x.site_location_id]).filter(Boolean));
-   const locationIds=[...new Set([...branchIds,...siteIds])].filter(id=>permittedLocationIds.has(id)),locationRows=[];
-   for(let i=0;i<locationIds.length;i+=100){
-    const {data,error}=await db.from('count_locations').select('id,project_id,parent_id,location_type,name,code').in('id',locationIds.slice(i,i+100));
-    if(error)throw error;locationRows.push(...(data||[]));
-   }
-   state.operationBranches=new Map(locationRows.filter(x=>branchIds.includes(x.id)).map(x=>[x.id,x]));
-   state.operationSites=new Map(locationRows.filter(x=>siteIds.includes(x.id)).map(x=>[x.id,x]));
-   state.memberManageProjects=new Set(state.projects.filter(project=>hasProjectPermission(project.id,'team.manage')).map(project=>project.id));
-   state.operationManageProjects=new Set(state.projects.filter(project=>hasProjectPermission(project.id,'operation.manage')).map(project=>project.id));
-   applyPermissionVisibility();applyProjectRoleNavigation();
-   const sessionIds=sessions.filter(x=>teamProjectIds.includes(x.project_id)).map(x=>x.id);
-   for(let i=0;i<sessionIds.length;i+=80){
-    const chunk=sessionIds.slice(i,i+80);let offset=0;
-    while(true){
-     const {data,error}=await db.from('count_assignments').select('id,session_id,member_id,status,project_id').in('session_id',chunk).order('id',{ascending:true}).range(offset,offset+999);
-     if(error)throw error;const page=data||[];
-     state.allAssignments.push(...page);
-     for(const a of page){if(a.status==='done')continue;state.assignmentCounts[a.session_id]??=new Set();state.assignmentCounts[a.session_id].add(a.member_id);}
-     if(page.length<1000)break;offset+=1000;
+  try{
+   return await withTableSkeletons([['memberTable',5,6],['operationsTable',6,9]],async()=>{
+    const accountRequest=platformOwner
+     ?db.rpc('count_user_directory').then(result=>{if(result.error)throw result.error;return result.data||[];})
+     :Promise.resolve([]);
+    if(!ids.length){
+     const accounts=await accountRequest;
+     if(!isCurrent())return false;
+     state.allAccounts=accounts;state.allMembers=[];state.allSessions=[];state.allTeams=[];state.allTeamMembers=[];state.teamRosterScopeReady=true;state.teamScopeProjectIds=[];state.operationBranches=new Map();state.operationSites=new Map();state.operationManageProjects=new Set();state.assignmentCounts={};state.allAssignments=[];state.teamOverviewReady=true;state.memberManageProjects=new Set();
+     applyPermissionVisibility();renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
+     if(!isCurrent())return false;
+     if(!projectRoleMode)await loadAdminOverview().catch(error=>console.warn('[CountFlow Admin] dashboard refresh failed',error));
+     return isCurrent();
     }
-   }
-   for(const id of Object.keys(state.assignmentCounts))state.assignmentCounts[id]=state.assignmentCounts[id].size;
-   state.teamOverviewReady=true;
-   renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
-   if($('tab-teams')?.classList.contains('active'))await loadTeams().catch(e=>console.warn('[CountFlow Admin] team list refresh failed',e));
-   if(state.selectedSession&&$('operationDetail')&&!$('operationDetail').classList.contains('hidden')){
-    await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationRecentEntries()].map(p=>p.catch(e=>console.warn('[CountFlow Admin] operation detail refresh failed',e))));
-    if(!$('operationTeamKpiModal').classList.contains('hidden'))await loadOperationMemberKpis().catch(e=>console.warn('[CountFlow Admin] member KPI refresh failed',e));
-   }
-   if(!state.projectRoleMode)await loadAdminOverview().catch(e=>console.warn('[CountFlow Admin] dashboard query failed',e));
-  });
+    const hasWorkflowPermission=projectId=>{
+     if(platformOwner)return true;
+     const access=projectModeAccess.get(projectId)||{};
+     return access.teamRead===true||access.teamManage===true;
+    };
+    const teamProjectIds=platformOwner?ids:ids.filter(hasWorkflowPermission);
+    const memberProjectIds=projectRoleMode?teamProjectIds:ids;
+    const [members,sessions,accounts,teams,teamMembers]=await Promise.all([
+     (async()=>{if(!memberProjectIds.length)return [];const result=await db.rpc('count_project_member_directory_v2',{p_project_ids:memberProjectIds});if(result.error)throw result.error;return result.data||[];})(),
+     loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
+     accountRequest,
+     loadGlobalRows('count_teams','id,project_id,code,name,status,created_at',teamProjectIds,'created_at'),
+     loadGlobalRows('count_team_members','id,project_id,team_id,member_id,team_role,status,created_at,updated_at',teamProjectIds,'created_at')
+    ]);
+    if(!isCurrent())return false;
+    state.allAccounts=accounts;state.allMembers=members;state.allSessions=sessions;state.allTeams=teams;state.allTeamMembers=teamMembers;state.teamRosterScopeReady=teamProjectIds.length===ids.length;state.teamScopeProjectIds=teamProjectIds;state.allAssignments=[];state.assignmentCounts={};
+    const branchIds=[...new Set(sessions.map(session=>session.branch_location_id).filter(Boolean))];
+    const siteIds=[...new Set(sessions.map(session=>session.site_location_id).filter(Boolean))];
+    const permittedLocationProjects=projectRoleMode?new Set(ids.filter(projectId=>{
+     const access=projectModeAccess.get(projectId);return Boolean(access&&(access.locationRead||access.locationManage));
+    })):new Set(ids);
+    const permittedLocationIds=new Set(sessions.filter(session=>permittedLocationProjects.has(session.project_id)).flatMap(session=>[session.branch_location_id,session.site_location_id]).filter(Boolean));
+    const locationIds=[...new Set([...branchIds,...siteIds])].filter(id=>permittedLocationIds.has(id)),locationRows=[];
+    for(let i=0;i<locationIds.length;i+=100){
+     if(!isCurrent())return false;
+     const {data,error}=await db.from('count_locations').select('id,project_id,parent_id,location_type,name,code').in('id',locationIds.slice(i,i+100));
+     if(!isCurrent())return false;
+     if(error)throw error;locationRows.push(...(data||[]));
+    }
+    state.operationBranches=new Map(locationRows.filter(row=>branchIds.includes(row.id)).map(row=>[row.id,row]));
+    state.operationSites=new Map(locationRows.filter(row=>siteIds.includes(row.id)).map(row=>[row.id,row]));
+    state.memberManageProjects=new Set(projects.filter(project=>platformOwner||(projectModeAccess.get(project.id)||{}).teamManage===true).map(project=>project.id));
+    state.operationManageProjects=new Set(projects.filter(project=>platformOwner||(projectModeAccess.get(project.id)||{}).operationManage===true).map(project=>project.id));
+    applyPermissionVisibility();applyProjectRoleNavigation();
+    const sessionIds=sessions.filter(session=>teamProjectIds.includes(session.project_id)).map(session=>session.id);
+    for(let i=0;i<sessionIds.length;i+=80){
+     const chunk=sessionIds.slice(i,i+80);let offset=0;
+     while(true){
+      if(!isCurrent())return false;
+      const {data,error}=await db.from('count_assignments').select('id,session_id,member_id,status,project_id').in('session_id',chunk).order('id',{ascending:true}).range(offset,offset+999);
+      if(!isCurrent())return false;
+      if(error)throw error;const page=data||[];
+      state.allAssignments.push(...page);
+      for(const assignment of page){
+       if(assignment.status==='done')continue;
+       state.assignmentCounts[assignment.session_id]??=new Set();state.assignmentCounts[assignment.session_id].add(assignment.member_id);
+      }
+      if(page.length<1000)break;offset+=1000;
+     }
+    }
+    if(!isCurrent())return false;
+    for(const id of Object.keys(state.assignmentCounts))state.assignmentCounts[id]=state.assignmentCounts[id].size;
+    state.teamOverviewReady=true;
+    renderMembers();renderRoles();renderCustomRoles();renderGlobalOperations();
+    if(!isCurrent())return false;
+    if($('tab-teams')?.classList.contains('active'))await loadTeams().catch(error=>console.warn('[CountFlow Admin] team list refresh failed',error));
+    if(!isCurrent())return false;
+    if(state.selectedSession&&$('operationDetail')&&!$('operationDetail').classList.contains('hidden')){
+     await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationRecentEntries()].map(promise=>promise.catch(error=>console.warn('[CountFlow Admin] operation detail refresh failed',error))));
+     if(!isCurrent())return false;
+     if(!$('operationTeamKpiModal').classList.contains('hidden'))await loadOperationMemberKpis().catch(error=>console.warn('[CountFlow Admin] member KPI refresh failed',error));
+    }
+    if(!isCurrent())return false;
+    if(!projectRoleMode)await loadAdminOverview().catch(error=>console.warn('[CountFlow Admin] dashboard query failed',error));
+    return isCurrent();
+   });
+  }catch(error){
+   if(!isCurrent())return false;
+   throw error;
+  }
  }
-
+ 
  function isOverviewQaProject(record){
   const hasMarker=value=>/^QA(?:[_\s-]|P\d|$)/i.test(String(value||'').trim());
   const code=record?.code??record?.project_code,name=record?.name??record?.project_name;
