@@ -5185,7 +5185,7 @@ test("Overview separates global account status from project membership role and 
  assert.match(model,/accountCounts\.membersWithoutAccount=accountDirectoryAvailable/);
  assert.match(model,/withProjectMembership/);
  const render=admin.slice(modelEnd,admin.indexOf("async function renderOverviewTeamDetails()",modelEnd));
- assert.match(render,/حسابات المستخدمين:/);
+ assert.match(render,/حسابات الموظفين في الدليل:/);
  assert.match(render,/أشخاص بعضوية نشطة بلا سجل في دليل الحسابات/);
  assert.match(render,/عضويات المشاريع:/);
  assert.match(render,/الدور الافتراضي للحساب ليس بالضرورة دور عضويته/);
