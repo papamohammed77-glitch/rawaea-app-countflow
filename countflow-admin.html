@@ -417,7 +417,7 @@
       <button class="cf-overview-kpi-button" type="button" data-overview-metric="coverage" data-tone="green"><span>تغطية الكتالوج</span><strong id="overviewCoverageCount">—</strong><small>الأصناف الفريدة المعدودة ÷ الكتالوج النشط لكل عملية</small></button>
      </div>
      <div id="overviewTeamLine" class="cf-overview-team-line" hidden>
-      <div class="cf-overview-team-copy"><span id="overviewTeamText" class="cf-overview-team-text"></span><small id="overviewTeamBasis" class="cf-overview-team-basis">يعرض الإسناد المسجل في قاعدة البيانات، وليس اتصال الموظف أو وجوده الميداني.</small></div>
+      <div class="cf-overview-team-copy"><span id="overviewTeamText" class="cf-overview-team-text"></span><small id="overviewTeamPopulationText" class="cf-overview-team-basis">حساب المستخدم وعضويته في كل مشروع حالتان منفصلتان.</small><small id="overviewTeamBasis" class="cf-overview-team-basis">يعرض الإسناد المسجل في قاعدة البيانات، وليس اتصال الموظف أو وجوده الميداني.</small></div>
       <button id="overviewTeamDetails" class="cf-overview-team-link" type="button" aria-haspopup="dialog" aria-controls="overviewTeamDetailsModal">تفاصيل الإسناد</button>
      </div>
      <div id="overviewTeamDetailsModal" class="dialog-backdrop hidden cf-overview-team-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="overviewTeamDetailsTitle">
@@ -2693,12 +2693,41 @@ async function commitClientCatalogImport(){
  }
  function getOverviewAssignmentModel(){
   const excludedQaProjectIds=new Set((state.projects||[]).filter(isOverviewQaProject).map(project=>project.id));
+  const businessProjects=(state.projects||[]).filter(project=>!excludedQaProjectIds.has(project.id));
+  const businessProjectIds=new Set(businessProjects.map(project=>project.id));
   const sessionsById=new Map((state.allSessions||[]).filter(session=>!excludedQaProjectIds.has(session.project_id)).map(session=>[session.id,session]));
   const teamById=new Map((state.allTeams||[]).filter(team=>!excludedQaProjectIds.has(team.project_id)).map(team=>[team.id,team]));
+  const membershipRows=(state.allMembers||[]).filter(member=>businessProjectIds.has(member.project_id));
+  const membershipPeople=new Map(),membershipCounts={total:membershipRows.length,active:0,paused:0,removed:0,other:0,uniquePeople:0,byRole:{}};
+  const roleNames={counter:'عداد',supervisor:'مشرف',auditor:'مراقب',custom:'دور مخصص'};
+  for(const member of membershipRows){
+   const role=(state.roles||[]).find(item=>item.id===member.role_id);
+   const roleKey=role?.role_key||member.role||'other';
+   const roleName=role?.name||member.role_name||roleNames[roleKey]||roleKey;
+   const status=member.status||'other';
+   if(status==='active')membershipCounts.active++;else if(status==='paused')membershipCounts.paused++;else if(status==='removed')membershipCounts.removed++;else membershipCounts.other++;
+   if(!membershipCounts.byRole[roleKey])membershipCounts.byRole[roleKey]={key:roleKey,name:roleName,memberships:0,active:0,uniqueUsers:new Set()};
+   const group=membershipCounts.byRole[roleKey];group.memberships++;if(status==='active')group.active++;if(member.user_id)group.uniqueUsers.add(member.user_id);
+   if(member.user_id){
+    if(!membershipPeople.has(member.user_id))membershipPeople.set(member.user_id,{id:member.user_id,name:member.display_name||member.username||'عضو بدون اسم',memberships:[]});
+    membershipPeople.get(member.user_id).memberships.push(member);
+   }
+  }
+  membershipCounts.uniquePeople=membershipPeople.size;
+  Object.values(membershipCounts.byRole).forEach(group=>{group.uniqueUsers=group.uniqueUsers.size;});
+  const accountRows=state.platformOwner?(state.allAccounts||[]):[];
+  const accountCounts={available:state.platformOwner===true,total:accountRows.length,active:0,paused:0,other:0,withProjectMembership:0,withoutProjectMembership:0,uniqueProjectPeople:membershipPeople.size};
+  const accountByUserId=new Map(accountRows.map(account=>[account.user_id,account]));
+  for(const account of accountRows){
+   if(account.status==='active')accountCounts.active++;else if(account.status==='paused')accountCounts.paused++;else accountCounts.other++;
+   const assignments=Array.isArray(account.project_assignments)?account.project_assignments:[];
+   const visibleMemberships=assignments.filter(item=>businessProjectIds.has(item.project_id)&&item.membership_status!=='removed');
+   if(visibleMemberships.length)accountCounts.withProjectMembership++;else accountCounts.withoutProjectMembership++;
+  }
   const eligibleMembershipById=new Map(),people=new Map();
   let unknownEligibilityMemberships=0;
-  for(const member of state.allMembers||[]){
-   if(excludedQaProjectIds.has(member.project_id)||member.status!=='active')continue;
+  for(const member of membershipRows){
+   if(member.status!=='active')continue;
    const eligibility=overviewCountEligibility(member);
    if(eligibility==='unknown'){unknownEligibilityMemberships++;continue;}
    if(eligibility!=='eligible')continue;
@@ -2706,7 +2735,7 @@ async function commitClientCatalogImport(){
    const personId=member.user_id||member.id;
    let person=people.get(personId);
    if(!person){person={id:personId,name:member.display_name||member.username||'عضو بدون اسم',memberships:[],projects:new Set(),teams:new Set(),assignments:[],status:'unassigned'};people.set(personId,person);}
-   const project=(state.projects||[]).find(item=>item.id===member.project_id);
+   const project=businessProjects.find(item=>item.id===member.project_id);
    person.memberships.push(member);
    if(project)person.projects.add(project.name);
   }
@@ -2744,8 +2773,9 @@ async function commitClientCatalogImport(){
   }
   const counts={eligible:people.size,running:0,planned:0,paused:0,review:0,integrity:0,unassigned:0};
   for(const person of people.values())counts[person.status]++;
-  return {people,counts,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamScopeProjectIds:state.teamScopeProjectIds||[]};
+  return {people,counts,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamScopeProjectIds:state.teamScopeProjectIds||[],membershipRows,membershipPeople,membershipCounts,accountRows,accountCounts,accountByUserId};
  }
+ 
  function renderAdminOverview(){
   const fmt=value=>Number(value||0).toLocaleString('ar-EG');
   const monthKey=value=>{
@@ -2800,12 +2830,15 @@ async function commitClientCatalogImport(){
    state.overviewTeamCounts=x;
    const teamCount=fmt(assignmentModel.activeTeams);
    $('overviewTeamText').textContent='عدادون مؤهلون: '+fmt(x.eligible)+' · فرق مسجلة نشطة: '+teamCount+' · عضويات العدّادين في الفرق: '+fmt(assignmentModel.activeCounterTeamMemberships)+' · عدّادون داخل فرق: '+fmt(assignmentModel.counterTeamPeople)+' · مسندون لمهام جارية: '+fmt(x.running)+' · مخططة: '+fmt(x.planned)+' · متوقفة: '+fmt(x.paused)+' · قيد المراجعة: '+fmt(x.review)+' · بلا إسناد مفتوح: '+fmt(x.unassigned);
-   $('overviewTeamBasis').textContent='توزيع الإسناد داخل نطاق صلاحيات القراءة، وفق عضويات العد وصلاحية count.entry.create والإسنادات المحفوظة؛ لا يثبت اتصال الموظف أو وجوده ميدانياً.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
+   const membership=assignmentModel.membershipCounts,account=assignmentModel.accountCounts,roleCount=key=>membership.byRole[key]?.memberships||0;
+   $('overviewTeamPopulationText').textContent=(account.available?'حسابات المستخدمين: '+fmt(account.total)+' (نشطة '+fmt(account.active)+' · متوقفة '+fmt(account.paused)+') · مرتبطة بعضوية مشروع: '+fmt(account.withProjectMembership)+' · بلا عضوية مشروع: '+fmt(account.withoutProjectMembership)+' · ':'')+'عضويات المشاريع: '+fmt(membership.total)+' (نشطة '+fmt(membership.active)+' · متوقفة '+fmt(membership.paused)+') · أشخاص فريدون: '+fmt(membership.uniquePeople)+' · حسب دور العضوية: عدّاد '+fmt(roleCount('counter'))+' · مشرف '+fmt(roleCount('supervisor'))+' · مراقب '+fmt(roleCount('auditor'))+' · أخرى '+fmt(Math.max(0,membership.total-roleCount('counter')-roleCount('supervisor')-roleCount('auditor')));
+   $('overviewTeamBasis').textContent='حالة حساب الدخول منفصلة عن حالة عضويته في كل مشروع، والدور الافتراضي للحساب ليس بالضرورة دور عضويته. مؤشرات الفريق تخص صلاحية count.entry.create والإسنادات المحفوظة؛ لا تثبت الاتصال أو الحضور الميداني.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
    $('overviewTeamDetails').disabled=false;
    $('overviewTeamLine').hidden=false;
   }else if(state.teamOverviewReady===true){
    state.overviewTeamCounts=null;
    $('overviewTeamText').textContent='تعذر التحقق من توزيع إسناد العدادين ضمن صلاحيات القراءة الحالية.';
+   $('overviewTeamPopulationText').textContent='لا تُعرض أعداد الفرق أو العضويات عندما لا تسمح صلاحيات القراءة بالتحقق من النطاق الكامل.';
    $('overviewTeamBasis').textContent='لم تُعرض أصفار افتراضية؛ سجل الفرق أو العضويات غير متاح للقراءة ضمن هذا النطاق.';
    $('overviewTeamDetails').disabled=true;
    $('overviewTeamLine').hidden=false;
