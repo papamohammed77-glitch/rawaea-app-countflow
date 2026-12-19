@@ -1033,12 +1033,14 @@ test("Supervisor product variance opens all locations with effective counts, var
   await page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]').click();
   await expect(page.locator("#qa-swal-modal")).toContainText("كوكاكولا 400 مل");
   await page.locator("#qa-swal-modal [data-product-variance-detail='QA_VARIANCE_PRODUCT_MULTI_LOCATION']").click();
-  await expect(page.locator("#qa-swal-modal")).toContainText("أماكن تواجد الصنف وفروقه");
+  await expect(page.locator("#qa-swal-modal")).toHaveAttribute("data-title", "أماكن تواجد الصنف وفروقه");
   await expect(page.locator("#qa-swal-modal")).toContainText("رف A1");
   await expect(page.locator("#qa-swal-modal")).toContainText("رف A2");
-  await expect(page.locator("#qa-swal-modal")).toContainText("المتوقع: 70");
-  await expect(page.locator("#qa-swal-modal")).toContainText("المعدود: 50");
-  await expect(page.locator("#qa-swal-modal")).toContainText("الفرق: -20");
+  const totalText = await page.locator("#qa-swal-modal").innerText();
+  const latinTotals = totalText.replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/٬/g, ",").replace(/٫/g, ".");
+  expect(latinTotals).toContain("المتوقع: 70");
+  expect(latinTotals).toContain("المعدود: 50");
+  expect(latinTotals).toContain("الفرق: -20");
   await expect(page.locator("#qa-swal-modal img[alt='صورة كوكاكولا 400 مل']")).toHaveAttribute("src", "https://example.invalid/countflow/qa-coca.jpg");
   const totals = await page.evaluate(() => ({
     entries: (window as any).__countflowImportMock.tables.count_entries.length,
