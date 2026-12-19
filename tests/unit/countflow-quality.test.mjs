@@ -1598,7 +1598,7 @@ test("Overview team counts fail closed when RLS team-read scope is incomplete", 
  const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
  const loader=admin.slice(loaderStart,loaderEnd);
  assert.match(loader,/const hasWorkflowPermission=projectId=>\{[\s\S]*?return access\.teamRead===true\|\|access\.teamManage===true;[\s\S]*?const teamProjectIds=platformOwner\?ids:ids\.filter\(hasWorkflowPermission\)/);
- assert.match(loader,/const memberProjectIds=state\.projectRoleMode\?teamProjectIds:ids/);
+ assert.match(loader,/const memberProjectIds=projectRoleMode\?teamProjectIds:ids/);
  assert.match(loader,/teamRosterScopeReady=teamProjectIds\.length===ids\.length/);
  assert.match(loader,/teamScopeProjectIds=teamProjectIds/);
  assert.match(loader,/const sessionIds=sessions\.filter\(x=>teamProjectIds\.includes\(x\.project_id\)\)/);
