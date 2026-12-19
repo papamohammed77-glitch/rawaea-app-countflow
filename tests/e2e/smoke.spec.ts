@@ -3378,8 +3378,8 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamText")).toContainText("عضويات العدّادين في الفرق: ٢ · عدّادون داخل فرق: ٢");
   await expect(page.locator("#overviewTeamText")).toContainText("مسندون لمهام جارية: ١ · مخططة: ١ · متوقفة: ١");
   await expect(page.locator("#overviewTeamText")).toContainText("بلا إسناد مفتوح: ١");
-  await expect(page.locator("#overviewTeamPopulationText")).toContainText("حسابات المستخدمين: ٧ (نشطة ٧");
-  await expect(page.locator("#overviewTeamPopulationText")).toContainText("مرتبطة بعضوية مشروع: ٦ · بلا عضوية مشروع: ١ · أشخاص بعضوية نشطة بلا سجل في دليل الحسابات: ١");
+  await expect(page.locator("#overviewTeamPopulationText")).toContainText("حسابات الموظفين في الدليل: ٧ (نشطة ٧");
+  await expect(page.locator("#overviewTeamPopulationText")).toContainText("مرتبطة بعضوية مشروع: ٦ · بلا عضوية مشروع: ١ · أشخاص بعضوية نشطة بلا سجل في دليل الحسابات: ١ · عضويات مالك المنصة خارج دليل حسابات الموظفين: ٠");
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("عضويات المشاريع: ٨ (نشطة ٨ · متوقفة ٠) · أشخاص فريدون: ٧");
   await expect(page.locator("#overviewTeamPopulationText")).toContainText("عداد ٤ · مشرف ٢ · مراقب ١ · أخرى ١");
   await expect(page.locator("#overviewTeamBasis")).toContainText("الدور الافتراضي للحساب ليس بالضرورة دور عضويته");
@@ -3400,7 +3400,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table tbody tr")).toHaveCount(4);
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table")).toContainText("مشرف");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-membership-role-table")).toContainText("مراقب");
-  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("حسابات الدخول — ليست عضويات المشروع");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("دليل حسابات الموظفين — منفصل عن عضويات المشاريع");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-missing-account-table tbody tr")).toHaveCount(1);
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-missing-account-table")).toContainText("Counter E");
   await expect(page.locator("#overviewTeamDetailsContent .cf-overview-team-roster-table tbody tr")).toHaveCount(2);
