@@ -1346,6 +1346,15 @@ test("Admin overview uses the safe operation view and four requested monthly met
  assert.match(admin,/loadAdminOverview\(\)\.catch/);
 });
 
+test("Admin bootstrap does not access workspace KPI nodes removed by the Overview redesign", () => {
+ const admin=read("countflow-admin.html");
+ for(const id of ["kProjects","kProducts","kMembers","kSessions"]){
+  assert.ok(!admin.includes('id="'+id+'"'),"Retired KPI node unexpectedly reintroduced: "+id);
+  assert.ok(!admin.includes("$('"+id+"')"),"Retired KPI DOM selector remains: "+id);
+  assert.ok(!admin.includes('$("'+id+'")'),"Retired KPI DOM selector remains: "+id);
+ }
+});
+
 test("Unified item identity retains stable records and owner-only deactivate controls", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/id="itemId"/);
