@@ -4255,3 +4255,61 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#cfClientLocationSummary")).toContainText("فرع QA السيوف بعد التعديل");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("متجر QA داخل الفرع");
 });
+
+test("Admin Operations ledger shows completed and cancelled sessions and filters without dropping history", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const clientId = "00000000-0000-4000-8000-000000000011";
+  const projectId = "00000000-0000-4000-8000-000000000021";
+  await page.addInitScript(({ clientId, projectId }) => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_projects = [{
+      id: projectId, client_id: clientId, name: "Retail Client Workspace",
+      code: "CF-CLIENT-QA-CARREFOUR", status: "active",
+      created_at: "2026-12-01T00:00:00.000Z", updated_at: "2026-12-01T00:00:00.000Z",
+    }];
+    state.tables.count_sessions = [
+      {
+        id: "00000000-0000-4000-8000-000000000081", project_id: projectId,
+        name: "Closed December Inventory", status: "completed", operation_type: "full_inventory",
+        operation_code: "DEC-CLOSED", branch_location_id: null, site_location_id: null,
+        planned_start_at: "2026-12-01T08:00:00.000Z", planned_end_at: "2026-12-01T18:00:00.000Z",
+        schedule_timezone: "Africa/Cairo", priority: 3, counting_mode: "mixed",
+        created_at: "2026-12-01T07:00:00.000Z", started_at: "2026-12-01T08:00:00.000Z",
+        closed_at: "2026-12-01T17:30:00.000Z",
+      },
+      {
+        id: "00000000-0000-4000-8000-000000000082", project_id: projectId,
+        name: "Cancelled January Inventory", status: "cancelled", operation_type: "cycle_count",
+        operation_code: "JAN-CANCELLED", branch_location_id: null, site_location_id: null,
+        planned_start_at: "2026-12-10T08:00:00.000Z", planned_end_at: "2026-12-10T18:00:00.000Z",
+        schedule_timezone: "Africa/Cairo", priority: 3, counting_mode: "mixed",
+        created_at: "2026-12-10T07:00:00.000Z", started_at: null, closed_at: null,
+      },
+    ];
+  }, { clientId, projectId });
+
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#operationsTable")).toContainText("Closed December Inventory");
+  await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
+  await expect(page.locator("#operationsTable")).toContainText("مكتملة");
+  await expect(page.locator("#operationsTable")).toContainText("ملغاة");
+  await expect(page.locator("#operationResultCount")).toHaveText("٢ مهمة");
+
+  await page.locator("#operationStatus").selectOption("completed");
+  await expect(page.locator("#operationsTable")).toContainText("Closed December Inventory");
+  await expect(page.locator("#operationsTable")).not.toContainText("Cancelled January Inventory");
+  await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
+
+  await page.locator("#operationStatus").selectOption("cancelled");
+  await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
+  await expect(page.locator("#operationsTable")).not.toContainText("Closed December Inventory");
+  await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
+
+  await page.locator("#resetOperationFilters").click();
+  await expect(page.locator("#operationsTable")).toContainText("Closed December Inventory");
+  await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
+  await expect(page.locator("#operationResultCount")).toHaveText("٢ مهمة");
+});
