@@ -971,7 +971,7 @@ test("Supervisor product variance opens all locations with effective counts, var
     state.tables.count_products = [{
       id: productId, project_id: project.id, sku: "QA-COCA-400", barcode: "QA-COCA-BC",
       name: "كوكاكولا 400 مل", category: "مشروبات", base_unit: "قطعة",
-      image_url: "https://example.invalid/countflow/qa-coca.jpg", catalog_product_id: null, is_active: true,
+      image_url: project.id + "/products/qa-coca.jpg", catalog_product_id: null, is_active: true,
     }];
     state.tables.count_entries = [{
       id: "QA_VARIANCE_ENTRY_A", project_id: project.id, session_id: session.id,
@@ -1046,7 +1046,7 @@ test("Supervisor product variance opens all locations with effective counts, var
   expect(latinTotals).toContain("المتوقع: 70");
   expect(latinTotals).toContain("المعدود: 50");
   expect(latinTotals).toContain("الفرق: -20");
-  await expect(page.locator("#qa-swal-modal img[alt='صورة كوكاكولا 400 مل']")).toHaveAttribute("src", "https://example.invalid/countflow/qa-coca.jpg");
+  await expect(page.locator("#qa-swal-modal img[alt='صورة كوكاكولا 400 مل']")).toHaveAttribute("src", "https://example.invalid/signed");
   const totals = await page.evaluate(() => ({
     entries: (window as any).__countflowImportMock.tables.count_entries.length,
     expected: (window as any).__countflowImportMock.tables.count_expected_balances.length,
