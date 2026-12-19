@@ -2735,8 +2735,9 @@ async function commitClientCatalogImport(){
   }
   membershipCounts.uniquePeople=membershipPeople.size;
   Object.values(membershipCounts.byRole).forEach(group=>{group.uniqueUsers=group.uniqueUsers.size;});
-  const accountRows=state.platformOwner?(state.allAccounts||[]):[];
-  const accountCounts={available:state.platformOwner===true,total:accountRows.length,active:0,paused:0,other:0,withProjectMembership:0,withoutProjectMembership:0,uniqueProjectPeople:membershipPeople.size};
+  const accountDirectoryAvailable=state.platformOwner===true&&state.accountDirectoryReady===true;
+  const accountRows=accountDirectoryAvailable?(state.allAccounts||[]):[];
+  const accountCounts={available:accountDirectoryAvailable,total:accountRows.length,active:0,paused:0,other:0,withProjectMembership:0,withoutProjectMembership:0,uniqueProjectPeople:membershipPeople.size};
   const accountByUserId=new Map(accountRows.map(account=>[account.user_id,account]));
   for(const account of accountRows){
    if(account.status==='active')accountCounts.active++;else if(account.status==='paused')accountCounts.paused++;else accountCounts.other++;
@@ -2851,7 +2852,7 @@ async function commitClientCatalogImport(){
    const teamCount=fmt(assignmentModel.activeTeams);
    $('overviewTeamText').textContent='عدادون مؤهلون: '+fmt(x.eligible)+' · فرق مسجلة نشطة: '+teamCount+' · عضويات العدّادين في الفرق: '+fmt(assignmentModel.activeCounterTeamMemberships)+' · عدّادون داخل فرق: '+fmt(assignmentModel.counterTeamPeople)+' · مسندون لمهام جارية: '+fmt(x.running)+' · مخططة: '+fmt(x.planned)+' · متوقفة: '+fmt(x.paused)+' · قيد المراجعة: '+fmt(x.review)+' · بلا إسناد مفتوح: '+fmt(x.unassigned);
    const membership=assignmentModel.membershipCounts,account=assignmentModel.accountCounts,roleCount=key=>membership.byRole[key]?.memberships||0;
-   $('overviewTeamPopulationText').textContent=(account.available?'حسابات المستخدمين: '+fmt(account.total)+' (نشطة '+fmt(account.active)+' · متوقفة '+fmt(account.paused)+') · مرتبطة بعضوية مشروع: '+fmt(account.withProjectMembership)+' · بلا عضوية مشروع: '+fmt(account.withoutProjectMembership)+' · ':'')+'عضويات المشاريع: '+fmt(membership.total)+' (نشطة '+fmt(membership.active)+' · متوقفة '+fmt(membership.paused)+') · أشخاص فريدون: '+fmt(membership.uniquePeople)+' · حسب دور العضوية: عدّاد '+fmt(roleCount('counter'))+' · مشرف '+fmt(roleCount('supervisor'))+' · مراقب '+fmt(roleCount('auditor'))+' · أخرى '+fmt(Math.max(0,membership.total-roleCount('counter')-roleCount('supervisor')-roleCount('auditor')));
+   $('overviewTeamPopulationText').textContent+(state.platformOwner&&!account.available?'تعذر تحميل دليل حسابات الدخول؛ لم تُعرض أعداد افتراضية. ':'')+(account.available?'حسابات المستخدمين: '+fmt(account.total)+' (نشطة '+fmt(account.active)+' · متوقفة '+fmt(account.paused)+') · مرتبطة بعضوية مشروع: '+fmt(account.withProjectMembership)+' · بلا عضوية مشروع: '+fmt(account.withoutProjectMembership)+' · ':'')+'عضويات المشاريع: '+fmt(membership.total)+' (نشطة '+fmt(membership.active)+' · متوقفة '+fmt(membership.paused)+') · أشخاص فريدون: '+fmt(membership.uniquePeople)+' · حسب دور العضوية: عدّاد '+fmt(roleCount('counter'))+' · مشرف '+fmt(roleCount('supervisor'))+' · مراقب '+fmt(roleCount('auditor'))+' · أخرى '+fmt(Math.max(0,membership.total-roleCount('counter')-roleCount('supervisor')-roleCount('auditor')));
    $('overviewTeamBasis').textContent='حالة حساب الدخول منفصلة عن حالة عضويته في كل مشروع، والدور الافتراضي للحساب ليس بالضرورة دور عضويته. مؤشرات الفريق تخص صلاحية count.entry.create والإسنادات المحفوظة؛ لا تثبت الاتصال أو الحضور الميداني.'+(assignmentModel.unknownEligibilityMemberships?' تعذر التحقق من أهلية '+fmt(assignmentModel.unknownEligibilityMemberships)+' عضوية أخرى.':'');
    $('overviewTeamDetails').disabled=false;
    $('overviewTeamLine').hidden=false;
