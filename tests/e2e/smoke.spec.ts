@@ -3438,6 +3438,9 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await page.locator('[data-overview-metric="completed"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
   await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Count");
+  await expect(page.locator("#operationsTable thead")).toContainText("تاريخ الإغلاق");
+  const completedOperationRow = page.locator("#operationsTable tbody tr").filter({ hasText: "Zara Alexandria Count" });
+  await expect(completedOperationRow.locator("td").nth(8)).not.toHaveText("—");
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
   await expect(page.locator("#operationsTable")).not.toContainText("Carrefour Maadi Count");
 
