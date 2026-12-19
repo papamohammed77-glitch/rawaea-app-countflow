@@ -1039,7 +1039,10 @@ test("Supervisor product variance opens all locations with effective counts, var
   await expect(page.locator("#qa-swal-modal")).toContainText("رف A1");
   await expect(page.locator("#qa-swal-modal")).toContainText("رف A2");
   const totalText = await page.locator("#qa-swal-modal").innerText();
-  const latinTotals = totalText.replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit))).replace(/٬/g, ",").replace(/٫/g, ".");
+  const latinTotals = totalText
+    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+    .replace(/[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, "")
+    .replace(/٬/g, ",").replace(/٫/g, ".");
   expect(latinTotals).toContain("المتوقع: 70");
   expect(latinTotals).toContain("المعدود: 50");
   expect(latinTotals).toContain("الفرق: -20");
