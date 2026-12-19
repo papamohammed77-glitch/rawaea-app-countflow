@@ -1,19 +1,19 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.0 — READ THIS FIRST before any task.
+**Version:** 3.1 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
 ---
 
-## 0. LIVE STATE (UPDATE THIS BLOCK AT THE END OF EVERY COMMIT)
-
+## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 - **LAST LVE:** [number + title — from CURRENT_STATE.md]
-- **LAST COMMIT (main):** [SHA — short]
+- **LAST COMMIT (main):** [short SHA]
 - **CURRENT OPEN GAP:** [one line]
 - **NEXT STEP:** [one line]
 - **QA FIXTURES PRESENT:** [list QA_ ids or "none"]
 - **CI STATUS:** [PASS / FAIL / PENDING]
+- **Last Updated By:** [assistant name + date]
 
-> Rule: whoever commits, updates this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
+**Rule:** Whoever commits MUST update this block. If this block disagrees with CURRENT_STATE.md → CURRENT_STATE.md wins; report the mismatch.
 
 ---
 
@@ -44,7 +44,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 
 ## 4. THE 5 LAWS (OPERATIONAL — NON-NEGOTIABLE)
 1. `main` ONLY. No branches. No new tables. No guessing columns (inspect `information_schema` first).
-2. Atomic steps: after each → update `CURRENT_STATE.md` + write report + commit + STOP.
+2. Atomic steps: after each → update `CURRENT_STATE.md` + update §0 LIVE STATE + write report + commit + STOP.
 3. Golden QA Protocol: create `QA_` → verify via SQL/RPC → delete `QA_` → prove `SELECT count(*) = 0`.
 4. Every phase ends with `Reports/FINAL_EXECUTION_REPORT_LVE-….md` (or `PHASE_X_REPORT.md`).
 5. No fake verification. No broken code on session expiry. If blocked → STOP and report, do not guess.
@@ -58,37 +58,66 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - Fake verification (claims without SQL/code proof).
 - "Owner Cockpit" as separate tab (wrong — Owner is a permission).
 - Duplicate barcodes / auto-link choosing first match blindly (OPEN: P1 identity contract).
+- Reading only the last 200 lines of CURRENT_STATE without checking the phase reports.
+- Blocking the whole task on a single unprovable element instead of dropping it with documentation.
 
-## 6. CURRENT STATUS (HISTORICAL — VERIFY WITH CURRENT_STATE.md)
-- **Phase 1 (RLS: Owner CRUD, Supervisor isolation, Counter append-only):** VERIFIED (14/14 pass). May be re-opened by LVE-849/850 — check CURRENT_STATE.md.
-- **Phase 2 (Supervisor heatmap → variance modal):** CLOSED (Owner click: expected 100 / counted 80 / variance -20).
-- **Phase 3 (Owner tools consolidation + CI + Owner Cockpit):** Part 1 (CI fix) CLOSED. Part 2 (Owner Cockpit click) PENDING — QA_P3 present.
-- **Phase 4:** physical-device acceptance OPEN.
-- **Phase 5:** usability acceptance OPEN.
-- **Phase 6:** OPEN.
+## 6. CURRENT STATUS — HISTORICAL (VERIFY WITH CURRENT_STATE.md)
+**Phase 1 — RLS Policies (Owner CRUD, Supervisor isolation, Counter append-only):**
+- Status: VERIFIED (14/14 PASS) — may be re-opened by LVE-849/850.
+- **Evidence reports:** `Reports/PHASE_1_QA_VERIFICATION.md`, `Reports/PHASE_1_REPORT.md`.
 
-> Authoritative status is in `CURRENT_STATE.md`. This section is only context.
+**Phase 2 — Supervisor Drill-Down UI (Heatmap → Variance modal):**
+- Status: CLOSED (Owner click confirmed: expected 100 / counted 80 / variance -20).
+- **Evidence reports:** `Reports/PHASE_2_FINAL_VERIFICATION.md`, `Reports/PHASE_2_REPORT.md`, `Reports/PHASE_2_BROWSER_CLICK_CONFIRMATION.md`.
+
+**Phase 3 — Owner tools consolidation + CI + Owner Cockpit:**
+- Part 1 (CI fix): CLOSED — commit `614bb965`.
+- Part 2 (Owner Cockpit + Owner CLICK_OK + QA cleanup): PENDING — QA_P3 present.
+- **Evidence reports:** `Reports/PHASE_3_CI_FIX.md`, `Reports/STATE_CONFLICT_RESOLUTION.md`.
+
+**Phase 4:** physical-device acceptance OPEN.
+**Phase 5:** usability acceptance OPEN.
+**Phase 6:** OPEN.
+
+**Related-reports index (read only the ones for your phase):**
+- Overview simplification: `TAB_OVERVIEW_STUDY.md`, `TAB_OVERVIEW_REDESIGN.md`
+- Permissions: `PHASE_1_QA_VERIFICATION.md`, `PHASE_3_PERMISSION_FIX.md`
+- CI / workflows: `PHASE_3_CI_FIX.md`
+- Barcode identity / duplicates: the P1 report in `CURRENT_STATE.md` LVE-850 section
+
+> Authoritative status is in `CURRENT_STATE.md`. This section is context only.
 
 ## 7. KNOWN OPEN DEBTS (TRACK, DO NOT IGNORE)
 - CI failures (if any) — fix in Phase 3+.
 - 65 public-schema tables without RLS — Owner will clean later.
 - Non-CountFlow tables cleanup — deferred.
-- P1 duplicate barcode identity contract — OPEN (do not fix without an approved plan).
-- QA_P3 fixture — do not delete until Owner CLICK_OK.
+- **P1 duplicate barcode identity contract — OPEN** (do not fix without an approved plan).
+- **QA_P3 fixture — do not delete until Owner CLICK_OK.**
+- The "فريقك الآن" tile + its details modal — UX overcrowded (to be redesigned in the Overview simplification).
+- "Owner Cockpit" inside Operations — needs verification after simplification.
 
 ## 8. WHAT TO READ (AND WHAT NOT)
 **Always read (small):**
 - `Reports/00_TAKEOVER_CARD.md` (this file)
-- `CURRENT_STATE.md` — the last ~200 lines (for live state)
+- `CURRENT_STATE.md` — the last ~200 lines (live state)
 - `Reports/HANDOVER_SNAPSHOT.md` (if present)
 
 **Read only when the task needs them:**
 - `Reports/CONSTITUTION.md` (for rules)
+- The related-reports index (§6) — pick the ones for your phase.
 - Task-specific reports named in your assignment.
 
-**Do NOT read:** full history, old LVE reports, huge admin_sections unless the task is about them. Long reads waste your session — read in slices if needed.
+**Do NOT read:** full history, all old LVE reports, huge admin_sections unless the task is about them. Long reads waste your session — read in slices if needed.
 
-## 9. FIRST REPLY — 8 LINES (EXACT FORMAT)
+## 9. HOW TO UPDATE THIS CARD (who/when)
+At the end of every commit (before push to `main`):
+1. Update **§0 LIVE STATE** (LAST LVE, commit, gap, next step, QA list, CI status, updater).
+2. Update **§6** evidence links if the phase status changed.
+3. If a new debt appeared → add to **§7**.
+4. Commit this file in the same commit as your work (or an immediately following docs commit).
+5. The next assistant MUST trust §0 + CURRENT_STATE.md only — never guesses.
+
+## 10. FIRST REPLY — 8 LINES (EXACT FORMAT)
 ```
 - LAST LVE: [number + title from CURRENT_STATE.md — or UNKNOWN if truly absent]
 - RULES: [the rule about new tables and branches — quoted]
@@ -98,14 +127,14 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - OATH: "I have read the Takeover Card and CURRENT_STATE. I commit to the 5 Laws. I am ready for the execution prompt."
 ```
 
-## 10. IF YOU CANNOT READ / IF SOMETHING IS UNCLEAR
+## 11. IF YOU CANNOT READ / IF SOMETHING IS UNCLEAR
 - Cannot read a file → reply: `BLOCKED: cannot read <path>. Need Owner to paste or split.`
 - Contradiction between files → **STOP and ask**. Do NOT guess, do NOT invent.
 - Missing number → say `UNKNOWN`; do not fabricate.
 - Unprovable source → drop that element and document (do not block the whole task).
 
-## 11. OWNER'S PREFERENCES (from long dialogue)
-- Wants SIMPLE UX. "ما قل وكفى خير مما كثر وألهي".
+## 12. OWNER'S PREFERENCES (from long dialogue)
+- SIMPLE UX. "ما قل وكفى خير مما كثر وألهي".
 - Future-proof: dozens of operations now, thousands over time.
 - Rejects the term "ملف التكليف" → use "مهمة/عملية".
 - Rejects Owner as separate tab → permission only.
