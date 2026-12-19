@@ -3167,7 +3167,7 @@ test("Admin login keeps the authenticated workspace visible when a session query
   await expect(page.locator("#identity")).toContainText("owner@rawaea.com");
 });
 
-test("Admin Overview excludes QA projects, reports unique counters, and opens real session records", async ({ page }) => {
+test("Admin Overview separates team roster, task assignments and counter eligibility", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientA = "00000000-0000-4000-8000-000000000011";
   const clientB = "00000000-0000-4000-8000-000000000012";
@@ -3177,61 +3177,130 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
   const sessionA = "00000000-0000-4000-8000-000000000031";
   const sessionB = "00000000-0000-4000-8000-000000000032";
   const sessionPaused = "00000000-0000-4000-8000-000000000033";
-  const sessionQA = "00000000-0000-4000-8000-000000000034";
+  const sessionPlanned = "00000000-0000-4000-8000-000000000034";
+  const sessionQA = "00000000-0000-4000-8000-000000000035";
   const userA = "00000000-0000-4000-8000-000000000051";
   const userB = "00000000-0000-4000-8000-000000000052";
   const userD = "00000000-0000-4000-8000-000000000053";
-  const userQA = "00000000-0000-4000-8000-000000000054";
+  const userE = "00000000-0000-4000-8000-000000000054";
+  const userQA = "00000000-0000-4000-8000-000000000055";
+  const userAuditor = "00000000-0000-4000-8000-000000000056";
   const memberA1 = "00000000-0000-4000-8000-000000000061";
   const memberA2 = "00000000-0000-4000-8000-000000000062";
   const memberB = "00000000-0000-4000-8000-000000000063";
   const memberD = "00000000-0000-4000-8000-000000000064";
-  const memberQA = "00000000-0000-4000-8000-000000000065";
+  const memberE = "00000000-0000-4000-8000-000000000065";
+  const memberQA = "00000000-0000-4000-8000-000000000066";
+  const memberAuditor = "00000000-0000-4000-8000-000000000067";
+  const roleCounter = "00000000-0000-4000-8000-000000000071";
+  const roleSupervisor = "00000000-0000-4000-8000-000000000072";
+  const roleAuditor = "00000000-0000-4000-8000-000000000073";
+  const roleCustomCounter = "00000000-0000-4000-8000-000000000074";
+  const teamA = "00000000-0000-4000-8000-000000000081";
+  const teamB = "00000000-0000-4000-8000-000000000082";
+  const sessionTeamA = "00000000-0000-4000-8000-000000000091";
+  const assignmentA = "00000000-0000-4000-8000-000000000101";
+  const assignmentB = "00000000-0000-4000-8000-000000000102";
+  const assignmentD = "00000000-0000-4000-8000-000000000103";
+  const assignmentQA = "00000000-0000-4000-8000-000000000104";
 
-  await page.addInitScript(({ clientA, clientB, projectA, projectB, projectQA, sessionA, sessionB, sessionPaused, sessionQA,
-    userA, userB, userD, userQA, memberA1, memberA2, memberB, memberD, memberQA }) => {
+  await page.addInitScript((ids: any) => {
     const state = (window as any).__countflowImportMock;
+    state.tables.count_teams ||= [];
+    state.tables.count_team_members ||= [];
+    state.tables.count_session_teams ||= [];
+    state.tables.count_session_team_members ||= [];
+    state.tables.count_roles.push(
+      { id: ids.roleCounter, client_id: null, role_key: "counter", name: "مسؤول الجرد", description: "", scope: "project", is_system: true, is_active: true },
+      { id: ids.roleSupervisor, client_id: null, role_key: "supervisor", name: "مشرف", description: "", scope: "project", is_system: true, is_active: true },
+      { id: ids.roleAuditor, client_id: null, role_key: "auditor", name: "مراقب", description: "", scope: "project", is_system: true, is_active: true },
+      { id: ids.roleCustomCounter, client_id: null, role_key: "counter_delegate", name: "مساعد عدّ", description: "", scope: "project", is_system: false, is_active: true },
+    );
+    state.tables.count_permissions.push(
+      { code: "count.entry.create", name: "تسجيل العد", permission_group: "counting", scope: "project", description: "", is_sensitive: false },
+    );
+    state.tables.count_role_permissions.push(
+      { role_id: ids.roleCounter, permission_code: "app.counter.access" },
+      { role_id: ids.roleCounter, permission_code: "count.entry.create" },
+      { role_id: ids.roleCustomCounter, permission_code: "count.entry.create" },
+      { role_id: ids.roleSupervisor, permission_code: "app.supervisor.access" },
+      { role_id: ids.roleSupervisor, permission_code: "team.manage" },
+      { role_id: ids.roleSupervisor, permission_code: "operation.read" },
+      { role_id: ids.roleAuditor, permission_code: "app.monitoring.access" },
+      { role_id: ids.roleAuditor, permission_code: "control.read" },
+    );
+
+    state.tables.count_projects.push(
+      { id: ids.projectA, client_id: ids.clientA, name: "Carrefour Maadi Workspace", code: "CF-MD-01", status: "active", created_at: "2026-12-01T00:00:00.000Z" },
+      { id: ids.projectB, client_id: ids.clientB, name: "Zara Alexandria Workspace", code: "ZR-AX-01", status: "active", created_at: "2026-12-02T00:00:00.000Z" },
+      { id: ids.projectQA, client_id: null, name: "QA_P3 Owner Cockpit", code: "QAP3-OWNER-20261215", status: "active", created_at: "2026-12-02T00:00:01.000Z" },
+    );
     state.tables.count_clients.push({
-      id: clientB, code: "ZR-AX", name: "Zara Alexandria", industry: "retail", status: "active",
+      id: ids.clientB, code: "ZR-AX", name: "Zara Alexandria", industry: "retail", status: "active",
       default_timezone: "Africa/Cairo", default_currency: "EGP", created_at: "2026-12-02T00:00:00.000Z",
     });
-    state.tables.count_projects.push(
-      { id: projectA, client_id: clientA, name: "Carrefour Maadi Workspace", code: "CF-MD-01", status: "active", created_at: "2026-12-01T00:00:00.000Z" },
-      { id: projectB, client_id: clientB, name: "Zara Alexandria Workspace", code: "ZR-AX-01", status: "active", created_at: "2026-12-02T00:00:00.000Z" },
-      { id: projectQA, client_id: null, name: "QA_P3 Owner Cockpit", code: "QAP3-OWNER-20261215", status: "active", created_at: "2026-12-02T00:00:01.000Z" },
-    );
     state.tables.count_sessions.push(
-      { id: sessionA, project_id: projectA, name: "Carrefour Maadi Count", status: "active", operation_type: "full_inventory", operation_code: "CF-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
-      { id: sessionB, project_id: projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: "2026-11-28T01:00:00.000Z", closed_at: "2026-12-05T09:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
-      { id: sessionPaused, project_id: projectB, name: "Zara Alexandria Recount", status: "paused", operation_type: "recount", operation_code: "ZR-OP-C", created_at: "2026-12-03T02:00:00.000Z", planned_start_at: "2026-12-05T10:00:00.000Z" },
-      { id: sessionQA, project_id: projectQA, name: "QA_P3 Owner Cockpit Operation", status: "active", operation_type: "full_inventory", operation_code: "QAP3-OP", created_at: "2026-12-03T03:00:00.000Z", planned_start_at: "2026-12-05T11:00:00.000Z" },
+      { id: ids.sessionA, project_id: ids.projectA, name: "Carrefour Maadi Count", status: "active", operation_type: "full_inventory", operation_code: "CF-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
+      { id: ids.sessionB, project_id: ids.projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: "2026-11-28T01:00:00.000Z", closed_at: "2026-12-05T09:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
+      { id: ids.sessionPaused, project_id: ids.projectB, name: "Zara Alexandria Recount", status: "paused", operation_type: "recount", operation_code: "ZR-OP-C", created_at: "2026-12-03T02:00:00.000Z", planned_start_at: "2026-12-05T10:00:00.000Z" },
+      { id: ids.sessionPlanned, project_id: ids.projectA, name: "Carrefour Maadi Follow-up", status: "planned", operation_type: "cycle_count", operation_code: "CF-OP-D", created_at: "2026-12-03T02:30:00.000Z", planned_start_at: "2026-12-10T08:00:00.000Z" },
+      { id: ids.sessionQA, project_id: ids.projectQA, name: "QA_P3 Owner Cockpit Operation", status: "active", operation_type: "full_inventory", operation_code: "QAP3-OP", created_at: "2026-12-03T03:00:00.000Z", planned_start_at: "2026-12-05T11:00:00.000Z" },
     );
     state.tables.count_operation_overview = [
       {
-        client_id: clientA, project_id: projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01",
-        session_id: sessionA, operation_name: "Carrefour Maadi Count", operation_status: "active",
+        client_id: ids.clientA, project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01",
+        session_id: ids.sessionA, operation_name: "Carrefour Maadi Count", operation_status: "active",
         active_products: 20, counted_products: 5, operation_created_at: "2026-12-03T00:00:00.000Z",
       },
       {
-        client_id: clientB, project_id: projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
-        session_id: sessionB, operation_name: "Zara Alexandria Count", operation_status: "completed",
+        client_id: ids.clientB, project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
+        session_id: ids.sessionB, operation_name: "Zara Alexandria Count", operation_status: "completed",
         active_products: 10, counted_products: 10, operation_created_at: "2026-11-28T01:00:00.000Z",
       },
       {
-        client_id: clientB, project_id: projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
-        session_id: sessionPaused, operation_name: "Zara Alexandria Recount", operation_status: "paused",
+        client_id: ids.clientB, project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
+        session_id: ids.sessionPaused, operation_name: "Zara Alexandria Recount", operation_status: "paused",
         active_products: 0, counted_products: 0, operation_created_at: "2026-12-03T02:00:00.000Z",
       },
       {
-        client_id: null, project_id: projectQA, project_name: "QA_P3 Owner Cockpit", project_code: "QAP3-OWNER-20261215",
-        session_id: sessionQA, operation_name: "QA_P3 Owner Cockpit Operation", operation_status: "active",
+        client_id: ids.clientA, project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01",
+        session_id: ids.sessionPlanned, operation_name: "Carrefour Maadi Follow-up", operation_status: "planned",
+        active_products: 0, counted_products: 0, operation_created_at: "2026-12-03T02:30:00.000Z",
+      },
+      {
+        client_id: null, project_id: ids.projectQA, project_name: "QA_P3 Owner Cockpit", project_code: "QAP3-OWNER-20261215",
+        session_id: ids.sessionQA, operation_name: "QA_P3 Owner Cockpit Operation", operation_status: "active",
         active_products: 1, counted_products: 1, operation_created_at: "2026-12-03T03:00:00.000Z",
       },
     ];
+    state.tables.count_members.push(
+      { id: ids.memberA1, user_id: ids.userA, project_id: ids.projectA, display_name: "Counter A", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active" },
+      { id: ids.memberA2, user_id: ids.userA, project_id: ids.projectB, display_name: "Counter A · second membership", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active" },
+      { id: ids.memberB, user_id: ids.userB, project_id: ids.projectA, display_name: "Counter B", username: "counter-b", role: "counter_delegate", role_id: ids.roleCustomCounter, status: "active" },
+      { id: ids.memberD, user_id: ids.userD, project_id: ids.projectB, display_name: "Counter D", username: "counter-d", role: "counter", role_id: ids.roleCounter, status: "active" },
+      { id: ids.memberE, user_id: ids.userE, project_id: ids.projectB, display_name: "Counter E", username: "counter-e", role: "counter", role_id: ids.roleCounter, status: "active" },
+      { id: ids.memberQA, user_id: ids.userQA, project_id: ids.projectQA, display_name: "QA Counter", username: "qa-counter", role: "counter", role_id: ids.roleCounter, status: "active" },
+      { id: ids.memberAuditor, user_id: ids.userAuditor, project_id: ids.projectA, display_name: "Auditor Not Counter", username: "auditor-a", role: "auditor", role_id: ids.roleAuditor, status: "active" },
+    );
+    state.tables.count_teams.push(
+      { id: ids.teamA, project_id: ids.projectA, code: "TEAM-CF", name: "Carrefour Morning Team", status: "active", created_at: "2026-12-03T00:00:00.000Z" },
+      { id: ids.teamB, project_id: ids.projectB, code: "TEAM-ZR", name: "Zara Warehouse Team", status: "active", created_at: "2026-12-03T00:10:00.000Z" },
+    );
+    state.tables.count_team_members.push(
+      { id: "mock-team-member-a", project_id: ids.projectA, team_id: ids.teamA, member_id: ids.memberA1, team_role: "leader", status: "active", created_at: "2026-12-03T00:05:00.000Z" },
+      { id: "mock-team-member-d", project_id: ids.projectB, team_id: ids.teamB, member_id: ids.memberD, team_role: "member", status: "active", created_at: "2026-12-03T00:15:00.000Z" },
+    );
+    state.tables.count_session_teams.push(
+      { id: ids.sessionTeamA, project_id: ids.projectA, session_id: ids.sessionA, team_id: ids.teamA, status: "active", created_at: "2026-12-03T00:20:00.000Z", removed_at: null },
+    );
     state.tables.count_assignments.push(
-      { id: "mock-assignment-a", project_id: projectA, session_id: sessionA, member_id: memberA1, status: "assigned" },
-      { id: "mock-assignment-d", project_id: projectB, session_id: sessionPaused, member_id: memberD, status: "assigned" },
-      { id: "mock-assignment-qa", project_id: projectQA, session_id: sessionQA, member_id: memberQA, status: "active" },
+      { id: ids.assignmentA, project_id: ids.projectA, session_id: ids.sessionA, member_id: ids.memberA1, status: "assigned" },
+      { id: ids.assignmentB, project_id: ids.projectA, session_id: ids.sessionPlanned, member_id: ids.memberB, status: "assigned" },
+      { id: ids.assignmentD, project_id: ids.projectB, session_id: ids.sessionPaused, member_id: ids.memberD, status: "assigned" },
+      { id: ids.assignmentQA, project_id: ids.projectQA, session_id: ids.sessionQA, member_id: ids.memberQA, status: "active" },
+    );
+    state.tables.count_session_team_members.push(
+      { id: "mock-session-team-member-a", project_id: ids.projectA, session_team_id: ids.sessionTeamA, member_id: ids.memberA1, assignment_id: ids.assignmentA, assignment_origin: "team_created", status: "active", created_at: "2026-12-03T00:21:00.000Z", removed_at: null },
     );
     state.platformKpiCalls = [];
     const db = (window as any).__countflowMockDb;
@@ -3239,11 +3308,13 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
     db.rpc = async (name: string, args: any) => {
       if (name === "count_project_member_directory_v2") {
         return { data: [
-          { id: memberA1, user_id: userA, project_id: projectA, display_name: "Counter A", username: "counter-a", role: "counter", status: "active", application_permissions: [] },
-          { id: memberA2, user_id: userA, project_id: projectB, display_name: "Counter A · second membership", username: "counter-a", role: "counter", status: "active", application_permissions: [] },
-          { id: memberB, user_id: userB, project_id: projectA, display_name: "Counter B", username: "counter-b", role: "counter", status: "active", application_permissions: [] },
-          { id: memberD, user_id: userD, project_id: projectB, display_name: "Counter D", username: "counter-d", role: "counter", status: "active", application_permissions: [] },
-          { id: memberQA, user_id: userQA, project_id: projectQA, display_name: "QA Counter", username: "qa-counter", role: "counter", status: "active", application_permissions: [] },
+          { id: ids.memberA1, user_id: ids.userA, project_id: ids.projectA, display_name: "Counter A", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
+          { id: ids.memberA2, user_id: ids.userA, project_id: ids.projectB, display_name: "Counter A · second membership", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
+          { id: ids.memberB, user_id: ids.userB, project_id: ids.projectA, display_name: "Counter B", username: "counter-b", role: "counter_delegate", role_id: ids.roleCustomCounter, status: "active", application_permissions: [] },
+          { id: ids.memberD, user_id: ids.userD, project_id: ids.projectB, display_name: "Counter D", username: "counter-d", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
+          { id: ids.memberE, user_id: ids.userE, project_id: ids.projectB, display_name: "Counter E", username: "counter-e", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
+          { id: ids.memberQA, user_id: ids.userQA, project_id: ids.projectQA, display_name: "QA Counter", username: "qa-counter", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
+          { id: ids.memberAuditor, user_id: ids.userAuditor, project_id: ids.projectA, display_name: "Auditor Not Counter", username: "auditor-a", role: "auditor", role_id: ids.roleAuditor, status: "active", application_permissions: ["app.monitoring.access"] },
         ], error: null };
       }
       if (name === "count_admin_platform_kpis") {
@@ -3252,8 +3323,12 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
       }
       return originalRpc(name, args);
     };
-  }, { clientA, clientB, projectA, projectB, projectQA, sessionA, sessionB, sessionPaused, sessionQA,
-    userA, userB, userD, userQA, memberA1, memberA2, memberB, memberD, memberQA });
+  }, {
+    clientA, clientB, projectA, projectB, projectQA, sessionA, sessionB, sessionPaused, sessionPlanned, sessionQA,
+    userA, userB, userD, userE, userQA, userAuditor, memberA1, memberA2, memberB, memberD, memberE, memberQA, memberAuditor,
+    roleCounter, roleSupervisor, roleAuditor, roleCustomCounter, teamA, teamB, sessionTeamA,
+    assignmentA, assignmentB, assignmentD, assignmentQA,
+  });
 
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -3263,24 +3338,38 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
   await expect(page.locator("#overviewMonthTitle")).toHaveText("هذا الشهر");
   await expect(page.locator("#overviewCompletedCount")).toHaveText("١");
   await expect(page.locator("#overviewActiveCount")).toHaveText("١");
-  await expect(page.locator("#overviewAttentionCount")).toHaveText("٢");
+  await expect(page.locator("#overviewAttentionCount")).toHaveText("٣");
   await expect(page.locator("#overviewCoverageCount")).toHaveText("25.0%");
   await expect(page.locator("#overviewAttentionList")).toContainText("Carrefour Maadi Count");
   await expect(page.locator("#overviewAttentionList")).toContainText("Zara Alexandria Recount");
+  await expect(page.locator("#overviewAttentionList")).toContainText("Carrefour Maadi Follow-up");
   await expect(page.locator("#overviewAttentionList")).not.toContainText("QA_P3");
   await expect(page.locator("#overviewConnectionState")).toContainText("استُبعدت ١ مهمة اختبار");
   await expect(page.locator("#overviewNewOperation")).toBeVisible();
   await expect(page.locator("#overviewProjectFilter")).toHaveCount(0);
 
-  await expect(page.locator("#overviewTeamText")).toContainText("١ يعملون · ١ متاحون · ١ متوقف");
+  await expect(page.locator("#overviewTeamText")).toContainText("العدادون المؤهلون: ٤ · فرق مسجلة نشطة: ٢");
+  await expect(page.locator("#overviewTeamText")).toContainText("مسندون لمهام جارية: ١ · مخططة: ١ · متوقفة: ١");
+  await expect(page.locator("#overviewTeamText")).toContainText("بلا إسناد مفتوح: ١");
+  await expect(page.locator("#overviewTeamBasis")).toContainText("لا تعني أن الموظف متصل أو موجود ميدانياً");
+
   await page.locator("#overviewTeamDetails").click();
   await expect(page.locator("#overviewTeamDetailsModal")).toBeVisible();
-  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("٣ عدّاداً نشطاً فريداً");
-  await expect(page.locator("#overviewTeamDetailsContent tbody tr")).toHaveCount(3);
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("العدادون المؤهلون الفريدون: ٤");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("الفرق النشطة المسجلة: ٢");
+  await expect(page.locator("#overviewTeamDetailsSummary")).toContainText("عضويات الفرق النشطة: ٢");
+  await expect(page.locator("#overviewTeamDetailsContent tbody tr")).toHaveCount(4);
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter A");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter B");
   await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter D");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Counter E");
   await expect(page.locator("#overviewTeamDetailsContent")).not.toContainText("QA Counter");
+  await expect(page.locator("#overviewTeamDetailsContent")).not.toContainText("Auditor Not Counter");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Carrefour Morning Team");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("Zara Warehouse Team");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("إسناد أنشأه الفريق");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("مهمة مخططة");
+  await expect(page.locator("#overviewTeamDetailsContent")).toContainText("مهمة متوقفة");
   await expect(page.locator("#overviewTeamDetailsContent").getByText("Counter A", { exact: true })).toHaveCount(1);
   await page.locator("#overviewTeamDetailsClose").click();
 
@@ -3305,9 +3394,10 @@ test("Admin Overview excludes QA projects, reports unique counters, and opens re
 
   await page.locator('.side .nav[data-tab="overview"]').click();
   await page.locator('[data-overview-metric="attention"]').click();
-  await expect(page.locator("#operationResultCount")).toHaveText("٢ مهمة");
+  await expect(page.locator("#operationResultCount")).toHaveText("٣ مهام");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
   await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Recount");
+  await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Follow-up");
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
 
   const legacyKpiCalls = await page.evaluate(() => (window as any).__countflowImportMock.platformKpiCalls);
