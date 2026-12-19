@@ -6,7 +6,7 @@
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 - **LAST LVE:** UNKNOWN — Team Now Study & Plan (2026-12-19; no numeric LVE sequence is established in the current-state tail).
-- **LAST COMMIT (main):** ae3f5978d067d88258a95e59dcdce018a85c336e (verified HEAD before Task A artifact commit; task content SHA will be recorded in the immediate Card sync).
+- **LAST COMMIT (main):** c2a4ee3d36f437f1fb3475439da2c37c4d57cc98 (Task A study, source extracts, CURRENT_STATE and LIVE STATE content commit).
 - **CURRENT OPEN GAP:** Team Now still renders multi-metric paragraphs and a table-heavy details modal; true staff availability/presence is unprovable from the current assignment model.
 - **NEXT STEP:** Owner chooses Option 1 or Option 2; no application-code implementation before that decision.
 - **QA FIXTURES PRESENT:** QA_P3 is listed in §7; presence was not revalidated in this read-only task. No QA fixture was created or deleted.
