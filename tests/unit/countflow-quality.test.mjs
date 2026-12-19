@@ -1596,7 +1596,7 @@ test("Admin Overview uses database-verified assignment states, not employee pres
  assert.match(admin,/session\.status==='review'\)return 'review'/);
  assert.match(admin,/session\.status==='active'&&\['assigned','active'\]\.includes\(assignment\.status\)/);
  assert.match(admin,/state\.allAssignments\.push\(\.\.\.page\)/);
- assert.match(admin,/لا تعني أن الموظف متصل أو موجود ميدانياً/);
+ assert.match(admin,/لا يثبت اتصال الموظف أو وجوده ميدانياً/);
  assert.doesNotMatch(admin,/يعملون · .*متاحون/);
  assert.doesNotMatch(admin,/آخر ظهور/);
  const renderer=admin.slice(admin.indexOf("function getOverviewAssignmentModel()"),admin.indexOf("function renderAdminOverview()"));
