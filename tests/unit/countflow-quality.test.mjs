@@ -1346,6 +1346,28 @@ test("Admin overview uses the safe operation view and four requested monthly met
  assert.match(admin,/loadAdminOverview\(\)\.catch/);
 });
 
+test("Overview excludes marked QA operations and shows the exact unique active counter roster", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/project_name,project_code,session_id/);
+ assert.match(admin,/function isOverviewQaProject\(record\)/);
+ assert.match(admin,/hasMarker\(code\)&&hasMarker\(name\)/);
+ assert.match(admin,/const qaRows=allOverviewRows\.filter\(isOverviewQaProject\)/);
+ assert.match(admin,/const businessRows=allOverviewRows\.filter\(item=>!isOverviewQaProject\(item\)\)/);
+ assert.match(admin,/استُبعدت .* مهمة اختبار موسومة QA من مؤشرات الأعمال/);
+ assert.match(admin,/const counterPeople=new Set\(counters\.map\(m=>m\.user_id\|\|m\.id\)\)/);
+ assert.match(admin,/const workingPeople=new Set\(\),pausedCandidates=new Set\(\)/);
+ assert.match(admin,/const pausedPeople=new Set\(\[\.\.\.pausedCandidates\]\.filter\(id=>!workingPeople\.has\(id\)\)\)/);
+ assert.match(admin,/const availablePeople=\[\.\.\.counterPeople\]\.filter\(id=>!workingPeople\.has\(id\)&&!pausedPeople\.has\(id\)\)/);
+ assert.match(admin,/id="overviewTeamDetailsModal"/);
+ assert.match(admin,/function renderOverviewTeamDetails\(\)/);
+ assert.match(admin,/const personId=member\.user_id\|\|member\.id/);
+ assert.match(admin,/data-overview-open-operation=/);
+ assert.match(admin,/selectOperation\(id\)\.catch/);
+ const detailHandler=admin.slice(admin.indexOf("$('overviewTeamDetails').onclick="),admin.indexOf("document.querySelectorAll('[data-overview-open-operation]')"));
+ assert.ok(detailHandler.includes("renderOverviewTeamDetails()"));
+ assert.ok(!detailHandler.includes("activateTab('members')"));
+});
+ 
 test("Admin bootstrap does not access workspace KPI nodes removed by the Overview redesign", () => {
  const admin=read("countflow-admin.html");
  for(const id of ["kProjects","kProducts","kMembers","kSessions"]){
