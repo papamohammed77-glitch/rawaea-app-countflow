@@ -4147,3 +4147,100 @@ test("client workspace exposes branches inside Clients and task creator requires
   await expect(page.locator("#manageTaskClientLocations")).toHaveCount(1);
   await expect(page.locator("#taskSiteLocation")).toBeDisabled();
 });
+
+test("Owner client location manager saves branch/store hierarchy and tolerates refresh finishing after popup close", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const clientId = "00000000-0000-4000-8000-000000000011";
+  const projectId = "00000000-0000-4000-8000-000000000021";
+  await page.addInitScript(({ clientId, projectId }) => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_projects = [{
+      id: projectId, client_id: clientId, name: "QA Carrefour Workspace",
+      code: "CF-CLIENT-QA-CARREFOUR", status: "active",
+      created_at: "2026-12-01T00:00:00.000Z", updated_at: "2026-12-01T00:00:00.000Z",
+    }];
+    state.tables.count_locations = [];
+    state.tables.count_client_audit_log = [];
+  }, { clientId, projectId });
+
+  const refreshWarnings: string[] = [];
+  page.on("console", message => {
+    if (message.type() === "warning" && message.text().includes("location saved but refresh failed")) {
+      refreshWarnings.push(message.text());
+    }
+  });
+
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="clients"]').click();
+  await expect(page.locator("#clientList")).toContainText("QA Carrefour");
+  await page.locator('[data-client-locations="' + clientId + '"]').click();
+  await expect(page.locator(".cf-client-location-manager")).toBeVisible();
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٠ سجل");
+
+  await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    state.delayNextLocationRead = 900;
+    const originalFrom = db.from.bind(db);
+    db.from = (table: string) => {
+      const query = originalFrom(table);
+      if (table === "count_locations") {
+        const originalThen = query.then.bind(query);
+        query.then = (resolve: any, reject: any) => originalThen((result: any) => {
+          const delay = Number(state.delayNextLocationRead || 0);
+          if (delay > 0) {
+            state.delayNextLocationRead = 0;
+            return new Promise(done => setTimeout(() => done(resolve ? resolve(result) : result), delay));
+          }
+          return resolve ? resolve(result) : result;
+        }, reject);
+      }
+      return query;
+    };
+  });
+
+  await page.locator("#cfClientLocationType").selectOption("branch");
+  await page.locator("#cfClientLocationName").fill("فرع QA السيوف");
+  await page.locator("#cfClientLocationForm button[type='submit']").click();
+  await page.waitForFunction(() => (window as any).__countflowImportMock.tables.count_locations.length === 1);
+  await page.locator("#cfClientLocationsClose").click();
+  await expect(page.locator(".cf-client-location-manager")).toHaveCount(0);
+  await page.waitForTimeout(1100);
+  expect(refreshWarnings).toHaveLength(0);
+
+  await page.locator('[data-client-locations="' + clientId + '"]').click();
+  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("١ سجل");
+
+  await page.locator("#cfClientLocationType").selectOption("store");
+  await expect(page.locator("#cfClientLocationParent option")).toContainText(["فرع QA السيوف"]);
+  await page.locator("#cfClientLocationParent").selectOption("mock-row-0");
+  await page.locator("#cfClientLocationName").fill("متجر QA داخل الفرع");
+  await page.locator("#cfClientLocationForm button[type='submit']").click();
+  await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٢ سجل");
+
+  await page.locator('[data-client-location-edit="mock-row-0"]').click();
+  await page.locator("#cfClientLocationName").fill("فرع QA السيوف بعد التعديل");
+  await page.locator("#cfClientLocationForm button[type='submit']").click();
+  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف بعد التعديل");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع");
+
+  const persisted = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return {
+      locations: state.tables.count_locations.map((row: any) => ({
+        id: row.id, type: row.location_type, name: row.name, parent_id: row.parent_id,
+      })),
+      audit: state.tables.count_client_audit_log.map((row: any) => row.action),
+    };
+  });
+  expect(persisted.locations).toEqual([
+    { id: "mock-row-0", type: "branch", name: "فرع QA السيوف بعد التعديل", parent_id: null },
+    { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع", parent_id: "mock-row-0" },
+  ]);
+  expect(persisted.audit).toEqual(["location.created", "location.created", "location.renamed"]);
+});
