@@ -390,6 +390,7 @@
     <div class="nav-group" aria-label="المستخدمون">
      <div class="nav-group-title">إدارة المستخدمين</div>
      <button class="nav" data-tab="members" data-short="م" data-icon="users" type="button">المستخدمون</button>
+     <div class="nav-subnav" aria-label="إدارة الفرق"><button class="nav-sub" data-subtab="teams" data-short="فر" title="إدارة فرق العمل" aria-label="إدارة فرق العمل" type="button">إدارة فرق العمل</button></div>
     </div>
     <div style="border-top:1px solid var(--line);margin-top:10px;padding-top:12px">
      <div class="field"><label for="projectPicker">مساحة بيانات العميل</label><select id="projectPicker"></select></div>
@@ -984,8 +985,11 @@
  }
  function showLogin(message=''){ $('appView').classList.add('hidden');$('loginView').classList.remove('hidden');$('loginError').textContent=message; }
  function applyProjectRoleNavigation(){
+  const a=[...(state.projectModeAccess?.values?.()||[])];
+  const team=state.platformOwner||a.some(x=>x.teamRead||x.teamManage);
+  document.querySelector('.nav-sub[data-subtab="teams"]')?.classList.toggle('hidden',!team);
   if(!state.projectRoleMode||state.platformOwner)return;
-  const a=[...(state.projectModeAccess?.values?.()||[])],hasOperationScope=a.some(x=>x.operationRead||x.operationManage),monitorOnly=a.some(x=>x.controlRead)&&!hasOperationScope,ops=hasOperationScope||monitorOnly,team=a.some(x=>x.teamRead||x.teamManage);
+  const hasOperationScope=a.some(x=>x.operationRead||x.operationManage),monitorOnly=a.some(x=>x.controlRead)&&!hasOperationScope,ops=hasOperationScope||monitorOnly;
   document.querySelectorAll('.nav[data-tab]').forEach(b=>{const ok=b.dataset.tab==='operations'?ops:b.dataset.tab==='members'?team:false;b.classList.toggle('hidden',!ok);b.disabled=!ok;});
   const operationsNav=document.querySelector('.nav[data-tab="operations"]'),operationsLabel=monitorOnly?'المراقبة اللحظية':'إدارة العمليات';
   if(operationsNav){const labelNode=[...operationsNav.childNodes].reverse().find(node=>node.nodeType===3&&String(node.textContent||'').trim());if(labelNode)labelNode.textContent=operationsLabel;else operationsNav.append(document.createTextNode(operationsLabel));operationsNav.setAttribute('aria-label',operationsLabel);}
@@ -1015,10 +1019,11 @@
    operations:'operations',
    products:'products',
    members:'members',
+   teams:'members',
    roles:'roles'
   });
   function activateTab(tab){
-   const requested=String(tab||'overview'),view=requested==='teams'?'members':requested,primary=TAB_PRIMARY_FOR_VIEW[view]||view;
+   const requested=String(tab||'overview'),view=requested,primary=TAB_PRIMARY_FOR_VIEW[view]||view;
    document.querySelectorAll('.nav[data-tab]').forEach(button=>{
     const active=button.dataset.tab===primary;
     button.classList.toggle('active',active);
