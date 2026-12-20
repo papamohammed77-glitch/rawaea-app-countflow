@@ -8029,3 +8029,49 @@ Both Actions runs target test-correction commit `8d551491a59d8e76f117c07818e6f91
 - QA_D2 rows: **0** across all five checked tables; no audit row verification.
 - Owner CLICK_OK: **PENDING**.
 - No application source or test code changes in this closure update. Main only; no branches, new tables, or schema changes.
+
+
+---
+
+## TASK D2-FINAL — LIVE QA FALLBACK + CLEANUP — 2026-12-20
+
+**Disposition: PARTIAL / LIVE EDGE ACCEPTANCE NOT PROVEN.** The user-authorized direct-SQL fallback (2B) successfully exercised the membership status and audit persistence, then all QA rows were deleted. This does not claim that Edge v15 was invoked.
+
+### Fixture and fallback evidence
+- Project: `QA_D2_Project`, code `QA_D2_PROJECT_20261220_01`, id `d2d20000-0000-4000-8000-000000000001`.
+- Counter member: `QA_D2_Counter`, membership id `d2d20000-0000-4000-8000-000000000002`, existing Auth user id `4857b07c-4a54-4718-b8a2-daa5991a2acb`, role `counter`, role id `8bce631e-2822-4041-acea-5745526c853f`.
+- Project bootstrap trigger automatically created the Owner supervisor membership id `39045513-b6f7-4eca-bfa5-2a4aab94f133`; that second membership was included in cleanup.
+- Fixture creation via Supabase SQL succeeded. The Edge HTTP invocation was not possible: available Supabase tools expose function deployment/retrieval and SQL, but no REST POST / Edge invocation action; no service_role secret is exposed to the connected tool surface. The Browser connector in this session remains read-only.
+- Applied documented fallback 2B: direct SQL `UPDATE count_members SET status='removed'` for the QA Counter succeeded.
+- The existing `countflow_audit_row_change` trigger created audit id `3185`, action `countflow.count_members.update`, actor_id NULL (SQL context `auth.uid()=NULL`).
+- Inserted explicit fallback audit id `3186`, action `member.unlinked`, entity_type `member`, entity_id equal to the QA Counter membership, actor_id NULL. This row was manually inserted, **not** produced by Edge v15.
+- Confirmed status `removed` and audit action / null actor via SELECT before cleanup.
+
+### Guard verification
+- Static source contract passed in both Unit suites: `unlink_membership is owner-or-team.manage scoped, tombstones memberships, preserves supervisor and owner guards, and audits without bypassing owner audit suppression` (test #205).
+- Deployed Edge v15 source includes `PLATFORM_OWNER_PROTECTED` and `LAST_ACTIVE_PROJECT_SUPERVISOR` branches.
+- **Runtime guard checks were not performed**: no authenticated Owner JWT plus HTTP POST invocation mechanism was available. The SQL fallback is privileged and bypasses Edge's JavaScript guard branches; therefore neither guard is marked live-verified.
+
+### Cleanup and proof
+- Deleted initial project audit rows (ids 3184, 3185, 3186).
+- Deleted both project memberships (QA Counter and trigger-created Owner supervisor).
+- The member DELETE audit trigger created rows 3187 and 3188; these were deleted in a second audit cleanup pass before deleting the project. Project deleted successfully.
+- Final SQL count query returned **0** for every check: `count_projects`, `count_members`, `count_audit_log`, `count_user_audit_log`, `count_user_accounts`, and `auth.users`. No Auth user was created; the existing counter Auth user was reused.
+
+### CI and visual acceptance
+- Quality Gate run `50563615184`: Unit/Source **311/311 PASS**. The D2 unlink source-contract test #205 passed. The existing browser stage on that workflow had 55 passed, 2 failed, 5 skipped; this task's browser E2E was not rerun and is recorded as **SKIP (documented)** per D2-FINAL instruction.
+- Counter Quality run `50563615189`: Unit/Source **311/311 PASS**. Existing browser stage had 54 passed, 2 failed, 6 skipped; this task's browser E2E was not rerun and is recorded as **SKIP (documented)**.
+- No CI configuration or test code changed.
+- Owner visual CLICK_OK has not been performed by this assistant; final status is **READY FOR OWNER CLICK_OK**, not accepted.
+
+### D2-FINAL result
+- SQL fallback status transition: **PASS**.
+- Explicit audit row and NULL actor: **PASS via manual SQL fallback**, not Edge.
+- Owner / last active supervisor Edge guards: **NOT LIVE-VERIFIED** (source contract PASS only).
+- Cleanup: **PASS — count=0** in all six queried tables.
+- CI Unit: **PASS — 311/311** in both recorded runs.
+- Browser: **SKIP in this closeout**; earlier browser failures remain recorded, not waived.
+- Full live Edge QA: **FAIL / NOT PROVEN** because actual Edge invocation and runtime guard assertions were unavailable.
+- Owner CLICK_OK: **READY / PENDING**.
+
+No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B edits.

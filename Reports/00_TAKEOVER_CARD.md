@@ -5,8 +5,8 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — TASK D2 closure — Edge v15 deployed; live Golden QA blocked; CI browser E2E failing; Owner CLICK_OK pending (2026-12-20).
-- **LATEST VERIFIED MAIN HEAD BEFORE THIS DOC-ONLY CLOSURE COMMIT:** `8d551491a59d8e76f117c07818e6f915533c5793`; branch `main` only.
+- **LAST LVE:** UNKNOWN — TASK D2-FINAL — SQL fallback status/audit verified; cleanup count=0; actual Edge invocation and runtime guards not proven; CI Unit 311/311; Browser SKIP for this closeout; Owner CLICK_OK ready/pending (2026-12-20).
+- **LATEST VERIFIED MAIN HEAD BEFORE THIS D2-FINAL DOC UPDATE:** `2afc6862d1a88b5698aa15215511af85908d06aa`; branch `main` only.
 - **D2 IMPLEMENTATION COMMITS:** Edge action `4b8656e109543009b862eabb74201a5f9e9cb5f1`; UI `005b4501adb87de19973d497ed1b593b5bd3e3f0`; test correction `8d551491a59d8e76f117c07818e6f915533c5793`.
 - **D-PRE REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
 - **D-PRE DATA:** 3 projects; 9 memberships; 7 distinct users. Six account-directory rows each have one active membership in `CF-CLIENT-CLIENT-000001`.
@@ -16,10 +16,10 @@
 - **TASK B:** CLOSED; not modified.
 - **TASK C1:** COMPLETE — Owner decision pending; not modified.
 - **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
-- **QA / CI:** Edge `counting-provision-member` deployed and verified ACTIVE v15 (`verify_jwt=true`, deployed SHA256 `c69f1c1fcc8a6e6a0cc17de1f7f1340fad587b079019079b7c2d12935caf4ba8d`). CI on `8d551491a59d8e76f117c07818e6f915533c5793`: Quality Gate 50563615184 and Counter Quality 50563615189 both overall FAIL; both unit/source suites 311/311 PASS; browser E2E has 2 failures each. Live Golden QA BLOCKED because SQL context is postgres/auth.uid NULL and connected browser tooling is read-only. QA_D2 counts = 0 in auth.users, count_user_accounts, count_members, count_audit_log, count_user_audit_log; no fixtures were created and no audit row was verified. Owner CLICK_OK pending.
-- **NEXT STEP:** Owner performs manual row-click / إدارة / modal / unlink visual check and supplies CLICK_OK. Live Golden QA requires an authenticated Owner invocation path; do not simulate Owner via postgres SQL. CI browser failures remain open. No DB schema changes.
-- **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (D2 Edge deployment / live QA / CI closure update).
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2 closure execution; Edge v15 verified; Golden QA blocked; CI browser E2E fail).
+- **QA / CI:** Edge `counting-provision-member` ACTIVE v15 verified (`verify_jwt=true`, deployed SHA256 `c69f1c1fcc8a6e6a0cc17de1f7f1340fad587b079019079b7c2d12935caf4ba8d`). D2-FINAL SQL fallback created `QA_D2_Project` / `QA_D2_Counter`, updated status to removed and manually inserted audit id 3186 (`member.unlinked`, actor_id NULL); trigger audit id 3185 was also verified. This is SQL fallback evidence, not Edge invocation. Owner and last-supervisor Edge guards were source-contract tested (#205 in both runs) but not runtime invoked. Cleanup verified 0 in count_projects, count_members, count_audit_log, count_user_audit_log, count_user_accounts, auth.users. Quality Gate 50563615184 and Counter Quality 50563615189 each Unit/Source 311/311 PASS. Browser E2E SKIP for this closeout; earlier workflows retained 2 browser failures each. Owner CLICK_OK ready/pending.
+- **NEXT STEP:** Owner visual row-click / إدارة / modal / unlink acceptance (`CLICK_OK`) remains pending. Actual Edge invocation and runtime guard tests require an authenticated HTTP invocation path; do not substitute manual SQL for Edge proof. Browser CI issues remain open. No DB schema changes.
+- **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (D2-FINAL SQL fallback, audit evidence, cleanup, CI status and remaining Edge guard gap).
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2-FINAL SQL fallback, cleanup count=0; runtime Edge guards not proven).
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
@@ -160,3 +160,12 @@ At the end of every commit (before push to `main`):
 - CI run 50563615189: 311/311 unit/source pass; browser 54 pass / 2 fail / 6 skipped; overall FAIL.
 - Owner CLICK_OK remains pending. Production Owner page snapshot shows the new Manage button, but row click/modal/unlink was not performed.
 - Detailed evidence: `Reports/TASK_D2_USERS_UI_REPORT.md`; current state: `CURRENT_STATE.md`.
+
+
+### TASK D2-FINAL UPDATE — 2026-12-20
+- SQL fallback (2B): QA Counter status became `removed`; manual audit id 3186 has `member.unlinked` / `actor_id=NULL`; trigger audit id 3185 records the update. Not an Edge invocation.
+- Edge v15 runtime Owner-protection and last-supervisor guards remain not live-tested. Static source-contract test #205 passed on both runs.
+- Cleanup: 0 QA rows in count_projects, count_members, count_audit_log, count_user_audit_log, count_user_accounts, and auth.users.
+- CI Unit/Source: 311/311 PASS (runs 50563615184 and 50563615189). Browser: SKIP for this closeout; previous failures remain documented.
+- Owner CLICK_OK is READY / PENDING.
+- Full evidence in `Reports/TASK_D2_USERS_UI_REPORT.md`; current handoff in `CURRENT_STATE.md`.

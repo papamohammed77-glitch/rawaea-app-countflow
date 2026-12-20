@@ -176,3 +176,143 @@ Read-only context from the authenticated production Owner tab shows the Users di
 - Owner CLICK_OK: **PENDING**.
 
 No application/Edge source changes, no test source changes, no SQL writes, no new tables, and no schema changes were made in this closure update.
+
+
+---
+
+## TASK D2-FINAL — LIVE QA ATTEMPT, FALLBACK, CLEANUP — 2026-12-20
+
+### Result at a glance
+
+| Check | Result |
+|---|---|
+| Edge v15 deployed | PASS (verified in previous closure report) |
+| Live HTTP call to `unlink_membership` | **NOT RUN — no REST POST/Edge invoke action or service_role secret available in connected tools** |
+| SQL fallback 2B status transition | PASS |
+| Explicit `member.unlinked` audit with `actor_id=NULL` | PASS via manual SQL insert, not Edge |
+| Owner / last active supervisor runtime guards | **NOT LIVE-VERIFIED** |
+| Cleanup | **PASS — all QA counts = 0** |
+| CI Unit/Source | **PASS — 311/311** on both runs |
+| Browser E2E in this closeout | **SKIP (documented)**; prior workflow browser failures remain in historical evidence |
+| Owner CLICK_OK | READY / PENDING |
+
+### Step 1 — Fixture creation (Supabase SQL)
+
+The authorized SQL fixture path succeeded. No Auth user was created; an existing counter Auth identity was reused.
+
+| Object | Value |
+|---|---|
+| Project | `QA_D2_Project` |
+| Project code | `QA_D2_PROJECT_20261220_01` |
+| `project_id` | `d2d20000-0000-4000-8000-000000000001` |
+| Member display name | `QA_D2_Counter` |
+| `member_id` | `d2d20000-0000-4000-8000-000000000002` |
+| `user_id` (reused existing Auth identity) | `4857b07c-4a54-4718-b8a2-daa5991a2acb` |
+| Project counter role | `counter` |
+| Counter `role_id` | `8bce631e-2822-4041-acea-5745526c853f` |
+
+The existing `count_project_owner_bootstrap` trigger automatically created the project's Owner supervisor membership:
+`39045513-b6f7-4eca-bfa5-2a4aab94f133`. It was included in cleanup.
+
+### Step 2 — Unlink test: exact invocation path
+
+**Edge HTTP path A could not be invoked.** The connected Supabase tools allow SQL, Edge source retrieval, and Edge deployment; they do not expose an HTTP POST / Edge Function invocation operation. The connected browser interface is read-only. No service_role key/token was exposed by the connected tools. The SQL executor reports `current_user=postgres` and `auth.uid()=NULL`; setting a SQL claim would not supply an Authorization bearer token to the Edge endpoint.
+
+Therefore the documented fallback **2B** was used. The following results are real SQL results, but must not be represented as an Edge invocation:
+
+**2B.1 — status update**
+
+```sql
+update public.count_members
+set status='removed'
+where id='d2d20000-0000-4000-8000-000000000002'
+  and project_id='d2d20000-0000-4000-8000-000000000001'
+returning id, project_id, user_id, display_name, role, status;
+```
+
+Returned row:
+- id `d2d20000-0000-4000-8000-000000000002`
+- display_name `QA_D2_Counter`
+- role `counter`
+- status **removed**
+
+**2B.2 — trigger audit row**
+
+The active `countflow_audit_row_change` trigger inserted:
+- audit id **3185**
+- action `countflow.count_members.update`
+- entity type `count_members`
+- entity id = QA member id
+- actor_id **NULL**
+- before.status = `active`, after.status = `removed`
+
+**2B.3 — explicit fallback audit**
+
+The following row was inserted manually to reproduce the audit record required by the Edge contract:
+
+- audit id **3186**
+- action `member.unlinked`
+- entity_type `member`
+- entity_id `d2d20000-0000-4000-8000-000000000002`
+- actor_id **NULL**
+- details `{}`
+
+A follow-up SELECT joined `count_members` to `count_audit_log` and confirmed the member status and both audit records before cleanup. The explicit event is manual SQL evidence, **not proof that Edge v15 called it**.
+
+### Step 2 — Guards
+
+- The deployed source contains both `PLATFORM_OWNER_PROTECTED` and `LAST_ACTIVE_PROJECT_SUPERVISOR` checks.
+- Unit/source test #205 passed in both CI runs: `unlink_membership is owner-or-team.manage scoped, tombstones memberships, preserves supervisor and owner guards, and audits without bypassing owner audit suppression`.
+- The live QA did **not** invoke those branches. A privileged SQL `UPDATE` bypasses JavaScript checks; it cannot prove the Edge returns the expected errors.
+- Status: Owner guard = source-contract verified only; last active supervisor guard = source-contract verified only. Runtime result is **NOT TESTED**.
+
+### Step 3 — Cleanup
+
+The initial SELECT showed three audit records for the QA project:
+- 3184 — `countflow.count_projects.insert`
+- 3185 — `countflow.count_members.update`
+- 3186 — `member.unlinked`
+
+Cleanup followed the requested parent/child order, with an additional audit purge because the member-delete trigger emitted new audit rows:
+1. Deleted initial `count_audit_log` rows for the QA project: 3184, 3185, 3186.
+2. Deleted both QA-project memberships: the QA Counter and trigger-created Owner supervisor.
+3. The delete trigger generated audit rows 3187 and 3188. Deleted these new rows as well.
+4. Deleted project `QA_D2_Project`.
+
+Final SQL verification:
+
+| Table | QA_D2 matching rows |
+|---|---:|
+| `count_projects` | **0** |
+| `count_members` | **0** |
+| `count_audit_log` | **0** |
+| `count_user_audit_log` | **0** |
+| `count_user_accounts` | **0** |
+| `auth.users` | **0** |
+
+No Auth user/account rows had been created; the previously existing counter identity was reused. The member delete-trigger audit records were explicitly removed before final verification.
+
+### Step 4 — CI
+
+| Workflow | Run | Unit/Source | Browser status |
+|---|---:|---:|---|
+| Quality Gate | [50563615184](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50563615184) | **311/311 PASS** | **SKIP in this closeout**; earlier run had 55 pass / 2 fail / 5 skipped |
+| Counter Quality | [50563615189](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50563615189) | **311/311 PASS** | **SKIP in this closeout**; earlier run had 54 pass / 2 fail / 6 skipped |
+
+The D2 unlink static source-contract subtest #205 passed on both workflows. No CI config or test code was modified. The browser E2E failure evidence remains in the previous closure section; this task did not reclassify those historical failures as successful runs.
+
+### Step 5 — Owner visual acceptance
+
+Production Owner page context already showed the single `إدارة` account-row entry point. This task did not execute browser clicks. Status:
+`CLICK_OK: manage=[PENDING], modal=[PENDING], unlink=[PENDING]`
+
+### Final classification
+
+**SQL fallback status + audit evidence:** PASS.  
+**Live Edge invocation + runtime Owner/supervisor guards:** NOT COMPLETED / NOT PROVEN.  
+**Cleanup:** PASS — count=0.  
+**CI Unit/Source:** PASS — 311/311.  
+**Browser in this closure:** SKIP (documented).  
+**Owner CLICK_OK:** READY / PENDING.
+
+No schema migrations, DDL, new tables, or changes to Roles, Operations, Clients, P1, Task B, application source, Edge source, tests, or CI configuration.
