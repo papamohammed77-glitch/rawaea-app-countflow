@@ -3890,6 +3890,13 @@ test("Owner Users Manage modal dispatches unlink_membership and reflects removed
     };
     state.tables.count_user_accounts.push(account);
     state.tables.count_members.push(member);
+    state.tables.count_assignments = [{
+      id: "qa-d2-owner-ui-assignment",
+      project_id: projectId,
+      session_id: "qa-d2-owner-ui-session",
+      member_id: member.id,
+      status: "assigned",
+    }];
     state.unlinkCalls = [];
     state.auditRows = [];
     const originalRpc = db.rpc.bind(db);
@@ -3910,10 +3917,19 @@ test("Owner Users Manage modal dispatches unlink_membership and reflects removed
         state.unlinkCalls.push({ name, body });
         const target = state.tables.count_members.find((row: any) => row.id === body.member_id && row.project_id === body.project_id);
         if (!target) return { data: { error: "MEMBER_NOT_FOUND" }, error: null };
-        target.status = "removed";
-        state.auditRows.push({ project_id: body.project_id, actor_id: null, action: "member.unlinked", entity_type: "member", entity_id: target.id });
-        account.project_assignments = [];
-        return { data: { ok: true, member_id: target.id, status: "removed" }, error: null };
+        const activeAssignments = (state.tables.count_assignments || []).filter((row: any) =>
+          row.project_id === body.project_id && row.member_id === target.id && ["assigned", "active"].includes(row.status));
+        for (const assignment of activeAssignments) assignment.status = "done";
+        const assignmentsUpdated = activeAssignments.length;
+        state.auditRows.push({
+          project_id: body.project_id, actor_id: null, action: "member.unlinked",
+          entity_type: "member", entity_id: target.id, details: { assignments_updated: assignmentsUpdated },
+        });
+        const projectAssignment = account.project_assignments.find((row: any) => row.project_id === body.project_id);
+        if (projectAssignment) projectAssignment.operation_count = 0;
+        return { data: {
+          ok: true, member_id: target.id, member_status: target.status, assignments_updated: assignmentsUpdated,
+        }, error: null };
       }
       return originalInvoke(name, options);
     };
@@ -3928,22 +3944,34 @@ test("Owner Users Manage modal dispatches unlink_membership and reflects removed
   const unlink = page.locator('.swal2-popup [data-manage-action="unlink-membership"]');
   await expect(unlink).toHaveCount(1);
   await unlink.click();
-  await expect(page.locator(".swal2-popup")).toContainText("تأكيد فك الربط");
+  await expect(page.locator(".swal2-popup")).toContainText("تأكيد إزالة الإسناد");
+  await expect(page.locator(".swal2-popup")).toContainText("سيتم إزالة إسناد العضو من هذا المشروع. العضو يبقى نشطاً في حسابه. متابعة؟");
   await page.locator(".swal2-popup .swal2-confirm").click();
   await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.unlinkCalls.length)).toBe(1);
   await expect(page.locator(".swal2-popup")).toBeHidden();
-  await expect(page.locator("#toast")).toContainText("تم فك ربط العضوية بنجاح");
+  await expect(page.locator("#toast")).toContainText("تمت إزالة الإسناد من المشروع. العضو نشط ويمكنه الدخول للتطبيق بدون عمليات.");
   const proof = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
+    const assignments = state.tables.count_assignments.filter((row: any) =>
+      row.project_id === "00000000-0000-4000-8000-000000000022" && row.member_id === "qa-d2-owner-ui-member");
     return {
       call: state.unlinkCalls[0],
       member: state.tables.count_members.find((row: any) => row.id === "qa-d2-owner-ui-member"),
+      assignments,
+      assignmentsUpdated: state.auditRows[0]?.details?.assignments_updated,
+      todayAssignments: assignments.filter((row: any) => ["assigned", "active"].includes(row.status)),
       audit: state.auditRows,
     };
   });
   expect(proof.call.body).toMatchObject({ action: "unlink_membership", member_id: "qa-d2-owner-ui-member" });
-  expect(proof.member.status).toBe("removed");
-  expect(proof.audit).toEqual([expect.objectContaining({ actor_id: null, action: "member.unlinked", entity_id: "qa-d2-owner-ui-member" })]);
+  expect(proof.member.status).toBe("active");
+  expect(proof.assignmentsUpdated).toBe(1);
+  expect(proof.assignments).toEqual([expect.objectContaining({ id: "qa-d2-owner-ui-assignment", status: "done" })]);
+  expect(proof.todayAssignments).toHaveLength(0);
+  expect(proof.audit).toEqual([expect.objectContaining({
+    actor_id: null, action: "member.unlinked", entity_id: "qa-d2-owner-ui-member",
+    details: { assignments_updated: 1 },
+  })]);
 });
 
 test("Owner creates users with no clients and no projects; the form never presents a setup prerequisite", async ({ page }) => {
