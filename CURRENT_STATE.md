@@ -8075,3 +8075,14 @@ Both Actions runs target test-correction commit `8d551491a59d8e76f117c07818e6f91
 - Owner CLICK_OK: **READY / PENDING**.
 
 No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B edits.
+
+
+---
+
+## TASK D2-FIX — UNLINK vs COUNTER LOGIN GATE DIAGNOSIS — 2026-12-20
+
+- **LAST LVE:** D2-FIX diagnosis — read-only comparison of Counter login gate, `unlink_membership`, `set_account_status`, `set_status`, and Today assignment loading.
+- **SOURCE HEAD:** `f5bdd4dddf8ede1ba4050f16e59648c03874e859` on `main`; report: `Reports/D2_FIX_UNLINK_DIAGNOSIS.md`.
+- **VERDICT:** Source-level conflict confirmed: unlink sets `count_members.status='removed'`, while Counter login RPC returns only `status='active'`; account pause independently blocks app memberships.
+- **RECOMMENDED FIX:** Option (a) — remove/close only project `count_assignments` rows in `assigned|active`; keep `count_members` and `count_user_accounts` statuses active. Align the Admin success response check.
+- **NEXT STEP:** Owner chooses option (a) or requests an alternative. No code, database rows, schema, or QA data changed in this diagnosis.
