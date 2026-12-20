@@ -7977,3 +7977,11 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 - No database writes, schema changes, new tables, migrations, RLS, GRANTs, trigger edits or QA data.
 - No Roles, Operations, Clients, P1, D-PRE or Task B changes.
 - NEXT STEP: wait for neither background process nor later work; check the immediately triggered GitHub Actions runs now, resolve any source/test failures, then request Owner visual CLICK_OK and conduct live QA through an authenticated Owner path if available.
+
+## TASK D2 — CI CONTRACT FOLLOW-UP (2026-12-20)
+
+- Commit 2: `005b4501adb87de19973d497ed1b593b5bd3e3f0` remains the UI implementation commit.
+- Initial Quality Gate `50563448763` and Counter Quality `50563448775`: FAILURE, both due to the same two stale test expectations (inline account role selector and inline member role selector).
+- Source suite result: 309 passed / 2 failed / 311 total. Edge type-check passed. Playwright discovery/browser and Pages build steps were skipped after the earlier source-contract failure.
+- Corrective unit test blob prepared: old assertions now verify the modal `data-default-role` and `data-manage-role` controls / action handlers.
+- NEXT: commit test-contract correction and rerun both workflows. Live Golden QA and Owner CLICK_OK remain pending; QA_D2 live rows = 0.

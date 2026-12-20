@@ -1433,7 +1433,8 @@ test("Admin roles and memberships have dedicated search, usage metrics, clickabl
   assert.match(admin, /openRoleEditor\(role,'system'\)/);
   assert.match(admin, /لا يمكن حذف الدور لأنه مسند إلى حساب أو عضوية/);
   assert.match(admin, /accountUsage/);
-  assert.match(admin, /data-account-role/);
+  assert.match(admin, /data-default-role/);
+  assert.match(admin, /data-manage-action="save-default-role"/);
   for (const id of ["memberTotalCount", "memberActiveCount", "memberPausedCount", "memberProjectFilter", "memberStatusFilter"]) {
     assert.ok(admin.includes('id="' + id + '"'), "Missing membership management element: " + id);
   }
@@ -3244,7 +3245,8 @@ test("admin role management is separated from user and membership management", (
   assert.ok(admin.includes("application_permissions"));
   assert.ok(admin.includes("count_update_project_member_role"));
   assert.ok(admin.includes("count_project_assignable_roles"));
-  assert.ok(admin.includes("id=\"roleSelect-'+x.id+'\""));
+  assert.ok(admin.includes("data-manage-role"));
+  assert.ok(admin.includes("data-manage-action=\"save-member-role\""));
   assert.doesNotMatch(admin, /<details id="roleManagementPanel"/);
   assert.match(admin, /<button class="nav-sub" data-subtab="teams"/);
   assert.doesNotMatch(admin, /id="memberUsername"/);

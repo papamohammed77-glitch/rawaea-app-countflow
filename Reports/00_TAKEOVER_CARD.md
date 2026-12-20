@@ -16,7 +16,7 @@
 - **TASK B:** CLOSED; not modified.
 - **TASK C1:** COMPLETE — Owner decision pending; not modified.
 - **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
-- **QA / CI:** Commit 1 CI passed (Quality Gate 50562552259; Counter Quality 50562552401). Commit 2 CI pending at publication. No live QA fixtures; QA_D2 count = 0; Owner CLICK_OK pending.
+- **QA / CI:** Commit 1 CI passed (Quality Gate 50562552259; Counter Quality 50562552401). Commit 2 first CI runs failed on two stale unit assertions (309/311); follow-up assertion correction committed; rerun pending. No live QA fixtures; QA_D2 count = 0; Owner CLICK_OK pending.
 - **NEXT STEP:** Complete D2 commit 2/2 (unified Users Manage modal + row click + unlink UI/tests), then authenticated QA/cleanup and Owner CLICK_OK. No database schema change.
 - **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (PART 1/2).
 - **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2 Edge unlink action part 1/2).

@@ -85,3 +85,13 @@ Implement the unified Manage modal and row click in `countflow-admin.html`, upda
 
 ### Scope confirmation
 Commit 2 changes only `countflow-admin.html`, the specified Unit/E2E tests, this report, `CURRENT_STATE.md`, and the Takeover Card. It does not modify Edge Function source, schema, tables, migrations, RLS, GRANTs, triggers, Roles catalogue, Operations, Clients, P1, D-PRE or Task B.
+
+
+## CI follow-up — legacy source contracts corrected
+
+- Commit 2 Quality Gate run `50563448763` and Counter Quality run `50563448775` both completed with FAILURE in the unit/source step.
+- Both failures were the same two stale assertions in the unit test: one still expected the inline owner `data-account-role` selector, and one expected the inline membership `roleSelect` element. Both controls were intentionally moved into the unified Manage modal.
+- Updated the assertions to require modal `data-default-role` / `data-manage-action="save-default-role"` and `data-manage-role` / `data-manage-action="save-member-role"`.
+- All other source/unit assertions in the run passed: 309/311. Edge type-check passed. Browser and Pages steps were skipped because the source/unit step failed early.
+- This follow-up commit changes only `tests/unit/countflow-quality.test.mjs` plus state/report documents; no app or Edge source is changed.
+- CI rerun on this follow-up commit is required before recording PASS.
