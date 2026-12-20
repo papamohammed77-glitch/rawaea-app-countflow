@@ -488,7 +488,7 @@ function renderCounterStatus(state={}){
  const hasDraft=typeof state.draft==='boolean'?state.draft:!!product;
  const syncStatus=rejected>0?'Rejected':pending>0?'Queued':hasDraft?'Draft':'Committed';
  const busy=counterBusyReasons.size>0||!!fastSavePending||!!cameraStarting||!!cameraLookupBusy;
- const paused=!!localPaused||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!deviceReady;
+ const paused=!!localPaused||!session||session.status!=='active'||member?.status!=='active'||!deviceReady;
  const sessionStatus=paused?'paused':busy?'busy':'ready';
  const dot=$('counterConnectionDot'),connection=$('counterConnectionLabel'),sync=$('counterSyncLabel'),sessionLabel=$('counterSessionLabel');
  if(dot){dot.classList.toggle('is-online',online);dot.classList.toggle('is-offline',!online)}
