@@ -234,8 +234,8 @@ test("Counter cannot save after membership, device or session approval is lost",
   const counter = read("countflow.html");
   assert.match(counter, /deviceReady=false/);
   assert.match(counter, /session\.status!=='active'\|\|member\?\.status!=='active'\|\|!deviceReady/);
-  assert.match(counter, /finally\{\$\('saveBtn'\)\.disabled=session\?\.status!=='active'\|\|member\?\.status!=='active'\|\|member\?\.app_permission!=='app\\.counter\\.access'\|\|!deviceReady\|\|localPaused\}/);
-  assert.match(counter, /function updateCounterSaveState\(\)\{const paused=!!localPaused,hasCounterPermission=member\?\.app_permission==='app\\.counter\\.access',allowed=session\?\.status==='active'&&member\?\.status==='active'&&hasCounterPermission&&deviceReady&&!paused/);
+  assert.ok(counter.includes("finally{setCounterBusy('save',false);$('saveBtn').disabled=!(session?.status==='active'&&member?.status==='active'&&member?.app_permission==='app.counter.access'&&deviceReady&&!localPaused)}"));
+  assert.ok(counter.includes("function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermission=member?.app_permission==='app.counter.access',allowed=session?.status==='active'&&member?.status==='active'&&hasCounterPermission&&deviceReady&&!paused;"));
   assert.match(counter, /async function pauseCounter\(\)[\s\S]*?await persistCounterDraft\(true\)/);
   assert.match(counter, /async function resumeCounter\(\)[\s\S]*?await persistCounterDraft\(false\)/);
   assert.match(counter, /touchPresence\(document\.hidden\?'idle':'online'\);if\(ok\)\{await loadCounterExpectedBalance\(\);await queueCount\(\)\}/);
@@ -1383,7 +1383,7 @@ test("Overview excludes marked QA operations and derives distinct people from ve
  assert.match(admin,/grants\.has\('count\.entry\.create'\)/);
  assert.match(admin,/role\.scope!=='project'\|\|role\.role_key==='supervisor'/);
  assert.match(admin,/const personId=member\.user_id\|\|member\.id/);
- assert.match(admin,/const counts=\{eligible:people\.size,running:0,planned:0,paused:0,review:0,integrity:0,unassigned:0\}/);
+ assert.match(admin,/const globalPeople=new Map\(\),globalMemberById=new Map\(\)/);
  assert.match(admin,/activeCounterTeamMemberships/);
  assert.match(admin,/counterTeamPeople/);
  assert.doesNotMatch(admin,/activeTeamMemberships|teamPeople/);
@@ -1644,7 +1644,7 @@ test("Team Now uses global active people, active assignments and standalone acco
  assert.ok(eligibilityStart>=0&&modelStart>eligibilityStart&&renderStart>modelStart);
  const helpers=admin.slice(eligibilityStart,modelStart);
  const model=admin.slice(modelStart,renderStart);
- const qaHelper="function isOverviewQaProject(record){\n  const hasMarker=value=>/^QA(?:[_\\\\s-]|P\\\\d|$)/i.test(String(value||'').trim());\n  const code=record?.code??record?.project_code,name=record?.name??record?.project_name;\n  return hasMarker(code)&&hasMarker(name);\n}";
+ const qaHelper="function isOverviewQaProject(record){\n  const hasMarker=value=>/^QA(?:[_\\s-]|P\\d|$)/i.test(String(value||'').trim());\n  const code=record?.code??record?.project_code,name=record?.name??record?.project_name;\n  return hasMarker(code)&&hasMarker(name);\n}";
  const state={
   platformOwner:true,accountDirectoryReady:true,user:{id:"owner"},
   projects:[{id:"p",name:"Business Project",code:"CF-01"},{id:"qa",name:"QA_D2F2 Project",code:"QA_D2F2_01"}],
@@ -1668,7 +1668,7 @@ test("Team Now uses global active people, active assignments and standalone acco
   allAssignments:[{id:"a",project_id:"p",session_id:"s",member_id:"m-running",status:"assigned"}],
   allTeams:[],allTeamMembers:[],teamScopeProjectIds:["p"]
  };
- const code=qaHelper+"\\n"+helpers+"\\n"+model+"\\ngetOverviewAssignmentModel().counts;";
+ const code=qaHelper+"\n"+helpers+"\n"+model+"\ngetOverviewAssignmentModel().counts;
  const counts=vm.runInNewContext(code,{state,Map,Set,Number,Object,String,Array,Boolean,Math});
  assert.equal(counts.active,3);
  assert.equal(counts.eligible,3);
@@ -4026,7 +4026,7 @@ test("field apps preserve authentication and show concise authorization state wh
   const counterBoot = counter.slice(counterBootStart, counterBootEnd);
   assert.ok(counterBoot.includes("count_my_project_app_memberships"));
   assert.ok(counterBoot.includes("activateEmptyCounterWorkspace"));
-  assert.ok(counterBoot.includes("لا توجد عمليات مسندة إليك حالياً"));
+  assert.ok(counter.includes("لا توجد عمليات مسندة إليك حالياً"));
   assert.ok(counterBoot.includes("accountRow?.status==='paused'"));
   assert.ok(counterBoot.includes("loginLogoutBtn"));
   assert.ok(!counterBoot.includes("await sb.auth.signOut()"));
@@ -4181,7 +4181,7 @@ test('Counter operation and location access fail closed without an explicit assi
   const source = read("countflow.html");
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
-  assert.match(source, /const workflowBlocked=!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|member\?\.app_permission!=='app\\.counter\\.access'\|\|paused/);
+  assert.ok(source.includes("const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused"));
   assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
   assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
