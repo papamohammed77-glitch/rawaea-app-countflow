@@ -1652,12 +1652,14 @@ test("Team Now uses global active people, active assignments and standalone acco
    {id:"m-available",user_id:"u-available",project_id:"p",status:"active",role:"counter",role_id:"counter"},
    {id:"m-running",user_id:"u-running",project_id:"p",status:"active",role:"counter",role_id:"counter"},
    {id:"m-paused",user_id:"u-paused",project_id:"p",status:"paused",role:"counter",role_id:"counter"},
+   {id:"m-removed",user_id:"u-removed",project_id:"p",status:"removed",role:"counter",role_id:"counter"},
    {id:"m-qa",user_id:"u-qa",project_id:"qa",status:"active",role:"counter",role_id:"counter"}
   ],
   allAccounts:[
    {user_id:"u-available",status:"active",project_assignments:[{project_id:"p",membership_status:"active"}]},
    {user_id:"u-running",status:"active",project_assignments:[{project_id:"p",membership_status:"active"}]},
    {user_id:"u-paused",status:"active",project_assignments:[{project_id:"p",membership_status:"paused"}]},
+   {user_id:"u-removed",status:"active",project_assignments:[{project_id:"p",membership_status:"removed"}]},
    {user_id:"u-standalone",status:"active",project_assignments:[]},
    {user_id:"u-qa",status:"active",project_assignments:[{project_id:"qa",membership_status:"active"}]}
   ],
@@ -1670,10 +1672,10 @@ test("Team Now uses global active people, active assignments and standalone acco
  };
  const code=qaHelper+"\n"+helpers+"\n"+model+"\n"+ "getOverviewAssignmentModel().counts";
  const counts=vm.runInNewContext(code,{state,Map,Set,Number,Object,String,Array,Boolean,Math});
- assert.equal(counts.active,3);
- assert.equal(counts.eligible,3);
+ assert.equal(counts.active,4);
+ assert.equal(counts.eligible,4);
  assert.equal(counts.running,1);
- assert.equal(counts.unassigned,2);
+ assert.equal(counts.unassigned,3);
  assert.equal(counts.paused,1);
 });
 

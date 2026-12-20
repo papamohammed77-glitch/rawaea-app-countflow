@@ -2909,6 +2909,7 @@ async function commitClientCatalogImport(){
   // Global Team Now: deduplicate project memberships and include standalone Owner-visible accounts.
   const globalPeople=new Map(),globalMemberById=new Map();
   for(const member of membershipRows){
+   if(member.status!=='active'&&member.status!=='paused')continue;
    const personId=member.user_id||member.id;
    let record=globalPeople.get(personId);
    if(!record){record={id:personId,active:false,paused:false,accountOnly:false};globalPeople.set(personId,record);}
