@@ -8079,10 +8079,18 @@ No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B 
 
 ---
 
-## TASK D2-FIX — UNLINK vs COUNTER LOGIN GATE DIAGNOSIS — 2026-12-20
+## TASK D2-FIX — IMPLEMENTATION: UNLINK = REMOVE ASSIGNMENT — 2026-12-20
 
-- **LAST LVE:** D2-FIX diagnosis — read-only comparison of Counter login gate, `unlink_membership`, `set_account_status`, `set_status`, and Today assignment loading.
-- **SOURCE HEAD:** `f5bdd4dddf8ede1ba4050f16e59648c03874e859` on `main`; report: `Reports/D2_FIX_UNLINK_DIAGNOSIS.md`.
-- **VERDICT:** Source-level conflict confirmed: unlink sets `count_members.status='removed'`, while Counter login RPC returns only `status='active'`; account pause independently blocks app memberships.
-- **RECOMMENDED FIX:** Option (a) — remove/close only project `count_assignments` rows in `assigned|active`; keep `count_members` and `count_user_accounts` statuses active. Align the Admin success response check.
-- **NEXT STEP:** Owner chooses option (a) or requests an alternative. No code, database rows, schema, or QA data changed in this diagnosis.
+- **LAST LVE:** D2-FIX implemented on `main`: unlink closes project assignments (`assigned|active → done`); `count_members.status` and `count_user_accounts.status` remain active.
+- **SOURCE HEAD BEFORE DOCUMENTATION CLOSEOUT:** `5d79b067b93e2f173fb578b007b0263c224f52ff` on `main`.
+- **EDGE DEPLOYMENT:** `counting-provision-member` v16 ACTIVE; `verify_jwt=true`; SHA256 `172194f53e3513674cd8f5952756ead186f48043a4f7d7be42cab807d318c0ed`.
+- **FUNCTIONAL COMMITS:** Edge `7f3b8821f0b11802d57bd1096354a4fc52191af2`; Admin UI `dce722e0b12e31b9dc25a7a6def2b1bdac15e244`.
+- **TEST-FIX COMMITS:** `cd61f155d3875437ba345aea818e7c67268f28bb`, `2b4c1d9db12844dfbdd9fb39643788228ca6352b`, `5d79b067b93e2f173fb578b007b0263c224f52ff`.
+- **QA RESULT:** SQL simulation changed one assignment to done and wrote Owner `member.unlinked` audit with actor NULL and `assignments_updated=1`; member remained active; app.counter.access membership RPC returned active membership; Today active-assignment result was empty.
+- **GUARDS:** Edge source retains Owner/self/last-active-supervisor 409 guards. QA SQL predicate check: Owner match=1; supervisor target grants=4; other active supervisor grants=0. Edge HTTP 409 runtime responses were not invoked; do not call this live Edge invocation proof.
+- **CLEANUP:** QA-prefixed rows remaining=0 in `count_projects`, `count_members`, `count_assignments`, `count_audit_log`, `count_user_audit_log`, `count_user_accounts`, `count_sessions`, and `count_locations`. There are 6 pre-existing real `count_user_accounts` rows, untouched; no QA account row or Auth identity was created.
+- **CI:** Unit/source 312/312 PASS. D2 Owner Users Manage browser E2E PASS in both workflows. Full workflows FAIL because one out-of-scope `roles and users E2E` test fails waiting for a SweetAlert popup; Quality Gate had 56 passed/1 failed, Counter Quality 55 passed/1 failed. Roles tab and failing test logic were not changed.
+- **NEXT STEP:** Owner visual confirmation of User Manage → «إزالة الإسناد» → empty Today / active login (`CLICK_OK`). Direct Edge HTTP invocation remains unverified in this session.
+- **REPORT:** `Reports/TASK_D2_FIX_IMPLEMENTATION.md`.
+- **LAST REPORT / DIAGNOSIS:** `Reports/D2_FIX_UNLINK_DIAGNOSIS.md`.
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20.

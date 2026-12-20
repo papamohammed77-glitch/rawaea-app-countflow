@@ -5,22 +5,24 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — TASK D2-FINAL — SQL fallback status/audit verified; cleanup count=0; actual Edge invocation and runtime guards not proven; CI Unit 311/311; Browser SKIP for this closeout; Owner CLICK_OK ready/pending (2026-12-20).
-- **LATEST VERIFIED MAIN HEAD BEFORE THIS D2-FINAL DOC UPDATE:** `2afc6862d1a88b5698aa15215511af85908d06aa`; branch `main` only.
-- **D2 IMPLEMENTATION COMMITS:** Edge action `4b8656e109543009b862eabb74201a5f9e9cb5f1`; UI `005b4501adb87de19973d497ed1b593b5bd3e3f0`; test correction `8d551491a59d8e76f117c07818e6f915533c5793`.
-- **D-PRE REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
-- **D-PRE DATA:** 3 projects; 9 memberships; 7 distinct users. Six account-directory rows each have one active membership in `CF-CLIENT-CLIENT-000001`.
-- **D-PRE VERDICT:** DATA — project has 0 sessions; no linked count_assignments; source correlation is by user_id, membership id and project_id.
-- **RPC LIMITATION:** direct SQL calls returned `AUTHENTICATION_REQUIRED` and `PLATFORM_OWNER_REQUIRED`; no auth bypass attempted.
-- **FAILED QUERY:** requested `count_members.member_id` does not exist; actual membership key is `id`.
+- **LAST LVE:** TASK D2-FIX IMPLEMENTED — unlink changes only active project assignments to done; member/account remain active; SQL QA PASS; cleanup QA rows=0; Unit/Source 312/312 PASS; D2 browser E2E PASS; one unrelated Roles/Users browser failure remains; Owner CLICK_OK pending (2026-12-20).
+- **LATEST VERIFIED MAIN HEAD BEFORE DOCS CLOSEOUT:** `5d79b067b93e2f173fb578b007b0263c224f52ff`; branch `main` only.
+- **D2-FIX FUNCTIONAL COMMITS:** Edge `7f3b8821f0b11802d57bd1096354a4fc52191af2`; Admin UI `dce722e0b12e31b9dc25a7a6def2b1bdac15e244`.
+- **D2-FIX TEST COMMITS:** `cd61f155d3875437ba345aea818e7c67268f28bb`; `2b4c1d9db12844dfbdd9fb39643788228ca6352b`; `5d79b067b93e2f173fb578b007b0263c224f52ff`.
+- **EDGE:** `counting-provision-member` ACTIVE v16, `verify_jwt=true`, SHA256 `172194f53e3513674cd8f5952756ead186f48043a4f7d7be42cab807d318c0ed`.
+- **D2-FIX REPORT:** `Reports/TASK_D2_FIX_IMPLEMENTATION.md`.
+- **D2-FIX QA:** one QA assignment updated `assigned → done`; Counter membership remained active; app.counter.access membership RPC returned active membership; Today predicate returned zero active assignments. `member.unlinked` audit row had actor_id NULL and details.assignments_updated=1. SQL simulation only; Edge HTTP invocation not claimed.
+- **GUARDS:** Edge source preserves Owner/self/last-active-supervisor 409 checks. SQL predicate verified Owner match=1 and no other active supervisor grant (target had 4 guard grants); direct Edge HTTP guard responses remain unverified.
+- **CLEANUP:** QA-filtered counts = 0 in count_projects, count_members, count_assignments, count_audit_log, count_user_audit_log, count_user_accounts, count_sessions and count_locations. Six pre-existing `count_user_accounts` rows remain unchanged; no Auth identity or account was created for QA.
+- **CI:** Unit/Source 312/312 PASS. The D2 Owner Users Manage browser E2E passed in both workflows. Overall workflows FAIL on one existing out-of-scope Roles/Users E2E failure; Quality Gate 56 passed/1 failed; Counter Quality 55 passed/1 failed. No Roles tab code or test was changed.
 - **TASK B:** CLOSED; not modified.
 - **TASK C1:** COMPLETE — Owner decision pending; not modified.
 - **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
-- **QA / CI:** Edge `counting-provision-member` ACTIVE v15 verified (`verify_jwt=true`, deployed SHA256 `c69f1c1fcc8a6e6a0cc17de1f7f1340fad587b079019079b7c2d12935caf4ba8d`). D2-FINAL SQL fallback created `QA_D2_Project` / `QA_D2_Counter`, updated status to removed and manually inserted audit id 3186 (`member.unlinked`, actor_id NULL); trigger audit id 3185 was also verified. This is SQL fallback evidence, not Edge invocation. Owner and last-supervisor Edge guards were source-contract tested (#205 in both runs) but not runtime invoked. Cleanup verified 0 in count_projects, count_members, count_audit_log, count_user_audit_log, count_user_accounts, auth.users. Quality Gate 50563615184 and Counter Quality 50563615189 each Unit/Source 311/311 PASS. Browser E2E SKIP for this closeout; earlier workflows retained 2 browser failures each. Owner CLICK_OK ready/pending.
-- **NEXT STEP:** Owner visual row-click / إدارة / modal / unlink acceptance (`CLICK_OK`) remains pending. Actual Edge invocation and runtime guard tests require an authenticated HTTP invocation path; do not substitute manual SQL for Edge proof. Browser CI issues remain open. No DB schema changes.
-- **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (D2-FINAL SQL fallback, audit evidence, cleanup, CI status and remaining Edge guard gap).
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2-FINAL SQL fallback, cleanup count=0; runtime Edge guards not proven).
+- **NEXT STEP:** Owner visual confirmation (`CLICK_OK`) for Users → إدارة → «إزالة الإسناد» → member stays active and Today empty. Do not confuse SQL simulation with Edge HTTP invocation.
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2-FIX implementation, SQL QA and cleanup verified).
 
+---
+ 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
