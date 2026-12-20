@@ -1668,7 +1668,7 @@ test("Team Now uses global active people, active assignments and standalone acco
   allAssignments:[{id:"a",project_id:"p",session_id:"s",member_id:"m-running",status:"assigned"}],
   allTeams:[],allTeamMembers:[],teamScopeProjectIds:["p"]
  };
- const code=qaHelper+"\n"+helpers+"\n"+model+"\ngetOverviewAssignmentModel().counts;
+ const code=qaHelper+"\n"+helpers+"\n"+model+"\n"+ "getOverviewAssignmentModel().counts";
  const counts=vm.runInNewContext(code,{state,Map,Set,Number,Object,String,Array,Boolean,Math});
  assert.equal(counts.active,3);
  assert.equal(counts.eligible,3);
