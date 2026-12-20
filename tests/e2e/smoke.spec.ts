@@ -268,6 +268,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       tables: {
         count_clients: [client],
         count_projects: [],
+        count_user_accounts: [],
         count_client_members: [],
         count_client_audit_log: [],
         count_roles: [],
@@ -3867,7 +3868,7 @@ test("Owner defaults a new operational account to the only active project member
   await expect(page.locator("#memberCreateProjectScope")).toContainText("عضوية تشغيلية");
 });
 
-test("Owner Users Manage modal dispatches unlink_membership and reflects removed status with NULL audit actor", async ({ page }) => {
+test("Owner Users Manage modal dispatches unlink_membership, closes assignments and preserves active status with NULL audit actor", async ({ page }) => {
   await installMockOwnerImportSession(page);
   await page.addInitScript(() => {
     const state = (window as any).__countflowImportMock;
