@@ -1753,7 +1753,7 @@ test("Admin Overview uses database-verified assignment states, not employee pres
  assert.match(detail,/\['عدادات',byRole\.counters\|\|\{\}\]/);
  assert.match(detail,/\['مشرفون',byRole\.supervisors\|\|\{\}\]/);
  assert.match(detail,/\['مراقبون',byRole\.auditors\|\|\{\}\]/);
- assert.match(detail,/if\(Number\(counts\.paused\)>0\)/);
+ assert.match(detail,/pausedMarkup=Number\(counts\.paused\)>0\?/);
  assert.match(detail,/cf-overview-team-breakdown/);
  assert.doesNotMatch(detail,/أخرى|بلا إسناد/);
  assert.doesNotMatch(summary,/last_seen_at|آخر ظهور|الحضور الميداني/);
@@ -5457,7 +5457,9 @@ test("Owner account-directory failure cannot block Operations or leak zero-accou
  assert.match(model,/const accountDirectoryAvailable=state\.platformOwner===true&&state\.accountDirectoryReady===true/);
  assert.match(model,/const accountRows=accountDirectoryAvailable\?\(state\.allAccounts\|\|\[\]\):\[\]/);
  assert.doesNotMatch(summary,/حسابات الموظفين في الدليل:|تعذر تحميل دليل حسابات الدخول؛ لم تُعرض أعداد افتراضية|accountCounts|membershipCounts/);
- assert.doesNotMatch(detail,/دليل حسابات الموظفين|accountCounts|membershipCounts|<table\b/);
+ assert.doesNotMatch(detail,/دليل حسابات الموظفين|accountCounts|membershipCounts/);
+ assert.equal((detail.match(/<table\b/g)||[]).length,1);
+ assert.match(detail,/class="cf-overview-team-breakdown"/);
 });
 test("Client directory and project refresh tokens protect the current owner and selected project scope", () => {
  const admin=read("countflow-admin.html");
@@ -5544,7 +5546,7 @@ test("Overview Team Now keeps the global summary and renders only the role break
  assert.match(detail,/\['مراقبون',byRole\.auditors\|\|\{\}\]/);
  assert.match(detail,/cf-overview-team-breakdown/);
  assert.match(detail,/<table\b[\s\S]*?الفئة[\s\S]*?يعملون[\s\S]*?متاحون/);
- assert.match(detail,/if\(Number\(counts\.paused\)>0\)/);
+ assert.match(detail,/pausedMarkup=Number\(counts\.paused\)>0\?/);
  assert.doesNotMatch(detail,/أخرى|بلا إسناد|count_session_teams|count_session_team_members|loadGlobalRows\(|db\.from\(/);
  assert.equal((detail.match(/<table\b/g)||[]).length,1);
  assert.match(admin,/overviewTeamDetails'\)\.onclick=\(\)=>/);
