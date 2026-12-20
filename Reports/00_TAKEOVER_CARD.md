@@ -5,9 +5,9 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — TASK D2 Users UI + Unlink PART 1/2 — Edge action committed; UI/QA/final acceptance pending (2026-12-20).
-- **LATEST MAIN HEAD BEFORE D2 PART 1:** `f510c6418d9f7427b5b8981a7cd962846ff388a3`; branch `main` only.
-- **LAST APP/QA IMPLEMENTATION COMMIT:** `2fe5453beac9eba8fe5c7f686b93187bdae29656` (unchanged; D-PRE made no app/QA changes).
+- **LAST LVE:** UNKNOWN — TASK D2 Users UI + Unlink PART 2/2 — Manage modal implemented; CI/live QA/Owner CLICK_OK pending (2026-12-20).
+- **LATEST MAIN HEAD BEFORE D2 PART 2:** `4b8656e109543009b862eabb74201a5f9e9cb5f1`; branch `main` only.
+- **LAST APP/QA IMPLEMENTATION COMMIT BEFORE D2 PART 2:** `4b8656e109543009b862eabb74201a5f9e9cb5f1` (D2 Commit 1 Edge action; Commit 2 UI is the current commit).
 - **D-PRE REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
 - **D-PRE DATA:** 3 projects; 9 memberships; 7 distinct users. Six account-directory rows each have one active membership in `CF-CLIENT-CLIENT-000001`.
 - **D-PRE VERDICT:** DATA — project has 0 sessions; no linked count_assignments; source correlation is by user_id, membership id and project_id.
@@ -16,7 +16,7 @@
 - **TASK B:** CLOSED; not modified.
 - **TASK C1:** COMPLETE — Owner decision pending; not modified.
 - **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
-- **QA / CI:** No QA fixtures and no CI run; read-only SQL and source inspection only.
+- **QA / CI:** Commit 1 CI passed (Quality Gate 50562552259; Counter Quality 50562552401). Commit 2 CI pending at publication. No live QA fixtures; QA_D2 count = 0; Owner CLICK_OK pending.
 - **NEXT STEP:** Complete D2 commit 2/2 (unified Users Manage modal + row click + unlink UI/tests), then authenticated QA/cleanup and Owner CLICK_OK. No database schema change.
 - **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (PART 1/2).
 - **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2 Edge unlink action part 1/2).

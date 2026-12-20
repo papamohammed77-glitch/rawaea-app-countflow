@@ -3793,7 +3793,15 @@ test("roles and users E2E edits a functional role from its row, then manages cus
     });
     return state.tables.count_user_accounts[0].user_id;
   });
-  await page.locator('[data-account-attach="' + accountId + '"]').click();
+  const accountRow = page.locator('[data-user-row="' + accountId + '"]');
+  await accountRow.click();
+  await expect(page.locator(".swal2-popup")).toBeVisible();
+  await expect(page.locator(".swal2-popup")).toContainText("ahmed.qa@example.invalid");
+  await expect(page.locator(".swal2-popup [data-manage-action='attach-project']")).toHaveText(/ربط بمشروع/);
+  await page.locator(".swal2-popup .swal2-cancel").click();
+  await page.locator('[data-user-manage="' + accountId + '"]').click();
+  await expect(page.locator(".swal2-popup")).toBeVisible();
+  await page.locator(".swal2-popup [data-manage-action='attach-project']").click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
   await expect(page.locator("#memberEmail")).toHaveValue("ahmed.qa@example.invalid");
   await expect(page.locator("#memberEmail")).toBeDisabled();
@@ -3857,6 +3865,85 @@ test("Owner defaults a new operational account to the only active project member
   await expect(page.locator("#memberCreateProject")).toHaveValue("00000000-0000-4000-8000-000000000021");
   await expect(page.locator("#memberCreateProjectHelp")).toContainText("عضوية");
   await expect(page.locator("#memberCreateProjectScope")).toContainText("عضوية تشغيلية");
+});
+
+test("Owner Users Manage modal dispatches unlink_membership and reflects removed status with NULL audit actor", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const projectId = "00000000-0000-4000-8000-000000000022";
+    const roleId = "qa-d2-role";
+    state.tables.count_roles.push({
+      id: roleId, client_id: null, role_key: "qa_d2_counter", name: "مسؤول جرد QA D2",
+      scope: "project", is_system: true, is_active: true,
+    });
+    const account = {
+      user_id: "qa-d2-owner-ui-user", email: "qa.d2.user@example.invalid", display_name: "QA_D2 User",
+      default_role_id: roleId, status: "active",
+      project_assignments: [{ project_id: projectId, project_name: "QA Zara", project_code: "CF-CLIENT-QA-ZARA", membership_status: "active", membership_role_name: "مسؤول جرد QA D2", operation_count: 0 }],
+    };
+    const member = {
+      id: "qa-d2-owner-ui-member", user_id: account.user_id, project_id: projectId,
+      display_name: account.display_name, username: "qa-d2-user", role: "counter", role_id: roleId,
+      role_name: "مسؤول جرد QA D2", status: "active", application_permissions: ["app.counter.access"],
+    };
+    state.tables.count_user_accounts.push(account);
+    state.tables.count_members.push(member);
+    state.unlinkCalls = [];
+    state.auditRows = [];
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_user_directory") return { data: state.tables.count_user_accounts.map((row: any) => {
+        const role = state.tables.count_roles.find((item: any) => item.id === row.default_role_id);
+        return { ...row, role_id: row.default_role_id, role_name: role?.name || null, role_key: role?.role_key || null };
+      }), error: null };
+      if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.filter((row: any) => row.user_id === account.user_id).map((row: any) => ({
+        ...row, email: account.email, role_name: state.tables.count_roles.find((role: any) => role.id === row.role_id)?.name || null,
+      })), error: null };
+      return originalRpc(name, args);
+    };
+    const originalInvoke = db.functions.invoke.bind(db.functions);
+    db.functions.invoke = async (name: string, options: any) => {
+      const body = options?.body || {};
+      if (name === "counting-provision-member" && body.action === "unlink_membership") {
+        state.unlinkCalls.push({ name, body });
+        const target = state.tables.count_members.find((row: any) => row.id === body.member_id && row.project_id === body.project_id);
+        if (!target) return { data: { error: "MEMBER_NOT_FOUND" }, error: null };
+        target.status = "removed";
+        state.auditRows.push({ project_id: body.project_id, actor_id: null, action: "member.unlinked", entity_type: "member", entity_id: target.id });
+        account.project_assignments = [];
+        return { data: { ok: true, member_id: target.id, status: "removed" }, error: null };
+      }
+      return originalInvoke(name, options);
+    };
+  });
+  await page.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="members"]').click();
+  const row = page.locator('[data-user-row="qa-d2-owner-ui-user"]');
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator(".swal2-popup")).toContainText("QA_D2 User");
+  const unlink = page.locator('.swal2-popup [data-manage-action="unlink-membership"]');
+  await expect(unlink).toHaveCount(1);
+  await unlink.click();
+  await expect(page.locator(".swal2-popup")).toContainText("تأكيد فك الربط");
+  await page.locator(".swal2-popup .swal2-confirm").click();
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.unlinkCalls.length)).toBe(1);
+  await expect(page.locator(".swal2-popup")).toBeHidden();
+  await expect(page.locator("#toast")).toContainText("تم فك ربط العضوية بنجاح");
+  const proof = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return {
+      call: state.unlinkCalls[0],
+      member: state.tables.count_members.find((row: any) => row.id === "qa-d2-owner-ui-member"),
+      audit: state.auditRows,
+    };
+  });
+  expect(proof.call.body).toMatchObject({ action: "unlink_membership", member_id: "qa-d2-owner-ui-member" });
+  expect(proof.member.status).toBe("removed");
+  expect(proof.audit).toEqual([expect.objectContaining({ actor_id: null, action: "member.unlinked", entity_id: "qa-d2-owner-ui-member" })]);
 });
 
 test("Owner creates users with no clients and no projects; the form never presents a setup prerequisite", async ({ page }) => {

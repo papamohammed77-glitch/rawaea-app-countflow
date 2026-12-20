@@ -7944,3 +7944,36 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 - Unified owner and manager Manage modal; owner row click; one button; unlink UI; E2E and unit test completion; deployment/live Edge verification; Golden QA and cleanup; Owner CLICK_OK.
 - NEXT STEP: atomic commit 2/2 for UI, tests, final report and state; then deploy/verify Edge and run the authenticated QA path.
 - QA_D2 remaining: 0 (none created yet); CI: NOT RUN.
+
+## LVE-UNKNOWN — TASK D2 USERS UI + UNLINK — COMMIT 2/2 (2026-12-20)
+
+**Status:** UI source and test contracts implemented; CI verification and live Owner QA pending.  
+**LVE number:** UNKNOWN — no sequential LVE number supplied by the authoritative state.  
+**Base HEAD:** `4b8656e109543009b862eabb74201a5f9e9cb5f1` — `main` only.  
+**Commit message:** `feat(users): single Manage button + unified modal (row click + unlink action)`.  
+**Report:** `Reports/TASK_D2_USERS_UI_REPORT.md`.
+
+### Implemented
+- Owner table has one eye-icon Manage button per account and clickable/keyboard-activatable owner rows.
+- One shared Manage modal presents account information, apps, default role, projects/memberships, statuses and allowed actions.
+- Manager view remains project-scoped; one Manage button opens only the authorized membership's details/actions.
+- Role/default-role editing and membership actions are no longer inline row controls.
+- Unlink button calls the Commit 1 `unlink_membership` action after Arabic confirmation; refreshes the directory and shows success only after the API confirms `status='removed'`.
+- Focus restoration is implemented for modal close and action hand-offs.
+- Existing filters, search, linked-operations information, Roles, Operations and Clients are preserved.
+
+### Verification
+- Static source scan: no old per-row owner or manager handler attributes remain in the two Users directory renderers.
+- Unit contract updated for Manage, row click, modal actions, labels and project permission gate.
+- Playwright contract updated for owner row click + Manage button + attach path; new mocked unlink test checks payload, removed status and NULL Owner audit actor.
+- Commit 1 CI: Quality Gate `50562552259` SUCCESS; Counter Quality `50562552401` SUCCESS.
+- Commit 2 CI: pending after publication. Do not record PASS until Actions completes.
+- Live Golden QA: NOT RUN. No authenticated Owner fixture provisioning was carried out; no real account/member/audit rows were written.
+- QA_D2 fixtures remaining: 0 (none created).
+- Owner CLICK_OK: pending.
+
+### Governance / next
+- Commit 2 does not change `functions/counting-provision-member/index.ts`; Commit 1 remains the Edge implementation.
+- No database writes, schema changes, new tables, migrations, RLS, GRANTs, trigger edits or QA data.
+- No Roles, Operations, Clients, P1, D-PRE or Task B changes.
+- NEXT STEP: wait for neither background process nor later work; check the immediately triggered GitHub Actions runs now, resolve any source/test failures, then request Owner visual CLICK_OK and conduct live QA through an authenticated Owner path if available.

@@ -923,7 +923,7 @@ test("Unified item editor validates alternative-unit conversion factors", () => 
 
 test("Admin user management exposes audited password reset without self-reset", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /data-member-reset-password/);
+  assert.match(admin, /data-manage-action="reset-member-password"/);
   assert.match(admin, /action:'reset_password'/);
   assert.match(admin, /new_password:password/);
   assert.match(admin, /password\.length<10/);
@@ -1555,8 +1555,8 @@ test("Admin member role reassignment requires the database team-management permi
   assert.match(admin, /async function loadProjectWorkflowPermissions\(expectedRequestToken=null\)/);
   assert.match(admin, /db\.rpc\('count_my_project_workflow_permissions'\)/);
   assert.match(admin, /state\.memberManageProjects=new Set\(projects\.filter\(project=>hasProjectPermission\(project\.id,'team\.manage'\)\)/);
-  assert.match(admin, /data-save-member-role=/);
-  assert.match(admin, /async function saveMemberRole\(memberId\)/);
+  assert.match(admin, /data-manage-action="save-member-role"/);
+  assert.match(admin, /async function saveMemberRole\(memberId,roleId\)/);
   assert.match(admin, /state\.memberManageProjects\?\.has\(member\.project_id\)/);
   assert.match(admin, /rpc\('count_update_project_member_role'/);
   assert.doesNotMatch(admin, /role==='supervisor'/);
@@ -3309,7 +3309,7 @@ test("user and role editors provide account-first creation with optional project
   assert.match(admin, /لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة/);
   assert.match(admin, /count_user_directory/);
   assert.match(admin, /function renderAccountDirectory\(/);
-  assert.match(admin, /data-account-attach/);
+  assert.match(admin, /data-user-manage=/);
   assert.match(admin, /openWorkspaceDialog\('memberCreateModal','memberName'\)/);
   assert.match(admin, /openWorkspaceDialog\('roleManagementPanel',mode==='system'\?'rolePermissionOptions':'customRoleName'\)/);
 });
@@ -3324,8 +3324,8 @@ test("Owner can create and manage a standalone account when there are no clients
   assert.doesNotMatch(admin, /لا يوجد عميل نشط حتى الآن/);
   assert.doesNotMatch(admin, /لن يُنشأ حساب دون ربطه بملف تكليف/);
   assert.match(admin, /account_only/);
-  assert.match(admin, /data-account-status/);
-  assert.match(admin, /data-account-password/);
+  assert.match(admin, /data-manage-action="account-status"/);
+  assert.match(admin, /data-manage-action="reset-account-password"/);
 });
 
 test("owner may use a client-scoped custom role only when linking an account to a project for that same client", () => {
@@ -3341,9 +3341,9 @@ test("project association is optional at account creation and can be attached la
   assert.match(admin, /const targetProjectId=\$\('memberCreateProject'\)\.value\|\|null/);
   assert.match(admin, /\.\.\.\(targetProjectId\?\{project_id:targetProjectId\}:\{\}\)/);
   assert.match(admin, /memberCreateExistingAccount/);
-  assert.match(admin, /openMemberCreateDialog\(b\.dataset\.accountAttach\)/);
+  assert.match(admin, /openMemberCreateDialog\(entityId\)/);
   assert.match(admin, /memberCreateExistingAccount\?\.email/);
-  assert.match(admin, /data-account-attach/);
+  assert.match(admin, /data-manage-action="attach-project"/);
   assert.match(admin, /membership_reused/);
   assert.match(admin, /account_reused/);
   assert.doesNotMatch(admin.slice(admin.indexOf("async function openMemberCreateDialog"),admin.indexOf("async function loadRoleCatalog")), /if\(!projects\.length\)\s*\{/);
@@ -3479,7 +3479,7 @@ test("provisioning validates role assignment and server-guards last administrato
 
 test("admin uses one effective server-authorized role update handler", () => {
   const admin = read("countflow-admin.html");
-  assert.equal((admin.match(/async function saveMemberRole\(memberId\)\{/g) || []).length, 1);
+  assert.equal((admin.match(/async function saveMemberRole\(memberId,roleId\)\{/g) || []).length, 1);
   assert.ok(admin.includes("rpc('count_update_project_member_role'"));
   assert.ok(admin.includes("CANNOT_REMOVE_LAST_ACTIVE_PROJECT_SUPERVISOR"));
 });
@@ -3978,6 +3978,33 @@ test("field apps preserve authentication and show concise authorization state wh
   assert.ok(!monitorAuth.includes("sb.auth.signOut"));
 });
 
+test("Users rows expose a single Manage entry point and permission-scoped unified modal", () => {
+  const admin = read("countflow-admin.html");
+  const ownerStart = admin.indexOf("function renderAccountDirectory()");
+  const ownerEnd = admin.indexOf("function renderMembers()", ownerStart);
+  const managerEnd = admin.indexOf("async function saveAccountRole", ownerEnd);
+  assert.ok(ownerStart >= 0 && ownerEnd > ownerStart && managerEnd > ownerEnd);
+  const owner = admin.slice(ownerStart, ownerEnd);
+  const manager = admin.slice(ownerEnd, managerEnd);
+  assert.ok(owner.includes('data-user-manage="'));
+  assert.ok(owner.includes('data-user-row="'));
+  assert.ok(owner.includes("row.addEventListener('click',open)"));
+  assert.ok(owner.includes("row.addEventListener('keydown'"));
+  assert.doesNotMatch(owner, /data-account-edit|data-account-attach|data-account-password|data-account-status|data-account-role|data-save-account-role/);
+  assert.ok(manager.includes('data-member-manage="'));
+  assert.doesNotMatch(manager, /data-member-state|data-member-reset-password|data-member-edit|data-member-role|data-save-member-role/);
+  assert.ok(admin.includes("async function openUserManageDialog(entityType,entityId,trigger)"));
+  assert.ok(admin.includes("if(ownerView&&!state.platformOwner)"));
+  assert.ok(admin.includes("if(!canManage)return notify"));
+  for (const action of ["edit-account-name","attach-project","reset-account-password","account-status","save-default-role","member-status","unlink-membership","edit-member","reset-member-password","save-member-role"]) {
+    assert.ok(admin.includes('data-manage-action="'+action+'"'), "missing modal action: "+action);
+  }
+  for (const label of ["إدارة","تعديل الاسم","ربط بمشروع","كلمة المرور","إيقاف الحساب","إعادة تفعيل","إيقاف العضوية","حفظ الدور الافتراضي","فك الربط"]) {
+    assert.ok(admin.includes(label), "missing Arabic label: "+label);
+  }
+  assert.match(admin, /function restoreUserManageFocus\(/);
+});
+
 test("owner account directory exposes only effective app access from active project memberships", () => {
   const admin = read("countflow-admin.html");
   const start = admin.indexOf("function renderAccountDirectory()");
@@ -3986,7 +4013,9 @@ test("owner account directory exposes only effective app access from active proj
   const directory = admin.slice(start, end);
   assert.ok(directory.includes("activeMemberships=assignments.filter(p=>p.membership_status==='active')"));
   assert.ok(directory.includes("لا يوجد دخول تشغيلي"));
-  assert.ok(directory.includes("data-account-attach"));
+  assert.ok(directory.includes("data-user-manage="));
+  assert.ok(directory.includes("data-user-row="));
+  assert.ok(directory.includes("openUserManageDialog("));
 
   const formStart = admin.indexOf("async function openMemberCreateDialog(accountId=null)");
   const formEnd = admin.indexOf("async function loadRoleCatalog()", formStart);
