@@ -3463,7 +3463,7 @@ test("unlink_membership is owner-or-team.manage scoped, closes active assignment
   assert.match(action, /target\.user_id === authData\.user\.id/);
   assert.match(action, /target\.status === "removed"/);
   assert.match(action, /LAST_ACTIVE_PROJECT_SUPERVISOR/);
-  assert.match(action, /admin\.from\("count_assignments"\)/);
+  assert.match(action, /admin\s*\.from\("count_assignments"\)/);
   assert.match(action, /\.update\(\{ status: "done" \}, \{ count: "exact" \}\)/);
   assert.match(action, /\.eq\("project_id", projectId\)/);
   assert.match(action, /\.eq\("member_id", memberId\)/);
@@ -4016,7 +4016,7 @@ test("Users rows expose a single Manage entry point and permission-scoped unifie
   for (const action of ["edit-account-name","attach-project","reset-account-password","account-status","save-default-role","member-status","unlink-membership","edit-member","reset-member-password","save-member-role"]) {
     assert.ok(admin.includes('data-manage-action="'+action+'"'), "missing modal action: "+action);
   }
-  for (const label of ["إدارة","تعديل الاسم","ربط بمشروع","كلمة المرور","إيقاف الحساب","إعادة تفعيل","إيقاف العضوية","حفظ الدور الافتراضي","فك الربط"]) {
+  for (const label of ["إدارة","تعديل الاسم","ربط بمشروع","كلمة المرور","إيقاف الحساب","إعادة تفعيل","إيقاف العضوية","حفظ الدور الافتراضي","إزالة الإسناد"]) {
     assert.ok(admin.includes(label), "missing Arabic label: "+label);
   }
   assert.match(admin, /function restoreUserManageFocus\(/);
