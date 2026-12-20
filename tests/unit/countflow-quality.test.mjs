@@ -236,6 +236,10 @@ test("Counter cannot save after membership, device or session approval is lost",
   assert.match(counter, /session\.status!=='active'\|\|member\?\.status!=='active'\|\|!deviceReady/);
   assert.ok(counter.includes("finally{setCounterBusy('save',false);$('saveBtn').disabled=!(session?.status==='active'&&member?.status==='active'&&member?.app_permission==='app.counter.access'&&deviceReady&&!localPaused)}"));
   assert.ok(counter.includes("function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermission=member?.app_permission==='app.counter.access',allowed=session?.status==='active'&&member?.status==='active'&&hasCounterPermission&&deviceReady&&!paused;"));
+  assert.ok(counter.includes("blocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused"));
+  assert.ok(counter.includes("member.app_permission!=='app.counter.access'){deviceReady=false;"));
+  assert.ok(counter.includes("async function cameraStart(){\\n if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access')"));
+
   assert.match(counter, /async function pauseCounter\(\)[\s\S]*?await persistCounterDraft\(true\)/);
   assert.match(counter, /async function resumeCounter\(\)[\s\S]*?await persistCounterDraft\(false\)/);
   assert.match(counter, /touchPresence\(document\.hidden\?'idle':'online'\);if\(ok\)\{await loadCounterExpectedBalance\(\);await queueCount\(\)\}/);

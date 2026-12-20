@@ -488,7 +488,7 @@ function renderCounterStatus(state={}){
  const hasDraft=typeof state.draft==='boolean'?state.draft:!!product;
  const syncStatus=rejected>0?'Rejected':pending>0?'Queued':hasDraft?'Draft':'Committed';
  const busy=counterBusyReasons.size>0||!!fastSavePending||!!cameraStarting||!!cameraLookupBusy;
- const paused=!!localPaused||!session||session.status!=='active'||member?.status!=='active'||!deviceReady;
+ const paused=!!localPaused||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!deviceReady;
  const sessionStatus=paused?'paused':busy?'busy':'ready';
  const dot=$('counterConnectionDot'),connection=$('counterConnectionLabel'),sync=$('counterSyncLabel'),sessionLabel=$('counterSessionLabel');
  if(dot){dot.classList.toggle('is-online',online);dot.classList.toggle('is-offline',!online)}
@@ -650,7 +650,7 @@ async function restoreCounterDraft(){
 }
 
 // Pause is device-local; persist local work and stop entry without changing the server session lifecycle.
- async function pauseCounter(){if(!session||session.status!=='active'||member?.status!=='active'||!deviceReady){toast('لا يمكن إيقاف الإدخال مؤقتاً قبل اعتماد الجلسة والجهاز.',true);return}if(shelfUploadInProgress){toast('انتظر اكتمال حفظ صورة الرف قبل إيقاف الإدخال.',true);return}await persistCounterDraft(true);localPaused=true;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');cameraStop('توقفت الكاميرا مؤقتاً.');updateCounterSaveState();toast('تم حفظ المسودة وإيقاف الإدخال على هذا الجهاز.')}
+ async function pauseCounter(){if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!deviceReady){toast('لا يمكن إيقاف الإدخال مؤقتاً قبل اعتماد الجلسة والجهاز.',true);return}if(shelfUploadInProgress){toast('انتظر اكتمال حفظ صورة الرف قبل إيقاف الإدخال.',true);return}await persistCounterDraft(true);localPaused=true;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');cameraStop('توقفت الكاميرا مؤقتاً.');updateCounterSaveState();toast('تم حفظ المسودة وإيقاف الإدخال على هذا الجهاز.')}
 async function resumeCounter(){if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!deviceReady){toast('الجلسة أو العضوية أو الجهاز غير نشط؛ لا يمكن استئناف الإدخال.',true);return}await restoreCounterDraft();localPaused=false;await persistCounterDraft(false);updateCounterSaveState();await loadCounterExpectedBalance();toast('تم استئناف الإدخال على هذا الجهاز.');if(product)$('quantity').focus();else activeBarcodeInput()?.focus()}
 // Clear only the unsaved IndexedDB draft; leave queued and server-committed entries untouched.
  async function clearCounterDraft(){if(!product&&!localPaused&&!unknownCountDraft){toast('لا توجد مسودة حالية لمسحها.');return}if(!await confirmCounterAction({icon:'warning',title:'مسح المسودة الحالية؟',text:'سيتم إلغاء الصنف غير المحفوظ فقط. ستظل قيود المزامنة وباركود الفرع والرف محفوظة.',confirmButtonText:'مسح المسودة',cancelButtonText:'رجوع'}))return;product=null;unknownCountDraft=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');$('productInfo').classList.add('hidden');$('productInfo').classList.remove('cf-unknown-product');$('emptyProduct').classList.remove('hidden');$('unknownUnitField').classList.add('hidden');$('unitField').classList.remove('hidden');$('quantity').value='1';$('note').value='';$('unknownCountUnit').value='';$('evidenceFile').value='';$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('saveBtn').classList.remove('cf-unknown-save');localPaused=false;await persistCounterDraft(false);updateCounterSaveState();activeBarcodeInput()?.focus();toast('تم مسح المسودة الحالية فقط.')}
@@ -887,7 +887,7 @@ syncQueue=async function(...args){
 };
 
 async function touchPresence(state){
- if(!member||!project||!session||!['active','paused'].includes(session.status)||member.status!=='active'){deviceReady=false;clearCounterExpectedBalance();$('saveBtn').disabled=true;return false}
+ if(!member||!project||!session||!['active','paused'].includes(session.status)||member.status!=='active'||member.app_permission!=='app.counter.access'){deviceReady=false;clearCounterExpectedBalance();$('saveBtn').disabled=true;return false}
  const approvalKey='countflow-device-approved:'+project.id+':'+member.id+':'+deviceId;
  if(!navigator.onLine){
   clearCounterExpectedBalance();
@@ -1265,7 +1265,7 @@ function activeBarcodeInput(){const state=getCounterScanSequenceState();return $
 function counterSearchBox(stage=getCounterScanSequenceState()){return $(stage===0?'branchSearchResults':'itemSearchResults')}
 function counterSearchStatus(stage=getCounterScanSequenceState()){return $(stage===0?'branchSearchStatus':'itemSearchStatus')}
 function updateCounterScanSequenceUI(){
- const state=getCounterScanSequenceState(),blocked=!session||session.status!=='active'||member?.status!=='active'||localPaused;
+ const state=getCounterScanSequenceState(),blocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused;
  const branch=$('branchBarcodeInput'),shelfInput=$('shelfBarcodeInput'),item=$('itemBarcodeInput');
  if(branch)branch.disabled=blocked||state!==0;
  if(shelfInput)shelfInput.disabled=blocked||state!==1;
@@ -1573,7 +1573,7 @@ function renderCounterProductUnits(product,selectedUnit=null){
   return '<option value="'+esc(unit.name)+'" '+(unit.name===selectedUnit?'selected':'')+'>'+esc(label)+'</option>';
  }).join('');
  const selected=fastMode?product.base_unit:(rows.some(unit=>unit.name===selectedUnit)?selectedUnit:product.base_unit);
- select.value=selected;select.disabled=!!(fastMode||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||localPaused);
+ select.value=selected;select.disabled=!!(fastMode||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused);
  updateCounterUnitHint(product);select.onchange=()=>updateCounterUnitHint(product);updateCounterFastScanUI(product);
 }
 function updateCounterUnitHint(product){
@@ -1591,7 +1591,7 @@ function updateCounterFastScanUI(item=product){
  if(select){
   const rows=item?counterUnitRows(item):[];
   if(enabled&&item?.base_unit)select.value=item.base_unit;
-  select.disabled=!!(enabled||!item||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||localPaused);
+  select.disabled=!!(enabled||!item||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused);
  }
  if(hint)hint.textContent=enabled
   ?'العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي».'
@@ -1763,7 +1763,7 @@ function normalizeCounterBarcode(code){
 async function resolveBarcode(code,options={}){
  const normalized=normalizeCounterBarcode(code),raw=String(code??'').trim();
  if(!normalized)return {error:'أدخل باركوداً أولاً'};
- if(!session||session.status!=='active'||member?.status!=='active'||!project?.id)return {error:'يظهر المسح بعد بدء العملية واعتماد عضويتك.'};
+ if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!project?.id)return {error:'يظهر المسح بعد بدء العملية واعتماد صلاحية العد.'};
  const isCurrent=typeof options.isCurrent==='function'?options.isCurrent:()=>true;
  if(!isCurrent())return {error:'تم إلغاء عملية البحث.'};
  const stage=getCounterScanSequenceState();
@@ -1858,7 +1858,7 @@ async function handleCounterBarcodeEntry(options={}){
  const input=$(stage===0?'branchBarcodeInput':stage===1?'shelfBarcodeInput':'itemBarcodeInput');
  if(stage!==getCounterScanSequenceState()){toast('هذا الحقل غير نشط بعد؛ أكمل الفرع والرف بالترتيب.',true);return}
  const code=String(options.code??input?.value??'').trim();if(!code)return;
- if(!session||session.status!=='active'||member?.status!=='active'){toast('يظهر المسح بعد بدء العملية واعتماد عضويتك.',true);return}
+ if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('يظهر المسح بعد بدء العملية واعتماد صلاحية العد.',true);return}
  if(!isCurrent())return;
  const sequenceAtStart=getCounterScanSequenceState(),siteAtStart=selectedCounterSiteId||'',shelfAtStart=activeCounterShelfId||'';
  clearCounterSmartSearch();if(input)input.value=code;setCounterBusy('scan',true);
@@ -1941,7 +1941,7 @@ async function runCounterSmartSearch(value,{quiet=false,requestSeq=null}={}){
  const sequence=requestSeq===null?++counterSearchRequestSeq:requestSeq;
  if(sequence!==counterSearchRequestSeq)return [];
  const query=String(value||'').trim(),stage=getCounterScanSequenceState(),box=counterSearchBox(stage),status=counterSearchStatus(stage);
- if(!session||session.status!=='active'||member?.status!=='active'||!project||product){
+ if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!project||product){
   if(box){box.innerHTML='';box.classList.add('hidden');box.setAttribute('aria-busy','false')}
   if(status){status.textContent='';status.classList.add('hidden')}
   activeBarcodeInput().setAttribute('aria-expanded','false');return [];
@@ -2677,7 +2677,7 @@ async function handleCameraCode(raw){
  finally{if(attempt===cameraAttemptId)cameraLookupBusy=false;renderCounterStatus()}
 }
 async function cameraStart(){
- if(!session||session.status!=='active'||member?.status!=='active'){setCameraState('error','الكاميرا متاحة داخل عملية نشطة فقط.');return}
+ if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){setCameraState('error','الكاميرا متاحة داخل عملية نشطة فقط.');return}
  if(stream||cameraStarting)return;
  if(!window.isSecureContext){setCameraState('error','اتصال HTTPS مطلوب لتشغيل الكاميرا.');return}
  if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('error','الوصول إلى الكاميرا غير متاح على هذا الجهاز.');return}
