@@ -8094,3 +8094,21 @@ No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B 
 - **REPORT:** `Reports/TASK_D2_FIX_IMPLEMENTATION.md`.
 - **LAST REPORT / DIAGNOSIS:** `Reports/D2_FIX_UNLINK_DIAGNOSIS.md`.
 - **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20.
+## TASK D2-FIX-2 + D3 — COUNTER EMPTY TODAY & GLOBAL TEAM NOW — 2026-12-20
+
+- **LAST LVE:** D2-FIX-2 + D3 implemented on `main`: Counter can enter an empty Today workspace when the strict app-membership RPC returns no rows; paused accounts remain blocked; scan/save/presence/camera require `app.counter.access`. Team Now counts all visible active people globally, including standalone active accounts, and deduplicates by user.
+- **FUNCTIONAL COMMITS:** D2-FIX-2 `2188c68ba5b2611d51a8564b29b1189569005449`; D3 `97d6831e6b04794d6e6ee88cab361c047807e1b7`.
+- **SUPPORTING COMMITS:** `cb06dd8a1b07231c8bc890816dcd99171b231c8c`; `39e92165162a3742a14fe84922e08748ced3d269`; `c19c0ca335d49a286fb334780a5b21124cb307dc`; `d3f7513aca8239ff2f00e3db59470eba4fccc32b`; `2ee3bcb2555a0950eedb4bf4a3dcd08566665f06`; `be567c2bc5cc975d1e185afa30bcc4a36430f323`.
+- **SOURCE HEAD BEFORE DOCS CLOSEOUT:** `be567c2bc5cc975d1e185afa30bcc4a36430f323`; branch `main` only.
+- **D2-FIX-2:** boot checks own `count_user_accounts.status` first; `paused` blocks; when membership RPC is empty it reads only the signed-in user's active memberships under existing RLS. It creates a safe empty workspace if no active membership exists. It does not relax the database RPC or RLS.
+- **COUNTER PERMISSIONS:** scan inputs, smart search, barcode resolution, camera, presence, pause/resume and save paths require `app.counter.access`. A fallback membership only receives that capability if both app and count-entry grants are confirmed. Empty workspace has no session/device/save permission.
+- **D3:** Team Now globally deduplicates active/paused memberships by `user_id`, adds Owner-visible standalone active accounts and accounts with removed-only old membership records, computes running from active assignments only, and available as active minus running.
+- **SQL QA:** active QA member/account with only app-counter grant had zero rows from `count_my_project_app_memberships('app.counter.access')`; assigned active QA Counter still returned its membership and had one active assignment. SQL Team Now check: active=3, running=1, unassigned=2, paused=0. Owner target guard matched; last active supervisor predicate would reject.
+- **BROWSER QA:** empty Today E2E PASS; active unlinked/no-RPC E2E PASS; paused account remains blocked E2E PASS; assigned Counter still sees Today operations E2E PASS; Admin Overview Team Now E2E PASS.
+- **TESTS:** Unit/Source `314/314 PASS`. Task-specific E2Es PASS. Quality Gate run `50688609144` had 59 passed / 1 failed; Counter Quality run `50688609150` had 58 passed / 1 failed. Both fail only on pre-existing/out-of-scope Roles/Users E2E at `tests/e2e/smoke.spec.ts:3715`; no Roles tab or test edit was made.
+- **QA CLEANUP:** QA rows remaining=0 in `count_projects`, `count_members`, `count_assignments`, `count_audit_log`, `count_user_audit_log`, `count_user_accounts`, `count_sessions`, `count_locations`, and `count_roles`. Six pre-existing account rows were retained. No Auth identities or count_user_accounts rows created.
+- **LIMITATION:** the Edge HTTP action path was not invokable from this session. Guard source contracts and SQL guard predicates were verified; live HTTP 409 guard responses are not claimed.
+- **EDGE:** `counting-provision-member` remains ACTIVE v16, `verify_jwt=true`, unchanged.
+- **NEXT STEP:** Owner visual confirmation (`CLICK_OK`) for Counter login → empty Today (or assigned Today) and Admin Overview Team Now.
+- **REPORT:** `Reports/TASK_D2_FIX_2_AND_D3_REPORT.md`.
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20.

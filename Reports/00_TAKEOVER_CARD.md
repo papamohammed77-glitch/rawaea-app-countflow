@@ -5,21 +5,21 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK D2-FIX IMPLEMENTED — unlink changes only active project assignments to done; member/account remain active; SQL QA PASS; cleanup QA rows=0; Unit/Source 312/312 PASS; D2 browser E2E PASS; one unrelated Roles/Users browser failure remains; Owner CLICK_OK pending (2026-12-20).
-- **LATEST VERIFIED MAIN HEAD BEFORE DOCS CLOSEOUT:** `5d79b067b93e2f173fb578b007b0263c224f52ff`; branch `main` only.
-- **D2-FIX FUNCTIONAL COMMITS:** Edge `7f3b8821f0b11802d57bd1096354a4fc52191af2`; Admin UI `dce722e0b12e31b9dc25a7a6def2b1bdac15e244`.
-- **D2-FIX TEST COMMITS:** `cd61f155d3875437ba345aea818e7c67268f28bb`; `2b4c1d9db12844dfbdd9fb39643788228ca6352b`; `5d79b067b93e2f173fb578b007b0263c224f52ff`.
-- **EDGE:** `counting-provision-member` ACTIVE v16, `verify_jwt=true`, SHA256 `172194f53e3513674cd8f5952756ead186f48043a4f7d7be42cab807d318c0ed`.
-- **D2-FIX REPORT:** `Reports/TASK_D2_FIX_IMPLEMENTATION.md`.
-- **D2-FIX QA:** one QA assignment updated `assigned → done`; Counter membership remained active; app.counter.access membership RPC returned active membership; Today predicate returned zero active assignments. `member.unlinked` audit row had actor_id NULL and details.assignments_updated=1. SQL simulation only; Edge HTTP invocation not claimed.
-- **GUARDS:** Edge source preserves Owner/self/last-active-supervisor 409 checks. SQL predicate verified Owner match=1 and no other active supervisor grant (target had 4 guard grants); direct Edge HTTP guard responses remain unverified.
-- **CLEANUP:** QA-filtered counts = 0 in count_projects, count_members, count_assignments, count_audit_log, count_user_audit_log, count_user_accounts, count_sessions and count_locations. Six pre-existing `count_user_accounts` rows remain unchanged; no Auth identity or account was created for QA.
-- **CI:** Unit/Source 312/312 PASS. The D2 Owner Users Manage browser E2E passed in both workflows. Overall workflows FAIL on one existing out-of-scope Roles/Users E2E failure; Quality Gate 56 passed/1 failed; Counter Quality 55 passed/1 failed. No Roles tab code or test was changed.
-- **TASK B:** CLOSED; not modified.
-- **TASK C1:** COMPLETE — Owner decision pending; not modified.
-- **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
-- **NEXT STEP:** Owner visual confirmation (`CLICK_OK`) for Users → إدارة → «إزالة الإسناد» → member stays active and Today empty. Do not confuse SQL simulation with Edge HTTP invocation.
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2-FIX implementation, SQL QA and cleanup verified).
+- **LAST LVE:** TASK D2-FIX-2 + D3 IMPLEMENTED — active user can enter empty Counter Today when app-membership RPC returns no rows; paused account still blocks; scan/save/presence/camera remain capability-gated. Team Now counts global active/running/unassigned/paused people, including standalone active Owner-visible accounts. Unit 314/314 PASS; task-specific browser E2E PASS; one out-of-scope Roles/Users browser failure remains.
+- **LATEST VERIFIED MAIN HEAD BEFORE DOCS CLOSEOUT:** `be567c2bc5cc975d1e185afa30bcc4a36430f323`; branch `main` only.
+- **D2-FIX-2 FUNCTIONAL COMMIT:** `2188c68ba5b2611d51a8564b29b1189569005449`.
+- **D3 FUNCTIONAL COMMIT:** `97d6831e6b04794d6e6ee88cab361c047807e1b7`.
+- **SUPPORTING COMMITS:** `cb06dd8a1b07231c8bc890816dcd99171b231c8c`; `39e92165162a3742a14fe84922e08748ced3d269`; `c19c0ca335d49a286fb334780a5b21124cb307dc`; `d3f7513aca8239ff2f00e3db59470eba4fccc32b`; `2ee3bcb2555a0950eedb4bf4a3dcd08566665f06`; `be567c2bc5cc975d1e185afa30bcc4a36430f323`.
+- **EDGE:** `counting-provision-member` ACTIVE v16, `verify_jwt=true`; unchanged by D2-FIX-2/D3.
+- **D2-FIX-2:** account pause remains a hard login gate. Empty/strict-RPC-no-membership path reads only own active memberships under existing RLS; blank workspace if none. No RLS/RPC/schema changes.
+- **COUNTER SECURITY:** scan, camera, presence, pause/resume and save require `app.counter.access`; fallback only assigns the capability if role grants include app + count-entry permissions.
+- **D3 TEAM NOW:** global per-user counts: active; active assignment => running; active without assignment => unassigned; paused; optional other = planned + review + integrity. Standalone active accounts and removed-only membership users are included in available when Owner-visible.
+- **QA PROOF:** QA-only role with `app.counter.access` but no `count.entry.create` produced zero app-membership RPC rows while account and membership stayed active; assigned Counter returned active membership and one active assignment. SQL Team Now values: active=3, running=1, unassigned=2, paused=0. Owner/last-supervisor guard predicates checked.
+- **QA CLEANUP:** QA-filtered rows remaining=0 in count_projects, count_members, count_assignments, count_audit_log, count_user_audit_log, count_user_accounts, count_sessions, count_locations and count_roles. Six pre-existing count_user_accounts rows retained; no Auth identities were created.
+- **TESTS:** Unit/Source 314/314 PASS. D2-FIX-2 empty Today/paused/assigned E2Es PASS; D3 Admin Overview E2E PASS. Full Quality Gate 59 passed/1 failed and Counter Quality 58 passed/1 failed; same unrelated Roles/Users E2E failure at smoke.spec.ts:3715. Roles tab and failure test were not changed.
+- **EDGE GUARD CAVEAT:** source/Unit guards and SQL predicates verified; no authenticated HTTP Edge invocation was available, so runtime 409 response is not claimed.
+- **REPORT:** `Reports/TASK_D2_FIX_2_AND_D3_REPORT.md`.
+- **NEXT STEP:** Owner visual check (`CLICK_OK`) for empty Today / assigned Today and global Team Now.
 
 ---
  
