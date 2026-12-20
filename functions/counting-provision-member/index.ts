@@ -150,7 +150,7 @@ Deno.serve(async (req) => {
       if (target.user_id === ownerUserId) return reply({ error: "PLATFORM_OWNER_PROTECTED" }, 409);
       if (target.user_id === authData.user.id) return reply({ error: "CANNOT_CHANGE_OWN_MEMBERSHIP_STATUS" }, 409);
       if (target.status === "removed") {
-        return reply({ ok: true, member_id: target.id, status: "removed", unchanged: true });
+        return reply({ ok: true, status: "removed", unchanged: true });
       }
 
       // Preserve the exact last-active-supervisor protection used by set_status.
@@ -175,11 +175,19 @@ Deno.serve(async (req) => {
         }
       }
 
-      const { data: updatedMember, error: updateError } = await caller.from("count_members")
-        .update({ status: "removed" }).eq("project_id", projectId).eq("id", memberId)
-        .select("id").maybeSingle();
-      if (updateError) return reply({ error: updateError.message }, 400);
-      if (!updatedMember) return reply({ error: "MEMBER_UNLINK_NOT_CONFIRMED" }, 409);
+      // Team-management authorization was checked above. Use the service client here
+      // because count_assignments UPDATE RLS is scoped to counter assignment writes,
+      // not team.manage; the explicit project permission check remains mandatory.
+      // Closing (not deleting) rows preserves the assignment and its audit history.
+      const { data: updatedAssignments, error: assignmentsError, count: assignmentsCount } = await admin
+        .from("count_assignments")
+        .update({ status: "done" }, { count: "exact" })
+        .eq("project_id", projectId)
+        .eq("member_id", memberId)
+        .in("status", ["assigned", "active"])
+        .select("id");
+      if (assignmentsError) return reply({ error: assignmentsError.message }, 400);
+      const assignmentsUpdated = Number(assignmentsCount ?? updatedAssignments?.length ?? 0);
 
       // The audit trigger suppresses non-NULL platform-owner actor IDs. Preserve
       // its policy by writing NULL for Owner actions and the real actor for managers.
@@ -187,12 +195,23 @@ Deno.serve(async (req) => {
       const { error: auditError } = await admin.from("count_audit_log").insert({
         project_id: projectId, actor_id: auditActorId, action: "member.unlinked",
         entity_type: "member", entity_id: target.id,
+        details: { assignments_updated: assignmentsUpdated },
       });
       if (auditError) {
         console.error("CountFlow membership unlink audit failed", auditError.message);
-        return reply({ error: "UNLINK_AUDIT_FAILED", member_id: target.id, status_updated: true }, 500);
+        return reply({
+          error: "UNLINK_AUDIT_FAILED",
+          member_id: target.id,
+          member_status: target.status,
+          assignments_updated: assignmentsUpdated,
+        }, 500);
       }
-      return reply({ ok: true, member_id: target.id, status: "removed" });
+      return reply({
+        ok: true,
+        member_id: target.id,
+        member_status: target.status,
+        assignments_updated: assignmentsUpdated,
+      });
     }
 
     if (action === "set_status") {
