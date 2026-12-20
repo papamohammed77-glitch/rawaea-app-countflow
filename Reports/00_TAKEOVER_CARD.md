@@ -5,21 +5,21 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — TASK D1 Users/Members Study + Plan + Code COMPLETE (READ-ONLY); Owner decision pending (2026-12-20).
-- **LAST APP/QA IMPLEMENTATION COMMIT (main):** 2fe5453beac9eba8fe5c7f686b93187bdae29656 (last recorded app/QA sync; D1 made no app/DB changes).
-- **D1 BASE SOURCE HEAD (main):** b739f773e0b89498e7b70c294a37f5cccc9c15aa; Admin source blob 5d8a574127e323e63b8f761ab913a95459606563; shared Edge Function blob 6c1a23961d1263fc5b49e19ecb306c41ebadfb06.
-- **D1 DOCUMENTATION:** Reports/admin_sections4/USERS_STUDY_AND_PLAN.md + USERS_CODE/ (9 verbatim code excerpt files + INDEX.md; each file <=250 lines).
-- **TASK B-CLOSURE STATUS:** COMPLETE; not modified by D1.
-- **TASK C1 STATUS:** COMPLETE — Owner decision pending from C1; C1 files not modified by D1.
-- **D1 FINDINGS:** Separate account directory (`count_user_directory`) and project membership directory (`count_project_member_directory_v2`); roles remain separate data contracts. Current Admin nav separates `roles` and `members` while Card §3#9 target is one Users&Roles tab.
-- **DATABASE VERIFIED:** D1 account, membership, role, permission, audit and assignment tables exist in rawaea-staging with RLS enabled; server RPC/Edge contracts inspected read-only.
-- **OWNER SCOPE:** Client-admin/member login is outside D1; no count_client_members or client_admin provisioning excerpt included.
-- **QA / CI:** No QA fixtures and no CI run (read-only documentation task). Existing unit and Playwright test references identified in D1 report; tests not executed.
-- **REVIEW NOTE:** UI blocks self-reset of a project member password, while Edge project-reset branch lacks matching self-target guard; policy intent requires separate review. No fix made.
-- **OWNER DECISION:** PENDING — Option 1 recommended (one Users&Roles nav area with two internal views) vs Option 2 (keep two nav items and compact the directory).
-- **NEXT STEP:** Await Owner's explicit selection of Option 1 or Option 2. No app/DB changes before approval.
-- **LAST REPORT:** Reports/admin_sections4/USERS_STUDY_AND_PLAN.md
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (Task D1 read-only study, code excerpts and state sync; no application/DB changes).
+- **LAST LVE:** UNKNOWN — TASK D-PRE Operations Linked Audit COMPLETE (READ-ONLY SQL); VERDICT = DATA (2026-12-20).
+- **LATEST MAIN HEAD BEFORE D-PRE:** `249e75a202813bf86e5ff5f13a9f7b82b16aa0f2`; branch `main` only.
+- **LAST APP/QA IMPLEMENTATION COMMIT:** `2fe5453beac9eba8fe5c7f686b93187bdae29656` (unchanged; D-PRE made no app/QA changes).
+- **D-PRE REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
+- **D-PRE DATA:** 3 projects; 9 memberships; 7 distinct users. Six account-directory rows each have one active membership in `CF-CLIENT-CLIENT-000001`.
+- **D-PRE VERDICT:** DATA — project has 0 sessions; no linked count_assignments; source correlation is by user_id, membership id and project_id.
+- **RPC LIMITATION:** direct SQL calls returned `AUTHENTICATION_REQUIRED` and `PLATFORM_OWNER_REQUIRED`; no auth bypass attempted.
+- **FAILED QUERY:** requested `count_members.member_id` does not exist; actual membership key is `id`.
+- **TASK B:** CLOSED; not modified.
+- **TASK C1:** COMPLETE — Owner decision pending; not modified.
+- **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
+- **QA / CI:** No QA fixtures and no CI run; read-only SQL and source inspection only.
+- **NEXT STEP:** No code/DB change for this display. Any membership reassignment needs separate explicit write authorization. D1 decision remains independent.
+- **LAST REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D-PRE read-only SQL audit and source correlation).
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

@@ -7887,3 +7887,34 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 1. يسجل المالك اختياره بين Option 1 وOption 2.
 2. بعد الاختيار فقط، تُحدّث خريطة التنقل والاختبارات القائمة قبل تعديل واجهة Admin.
 3. يبقى فصل account / project membership / operation assignment وقيود الخادم كما هي؛ لا توسيع لنطاق client_admin ولا تعديل DB دون تفويض.
+
+
+---
+
+## TASK D-PRE — OPERATIONS LINK AUDIT (READ-ONLY SQL) — 2026-12-20
+
+**الحالة: COMPLETE — VERDICT DATA — NO APPLICATION/DB CHANGES.**  
+**Base HEAD:** `249e75a202813bf86e5ff5f13a9f7b82b16aa0f2` — `main` فقط.  
+**التقرير:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.  
+**قاعدة البيانات:** `rawaea-staging` / `hfzznsiprnwkpayskzhu` / PostgreSQL 17.6.
+
+### النتيجة
+- 3 مشاريع، 9 عضويات، و7 مستخدمين مميزين في `count_members`.
+- 6 حسابات في `count_user_accounts`؛ لكل حساب عضوية نشطة واحدة في `CF-CLIENT-CLIENT-000001`.
+- المشروع لديه 0 جلسات؛ و0 إسنادات جلسات للعضويات؛ لذلك رمز المشروع نفسه و`0 عمليات` للحسابات الستة يطابقان البيانات.
+- المستخدم `19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c` لديه 3 عضويات/مشاريع، ولا يظهر ضمن صفوف الحسابات الستة.
+- **CODE VERIFIED:** حسابات المالك تستدعي `count_user_directory()` (Admin 2561–2566)، و`project_assignments` تعرض في 1434–1444. RPC `count_project_member_directory_v2` مستقل ويغذي `memberRows` (2588–2593).
+- **DB FUNCTION VERIFIED:** ربط المستخدم `m.user_id = ua.user_id` والمشروع `p.id = m.project_id`؛ حساب العمليات عبر `count_assignments.member_id = m.id` و`count_sessions.project_id = m.project_id`.
+- استعلام العينة الأصلي فشل لأن `count_members.member_id` غير موجود؛ المفتاح الصحيح هو `count_members.id`.
+- **RPC OUTPUT UNVERIFIED:** الاستدعاء المباشر للدالتين عبر SQL رُفض بـ`AUTHENTICATION_REQUIRED` و`PLATFORM_OWNER_REQUIRED`؛ لا تجاوز للمصادقة.
+- **VERDICT: DATA** — لا دليل على خلل join/query في المصدر أو البيانات المقروءة.
+
+### الحوكمة
+- SELECT فقط وقراءة تعريفات الدوال؛ لا DDL/DML/RLS/GRANT/RPC writes أو QA.
+- لا تعديل كود التطبيق أو الاختبارات أو Edge Functions؛ لا فروع جديدة.
+- قرار D1 (Option 1/2) يظل PENDING ومستقلًا.
+
+### توصيات المرحلة التالية وتسليم الاستمرارية
+1. لا تعديل كود لمعالجة الحالة الحالية؛ العضويات الحالية تفسرها.
+2. أي إعادة توزيع عضويات تحتاج طلبًا مستقلًا وموافقة كتابة صريحة.
+3. تحقق RPC لاحقًا يتم بجلسة Owner حقيقية عبر Admin، دون تجاوز فحص المصادقة.
