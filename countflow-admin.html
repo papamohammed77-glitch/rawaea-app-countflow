@@ -2906,9 +2906,41 @@ async function commitClientCatalogImport(){
    const buckets=new Set(person.assignments.map(row=>row.bucket));
    person.status=priority.find(status=>buckets.has(status))||'unassigned';
   }
-  const counts={eligible:people.size,running:0,planned:0,paused:0,review:0,integrity:0,unassigned:0};
-  for(const person of people.values())counts[person.status]++;
-  return {people,counts,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamMembers:state.allTeamMembers||[],allAssignments:state.allAssignments||[],teamScopeProjectIds:state.teamScopeProjectIds||[],membershipRows,membershipPeople,membershipCounts,accountRows,accountCounts,accountByUserId};
+  // Global Team Now: deduplicate project memberships and include standalone Owner-visible accounts.
+  const globalPeople=new Map(),globalMemberById=new Map();
+  for(const member of membershipRows){
+   const personId=member.user_id||member.id;
+   let record=globalPeople.get(personId);
+   if(!record){record={id:personId,active:false,paused:false,accountOnly:false};globalPeople.set(personId,record);}
+   if(member.status==='active')record.active=true;
+   else if(member.status==='paused')record.paused=true;
+   globalMemberById.set(member.id,member);
+  }
+  for(const account of accountRows){
+   if(!account.user_id||globalPeople.has(account.user_id))continue;
+   const associations=Array.isArray(account.project_assignments)?account.project_assignments:[];
+   const hasBusinessMembership=associations.some(item=>businessProjectIds.has(item.project_id)&&item.membership_status!=='removed');
+   const hasQaOnlyMembership=!hasBusinessMembership&&associations.some(item=>excludedQaProjectIds.has(item.project_id)&&item.membership_status!=='removed');
+   if(hasQaOnlyMembership)continue;
+   if(account.status!=='active'&&account.status!=='paused')continue;
+   globalPeople.set(account.user_id,{id:account.user_id,active:account.status==='active',paused:account.status==='paused',accountOnly:true});
+  }
+  const activePeople=new Set([...globalPeople.values()].filter(person=>person.active).map(person=>person.id));
+  const pausedPeople=new Set([...globalPeople.values()].filter(person=>!person.active&&person.paused).map(person=>person.id));
+  const activeAssignmentPeople=new Set();
+  for(const assignment of state.allAssignments||[]){
+   if(!['assigned','active'].includes(assignment.status))continue;
+   const member=globalMemberById.get(assignment.member_id);
+   if(!member||member.status!=='active')continue;
+   const personId=member.user_id||member.id;
+   if(activePeople.has(personId))activeAssignmentPeople.add(personId);
+  }
+  const counts={eligible:activePeople.size,active:activePeople.size,running:activeAssignmentPeople.size,
+   planned:0,paused:pausedPeople.size,review:0,integrity:0,
+   unassigned:Math.max(0,activePeople.size-activeAssignmentPeople.size)};
+  // Preserve the operational "Other" bucket from planned/review/integrity counting assignments.
+  for(const person of people.values())if(['planned','review','integrity'].includes(person.status))counts[person.status]++;
+  return {people,counts,globalPeople,globalMemberById,activePeople,pausedPeople,activeAssignmentPeople,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamMembers:state.allTeamMembers||[],allAssignments:state.allAssignments||[],teamScopeProjectIds:state.teamScopeProjectIds||[],membershipRows,membershipPeople,membershipCounts,accountRows,accountCounts,accountByUserId};
  }
  
  function renderAdminOverview(){

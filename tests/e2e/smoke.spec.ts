@@ -1554,16 +1554,17 @@ async function selectCounterSiteAndShelf(page: Page, shelfCode = "QA_LOC_A1") {
   await expect(page.locator("#location")).toHaveValue(shelfCode === "QA_LOC_A2" ? "qa-counter-location-2" : "qa-counter-location");
 }
 
-test("Counter preserves an authenticated session and explains how to obtain a project membership", async ({ page }) => {
+test("Counter enters an empty Today workspace when no active project membership is returned", async ({ page }) => {
   await installMockCounterSession(page, 0, "none");
   await page.goto("/countflow.html");
   await page.locator("#email").fill("qa.counter@example.invalid");
   await page.locator("#password").fill("qa-counter-password");
   await page.locator("#loginBtn").click();
 
-  await expect(page.locator("#login")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("غير مرتبط بعضوية نشطة");
-  await expect(page.locator("#loginLogoutBtn")).toBeVisible();
+  await expectCounterLoggedIn(page);
+  await expect(page.locator("#todayView")).toBeVisible();
+  await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات مسندة إليك حالياً");
+  await expect(page.locator("#saveBtn")).toBeDisabled();
   const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
@@ -3387,6 +3388,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   const userAuditor = "00000000-0000-4000-8000-000000000056";
   const userSupervisorA = "00000000-0000-4000-8000-000000000057";
   const userSupervisorB = "00000000-0000-4000-8000-000000000058";
+  const userNoProject = "00000000-0000-4000-8000-000000000059";
   const memberA1 = "00000000-0000-4000-8000-000000000061";
   const memberA2 = "00000000-0000-4000-8000-000000000062";
   const memberB = "00000000-0000-4000-8000-000000000063";
@@ -3482,7 +3484,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
       { id: ids.memberA2, user_id: ids.userA, project_id: ids.projectB, display_name: "Counter A · second membership", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active" },
       { id: ids.memberB, user_id: ids.userB, project_id: ids.projectA, display_name: "Counter B", username: "counter-b", role: "counter_delegate", role_id: ids.roleCustomCounter, status: "active" },
       { id: ids.memberD, user_id: ids.userD, project_id: ids.projectB, display_name: "Counter D", username: "counter-d", role: "counter", role_id: ids.roleCounter, status: "active" },
-      { id: ids.memberE, user_id: ids.userE, project_id: ids.projectB, display_name: "Counter E", username: "counter-e", role: "counter", role_id: ids.roleCounter, status: "active" },
+      { id: ids.memberE, user_id: ids.userE, project_id: ids.projectB, display_name: "Counter E", username: "counter-e", role: "counter", role_id: ids.roleCounter, status: "paused" },
       { id: ids.memberQA, user_id: ids.userQA, project_id: ids.projectQA, display_name: "QA Counter", username: "qa-counter", role: "counter", role_id: ids.roleCounter, status: "active" },
       { id: ids.memberAuditor, user_id: ids.userAuditor, project_id: ids.projectA, display_name: "Auditor Not Counter", username: "auditor-a", role: "auditor", role_id: ids.roleAuditor, status: "active" },
       { id: ids.memberSupervisorA, user_id: ids.userSupervisorA, project_id: ids.projectA, display_name: "Supervisor A", username: "supervisor-a", role: "supervisor", role_id: ids.roleSupervisor, status: "active" },
@@ -3511,6 +3513,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
     );
     state.tables.count_user_accounts ||= [];
     state.tables.count_user_accounts.push(
+      { user_id: ids.userNoProject, email: "standalone@example.invalid", display_name: "Standalone active member", default_role_id: null, status: "active", project_assignments: [] },
       { user_id: ids.userA, email: "counter-a@example.invalid", display_name: "Counter A account", default_role_id: ids.roleAuditor, status: "active", project_assignments: [
         { project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01", membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 1 },
         { project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01", membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 0 },
@@ -3536,7 +3539,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
           { id: ids.memberA2, user_id: ids.userA, project_id: ids.projectB, display_name: "Counter A · second membership", username: "counter-a", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
           { id: ids.memberB, user_id: ids.userB, project_id: ids.projectA, display_name: "Counter B", username: "counter-b", role: "counter_delegate", role_id: ids.roleCustomCounter, status: "active", application_permissions: [] },
           { id: ids.memberD, user_id: ids.userD, project_id: ids.projectB, display_name: "Counter D", username: "counter-d", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
-          { id: ids.memberE, user_id: ids.userE, project_id: ids.projectB, display_name: "Counter E", username: "counter-e", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
+          { id: ids.memberE, user_id: ids.userE, project_id: ids.projectB, display_name: "Counter E", username: "counter-e", role: "counter", role_id: ids.roleCounter, status: "paused", application_permissions: ["app.counter.access"] },
           { id: ids.memberQA, user_id: ids.userQA, project_id: ids.projectQA, display_name: "QA Counter", username: "qa-counter", role: "counter", role_id: ids.roleCounter, status: "active", application_permissions: ["app.counter.access"] },
           { id: ids.memberAuditor, user_id: ids.userAuditor, project_id: ids.projectA, display_name: "Auditor Not Counter", username: "auditor-a", role: "auditor", role_id: ids.roleAuditor, status: "active", application_permissions: ["app.monitoring.access"] },
           { id: ids.memberSupervisorA, user_id: ids.userSupervisorA, project_id: ids.projectA, display_name: "Supervisor A", username: "supervisor-a", role: "supervisor", role_id: ids.roleSupervisor, status: "active", application_permissions: ["app.supervisor.access","team.manage","operation.read"] },
@@ -3551,7 +3554,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
     };
   }, {
     clientA, clientB, projectA, projectB, projectQA, sessionA, sessionB, sessionPaused, sessionPlanned, sessionQA,
-    userA, userB, userD, userE, userQA, userAuditor, userSupervisorA, userSupervisorB, memberA1, memberA2, memberB, memberD, memberE, memberQA, memberAuditor, memberSupervisorA, memberSupervisorB,
+    userA, userB, userD, userE, userQA, userAuditor, userSupervisorA, userSupervisorB, userNoProject, memberA1, memberA2, memberB, memberD, memberE, memberQA, memberAuditor, memberSupervisorA, memberSupervisorB,
     roleCounter, roleSupervisor, roleAuditor, roleCustomCounter, teamA, teamB, sessionTeamA,
     assignmentA, assignmentB, assignmentD, assignmentQA,
   });
@@ -3574,7 +3577,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewNewOperation")).toBeVisible();
   await expect(page.locator("#overviewProjectFilter")).toHaveCount(0);
 
-  await expect(page.locator("#overviewTeamText")).toHaveText("١ يعملون · ١ متاحون · ١ متوقف");
+  await expect(page.locator("#overviewTeamText")).toHaveText("٣ يعملون · ٤ متاحون · ١ متوقف");
   await expect(page.locator("#overviewTeamPopulationText")).toHaveCount(0);
   await expect(page.locator("#overviewTeamBasis")).toHaveCount(0);
 
@@ -3586,9 +3589,9 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   const detailRows = page.locator("#overviewTeamDetailsContent .cf-overview-team-detail-row");
   await expect(detailRows).toHaveCount(4);
   await expect(detailRows.nth(0)).toContainText("يعملون:");
-  await expect(detailRows.nth(0)).toContainText("١");
+  await expect(detailRows.nth(0)).toContainText("٣");
   await expect(detailRows.nth(1)).toContainText("متاحون (بلا إسناد):");
-  await expect(detailRows.nth(1)).toContainText("١");
+  await expect(detailRows.nth(1)).toContainText("٤");
   await expect(detailRows.nth(2)).toContainText("متوقفون:");
   await expect(detailRows.nth(2)).toContainText("١");
   await expect(detailRows.nth(3)).toContainText("أخرى (مخططة / مراجعة):");
