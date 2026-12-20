@@ -3875,6 +3875,11 @@ test("Owner Users Manage modal dispatches unlink_membership, closes assignments 
     const db = (window as any).__countflowMockDb;
     const projectId = "00000000-0000-4000-8000-000000000022";
     const roleId = "qa-d2-role";
+    state.tables.count_projects.push({
+      id: projectId, client_id: "00000000-0000-4000-8000-000000000011",
+      code: "CF-CLIENT-QA-ZARA", name: "QA Zara", status: "active",
+      created_at: "2026-12-20T00:00:00.000Z",
+    });
     state.tables.count_roles.push({
       id: roleId, client_id: null, role_key: "qa_d2_counter", name: "مسؤول جرد QA D2",
       scope: "project", is_system: true, is_active: true,
