@@ -1555,13 +1555,13 @@ async function selectCounterSiteAndShelf(page: Page, shelfCode = "QA_LOC_A1") {
 }
 
 test("Counter enters an empty Today workspace when no active project membership is returned", async ({ page }) => {
-  await installMockCounterSession(page, 0, "none");
+  await installMockCounterSession(page, 0, "none", "none", "hidden");
   await page.goto("/countflow.html");
   await page.locator("#email").fill("qa.counter@example.invalid");
   await page.locator("#password").fill("qa-counter-password");
   await page.locator("#loginBtn").click();
 
-  await expectCounterLoggedIn(page);
+  await expectCounterToday(page);
   await expect(page.locator("#todayView")).toBeVisible();
   await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات مسندة إليك حالياً");
   await expect(page.locator("#saveBtn")).toBeDisabled();
@@ -1758,7 +1758,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
+    await expectCounterToday(page);
     const card = page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await expect(card).toBeVisible();
     await expect(card).toContainText("QA Counter Session");
