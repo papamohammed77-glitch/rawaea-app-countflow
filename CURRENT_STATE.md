@@ -7918,3 +7918,29 @@ The final Git branch list contains `main` only. Keep LVE-836 **COMPLETED**. The 
 1. لا تعديل كود لمعالجة الحالة الحالية؛ العضويات الحالية تفسرها.
 2. أي إعادة توزيع عضويات تحتاج طلبًا مستقلًا وموافقة كتابة صريحة.
 3. تحقق RPC لاحقًا يتم بجلسة Owner حقيقية عبر Admin، دون تجاوز فحص المصادقة.
+
+## LVE-UNKNOWN — TASK D2 USERS UI + UNLINK — PART 1/2 (2026-12-20)
+
+**Status:** EDGE ACTION COMMITTED — UI / QA / final acceptance pending.  
+**LVE number:** UNKNOWN — no sequential LVE number supplied by the authoritative state.  
+**Base HEAD:** `f510c6418d9f7427b5b8981a7cd962846ff388a3` — `main` only.  
+**Commit:** see following commit reference in the report and commit history.  
+**Report:** `Reports/TASK_D2_USERS_UI_REPORT.md`.
+
+### Verified before implementation
+- Raw pre-read completed: Takeover Card, last ~200 lines of CURRENT_STATE, D1 study, USERS_CODE INDEX.
+- `count_members.status` CHECK constraint allows `active`, `paused`, `removed`; current DISTINCT values contained only `active`.
+- `count_audit_log.actor_id` is nullable. Existing owner-audit suppression trigger is unchanged.
+- Platform Owner unlink audit uses NULL actor_id; project manager unlink audit uses the authenticated actor UUID.
+- Existing Edge set_status and last-active-supervisor guard are preserved.
+
+### Part 1 implementation
+- Added only Edge action `unlink_membership`: owner / team.manage gate; Owner/self protection; last active supervisor guard; tombstone status update to `removed`; explicit `member.unlinked` audit.
+- On audit insert failure after status update, returns `UNLINK_AUDIT_FAILED` and `status_updated=true`; no false success.
+- Added a source-contract unit test.
+- No DB DDL/DML, new tables, Auth users, QA fixtures, RLS, GRANT or trigger changes.
+
+### Remaining
+- Unified owner and manager Manage modal; owner row click; one button; unlink UI; E2E and unit test completion; deployment/live Edge verification; Golden QA and cleanup; Owner CLICK_OK.
+- NEXT STEP: atomic commit 2/2 for UI, tests, final report and state; then deploy/verify Edge and run the authenticated QA path.
+- QA_D2 remaining: 0 (none created yet); CI: NOT RUN.

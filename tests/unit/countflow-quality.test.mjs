@@ -3450,6 +3450,23 @@ test("default system auditor receives only the Admin monitoring screen and no se
   assert.match(migration, /count_members/);
 });
 
+test("unlink_membership is owner-or-team.manage scoped, tombstones memberships, preserves supervisor and owner guards, and audits without bypassing owner audit suppression", () => {
+  const source = read("functions/counting-provision-member/index.ts");
+  const start = source.indexOf('if (action === "unlink_membership")');
+  const end = source.indexOf('if (action === "set_status")', start);
+  assert.ok(start >= 0 && end > start, "the new Edge action must be a distinct branch before set_status");
+  const action = source.slice(start, end);
+  assert.match(action, /count_can_manage_project_members/);
+  assert.match(action, /target\.user_id === ownerUserId/);
+  assert.match(action, /target\.user_id === authData\.user\.id/);
+  assert.match(action, /LAST_ACTIVE_PROJECT_SUPERVISOR/);
+  assert.match(action, /\.update\(\{ status: "removed" \}\)/);
+  assert.match(action, /const auditActorId = isPlatformOwner \? null : authData\.user\.id/);
+  assert.match(action, /action: "member\.unlinked"/);
+  assert.match(action, /entity_type: "member", entity_id: target\.id/);
+  assert.match(action, /status_updated: true/);
+});
+
 test("provisioning validates role assignment and server-guards last administrator status", () => {
   const source = read("functions/counting-provision-member/index.ts");
   assert.ok(source.includes("count_can_assign_project_role"));

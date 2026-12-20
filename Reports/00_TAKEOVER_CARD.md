@@ -5,8 +5,8 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — TASK D-PRE Operations Linked Audit COMPLETE (READ-ONLY SQL); VERDICT = DATA (2026-12-20).
-- **LATEST MAIN HEAD BEFORE D-PRE:** `249e75a202813bf86e5ff5f13a9f7b82b16aa0f2`; branch `main` only.
+- **LAST LVE:** UNKNOWN — TASK D2 Users UI + Unlink PART 1/2 — Edge action committed; UI/QA/final acceptance pending (2026-12-20).
+- **LATEST MAIN HEAD BEFORE D2 PART 1:** `f510c6418d9f7427b5b8981a7cd962846ff388a3`; branch `main` only.
 - **LAST APP/QA IMPLEMENTATION COMMIT:** `2fe5453beac9eba8fe5c7f686b93187bdae29656` (unchanged; D-PRE made no app/QA changes).
 - **D-PRE REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
 - **D-PRE DATA:** 3 projects; 9 memberships; 7 distinct users. Six account-directory rows each have one active membership in `CF-CLIENT-CLIENT-000001`.
@@ -17,9 +17,9 @@
 - **TASK C1:** COMPLETE — Owner decision pending; not modified.
 - **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
 - **QA / CI:** No QA fixtures and no CI run; read-only SQL and source inspection only.
-- **NEXT STEP:** No code/DB change for this display. Any membership reassignment needs separate explicit write authorization. D1 decision remains independent.
-- **LAST REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D-PRE read-only SQL audit and source correlation).
+- **NEXT STEP:** Complete D2 commit 2/2 (unified Users Manage modal + row click + unlink UI/tests), then authenticated QA/cleanup and Owner CLICK_OK. No database schema change.
+- **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (PART 1/2).
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2 Edge unlink action part 1/2).
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
@@ -48,6 +48,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 
 ## 4. THE 5 LAWS (OPERATIONAL — NON-NEGOTIABLE)
 1. `main` ONLY. No branches. No new tables. No guessing columns (inspect `information_schema` first).
+   **Exception (Owner-approved additions):** New Edge actions or status values that are **necessary, non-breaking, and consistent with existing schema** may be added with explicit Owner approval — **no new tables, no schema breaking**. Document in the report.
 2. Atomic steps: after each → update `CURRENT_STATE.md` + update §0 LIVE STATE + write report + commit + STOP.
 3. Golden QA Protocol: create `QA_` → verify via SQL/RPC → delete `QA_` → prove `SELECT count(*) = 0`.
 4. Every phase ends with `Reports/FINAL_EXECUTION_REPORT_LVE-….md` (or `PHASE_X_REPORT.md`).

@@ -136,6 +136,65 @@ Deno.serve(async (req) => {
       return reply({ ok: true, action, ...(data || {}) });
     }
 
+    if (action === "unlink_membership") {
+      const memberId = String(body.member_id || "");
+      const projectId = String(body.project_id || "");
+      if (!memberId || !projectId) return reply({ error: "INVALID_INPUT" }, 400);
+      if (!isPlatformOwner && !(await callerPermission(caller, "count_can_manage_project_members", { p_project_id: projectId }))) {
+        return reply({ error: "TEAM_MANAGE_PERMISSION_REQUIRED" }, 403);
+      }
+
+      const { data: target, error: targetError } = await admin.from("count_members")
+        .select("id,user_id,role_id,status").eq("project_id", projectId).eq("id", memberId).maybeSingle();
+      if (targetError || !target) return reply({ error: "MEMBER_NOT_FOUND" }, 404);
+      if (target.user_id === ownerUserId) return reply({ error: "PLATFORM_OWNER_PROTECTED" }, 409);
+      if (target.user_id === authData.user.id) return reply({ error: "CANNOT_CHANGE_OWN_MEMBERSHIP_STATUS" }, 409);
+      if (target.status === "removed") {
+        return reply({ ok: true, member_id: target.id, status: "removed", unchanged: true });
+      }
+
+      // Preserve the exact last-active-supervisor protection used by set_status.
+      if (target.status === "active") {
+        const supervisorCodes = ["app.admin.access", "app.supervisor.access", "team.manage", "operation.manage"];
+        const { data: targetGrants, error: targetGrantError } = await admin.from("count_role_permissions")
+          .select("permission_code").eq("role_id", target.role_id).in("permission_code", supervisorCodes);
+        if (targetGrantError) return reply({ error: "ROLE_PERMISSION_LOOKUP_FAILED" }, 500);
+        if ((targetGrants || []).length) {
+          const { data: others, error: othersError } = await admin.from("count_members")
+            .select("id,role_id").eq("project_id", projectId).eq("status", "active").neq("id", memberId);
+          if (othersError) return reply({ error: "SUPERVISOR_MEMBERSHIP_LOOKUP_FAILED" }, 500);
+          const roleIds = [...new Set((others || []).map((member: any) => member.role_id).filter(Boolean))];
+          let anotherAdmin = false;
+          for (let i = 0; i < roleIds.length; i += 100) {
+            const { data: grants, error: grantsError } = await admin.from("count_role_permissions")
+              .select("role_id").in("role_id", roleIds.slice(i, i + 100)).in("permission_code", supervisorCodes).limit(1);
+            if (grantsError) return reply({ error: "ROLE_PERMISSION_LOOKUP_FAILED" }, 500);
+            if ((grants || []).length) { anotherAdmin = true; break; }
+          }
+          if (!anotherAdmin) return reply({ error: "LAST_ACTIVE_PROJECT_SUPERVISOR" }, 409);
+        }
+      }
+
+      const { data: updatedMember, error: updateError } = await caller.from("count_members")
+        .update({ status: "removed" }).eq("project_id", projectId).eq("id", memberId)
+        .select("id").maybeSingle();
+      if (updateError) return reply({ error: updateError.message }, 400);
+      if (!updatedMember) return reply({ error: "MEMBER_UNLINK_NOT_CONFIRMED" }, 409);
+
+      // The audit trigger suppresses non-NULL platform-owner actor IDs. Preserve
+      // its policy by writing NULL for Owner actions and the real actor for managers.
+      const auditActorId = isPlatformOwner ? null : authData.user.id;
+      const { error: auditError } = await admin.from("count_audit_log").insert({
+        project_id: projectId, actor_id: auditActorId, action: "member.unlinked",
+        entity_type: "member", entity_id: target.id,
+      });
+      if (auditError) {
+        console.error("CountFlow membership unlink audit failed", auditError.message);
+        return reply({ error: "UNLINK_AUDIT_FAILED", member_id: target.id, status_updated: true }, 500);
+      }
+      return reply({ ok: true, member_id: target.id, status: "removed" });
+    }
+
     if (action === "set_status") {
       const memberId = String(body.member_id || "");
       const projectId = String(body.project_id || "");
