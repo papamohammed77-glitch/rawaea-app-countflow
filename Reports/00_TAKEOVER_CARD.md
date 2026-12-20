@@ -5,22 +5,22 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK D2-FIX-2 + D3 IMPLEMENTED — active user can enter empty Counter Today when app-membership RPC returns no rows; paused account still blocks; scan/save/presence/camera remain capability-gated. Team Now counts global active/running/unassigned/paused people, including standalone active Owner-visible accounts. Unit 314/314 PASS; task-specific browser E2E PASS; one out-of-scope Roles/Users browser failure remains.
-- **LATEST VERIFIED MAIN HEAD BEFORE DOCS CLOSEOUT:** `be567c2bc5cc975d1e185afa30bcc4a36430f323`; branch `main` only.
-- **D2-FIX-2 FUNCTIONAL COMMIT:** `2188c68ba5b2611d51a8564b29b1189569005449`.
-- **D3 FUNCTIONAL COMMIT:** `97d6831e6b04794d6e6ee88cab361c047807e1b7`.
-- **SUPPORTING COMMITS:** `cb06dd8a1b07231c8bc890816dcd99171b231c8c`; `39e92165162a3742a14fe84922e08748ced3d269`; `c19c0ca335d49a286fb334780a5b21124cb307dc`; `d3f7513aca8239ff2f00e3db59470eba4fccc32b`; `2ee3bcb2555a0950eedb4bf4a3dcd08566665f06`; `be567c2bc5cc975d1e185afa30bcc4a36430f323`.
-- **EDGE:** `counting-provision-member` ACTIVE v16, `verify_jwt=true`; unchanged by D2-FIX-2/D3.
-- **D2-FIX-2:** account pause remains a hard login gate. Empty/strict-RPC-no-membership path reads only own active memberships under existing RLS; blank workspace if none. No RLS/RPC/schema changes.
-- **COUNTER SECURITY:** scan, camera, presence, pause/resume and save require `app.counter.access`; fallback only assigns the capability if role grants include app + count-entry permissions.
-- **D3 TEAM NOW:** global per-user counts: active; active assignment => running; active without assignment => unassigned; paused; optional other = planned + review + integrity. Standalone active accounts and removed-only membership users are included in available when Owner-visible.
-- **QA PROOF:** QA-only role with `app.counter.access` but no `count.entry.create` produced zero app-membership RPC rows while account and membership stayed active; assigned Counter returned active membership and one active assignment. SQL Team Now values: active=3, running=1, unassigned=2, paused=0. Owner/last-supervisor guard predicates checked.
-- **QA CLEANUP:** QA-filtered rows remaining=0 in count_projects, count_members, count_assignments, count_audit_log, count_user_audit_log, count_user_accounts, count_sessions, count_locations and count_roles. Six pre-existing count_user_accounts rows retained; no Auth identities were created.
-- **TESTS:** Unit/Source 314/314 PASS. D2-FIX-2 empty Today/paused/assigned E2Es PASS; D3 Admin Overview E2E PASS. Full Quality Gate 59 passed/1 failed and Counter Quality 58 passed/1 failed; same unrelated Roles/Users E2E failure at smoke.spec.ts:3715. Roles tab and failure test were not changed.
-- **EDGE GUARD CAVEAT:** source/Unit guards and SQL predicates verified; no authenticated HTTP Edge invocation was available, so runtime 409 response is not claimed.
-- **REPORT:** `Reports/TASK_D2_FIX_2_AND_D3_REPORT.md`.
-- **NEXT STEP:** Owner visual check (`CLICK_OK`) for empty Today / assigned Today and global Team Now.
-
+- **LAST LVE:** TASK D3-FIX — Team Now modal now separates counters, supervisors and auditors by project membership role; global summary counts remain unchanged. Modal shows one compact role table and adds the paused row only when paused > 0.
+- **LATEST VERIFIED MAIN HEAD BEFORE DOCS CLOSEOUT:** `14dedee4388a3b7755daf37bdcdd0e0bca6a3f01`; branch `main` only.
+- **D3-FIX FUNCTIONAL COMMIT:** `d2c7264c8ad39b5af9bdc8d8fa02de6bdc4dbd82` — Admin model/modal + Unit and E2E test changes.
+- **D3-FIX TEST-CONTRACT CORRECTION:** `14dedee4388a3b7755daf37bdcdd0e0bca6a3f01` — corrected three stale Unit assertions; Unit/Source now passes 315/315.
+- **PREVIOUS BASE:** `b70ce025d0b5e1171845153acacd1a6de8cdf3e0`; D2-FIX-2 and original D3 remain in history.
+- **ROLE MODEL:** project memberships use `count_roles.role_key` (fallback `count_members.role`); active assignment is tested against the same membership ID. Standalone Owner-visible accounts use their verified directory default role. The project-member directory excludes the platform Owner.
+- **GLOBAL SUMMARY:** existing global running/unassigned/paused counts and `#overviewTeamText` rendering were not changed. Role buckets deduplicate people inside each role; global totals remain unique by user. Unmapped/custom roles remain global-only.
+- **MODAL:** one table only — عدادات / مشرفون / مراقبون, columns يعملون / متاحون; متوقفون appears only if paused > 0. Close, backdrop and Escape handlers unchanged.
+- **QA SQL:** project `QA_D3FIX_20261221_01`; four active non-owner members (two counters, supervisor, auditor), one active assignment. Verified global 4 active / 1 running / 3 unassigned; counters 1/1, supervisors 0/1, auditors 0/1. Existing project bootstrap Owner membership was removed during cleanup.
+- **QA CLEANUP:** final SQL counts are 0 for QA projects, members, sessions, assignments, locations, audit rows, teams and team members. Existing Auth accounts reused; no Auth identity, schema or table was created.
+- **TESTS:** Unit/Source 315/315 PASS in both workflows. Admin Overview role-table browser E2E PASS in both workflows. Quality Gate run `50694610781`: overall FAIL (59 passed, 1 failed, 5 skipped), one out-of-scope Roles/Users popup failure at `smoke.spec.ts:3719`. Counter Quality run `50694610788`: overall FAIL (57 passed, 2 failed, 6 skipped), the same Roles/Users failure plus unrelated mock-only Counter barcode/location failure at `smoke.spec.ts:2463`.
+- **CI PREREQUISITES:** Deno type-check, Pages allowlist build, Playwright discovery and Chromium install all PASS. Do not mark either full workflow green.
+- **OWNER ACCEPTANCE:** `CLICK_OK` remains PENDING for a manual visual check of the new Team Now modal. Counter empty/assigned Today acceptance from D2-FIX-2 also remains pending.
+- **EDGE:** `counting-provision-member` ACTIVE v16, `verify_jwt=true`; unchanged by D3-FIX.
+- **REPORT:** `Reports/TASK_D3_FIX_ROLE_BREAKDOWN.md`.
+- **NEXT STEP:** Owner manual `CLICK_OK` on Admin Overview → فريقك الآن → role table; do not modify Roles/Users or Counter barcode paths as part of this task.
 ---
  
 ## 1. BUSINESS (WHAT WE ARE)

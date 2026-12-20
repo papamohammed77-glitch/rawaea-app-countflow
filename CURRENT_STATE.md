@@ -8112,3 +8112,50 @@ No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B 
 - **NEXT STEP:** Owner visual confirmation (`CLICK_OK`) for Counter login → empty Today (or assigned Today) and Admin Overview Team Now.
 - **REPORT:** `Reports/TASK_D2_FIX_2_AND_D3_REPORT.md`.
 - **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20.
+
+---
+
+## TASK D3-FIX — TEAM NOW ROLE BREAKDOWN — 2026-12-21
+
+**Disposition: IMPLEMENTED. Target SQL QA, Unit/Source and Admin Overview E2E pass. Full workflows remain FAIL because of other scoped tests listed below. Owner visual acceptance is pending.**
+
+### Main and commits
+
+- Repository `papamohammed77-glitch/rawaea-app-countflow`; main only.
+- Functional commit: `d2c7264c8ad39b5af9bdc8d8fa02de6bdc4dbd82` — `feat(overview): modal shows role breakdown (counters/supervisors/auditors)`.
+- Test-contract correction: `14dedee4388a3b7755daf37bdcdd0e0bca6a3f01` — replaces obsolete assertions for the previous modal and preserves the new single-table contract.
+- Source head before documentation closeout: `14dedee4388a3b7755daf37bdcdd0e0bca6a3f01`.
+
+### Implemented behavior
+
+- `getOverviewAssignmentModel()` adds `counts.byRole.counters`, `counts.byRole.supervisors` and `counts.byRole.auditors`, each containing `running` and `unassigned`.
+- Role is resolved from `count_roles.role_key` using `role_id`, with `count_members.role` as fallback. Active assignment status (`assigned` or `active`) is matched to the specific active membership ID.
+- Standalone/removed-only active Owner-visible accounts use the verified `count_user_directory()` default role.
+- Role groups are unique by user within each role. The global population remains unique by user across all roles. Custom/unmapped roles are not force-classified into the three requested buckets.
+- Existing global fields `running`, `unassigned`, and `paused`, plus the existing global `#overviewTeamText` rendering at `countflow-admin.html:3035`, were not changed. The original optional paused suffix is preserved.
+- `renderOverviewTeamDetails()` at `countflow-admin.html:3078–3094` now renders exactly one compact table: عدادات / مشرفون / مراقبون. Row متوقفون appears only when paused > 0. The previous close, backdrop and Escape handlers are unchanged.
+
+### QA — SQL fixture and cleanup
+
+- Created QA project `QA_D3FIX_20261221_01`, id `f079f0cc-a8e0-4de2-b35e-9747a6bda89a`.
+- Four QA member roles: available Counter, assigned Counter, Supervisor, Auditor. The automatic project-bootstrap Owner membership was removed at cleanup and is excluded by the inspected `count_project_member_directory_v2` function.
+- The first assignment insert was rejected by the existing trigger with `COUNT_ASSIGNMENT_ALL_LOCATIONS_REQUIRES_OPERATION_ROOT`. The trigger/function and schema were inspected; a site root was created and linked to the session, after which the one assignment was accepted.
+- Verified SQL values: global 4 active / 1 running / 3 unassigned; counters 1 running / 1 unassigned; supervisors 0 / 1; auditors 0 / 1.
+- Deleted assignment, session, all five memberships, site location, audit rows and project. Final SQL checks: QA projects=0, members=0, sessions=0, assignments=0, locations=0, audit rows=0, teams=0, team members=0.
+- No Auth identities, new tables, schema changes or database function/trigger changes.
+- SQL fixture data was verified through SQL; the role-table rendering was verified through the deterministic Playwright mock E2E. They were not represented as a single authenticated Owner-browser QA session.
+
+### Source and browser test results
+
+- Unit/Source: **315/315 PASS** in both CI workflows.
+- Admin Overview target browser E2E `tests/e2e/smoke.spec.ts:3371` (table rows, column headings and unchanged global summary): **PASS** in both workflows.
+- Quality Gate run `50694610781`: **FAIL**, 59 passed / 1 failed / 5 skipped. The only failure is Roles/Users at `smoke.spec.ts:3719` (SweetAlert popup absent).
+- Counter Quality run `50694610788`: **FAIL**, 57 passed / 2 failed / 6 skipped. Failures: same Roles/Users at `smoke.spec.ts:3719`, and unrelated mock-only Counter barcode/location at `smoke.spec.ts:2463` (`#location` expected `qa-counter-location`, received empty).
+- Deno type-check, Pages allowlist build, Playwright discovery and Chromium installation: **PASS**.
+- No Roles/Users code, Counter barcode path, Operations, Clients, P1 or Task B changes.
+
+### Owner acceptance
+
+- `CLICK_OK`: **PENDING**. The Owner must visually open Admin Overview → فريقك الآن → تفصيل الفريق والمهام and approve the visible role table. The prior D2-FIX-2 empty/assigned Today visual acceptance also remains pending.
+- Report: `Reports/TASK_D3_FIX_ROLE_BREAKDOWN.md`.
+- Last updated: Lead CTO — 2026-12-21.
