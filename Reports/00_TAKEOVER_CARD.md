@@ -5,9 +5,9 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** UNKNOWN — TASK D2 Users UI + Unlink PART 2/2 — Manage modal implemented; CI/live QA/Owner CLICK_OK pending (2026-12-20).
-- **LATEST MAIN HEAD BEFORE D2 PART 2:** `4b8656e109543009b862eabb74201a5f9e9cb5f1`; branch `main` only.
-- **LAST APP/QA IMPLEMENTATION COMMIT BEFORE D2 PART 2:** `4b8656e109543009b862eabb74201a5f9e9cb5f1` (D2 Commit 1 Edge action; Commit 2 UI is the current commit).
+- **LAST LVE:** UNKNOWN — TASK D2 closure — Edge v15 deployed; live Golden QA blocked; CI browser E2E failing; Owner CLICK_OK pending (2026-12-20).
+- **LATEST VERIFIED MAIN HEAD BEFORE THIS DOC-ONLY CLOSURE COMMIT:** `8d551491a59d8e76f117c07818e6f915533c5793`; branch `main` only.
+- **D2 IMPLEMENTATION COMMITS:** Edge action `4b8656e109543009b862eabb74201a5f9e9cb5f1`; UI `005b4501adb87de19973d497ed1b593b5bd3e3f0`; test correction `8d551491a59d8e76f117c07818e6f915533c5793`.
 - **D-PRE REPORT:** `Reports/D_PRE_OPERATIONS_LINK_AUDIT.md`.
 - **D-PRE DATA:** 3 projects; 9 memberships; 7 distinct users. Six account-directory rows each have one active membership in `CF-CLIENT-CLIENT-000001`.
 - **D-PRE VERDICT:** DATA — project has 0 sessions; no linked count_assignments; source correlation is by user_id, membership id and project_id.
@@ -16,10 +16,10 @@
 - **TASK B:** CLOSED; not modified.
 - **TASK C1:** COMPLETE — Owner decision pending; not modified.
 - **TASK D1:** COMPLETE — Owner decision pending (Option 1/2); not modified.
-- **QA / CI:** Commit 1 CI passed (Quality Gate 50562552259; Counter Quality 50562552401). Commit 2 first CI runs failed on two stale unit assertions (309/311); follow-up assertion correction committed; rerun pending. No live QA fixtures; QA_D2 count = 0; Owner CLICK_OK pending.
-- **NEXT STEP:** Complete D2 commit 2/2 (unified Users Manage modal + row click + unlink UI/tests), then authenticated QA/cleanup and Owner CLICK_OK. No database schema change.
-- **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (PART 1/2).
-- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2 Edge unlink action part 1/2).
+- **QA / CI:** Edge `counting-provision-member` deployed and verified ACTIVE v15 (`verify_jwt=true`, deployed SHA256 `c69f1c1fcc8a6e6a0cc17de1f7f1340fad587b079019079b7c2d12935caf4ba8d`). CI on `8d551491a59d8e76f117c07818e6f915533c5793`: Quality Gate 50563615184 and Counter Quality 50563615189 both overall FAIL; both unit/source suites 311/311 PASS; browser E2E has 2 failures each. Live Golden QA BLOCKED because SQL context is postgres/auth.uid NULL and connected browser tooling is read-only. QA_D2 counts = 0 in auth.users, count_user_accounts, count_members, count_audit_log, count_user_audit_log; no fixtures were created and no audit row was verified. Owner CLICK_OK pending.
+- **NEXT STEP:** Owner performs manual row-click / إدارة / modal / unlink visual check and supplies CLICK_OK. Live Golden QA requires an authenticated Owner invocation path; do not simulate Owner via postgres SQL. CI browser failures remain open. No DB schema changes.
+- **LAST REPORT:** `Reports/TASK_D2_USERS_UI_REPORT.md` (D2 Edge deployment / live QA / CI closure update).
+- **Last Updated By:** Lead CTO (ChatGPT) — 2026-12-20 (D2 closure execution; Edge v15 verified; Golden QA blocked; CI browser E2E fail).
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
@@ -151,3 +151,12 @@ At the end of every commit (before push to `main`):
 ```
 
 ---
+
+
+### TASK D2 CLOSURE — 2026-12-20
+- Edge deployed and post-deploy source-verified: `counting-provision-member` v15; `unlink_membership` present; JWT verification remains enabled.
+- Live QA not run: no authenticated Owner Edge invocation path available. QA_D2 rows are 0 because no fixture was created; no audit row exists to verify.
+- CI run 50563615184: 311/311 unit/source pass; browser 55 pass / 2 fail / 5 skipped; overall FAIL.
+- CI run 50563615189: 311/311 unit/source pass; browser 54 pass / 2 fail / 6 skipped; overall FAIL.
+- Owner CLICK_OK remains pending. Production Owner page snapshot shows the new Manage button, but row click/modal/unlink was not performed.
+- Detailed evidence: `Reports/TASK_D2_USERS_UI_REPORT.md`; current state: `CURRENT_STATE.md`.

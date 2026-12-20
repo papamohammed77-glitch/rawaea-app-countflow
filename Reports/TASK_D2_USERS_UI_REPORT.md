@@ -95,3 +95,84 @@ Commit 2 changes only `countflow-admin.html`, the specified Unit/E2E tests, this
 - All other source/unit assertions in the run passed: 309/311. Edge type-check passed. Browser and Pages steps were skipped because the source/unit step failed early.
 - This follow-up commit changes only `tests/unit/countflow-quality.test.mjs` plus state/report documents; no app or Edge source is changed.
 - CI rerun on this follow-up commit is required before recording PASS.
+
+
+---
+
+## TASK D2 CLOSURE UPDATE — 2026-12-20
+
+### 1. Edge deployment
+
+<badge>PASS</badge> The existing `main` Edge source was deployed to `rawaea-staging` without editing the source in this closure task.
+
+| Item | Verified value |
+|---|---|
+| Main source HEAD | `8d551491a59d8e76f117c07818e6f915533c5793` |
+| Source path | `functions/counting-provision-member/index.ts` |
+| Source Git blob | `9ee6a3e3ee2617369313ed83d39ff5d41215a87a` |
+| Supabase project | `hfzznsiprnwkpayskzhu` |
+| Function | `counting-provision-member` |
+| Deployed version | **15** |
+| Status | `ACTIVE` |
+| JWT verification | `true` |
+| Deployed bundle SHA256 | `c69f1c1fcc8a6e6a0cc17de1f7f1340fad587b079019079b7c2d12935caf4ba8d` |
+
+Post-deployment `get_edge_function` retrieval confirmed that version 15's deployed `index.ts` includes `action === "unlink_membership"`.
+
+### 2. Live Golden QA
+
+<badge color="warning">BLOCKED — NOT RUN</badge>
+
+The live action could not be called with an authenticated Owner identity from the connected tools:
+
+- SQL execution is under `postgres`; verified values were `current_user=postgres` and `auth.uid()=NULL`.
+- The connected Browser integration exposes read-only tab listing/context retrieval only. It cannot execute the unlink UI or invoke the Edge endpoint with the Owner's current JWT.
+- No Owner credential or token was retrieved or synthesized. No role/JWT impersonation was attempted.
+
+Consequently:
+- No `QA_D2_` Auth account or project membership was created.
+- `unlink_membership` was **not** invoked against live QA data.
+- No `member.unlinked` audit row was created or verified.
+- Owner-protection and last-active-supervisor guards are present in the deployed source, but their runtime behavior was **not** live-tested.
+- SQL read-only counts confirmed zero QA-tagged rows:
+
+| Table | QA_D2 rows |
+|---|---:|
+| `auth.users` | 0 |
+| `count_user_accounts` | 0 |
+| `count_members` | 0 |
+| `count_audit_log` | 0 |
+| `count_user_audit_log` | 0 |
+
+These counts are zero because no QA fixtures were created; no cleanup DELETE was run. No database writes or schema changes occurred.
+
+### 3. CI on test-correction commit
+
+Both runs checked commit `8d551491a59d8e76f117c07818e6f915533c5793`:
+
+| Workflow | Run | Unit/source | Browser E2E | Overall |
+|---|---:|---:|---:|---|
+| Quality Gate | [50563615184](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50563615184) | 311/311 PASS | 55 passed · 2 failed · 5 skipped | **FAIL** |
+| Counter Quality | [50563615189](https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/50563615189) | 311/311 PASS | 54 passed · 2 failed · 6 skipped | **FAIL** |
+
+Browser failure evidence:
+1. `roles and users E2E edits a functional role from its row, then manages custom roles and accounts separately` — row click did not produce the expected `.swal2-popup` at `smoke.spec.ts:3798`.
+2. `Owner Users Manage modal dispatches unlink_membership and reflects removed status with NULL audit actor` — expected synthetic account row `[data-user-row="qa-d2-owner-ui-user"]` was absent from the production page at `smoke.spec.ts:3925`.
+
+App script validation, allowlisted Pages build validation, Playwright discovery, Chromium installation, and Edge source type-check passed. The overall workflows remain failed because the browser tests failed. No test code was changed during closure.
+
+### 4. Owner CLICK_OK
+
+Read-only context from the authenticated production Owner tab shows the Users directory and a single `إدارة` button on account rows. This confirms the published page exposes the new Manage entry point, but does **not** prove row-click behavior, modal contents, or unlink action behavior. The browser connector cannot click controls. Owner visual acceptance remains:
+
+`CLICK_OK: manage=[PENDING], modal=[PENDING], unlink=[PENDING]`
+
+### Closure result
+
+- Edge deployed: **PASS — v15**.
+- Live Golden QA: **BLOCKED / NOT RUN**.
+- CI: **FAIL** — unit/source 311/311 pass; browser E2E failures recorded above.
+- QA_D2 rows remaining: **0** in all five checked tables; audit row not created/not verified.
+- Owner CLICK_OK: **PENDING**.
+
+No application/Edge source changes, no test source changes, no SQL writes, no new tables, and no schema changes were made in this closure update.
