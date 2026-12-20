@@ -103,9 +103,13 @@
 .cf-overview-team-dialog .dialog-card{width:min(420px,100%);max-height:none;overflow:visible}
 .cf-overview-team-dialog .headrow{align-items:center}
 .cf-overview-team-dialog .headrow h3{margin:0;font-size:17px}
-.cf-overview-team-detail-list{display:grid;gap:8px}
-.cf-overview-team-detail-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:11px;background:#fff;color:var(--ink);font-size:13px;font-weight:800}
-.cf-overview-team-detail-row strong{font-variant-numeric:tabular-nums}
+.cf-overview-team-detail-list{width:100%;overflow-x:auto}
+.cf-overview-team-breakdown{width:100%;border-collapse:collapse;table-layout:fixed;background:#fff;color:var(--ink);font-size:12px}
+.cf-overview-team-breakdown th,.cf-overview-team-breakdown td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:center;overflow-wrap:anywhere}
+.cf-overview-team-breakdown thead th{background:#f8fafc;color:var(--muted);font-size:11px;font-weight:850}
+.cf-overview-team-breakdown tbody th{text-align:right;font-weight:850}
+.cf-overview-team-breakdown tbody td{font-weight:850;font-variant-numeric:tabular-nums}
+.cf-overview-team-breakdown tbody tr:last-child th,.cf-overview-team-breakdown tbody tr:last-child td{border-bottom:0}
 .cf-overview-attention-panel{padding:0;border:1px solid var(--line);border-radius:15px;background:#fff;box-shadow:var(--shadow);overflow:hidden}
 .cf-overview-attention-list{display:grid}
 .cf-overview-attention-row{display:grid;grid-template-columns:minmax(0,2fr) minmax(76px,.55fr) minmax(100px,.7fr) 66px;align-items:center;gap:12px;padding:12px 15px;border-bottom:1px solid #eef2f6}
@@ -424,7 +428,7 @@
      <div id="overviewTeamDetailsModal" class="dialog-backdrop hidden cf-overview-team-dialog" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="overviewTeamDetailsTitle">
       <div class="dialog-card">
        <div class="headrow"><div><h3 id="overviewTeamDetailsTitle">تفصيل الفريق والمهام</h3></div><button id="overviewTeamDetailsClose" type="button" class="soft">إغلاق</button></div>
-       <div id="overviewTeamDetailsContent" class="cf-overview-team-detail-list" role="list"><div class="empty">جارٍ تجهيز بيانات الفريق…</div></div>
+       <div id="overviewTeamDetailsContent" class="cf-overview-team-detail-list"><div class="empty">جارٍ تجهيز بيانات الفريق…</div></div>
       </div>
      </div>
      <div class="cf-overview-section-heading"><h3>تحتاج انتباهك</h3><button id="overviewShowAllAttention" class="cf-overview-show-all" type="button">عرض الكل</button></div>
@@ -2928,17 +2932,49 @@ async function commitClientCatalogImport(){
   }
   const activePeople=new Set([...globalPeople.values()].filter(person=>person.active).map(person=>person.id));
   const pausedPeople=new Set([...globalPeople.values()].filter(person=>!person.active&&person.paused).map(person=>person.id));
-  const activeAssignmentPeople=new Set();
+  const activeAssignmentPeople=new Set(),activeAssignmentMemberIds=new Set();
   for(const assignment of state.allAssignments||[]){
    if(!['assigned','active'].includes(assignment.status))continue;
    const member=globalMemberById.get(assignment.member_id);
    if(!member||member.status!=='active')continue;
    const personId=member.user_id||member.id;
-   if(activePeople.has(personId))activeAssignmentPeople.add(personId);
+   if(activePeople.has(personId)){
+    activeAssignmentPeople.add(personId);
+    activeAssignmentMemberIds.add(member.id);
+   }
   }
+  // Role buckets use project membership roles and assignment membership IDs; global totals remain person-deduplicated.
+  const rolePeople={
+   counter:{people:new Set(),running:new Set()},
+   supervisor:{people:new Set(),running:new Set()},
+   auditor:{people:new Set(),running:new Set()}
+  };
+  const roleKeyById=new Map((state.roles||[]).map(role=>[role.id,role.role_key]));
+  for(const member of membershipRows){
+   if(member.status!=='active')continue;
+   const personId=member.user_id||member.id;
+   if(!activePeople.has(personId))continue;
+   const roleKey=roleKeyById.get(member.role_id)||member.role;
+   const bucket=rolePeople[roleKey];
+   if(!bucket)continue;
+   bucket.people.add(personId);
+   if(activeAssignmentMemberIds.has(member.id))bucket.running.add(personId);
+  }
+  // Owner-visible standalone / removed-only accounts use their verified directory default role.
+  for(const account of accountRows){
+   if(!account.user_id||account.status!=='active'||!globalPeople.get(account.user_id)?.accountOnly)continue;
+   const roleKey=account.role_key||roleKeyById.get(account.role_id);
+   const bucket=rolePeople[roleKey];
+   if(bucket&&activePeople.has(account.user_id))bucket.people.add(account.user_id);
+  }
+  const byRole={
+   counters:{running:rolePeople.counter.running.size,unassigned:Math.max(0,rolePeople.counter.people.size-rolePeople.counter.running.size)},
+   supervisors:{running:rolePeople.supervisor.running.size,unassigned:Math.max(0,rolePeople.supervisor.people.size-rolePeople.supervisor.running.size)},
+   auditors:{running:rolePeople.auditor.running.size,unassigned:Math.max(0,rolePeople.auditor.people.size-rolePeople.auditor.running.size)}
+  };
   const counts={eligible:activePeople.size,active:activePeople.size,running:activeAssignmentPeople.size,
    planned:0,paused:pausedPeople.size,review:0,integrity:0,
-   unassigned:Math.max(0,activePeople.size-activeAssignmentPeople.size)};
+   unassigned:Math.max(0,activePeople.size-activeAssignmentPeople.size),byRole};
   // Preserve the operational "Other" bucket from planned/review/integrity counting assignments.
   for(const person of people.values())if(['planned','review','integrity'].includes(person.status))counts[person.status]++;
   return {people,counts,globalPeople,globalMemberById,activePeople,pausedPeople,activeAssignmentPeople,unknownEligibilityMemberships,activeTeams:activeTeamIds.size,activeCounterTeamMemberships:activeCounterTeamMemberships.length,counterTeamPeople:counterTeamPeople.size,teamById,sessionsById,eligibleMembershipById,teamMembers:state.allTeamMembers||[],allAssignments:state.allAssignments||[],teamScopeProjectIds:state.teamScopeProjectIds||[],membershipRows,membershipPeople,membershipCounts,accountRows,accountCounts,accountByUserId};
@@ -3047,15 +3083,15 @@ async function commitClientCatalogImport(){
     content.innerHTML='<div class="cf-overview-empty" role="alert">تعذر التحقق من بيانات الفريق ضمن الصلاحيات الحالية.</div>';
     return;
    }
-   const counts=model.counts||{},fmt=value=>Number(value||0).toLocaleString('ar-EG');
-   const other=(Number(counts.planned)||0)+(Number(counts.review)||0)+(Number(counts.integrity)||0);
-   const rows=[
-    ['يعملون',counts.running],
-    ['متاحون (بلا إسناد)',counts.unassigned]
+   const counts=model.counts||{},byRole=counts.byRole||{},fmt=value=>Number(value||0).toLocaleString('ar-EG');
+   const roleRows=[
+    ['عدادات',byRole.counters||{}],
+    ['مشرفون',byRole.supervisors||{}],
+    ['مراقبون',byRole.auditors||{}]
    ];
-   if(Number(counts.paused)>0)rows.push(['متوقفون',counts.paused]);
-   if(other>0)rows.push(['أخرى (مخططة / مراجعة)',other]);
-   content.innerHTML=rows.map(([label,value])=>'<div class="cf-overview-team-detail-row" role="listitem"><span>'+label+':</span><strong>'+fmt(value)+'</strong></div>').join('');
+   const roleMarkup=roleRows.map(([label,bucket])=>'<tr><th scope="row">'+label+'</th><td>'+fmt(bucket.running)+'</td><td>'+fmt(bucket.unassigned)+'</td></tr>').join('');
+   const pausedMarkup=Number(counts.paused)>0?'<tr><th scope="row">متوقفون</th><td>—</td><td>'+fmt(counts.paused)+'</td></tr>':'';
+   content.innerHTML='<table class="cf-overview-team-breakdown" aria-label="تفصيل الفريق حسب الفئة"><thead><tr><th scope="col">الفئة</th><th scope="col">يعملون</th><th scope="col">متاحون</th></tr></thead><tbody>'+roleMarkup+pausedMarkup+'</tbody></table>';
   }
 
  function renderGlobalOperations(){

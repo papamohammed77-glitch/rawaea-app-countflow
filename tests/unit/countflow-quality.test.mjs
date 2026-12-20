@@ -1683,6 +1683,45 @@ test("Team Now uses global active people, active assignments and standalone acco
  assert.equal(counts.paused,1);
 });
 
+test("Team Now role buckets classify counters, supervisors and auditors without changing global totals", () => {
+ const admin=read("countflow-admin.html");
+ const eligibilityStart=admin.indexOf("function overviewCountEligibility(member)");
+ const modelStart=admin.indexOf("function getOverviewAssignmentModel()",eligibilityStart);
+ const renderStart=admin.indexOf("function renderAdminOverview()",modelStart);
+ const helpers=admin.slice(eligibilityStart,modelStart);
+ const model=admin.slice(modelStart,renderStart);
+ const qaHelper="function isOverviewQaProject(record){\n  const hasMarker=value=>/^QA(?:[_\\s-]|P\\d|$)/i.test(String(value||'').trim());\n  const code=record?.code??record?.project_code,name=record?.name??record?.project_name;\n  return hasMarker(code)&&hasMarker(name);\n}";
+ const state={
+  platformOwner:true,accountDirectoryReady:false,user:{id:"owner"},
+  projects:[{id:"p",name:"Team Role Fixture",code:"CF-TEAM-ROLE"}],
+  allMembers:[
+   {id:"m-counter-available",user_id:"u-counter-available",project_id:"p",status:"active",role:"counter",role_id:"counter",application_permissions:["app.counter.access"]},
+   {id:"m-counter-running",user_id:"u-counter-running",project_id:"p",status:"active",role:"counter",role_id:"counter",application_permissions:["app.counter.access"]},
+   {id:"m-supervisor",user_id:"u-supervisor",project_id:"p",status:"active",role:"supervisor",role_id:"supervisor",application_permissions:["app.supervisor.access"]},
+   {id:"m-auditor",user_id:"u-auditor",project_id:"p",status:"active",role:"auditor",role_id:"auditor",application_permissions:["app.monitoring.access"]}
+  ],
+  allAccounts:[],
+  roles:[
+   {id:"counter",role_key:"counter",scope:"project",client_id:null,is_active:true},
+   {id:"supervisor",role_key:"supervisor",scope:"project",client_id:null,is_active:true},
+   {id:"auditor",role_key:"auditor",scope:"project",client_id:null,is_active:true}
+  ],
+  permissions:[],rolePermissions:new Map(),
+  allSessions:[{id:"s",project_id:"p",status:"active"}],
+  allAssignments:[{id:"a",project_id:"p",session_id:"s",member_id:"m-counter-running",status:"assigned"}],
+  allTeams:[],allTeamMembers:[],teamScopeProjectIds:["p"]
+ };
+ const code=qaHelper+"\n"+helpers+"\n"+model+"\ngetOverviewAssignmentModel().counts";
+ const counts=vm.runInNewContext(code,{state,Map,Set,Number,Object,String,Array,Boolean,Math});
+ assert.equal(counts.active,4);
+ assert.equal(counts.running,1);
+ assert.equal(counts.unassigned,3);
+ assert.equal(JSON.stringify(counts.byRole),JSON.stringify({
+  counters:{running:1,unassigned:1},
+  supervisors:{running:0,unassigned:1},
+  auditors:{running:0,unassigned:1}
+ }));
+});
 test("Admin Overview uses database-verified assignment states, not employee presence or availability", () => {
  const admin=read("countflow-admin.html");
  assert.match(admin,/function overviewCountEligibility\(member\)/);
@@ -1706,11 +1745,17 @@ test("Admin Overview uses database-verified assignment states, not employee pres
  assert.match(summary,/fmt\(x\.running\)\+' يعملون'/);
  assert.match(summary,/fmt\(x\.unassigned\)\+' متاحون'/);
  assert.match(summary,/if\(x\.paused>0\)teamLine\.push\(fmt\(x\.paused\)\+' متوقف'\)/);
- assert.match(detail,/\['يعملون',counts\.running\]/);
- assert.match(detail,/\['متاحون \(بلا إسناد\)',counts\.unassigned\]/);
- assert.match(detail,/if\(Number\(counts\.paused\)>0\)rows\.push\(\['متوقفون',counts\.paused\]\)/);
- assert.match(detail,/Number\(counts\.planned\)[\s\S]*Number\(counts\.review\)[\s\S]*Number\(counts\.integrity\)/);
- assert.match(detail,/if\(other>0\)rows\.push\(\['أخرى \(مخططة \/ مراجعة\)',other\]\)/);
+ assert.match(renderer,/const rolePeople=/);
+ assert.match(renderer,/const byRole=\{/);
+ assert.match(summary,/fmt\(x\.running\)\+' يعملون'/);
+ assert.match(summary,/fmt\(x\.unassigned\)\+' متاحون'/);
+ assert.match(detail,/const counts=model\.counts\|\|\{\},byRole=counts\.byRole\|\|\{\}/);
+ assert.match(detail,/\['عدادات',byRole\.counters\|\|\{\}\]/);
+ assert.match(detail,/\['مشرفون',byRole\.supervisors\|\|\{\}\]/);
+ assert.match(detail,/\['مراقبون',byRole\.auditors\|\|\{\}\]/);
+ assert.match(detail,/if\(Number\(counts\.paused\)>0\)/);
+ assert.match(detail,/cf-overview-team-breakdown/);
+ assert.doesNotMatch(detail,/أخرى|بلا إسناد/);
  assert.doesNotMatch(summary,/last_seen_at|آخر ظهور|الحضور الميداني/);
 });
 test("Admin overview leaves coverage unavailable when denominator is zero", () => {
@@ -1750,7 +1795,8 @@ test("Team Now modal uses the loaded assignment snapshot while operation-team an
  assert.ok(modalStart>=0&&modalEnd>modalStart,"Team Now modal renderer must exist.");
  const modal=admin.slice(modalStart,modalEnd);
  assert.match(modal,/state\.overviewTeamModel\|\|getOverviewAssignmentModel\(\)/);
- assert.doesNotMatch(modal,/count_session_teams|count_session_team_members|loadGlobalRows\(|db\.from\(|<table\b/);
+ assert.doesNotMatch(modal,/count_session_teams|count_session_team_members|loadGlobalRows\(|db\.from\(/);
+ assert.match(modal,/class="cf-overview-team-breakdown"/);
  assert.match(admin,/id="overviewTeamDetailsModal"/);
  assert.match(admin,/overviewTeamDetails'\)\.onclick=\(\)=>/);
  assert.doesNotMatch(admin,/overviewTeamDetails'\)\.onclick=async/);
@@ -5363,7 +5409,9 @@ test("Overview retains account/membership calculations without rendering the ret
  assert.match(summary,/state\.overviewTeamModel=assignmentModel/);
  assert.doesNotMatch(summary,/accountCounts|membershipCounts|accountRows|membershipRows|حسابات الموظفين في الدليل:|أشخاص بعضوية نشطة بلا سجل في دليل الحسابات|عضويات المشاريع:/);
  assert.match(detail,/const counts=model\.counts\|\|\{\}/);
- assert.doesNotMatch(detail,/accountCounts|membershipCounts|accountRows|membershipRows|دليل حسابات الموظفين|عضويات المشاريع|<table\b|cf-overview-.*-table/);
+ assert.doesNotMatch(detail,/accountCounts|membershipCounts|accountRows|membershipRows|دليل حسابات الموظفين|عضويات المشاريع/);
+ assert.equal((detail.match(/<table\b/g)||[]).length,1);
+ assert.match(detail,/class="cf-overview-team-breakdown"/);
 });
 test("Admin global refresh keeps the last committed snapshot until a complete replacement succeeds", () => {
  const admin=read("countflow-admin.html");
@@ -5479,22 +5527,26 @@ test("Client detail displays persisted branch, store and warehouse records from 
 });
 
 
-test("Overview Team Now summary and short modal use the approved count buckets only", () => {
+test("Overview Team Now keeps the global summary and renders only the role breakdown table", () => {
  const admin=read("countflow-admin.html");
  const start=admin.indexOf("function renderOverviewTeamDetails()");
  const end=admin.indexOf("function renderGlobalOperations()",start);
  assert.ok(start>=0&&end>start,"Overview Team Now modal renderer must exist.");
  const detail=admin.slice(start,end);
+ const summary=admin.slice(admin.indexOf("function renderAdminOverview()"),start);
  assert.match(admin,/aria-controls="overviewTeamDetailsModal">تفصيل الفريق والمهام<\/button>/);
  assert.match(detail,/const model=state\.overviewTeamModel\|\|getOverviewAssignmentModel\(\)/);
- assert.match(detail,/\['يعملون',counts\.running\]/);
- assert.match(detail,/\['متاحون \(بلا إسناد\)',counts\.unassigned\]/);
- assert.match(detail,/if\(Number\(counts\.paused\)>0\)rows\.push\(\['متوقفون',counts\.paused\]\)/);
- assert.match(detail,/const other=\(Number\(counts\.planned\)\|\|0\)\+\(Number\(counts\.review\)\|\|0\)\+\(Number\(counts\.integrity\)\|\|0\)/);
- assert.match(detail,/if\(other>0\)rows\.push\(\['أخرى \(مخططة \/ مراجعة\)',other\]\)/);
- assert.match(detail,/content\.innerHTML=rows\.map/);
- assert.match(detail,/cf-overview-team-detail-row/);
- assert.doesNotMatch(detail,/<table\b|<p\b|count_session_teams|count_session_team_members|loadGlobalRows\(|db\.from\(/);
+ assert.match(summary,/fmt\(x\.running\)\+' يعملون'/);
+ assert.match(summary,/fmt\(x\.unassigned\)\+' متاحون'/);
+ assert.match(detail,/const counts=model\.counts\|\|\{\},byRole=counts\.byRole\|\|\{\}/);
+ assert.match(detail,/\['عدادات',byRole\.counters\|\|\{\}\]/);
+ assert.match(detail,/\['مشرفون',byRole\.supervisors\|\|\{\}\]/);
+ assert.match(detail,/\['مراقبون',byRole\.auditors\|\|\{\}\]/);
+ assert.match(detail,/cf-overview-team-breakdown/);
+ assert.match(detail,/<table\b[\s\S]*?الفئة[\s\S]*?يعملون[\s\S]*?متاحون/);
+ assert.match(detail,/if\(Number\(counts\.paused\)>0\)/);
+ assert.doesNotMatch(detail,/أخرى|بلا إسناد|count_session_teams|count_session_team_members|loadGlobalRows\(|db\.from\(/);
+ assert.equal((detail.match(/<table\b/g)||[]).length,1);
  assert.match(admin,/overviewTeamDetails'\)\.onclick=\(\)=>/);
  assert.match(admin,/overviewTeamDetailsClose'\)\.onclick=\(\)=>/);
  assert.match(admin,/event\.target===\$\('overviewTeamDetailsModal'\)/);
