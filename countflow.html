@@ -582,11 +582,11 @@ async function counterStateDelete(){
   });
  }finally{d.close()}
 }
-function updateCounterSaveState(){const paused=!!localPaused,allowed=session?.status==='active'&&member?.status==='active'&&deviceReady&&!paused;
+function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermission=member?.app_permission==='app.counter.access',allowed=session?.status==='active'&&member?.status==='active'&&hasCounterPermission&&deviceReady&&!paused;
  if($('counterNoSessionHint'))$('counterNoSessionHint').classList.toggle('hidden',!!session);
  if($('recountTasksDisclosure'))$('recountTasksDisclosure').classList.toggle('hidden',document.querySelector('#counterBottomNav button[data-tab="count"]')?.classList.contains('active')!==true);
  $('saveBtn').disabled=!allowed;
- const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||paused;
+ const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused;
  ['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
  updateCounterFastScanUI();updateCounterScanSequenceUI();
  const beforeStart=session?.status==='planned';
@@ -1045,7 +1045,7 @@ function renderTodayView(message){
  empty.classList.toggle('hidden',visibleCount>0);
  if(!visibleCount){
   const hasAssigned=(assignedSessions||[]).length>0;
-  empty.querySelector('strong').textContent=hasAssigned?'لا توجد عملية مسندة تبدأ اليوم':'لا توجد عمليات جرد مسندة إليك حالياً';
+  empty.querySelector('strong').textContent=hasAssigned?'لا توجد عملية مسندة تبدأ اليوم':'لا توجد عمليات مسندة إليك حالياً';
   // The empty-state heading is sufficient; no secondary coaching paragraph is rendered.
  }
  $('todayMessage').textContent=message||'';
@@ -1142,6 +1142,17 @@ function showCounterBootFailure(error){
  $('loginError').textContent='تعذر تشغيل تطبيق مسؤول الجرد بسبب مشكلة في التهيئة أو الاتصال. احتفظنا بجلسة الدخول ولم نسجل خروجك. أعد المحاولة، وإذا استمرت المشكلة استخدم «تبديل الحساب / تسجيل الخروج» ثم حاول مجدداً.';
  $('loginLogoutBtn').classList.remove('hidden');
 }
+async function activateEmptyCounterWorkspace(message='لا توجد عمليات مسندة إليك حالياً'){
+ if(memberChannel){await sb.removeChannel(memberChannel).catch(()=>{});memberChannel=null}
+ cameraStop();resetShelfPhotoDraft();
+ member={id:null,user_id:user?.id||null,project_id:null,status:'active',display_name:user?.email||'مندوب الجرد',app_permission:null};
+ project=null;session=null;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;
+ availableMemberships=[];assignedSessions=[];deviceId=null;deviceReady=false;localPaused=false;
+ clearCounterExpectedBalance();expectedSnapshot=null;expectedRequestSeq++;
+ $('projectSwitch').innerHTML='';$('projectSwitch').classList.add('hidden');$('projectSwitchLabel').classList.add('hidden');
+ $('loginError').textContent='';$('loginLogoutBtn').classList.add('hidden');
+ showApp();renderTodayView(message);renderOperationSwitcher();updateCounterSaveState();
+}
 async function boot(){
  const {data:authState,error:sessionError}=await sb.auth.getSession();
  if(sessionError){
@@ -1153,24 +1164,67 @@ async function boot(){
  const s=authState?.session;
  if(!s){$('loginLogoutBtn').classList.add('hidden');return;}
  user=s.user;
+ // The user's own account row is readable under count_user_accounts_read RLS.
+ // A paused account remains blocked even when the application-membership RPC is empty.
+ const {data:accountRow,error:accountError}=await sb.from('count_user_accounts').select('status').eq('user_id',user.id).maybeSingle();
+ if(accountError){
+  console.error('[CountFlow Counter] account-status lookup failed',{code:accountError.code||null,message:accountError.message||String(accountError)});
+  $('loginError').textContent='تم تسجيل الدخول، لكن تعذر التحقق من حالة الحساب. لم نفتح مساحة العد حتى تكتمل المراجعة؛ أعد المحاولة بعد استقرار الاتصال.';
+  $('loginLogoutBtn').classList.remove('hidden');
+  return;
+ }
+ if(accountRow?.status==='paused'){
+  $('loginError').textContent='هذا الحساب متوقف حالياً. تواصل مع مالك المنصة لإعادة تفعيله قبل استخدام تطبيق العد.';
+  $('loginLogoutBtn').classList.remove('hidden');
+  return;
+ }
  const {data:members,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.counter.access'});
  if(error){
-  console.error('[CountFlow Counter] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
-  $('loginError').textContent='تم التحقق من الدخول، لكن تعذر التحقق من عضوية مسؤول الجرد حالياً. لم يتم تسجيل خروجك؛ تحقق من الاتصال وحاول مجدداً.';
+  console.error('[CountFlow Counter] membership lookup failed',{code:error.code||null,message:error.message||String(error.message)});
+  $('loginError').textContent='تم التحقق من الدخول، لكن تعذر قراءة إسنادات العمليات حالياً. لم نفتح أي عملية؛ حاول مجدداً بعد استقرار الاتصال.';
   $('loginLogoutBtn').classList.remove('hidden');
   return;
  }
  const allowedMemberships=(Array.isArray(members)?members:[])
   .filter(m=>m&&m.id&&m.project_id&&m.status==='active');
- if(!allowedMemberships.length){
-  console.info('[CountFlow Counter] authenticated account has no active project membership for app.counter.access');
-  $('loginError').textContent='تم تسجيل الدخول بنجاح، لكن الحساب غير مرتبط بعضوية نشطة في ملف تكليف تمنحه صلاحية مسؤول الجرد. من النظام الأم افتح المستخدمين، ثم اختر «ربط بتكليف» وحدد ملف التكليف والدور المناسب. احتفظنا بجلسة الدخول؛ أعد المحاولة بعد الربط.';
-  $('loginLogoutBtn').classList.remove('hidden');
-  return;
+ if(allowedMemberships.length){
+  availableMemberships=allowedMemberships.map(m=>({...m,app_permission:'app.counter.access'}));
+ }else{
+  // Relax only the workspace-entry gate. Read the signed-in user's active membership rows
+  // under existing RLS so a member with no active assignment can still see an empty Today.
+  // This fallback does not grant count-entry permission; controls remain locked unless the
+  // permission-bearing membership RPC authorized the app.counter.access scope.
+  let activeMemberRows=[];
+  const {data:ownMembers,error:ownMembersError}=await sb.from('count_members')
+   .select('id,user_id,project_id,display_name,username,role,role_id,status,created_at')
+   .eq('user_id',user.id).eq('status','active').order('created_at',{ascending:true});
+  if(ownMembersError){
+   console.warn('[CountFlow Counter] active membership fallback unavailable; entering empty Today only',ownMembersError);
+  }else{
+   activeMemberRows=(Array.isArray(ownMembers)?ownMembers:[]).filter(m=>m&&m.id&&m.project_id&&m.status==='active');
+  }
+  if(!activeMemberRows.length){
+   await activateEmptyCounterWorkspace();
+   return;
+  }
+  const roleIds=[...new Set(activeMemberRows.map(m=>m.role_id).filter(Boolean))];
+  let grants=[];
+  if(roleIds.length){
+   const {data:roleGrants,error:roleGrantError}=await sb.from('count_role_permissions').select('role_id,permission_code')
+    .in('role_id',roleIds).in('permission_code',['app.counter.access','count.entry.create']);
+   if(roleGrantError)console.warn('[CountFlow Counter] fallback role grants unavailable; count entry remains locked',roleGrantError);
+   else grants=Array.isArray(roleGrants)?roleGrants:[];
+  }
+  const grantCodesByRole=new Map();
+  for(const grant of grants){
+   if(!grantCodesByRole.has(grant.role_id))grantCodesByRole.set(grant.role_id,new Set());
+   grantCodesByRole.get(grant.role_id).add(grant.permission_code);
+  }
+  availableMemberships=activeMemberRows.map(m=>{
+   const codes=grantCodesByRole.get(m.role_id)||new Set();
+   return {...m,app_permission:codes.has('app.counter.access')&&codes.has('count.entry.create')?'app.counter.access':null};
+  });
  }
- // The membership RPC authorizes the user's app scope. RLS intentionally hides project
- // rows from a Counter who has no operation assignment, so project metadata is not a boot dependency.
- availableMemberships=allowedMemberships.map(m=>({...m,app_permission:'app.counter.access'}));
  $('loginError').textContent='';
  $('loginLogoutBtn').classList.add('hidden');
  $('projectSwitch').innerHTML=availableMemberships.map((m,index)=>'<option value="'+m.id+'">ملف التكليف '+(index+1)+'</option>').join('');

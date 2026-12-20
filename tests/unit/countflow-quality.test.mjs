@@ -3224,6 +3224,18 @@ test("application access is permission-driven rather than hard-coded to role enu
   assert.doesNotMatch(monitoring, /\.eq\('role','auditor'\)/);
 });
 
+test("Counter can enter an empty workspace when app membership RPC is empty without weakening account or count-entry permission gates", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /from\('count_user_accounts'\)\.select\('status'\)\.eq\('user_id',user\.id\)\.maybeSingle\(\)/);
+  assert.match(counter, /accountRow\?\.status==='paused'/);
+  assert.match(counter, /from\('count_members'\)[\s\S]*?\.eq\('user_id',user\.id\)\.eq\('status','active'\)/);
+  assert.match(counter, /activateEmptyCounterWorkspace/);
+  assert.match(counter, /member\?\.app_permission==='app\.counter\.access'/);
+  assert.match(counter, /member\?\.app_permission!=='app\.counter\.access'/);
+  assert.match(counter, /لا توجد عمليات مسندة إليك حالياً/);
+  assert.match(counter, /count_my_project_app_memberships/);
+});
+
 test("monitor-only project roles see the live-monitoring label rather than an administration label", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /monitorOnly=a\.some\(x=>x\.controlRead\)&&!hasOperationScope/);

@@ -1275,6 +1275,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     };
     const tables: Record<string, any[]> = {
       count_projects: projectVisibility === "hidden" ? [] : [project], count_sessions: [session], count_members: [member],
+      count_user_accounts: [{ user_id: user.id, status: "active" }],
       count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [],
       count_assignments: assignmentMode === "assigned" ? [
         { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
@@ -1697,7 +1698,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
     await expect(page.locator("#todayView")).toBeVisible();
-    await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات جرد مسندة إليك حالياً");
+    await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات مسندة إليك حالياً");
     await expect(page.locator("#counterWorkbench")).toBeHidden();
     await expect(page.locator("#saveBtn")).toBeDisabled();
     await expect(page.locator("#counterShellOperationName")).toHaveText("لا توجد عملية محددة");
@@ -1710,6 +1711,62 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(mock.reads.some((query: any) => ["count_locations", "count_sessions", "count_entries", "count_products"].includes(query.table))).toBe(false);
     expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
     expect(pageErrors).toEqual([]);
+  });
+
+  test("active unlinked member enters Counter when membership RPC returns no rows and sees empty Today", async ({ page }) => {
+    await installMockCounterSession(page, 0, "none", "none", "hidden");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await expect(page.locator("#todayView")).toBeVisible();
+    await expect(page.locator("#todayEmpty")).toContainText("لا توجد عمليات مسندة إليك حالياً");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    const proof = await page.evaluate(() => ({
+      queries: (window as any).__countflowMockQueryCalls,
+      calls: (window as any).__countflowMockCalls,
+    }));
+    expect(proof.calls.some((call: any) => call.name === "count_my_project_app_memberships")).toBe(true);
+    expect(proof.queries.some((query: any) => query.table === "count_user_accounts" && query.filters.some((filter: any) => filter.column === "user_id" && filter.value === "qa-counter-user"))).toBe(true);
+    expect(proof.queries.some((query: any) => query.table === "count_members" && query.filters.some((filter: any) => filter.column === "status" && filter.value === "active"))).toBe(true);
+    expect(proof.calls.some((call: any) => call.name === "count_touch_presence")).toBe(false);
+  });
+
+  test("paused Counter account remains blocked even when application membership RPC is empty", async ({ page }) => {
+    await installMockCounterSession(page, 0, "none", "none", "hidden");
+    await page.addInitScript(() => {
+      const tables = (window as any).__countflowMockTables;
+      tables.count_user_accounts[0].status = "paused";
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expect(page.locator("#login")).toBeVisible();
+    await expect(page.locator("#loginError")).toContainText("الحساب متوقف");
+    await expect(page.locator("#workspace")).toBeHidden();
+    const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
+    expect(state.sessionActive).toBe(true);
+    expect(state.signOutCount).toBe(0);
+  });
+
+  test("active member with assignments still sees Today operations when membership RPC returns no rows", async ({ page }) => {
+    await installMockCounterSession(page, 0, "none", "assigned", "hidden");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    const card = page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText("QA Counter Session");
+    const proof = await page.evaluate(() => ({
+      calls: (window as any).__countflowMockCalls,
+      reads: (window as any).__countflowMockQueryCalls,
+    }));
+    expect(proof.reads.some((query: any) => query.table === "count_assignments")).toBe(true);
+    expect(proof.calls.some((call: any) => call.name === "count_my_project_app_memberships")).toBe(true);
   });
 
   test("planned assigned operation appears but does not load locations, touch presence, or enable counting", async ({ page }) => {
