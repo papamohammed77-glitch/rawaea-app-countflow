@@ -5,21 +5,19 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK E1 — Items tab study + plan completed (read-only); verbatim source excerpts saved. No app code or database changes.
-- **LATEST VERIFIED MAIN HEAD BEFORE E1 DOCS CLOSEOUT:** `581a8ccaaadee4f1e918e5054ad7e09b90bf28d9`; branch `main` only.
-- **STUDY STATUS:** Items architecture = `count_catalog_products` + `count_client_products` + project `count_products`; existing `items` table is not referenced by CountFlow Admin.
-- **IDENTITY:** primary and unit barcodes are guarded by identity-sync trigger and GLOBAL/CLIENT/PROJECT uniqueness checks; save uses `count_resolve_item_identity_scoped` + `count_upsert_item_unified`.
-- **UNITS / CATEGORIES:** units are JSONB `units` / `units_override`; no `count_product_units` table. Category is text; no category table found.
-- **IMPORT:** client import uses `count_upsert_items_chunk`; project import uses batch/stage/commit RPCs. No Items Edge Function found.
-- **UI GAPS:** no delete handler; exports are CSV; global export button missing; project export button has no event binding in inspected source. Do not assume export works.
-- **DATABASE:** `count_products_master`, `count_product_units`, `count_project_products`, category table NOT FOUND. No schema writes, QA data or Edge changes.
-- **OPTIONS:** 1) incremental UI simplification (recommended, low–medium risk); 2) split linked/unlinked flows (higher risk). Implementation awaits Owner.
-- **OWNER QUESTION:** may shared canonical master remain an invisible identity layer, or must product data be independent per client/unlinked? Confirm CSV vs XLSX export.
-- **CARD CROSS-REFERENCE:** barcode identity rule is §3 #1 here; §3 #10 is simple UX.
-- **REPORT:** `Reports/admin_sections5/ITEMS_STUDY_AND_PLAN.md`.
-- **CODE EXCERPTS:** `Reports/admin_sections5/ITEMS_CODE/` — 15 excerpts + INDEX; each excerpt ≤250 source lines.
-- **NEXT STEP:** Owner picks Option 1 or 2 and clarifies shared-master meaning/export format. No app source or DB changes in E1.
+- **LAST LVE:** TASK E3 — Items Tab Quick Health Check completed (READ-ONLY); report committed. Three functional gaps identified; no application or database changes.
+- **SOURCE MAIN HEAD REVIEWED:** `c60cb97185509dce47406efd30f454643385feed`; branch `main` only.
+- **IMPORT:** `count_create_import_batch`, `count_stage_import_rows`, `count_commit_import_batch`, and `count_upsert_items_chunk` exist in `pg_proc`; UI arguments/signatures match. No Items import Edge Function. Legacy `.xls` preview/commit format mismatch confirmed.
+- **SAVE:** `count_resolve_item_identity_scoped` + `count_upsert_item_unified` exist with matching signatures; form submit is wired.
+- **UNITS:** JSONB arrays (`count_catalog_products.units`, `count_client_products.units_override`, `count_products.units`); `count_product_units` NOT FOUND. Removed UOM barcode aliases are not reconciled by inspected trigger.
+- **BARCODES:** database UNIQUE indexes + GLOBAL/CLIENT/PROJECT trigger validation; not UI-only.
+- **IMAGES:** private `counting-product-images`; master catalog upload/sign/delete path exists. Project uploader helper is uncalled; project-prefix DELETE policy NOT FOUND.
+- **EXPORT:** `catalogExport` global control NOT FOUND; `projectCatalogExport` has no event binding. CSV handlers exist but are unreachable through these controls.
+- **REPORT:** `Reports/ITEMS_HEALTH_CHECK.md` — 2026-12-21.
+- **VERDICT:** 3 confirmed functional gaps (.xls import, export controls, project-image helper/path); core save/upsert and master-image path structurally healthy. Critical issues: NONE.
+- **NEXT STEP:** Await Owner decision on XLS support, export format/wiring, retained historical UOM aliases, and project-image upload/delete requirements. No fixes in E3.
 - **Last Updated By:** Lead CTO — 2026-12-21.
+
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.

@@ -8194,3 +8194,41 @@ No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B 
 - DB evidence was metadata/function/policy/trigger/index and storage inspection only; no QA data writes or fixtures.
 - Unit/E2E/Playwright/Golden QA not run, as required by E1.
 - Next: Owner picks Option 1 or Option 2 and resolves shared-master semantics.
+
+---
+
+## TASK E3 — ITEMS TAB QUICK HEALTH CHECK — 2026-12-21
+
+**Disposition: READ-ONLY HEALTH CHECK COMPLETE / ISSUES FOUND.** Reviewed current `main` source head `c60cb97185509dce47406efd30f454643385feed`; Supabase project `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+
+### 1. Import path
+- Client/global catalog import calls `count_upsert_items_chunk(p_client_id uuid, p_rows jsonb)` at `countflow-admin.html:1985–1999`; batches are capped at 500 (2045–2087).
+- Project/operation batch import calls `count_create_import_batch(p_project_id uuid, p_session_id uuid, p_source_name text, p_source_format text, p_source_checksum text) → uuid`, `count_stage_import_rows(p_batch_id uuid, p_rows jsonb, p_row_offset integer) → jsonb`, and `count_commit_import_batch(p_batch_id uuid) → jsonb` at 2245, 2252, 2193, and operation path 3657, 3665, 3673. All signatures confirmed in `pg_proc`.
+- No Items import Edge Function or invocation. No TODO/FIXME/commented-out import handler found in lines 1660–2380; one explanatory comment at 2090.
+- **BUG:** `.xls` is parsed by SheetJS at 1822–1828 but mapped to `sourceFormat='xlsx'` at 2183; commit calls XLSX ZIP reader at 2280, which expects `xl/workbook.xml` (1785–1804). Legacy XLS preview can pass while commit fails.
+
+### 2. Save/upsert
+- `count_resolve_item_identity_scoped` call at 4252–4259; `count_upsert_item_unified({p_payload})` at 4348. Public pg_proc signatures match the seven resolver args and one JSONB upsert arg.
+- Form submit is wired to `saveItemFromEditor` at 4430–4431 and binding initialization at 5494. `count_upsert_items_chunk` is active in client import, not dead code. No TODO/FIXME in save handler.
+
+### 3. Units
+- `count_product_units` table **NOT FOUND** (`to_regclass` returned NULL). Units are JSONB: `count_catalog_products.units`, `count_client_products.units_override`, `count_products.units`.
+- UI reads unit rows at 4210–4229 and sends complete `item.units` array at 4340–4348. Add/update/remove are array replacement operations; DB `normalize_product_units` validates/normalizes. Project unit-change trigger blocks edits during open counts.
+- Identity-sync inserts alternate barcodes into `count_catalog_product_identifiers`; no matching alias reconciliation/delete path was found. Old unit barcode may remain a historical alias after removal; intent needs Owner decision.
+
+### 4. Barcode uniqueness
+- Confirmed DB UNIQUE indexes: `count_catalog_products_barcode_ci_uq`, `count_catalog_identifiers_barcode_global_uq`, `count_client_products_barcode_uq`, `count_products_project_barcode_uq`.
+- Master/client/project guard triggers invoke validation; `assert_unique_product_barcodes` checks primary and alternate-unit codes by GLOBAL/CLIENT/PROJECT scope. Duplicate protection is database-enforced, not UI-only.
+
+### 5. Images
+- Bucket `counting-product-images` exists and is private; storage limit 5MB. Master editor enforces JPEG/PNG up to 1MB.
+- Master path `catalog/products/{id}/{uuid}.jpg|png`: upload 4360–4365, DB setter RPC 4367–4369, signed URL 4293–4295 / 5343–5347, safe deletion 4304–4314 and cleanup call 4373–4378. Master DELETE policy exists.
+- Project path helper `uploadProductImage` at 4482–4490 has no call site (full-source search returned only its declaration). Project-prefix Storage DELETE policy **NOT FOUND**; inspected `pg_policies` for `counting-product-images` and found only the master catalog delete policy. Project helper/path is unconnected/incomplete.
+
+### 6. Verdict and issues
+- **Verdict:** Items tab has **3 confirmed functional gaps**; core save/upsert, DB RPC signatures, CSV/XLSX import and master-catalog image path are structurally healthy, but the tab is not fully healthy.
+- Gaps: (1) legacy XLS commit path uses XLSX reader; (2) global export element `catalogExport` NOT FOUND, project export button at 498 has no event binding, so both CSV export controls are unreachable; (3) project image upload helper is unused and project delete policy NOT FOUND.
+- **Critical issues: NONE** for core RPC signature mismatch or truncated save/import handlers. UOM alias retention remains a data-lifecycle risk pending Owner intent.
+- Read-only proof only: source line inspection, PostgreSQL `pg_proc`/indexes/triggers, Storage bucket and policies. No QA/E2E; no app code, database, Edge Function, or QA data changed.
+- Report: `Reports/ITEMS_HEALTH_CHECK.md`. Next: Owner decision; do not implement fixes in this task.
+
