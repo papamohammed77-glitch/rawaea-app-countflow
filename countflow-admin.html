@@ -3206,7 +3206,121 @@ function renderGlobalOperations(){
   $('operationNext').onclick=()=>{state.operationPage=Math.min(totalPages,state.operationPage+1);renderGlobalOperations();};
  }
  
- async function selectOperation(sessionId){ async function selectOperation(sessionId){
+ function stopGlobalRealtime(){
+  if(state.globalChannel){if(typeof state.globalChannel.stop==='function')state.globalChannel.stop();else db.removeChannel(state.globalChannel).catch(()=>{});state.globalChannel=null;}
+  if(state.globalPollTimer){clearInterval(state.globalPollTimer);state.globalPollTimer=null;}
+  if(state.globalRefreshTimer){clearTimeout(state.globalRefreshTimer);state.globalRefreshTimer=null;}
+ }
+ function handleGlobalRefreshFailure(error){
+  console.warn('[CountFlow Admin] background global refresh failed; the last successful snapshot remains visible',error);
+  if(state.globalOperationsLoaded){
+   const label=$('overviewConnectionState');
+   if(label)label.textContent='تعذر تحديث البيانات؛ يعرض النظام آخر لقطة ناجحة دون مسح السجلات.';
+   return;
+  }
+  fail('تعذر تحميل العمليات العامة',error);
+ }
+ function scheduleGlobalRefresh(){
+  clearTimeout(state.globalRefreshTimer);state.globalRefreshTimer=setTimeout(()=>loadGlobalOperations().catch(handleGlobalRefreshFailure),450);
+ }
+ function subscribeGlobalRealtime(){
+  stopGlobalRealtime();
+  if(!state.projects.length||!state.user){state.overviewRealtimeStatus='IDLE';return;}
+  const filters=[];state.projects.forEach(p=>['count_sessions','count_members','count_entries','count_assignments','count_teams','count_team_members','count_session_teams','count_session_team_members'].forEach(table=>filters.push({table,filter:'project_id=eq.'+p.id,event:'*'})));
+  state.globalChannel=window.CF_Core.watchPostgresChanges(db,{
+   channelName:'countflow-admin-global-'+state.user.id,
+   filters,onInvalidate:scheduleGlobalRefresh,reconcileMs:30000,
+   onStatus:status=>{
+    state.overviewRealtimeStatus=status;
+    const label=$('overviewConnectionState');
+    if(label&&!state.overviewError){
+     label.textContent=status==='SUBSCRIBED'?'مزامنة آنية متصلة · مراجعة دورية كل 30 ثانية':(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'?'القناة الآنية غير متصلة · المراجعة الدورية مستمرة':'جارٍ الاتصال بالمزامنة الآنية…');
+    }
+    // Initial global data is loaded before subscribing; do not immediately blank and reload the Operations table.
+   }
+  });
+  if(!state.globalChannel){
+   state.overviewRealtimeStatus='POLLING';
+   state.globalPollTimer=setInterval(()=>{if(!document.hidden)loadGlobalOperations().catch(handleGlobalRefreshFailure);},30000);
+  }
+ }
+ function renderRecent(){ if(!$('recentSessions'))return; $('recentSessions').innerHTML=state.sessions.slice(0,6).map(x=>'<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>'+esc(x.name)+'</b><span style="float:left">'+statusPill(x.status)+'</span><div class="sub muted">'+date(x.created_at)+'</div></div>').join('')||'<div class="empty">لا توجد جلسات بعد.</div>'; }
+ async function loadLicenseSettings(){
+  const status=$('licenseEmailStatus');status.textContent='جار تحميل الإعدادات…';
+  const {data,error}=await db.from('count_platform_settings').select('license_emails,updated_at').eq('id',1).maybeSingle();
+  if(error){status.textContent='تعذر تحميل إعدادات البريد المرتبطة بالتراخيص.';return;}
+  $('licenseEmails').value=(data?.license_emails||[]).join('\n');
+  $('ownerCurrentEmail').value=state.user?.email||'';
+  status.textContent=data?.updated_at?'آخر تحديث: '+date(data.updated_at):'لم تُحفظ إعدادات بعد.';
+  $('ownerCredentialsStatus').textContent='تُحمى هوية المالك بمعرّف الحساب، وليس بعنوان البريد الحالي.';
+ }
+ async function saveLicenseSettings(){
+  const raw=$('licenseEmails').value.split(/[\r\n,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const unique=[...new Set(raw)];
+  const invalid=unique.filter(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+  if(invalid.length){$('licenseEmailStatus').textContent='عناوين غير صحيحة: '+invalid.slice(0,8).join('، ');return;}
+  const b=$('saveLicenseEmails');b.disabled=true;
+  try{
+   const payload={license_emails:unique,updated_by:state.user.id,updated_at:new Date().toISOString()};
+   const result=await db.from('count_platform_settings').update(payload).eq('id',1).select('id').maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data)throw new Error('PLATFORM_SETTINGS_SINGLETON_NOT_FOUND');
+   $('licenseEmailStatus').textContent='تم حفظ '+unique.length+' عنوان بريد دون حد أقصى محدد.';
+   notify('تم حفظ إعدادات البريد المرتبطة بالتراخيص.');
+  }catch(e){$('licenseEmailStatus').textContent='تعذر حفظ إعدادات البريد. راجع البيانات وحاول مرة أخرى.';}
+  finally{b.disabled=false;}
+ }
+ $('saveLicenseEmails').addEventListener('click',saveLicenseSettings);
+ $('reloadLicenseEmails').addEventListener('click',loadLicenseSettings);
+ async function saveOwnerCredentials(){
+  const status=$('ownerCredentialsStatus'),button=$('saveOwnerCredentials');
+  if(!state.platformOwner||!state.user?.id){status.textContent='لا تملك صلاحية تعديل بيانات دخول المالك.';return;}
+  const currentPassword=$('ownerCurrentPassword').value;
+  let newEmail=$('ownerNewEmail').value.trim().toLowerCase();
+  const newPassword=$('ownerNewPassword').value;
+  const passwordConfirm=$('ownerNewPasswordConfirm').value;
+  if(!currentPassword){status.textContent='أدخل كلمة المرور الحالية لإعادة التحقق من الهوية.';return;}
+  if(newEmail&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail)){status.textContent='أدخل بريداً إلكترونياً صحيحاً.';return;}
+  if(newEmail===String(state.user.email||'').trim().toLowerCase())newEmail='';
+  if(newPassword&&newPassword.length<12){status.textContent='كلمة المرور الجديدة يجب ألا تقل عن 12 حرفاً.';return;}
+  if(newPassword!==passwordConfirm){status.textContent='تأكيد كلمة المرور الجديدة غير مطابق.';return;}
+  if(!newEmail&&!newPassword){status.textContent='لم تحدد بريداً جديداً أو كلمة مرور جديدة.';return;}
+  button.disabled=true;status.textContent='جارٍ التحقق من كلمة المرور الحالية…';
+  try{
+   const {data:reauth,error:reauthError}=await db.auth.signInWithPassword({email:state.user.email,password:currentPassword});
+   if(reauthError||reauth?.user?.id!==state.user.id)throw new Error('OWNER_REAUTHENTICATION_FAILED');
+   const {data:ownerVerified,error:ownerCheckError}=await db.rpc('count_is_platform_owner');
+   if(ownerCheckError||ownerVerified!==true)throw new Error('PLATFORM_OWNER_REQUIRED');
+   const attributes={};
+   if(newEmail)attributes.email=newEmail;
+   if(newPassword)attributes.password=newPassword;
+   const {data:updateData,error:updateError}=await db.auth.updateUser(attributes);
+   if(updateError)throw updateError;
+   const {data:currentData,error:currentError}=await db.auth.getUser();
+   if(currentError)throw currentError;
+   if(currentData?.user?.id!==state.user.id)throw new Error('OWNER_IDENTITY_CHANGED_UNEXPECTEDLY');
+   state.user=currentData.user||updateData?.user||reauth.user;
+   $('ownerCurrentEmail').value=state.user.email||'';
+   const messages=[];
+   if(newPassword)messages.push('تم تحديث كلمة مرور المالك.');
+   if(newEmail)messages.push('أُرسل رابط تأكيد إلى البريد الجديد؛ لن يتغير بريد الدخول قبل إتمام التأكيد.');
+   status.textContent=messages.join(' ');
+   $('ownerNewEmail').value='';
+   notify('تم تحديث بيانات دخول المالك وفق التحقق المطلوب.');
+  }catch(error){
+   const message=String(error?.message||'');
+   status.textContent=message==='OWNER_REAUTHENTICATION_FAILED'?'كلمة المرور الحالية غير صحيحة أو تعذر إعادة التحقق.':message==='PLATFORM_OWNER_REQUIRED'?'رفض الخادم العملية: الحساب الحالي ليس هوية المالك المعتمدة.':'تعذر تحديث بيانات دخول المالك. تحقق من كلمة المرور والبريد وإعدادات تأكيد البريد ثم أعد المحاولة.';
+   console.error('[CountFlow Owner Credentials] update failed',error);
+  }finally{
+   $('ownerCurrentPassword').value='';
+   $('ownerNewPassword').value='';
+   $('ownerNewPasswordConfirm').value='';
+   button.disabled=false;
+  }
+ }
+ $('saveOwnerCredentials').addEventListener('click',saveOwnerCredentials);
+
+ async function selectOperation(sessionId){
   const s=state.allSessions.find(x=>x.id===sessionId)||state.sessions.find(x=>x.id===sessionId);if(!s)return notify('العملية غير موجودة',true);
   state.operationRecentRequestToken++;state.operationMemberKpisRequestToken++;state.operationEntryPage=0;closeOperationTeamKpiModal();state.selectedSession=s;state.project=state.projects.find(p=>p.id===s.project_id)||null;
   if(!state.project)return notify('تعذر تحديد ملف التكليف',true);

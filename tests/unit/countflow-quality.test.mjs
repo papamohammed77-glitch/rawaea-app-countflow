@@ -2925,31 +2925,26 @@ test("Admin hides Edge-function export actions from client administrators when t
 });
 
 
-test("Task creator keeps the first screen minimal and collapses secondary settings by default", () => {
+test("Task creator shows five essential fields and hides advanced settings by default", () => {
   const admin = read("countflow-admin.html");
   const modalStart = admin.indexOf('<div id="operationCreateModal"');
   const modalEnd = admin.indexOf('<section id="tab-operations"', modalStart);
   assert.ok(modalStart >= 0 && modalEnd > modalStart);
   const modal = admin.slice(modalStart, modalEnd);
-  assert.match(modal, /id="taskClient" required/);
-  assert.match(modal, /id="sessionName" required/);
-  assert.match(modal, /id="taskBranchLocation"[^>]*required/);
-  assert.match(modal, /id="sessionOperationType"/);
-  assert.match(modal, /id="sessionStart" type="datetime-local" required/);
   const advancedStart = modal.indexOf('<details class="cf-operation-extra" id="operationCreateAdvanced">');
   const advancedEnd = modal.indexOf('</details>', advancedStart);
   assert.ok(advancedStart > 0 && advancedEnd > advancedStart);
-  const primaryEnd = modal.indexOf('<details class="cf-operation-extra"');
-  const primary = modal.slice(0, primaryEnd);
-  for (const id of ["taskClient", "sessionName", "taskBranchLocation", "sessionOperationType", "sessionStart"]) {
+  const primary = modal.slice(modal.indexOf('<form id="sessionForm">'), advancedStart);
+  for (const id of ["taskClient", "sessionName", "taskBranchLocation", "sessionStart", "sessionTeams"]) {
     assert.ok(primary.includes('id="' + id + '"'), "Essential field missing from first view: " + id);
   }
-  for (const id of ["sessionOperationCode", "sessionTimezone", "sessionEnd", "sessionPriority", "sessionMode", "sessionInstructions"]) {
-    assert.ok(!primary.includes('id="' + id + '"'), "Optional field must be collapsed: " + id);
-    assert.ok(modal.slice(advancedStart, advancedEnd).includes('id="' + id + '"'), "Optional field must remain available: " + id);
+  for (const id of ["taskSiteLocation", "sessionOperationType", "sessionOperationCode", "sessionPriority", "sessionMode", "sessionCaptureImages", "sessionRequireImages", "sessionAllowUnknown", "sessionInstructions"]) {
+    assert.ok(!primary.includes('id="' + id + '"'), "Advanced field must be collapsed: " + id);
+    assert.ok(modal.slice(advancedStart, advancedEnd).includes('id="' + id + '"'), "Advanced field must remain available: " + id);
   }
-  assert.match(modal, /<summary>خيارات إضافية \(اختياري\)<\/summary>/);
-  assert.match(modal, /<details class="cf-operation-assignment">/);
+  assert.match(modal, /<summary>خيارات متقدمة<\/summary>/);
+  assert.match(modal, /id="operationAdditionalMembers"/);
+  assert.match(modal, /id="sessionTeam"/);
   assert.doesNotMatch(modal, /<details[^>]*\sopen(?:=|\s|>)/, "All optional task sections must start collapsed");
   assert.match(admin, /بعد الحفظ يمكنك إنشاء الفرق وإسناد أعضائها للمهمة/);
 });
@@ -5465,7 +5460,9 @@ test("Owner account-directory failure cannot block Operations or leak zero-accou
  assert.match(accountRequest,/db\.rpc\('count_user_directory'\)/);
  assert.match(accountRequest,/if\(result\.error\)return \{rows:state\.allAccounts\|\|\[\],ready:false,error:result\.error\}/);
  assert.match(accountRequest,/catch\(error=>\(\{rows:state\.allAccounts\|\|\[\],ready:false,error\}\)\)/);
- assert.match(loader,/const \[memberRows,sessions,accountResult,teams,teamMembers\]=await Promise\.all/);
+ assert.match(loader,/const \[memberRows,sessions,accountResult,teams,teamMembers,sessionTeamLinks\]=await Promise\.all/);
+ assert.match(loader,/loadGlobalRows\('count_session_teams','id,project_id,session_id,team_id,status,created_at,removed_at',teamProjectIds,'created_at'\)/);
+ assert.match(loader,/nextOperationTeamCounts/);
  assert.match(loader,/loadGlobalRows\('count_sessions'/);
  assert.match(loader,/accountDirectoryReady=accountResult\.ready/);
  const modelStart=admin.indexOf("function getOverviewAssignmentModel()");
