@@ -5,18 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK F2 — Operations Option 1 implemented; F2 browser acceptance PASS; full workflows retain one unrelated baseline Users test failure.
-- **FINAL CODE/TEST HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — branch `main` only.
-- **COMMITS:** feature `92621fc8a574b72f5bb34a419c640c11faaae375`; helper restoration `de50fcdb045178e7ae6deb1e442f8f169f0d5a76`; compact-table + QA_F2 E2E `f96cfcfa7b830fc66d471dceeb4500bde1e46edc`.
-- **OPERATIONS REGISTER:** six columns only — operation, client, status, progress, team count, date. Search/status/advanced filters and 50-row pagination retained.
-- **DETAILS:** dedicated accessible modal; branch/site, schedule, status, progress, assigned people and active team names in summary. No inline detail below register; existing team management and exports retained.
-- **CREATE:** five visible essentials in task modal; site/type/code/timezone/end/priority/mode/images/unknown/instructions are collapsed. First-workspace create form and RPC remain unchanged.
-- **PRESERVED CONTRACTS:** `count_create_task_for_client_v3`, `count_create_operation_with_teams`, `counting-export-session`, lifecycle/team/import/reconciliation/Realtime paths unchanged.
-- **TESTS:** Unit/Source 315/315 PASS. QA_F2 in-memory browser scenario PASS in both workflows. Gate browser 61 passed; Counter browser 60 passed. Both workflows mark FAIL only for the unrelated Users/SweetAlert test; same failure exists on pre-F2 baseline run `50706989893` and Users was not changed.
-- **DATA SAFETY:** no schema/DDL/Edge or DB writes. `QA_F2_` exists only in browser mock; post-test live counts: projects=0, operations=0, teams=0, members=0, assignments=0. Real Owner visual click remains pending.
-- **REPORT:** `Reports/TASK_F2_OPERATIONS_OPTION1_REPORT.md`.
-- **NEXT STEP:** Owner performs the real authenticated visual click-through / CLICK_OK. Do not represent it as completed.
-- **Last Updated By:** Lead CTO — 2026-12-21.
+- **LAST LVE:** TASK G1 — Operations Study v2 completed; documentation-only; awaiting Owner option selection.
+- **REPOSITORY MAIN HEAD AT G1 START:** `b74518276e9aa2b81ab5c5114fa04254599e2a15`.
+- **FINAL APP/TEST HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — unchanged since F2; the two commits between F2 and G1 start changed documentation only.
+- **STUDY:** `Reports/admin_sections7/OPERATIONS_STUDY_V2.md` (Arabic, under 300 lines).
+- **SOURCE PACK:** `Reports/admin_sections7/OPERATIONS_CODE_V2/` — 20 files including INDEX; verbatim excerpts, each source block at most 200 lines.
+- **KEY G1 FINDING:** Current heatmap returns location aggregates; current reconciliation lines are post-reconciliation snapshots. No current live item×location RPC was verified. Do not derive effective counts from raw count_entries.
+- **NEXT STEP:** Owner selects Option 1 or Option 2 in the G1 study. No Operations app implementation until the Owner decision and the listed scope questions are resolved.
+- **DATA SAFETY:** SELECT-only SQL on rawaea-staging. No INSERT/UPDATE/DELETE/DDL, no QA rows, no test execution, no app/Edge code changes.
+- **F2 OWNER ACCEPTANCE:** Real authenticated Owner visual click-through remains PENDING; do not represent it as CLICK_OK.
+- **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

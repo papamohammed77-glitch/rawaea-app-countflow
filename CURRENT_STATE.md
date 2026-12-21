@@ -1,3 +1,18 @@
+## LVE — TASK G1 OPERATIONS TAB STUDY V2 — READ-ONLY STUDY COMPLETE — 22 DEC 2026
+
+**Report:** `Reports/admin_sections7/OPERATIONS_STUDY_V2.md`.
+**Verbatim source pack:** `Reports/admin_sections7/OPERATIONS_CODE_V2/` — 20 files including INDEX; each fenced source excerpt ≤ 200 lines.
+**Repository main HEAD at G1 start:** `b74518276e9aa2b81ab5c5114fa04254599e2a15`.
+**Application/test HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — unchanged by the two intervening documentation commits.
+**Current-state reconciliation:** F2 is implemented and its in-memory E2E acceptance is recorded; real authenticated Owner visual acceptance remains PENDING.
+**Verified gap:** no live item×location read RPC was found. count_session_heatmap is location-aggregate; count_reconciliation_lines is a post-reconciliation snapshot. Raw count_entries must not be substituted for the effective-count engine.
+**Database verification:** SELECT-only reads on rawaea-staging. No DML/DDL, QA rows, or Edge invocation.
+**Tests:** source/test files inventoried; no tests run in G1.
+**Options:** Option 1 is snapshot-only and not recommended; Option 2 requires a new paginated, permission-scoped read-only RPC over effective counts and expected balances.
+**NEXT STEP:** Owner chooses Option 1 or Option 2 and resolves the questions in the study. No app code changed.
+
+---
+
 ## LVE — TASK F2 OPERATIONS OPTION 1 — IMPLEMENTED / F2 BROWSER ACCEPTANCE PASS — 21 DEC 2026
 
 **Final code/test HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — `main` only.  
