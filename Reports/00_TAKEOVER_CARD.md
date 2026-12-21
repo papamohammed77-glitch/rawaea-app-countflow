@@ -97,13 +97,13 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - **QA_P3 fixture — do not delete until Owner CLICK_OK.**
 - **Team Now simplification / Task B-closure:** CLOSED (2026-12-19). Trigger alias fix + recovery migrations, seven Unit assertions and Playwright contract, Golden QA and cleanup, both CI workflows, and Owner visual acceptance all passed. Final current state is `Paused=0`; prior 1-paused screenshot was stale.
 - "Owner Cockpit" inside Operations — needs verification after simplification.
+- Items: XLS legacy import fails at commit; export buttons unlinked; project image upload/delete incomplete.
 
 ## 8. WHAT TO READ (AND WHAT NOT)
 **Always read (small):**
 - `Reports/00_TAKEOVER_CARD.md` (this file)
 - `CURRENT_STATE.md` — the last ~200 lines (live state)
 - `Reports/HANDOVER_SNAPSHOT.md` (if
-- Items: XLS legacy import fails at commit; export buttons unlinked; project image upload/delete incomplete.
 
  present)
 
