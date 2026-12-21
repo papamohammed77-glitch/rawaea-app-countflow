@@ -1,3 +1,17 @@
+## LVE — TASK F2 OPERATIONS OPTION 1 — IMPLEMENTED / CI VERIFICATION PENDING — 21 DEC 2026
+
+**Implementation baseline:** `324a314cb9fcd53dbcc9ce8f3cc7aca1a88605c6` (`main`).  
+**Report:** `Reports/TASK_F2_OPERATIONS_OPTION1_REPORT.md`.  
+**Scope:** `countflow-admin.html` Operations table/detail/create UI; the specified Unit and E2E test files only.  
+**Register:** exactly six columns (operation, client, status, progress, team count, date); search/status/advanced filters and 50-row pagination retained. Progress uses the loaded overview snapshot; team count uses project-scoped active session-team links; out-of-scope values remain unknown (`—`).  
+**Details:** dedicated accessible modal, not inline below the table. Summary shows branch, schedule, progress, assigned people and active team names; team-management shortcut and export actions preserved.  
+**Create form:** five visible essentials in the task modal; site/type/code/timezone/end/priority/mode/image/unknown/instructions are collapsed. Extra individual assignment remains separately collapsed.  
+**Contracts:** `count_create_task_for_client_v3`, `count_create_operation_with_teams`, `counting-export-session`, and all existing lifecycle/team/import/reconciliation/export RPCs unchanged. No database schema, DDL, Edge or app-scope changes.  
+**QA safety:** read-only before/after `QA_F2_` row count = 0 for project/session/team/member/assignment records. Browser fixture is mocked/in-memory; no production QA rows were created. Real Owner visual click-through remains pending.  
+**Tests:** compact source contracts and Playwright modal/create-form assertions added; CI result pending.  
+**Next:** verify both GitHub Actions workflows and Pages parity, then Owner performs the real authenticated visual click and confirms readiness.
+
+---
 ## LVE — BARCODE AUDIT CONTRACT REFINEMENT — 19 DEC 2026
 
 **Latest verified code HEAD:** `867e90a258ccd7f5c859d1471f9511d6c171b49a` (main).  

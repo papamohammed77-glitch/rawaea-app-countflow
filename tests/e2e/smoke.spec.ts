@@ -3617,12 +3617,21 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#operationResultCount")).toContainText("٤");
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
-  await page.locator('.side .nav[data-tab="overview"]').click();
-
-  await expect(page.locator('[data-overview-open-operation="' + sessionA + '"]')).toHaveCount(1);
-  await page.locator('[data-overview-open-operation="' + sessionA + '"]').click();
-  await expect(page.locator("#operationDetail")).toBeVisible();
+  const compactHeaders = await page.locator("#operationsTable thead th").allTextContents();
+  expect(compactHeaders).toEqual(["اسم العملية", "العميل", "الحالة", "التقدم", "الفريق", "التاريخ"]);
+  const activeOperationRow = page.locator('#operationsTable tbody tr[data-open-operation="' + sessionA + '"]');
+  await expect(activeOperationRow).toBeVisible();
+  await expect(activeOperationRow.locator("td").nth(3)).toContainText("25.0%");
+  await expect(activeOperationRow.locator("td").nth(4)).toHaveText("١");
+  await activeOperationRow.click();
+  await expect(page.locator("#operationDetailModal")).toBeVisible();
   await expect(page.locator("#operationDetailTitle")).toHaveText("Carrefour Maadi Count");
+  await expect(page.locator("#operationDetailBranch")).toContainText("فرع غير محدد");
+  await expect(page.locator("#operationManagementDetails")).not.toHaveAttribute("open", "");
+  await page.locator("#operationTeamManageOpen").click();
+  await expect(page.locator("#operationManagementDetails")).toHaveAttribute("open", "");
+  await page.locator("#operationDetailClose").click();
+  await expect(page.locator("#operationDetailModal")).toBeHidden();
   await page.locator('.side .nav[data-tab="overview"]').click();
 
   await page.locator('[data-overview-metric="active"]').click();
@@ -4354,10 +4363,31 @@ test("admin operation workspace renders site selection, progress, recent scans, 
     await expect(page.locator("#" + id)).toHaveCount(1);
   }
   await expect(page.locator("#taskSiteLocation")).toBeDisabled();
-  await expect(page.locator("#operationDetail")).toBeHidden();
+  await expect(page.locator("#operationDetailModal")).toBeHidden();
   await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
 });
 
+
+test("Admin operation creator shows only the five essentials until advanced options are expanded", async ({ page }) => {
+  await installMockOwnerImportSession(page);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await page.locator("#newOperationButton").click();
+  await expect(page.locator("#operationCreateModal")).toBeVisible();
+  await expect(page.locator("#operationCreateAdvanced")).toHaveJSProperty("open", false);
+  for (const id of ["taskClient", "sessionName", "taskBranchLocation", "sessionStart", "sessionTeams"]) {
+    await expect(page.locator("#" + id)).toBeVisible();
+  }
+  for (const id of ["taskSiteLocation", "sessionOperationType", "sessionOperationCode", "sessionPriority", "sessionMode", "sessionCaptureImages", "sessionAllowUnknown", "sessionInstructions"]) {
+    await expect(page.locator("#" + id)).toBeHidden();
+  }
+  await page.locator("#operationCreateAdvanced summary").click();
+  await expect(page.locator("#operationCreateAdvanced")).toHaveJSProperty("open", true);
+  await expect(page.locator("#taskSiteLocation")).toBeVisible();
+  await expect(page.locator("#sessionOperationType")).toBeVisible();
+});
 
 test("real Import button streams 50,000 CSV rows through 100 bounded RPC calls and safely replays the same file", async ({ page }) => {
   test.setTimeout(240000);

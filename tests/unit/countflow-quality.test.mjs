@@ -864,19 +864,25 @@ test("Admin bootstrap isolates the immutable UUID-bound platform owner from scop
   assert.ok(!bootstrap.includes("platform.license.manage"));
 });
 
-test("Admin operations keep client, branch and task identity visible", () => {
+test("Admin Operations register uses six compact columns with progress, team count and row navigation", () => {
   const admin = read("countflow-admin.html");
   const start = admin.indexOf("function renderGlobalOperations()");
-  const end = admin.indexOf("function stopGlobalRealtime()", start);
+  const end = admin.indexOf("async function selectOperation(sessionId)", start);
   assert.ok(start >= 0 && end > start);
   const render = admin.slice(start, end);
-  assert.match(render, /\['client','العميل'\]/);
-  assert.match(render, /\['branch','الفرع'\]/);
-  assert.match(render, /\['name','المهمة'\]/);
-  assert.match(render, /client\.name\|\|p\.name/);
-  assert.match(render, /branch\.name/);
-  assert.match(render, /client\.code/);
-  assert.match(admin, /state\.project\.code/);
+  for (const header of [
+    /\['name','اسم العملية'\]/, /\['client','العميل'\]/, /\['status','الحالة'\]/,
+    /\['progress','التقدم'\]/, /\['team','الفريق'\]/, /\['date','التاريخ'\]/,
+  ]) assert.match(render, header);
+  assert.match(render, /data-open-operation=/);
+  assert.match(render, /state\.operationTeamCounts/);
+  assert.match(render, /overviewBySessionId/);
+  const body = render.slice(render.indexOf("const body="), render.indexOf("const hasExplicitFilters"));
+  assert.doesNotMatch(body, /branch\.code|site\.code|operation_code|closed_at|operation_type/);
+  assert.match(admin, /id="operationDetailModal"/);
+  assert.match(admin, /id="operationDetailBranch"/);
+  assert.match(admin, /id="operationDetailSchedule"/);
+  assert.match(admin, /id="operationDetailTeam"/);
 });
 
 
@@ -2840,22 +2846,33 @@ test("image/identity migration enforces barcode SKU conflicts and real storage o
 });
 
 
-test("Admin operations present one unified task navigation and a client/branch-first creator", () => {
+test("Admin operations keep five essentials visible and collapse the advanced create fields", () => {
   const admin = read("countflow-admin.html");
   assert.equal((admin.match(/<button[^>]*data-tab="operations"/g)||[]).length, 1);
   assert.doesNotMatch(admin, /data-tab="projects"|data-tab="sessions"/);
   assert.match(admin, /id="tab-projects" class="section hidden"/);
   assert.match(admin, /id="tab-sessions" class="section hidden"/);
-  assert.match(admin, /id="taskClient"/);
-  assert.match(admin, /id="taskBranchLocation"/);
-  assert.match(admin, /id="sessionStart" type="datetime-local" required/);
+  const formStart = admin.indexOf('<form id="sessionForm">');
+  const advancedStart = admin.indexOf('<details class="cf-operation-extra" id="operationCreateAdvanced">', formStart);
+  const formEnd = admin.indexOf('</form>', formStart);
+  assert.ok(formStart >= 0 && advancedStart > formStart && formEnd > advancedStart);
+  const essentials = admin.slice(formStart, advancedStart);
+  for (const id of ["taskClient", "sessionName", "taskBranchLocation", "sessionStart", "sessionTeams"]) {
+    assert.match(essentials, new RegExp('id="' + id + '"'));
+  }
+  for (const id of ["taskSiteLocation", "sessionOperationType", "sessionOperationCode", "sessionPriority", "sessionMode", "sessionCaptureImages", "sessionAllowUnknown", "sessionInstructions"]) {
+    assert.doesNotMatch(essentials, new RegExp('id="' + id + '"'));
+  }
+  assert.match(admin, /id="operationCreateAdvanced"/);
+  assert.match(admin, /<summary>خيارات متقدمة<\/summary>/);
   assert.match(admin, /db\.rpc\('count_create_task_for_client_v3',payload\)/);
+  assert.match(admin, /db\.rpc\('count_create_operation_with_teams'/);
   assert.doesNotMatch(admin, /db\.rpc\('count_create_session_with_teams',payload\)/);
   assert.match(admin, /id="taskWorkspaceNotice"/);
   assert.match(admin, /clientHasAmbiguousWorkspaces/);
 });
 
-test("Admin operations register scopes its searchable rows to client, branch and task and opens the in-context workflow", () => {
+test("Admin operations register opens a separate detail modal and preserves the existing workflow", () => {
   const admin = read("countflow-admin.html");
   assert.match(admin, /state\.operationBranches=new Map\(\)/);
   assert.match(admin, /branch_location_id,site_location_id,planned_start_at/);
@@ -2864,7 +2881,10 @@ test("Admin operations register scopes its searchable rows to client, branch and
   assert.match(admin, /loadSessionWorkflow\(s\.id\)/);
   assert.match(admin, /session\.status==='planned'.*بدء الجرد/);
   assert.match(admin, /selected\?\.status==='completed'&&latest.status==='approved'/);
+  assert.match(admin, /id="operationDetailModal"/);
   assert.match(admin, /id="operationDetailClose"/);
+  assert.match(admin, /id="operationTeamManageOpen"/);
+  assert.match(admin, /id="operationManagementDetails"/);
 });
 
 test("client workspace and atomic task creation migrations are tracked and RLS-safe", () => {
@@ -5330,17 +5350,18 @@ test("Admin defaults a fresh Owner workspace selection to business data before a
  assert.match(admin,/function isOverviewQaProject\(record\)/);
 });
 
-test("Operations register includes completed date and distinguishes a truly empty database scope from active filters", () => {
- const admin=read("countflow-admin.html");
- const start=admin.indexOf("function renderGlobalOperations()");
- const end=admin.indexOf("function stopGlobalRealtime()",start);
- const renderer=admin.slice(start,end);
- assert.match(renderer,/\['closed_at','تاريخ الإغلاق'\]/);
- assert.match(renderer,/date\(x\.closed_at\)/);
- assert.match(renderer,/const hasExplicitFilters=Boolean\(q\|\|status\|\|typeFilter\|\|from\|\|to\|\|state\.operationOverviewSessionIds\)/);
- assert.match(renderer,/لا توجد مهام عملاء مسجلة ضمن مساحات البيانات الحالية/);
- assert.match(renderer,/لا توجد مهام مسجلة ضمن مساحات البيانات الحالية/);
- assert.match(renderer,/لا توجد مهام تطابق المرشحات الحالية/);
+test("Operations compact register preserves filtering, paging and accurate empty-scope messages", () => {
+  const admin=read("countflow-admin.html");
+  const start=admin.indexOf("function renderGlobalOperations()");
+  const end=admin.indexOf("async function selectOperation(sessionId)",start);
+  const renderer=admin.slice(start,end);
+  assert.match(renderer,/const hasExplicitFilters=Boolean\(q\|\|status\|\|typeFilter\|\|from\|\|to\|\|state\.operationOverviewSessionIds\)/);
+  assert.match(renderer,/pageSize=50/);
+  assert.match(renderer,/operationPrev/);
+  assert.match(renderer,/operationNext/);
+  assert.match(renderer,/لا توجد مهام عملاء مسجلة ضمن مساحات البيانات الحالية/);
+  assert.match(renderer,/لا توجد مهام مسجلة ضمن مساحات البيانات الحالية/);
+  assert.match(renderer,/لا توجد مهام تطابق المرشحات الحالية/);
 });
 
 test("Admin global Operations and selected Project loads ignore stale asynchronous responses", () => {

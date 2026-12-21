@@ -5,17 +5,15 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK F1 — Operations tab study, plan, and verbatim code extraction completed (READ-ONLY). Owner decision pending.
-- **SOURCE MAIN HEAD REVIEWED:** `3d61a598b0af5601887159415f80e9eebbee6094`; branch `main` only.
-- **OPERATIONS MODEL:** `count_projects` is the client workspace; `count_sessions` is the operations/task ledger. Global list reads paged sessions with project-scoped assignments and locations.
-- **CREATE PATHS:** Later tasks use `sessionForm` → `count_create_task_for_client_v3`; initial workspace/operation uses `projectForm` → `count_create_operation_with_teams`. Generic edit/delete handlers NOT FOUND.
-- **LIFECYCLE / TEAM:** PostgreSQL RPCs verified for transition, reconciliation, approval, recount generation and team/member/supervisor assignment.
-- **EXPECTED / IMPORT:** `count_expected_balances` is the expected snapshot read by reconciliation; import uses create/stage/commit batch RPCs.
-- **EXPORT:** `counting-export-session` ACTIVE v19, `verify_jwt=true`; export scoped by selected session.
-- **UX GAP:** Main ledger has 9 data columns + action. Recommended Option 1: compact list and ordered detail groups without changing RPC contracts.
-- **REPORT:** `Reports/admin_sections6/OPERATIONS_STUDY_AND_PLAN.md`.
-- **SOURCE EXCERPTS:** `Reports/admin_sections6/OPERATIONS_CODE/` — 11 files (10 excerpts + INDEX); each excerpt <250 source lines.
-- **NEXT STEP:** Owner chooses Option 1 or 2 and resolves generic-edit, first-operation journey, and default detail-collapse questions. No app/DB/Edge/QA changes.
+- **LAST LVE:** TASK F2 — Operations Option 1 implemented in source; automated CI and Owner visual acceptance pending.
+- **IMPLEMENTATION BASELINE:** `324a314cb9fcd53dbcc9ce8f3cc7aca1a88605c6`; implementation is committed on `main` only.
+- **OPERATIONS REGISTER:** six columns only — operation, client, status, progress, team count, date. Search/status/advanced filters and 50-row pagination retained.
+- **DETAILS:** dedicated accessible modal; branch/site, schedule, status, progress, assigned people and team names in the summary; no inline detail below the register.
+- **CREATE:** five visible essentials in the task modal; site/type/code/timezone/end/priority/mode/image/unknown/instructions are collapsed. Individual additions remain collapsed.
+- **PRESERVED CONTRACTS:** `count_create_task_for_client_v3`, `count_create_operation_with_teams`, `counting-export-session` and the workflow/import/reconciliation/team RPCs were not changed.
+- **DATA SAFETY:** no schema/DDL/Edge changes. `QA_F2_` live project/session/team/member/assignment counts are 0; UI coverage uses mocked in-memory data only. Real Owner visual click remains pending.
+- **REPORT:** `Reports/TASK_F2_OPERATIONS_OPTION1_REPORT.md`.
+- **NEXT STEP:** verify Unit + Playwright CI and Pages parity; then Owner performs real authenticated visual acceptance. Do not claim CLICK_OK before it occurs.
 - **Last Updated By:** Lead CTO — 2026-12-21.
 
 ## 1. BUSINESS (WHAT WE ARE)
