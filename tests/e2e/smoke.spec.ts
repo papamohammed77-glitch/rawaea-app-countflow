@@ -235,14 +235,14 @@ function ean13(serial: number) {
   return base + String((10 - (sum % 10)) % 10);
 }
 
-async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false, configureSupervisorPendingScenario = false, configureSupervisorVarianceScenario = false) {
+async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow = false, configureSupervisorWorkspace = false, configureSupervisorScopeScenario = false, configureSupervisorPendingScenario = false, configureSupervisorVarianceScenario = false, configureOperationsF2Scenario = false) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowMockDb;}};",
   }));
-  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean; configureSupervisorPendingScenario: boolean; configureSupervisorVarianceScenario: boolean }) => {
-    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario, configureSupervisorVarianceScenario } = options;
+  await page.addInitScript((options: { configureOwnerWorkflow: boolean; configureSupervisorWorkspace: boolean; configureSupervisorScopeScenario: boolean; configureSupervisorPendingScenario: boolean; configureSupervisorVarianceScenario: boolean; configureOperationsF2Scenario: boolean }) => {
+    const { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario, configureSupervisorVarianceScenario, configureOperationsF2Scenario } = options;
     const client = {
       id: "00000000-0000-4000-8000-000000000011",
       code: "QA-CARREFOUR",
@@ -506,6 +506,80 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           project_id: project.id, display_name: "علي العداد", username: "ali.counter",
           role: "counter", role_id: "mock-counter-role", status: "active",
         }];
+        if (configureOperationsF2Scenario) {
+          project.name = "QA_F2_Workspace";
+          project.code = "F2-QA-WORKSPACE";
+          session.name = "QA_F2_Operation";
+          session.operation_code = "QA_F2_OP";
+          session.status = "active";
+          session.branch_location_id = "QA_F2_BRANCH_ID";
+          session.planned_start_at = "2026-12-03T10:00:00.000Z";
+          session.started_at = "2026-12-03T10:00:00.000Z";
+          const role = {
+            id: "QA_F2_COUNTER_ROLE", client_id: null, role_key: "counter",
+            name: "QA_F2_Counter_Role", description: "", scope: "project",
+            is_system: true, is_active: true,
+          };
+          const branch = {
+            id: "QA_F2_BRANCH_ID", project_id: project.id, parent_id: null,
+            code: "QA_F2_BRANCH", name: "QA_F2_Branch", location_type: "branch", sort_order: 1,
+          };
+          const member = state.tables.count_members[0];
+          member.display_name = "QA_F2_Counter";
+          member.username = "qa_f2_counter";
+          member.role = "counter";
+          member.role_id = role.id;
+          const team = {
+            id: "QA_F2_TEAM_ID", project_id: project.id,
+            code: "QA_F2_TEAM", name: "QA_F2_Team", status: "active",
+            created_at: "2026-12-03T08:00:00.000Z",
+          };
+          const teamMember = {
+            id: "QA_F2_TEAM_MEMBER", project_id: project.id, team_id: team.id,
+            member_id: member.id, team_role: "member", status: "active",
+            created_at: "2026-12-03T08:10:00.000Z",
+          };
+          const sessionTeam = {
+            id: "QA_F2_SESSION_TEAM", project_id: project.id,
+            session_id: session.id, team_id: team.id, status: "active",
+            created_at: "2026-12-03T08:15:00.000Z", removed_at: null,
+          };
+          const assignment = {
+            id: "QA_F2_ASSIGNMENT", project_id: project.id, session_id: session.id,
+            member_id: member.id, location_id: branch.id, status: "active",
+            assigned_at: "2026-12-03T08:20:00.000Z",
+          };
+          state.tables.count_roles = [role];
+          state.tables.count_permissions = [{
+            code: "count.entry.create", name: "تسجيل العد",
+            permission_group: "counting", scope: "project", description: "", is_sensitive: false,
+          }];
+          state.tables.count_role_permissions = [
+            { role_id: role.id, permission_code: "app.counter.access" },
+            { role_id: role.id, permission_code: "count.entry.create" },
+          ];
+          state.tables.count_locations = [branch];
+          state.tables.count_teams = [team];
+          state.tables.count_team_members = [teamMember];
+          state.tables.count_session_teams = [sessionTeam];
+          state.tables.count_session_team_members = [{
+            id: "QA_F2_TEAM_SNAPSHOT", project_id: project.id,
+            session_team_id: sessionTeam.id, member_id: member.id,
+            assignment_id: assignment.id, assignment_origin: "team_created", status: "active",
+          }];
+          state.tables.count_assignments = [assignment];
+          state.tables.count_team_overview = [{
+            team_id: team.id, project_id: project.id, team_code: team.code, team_name: team.name,
+            status: "active", active_members: 1, active_operations: 1, completed_operations: 0,
+            entry_events: 0, active_counters: 1, counted_products: 2, last_counted_at: null,
+          }];
+          state.tables.count_operation_overview = [{
+            client_id: client.id, project_id: project.id, project_name: project.name,
+            project_code: project.code, session_id: session.id, operation_name: session.name,
+            operation_status: "active", active_products: 4, counted_products: 2,
+            operation_created_at: "2026-12-03T09:00:00.000Z",
+          }];
+        }
         state.tables.count_reconciliation_runs = [{
           id: "00000000-0000-4000-8000-000000000151",
           project_id: project.id, session_id: session.id, run_number: 1, status: "computed",
@@ -742,7 +816,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
     
     }
-  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario, configureSupervisorVarianceScenario });
+  }, { configureOwnerWorkflow, configureSupervisorWorkspace, configureSupervisorScopeScenario, configureSupervisorPendingScenario, configureSupervisorVarianceScenario, configureOperationsF2Scenario });
 }
 
 function requireEnv(...values: string[]) {
@@ -3644,9 +3718,11 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await page.locator('[data-overview-metric="completed"]').click();
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
   await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Count");
-  await expect(page.locator("#operationsTable thead")).toContainText("تاريخ الإغلاق");
+  const completedHeaders = await page.locator("#operationsTable thead th").allTextContents();
+  expect(completedHeaders).toEqual(["اسم العملية", "العميل", "الحالة", "التقدم", "الفريق", "التاريخ"]);
   const completedOperationRow = page.locator("#operationsTable tbody tr").filter({ hasText: "Zara Alexandria Count" });
-  await expect(completedOperationRow.locator("td").nth(8)).not.toHaveText("—");
+  await expect(completedOperationRow.locator("td")).toHaveCount(6);
+  await expect(completedOperationRow.locator("td").nth(5)).not.toHaveText("—");
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
   await expect(page.locator("#operationsTable")).not.toContainText("Carrefour Maadi Count");
 
@@ -4367,6 +4443,58 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
 });
 
+
+test("QA_F2_ single operation, one team and one counter exercise the compact Operations flow", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, false, false, false, false, true);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+
+  const headers = await page.locator("#operationsTable thead th").allTextContents();
+  expect(headers).toEqual(["اسم العملية", "العميل", "الحالة", "التقدم", "الفريق", "التاريخ"]);
+  await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
+  const row = page.locator('[data-open-operation="00000000-0000-4000-8000-000000000141"]');
+  await expect(row).toBeVisible();
+  await expect(row.locator("td").nth(0)).toContainText("QA_F2_Operation");
+  await expect(row.locator("td").nth(3)).toContainText("50.0%");
+  await expect(row.locator("td").nth(4)).toHaveText("١");
+  await row.click();
+
+  await expect(page.locator("#operationDetailModal")).toBeVisible();
+  await expect(page.locator("#operationDetailTitle")).toHaveText("QA_F2_Operation");
+  await expect(page.locator("#operationDetailBranch")).toContainText("QA_F2_Branch");
+  await expect(page.locator("#operationDetailTeam")).toContainText("QA_F2_Team");
+  await page.locator("#operationTeamManageOpen").click();
+  await expect(page.locator("#operationManagementDetails")).toHaveAttribute("open", "");
+  await page.locator("#operationDetailClose").click();
+  await expect(page.locator("#operationDetailModal")).toBeHidden();
+
+  await page.locator("#newOperationButton").click();
+  await expect(page.locator("#operationCreateModal")).toBeVisible();
+  await expect(page.locator("#operationCreateAdvanced")).toHaveJSProperty("open", false);
+  for (const id of ["taskClient", "sessionName", "taskBranchLocation", "sessionStart", "sessionTeams"]) {
+    await expect(page.locator("#" + id)).toBeVisible();
+  }
+  await expect(page.locator("#sessionTeams")).toBeEnabled();
+  await expect(page.locator("#sessionTeams option")).toContainText("QA_F2_Team");
+  for (const id of ["taskSiteLocation", "sessionOperationType", "sessionOperationCode", "sessionPriority", "sessionMode", "sessionCaptureImages", "sessionAllowUnknown", "sessionInstructions"]) {
+    await expect(page.locator("#" + id)).toBeHidden();
+  }
+  await page.locator("#closeOperationCreateModal").click();
+
+  const fixture = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return {
+      projects: state.tables.count_projects.filter((row: any) => row.name === "QA_F2_Workspace").length,
+      operations: state.tables.count_sessions.filter((row: any) => row.name === "QA_F2_Operation").length,
+      teams: state.tables.count_teams.filter((row: any) => row.name === "QA_F2_Team").length,
+      counters: state.tables.count_members.filter((row: any) => row.display_name === "QA_F2_Counter").length,
+      assignments: state.tables.count_assignments.filter((row: any) => row.id === "QA_F2_ASSIGNMENT").length,
+    };
+  });
+  expect(fixture).toEqual({ projects: 1, operations: 1, teams: 1, counters: 1, assignments: 1 });
+});
 
 test("Admin operation creator shows only the five essentials until advanced options are expanded", async ({ page }) => {
   await installMockOwnerImportSession(page);
