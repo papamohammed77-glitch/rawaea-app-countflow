@@ -5,15 +5,17 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK F2 — Operations Option 1 implemented in source; automated CI and Owner visual acceptance pending.
-- **IMPLEMENTATION BASELINE:** `324a314cb9fcd53dbcc9ce8f3cc7aca1a88605c6`; implementation is committed on `main` only.
+- **LAST LVE:** TASK F2 — Operations Option 1 implemented; F2 browser acceptance PASS; full workflows retain one unrelated baseline Users test failure.
+- **FINAL CODE/TEST HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — branch `main` only.
+- **COMMITS:** feature `92621fc8a574b72f5bb34a419c640c11faaae375`; helper restoration `de50fcdb045178e7ae6deb1e442f8f169f0d5a76`; compact-table + QA_F2 E2E `f96cfcfa7b830fc66d471dceeb4500bde1e46edc`.
 - **OPERATIONS REGISTER:** six columns only — operation, client, status, progress, team count, date. Search/status/advanced filters and 50-row pagination retained.
-- **DETAILS:** dedicated accessible modal; branch/site, schedule, status, progress, assigned people and team names in the summary; no inline detail below the register.
-- **CREATE:** five visible essentials in the task modal; site/type/code/timezone/end/priority/mode/image/unknown/instructions are collapsed. Individual additions remain collapsed.
-- **PRESERVED CONTRACTS:** `count_create_task_for_client_v3`, `count_create_operation_with_teams`, `counting-export-session` and the workflow/import/reconciliation/team RPCs were not changed.
-- **DATA SAFETY:** no schema/DDL/Edge changes. `QA_F2_` live project/session/team/member/assignment counts are 0; UI coverage uses mocked in-memory data only. Real Owner visual click remains pending.
+- **DETAILS:** dedicated accessible modal; branch/site, schedule, status, progress, assigned people and active team names in summary. No inline detail below register; existing team management and exports retained.
+- **CREATE:** five visible essentials in task modal; site/type/code/timezone/end/priority/mode/images/unknown/instructions are collapsed. First-workspace create form and RPC remain unchanged.
+- **PRESERVED CONTRACTS:** `count_create_task_for_client_v3`, `count_create_operation_with_teams`, `counting-export-session`, lifecycle/team/import/reconciliation/Realtime paths unchanged.
+- **TESTS:** Unit/Source 315/315 PASS. QA_F2 in-memory browser scenario PASS in both workflows. Gate browser 61 passed; Counter browser 60 passed. Both workflows mark FAIL only for the unrelated Users/SweetAlert test; same failure exists on pre-F2 baseline run `50706989893` and Users was not changed.
+- **DATA SAFETY:** no schema/DDL/Edge or DB writes. `QA_F2_` exists only in browser mock; post-test live counts: projects=0, operations=0, teams=0, members=0, assignments=0. Real Owner visual click remains pending.
 - **REPORT:** `Reports/TASK_F2_OPERATIONS_OPTION1_REPORT.md`.
-- **NEXT STEP:** verify Unit + Playwright CI and Pages parity; then Owner performs real authenticated visual acceptance. Do not claim CLICK_OK before it occurs.
+- **NEXT STEP:** Owner performs the real authenticated visual click-through / CLICK_OK. Do not represent it as completed.
 - **Last Updated By:** Lead CTO — 2026-12-21.
 
 ## 1. BUSINESS (WHAT WE ARE)

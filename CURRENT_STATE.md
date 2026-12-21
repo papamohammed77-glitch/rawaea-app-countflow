@@ -1,3 +1,18 @@
+## LVE — TASK F2 OPERATIONS OPTION 1 — IMPLEMENTED / F2 BROWSER ACCEPTANCE PASS — 21 DEC 2026
+
+**Final code/test HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — `main` only.  
+**Report:** `Reports/TASK_F2_OPERATIONS_OPTION1_REPORT.md`.  
+**Commits:** implementation `92621fc8a574b72f5bb34a419c640c11faaae375`; source-repair `de50fcdb045178e7ae6deb1e442f8f169f0d5a76`; compact-table/QA_F2 E2E `f96cfcfa7b830fc66d471dceeb4500bde1e46edc`.  
+**Register:** six columns only — operation, client, status, progress, team count, date. Search/status/advanced filters and 50-row pagination retained. Progress uses the existing `count_operation_overview` snapshot; team count uses project-scoped active `count_session_teams` links; out-of-scope values remain unknown (`—`).  
+**Details:** separate accessible modal, not inline below the table. Branch/site, schedule, status, progress, assigned people and active team names are surfaced; team-management shortcut and existing export actions retained.  
+**Create:** five visible essentials in the later-task modal; site/type/code/timezone/end/priority/mode/images/unknown/instructions collapsed. First-workspace form and RPC remain unchanged.  
+**Preserved contracts:** `count_create_task_for_client_v3`, `count_create_operation_with_teams`, `counting-export-session`, and existing lifecycle/team/import/reconciliation/Realtime contracts unchanged. No schema, DB, Edge or unrelated-tab modifications.  
+**Tests:** Unit/Source **315/315 PASS** in both workflows. F2 `QA_F2_` browser scenario **PASS in both**; Gate browser **61 passed**, Counter browser **60 passed**. Each overall workflow is marked FAIL for the same unrelated Users/SweetAlert test; the exact test also fails on pre-F2 baseline run `50706989893` and was not edited. See report and run links.  
+**QA safety:** the single-project/operation/team/counter/assignment `QA_F2_` fixture is in-memory only. Read-only Supabase counts after tests: projects=0, sessions=0, teams=0, members=0, assignments=0. No DB writes occurred.  
+**Owner acceptance:** F2 is ready for real Owner click-through; do not claim Owner CLICK_OK until the authenticated visual check is performed.
+
+---
+
 ## LVE — TASK F2 OPERATIONS OPTION 1 — IMPLEMENTED / CI VERIFICATION PENDING — 21 DEC 2026
 
 **Implementation baseline:** `324a314cb9fcd53dbcc9ce8f3cc7aca1a88605c6` (`main`).  
