@@ -5,24 +5,21 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK D3-FIX — Team Now modal now separates counters, supervisors and auditors by project membership role; global summary counts remain unchanged. Modal shows one compact role table and adds the paused row only when paused > 0.
-- **LATEST VERIFIED MAIN HEAD BEFORE DOCS CLOSEOUT:** `14dedee4388a3b7755daf37bdcdd0e0bca6a3f01`; branch `main` only.
-- **D3-FIX FUNCTIONAL COMMIT:** `d2c7264c8ad39b5af9bdc8d8fa02de6bdc4dbd82` — Admin model/modal + Unit and E2E test changes.
-- **D3-FIX TEST-CONTRACT CORRECTION:** `14dedee4388a3b7755daf37bdcdd0e0bca6a3f01` — corrected three stale Unit assertions; Unit/Source now passes 315/315.
-- **PREVIOUS BASE:** `b70ce025d0b5e1171845153acacd1a6de8cdf3e0`; D2-FIX-2 and original D3 remain in history.
-- **ROLE MODEL:** project memberships use `count_roles.role_key` (fallback `count_members.role`); active assignment is tested against the same membership ID. Standalone Owner-visible accounts use their verified directory default role. The project-member directory excludes the platform Owner.
-- **GLOBAL SUMMARY:** existing global running/unassigned/paused counts and `#overviewTeamText` rendering were not changed. Role buckets deduplicate people inside each role; global totals remain unique by user. Unmapped/custom roles remain global-only.
-- **MODAL:** one table only — عدادات / مشرفون / مراقبون, columns يعملون / متاحون; متوقفون appears only if paused > 0. Close, backdrop and Escape handlers unchanged.
-- **QA SQL:** project `QA_D3FIX_20261221_01`; four active non-owner members (two counters, supervisor, auditor), one active assignment. Verified global 4 active / 1 running / 3 unassigned; counters 1/1, supervisors 0/1, auditors 0/1. Existing project bootstrap Owner membership was removed during cleanup.
-- **QA CLEANUP:** final SQL counts are 0 for QA projects, members, sessions, assignments, locations, audit rows, teams and team members. Existing Auth accounts reused; no Auth identity, schema or table was created.
-- **TESTS:** Unit/Source 315/315 PASS in both workflows. Admin Overview role-table browser E2E PASS in both workflows. Quality Gate run `50694610781`: overall FAIL (59 passed, 1 failed, 5 skipped), one out-of-scope Roles/Users popup failure at `smoke.spec.ts:3719`. Counter Quality run `50694610788`: overall FAIL (57 passed, 2 failed, 6 skipped), the same Roles/Users failure plus unrelated mock-only Counter barcode/location failure at `smoke.spec.ts:2463`.
-- **CI PREREQUISITES:** Deno type-check, Pages allowlist build, Playwright discovery and Chromium install all PASS. Do not mark either full workflow green.
-- **OWNER ACCEPTANCE:** `CLICK_OK` remains PENDING for a manual visual check of the new Team Now modal. Counter empty/assigned Today acceptance from D2-FIX-2 also remains pending.
-- **EDGE:** `counting-provision-member` ACTIVE v16, `verify_jwt=true`; unchanged by D3-FIX.
-- **REPORT:** `Reports/TASK_D3_FIX_ROLE_BREAKDOWN.md`.
-- **NEXT STEP:** Owner manual `CLICK_OK` on Admin Overview → فريقك الآن → role table; do not modify Roles/Users or Counter barcode paths as part of this task.
----
- 
+- **LAST LVE:** TASK E1 — Items tab study + plan completed (read-only); verbatim source excerpts saved. No app code or database changes.
+- **LATEST VERIFIED MAIN HEAD BEFORE E1 DOCS CLOSEOUT:** `581a8ccaaadee4f1e918e5054ad7e09b90bf28d9`; branch `main` only.
+- **STUDY STATUS:** Items architecture = `count_catalog_products` + `count_client_products` + project `count_products`; existing `items` table is not referenced by CountFlow Admin.
+- **IDENTITY:** primary and unit barcodes are guarded by identity-sync trigger and GLOBAL/CLIENT/PROJECT uniqueness checks; save uses `count_resolve_item_identity_scoped` + `count_upsert_item_unified`.
+- **UNITS / CATEGORIES:** units are JSONB `units` / `units_override`; no `count_product_units` table. Category is text; no category table found.
+- **IMPORT:** client import uses `count_upsert_items_chunk`; project import uses batch/stage/commit RPCs. No Items Edge Function found.
+- **UI GAPS:** no delete handler; exports are CSV; global export button missing; project export button has no event binding in inspected source. Do not assume export works.
+- **DATABASE:** `count_products_master`, `count_product_units`, `count_project_products`, category table NOT FOUND. No schema writes, QA data or Edge changes.
+- **OPTIONS:** 1) incremental UI simplification (recommended, low–medium risk); 2) split linked/unlinked flows (higher risk). Implementation awaits Owner.
+- **OWNER QUESTION:** may shared canonical master remain an invisible identity layer, or must product data be independent per client/unlinked? Confirm CSV vs XLSX export.
+- **CARD CROSS-REFERENCE:** barcode identity rule is §3 #1 here; §3 #10 is simple UX.
+- **REPORT:** `Reports/admin_sections5/ITEMS_STUDY_AND_PLAN.md`.
+- **CODE EXCERPTS:** `Reports/admin_sections5/ITEMS_CODE/` — 15 excerpts + INDEX; each excerpt ≤250 source lines.
+- **NEXT STEP:** Owner picks Option 1 or 2 and clarifies shared-master meaning/export format. No app source or DB changes in E1.
+- **Last Updated By:** Lead CTO — 2026-12-21.
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.

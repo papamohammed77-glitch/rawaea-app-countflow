@@ -8159,3 +8159,38 @@ No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B 
 - `CLICK_OK`: **PENDING**. The Owner must visually open Admin Overview → فريقك الآن → تفصيل الفريق والمهام and approve the visible role table. The prior D2-FIX-2 empty/assigned Today visual acceptance also remains pending.
 - Report: `Reports/TASK_D3_FIX_ROLE_BREAKDOWN.md`.
 - Last updated: Lead CTO — 2026-12-21.
+
+---
+
+## TASK E1 — ITEMS TAB STUDY + PLAN — 2026-12-21
+
+**Disposition: STUDY COMPLETE / READ-ONLY. Owner decision pending. No application code, database, Edge Function or QA data changed.**
+
+### Repository and scope
+- Repository `papamohammed77-glitch/rawaea-app-countflow`; branch `main` only.
+- Source HEAD before report commit: `581a8ccaaadee4f1e918e5054ad7e09b90bf28d9`.
+- Supabase project inspected read-only: `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+- Re-read Takeover Card §3, §8, §12 and last ~200 lines of CURRENT_STATE; fetched raw `countflow-admin.html` using `?nocache=1`.
+
+### Confirmed findings
+- Items UI uses canonical Master `count_catalog_products`, client relation `count_client_products`, and project records `count_products`. The separate `items` table is not referenced by CountFlow Admin source.
+- Units are JSONB `units` / `units_override`; no `count_product_units` table. `count_products_master` and `count_project_products` are not present in public schema.
+- Single-save path: `count_resolve_item_identity_scoped` + `count_upsert_item_unified`; client import: `count_upsert_items_chunk`; project import: batch/stage/commit RPCs.
+- Primary/alternate barcode uniqueness is enforced by indexes, identity-sync trigger and GLOBAL/CLIENT/PROJECT checks. Client mappings and project records remain separate from the canonical item.
+- Images use private `counting-product-images`; master image write uses Owner-only `count_set_catalog_product_image`.
+- No product/catalog/item/unit Edge Function and no physical delete action found; active/inactive toggles exist.
+- Export gap: global export references missing `catalogExport`; project export button has no event binding; functions produce CSV, not XLSX.
+
+### Plan / Owner decision
+- Recommended option 1: incremental UI simplification while retaining the proven identity and client/project relation model.
+- Option 2: split linked/unlinked UI flows, with higher regression risk.
+- Owner must decide whether the canonical Master remains an invisible identity layer or whether product master data must be independent per client/unlinked. Confirm XLSX vs CSV expectation.
+
+### Deliverables
+- Study: `Reports/admin_sections5/ITEMS_STUDY_AND_PLAN.md` (123 lines; ≤250).
+- `Reports/admin_sections5/ITEMS_CODE/`: 15 verbatim code excerpt files + `INDEX.md`; each source excerpt ≤250 original lines. Edge file records NOT FOUND.
+
+### Verification limits
+- DB evidence was metadata/function/policy/trigger/index and storage inspection only; no QA data writes or fixtures.
+- Unit/E2E/Playwright/Golden QA not run, as required by E1.
+- Next: Owner picks Option 1 or Option 2 and resolves shared-master semantics.
