@@ -5,17 +5,17 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK E3 — Items Tab Quick Health Check completed (READ-ONLY); report committed. Three functional gaps identified; no application or database changes.
-- **SOURCE MAIN HEAD REVIEWED:** `c60cb97185509dce47406efd30f454643385feed`; branch `main` only.
-- **IMPORT:** `count_create_import_batch`, `count_stage_import_rows`, `count_commit_import_batch`, and `count_upsert_items_chunk` exist in `pg_proc`; UI arguments/signatures match. No Items import Edge Function. Legacy `.xls` preview/commit format mismatch confirmed.
-- **SAVE:** `count_resolve_item_identity_scoped` + `count_upsert_item_unified` exist with matching signatures; form submit is wired.
-- **UNITS:** JSONB arrays (`count_catalog_products.units`, `count_client_products.units_override`, `count_products.units`); `count_product_units` NOT FOUND. Removed UOM barcode aliases are not reconciled by inspected trigger.
-- **BARCODES:** database UNIQUE indexes + GLOBAL/CLIENT/PROJECT trigger validation; not UI-only.
-- **IMAGES:** private `counting-product-images`; master catalog upload/sign/delete path exists. Project uploader helper is uncalled; project-prefix DELETE policy NOT FOUND.
-- **EXPORT:** `catalogExport` global control NOT FOUND; `projectCatalogExport` has no event binding. CSV handlers exist but are unreachable through these controls.
-- **REPORT:** `Reports/ITEMS_HEALTH_CHECK.md` — 2026-12-21.
-- **VERDICT:** 3 confirmed functional gaps (.xls import, export controls, project-image helper/path); core save/upsert and master-image path structurally healthy. Critical issues: NONE.
-- **NEXT STEP:** Await Owner decision on XLS support, export format/wiring, retained historical UOM aliases, and project-image upload/delete requirements. No fixes in E3.
+- **LAST LVE:** TASK F1 — Operations tab study, plan, and verbatim code extraction completed (READ-ONLY). Owner decision pending.
+- **SOURCE MAIN HEAD REVIEWED:** `3d61a598b0af5601887159415f80e9eebbee6094`; branch `main` only.
+- **OPERATIONS MODEL:** `count_projects` is the client workspace; `count_sessions` is the operations/task ledger. Global list reads paged sessions with project-scoped assignments and locations.
+- **CREATE PATHS:** Later tasks use `sessionForm` → `count_create_task_for_client_v3`; initial workspace/operation uses `projectForm` → `count_create_operation_with_teams`. Generic edit/delete handlers NOT FOUND.
+- **LIFECYCLE / TEAM:** PostgreSQL RPCs verified for transition, reconciliation, approval, recount generation and team/member/supervisor assignment.
+- **EXPECTED / IMPORT:** `count_expected_balances` is the expected snapshot read by reconciliation; import uses create/stage/commit batch RPCs.
+- **EXPORT:** `counting-export-session` ACTIVE v19, `verify_jwt=true`; export scoped by selected session.
+- **UX GAP:** Main ledger has 9 data columns + action. Recommended Option 1: compact list and ordered detail groups without changing RPC contracts.
+- **REPORT:** `Reports/admin_sections6/OPERATIONS_STUDY_AND_PLAN.md`.
+- **SOURCE EXCERPTS:** `Reports/admin_sections6/OPERATIONS_CODE/` — 11 files (10 excerpts + INDEX); each excerpt <250 source lines.
+- **NEXT STEP:** Owner chooses Option 1 or 2 and resolves generic-edit, first-operation journey, and default detail-collapse questions. No app/DB/Edge/QA changes.
 - **Last Updated By:** Lead CTO — 2026-12-21.
 
 ## 1. BUSINESS (WHAT WE ARE)
@@ -102,7 +102,10 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 **Always read (small):**
 - `Reports/00_TAKEOVER_CARD.md` (this file)
 - `CURRENT_STATE.md` — the last ~200 lines (live state)
-- `Reports/HANDOVER_SNAPSHOT.md` (if present)
+- `Reports/HANDOVER_SNAPSHOT.md` (if
+- Items: XLS legacy import fails at commit; export buttons unlinked; project image upload/delete incomplete.
+
+ present)
 
 **Read only when the task needs them:**
 - `Reports/CONSTITUTION.md` (for rules)

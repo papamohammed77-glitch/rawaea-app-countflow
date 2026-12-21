@@ -8232,3 +8232,46 @@ No schema changes, no new tables, no Roles / Operations / Clients / P1 / Task B 
 - Read-only proof only: source line inspection, PostgreSQL `pg_proc`/indexes/triggers, Storage bucket and policies. No QA/E2E; no app code, database, Edge Function, or QA data changed.
 - Report: `Reports/ITEMS_HEALTH_CHECK.md`. Next: Owner decision; do not implement fixes in this task.
 
+---
+
+## TASK F1 — OPERATIONS TAB STUDY + PLAN + SOURCE EXTRACTION — 2026-12-21
+
+**Disposition: STUDY COMPLETE / READ-ONLY.** No application, database, Edge Function, test, or QA data changes.
+
+### Source and governance
+- Repository `papamohammed77-glitch/rawaea-app-countflow`; branch `main`; source HEAD reviewed `3d61a598b0af5601887159415f80e9eebbee6094`.
+- Supabase `rawaea-staging` / `hfzznsiprnwkpayskzhu`.
+- Re-read Card §§3, 8, 12 and final ~200 lines of CURRENT_STATE; fetched raw `countflow-admin.html?nocache=1`.
+- Five Admin tabs are Card §3 #9; §3 #8 is expected-vs-counted-vs-diff.
+
+### Confirmed structure
+- `section#tab-operations` at `countflow-admin.html:743`. Global ledger reads paged `count_sessions` for visible projects plus permitted members, teams, assignments and locations.
+- Main ledger has 9 data columns + action, 50 rows per page. QA exclusion requires both project code and project name to match the QA marker pattern.
+- Search/status filters are primary; type and created-date filters are advanced.
+- Create form is `sessionForm`, not `operationForm`. Later tasks call `count_create_task_for_client_v3`; first workspace/operation setup calls `count_create_operation_with_teams`.
+- Generic operation edit/delete: **NOT FOUND** after searches for `operationForm`, `editOperation`, `operationEdit`, `updateOperation`, `sessionEdit`, `deleteOperation`, `deleteSession`, and direct `count_sessions UPDATE`.
+- `count_operation_overview` is a VIEW used by Overview, not the Operations ledger. The ledger reads `count_sessions`.
+- Workflow detail loads reconciliation, recount tasks, alerts, presence and devices by permission. Expected balances are consumed by server-side reconciliation, not directly selected by the Operations page.
+- Import supports CSV/XLSX/XLS, with a dedicated XLS branch; export sends the chosen session ID to deployed Edge v19.
+
+### Database proof
+- Verified through `information_schema.columns`, `pg_proc`, `pg_class`, and Edge source retrieval.
+- Core tables include projects, sessions, assignments, expected balances, entries, products, locations, teams and session-team snapshots, import batches/rows, reconciliation runs/lines, recount tasks, alerts, presence/devices and exports.
+- Create/import/lifecycle/reconcile/approve/recount/KPI/team/member/supervisor RPC signatures are confirmed in `pg_proc`; exact inventories are in the study file.
+- `count_reconcile_session` reads `count_expected_balances`, merges effective counts and writes reconciliation runs/lines.
+- Edge `counting-export-session` ACTIVE v19, `verify_jwt=true`; no Operations Edge create/import/assignment/lifecycle action was found.
+
+### Plan
+- Recommended **Option 1**: compact ledger and ordered/collapsed details; preserve RPCs, schema and data contracts.
+- Option 2: deeper detail sub-navigation, wider UI/state and permission regression risk.
+- Owner decisions: generic post-create edit scope; first-operation vs later-task visual journey; which detail groups open by default.
+
+### Deliverables
+- Study: `Reports/admin_sections6/OPERATIONS_STUDY_AND_PLAN.md` (108 lines; ≤250).
+- Code: `Reports/admin_sections6/OPERATIONS_CODE/` (11 files: 10 excerpts + INDEX; source excerpts <250 lines each).
+- No application code, schema, data, tests or Edge deployment changed.
+
+### Verification limits
+- Static source, database catalog and deployed Edge inspection only. No QA/E2E, browser execution or SQL writes.
+- **NEXT STEP:** Owner chooses Option 1 or Option 2; do not implement before decision.
+- Updated by Lead CTO — 2026-12-21.
