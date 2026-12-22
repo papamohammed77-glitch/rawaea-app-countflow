@@ -1,3 +1,14 @@
+## G3-FIX — Phase 5: Recount-task assigned-session ACL — APPLIED + VERIFIED — 22 DEC 2026
+
+**Base:** `b88b378f128552befe948c8e40b8abbe58253f63` (`main`).
+**Staging migration:** `countflow_supervisor_recount_tasks_session_select_v1` applied. Grants authenticated SELECT on `count_recount_tasks` and adds one SELECT policy requiring Supervisor effective permission, exact `is_assigned_session_supervisor(session_id)`, and matching session/project. Existing recount policies remain unchanged; no `count_expected_balances` policy/grant change.
+**SQL contract:** executed read-only DO verification PASS: authenticated recount SELECT=true; anon=false; expected authenticated SELECT=true/anon=false; assigned-session policy present; `session_effective_counts` remains SECURITY INVOKER and reads recount tasks.
+**JWT boundary:** actual RLS row visibility with a real Supervisor JWT remains NOT CONFIRMED because no Supervisor-authenticated browser session is connected.
+**Next:** Phase 6 source/unit/SQL contracts, QA-prefix zero proof, then final report.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## G3-FIX — Phase 4: True location variance — COMMITTED — 22 DEC 2026
 
 **Base:** `ac25dd0cebf2079b4eb5e9a11f8cc8733300b78c` (`main`).

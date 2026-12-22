@@ -5,13 +5,14 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX Phase 4 — true location variance — committed.
-- **BASE:** `ac25dd0cebf2079b4eb5e9a11f8cc8733300b78c`.
-- **LOCATION VARIANCE:** Uncounted product is null/«لم يُعدّ» and displays —; zero is only a real count entry. Total variance is «غير مكتمل» until every expected product is counted. Counted totals are separated for baseline and no-baseline rows.
-- **PRODUCT VARIANCE:** Existing `fullyCounted` / `incomplete` aggregate remains consistent.
-- **TESTS:** New location variance source contract added; CI pending.
-- **DB / QA:** No DB changes, no QA rows.
-- **NEXT:** Phase 5 recount-task ACL; expected-balance policy already grants scoped Supervisor reads.
+- **LAST LVE:** G3-FIX Phase 5 — recount-task SELECT for assigned Supervisor sessions — applied + SQL-verified.
+- **BASE:** `b88b378f128552befe948c8e40b8abbe58253f63`.
+- **RECOUNT ACL:** authenticated SELECT=true, anon=false; new policy requires `app.supervisor.access`, exact `is_assigned_session_supervisor(session_id)`, and matching session/project.
+- **EXPECTED ACL:** authenticated SELECT=true, anon=false; existing `count_expected_read` already enforces assigned-session Supervisor scope; unchanged.
+- **EFFECTIVE COUNTS:** `counting_private.session_effective_counts` remains SECURITY INVOKER and reads `count_recount_tasks`.
+- **JWT:** real Supervisor JWT/RLS row visibility NOT CONFIRMED (no Supervisor-authenticated browser tab).
+- **SQL CONTRACT:** read-only DO verification PASS. No QA rows.
+- **NEXT:** Phase 6 tests, QA-prefix zero proof and final report.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
