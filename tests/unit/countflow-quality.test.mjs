@@ -879,6 +879,34 @@ test("Admin Operations register uses eight columns and explicit eye/edit actions
 });
 
 
+test("Owner can edit an audited purchase-cost snapshot from the project item editor without direct table writes", () => {
+ const admin=read("countflow-admin.html");
+ const editor=admin.slice(admin.indexOf('id="catalogProductEditor"'),admin.indexOf('id="itemCameraModal"'));
+ for(const id of ["itemCostPanel","itemCostSession","itemCostAmount","itemCostCurrency","itemCostPurchaseUnit","itemCostUnitFactor","itemCostSourceType","itemCostSourceReference","itemCostSourceDate","itemCostClear"])assert.ok(editor.includes('id="'+id+'"'),id);
+ assert.match(admin,/async function loadItemCostSnapshot\(/);
+ assert.match(admin,/from\('count_session_product_costs'\)\.select\(/);
+ assert.match(admin,/function itemCostAvailableSessions\(projectId\)/);
+ assert.match(admin,/session\.status==='planned'/);
+ assert.match(admin,/async function saveItemCostDraft\(projectProductId,draft\)/);
+ assert.match(admin,/rpc\('count_upsert_session_product_cost_v1'/);
+ assert.match(admin,/PURCHASE_UNIT_FACTOR_MISMATCH/);
+ assert.match(admin,/state\.itemCostClearRequested/);
+ assert.match(admin,/p_clear:draft\.clear/);
+ assert.match(admin,/itemCostGlobalHint/);
+ const migration=read("database/migrations/20261222182110_countflow_owner_session_product_cost_editor_v1.sql");
+ assert.match(migration,/counting_private\.upsert_session_product_cost_v1/);
+ assert.match(migration,/SECURITY DEFINER/);
+ assert.match(migration,/public\.count_upsert_session_product_cost_v1/);
+ assert.match(migration,/SECURITY INVOKER/);
+ assert.match(migration,/counting_private\.is_platform_owner\(\)/);
+ assert.match(migration,/COST_SNAPSHOT_LOCKED_AFTER_COUNTING_STARTS/);
+ assert.match(migration,/PURCHASE_UNIT_FACTOR_MISMATCH/);
+ assert.match(migration,/REVOKE ALL ON FUNCTION public\.count_upsert_session_product_cost_v1/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_upsert_session_product_cost_v1[\s\S]*TO authenticated/);
+ assert.doesNotMatch(migration,/GRANT (INSERT|UPDATE|DELETE).*count_session_product_costs/i);
+ assert.match(migration,/p_clear/);
+});
+
 test("Unified item editor keeps private storage upload after catalogue creation, signed preview and strict image validation", () => {
  const admin=read("countflow-admin.html");
  const start=admin.indexOf("async function saveItemFromEditor(event)");
@@ -1282,7 +1310,7 @@ test("authenticated clients cannot select platform-owner identity columns from p
   const control = read("countflow-control.html");
   assert.ok(admin.includes("count_projects').select('id,client_id,name,code,status,created_at,updated_at')"));
   assert.doesNotMatch(admin, /count_projects'\)\.select\([^)]*created_by/);
-  assert.ok(admin.includes("count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at"));
+  assert.ok(admin.includes("count_sessions').select('id,project_id,name,status,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,supervisor_member_id,started_at,closed_at,created_at,updated_at"));
   assert.doesNotMatch(counter, /count_projects'\)\.select\(/, "Counter must not depend on project metadata or its RLS visibility");
   assert.ok(counter.includes("count_sessions').select('id,project_id,name,status,started_at,closed_at,created_at,updated_at"));
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at'"));

@@ -1,3 +1,16 @@
+## LVE — ADMIN ITEM COST EDITOR — OPERATION-SCOPED PRICE + SECURE SAVE RPC — 22 DEC 2026
+
+**Base:** `b8a97c02eb3e8de8b8312ae89bdd8c1f0950e180` (`main` only).
+**Confirmed gap:** product Add/Edit form had no cost controls. Import mapping could carry purchase cost, while the existing snapshot table stored cost per operation × project product. The global catalog has no general price field; adding one would incorrectly apply one price across unrelated operations.
+**DB change:** migration `20261222182110_countflow_owner_session_product_cost_editor_v1.sql` adds an Owner-only private SECURITY DEFINER helper and public SECURITY INVOKER wrapper. It requires a planned session, matching project/product, nonnegative finite amount, valid currency, a current purchase unit and its exact conversion factor, and records source metadata. Clearing a cost updates the audited row to NULL; no DELETE.
+**Security:** authenticated may execute the guarded RPC only. Direct INSERT/UPDATE/DELETE on `count_session_product_costs` remains revoked; no RLS policy or table/schema changes. Existing audit trigger remains responsible for before/after evidence.
+**UI:** Owner cost editor appears only in project catalog mode; global catalog explains that cost must be attached to an operation. User selects a planned operation, price, currency (EGP default), purchase UOM, server-validated factor, source/reference/date. Existing operation snapshot loads for edit; clear is explicit and audited.
+**Save behavior:** product identity/UOM saves through the existing RPC, then cost snapshot saves through the new RPC. If cost saving fails after product save, the editor remains open and explains the partial success so the Owner can retry without recreating the item.
+**QA:** migration/RPC ACL and policy state verified read-only. No cost rows exist; no cost-row DML was run because the existing table intentionally has no DELETE policy, so live round-trip acceptance remains pending.
+**CI:** pending on this commit.
+
+---
+
 ## LVE — OPERATION EDIT: UNKNOWN-PRODUCT SETTING DEFAULT + PERSISTENCE — 22 DEC 2026
 
 **Base:** `03c9d828fbd0e5113e63e4831edd9807d23c09d0` (`main` only).
