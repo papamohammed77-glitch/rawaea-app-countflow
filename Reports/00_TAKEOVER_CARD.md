@@ -5,13 +5,12 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G2 RPC A runtime alias fixed in staging and smoke-tested read-only; corrective SQL migration is being committed.
-- **CURRENT MAIN BASE:** `b76362db1de6d9974e37e48d2b6f49320f19d956`.
-- **RPC A runtime proof:** active staging session query returned product row (expected 100 / effective counted 80 / variance -20 / 1 location); prior alias error no longer reproduces.
-- **SECURITY:** SECURITY INVOKER; authenticated only; anon and PUBLIC execute revoked; no RLS/schema change.
-- **CI on b76362d:** source/Edge checks passed; public production browser E2E still running at last check.
-- **QA_G2:** no QA_G2 rows created; existing QA_P3 smoke data left untouched; Owner visual CLICK_OK pending.
-- **NEXT:** commit hotfix migration, complete CI and final report.
+- **LAST LVE:** G2 test follow-up — added assertion protecting the RPC A expected-column corrective migration.
+- **MAIN BASE:** `52ba6f3872a8611a24d48db53b9bb1110d692b3f`.
+- **RPC A:** corrective migration applied; read-only active-session call returns row expected 100 / effective counted 80 / variance -20 / one location.
+- **CI:** source/unit tests passed on previous source commit `b76362d`; browser jobs were still being polled; hotfix commit CI pending.
+- **QA_G2:** zero rows created; no Owner click-through yet.
+- **NEXT:** CI, line-evidenced report and final status.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

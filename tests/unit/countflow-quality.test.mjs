@@ -5563,6 +5563,11 @@ test("G2 RPC A source aggregates effective item-location counts into one product
  assert.match(migration,/is_duplicate/);assert.match(migration,/SECURITY INVOKER/);
  assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_operation_live_variance[\s\S]*TO authenticated/);
  assert.doesNotMatch(migration,/CREATE TABLE|ALTER TABLE/);
+ const hotfix=read("database/migrations/20261222033000_countflow_operations_g2_live_variance_expected_alias_fix.sql");
+ assert.match(hotfix,/rr.expected_quantity,rr.counted_total/);
+ assert.match(hotfix,/rr.expected_quantity IS NOT NULL/);
+ assert.doesNotMatch(hotfix,/rr\\.expected(?:,|\\s+IS)/);
+
 });
 
 test("G2 RPC B and delete enforce Owner and safe update/delete audit through existing row-change trigger", () => {

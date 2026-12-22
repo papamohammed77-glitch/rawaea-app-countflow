@@ -1,4 +1,10 @@
-## LVE — TASK G2 RPC A RUNTIME ALIAS FIX — 22 DEC 2026
+## LVE — TASK G2 TEST CONTRACT — RPC A EXPECTED-ALIAS HOTFIX ASSERTION — 22 DEC 2026
+
+**Main base:** 52ba6f3872a8611a24d48db53b9bb1110d692b3f.
+**Test follow-up:** added an explicit source assertion for corrective RPC A migration `20261222033000_countflow_operations_g2_live_variance_expected_alias_fix.sql`, ensuring both SELECT output and `uncounted` status predicate use `expected_quantity` rather than the obsolete alias.
+**Runtime:** read-only smoke call after migration correction returned one effective product row (expected 100, counted 80, variance -20, one location).
+**No QA mutations:** no `QA_G2_` rows inserted; zero-proof query performed separately.
+**Next:** observe latest GitHub Actions runs and finalize report.## LVE — TASK G2 RPC A RUNTIME ALIAS FIX — 22 DEC 2026
 
 **Main HEAD before this fix:** `b76362db1de6d9974e37e48d2b6f49320f19d956`.
 **Runtime finding:** live call to `count_operation_live_variance` initially failed because the final query referenced `rr.expected` while the CTE exposes `rr.expected_quantity`; fixed in staging with a standalone corrective migration.
