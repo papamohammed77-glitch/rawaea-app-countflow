@@ -1,3 +1,13 @@
+## G3-FIX — Phase 3 UI correction: publish per-mission team modal — COMMITTED — 22 DEC 2026
+
+**Base:** `dc48593b4f09c2565bf489d5c0bb9ad1c0cb1130` (`main`).
+**Correction:** The preceding Phase 3 database/tests commit `dc48593b4f09c2565bf489d5c0bb9ad1c0cb1130` contained the applied migration and test contracts, but verification found the prior Supervisor HTML blob had been included instead of the generated team-modal source. This corrective commit publishes the verified source blob `c01120de9ae3ff75e8ebffd9093ed0c881bb1f8d`.
+**Verified source markers:** mission-specific Today card action, modal loader, candidates/add/remove RPC wiring, inline confirmations and preserved legacy Team tab.
+**Live actions:** Add/remove still NOT RUN — no real Supervisor JWT/browser session was available; no QA data created.
+**Next:** Phase 4 true variance, then Phase 5 recount-task ACL.
+
+---
+
 ## G3-FIX — Phase 3: Per-mission team add/remove — COMMITTED — 22 DEC 2026
 
 **Base:** `cc84eb2d896932a749a3d143dd64042e39dd500a` (`main`).
