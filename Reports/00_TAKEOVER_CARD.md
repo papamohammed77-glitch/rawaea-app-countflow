@@ -5,13 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G2 test follow-up — added assertion protecting the RPC A expected-column corrective migration.
-- **MAIN BASE:** `52ba6f3872a8611a24d48db53b9bb1110d692b3f`.
-- **RPC A:** corrective migration applied; read-only active-session call returns row expected 100 / effective counted 80 / variance -20 / one location.
-- **CI:** source/unit tests passed on previous source commit `b76362d`; browser jobs were still being polled; hotfix commit CI pending.
-- **QA_G2:** zero rows created; no Owner click-through yet.
-- **NEXT:** CI, line-evidenced report and final status.
-- **Last Updated By:** Lead CTO — 2026-12-22.
+- **LAST LVE:** TASK G2 Operations Redesign delivery report committed; source implementation and function migrations are on main.
+- **REPORT:** `Reports/TASK_G2_OPERATIONS_REDESIGN_REPORT.md` (151 Arabic lines).
+- **MAIN AT REPORT START:** `bd5d88b4ec8cad6c469074ff4e30d89a3b824c0d`.
+- **FEATURES:** Operations register redesigned; Preview and Edit standalone pages; RPC A effective variance; Owner update/settings/delete RPCs; no table/column or RLS changes.
+- **RUNTIME PROOF:** RPC A SELECT-only staging smoke PASS: expected 100 / counted 80 / variance -20 / 1 location, after expected_quantity alias correction.
+- **TESTS:** source/unit contract PASS at last completed run; full browser E2E was still IN_PROGRESS at last read.
+- **QA_G2:** zero rows created; duplicate two-location Golden scenario NOT RUN; B/C update/delete transactional test UNKNOWN.
+- **ACCEPTANCE:** Owner CLICK_OK pending; no visual Owner click-through claim.
+- **KNOWN:** unknown product_id NULL entries absent from effective helper; page-level sort; bounded shelf total hint; edit multi-RPC not atomic.
+- **LAST UPDATED:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

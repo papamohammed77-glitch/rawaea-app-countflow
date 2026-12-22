@@ -1,3 +1,15 @@
+## LVE — TASK G2 OPERATIONS REDESIGN — DELIVERY REPORT WRITTEN — 22 DEC 2026
+
+**Current main before report commit:** `bd5d88b4ec8cad6c469074ff4e30d89a3b824c0d`.
+**Report:** `Reports/TASK_G2_OPERATIONS_REDESIGN_REPORT.md` (Arabic, 151 lines).
+**G2 outcomes:** Operations list redesign; standalone Preview and Edit; four new SECURITY INVOKER RPCs (A live variance, B update, settings update, guarded delete); runtime SQL smoke for RPC A PASS after alias hotfix.
+**QA/acceptance:** no `QA_G2_` records created; Golden two-location test NOT RUN; RPC B/C transaction audit not executed; Owner CLICK_OK pending. Full browser E2E remained IN_PROGRESS at last inspected CI state; source/unit checks PASS.
+**Schema/RLS:** no table/column changes, no new tables, no RLS modifications. Database changes are function definitions only.
+**Report caveats:** null-product unknown entries absent from effective counts; page sorting is local-page; shelf total hint is bounded; edit sequence is not atomic; started-session structural fields remain locked.
+**Next:** Owner visual review and CLICK_OK; run Golden duplicate/update scenario with authenticated Owner test session and cleanup proof.
+
+---
+
 ## LVE — TASK G2 TEST CONTRACT — RPC A EXPECTED-ALIAS HOTFIX ASSERTION — 22 DEC 2026
 
 **Main base:** 52ba6f3872a8611a24d48db53b9bb1110d692b3f.
