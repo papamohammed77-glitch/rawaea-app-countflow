@@ -1,4 +1,13 @@
-## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 4 LIVE PREVIEW PAGE IMPLEMENTED — 22 DEC 2026
+## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 5 EDIT PAGE IMPLEMENTED — 22 DEC 2026
+
+**Phase 1 RPCs:** commit `44e976ec01b5910b975f36b061c2561402f11348` (staging, invoker, no RLS/schema change).
+**Phase 3 Register:** commit `fc95c38edd63024a8d3abbb99da287a257ba1a38`.
+**Phase 4 Preview:** commit `cd39b07a931627e592fc61b9e9008e5bd4e41786`.
+**Phase 5 Edit:** full-page form copied from the existing create form with unique IDs; Owner-gated entry; basic update, planned-only advanced settings update; existing team/member assignment/unassignment RPCs; delete confirmation to guarded delete RPC; success returns to Operations.
+**Preserved facts:** client/workspace ID cannot be changed; started sessions allow name/instructions only and keep branch/date/settings locked; team/member operations only for non-closed sessions and existing permissions; historic assignments remain auditable.
+**Atomicity:** update + settings + team/member changes are separate RPC transactions; on mid-flight failure some earlier calls may already have committed. UI reports partial failure and remains on Edit page; follow-up verification must inspect current row/team before retry.
+**Main base for this commit:** cd39b07a931627e592fc61b9e9008e5bd4e41786.
+**Next:** update tests, run full unit/source tests and CI if available; QA Golden cannot be safely created unless real browser authenticated staging context is available; create no QA if not verified.## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 4 LIVE PREVIEW PAGE IMPLEMENTED — 22 DEC 2026
 
 **Phase 1 DB RPCs:** commit `44e976ec01b5910b975f36b061c2561402f11348`; four SECURITY INVOKER functions with authenticated-only EXECUTE; no schema/RLS change.
 **Phase 3 register:** commit `fc95c38edd63024a8d3abbb99da287a257ba1a38`; KPI cards, advanced toggle and Owner central ledger removed; eye/edit columns and non-clickable rows.

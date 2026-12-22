@@ -5,12 +5,13 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK G2 — Phase 4 full Preview page implemented; authenticated Owner visual acceptance remains pending.
-- **PHASE 1 COMMIT:** `44e976ec01b5910b975f36b061c2561402f11348` — four staging RPCs; SECURITY INVOKER/authenticated-only; no schema/RLS change.
-- **PHASE 3 COMMIT:** `fc95c38edd63024a8d3abbb99da287a257ba1a38` — Operations register redesign; row click disabled; Owner central ledger removed.
-- **PHASE 4:** standalone Preview; effective variance RPC; sortable/paginated table; location expansion; branch/status/search; 4.5s polling; native camera + html5-qrcode fallback; guarded reconcile/approve/complete; Excel completion gate.
-- **KNOWN:** NULL-product unknown entries are not returned by effective-count source; cost currency is not exposed by RPC; cost columns Owner-only.
-- **NEXT:** Edit page, tests/QA/report; no Owner CLICK_OK.
+- **LAST LVE:** TASK G2 — Phase 5 Edit page committed; update/delete wired to staging RPCs.
+- **PHASE 1 COMMIT:** `44e976ec01b5910b975f36b061c2561402f11348`.
+- **PHASE 3 COMMIT:** `fc95c38edd63024a8d3abbb99da287a257ba1a38`.
+- **PHASE 4 COMMIT:** `cd39b07a931627e592fc61b9e9008e5bd4e41786`.
+- **PHASE 5:** full Edit page copied from create form with unique IDs; Owner-only; basic/update-settings RPCs; team and manual member assignment RPCs; guarded delete; return to Operations.
+- **LOCKS:** client/workspace immutable; branch/date and settings lock when status is not planned; only name/instructions editable after counting begins.
+- **NEXT:** tests, CI, Golden QA if safely possible, G2 Arabic report; CLICK_OK not claimed.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
