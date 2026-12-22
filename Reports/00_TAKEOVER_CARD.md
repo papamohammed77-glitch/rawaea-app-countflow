@@ -5,18 +5,15 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX final report committed.
-- **REPORT:** Reports/TASK_G3_FIX_SUPERVISOR_REPORT.md (211 lines).
-- **CODE HEAD:** 3bddbdc4620e9b4a6dc1c0480459579fa12060c4 — Supervisor source deployed on Cloudflare Pages Production.
-- **LOGIN:** Full app shell without assignment; Today empty state. Source + Unit contracts PASS; real Supervisor JWT login NOT CONFIRMED.
-- **MISSION TEAM:** Today per-mission modal, platform-wide active system Counter candidates, guarded add/remove RPCs. SQL contracts PASS; live mutation E2E NOT RUN.
-- **VARIANCE:** Uncounted = null/«لم يُعدّ»; total «غير مكتمل» until expected-backed products counted. Unit/helper tests PASS.
-- **ACL:** recount-task SELECT grant + exact assigned-session policy. expected-balance policy pre-existing/scoped/unchanged. SQL catalog/DO PASS; real Supervisor JWT row filtering UNKNOWN.
-- **TESTS:** Quality Gate run 51177512144 + Counter Quality run 51177511982 both FAILURE: 329/332 PASS, same 3 unrelated Admin/G2 failures. Counter Browser E2E SKIPPED after Unit failure.
-- **QA_G3FIX_:** zero rows across projects/sessions/members/assignments/session teams/team members/audit rows.
-- **UNKNOWN:** real JWT login, live team add/remove/audit, Browser E2E, Owner CLICK_OK, 90K performance.
-- **NEXT:** Owner CLICK_OK after JWT E2E + live add/remove test; Admin/G2 debt remains out of scope.
-- **Last Updated By:** Lead CTO — 2026-12-22.
+- **LAST LVE:** G4 Phase 1 field verification — PARTIAL; QA_G4_ fixture cleaned.
+- **REPORT:** Reports/TASK_G4_VERIFICATION_REPORT.md (72 lines).
+- **FIELD RESULT:** PostgreSQL authenticated-role/subject simulation: empty memberships + account Supervisor permission true; not a real HTTP JWT.
+- **TEAM:** QA mission add/remove RPC succeeded under simulated Supervisor subject; assignment count returned to zero; audit rows confirmed before cleanup.
+- **VARIANCE:** no count row = counted null / «لم يُعدّ» / «—» / aggregate «غير مكتمل»; hypothetical count 30 vs expected 100 = -70.
+- **AUTH / BROWSER:** no Auth Admin or Edge invoke/HTTP action and no Supervisor credentials; real JWT and Browser E2E NOT RUN. Owner CLICK_OK checklist ready.
+- **QA_G4_:** zero in projects/sessions/members/assignments/audit/user-audit/user-accounts/auth and related catalog/expected/location rows.
+- **NEXT:** Phase 2 verbatim code dump under Reports/admin_sections9/SUPERVISOR_CODE_V2; Phase 3 UX study; Owner picks UX option.
+- **Last Updated By:** Lead CTO — 2026-12-23.
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

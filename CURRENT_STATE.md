@@ -1,3 +1,18 @@
+## G4 — Phase 1 Field Verification — PARTIAL — 23 DEC 2026
+
+**Main base:** dba6cbaca849065b980f099fcae5594565ec5965
+**Report:** Reports/TASK_G4_VERIFICATION_REPORT.md (72 lines).
+**Supervisor account:** existing countflow-supervisor2@rawaea.com; active Supervisor account, old membership remained removed. No Auth user/password/JWT created.
+**SQL field simulation:** authenticated role + supervisor subject returned memberships=[] and account_supervisor_access=true. This is PostgreSQL claim-context simulation, NOT HTTP JWT.
+**Team RPC:** QA mission showed under simulated subject; add produced assignment 674aa3a4-97c8-4a2e-b8eb-0bdd635ea6f2; remove returned removed_assignments=1; final assignment list empty; project Counter membership preserved; audit insert/delete recorded.
+**Variance:** expected=100 with no count/task => counted/variance null, UI «—»/«لم يُعدّ» and aggregate «غير مكتمل». Hypothetical count=30 => -70.
+**Browser:** NOT RUN; Owner checklist in report.
+**Cleanup:** all requested QA_G4_ counts = 0, plus catalog/auth checks = 0. No schema changes; no app code changed.
+**NEXT:** Phase 2 verbatim Supervisor code dump in Reports/admin_sections9/SUPERVISOR_CODE_V2.
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G3-FIX — التقرير النهائي منشور — 22 DEC 2026
 
 **HEAD قبل التقرير:** 3bddbdc4620e9b4a6dc1c0480459579fa12060c4
