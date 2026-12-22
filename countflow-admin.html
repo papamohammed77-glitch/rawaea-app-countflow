@@ -4175,7 +4175,7 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
     });
     if(settingsError)throw settingsError;
    }
-   const canManage=Boolean(state.memberManageProjects?.has(session.project_id));
+   const canManage=Boolean(state.platformOwner||state.memberManageProjects?.has(session.project_id));
    if(canManage&&['planned','active','paused','review'].includes(session.status)){
     for(const id of state.operationEditTeamSnapshot)if(!selectedTeams.has(id)){
      const result=await db.rpc('count_team_unassign_from_session',{p_team_id:id,p_session_id:session.id});if(result.error)throw result.error;

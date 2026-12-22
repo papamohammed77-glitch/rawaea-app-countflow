@@ -5,11 +5,11 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G2 tests follow-up — corrected double escaping in new regex assertions; new CI run pending.
-- **PHASE COMMITS:** DB `44e976ec01b5910b975f36b061c2561402f11348`; Register `fc95c38edd63024a8d3abbb99da287a257ba1a38`; Preview `cd39b07a931627e592fc61b9e9008e5bd4e41786`; Edit `7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7`; Tests `22134a335841296808e12576ec9aec703349b901`.
-- **CI #5:** source runner stopped at test file parse because a new regex was double-escaped. Admin JS check passed; corrected the G2 test block.
-- **QA_G2:** no rows created. Owner visual CLICK_OK pending.
-- **NEXT:** rerun CI, verify database permissions and final report.
+- **LAST LVE:** G2 follow-up — Owner team assignment permission fixed; G2 test now checks dynamic action markup in renderer.
+- **CI on 915b4b3:** both workflows failed only at G2 test 316 because row action buttons are dynamic, not static markup. Assertion fixed.
+- **EDIT:** Owner recognized as team assignment manager explicitly in save code.
+- **QA_G2:** no QA rows created; no DB test writes yet; CLICK_OK pending.
+- **NEXT:** CI rerun and final DB/report proof.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

@@ -1,4 +1,10 @@
-## LVE — TASK G2 OPERATIONS REDESIGN — CI FOLLOW-UP: G2 TEST REGEX ESCAPING FIX — 22 DEC 2026
+## LVE — TASK G2 FOLLOW-UP — OWNER TEAM PERMISSION + CORRECT RENDERER TEST SCOPE — 22 DEC 2026
+
+**Base:** 915b4b3dce56eaca449f9556bcbc59100fa67a3c (`main`).
+**CI on base:** source-and-streaming and Counter Quality both failed only at G2 test 316; assertion expected row action attributes inside static tab markup. Buttons are rendered dynamically by `renderGlobalOperations()`, so test now checks generated renderer source globally.
+**Edit fix:** team assignment save path explicitly recognizes `state.platformOwner` in addition to project-scoped memberManageProjects, matching the Owner edit form's permission and avoiding silent skipping of requested team/member changes.
+**No DB writes:** source/test-only. No `QA_G2_` rows created.
+**Next:** repeat CI; continue read-only DB checks and final report.## LVE — TASK G2 OPERATIONS REDESIGN — CI FOLLOW-UP: G2 TEST REGEX ESCAPING FIX — 22 DEC 2026
 
 **G2 main phase commits:** DB `44e976ec01b5910b975f36b061c2561402f11348`; register `fc95c38edd63024a8d3abbb99da287a257ba1a38`; Preview `cd39b07a931627e592fc61b9e9008e5bd4e41786`; Edit `7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7`; initial tests `22134a335841296808e12576ec9aec703349b901`.
 **CI on initial test commit:** workflow parsed Admin JS successfully after the CSS relocation; test process stopped because one newly authored regex was double-escaped (`Unmatched ')'`). Normalized the escape sequences in the new G2 test block; this is a test-only follow-up.

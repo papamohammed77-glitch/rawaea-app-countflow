@@ -5551,7 +5551,7 @@ test("G2 Operations tab has inline filters, no four KPI cards, no old Owner ledg
  for(const id of ['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'])assert.match(operations,new RegExp('id="'+id+'"'));
  assert.match(operations,/cf-operation-inline-filters/);
  assert.doesNotMatch(operations,/تصفية متقدمة|kActiveOperations|kPendingOperations|kReviewOperations|kAllOperations|ownerOperationsTools/);
- assert.doesNotMatch(operations,/data-open-operation=/);assert.match(operations,/data-operation-preview=/);assert.match(operations,/data-operation-edit=/);
+ assert.doesNotMatch(operations,/data-open-operation=/);assert.match(admin,/data-operation-preview=/);assert.match(admin,/data-operation-edit=/);
 });
 
 test("G2 RPC A source aggregates effective item-location counts into one product row and flags duplicate locations", () => {
