@@ -822,7 +822,41 @@
      <div id="operationTeamKpiModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationTeamKpiTitle"><div class="dialog-card cf-modal-wide"><div class="headrow"><div><h3 id="operationTeamKpiTitle">مؤشرات أداء فريق المهمة</h3></div><button id="closeOperationTeamKpiModal" type="button" class="soft">إغلاق</button></div><div id="operationTeamKpiStats" class="cf-operation-team-stats"></div><div id="operationTeamKpiTable" class="tablewrap"><div class="empty">اختر مؤشرات الفريق لتحميل البيانات.</div></div></div></div>
 
     </section>
-    <section id="tab-license" class="section" data-owner-only>
+    
+    <section id="tab-operation-preview" class="section">
+     <div class="headrow"><div><h2>سجل العد والفروقات</h2><p class="hint" id="operationPreviewMeta">معاينة حية للأصناف والرصيد الدفتري والكميات الفعلية.</p></div><button id="operationPreviewBack" type="button" class="soft">← العودة إلى العمليات</button></div>
+     <div class="panel cf-operation-preview-toolbar">
+      <div class="cf-operation-preview-topbar">
+       <div class="field grow"><label for="operationPreviewSearch">بحث ذكي بالباركود أو اسم الصنف</label><input id="operationPreviewSearch" type="search" autocomplete="off" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
+       <button id="operationPreviewCamera" type="button" class="soft">📷 كاميرا</button>
+       <button id="operationPreviewCloseSession" data-owner-only type="button" class="danger">إغلاق الجلسة نهائياً</button>
+       <button id="operationPreviewExcel" data-owner-only type="button" class="primary" disabled>Excel</button>
+      </div>
+      <div id="operationPreviewCameraPanel" class="cf-operation-preview-camera hidden">
+       <div id="operationPreviewScannerMount" class="cf-operation-preview-scanner-mount"></div>
+       <video id="operationPreviewCameraVideo" playsinline muted class="hidden"></video>
+       <div class="actions"><span id="operationPreviewCameraStatus" class="hint" aria-live="polite">الكاميرا غير نشطة.</span><button id="operationPreviewCameraStop" type="button" class="soft">إيقاف الكاميرا</button></div>
+      </div>
+      <div class="cf-operation-preview-filters">
+       <div class="field"><label for="operationPreviewBranch">الفرع</label><select id="operationPreviewBranch"><option value="">كل الفروع</option></select></div>
+       <div class="field"><label for="operationPreviewStatus">حالة الصنف</label><select id="operationPreviewStatus"><option value="all">الكل</option><option value="counted">معدود</option><option value="uncounted">غير معدود</option><option value="duplicate">مكرر في مواقع</option></select></div>
+       <div class="field"><label>فلترة شجرية</label><div id="operationPreviewTree" class="cf-operation-preview-tree"><span class="hint">اختر عملية لعرض الفروع والرفوف.</span></div></div>
+      </div>
+     </div>
+     <div class="panel">
+      <div class="headrow"><div><h3>الأصناف والرصيد الدفتري</h3><span id="operationPreviewCount" class="hint">—</span></div><span id="operationPreviewLive" class="pill">—</span></div>
+      <div id="operationPreviewTable" class="tablewrap"><div class="empty">اختر عملية للبدء.</div></div>
+      <div class="actions cf-operation-preview-pager"><button id="operationPreviewPrev" type="button" class="soft" disabled>السابق</button><span id="operationPreviewPageLabel" class="hint">—</span><button id="operationPreviewNext" type="button" class="soft" disabled>التالي</button></div>
+     </div>
+    </section>
+    <div id="operationPreviewExcelModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="operationPreviewExcelTitle" aria-hidden="true">
+     <div class="dialog-card"><div class="headrow"><h3 id="operationPreviewExcelTitle">حفظ ملف Excel الكامل</h3><button id="operationPreviewExcelClose" type="button" class="soft">إغلاق</button></div>
+      <p>اكتمل إغلاق الجلسة واعتماد التسوية. يمكنك الآن تجهيز ملف Excel الكامل لهذه العملية.</p>
+      <div class="actions"><button id="operationPreviewExcelDownload" type="button" class="primary">تنزيل Excel</button><button id="operationPreviewExcelCancel" type="button" class="soft">لاحقاً</button></div>
+     </div>
+    </div>
+
+<section id="tab-license" class="section" data-owner-only>
      <div class="headrow"><h2>إعدادات المالك والتراخيص</h2></div>
      <div class="panel">
       <h3>بيانات دخول مالك CountFlow</h3>
@@ -1004,10 +1038,18 @@
    $('overviewNewOperation')?.classList.toggle('hidden',!Boolean(id&&state.operationManageProjects?.has(id)));
   }
  }
+ Object.assign(state,{
+  operationPreviewSessionId:null,operationPreviewStatus:'',operationPreviewPage:0,operationPreviewLimit:500,
+  operationPreviewRows:[],operationPreviewTotalRows:new Map(),operationPreviewExpanded:new Set(),
+  operationPreviewLocations:[],operationPreviewBranchId:'',operationPreviewShelfId:'',
+  operationPreviewSort:'product_name',operationPreviewSortAsc:true,operationPreviewPollTimer:null,
+  operationPreviewSearchTimer:null,operationPreviewScannerActive:false,operationPreviewScannerFrame:null,
+  operationPreviewScannerStream:null,operationPreviewHtml5Scanner:null,operationPreviewCameraDetector:null
+ });
  const TAB_PRIMARY_FOR_VIEW=Object.freeze({
    overview:'overview',audit:'overview',license:'overview',
    clients:'clients',
-   operations:'operations',
+   operations:'operations','operation-preview':'operations','operation-edit':'operations',
    products:'products',
    members:'members',
    teams:'members',
@@ -3150,7 +3192,8 @@ function renderGlobalOperations(){
    :(hasExplicitFilters?'لا توجد مهام تطابق المرشحات الحالية. امسح المرشحات لعرض السجل الكامل.':'لا توجد مهام ضمن نطاق الصلاحيات الحالي.');
   $('operationsTable').innerHTML=rows.length?'<table>'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">'+emptyMessage+'</div>';
   $('operationsPager').innerHTML='<span class="hint">صفحة '+state.operationPage+' من '+totalPages+' · '+rows.length.toLocaleString('ar-EG')+' مهمة</span><button class="soft" type="button" id="operationPrev" '+(state.operationPage<=1?'disabled':'')+'>السابق</button><button class="soft" type="button" id="operationNext" '+(state.operationPage>=totalPages?'disabled':'')+'>التالي</button>';
-  document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
+     document.querySelectorAll('#operationsTable [data-operation-preview]').forEach(button=>button.onclick=()=>openOperationPreview(button.dataset.operationPreview).catch(error=>fail('تعذر فتح سجل العد والفروقات',error)));
+document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    const key=b.dataset.sortOperation;
    if(state.operationSort===key)state.operationSortAsc=!state.operationSortAsc;
    else{state.operationSort=key;state.operationSortAsc=true;}
@@ -3690,7 +3733,7 @@ function renderGlobalOperations(){
   $('operationExportHistory').innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(exportFormatLabel(x.export_format))+' · '+esc(exportScopeLabel(x.export_scope))+'</b><span class="sub">'+date(x.created_at)+' · '+Number(x.row_count||0)+' صف · '+Math.round((x.file_size_bytes||0)/1024)+' KB</span></div>'+(signed[x.storage_path]?'<a class="link" href="'+esc(signed[x.storage_path])+'" target="_blank" rel="noopener">تنزيل</a>':'<span class="pill">الرابط غير متاح</span>')+'</div>').join(''):'<div class="empty">لا توجد ملفات تصدير محفوظة.</div>';
  }
  async function downloadOperationExport(format,scope='full'){
-  const s=state.selectedSession;if(!s)return notify('اختر عملية جرد أولاً.',true);
+  const s=state.selectedSession;if(!s)return notify('اختر عملية جرد أولاً.',true);if(format==='xlsx'&&scope==='full'&&s.status!=='completed')return notify('ملف Excel الكامل متاح بعد إغلاق الجلسة نهائياً.',true);
   const button=$(scope==='client_balance'?'exportClientBalance':format==='xlsx'?'exportOperationXlsx':'exportOperationCsv');button.disabled=true;
   try{
    const {data,error}=await db.functions.invoke('counting-export-session',{body:{session_id:s.id,format,scope}});
@@ -3731,13 +3774,236 @@ function renderGlobalOperations(){
    const mm=Object.fromEntries((mr.data||[]).map(x=>[x.id,x]));
    const kpi=k.data||{},expected=Number(kpi.expected_positions||0),counted=Number(kpi.counted_positions||0),totalProducts=Number(kpi.total_products||pc.count||0),countedProducts=Number(kpi.counted_products||0),coveragePct=expected>0?counted/expected*100:(totalProducts>0?countedProducts/totalProducts*100:null);
    const css='body{font-family:Arial,sans-serif;color:#172d3d;margin:24px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccd6dc;padding:7px;text-align:right;font-size:12px}th{background:#eef3f5}.meta{color:#52616b;margin:12px 0}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.stats div{border:1px solid #ccd6dc;padding:12px;min-width:120px}.stats b{display:block;font-size:20px;margin-top:5px}@media print{.print-actions{display:none}body{margin:10mm}}';
-   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(s.name)+'</title><style>'+css+'</style></head><body><div class="print-actions"><button onclick="window.print()">طباعة / حفظ PDF</button></div><h1>تقرير عملية الجرد</h1><h2>'+esc(p.name)+' · '+esc(s.name)+'</h2><div class="meta">رقم التكليف: '+esc(p.code)+' · الحالة: '+esc(statusName(s.status))+' · الإنشاء: '+esc(date(s.created_at))+' · البدء: '+esc(date(s.started_at))+' · الإغلاق: '+esc(date(s.closed_at))+'</div><div class="stats"><div>عمليات العد<b>'+(ec.count||0)+'</b></div><div>الأصناف<b>'+(pc.count||0)+'</b></div><div>أعضاء العملية<b>'+memberIds.length+'</b></div><div>التغطية<b>'+(coveragePct==null?'—':coveragePct.toFixed(1)+'%')+'</b></div></div><h2>الفريق</h2><table><thead><tr><th>المستخدم</th><th>اسم المستخدم</th><th>الدور</th></tr></thead><tbody>'+(mr.data||[]).map(x=>'<tr><td>'+esc(x.display_name)+'</td><td>'+esc(x.username)+'</td><td>'+esc(roleName(x.role))+'</td></tr>').join('')+'</tbody></table><h2 style="margin-top:22px">نتائج التسوية '+(latest?'رقم '+latest.run_number+' · '+esc(statusName(latest.status)):'—')+'</h2>'+(latest?'<p>متوقع '+latest.expected_rows+' · معدود '+latest.counted_rows+' · مطابق '+latest.matched_rows+' · فروقات '+latest.variance_rows+' · غير معدود '+latest.uncounted_rows+'</p>':'<p>لم يتم احتساب تسوية بعد.</p>')+(lines.length?'<table><thead><tr><th>SKU</th><th>الصنف</th><th>الموقع</th><th>الوحدة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>٪</th><th>النتيجة</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+esc(x.product_sku)+'</td><td>'+esc(x.product_name)+'</td><td>'+esc(x.location_path)+'</td><td>'+esc(x.unit)+'</td><td>'+x.expected_quantity+'</td><td>'+x.counted_quantity+'</td><td>'+x.variance_quantity+'</td><td>'+x.variance_percent+'</td><td>'+esc(x.result_status)+'</td></tr>').join('')+'</tbody></table>':'');
+   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(s.name)+'</title><style>'+css+'
+.cf-operation-preview-toolbar{display:grid;gap:14px}
+.cf-operation-preview-topbar{display:grid;grid-template-columns:minmax(240px,1fr) auto auto auto;gap:10px;align-items:end}
+.cf-operation-preview-topbar .field{min-width:0}
+.cf-operation-preview-filters{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(260px,2fr);gap:12px;align-items:start;margin-top:12px}
+.cf-operation-preview-tree{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px}
+.cf-operation-preview-tree button{width:100%;text-align:right;background:transparent;border:0;border-radius:7px;padding:5px 8px;color:var(--ink);font-size:12px}
+.cf-operation-preview-tree button:hover,.cf-operation-preview-tree button.active{background:#edf6f7;color:var(--teal)}
+.cf-operation-preview-tree .cf-preview-child{padding-inline-start:calc(10px + var(--depth,0)*14px)}
+.cf-operation-preview-table{min-width:1240px}
+.cf-operation-preview-table th button{font:inherit;font-weight:800;color:inherit;background:transparent;border:0;padding:0;white-space:nowrap}
+.cf-operation-preview-table th button:hover{color:var(--teal)}
+.cf-operation-preview-table td{vertical-align:middle}
+.cf-operation-preview-table .cf-preview-item-image{width:48px;height:48px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cf-operation-preview-table .cf-preview-duplicate{background:#fff3cd;border-left:4px solid #dc3545}
+.cf-operation-preview-table .cf-operation-preview-location-badge{display:inline-block;background:#f8d7da;color:#842029;border-radius:20px;padding:3px 7px;font-size:11px;font-weight:800;white-space:nowrap}
+.cf-operation-preview-table .cf-preview-expanded td{background:#fff9e8;padding:10px 18px}
+.cf-operation-preview-table .cf-preview-location-list{display:flex;gap:8px;flex-wrap:wrap}
+.cf-operation-preview-table .cf-preview-location-list span{border:1px solid #e6d39b;border-radius:8px;padding:5px 9px;font-size:12px}
+.cf-operation-preview-pager{justify-content:space-between;margin-top:12px}
+.cf-operation-preview-camera{border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.cf-operation-preview-scanner-mount{max-width:520px;min-height:8px}
+.cf-operation-preview-scanner-mount video{width:100%;max-height:300px;object-fit:cover}
+@media(max-width:1000px){.cf-operation-preview-topbar{grid-template-columns:1fr 1fr}.cf-operation-preview-filters{grid-template-columns:1fr 1fr}.cf-operation-preview-filters>.field:last-child{grid-column:1/-1}}
+@media(max-width:620px){.cf-operation-preview-topbar,.cf-operation-preview-filters{grid-template-columns:1fr}.cf-operation-preview-filters>.field:last-child{grid-column:auto}}
+
+</style></head><body><div class="print-actions"><button onclick="window.print()">طباعة / حفظ PDF</button></div><h1>تقرير عملية الجرد</h1><h2>'+esc(p.name)+' · '+esc(s.name)+'</h2><div class="meta">رقم التكليف: '+esc(p.code)+' · الحالة: '+esc(statusName(s.status))+' · الإنشاء: '+esc(date(s.created_at))+' · البدء: '+esc(date(s.started_at))+' · الإغلاق: '+esc(date(s.closed_at))+'</div><div class="stats"><div>عمليات العد<b>'+(ec.count||0)+'</b></div><div>الأصناف<b>'+(pc.count||0)+'</b></div><div>أعضاء العملية<b>'+memberIds.length+'</b></div><div>التغطية<b>'+(coveragePct==null?'—':coveragePct.toFixed(1)+'%')+'</b></div></div><h2>الفريق</h2><table><thead><tr><th>المستخدم</th><th>اسم المستخدم</th><th>الدور</th></tr></thead><tbody>'+(mr.data||[]).map(x=>'<tr><td>'+esc(x.display_name)+'</td><td>'+esc(x.username)+'</td><td>'+esc(roleName(x.role))+'</td></tr>').join('')+'</tbody></table><h2 style="margin-top:22px">نتائج التسوية '+(latest?'رقم '+latest.run_number+' · '+esc(statusName(latest.status)):'—')+'</h2>'+(latest?'<p>متوقع '+latest.expected_rows+' · معدود '+latest.counted_rows+' · مطابق '+latest.matched_rows+' · فروقات '+latest.variance_rows+' · غير معدود '+latest.uncounted_rows+'</p>':'<p>لم يتم احتساب تسوية بعد.</p>')+(lines.length?'<table><thead><tr><th>SKU</th><th>الصنف</th><th>الموقع</th><th>الوحدة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>٪</th><th>النتيجة</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+esc(x.product_sku)+'</td><td>'+esc(x.product_name)+'</td><td>'+esc(x.location_path)+'</td><td>'+esc(x.unit)+'</td><td>'+x.expected_quantity+'</td><td>'+x.counted_quantity+'</td><td>'+x.variance_quantity+'</td><td>'+x.variance_percent+'</td><td>'+esc(x.result_status)+'</td></tr>').join('')+'</tbody></table>':'');
    win.document.open();win.document.write(html);win.document.close();
   }catch(e){console.error('Operation report preview failed',e);win.document.body.textContent='تعذر تجهيز التقرير. أعد تحميل بيانات العملية ثم حاول مرة أخرى.';fail('تعذر تجهيز التقرير',e);}
  }
 
 
-  async function loadAudit(){
+  
+ function operationPreviewFormatNumber(value){
+  if(value===null||value===undefined||value==='')return '—';const number=Number(value);
+  return Number.isFinite(number)?number.toLocaleString('ar-EG',{maximumFractionDigits:3}):'—';
+ }
+ function operationPreviewStatusLabel(status){
+  return ({planned:'مخططة',active:'قيد التنفيذ',paused:'متوقفة مؤقتاً',review:'قيد المراجعة',completed:'مكتملة',cancelled:'ملغاة'})[status]||status||'—';
+ }
+ function stopOperationPreviewPolling(){if(state.operationPreviewPollTimer){clearInterval(state.operationPreviewPollTimer);state.operationPreviewPollTimer=null;}}
+ function startOperationPreviewPolling(){
+  stopOperationPreviewPolling();const session=state.selectedSession;if(!session||session.status==='completed'||session.status==='cancelled')return;
+  state.operationPreviewPollTimer=setInterval(()=>{
+   if(document.hidden||$('tab-operation-preview')?.classList.contains('active')!==true)return;
+   const current=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;
+   if(!current||current.status==='completed'||current.status==='cancelled'){stopOperationPreviewPolling();return;}
+   loadOperationPreviewRows(true).catch(error=>console.warn('[CountFlow Preview] live refresh failed',error));
+  },4500);
+ }
+ async function stopOperationPreviewScanner(){
+  state.operationPreviewScannerActive=false;
+  if(state.operationPreviewScannerFrame){cancelAnimationFrame(state.operationPreviewScannerFrame);state.operationPreviewScannerFrame=null;}
+  if(state.operationPreviewScannerStream){state.operationPreviewScannerStream.getTracks().forEach(track=>track.stop());state.operationPreviewScannerStream=null;}
+  const video=$('operationPreviewCameraVideo');if(video){video.pause();video.srcObject=null;video.classList.add('hidden');}
+  if(state.operationPreviewHtml5Scanner){
+   try{await state.operationPreviewHtml5Scanner.stop();}catch(error){console.warn('[CountFlow Preview] scanner stop warning',error);}
+   try{await state.operationPreviewHtml5Scanner.clear();}catch(_){}
+   state.operationPreviewHtml5Scanner=null;
+  }
+  $('operationPreviewCameraPanel')?.classList.add('hidden');$('operationPreviewCameraStatus').textContent='الكاميرا غير نشطة.';
+ }
+ async function ensureOperationPreviewHtml5Qrcode(){
+  if(typeof window.Html5Qrcode==='function')return true;
+  if(state.operationPreviewHtml5Loader)return state.operationPreviewHtml5Loader;
+  state.operationPreviewHtml5Loader=new Promise(resolve=>{
+   const script=document.createElement('script');script.src='https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';script.crossOrigin='anonymous';
+   script.onload=()=>resolve(typeof window.Html5Qrcode==='function');script.onerror=()=>resolve(false);document.head.appendChild(script);
+  }).finally(()=>{if(typeof window.Html5Qrcode!=='function')state.operationPreviewHtml5Loader=null;});
+  return state.operationPreviewHtml5Loader;
+ }
+ async function operationPreviewOnBarcodeFound(value){
+  const code=String(value||'').trim();if(!code)return;await stopOperationPreviewScanner();
+  $('operationPreviewSearch').value=code;state.operationPreviewPage=0;await loadOperationPreviewRows(false);notify('تم التقاط الباركود وعرض نتائج البحث.');
+ }
+ async function startOperationPreviewScanner(){
+  const panel=$('operationPreviewCameraPanel');
+  if(!navigator.mediaDevices?.getUserMedia){notify('الكاميرا غير متاحة في هذا المتصفح أو يلزم HTTPS.',true);return;}
+  panel.classList.remove('hidden');$('operationPreviewCameraStatus').textContent='جارٍ تشغيل الكاميرا…';
+  try{
+   if(typeof window.BarcodeDetector==='function'){
+    let detector=null;
+    try{const allowed=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','itf','qr_code'];
+     const supported=typeof BarcodeDetector.getSupportedFormats==='function'?await BarcodeDetector.getSupportedFormats():allowed;
+     const formats=allowed.filter(format=>supported.includes(format));if(formats.length)detector=new BarcodeDetector({formats});
+    }catch(error){console.info('[CountFlow Preview] native detector unavailable; use html5-qrcode.',error);}
+    if(detector){
+     state.operationPreviewCameraDetector=detector;state.operationPreviewScannerStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+     const video=$('operationPreviewCameraVideo');video.classList.remove('hidden');video.srcObject=state.operationPreviewScannerStream;await video.play();
+     state.operationPreviewScannerActive=true;$('operationPreviewCameraStatus').textContent='وجّه الكاميرا إلى الباركود.';
+     const scan=async()=>{if(!state.operationPreviewScannerActive)return;try{const found=await detector.detect(video);if(found?.length&&found[0].rawValue){await operationPreviewOnBarcodeFound(found[0].rawValue);return;}}
+      catch(error){$('operationPreviewCameraStatus').textContent='جارٍ البحث عن باركود واضح…';}
+      if(state.operationPreviewScannerActive)state.operationPreviewScannerFrame=requestAnimationFrame(scan);
+     };state.operationPreviewScannerFrame=requestAnimationFrame(scan);return;
+    }
+   }
+   const loaded=await ensureOperationPreviewHtml5Qrcode();if(!loaded)throw new Error('HTML5_QRCODE_UNAVAILABLE');
+   const mount=$('operationPreviewScannerMount');mount.innerHTML='';
+   const scanner=new window.Html5Qrcode('operationPreviewScannerMount');state.operationPreviewHtml5Scanner=scanner;state.operationPreviewScannerActive=true;
+   await scanner.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:130}},
+    decodedText=>{operationPreviewOnBarcodeFound(decodedText).catch(error=>fail('تعذر البحث بالباركود',error));},()=>{});
+   $('operationPreviewCameraStatus').textContent='وجّه الكاميرا إلى الباركود.';
+  }catch(error){
+   await stopOperationPreviewScanner();const message=error?.name==='NotAllowedError'?'لم يتم منح إذن الكاميرا.':error?.message==='HTML5_QRCODE_UNAVAILABLE'?'تعذر تحميل قارئ الكاميرا الاحتياطي.':'تعذر تشغيل الكاميرا؛ تحقق من HTTPS وإذن الكاميرا.';
+   $('operationPreviewCameraStatus').textContent=message;notify(message,true);
+  }
+ }
+ function operationPreviewFindBranch(locationId){
+  let row=state.operationPreviewLocations.find(item=>item.id===locationId),guard=0;
+  while(row&&row.location_type!=='branch'&&guard++<100)row=state.operationPreviewLocations.find(item=>item.id===row.parent_id);
+  return row||null;
+ }
+ function renderOperationPreviewTree(){
+  const branches=state.operationPreviewLocations.filter(row=>row.location_type==='branch');
+  if(!branches.length){$('operationPreviewTree').innerHTML='<span class="hint">لا توجد فروع مسجلة لهذه العملية.</span>';return;}
+  const childrenOf=parentId=>state.operationPreviewLocations.filter(row=>row.parent_id===parentId).sort((a,b)=>(a.sort_order||0)-(b.sort_order||0)||String(a.name).localeCompare(String(b.name),'ar'));
+  const out=[];const renderNode=(row,depth)=>{
+   const selected=row.id===state.operationPreviewShelfId||row.id===state.operationPreviewBranchId,kind=row.location_type==='branch'?'branch':'shelf';
+   const label=(row.code?esc(row.code)+' · ':'')+esc(row.name||'موقع');
+   out.push('<button type="button" class="'+(kind==='shelf'?'cf-preview-child ':'')+(selected?'active':'')+'" style="--depth:'+depth+'" data-preview-location="'+esc(row.id)+'" data-preview-kind="'+kind+'">'+(kind==='branch'?'▣ ':'↳ ')+label+'</button>');
+   if(depth<12)childrenOf(row.id).forEach(child=>renderNode(child,depth+1));
+  };branches.forEach(row=>renderNode(row,0));$('operationPreviewTree').innerHTML=out.join('');
+ }
+ async function loadOperationPreviewLocations(){
+  const session=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;if(!session)return;
+  const {data,error}=await db.from('count_locations').select('id,project_id,parent_id,location_type,code,name,sort_order').eq('project_id',session.project_id).order('sort_order');
+  if(error)throw error;state.operationPreviewLocations=data||[];
+  const select=$('operationPreviewBranch'),previous=state.operationPreviewBranchId,branches=state.operationPreviewLocations.filter(row=>row.location_type==='branch');
+  select.innerHTML='<option value="">كل الفروع</option>'+branches.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name)+(row.code?' · '+esc(row.code):'')+'</option>').join('');
+  if(branches.some(row=>row.id===previous))select.value=previous;else{state.operationPreviewBranchId='';select.value='';}
+  renderOperationPreviewTree();
+ }
+ function operationPreviewRpcArgs(sessionId,options){
+  return {p_session_id:sessionId,p_branch_id:options.branchId||null,p_shelf_id:options.shelfId||null,p_status:options.status||'all',
+   p_search:options.search||null,p_limit:state.operationPreviewLimit,p_offset:state.operationPreviewPage*state.operationPreviewLimit};
+ }
+ async function loadOperationPreviewRows(preserveScroll){
+  const session=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;if(!session)return;
+  const table=$('operationPreviewTable'),scrollTop=preserveScroll?table.scrollTop:0;
+  const opts={branchId:state.operationPreviewBranchId,shelfId:state.operationPreviewShelfId,status:$('operationPreviewStatus').value||'all',search:$('operationPreviewSearch').value.trim()};
+  const result=await db.rpc('count_operation_live_variance',operationPreviewRpcArgs(session.id,opts));if(result.error)throw result.error;
+  const rows=Array.isArray(result.data)?result.data:[];let totalRows=new Map();
+  if(opts.shelfId){
+   const total=await db.rpc('count_operation_live_variance',{p_session_id:session.id,p_branch_id:null,p_shelf_id:null,p_status:'all',p_search:opts.search||null,p_limit:state.operationPreviewLimit,p_offset:0});
+   if(total.error)throw total.error;for(const row of total.data||[])totalRows.set(row.product_id,row.counted_total);
+  }
+  state.operationPreviewRows=rows;state.operationPreviewTotalRows=totalRows;
+  const owner=state.platformOwner===true,expanded=state.operationPreviewExpanded,sortKey=state.operationPreviewSort||'product_name';
+  const sorted=[...rows].sort((a,b)=>{let av=a[sortKey],bv=b[sortKey];
+   if(av===null||av===undefined)return bv===null||bv===undefined?0:1;if(bv===null||bv===undefined)return -1;
+   if(typeof av==='number'||typeof bv==='number'){av=Number(av);bv=Number(bv);return (av-bv)*(state.operationPreviewSortAsc?1:-1);}
+   return String(av).localeCompare(String(bv),'ar',{numeric:true,sensitivity:'base'})*(state.operationPreviewSortAsc?1:-1);
+  });
+  const columns=[['barcode','باركود'],['product_name','صنف'],['image_url','صورة'],['unit_name','وحدة'],['expected','المتوقع (دفترية)'],['counted_total','المعدود'],['variance','الفرق']];
+  if(owner){columns.push(['unit_cost','تكلفة الوحدة']);columns.push(['total_cost','إجمالي التكلفة']);}
+  columns.push(['locations_count','عدد المواقع'],['notes','ملاحظات']);
+  const head='<thead><tr>'+columns.map(([key,label])=>'<th><button type="button" data-preview-sort="'+key+'">'+label+(sortKey===key?(state.operationPreviewSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead>';
+  const body=sorted.map(row=>{
+   const duplicate=Boolean(row.is_duplicate||Number(row.locations_count)>1),expandedRow=expanded.has(row.product_id);
+   const image=row.image_url?'<img class="cf-preview-item-image" src="'+esc(row.image_url)+'" alt="" loading="lazy">':'—';
+   const locations=Array.isArray(row.counted_by_location)?row.counted_by_location:[];
+   const badge=duplicate?'<button class="cf-operation-preview-location-badge" type="button" data-preview-expand="'+esc(row.product_id)+'">مواقع: '+Number(row.locations_count||locations.length)+'</button>':operationPreviewFormatNumber(row.locations_count||0);
+   const totalHint=opts.shelfId&&totalRows.has(row.product_id)?'<small class="sub">إجمالي العملية: '+operationPreviewFormatNumber(totalRows.get(row.product_id))+'</small>':'';
+   let item='<tr class="'+(duplicate?'cf-preview-duplicate':'')+'"><td>'+esc(row.barcode||'—')+'</td><td><b>'+esc(row.product_name||'—')+'</b></td><td>'+image+'</td><td>'+esc(row.unit_name||'—')+'</td><td>'+operationPreviewFormatNumber(row.expected)+'</td><td>'+operationPreviewFormatNumber(row.counted_total)+totalHint+'</td><td>'+operationPreviewFormatNumber(row.variance)+'</td>';
+   if(owner)item+='<td>'+operationPreviewFormatNumber(row.unit_cost)+'</td><td>'+operationPreviewFormatNumber(row.total_cost)+'</td>';
+   item+='<td>'+badge+'</td><td>'+esc(row.notes||'—')+'</td></tr>';
+   if(duplicate&&expandedRow){
+    const detail=locations.map(loc=>'<span>'+esc(loc.location_name||loc.location_code||'موقع')+' : <b>'+operationPreviewFormatNumber(loc.quantity)+'</b></span>').join('');
+    item+='<tr class="cf-preview-expanded"><td colspan="'+columns.length+'"><div class="cf-preview-location-list">'+(detail||'<span>لا توجد تفاصيل موقع متاحة.</span>')+'</div></td></tr>';
+   }return item;
+  }).join('');
+  table.innerHTML=rows.length?'<table class="cf-operation-preview-table">'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد أصناف مطابقة للمرشحات.</div>';table.scrollTop=scrollTop;
+  table.querySelectorAll('[data-preview-sort]').forEach(button=>button.onclick=()=>{const key=button.dataset.previewSort;if(state.operationPreviewSort===key)state.operationPreviewSortAsc=!state.operationPreviewSortAsc;else{state.operationPreviewSort=key;state.operationPreviewSortAsc=true;}loadOperationPreviewRows(true).catch(error=>fail('تعذر ترتيب سجل العد',error));});
+  table.querySelectorAll('[data-preview-expand]').forEach(button=>button.onclick=()=>{const id=button.dataset.previewExpand;if(expanded.has(id))expanded.delete(id);else expanded.add(id);loadOperationPreviewRows(true).catch(error=>fail('تعذر عرض مواقع الصنف',error));});
+  $('operationPreviewCount').textContent=rows.length+' صنف في هذه الصفحة';$('operationPreviewPageLabel').textContent='الصفحة '+(state.operationPreviewPage+1);
+  $('operationPreviewPrev').disabled=state.operationPreviewPage===0;$('operationPreviewNext').disabled=rows.length<state.operationPreviewLimit;
+  $('operationPreviewLive').textContent=session.status==='completed'?'لقطة نهائية ثابتة':'تحديث تلقائي كل 4.5 ثانية';
+  $('operationPreviewMeta').textContent=(session.name||'عملية جرد')+' · '+operationPreviewStatusLabel(session.status)+' · '+(session.status==='completed'?'بيانات نهائية':'بيانات تشغيلية حية');
+  $('operationPreviewExcel').disabled=session.status!=='completed';$('operationPreviewCloseSession').disabled=session.status==='completed'||session.status==='cancelled';
+ }
+ async function openOperationPreview(sessionId){
+  let session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId);
+  if(!session)return notify('لم تعد العملية موجودة ضمن نطاق الحساب.',true);
+  const project=(state.projects||[]).find(row=>row.id===session.project_id);if(!project)return notify('مساحة بيانات العملية غير متاحة لهذا الحساب.',true);
+  if(state.project?.id!==project.id){state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;await loadProjectData();}
+  session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId)||session;
+  state.selectedSession=session;state.operationPreviewSessionId=sessionId;state.operationPreviewPage=0;state.operationPreviewBranchId='';state.operationPreviewShelfId='';state.operationPreviewExpanded.clear();
+  $('operationPreviewSearch').value='';$('operationPreviewStatus').value='all';activateTab('operation-preview');
+  await loadOperationPreviewLocations();await loadOperationPreviewRows(false);startOperationPreviewPolling();
+ }
+ async function completeOperationPreviewSession(){
+  if(!state.platformOwner)return notify('إغلاق الجلسة النهائية متاح لمالك المنصة فقط.',true);
+  let session=(state.allSessions||[]).find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;if(!session)return notify('لا توجد جلسة محددة.',true);
+  if(session.status==='completed'){$('operationPreviewExcelModal').classList.remove('hidden');$('operationPreviewExcelModal').setAttribute('aria-hidden','false');return;}
+  if(!await confirmAction('سيتم إيقاف الجلسة أولاً، ثم احتساب التسوية واعتمادها، وبعد نجاح جميع حواجز النظام تُغلق نهائياً. لن يتم تجاوز طوابير أجهزة العد أو مهام إعادة العد أو التنبيهات الحرجة. متابعة؟',{title:'إغلاق الجلسة نهائياً',confirmText:'احتساب واعتماد ثم إغلاق'}))return;
+  const sessionId=session.id;
+  try{
+   $('operationPreviewCloseSession').disabled=true;
+   if(session.status==='active'){const paused=await db.rpc('count_transition_session',{p_session_id:sessionId,p_target_status:'paused'});if(paused.error)throw paused.error;session={...session,status:'paused'};}
+   if(session.status==='paused'){
+    const latestResult=await db.from('count_reconciliation_runs').select('id,run_number,status').eq('session_id',sessionId).order('run_number',{ascending:false}).limit(1).maybeSingle();
+    if(latestResult.error)throw latestResult.error;let latest=latestResult.data;
+    if(!latest||latest.status!=='computed'){
+     if(latest?.status==='building')throw new Error('جولة التسوية السابقة لا تزال قيد المعالجة؛ لا يمكن إنشاء جولة متزامنة.');
+     if(latest?.status==='approved')throw new Error('التسوية معتمدة بالفعل؛ حدّث حالة الجلسة قبل إعادة المحاولة.');
+     const computed=await db.rpc('count_reconcile_session',{p_session_id:sessionId});if(computed.error)throw computed.error;latest={id:computed.data,status:'computed'};
+    }
+    const approved=await db.rpc('count_approve_reconciliation',{p_run_id:latest.id});if(approved.error)throw approved.error;session={...session,status:'review'};
+   }else if(session.status==='review'){
+    const latest=await db.from('count_reconciliation_runs').select('id,status').eq('session_id',sessionId).order('run_number',{ascending:false}).limit(1).maybeSingle();
+    if(latest.error)throw latest.error;if(latest.data?.status!=='approved')throw new Error('حالة المراجعة لا تحتوي تسوية معتمدة أخيرة؛ لا يمكن تجاوز مسار الاعتماد.');
+   }else throw new Error('لا يمكن إغلاق عملية لم تبدأ أو تم إلغاؤها.');
+   const completed=await db.rpc('count_transition_session',{p_session_id:sessionId,p_target_status:'completed'});if(completed.error)throw completed.error;
+   const finalRow={...session,status:'completed',closed_at:completed.data?.closed_at||new Date().toISOString()};
+   state.selectedSession=finalRow;state.allSessions=(state.allSessions||[]).map(row=>row.id===sessionId?finalRow:row);state.sessions=(state.sessions||[]).map(row=>row.id===sessionId?finalRow:row);
+   await loadGlobalOperations();state.selectedSession={...(state.allSessions||[]).find(row=>row.id===sessionId)||finalRow,status:'completed'};
+   await loadOperationPreviewRows(true);stopOperationPreviewPolling();
+   $('operationPreviewExcelModal').classList.remove('hidden');$('operationPreviewExcelModal').setAttribute('aria-hidden','false');notify('اكتمل اعتماد التسوية وإغلاق الجلسة. أصبح ملف Excel متاحاً.');
+  }catch(error){
+   fail('تعذر إغلاق الجلسة؛ بقيت حواجز النظام محفوظة',error);
+   const current=(state.allSessions||[]).find(row=>row.id===sessionId);if(current)state.selectedSession=current;
+   await loadGlobalOperations().catch(()=>{});await loadOperationPreviewRows(true).catch(()=>{});
+  }finally{
+   const current=state.allSessions?.find(row=>row.id===sessionId)||state.selectedSession;
+   $('operationPreviewCloseSession').disabled=!current||['completed','cancelled'].includes(current.status);
+  }
+ }
+ function closeOperationPreviewExcelModal(){$('operationPreviewExcelModal').classList.add('hidden');$('operationPreviewExcelModal').setAttribute('aria-hidden','true');}
+
+ async function loadAudit(){
   if(!state.project)return;
   return withTableSkeletons([['auditTable',5,5]],async()=>{
    const {data,error}=await db.from('count_audit_log').select('id,actor_id,action,entity_type,entity_id,details,created_at').eq('project_id',state.project.id).order('created_at',{ascending:false}).limit(100);
@@ -5622,6 +5888,27 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('operationClearSupervisor').onclick=operationClearSupervisor;
  
  $('previewOperation').onclick=previewOperation;
+
+  $('operationPreviewBack').onclick=async()=>{stopOperationPreviewPolling();await stopOperationPreviewScanner();activateTab('operations');loadGlobalOperations().catch(error=>console.warn('[CountFlow Preview] list refresh failed',error));};
+  $('operationPreviewCamera').onclick=()=>{if(state.operationPreviewScannerActive)stopOperationPreviewScanner();else startOperationPreviewScanner();};
+  $('operationPreviewCameraStop').onclick=stopOperationPreviewScanner;
+  $('operationPreviewBranch').addEventListener('change',()=>{state.operationPreviewBranchId=$('operationPreviewBranch').value;state.operationPreviewShelfId='';state.operationPreviewPage=0;renderOperationPreviewTree();loadOperationPreviewRows(false).catch(error=>fail('تعذر تصفية الفرع',error));});
+  $('operationPreviewTree').addEventListener('click',event=>{
+   const button=event.target.closest('[data-preview-location]');if(!button)return;const id=button.dataset.previewLocation,kind=button.dataset.previewKind;
+   if(kind==='branch'){state.operationPreviewBranchId=id;state.operationPreviewShelfId='';$('operationPreviewBranch').value=id;}
+   else{const branch=operationPreviewFindBranch(id);state.operationPreviewBranchId=branch?.id||'';state.operationPreviewShelfId=id;$('operationPreviewBranch').value=state.operationPreviewBranchId;}
+   state.operationPreviewPage=0;renderOperationPreviewTree();loadOperationPreviewRows(false).catch(error=>fail('تعذر تصفية الموقع',error));
+  });
+  $('operationPreviewStatus').addEventListener('change',()=>{state.operationPreviewPage=0;loadOperationPreviewRows(false).catch(error=>fail('تعذر تصفية حالة الأصناف',error));});
+  $('operationPreviewSearch').addEventListener('input',()=>{if(state.operationPreviewSearchTimer)clearTimeout(state.operationPreviewSearchTimer);state.operationPreviewSearchTimer=setTimeout(()=>{state.operationPreviewPage=0;loadOperationPreviewRows(false).catch(error=>fail('تعذر البحث عن الصنف',error));},260);});
+  $('operationPreviewPrev').onclick=()=>{if(state.operationPreviewPage>0){state.operationPreviewPage--;loadOperationPreviewRows(false).catch(error=>fail('تعذر تحميل الصفحة السابقة',error));}};
+  $('operationPreviewNext').onclick=()=>{state.operationPreviewPage++;loadOperationPreviewRows(false).catch(error=>fail('تعذر تحميل الصفحة التالية',error));};
+  $('operationPreviewCloseSession').onclick=()=>completeOperationPreviewSession().catch(error=>fail('تعذر إغلاق الجلسة',error));
+  $('operationPreviewExcel').onclick=()=>{const s=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;if(s?.status!=='completed')return notify('تصدير Excel متاح بعد اكتمال إغلاق الجلسة.',true);$('operationPreviewExcelModal').classList.remove('hidden');$('operationPreviewExcelModal').setAttribute('aria-hidden','false');};
+  $('operationPreviewExcelClose').onclick=closeOperationPreviewExcelModal;$('operationPreviewExcelCancel').onclick=closeOperationPreviewExcelModal;
+  $('operationPreviewExcelDownload').onclick=async()=>{const s=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;if(!s||s.status!=='completed')return notify('لا يمكن تنزيل Excel قبل اكتمال الجلسة.',true);state.selectedSession=s;closeOperationPreviewExcelModal();await downloadOperationExport('xlsx','full');};
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopOperationPreviewScanner();});
+  window.addEventListener('pagehide',()=>{stopOperationPreviewPolling();stopOperationPreviewScanner();});
  $('exportOperationXlsx').onclick=()=>downloadOperationExport('xlsx');
  $('exportClientBalance').onclick=()=>{if(!state.selectedSession||state.selectedSession.status!=='completed')return notify('تصدير نتائج العميل متاح بعد إغلاق المهمة واعتماد التسوية.',true);downloadOperationExport('xlsx','client_balance');};
  $('exportOperationCsv').onclick=()=>downloadOperationExport('csv');

@@ -1,4 +1,13 @@
-## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 3 REGISTER UI REDESIGNED — 22 DEC 2026
+## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 4 LIVE PREVIEW PAGE IMPLEMENTED — 22 DEC 2026
+
+**Phase 1 DB RPCs:** commit `44e976ec01b5910b975f36b061c2561402f11348`; four SECURITY INVOKER functions with authenticated-only EXECUTE; no schema/RLS change.
+**Phase 3 register:** commit `fc95c38edd63024a8d3abbb99da287a257ba1a38`; KPI cards, advanced toggle and Owner central ledger removed; eye/edit columns and non-clickable rows.
+**Phase 4 Preview:** full page «سجل العد والفروقات»; server-paged `count_operation_live_variance`; duplicate location expansion; sortable headers; branch + location tree/status/search; 4.5-second polling while non-final; completed sessions static; scroll preserved.
+**Camera:** native BarcodeDetector with html5-qrcode fallback; scans fill barcode search and re-query.
+**Lifecycle:** Owner action pauses active sessions, reuses latest computed run or computes, approves, then invokes existing completion transition; queue/recount/alert gates remain enforced. Full XLSX helper and Preview action are completion-gated.
+**Known boundaries:** unresolved `product_id IS NULL` entries are absent from effective-count RPC; RPC does not return cost currency. In-app cost fields remain Owner-only.
+**Main base for this commit:** fc95c38edd63024a8d3abbb99da287a257ba1a38.
+**Next:** full Edit page and Save/Delete wiring, then tests, CI and Golden QA.## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 3 REGISTER UI REDESIGNED — 22 DEC 2026
 
 **Phase 1/DB:** commit `44e976ec01b5910b975f36b061c2561402f11348`; verified schema and applied four SECURITY INVOKER RPCs on `rawaea-staging`; authenticated-only execute, anon denied; no schema/RLS changes.
 **Phase 3:** removed four Operations KPI cards and Owner central ledger/heatmap; all filters visible in one row; table title is «العمليات»; row columns include explicit eye/edit controls; row click/keyboard navigation handlers removed.
