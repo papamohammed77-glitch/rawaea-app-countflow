@@ -2,7 +2,7 @@
 
 **HEAD قبل التقرير:** 3bddbdc4620e9b4a6dc1c0480459579fa12060c4
 **التقرير:** Reports/TASK_G3_FIX_SUPERVISOR_REPORT.md (211 lines، حد ≤300).
-**النتائج:** source login no-assignment + team-per-mission + true variance + recount ACL committed. QA_G3FIX_ rows = 0. Quality Gate 329/332 PASS؛ ثلاثة إخفاقات Admin/G2 خارج النطاق. Counter Quality run 51176321544 completed FAILURE: 329/332 PASS؛ نفس إخفاقات Admin/G2؛ Browser E2E SKIPPED بعد فشل Unit. JWT login وlive add/remove وBrowser E2E وOwner CLICK_OK غير مؤكدة.
+**النتائج:** source login no-assignment + team-per-mission + true variance + recount ACL committed. QA_G3FIX_ rows = 0. Quality Gate run 51177512144 وCounter Quality run 51177511982 اكتملتا FAILURE: 332/329 PASS/3 FAIL في كل منهما؛ نفس إخفاقات Admin/G2؛ Counter E2E SKIPPED بعد فشل Unit. JWT login وlive add/remove وBrowser E2E وOwner CLICK_OK غير مؤكدة.
 **آخر كود:** 3bddbdc4620e9b4a6dc1c0480459579fa12060c4 — Cloudflare Pages Production deployment ظاهر في لوحة النشر؛ لا يوجد visual click acceptance.
 **NEXT:** Owner يراجع التقرير، ثم يوفّر Supervisor-authenticated session لاختبار JWT والفريق وCLICK_OK؛ لا تعديل Admin/G2 ضمن النطاق.
 **Last Updated By:** Lead CTO — 2026-12-22.

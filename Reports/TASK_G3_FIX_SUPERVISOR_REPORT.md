@@ -13,7 +13,7 @@
 | True variance | غير المعدود لا يصبح صفراً؛ «لم يُعدّ» و«غير مكتمل». | helper Unit PASS |
 | ACL | سياسة recount tasks session-bound؛ expected balances كان مقيداً بالفعل ولم يتغير. | SQL DO / pg_policies PASS؛ JWT row test UNKNOWN |
 | QA | لم تنشأ fixtures؛ صفوف QA_G3FIX_ كلها صفر. | SQL PASS |
-| CI | Quality Gate 329/332 PASS؛ 3 إخفاقات Admin/G2 خارج النطاق. Counter Quality اكتمل FAILURE: 329/332 PASS، نفس إخفاقات Admin/G2 الثلاثة؛ Counter Browser E2E SKIPPED بسبب فشل Unit. | Actions |
+| CI | Quality Gate وCounter Quality على commit التقرير: run 51177512144 و51177511982؛ كل منهما 329/332 PASS و3 إخفاقات Admin/G2. Counter Browser E2E SKIPPED بعد فشل Unit. | Actions |
 **حد القبول:** لا يوجد Supervisor-authenticated browser session. JWT login، JWT row filtering، live add/remove، Browser E2E وOwner CLICK_OK = UNKNOWN / NOT RUN. لم يُستخدم JWT مصطنع أو صلاحية إدارية لمحاكاة هوية المشرف.
 
 ## 2. commits على main
@@ -184,12 +184,12 @@ async function loadProjects(preferredProjectId=null){
 **ACL:** authenticated SELECT on count_recount_tasks + session-scoped supervisor policy. expected balances grant/policy unchanged. session_effective_counts remains SECURITY INVOKER. No global RLS weakening.
 
 ## 7. Tests / QA
-Quality Gate run 51176321435: 332 tests, 329 PASS, 3 FAIL, 0 skipped. Three failures:
+Quality Gate run 51177512144 وCounter Quality run 51177511982 (على commit التقرير 9e1cae2d1776b02dda63d45af734a684d59a34ce): 332 tests, 329 PASS, 3 FAIL, 0 skipped. Three failures:
 1. Test 40 expects itemCostPanel in countflow-admin.html.
 2. Test 62 expects an Admin count_sessions query projection.
 3. Test 322 expects G2 Edit projection fields in Admin.
 These are outside G3 scope; Admin/G2 code untouched. All six G3 tests passed and were not in failing test list.
-Counter Quality run 51176321544 completed FAILURE: 329/332 PASS; same three out-of-scope Admin/G2 failures; Counter Browser E2E was SKIPPED because the shared Unit step failed.
+Counter Quality run 51177511982 completed FAILURE: 332 tests / 329 PASS / 3 FAIL؛ نفس اختبارات Admin/G2؛ Chromium installed ثم Counter Browser E2E SKIPPED لأن Unit step failed.
 SQL contract DO blocks passed for mission RPCs and recount RLS.
 QA_G3FIX_ read-only count output: projects=0, sessions=0, members=0, assignments=0, session_teams=0, team_members=0, audit_rows=0. No QA rows created, so no cleanup was required.
 Cloudflare Pages showed Production deployment for commit 3bddbdc4620e9b4a6dc1c0480459579fa12060c4 at https://1abe906d.rawaea-app-countflow.pages.dev/; visual Supervisor click acceptance was not performed.
