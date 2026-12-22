@@ -5,14 +5,14 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX Phase 2 — Supervisor login without assignment — committed.
-- **BASE:** `b08bed698032d7d1f611ec879013f46938378742`.
-- **SUPERVISOR:** Account-level Supervisor permission now opens all four tab controls with no project assignment; Today empty state is «لا توجد مهام مسندة إليك حالياً».
-- **NULL SAFETY:** Project/session/Today/Team/KPI/alerts/heatmap no-assignment paths return empty states. A 30s membership recheck detects later project membership.
-- **TESTS:** Three source-contract unit tests added; CI pending.
-- **JWT:** No Supervisor-authenticated browser tab was connected; live JWT login NOT CONFIRMED.
-- **DB / QA:** No DB changes; no QA rows.
-- **NEXT:** Phase 3 — per-mission team add/remove with platform-wide active counters.
+- **LAST LVE:** G3-FIX Phase 3 — per-mission team add/remove — committed.
+- **BASE:** `cc84eb2d896932a749a3d143dd64042e39dd500a`.
+- **RPC:** `count_mission_team_candidates`, `count_mission_team_add`, `count_mission_team_remove`; public functions SECURITY INVOKER; private helpers perform exact-session checks; authenticated-only EXECUTE.
+- **UI:** Today mission card has per-mission «الفريق» modal; current members/roles + searchable platform-wide active Counter accounts; previous Team tab preserved.
+- **AUDIT:** Existing row-change triggers cover new project membership, assignment insert and assignment delete. Count entries/project membership preserved on removal.
+- **STAGING:** 2 active platform Counter accounts; 0 active Counter memberships, 2 removed memberships. No target-project membership for assigned sessions.
+- **QA/JWT:** No writes or QA rows; no real Supervisor JWT. Live add/remove NOT RUN.
+- **NEXT:** Phase 4 variance and Phase 5 recount-task ACL.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

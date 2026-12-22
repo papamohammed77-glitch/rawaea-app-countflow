@@ -5706,3 +5706,19 @@ test("G3-FIX: null project/session loaders render empty states without null-ID q
   assert.match(g3SupervisorSource, /const emptyMessage=\(!project\|\|!sessionRows\.length\)/);
   assert.match(g3SupervisorSource, /function renderHeatmap\(data\)[\s\S]*?if\(!heatmapData\)/);
 });
+
+
+test("G3-FIX: per-mission team action is attached to Today mission rows", () => {
+  assert.match(g3SupervisorSource, /function renderOperationCard\(row,showTeamAction=false\)/);
+  assert.match(g3SupervisorSource, /todayRows\.map\(row=>renderOperationCard\(row,true\)\)/);
+  assert.match(g3SupervisorSource, /data-open-mission-team/);
+  assert.match(g3SupervisorSource, /async function openMissionTeamManager\(sessionId\)/);
+});
+
+test("G3-FIX: team management lists assigned members and uses scoped add/remove RPCs", () => {
+  for (const rpc of ["count_mission_team_candidates", "count_mission_team_add", "count_mission_team_remove"]) assert.ok(g3SupervisorSource.includes(rpc), rpc);
+  assert.match(g3SupervisorSource, /data-confirm-mission-remove/);
+  assert.match(g3SupervisorSource, /data-confirm-mission-add/);
+  assert.match(g3SupervisorSource, /إزالة العضو من هذه العملية مع حفظ سجل العد/);
+  assert.match(g3SupervisorSource, /البحث بين العدّادين النشطين على مستوى المنصة/);
+});

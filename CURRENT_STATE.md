@@ -1,3 +1,16 @@
+## G3-FIX — Phase 3: Per-mission team add/remove — COMMITTED — 22 DEC 2026
+
+**Base:** `cc84eb2d896932a749a3d143dd64042e39dd500a` (`main`).
+**Database:** migration `20261222213000_countflow_supervisor_mission_team_add_remove_v1` applied to `rawaea-staging`; 3 public SECURITY INVOKER RPCs with narrow private helpers; exact `is_assigned_session_supervisor(session_id)` guard; authenticated-only EXECUTE; no table/schema additions.
+**UI:** Today mission cards expose «الفريق»; modal shows current mission members/roles and searchable active platform Counter accounts; add provisions a project-scoped Counter membership only when absent; remove deletes only that mission's assignments, records audit events, and preserves count_entries and project membership. The prior Team tab remains intact.
+**Staging data:** 2 active platform Counter accounts; 0 active Counter memberships and 2 removed legacy memberships globally. No existing target-project memberships among missions linked to supervisors.
+**Tests:** SQL catalog/ACL contract and 2 source tests added; suite not yet run and real Supervisor JWT/browser E2E unavailable.
+**Boundaries:** Existing removed/paused membership in the same target project is not reactivated. Mission-level assignment requires the session to have a branch/site operation root. Team add/remove was not executed against live counters because no real Supervisor JWT or QA session was available.
+**Next:** Phase 4 true variance; Phase 5 recount-task ACL.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## G3-FIX — Phase 2: Supervisor login without assignment — SOURCE COMMITTED — 22 DEC 2026
 
 **Base:** `b08bed698032d7d1f611ec879013f46938378742` (main).
