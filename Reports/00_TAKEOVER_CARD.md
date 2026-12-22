@@ -5,13 +5,12 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK G2 — Phase 1 complete; database RPCs applied and ACL/security verified; remaining phases in progress.
-- **MAIN BASE AT G2 START:** `12011af4958ebb30d0c8070be799d512157d6928` (`main`, verified before commit 1).
-- **DB:** `rawaea-staging` migrations `countflow_operations_redesign_g2_v1` and `countflow_operations_redesign_g2_settings_validation_v1` applied.
-- **NEW RPCs:** live variance (effective counts × book balance), Owner-only update + advanced settings update, Owner-only guarded delete.
-- **SECURITY:** all new RPCs SECURITY INVOKER; authenticated EXECUTE; anon denied; no RLS changes.
-- **SCHEMA:** zero table/column changes. Delete only pristine planned sessions; no soft-archive column exists.
-- **NEXT:** complete Operations list, full Preview page, Edit page, tests/QA and report. No Owner CLICK_OK yet.
+- **LAST LVE:** TASK G2 — Phase 1 RPCs applied; Phase 3 Operations register redesigned.
+- **PHASE 1 COMMIT:** `44e976ec01b5910b975f36b061c2561402f11348`.
+- **PHASE 3:** KPI cards removed; all filters inline; title «العمليات»; eye/edit action columns; row click/keyboard navigation removed; Owner central ledger/heatmap and loader/fetch removed.
+- **PRESERVED:** detail modal, session workflow, team, import and reconciliation/export functions; no other tabs changed.
+- **DB SECURITY:** four SECURITY INVOKER RPCs, authenticated-only EXECUTE, anon denied; no schema/RLS changes.
+- **NEXT:** Preview page, Edit page, tests/QA/report; Owner CLICK_OK remains pending.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

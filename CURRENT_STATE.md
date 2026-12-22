@@ -1,3 +1,12 @@
+## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 3 REGISTER UI REDESIGNED — 22 DEC 2026
+
+**Phase 1/DB:** commit `44e976ec01b5910b975f36b061c2561402f11348`; verified schema and applied four SECURITY INVOKER RPCs on `rawaea-staging`; authenticated-only execute, anon denied; no schema/RLS changes.
+**Phase 3:** removed four Operations KPI cards and Owner central ledger/heatmap; all filters visible in one row; table title is «العمليات»; row columns include explicit eye/edit controls; row click/keyboard navigation handlers removed.
+**Preserved:** existing operation detail modal, workflow, team management, imports, reconciliation and exports remain; other Admin tabs untouched.
+**Main base for this commit:** 44e976ec01b5910b975f36b061c2561402f11348. Eye and edit actions are wired in the following Preview/Edit phases.
+**Next:** full Preview page with live effective variance, camera and guarded lifecycle; then full Edit page; then tests, QA and report.
+
+---
 ## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 1 DB RPCs APPLIED — 22 DEC 2026
 
 **Status:** Phase 1 verification and database functions are complete; Phase 2–6 UI/edit/QA work remains in progress.
