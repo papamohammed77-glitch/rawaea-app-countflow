@@ -12,7 +12,7 @@
 - **MISSION TEAM:** Today per-mission modal, platform-wide active system Counter candidates, guarded add/remove RPCs. SQL contracts PASS; live mutation E2E NOT RUN.
 - **VARIANCE:** Uncounted = null/«لم يُعدّ»; total «غير مكتمل» until expected-backed products counted. Unit/helper tests PASS.
 - **ACL:** recount-task SELECT grant + exact assigned-session policy. expected-balance policy pre-existing/scoped/unchanged. SQL catalog/DO PASS; real Supervisor JWT row filtering UNKNOWN.
-- **TESTS:** Quality Gate 329/332 PASS, 3 unrelated Admin/G2 failures. Counter Quality run 51176321544 IN_PROGRESS at last observation.
+- **TESTS:** Quality Gate + Counter Quality both completed FAILURE with 329/332 PASS and the same 3 unrelated Admin/G2 failures. Counter Browser E2E SKIPPED after Unit step failure.
 - **QA_G3FIX_:** zero rows across projects/sessions/members/assignments/session teams/team members/audit rows.
 - **UNKNOWN:** real JWT login, live team add/remove/audit, Browser E2E, Owner CLICK_OK, 90K performance.
 - **NEXT:** Owner CLICK_OK after JWT E2E + live add/remove test; Admin/G2 debt remains out of scope.
