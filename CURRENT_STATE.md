@@ -1,3 +1,13 @@
+## LVE — TASK G2 PREVIEW FIX — EXPLICIT INVOKER ACL + CI ASSERTION — 22 DEC 2026
+
+**Base:** `448cbbace1194adcb8b41f2f7226686e0d73b60e`.
+**CI finding:** Unit/source tests were 323/324 PASS; the only failure was a text assertion expecting SECURITY INVOKER inside PostgreSQL's deparsed default-invoker function definition.
+**Correction:** applied and tracked explicit `ALTER FUNCTION ... SECURITY INVOKER` migration with PUBLIC/anon revoked and authenticated granted; source assertion now checks this dedicated migration.
+**No data changes:** function definition security/ACL only; no tables, columns, RLS or QA rows changed.
+**Next:** CI rerun on new main head and deployment verification.
+
+---
+
 ## LVE — TASK G2 PREVIEW TABLE VISIBILITY + COUNT SEMANTICS FIX — 22 DEC 2026
 
 **Main base:** `8d9ff48d92fabcbbd24c412af8232cf8665ac7b3`.

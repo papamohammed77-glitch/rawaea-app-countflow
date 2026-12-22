@@ -5,15 +5,15 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G2 Preview page table-visibility and calculation semantics corrected.
-- **MAIN BASE:** `8d9ff48d92fabcbbd24c412af8232cf8665ac7b3`.
-- **OBSERVED:** selected planned operation has 0 expected balances and 0 count entries; old UI hid table headers on empty results.
-- **UI:** full table header now always renders; empty result is a row within tbody. Owner sees both cost columns; non-owner does not.
-- **VALUES:** expected is global item-level; counted is current branch/shelf scope; variance = counted − global expected; locations_count and location detail are global. Shelf filter displays shelf count + global total hint.
-- **LIVE:** poll every 3 seconds; re-check session status; freeze final data after completed/cancelled; no popup on polling.
-- **DB:** SECURITY INVOKER RPC replacement applied; no table/column/RLS change.
-- **PROOF:** read-only QA_P3 call returns expected 100 / counted 80 / variance -20 / 1 location for all and shelf scopes. No QA rows created.
-- **LIMIT:** two-location duplicate QA not run; selected planned operation has no products yet.
+- **LAST LVE:** Preview table visibility/calculation semantics fixed; explicit RPC A invoker ACL migration and CI assertion follow-up committed.
+- **MAIN BASE:** `448cbbace1194adcb8b41f2f7226686e0d73b60e`.
+- **TABLE:** header always visible at 0 rows; Owner cost columns only; empty-state row rendered inside table.
+- **VALUES:** global item expected; scoped counted; variance = counted − expected; global locations/detail; shelf count + all-locations total hint.
+- **LIVE:** 3-second polling with status refresh; freezes completed/cancelled; no polling popups.
+- **DB:** live variance SECURITY INVOKER explicitly asserted; PUBLIC/anon revoked; authenticated EXECUTE; no schema/RLS/table changes.
+- **SQL:** QA_P3 read-only smoke expected 100 / counted 80 / variance -20 / one location for all and shelf queries.
+- **CI:** 323/324 source tests passed; only text assertion was mismatched with deparser default. Explicit Invoker migration and test corrected; rerun pending.
+- **Current operation:** planned session has 0 expected and 0 count rows; empty table message explains this. Two-location QA not run.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

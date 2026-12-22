@@ -5631,6 +5631,10 @@ test("G2 Preview polls session status and effective counts every three seconds w
 
 test("G2 Preview RPC keeps expected and duplicate location totals global while counted quantity follows shelf scope", () => {
  const migration=read("database/migrations/20261222180000_countflow_g2_preview_global_expected_and_location_totals.sql");
- for(const token of ["expected_all AS","expected_scoped AS","counted_all AS","counted_scoped AS","global_location_rollup AS","ea.expected_quantity","rr.scoped_locations_count>0","rr.locations_count","SECURITY INVOKER"])assert.ok(migration.includes(token),token);
+ for(const token of ["expected_all AS","expected_scoped AS","counted_all AS","counted_scoped AS","global_location_rollup AS","ea.expected_quantity","rr.scoped_locations_count>0","rr.locations_count"])assert.ok(migration.includes(token),token);
+ const securityMigration=read("database/migrations/20261222181500_countflow_g2_preview_explicit_invoker.sql");
+ assert.ok(securityMigration.includes("SECURITY INVOKER"));
+ assert.ok(securityMigration.includes("TO authenticated"));
+ assert.ok(securityMigration.includes("FROM anon"));
  assert.ok(!migration.includes("CREATE TABLE"));
 });
