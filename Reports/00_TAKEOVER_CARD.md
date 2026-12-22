@@ -5,16 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK G2 Operations Redesign delivery report committed; source implementation and function migrations are on main.
-- **REPORT:** `Reports/TASK_G2_OPERATIONS_REDESIGN_REPORT.md` (151 Arabic lines).
-- **MAIN AT REPORT START:** `bd5d88b4ec8cad6c469074ff4e30d89a3b824c0d`.
-- **FEATURES:** Operations register redesigned; Preview and Edit standalone pages; RPC A effective variance; Owner update/settings/delete RPCs; no table/column or RLS changes.
-- **RUNTIME PROOF:** RPC A SELECT-only staging smoke PASS: expected 100 / counted 80 / variance -20 / 1 location, after expected_quantity alias correction.
-- **TESTS:** source/unit contract PASS at last completed run; full browser E2E was still IN_PROGRESS at last read.
-- **QA_G2:** zero rows created; duplicate two-location Golden scenario NOT RUN; B/C update/delete transactional test UNKNOWN.
-- **ACCEPTANCE:** Owner CLICK_OK pending; no visual Owner click-through claim.
-- **KNOWN:** unknown product_id NULL entries absent from effective helper; page-level sort; bounded shelf total hint; edit multi-RPC not atomic.
-- **LAST UPDATED:** Lead CTO — 2026-12-22.
+- **LAST LVE:** G2 Preview page table-visibility and calculation semantics corrected.
+- **MAIN BASE:** `8d9ff48d92fabcbbd24c412af8232cf8665ac7b3`.
+- **OBSERVED:** selected planned operation has 0 expected balances and 0 count entries; old UI hid table headers on empty results.
+- **UI:** full table header now always renders; empty result is a row within tbody. Owner sees both cost columns; non-owner does not.
+- **VALUES:** expected is global item-level; counted is current branch/shelf scope; variance = counted − global expected; locations_count and location detail are global. Shelf filter displays shelf count + global total hint.
+- **LIVE:** poll every 3 seconds; re-check session status; freeze final data after completed/cancelled; no popup on polling.
+- **DB:** SECURITY INVOKER RPC replacement applied; no table/column/RLS change.
+- **PROOF:** read-only QA_P3 call returns expected 100 / counted 80 / variance -20 / 1 location for all and shelf scopes. No QA rows created.
+- **LIMIT:** two-location duplicate QA not run; selected planned operation has no products yet.
+- **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

@@ -5588,7 +5588,7 @@ test("G2 Preview page implements duplicate expand, sort, branch filters, camera 
  assert.match(admin,/id="tab-operation-preview"/);assert.match(admin,/data-preview-expand=/);
  assert.match(admin,/cf-preview-duplicate/);assert.match(admin,/مواقع: /);assert.match(admin,/data-preview-sort=/);
  assert.match(admin,/id="operationPreviewBranch"/);assert.match(admin,/id="operationPreviewStatus"/);
- assert.match(admin,/BarcodeDetector/);assert.match(admin,/Html5Qrcode/);assert.match(admin,/},4500\)/);
+ assert.match(admin,/BarcodeDetector/);assert.match(admin,/Html5Qrcode/);assert.match(admin,/},3000\)/);
  assert.match(admin,/s\.status!=='completed'/);assert.match(admin,/count_reconcile_session/);
  assert.match(admin,/count_approve_reconciliation/);assert.match(admin,/p_target_status:'completed'/);
 });
@@ -5609,4 +5609,28 @@ test("G2 Preview and Edit source are unique and include polling and form submit 
  assert.equal((admin.match(/id="tab-operation-edit"/g)||[]).length,1);
  assert.match(admin,/operationPreviewPollTimer=setInterval/);
  assert.ok(admin.includes("$('operationEditForm').addEventListener('submit',saveOperationEdit)"));
+});
+
+
+test("G2 Preview always renders the full header row even when the result set is empty", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("table.innerHTML='<table class=\"cf-operation-preview-table\" aria-label=\"سجل العد والفروقات\">'+head+'<tbody>'+(body||emptyRow)+'</tbody></table>'"));
+ for(const token of ["['barcode','باركود']","['product_name','صنف']","['image_url','صورة']","['unit_name','وحدة']","['expected','المتوقع (دفتري)']","['counted_total','المعدود']","['variance','الفرق']","['locations_count','عدد المواقع']","['notes','ملاحظات']"])assert.ok(admin.includes(token),token);
+ assert.ok(admin.includes("if(owner){columns.push(['unit_cost','تكلفة الوحدة']);columns.push(['total_cost','إجمالي التكلفة']);}"));
+ assert.ok(admin.includes("إجمالي كل المواقع:"));
+});
+
+test("G2 Preview polls session status and effective counts every three seconds without popup notifications", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("db.from('count_sessions').select('id,status').eq('id',sessionId).maybeSingle()"));
+ assert.ok(admin.includes("loadOperationPreviewRows(true)"));
+ assert.ok(admin.includes("},3000);"));
+ assert.ok(admin.includes("if(['completed','cancelled'].includes(current.status))stopOperationPreviewPolling();"));
+ assert.ok(admin.includes("console.warn('[CountFlow Preview] live refresh failed'"));
+});
+
+test("G2 Preview RPC keeps expected and duplicate location totals global while counted quantity follows shelf scope", () => {
+ const migration=read("database/migrations/20261222180000_countflow_g2_preview_global_expected_and_location_totals.sql");
+ for(const token of ["expected_all AS","expected_scoped AS","counted_all AS","counted_scoped AS","global_location_rollup AS","ea.expected_quantity","rr.scoped_locations_count>0","rr.locations_count","SECURITY INVOKER"])assert.ok(migration.includes(token),token);
+ assert.ok(!migration.includes("CREATE TABLE"));
 });

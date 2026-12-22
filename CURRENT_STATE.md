@@ -1,3 +1,17 @@
+## LVE — TASK G2 PREVIEW TABLE VISIBILITY + COUNT SEMANTICS FIX — 22 DEC 2026
+
+**Main base:** `8d9ff48d92fabcbbd24c412af8232cf8665ac7b3`.
+**Observed page case:** selected operation `جرد يناير 2027 فرع السيوف شماعة` is `planned` with 0 expected-balance rows and 0 count-entry events; RPC correctly returned 0 products, but the old renderer hid the entire table header.
+**UI correction:** always render the full table header and an empty-state row inside tbody. Owner view includes unit/total cost; non-owner omits both cost columns.
+**Quantity semantics:** expected remains global item-level; counted follows selected branch/shelf; variance = scoped counted − global expected. `locations_count` and `counted_by_location` remain global. Shelf view shows shelf count + total across all locations.
+**Live sync:** polling reduced to 3 seconds; refreshes session status and effective counts; freezes after completed/cancelled; polling errors are Console-only (no popups).
+**DB migration applied:** `countflow_g2_preview_global_expected_and_location_totals` — SECURITY INVOKER; no table/column/RLS changes.
+**Read-only SQL proof:** existing QA_P3 session returned expected 100 / counted 80 / variance -20 / one location in all and shelf calls. No new QA data written.
+**Known:** selected planned operation has no products until expected balance import or first count; two-location duplicate scenario not created.
+**Next:** CI and deployed-page verification.
+
+---
+
 ## LVE — TASK G2 OPERATIONS REDESIGN — DELIVERY REPORT WRITTEN — 22 DEC 2026
 
 **Current main before report commit:** `bd5d88b4ec8cad6c469074ff4e30d89a3b824c0d`.

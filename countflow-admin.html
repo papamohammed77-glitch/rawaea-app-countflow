@@ -366,6 +366,8 @@
 .cf-operation-preview-tree button:hover,.cf-operation-preview-tree button.active{background:#edf6f7;color:var(--teal)}
 .cf-operation-preview-tree .cf-preview-child{padding-inline-start:calc(10px + var(--depth,0)*14px)}
 .cf-operation-preview-table{min-width:1240px}
+.cf-operation-preview-table .cf-preview-empty td{text-align:center;padding:28px 14px;color:var(--muted);white-space:normal}
+.cf-operation-preview-table .cf-preview-total-hint{display:block;margin-top:4px;color:var(--muted);font-size:11px}
 .cf-operation-preview-table th button{font:inherit;font-weight:800;color:inherit;background:transparent;border:0;padding:0;white-space:nowrap}
 .cf-operation-preview-table th button:hover{color:var(--teal)}
 .cf-operation-preview-table td{vertical-align:middle}
@@ -882,7 +884,7 @@
       </form></div>
     </section>
 <section id="tab-operation-preview" class="section">
-     <div class="headrow"><div><h2>سجل العد والفروقات</h2><p class="hint" id="operationPreviewMeta">معاينة حية للأصناف والرصيد الدفتري والكميات الفعلية.</p></div><button id="operationPreviewBack" type="button" class="soft">← العودة إلى العمليات</button></div>
+     <div class="headrow"><div><h2>سجل العد والفروقات</h2><p class="hint" id="operationPreviewMeta">صف واحد لكل صنف · الرصيد الدفتري للصنف · العدّ الفعلي حسب نطاق الفلترة.</p></div><button id="operationPreviewBack" type="button" class="soft">← العودة إلى العمليات</button></div>
      <div class="panel cf-operation-preview-toolbar">
       <div class="cf-operation-preview-topbar">
        <div class="field grow"><label for="operationPreviewSearch">بحث ذكي بالباركود أو اسم الصنف</label><input id="operationPreviewSearch" type="search" autocomplete="off" placeholder="امسح الباركود أو اكتب اسم الصنف…"></div>
@@ -1100,7 +1102,7 @@
   operationPreviewSessionId:null,operationPreviewStatus:'',operationPreviewPage:0,operationPreviewLimit:500,
   operationPreviewRows:[],operationPreviewTotalRows:new Map(),operationPreviewExpanded:new Set(),
   operationPreviewLocations:[],operationPreviewBranchId:'',operationPreviewShelfId:'',
-  operationPreviewSort:'product_name',operationPreviewSortAsc:true,operationPreviewPollTimer:null,
+  operationPreviewSort:'product_name',operationPreviewSortAsc:true,operationPreviewPollTimer:null,operationPreviewPollBusy:false,
   operationPreviewSearchTimer:null,operationPreviewScannerActive:false,operationPreviewScannerFrame:null,
   operationPreviewScannerStream:null,operationPreviewHtml5Scanner:null,operationPreviewCameraDetector:null
  });
@@ -3851,15 +3853,35 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
  }
  function stopOperationPreviewPolling(){if(state.operationPreviewPollTimer){clearInterval(state.operationPreviewPollTimer);state.operationPreviewPollTimer=null;}}
  function startOperationPreviewPolling(){
-  stopOperationPreviewPolling();const session=state.selectedSession;if(!session||session.status==='completed'||session.status==='cancelled')return;
-  state.operationPreviewPollTimer=setInterval(()=>{
-   if(document.hidden||$('tab-operation-preview')?.classList.contains('active')!==true)return;
-   const current=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;
-   if(!current||current.status==='completed'||current.status==='cancelled'){stopOperationPreviewPolling();return;}
-   loadOperationPreviewRows(true).catch(error=>console.warn('[CountFlow Preview] live refresh failed',error));
-  },4500);
+  stopOperationPreviewPolling();
+  const session=state.selectedSession,sessionId=state.operationPreviewSessionId;
+  if(!session||!sessionId||session.status==='completed'||session.status==='cancelled')return;
+  state.operationPreviewPollTimer=setInterval(async()=>{
+   if(document.hidden||$('tab-operation-preview')?.classList.contains('active')!==true||state.operationPreviewPollBusy)return;
+   if(state.operationPreviewSessionId!==sessionId)return;
+   state.operationPreviewPollBusy=true;
+   try{
+    const statusResult=await db.from('count_sessions').select('id,status').eq('id',sessionId).maybeSingle();
+    if(statusResult.error)console.warn('[CountFlow Preview] session status polling failed',statusResult.error);
+    else if(statusResult.data){
+     const status=statusResult.data.status;
+     state.allSessions=(state.allSessions||[]).map(row=>row.id===sessionId?{...row,status}:row);
+     state.sessions=(state.sessions||[]).map(row=>row.id===sessionId?{...row,status}:row);
+     if(state.selectedSession?.id===sessionId)state.selectedSession={...state.selectedSession,status};
+    }
+    if(state.operationPreviewSessionId!==sessionId)return;
+    const current=state.allSessions?.find(row=>row.id===sessionId)||state.selectedSession;
+    if(!current){stopOperationPreviewPolling();return;}
+    await loadOperationPreviewRows(true);
+    if(['completed','cancelled'].includes(current.status))stopOperationPreviewPolling();
+   }catch(error){
+    console.warn('[CountFlow Preview] live refresh failed',error);
+   }finally{
+    state.operationPreviewPollBusy=false;
+   }
+  },3000);
  }
- async function stopOperationPreviewScanner(){
+async function stopOperationPreviewScanner(){
   state.operationPreviewScannerActive=false;
   if(state.operationPreviewScannerFrame){cancelAnimationFrame(state.operationPreviewScannerFrame);state.operationPreviewScannerFrame=null;}
   if(state.operationPreviewScannerStream){state.operationPreviewScannerStream.getTracks().forEach(track=>track.stop());state.operationPreviewScannerStream=null;}
@@ -3946,50 +3968,76 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    p_search:options.search||null,p_limit:state.operationPreviewLimit,p_offset:state.operationPreviewPage*state.operationPreviewLimit};
  }
  async function loadOperationPreviewRows(preserveScroll){
-  const session=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;if(!session)return;
-  const table=$('operationPreviewTable'),scrollTop=preserveScroll?table.scrollTop:0;
-  const opts={branchId:state.operationPreviewBranchId,shelfId:state.operationPreviewShelfId,status:$('operationPreviewStatus').value||'all',search:$('operationPreviewSearch').value.trim()};
-  const result=await db.rpc('count_operation_live_variance',operationPreviewRpcArgs(session.id,opts));if(result.error)throw result.error;
-  const rows=Array.isArray(result.data)?result.data:[];let totalRows=new Map();
-  if(opts.shelfId){
-   const total=await db.rpc('count_operation_live_variance',{p_session_id:session.id,p_branch_id:null,p_shelf_id:null,p_status:'all',p_search:opts.search||null,p_limit:state.operationPreviewLimit,p_offset:0});
-   if(total.error)throw total.error;for(const row of total.data||[])totalRows.set(row.product_id,row.counted_total);
+   const session=state.allSessions?.find(row=>row.id===state.operationPreviewSessionId)||state.selectedSession;
+   if(!session)return;
+   const table=$('operationPreviewTable'),scrollTop=preserveScroll?table.scrollTop:0;
+   const opts={branchId:state.operationPreviewBranchId,shelfId:state.operationPreviewShelfId,status:$('operationPreviewStatus').value||'all',search:$('operationPreviewSearch').value.trim()};
+   const result=await db.rpc('count_operation_live_variance',operationPreviewRpcArgs(session.id,opts));
+   if(result.error)throw result.error;
+   const rows=Array.isArray(result.data)?result.data:[];
+   state.operationPreviewRows=rows;
+   const owner=state.platformOwner===true,expanded=state.operationPreviewExpanded,sortKey=state.operationPreviewSort||'product_name';
+   const sorted=[...rows].sort((a,b)=>{
+    let av=a[sortKey],bv=b[sortKey];
+    if(av===null||av===undefined)return bv===null||bv===undefined?0:1;
+    if(bv===null||bv===undefined)return -1;
+    if(typeof av==='number'||typeof bv==='number'){av=Number(av);bv=Number(bv);return (av-bv)*(state.operationPreviewSortAsc?1:-1);}
+    return String(av).localeCompare(String(bv),'ar',{numeric:true,sensitivity:'base'})*(state.operationPreviewSortAsc?1:-1);
+   });
+   const columns=[['barcode','باركود'],['product_name','صنف'],['image_url','صورة'],['unit_name','وحدة'],['expected','المتوقع (دفتري)'],['counted_total','المعدود'],['variance','الفرق']];
+   if(owner){columns.push(['unit_cost','تكلفة الوحدة']);columns.push(['total_cost','إجمالي التكلفة']);}
+   columns.push(['locations_count','عدد المواقع'],['notes','ملاحظات']);
+   const head='<thead><tr>'+columns.map(([key,label])=>'<th scope="col"><button type="button" data-preview-sort="'+key+'">'+label+(sortKey===key?(state.operationPreviewSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead>';
+   const body=sorted.map(row=>{
+    const duplicate=Boolean(row.is_duplicate||Number(row.locations_count)>1),expandedRow=expanded.has(row.product_id);
+    const image=row.image_url?'<img class="cf-preview-item-image" src="'+esc(row.image_url)+'" alt="صورة '+esc(row.product_name||'الصنف')+'" loading="lazy">':'—';
+    const locations=Array.isArray(row.counted_by_location)?row.counted_by_location:[];
+    const totalAcrossLocations=locations.reduce((sum,location)=>sum+(Number(location.quantity)||0),0);
+    const badge=duplicate?'<button class="cf-operation-preview-location-badge" type="button" data-preview-expand="'+esc(row.product_id)+'">مواقع: '+Number(row.locations_count||locations.length)+'</button>':operationPreviewFormatNumber(row.locations_count||0);
+    const totalHint=opts.shelfId?'<small class="cf-preview-total-hint">إجمالي كل المواقع: '+operationPreviewFormatNumber(totalAcrossLocations)+'</small>':'';
+    let item='<tr class="'+(duplicate?'cf-preview-duplicate':'')+'" data-preview-product="'+esc(row.product_id)+'"><td>'+esc(row.barcode||'—')+'</td><td><b>'+esc(row.product_name||'—')+'</b></td><td>'+image+'</td><td>'+esc(row.unit_name||'—')+'</td><td>'+operationPreviewFormatNumber(row.expected)+'</td><td>'+operationPreviewFormatNumber(row.counted_total)+totalHint+'</td><td>'+operationPreviewFormatNumber(row.variance)+'</td>';
+    if(owner)item+='<td>'+operationPreviewFormatNumber(row.unit_cost)+'</td><td>'+operationPreviewFormatNumber(row.total_cost)+'</td>';
+    item+='<td>'+badge+'</td><td>'+esc(row.notes||'—')+'</td></tr>';
+    if(duplicate&&expandedRow){
+     const detail=locations.map(location=>'<span>'+esc(location.location_name||location.location_code||'موقع')+' : <b>'+operationPreviewFormatNumber(location.quantity)+'</b></span>').join('');
+     item+='<tr class="cf-preview-expanded"><td colspan="'+columns.length+'"><div class="cf-preview-location-list">'+(detail||'<span>لا توجد تفاصيل موقع متاحة.</span>')+'</div></td></tr>';
+    }
+    return item;
+   }).join('');
+   const emptyMessage=opts.search
+    ?'لا توجد أصناف تطابق الباركود أو الاسم في نطاق الفلترة.'
+    :opts.shelfId
+     ?'لا توجد أصناف مسجلة أو معدودة في هذا الرف حتى الآن.'
+     :opts.branchId
+      ?'لا توجد أصناف متوقعة أو معدودة في هذا الفرع حتى الآن.'
+      :'لا توجد أصناف مرتبطة بهذه العملية بعد. أضف الرصيد الدفتري أو سجّل أول عملية عدّ لظهور الأصناف هنا.';
+   const emptyRow='<tr class="cf-preview-empty"><td colspan="'+columns.length+'">'+emptyMessage+'</td></tr>';
+   table.innerHTML='<table class="cf-operation-preview-table" aria-label="سجل العد والفروقات">'+head+'<tbody>'+(body||emptyRow)+'</tbody></table>';
+   table.scrollTop=scrollTop;
+   table.querySelectorAll('[data-preview-sort]').forEach(button=>button.onclick=()=>{
+    const key=button.dataset.previewSort;
+    if(state.operationPreviewSort===key)state.operationPreviewSortAsc=!state.operationPreviewSortAsc;
+    else{state.operationPreviewSort=key;state.operationPreviewSortAsc=true;}
+    loadOperationPreviewRows(true).catch(error=>fail('تعذر ترتيب سجل العد',error));
+   });
+   table.querySelectorAll('[data-preview-expand]').forEach(button=>button.onclick=()=>{
+    const id=button.dataset.previewExpand;
+    if(expanded.has(id))expanded.delete(id);else expanded.add(id);
+    loadOperationPreviewRows(true).catch(error=>fail('تعذر عرض مواقع الصنف',error));
+   });
+   $('operationPreviewCount').textContent=rows.length+' صنف في هذه الصفحة';
+   $('operationPreviewPageLabel').textContent='الصفحة '+(state.operationPreviewPage+1);
+   $('operationPreviewPrev').disabled=state.operationPreviewPage===0;
+   $('operationPreviewNext').disabled=rows.length<state.operationPreviewLimit;
+   const finalSnapshot=['completed','cancelled'].includes(session.status);
+   $('operationPreviewLive').textContent=finalSnapshot
+    ?(session.status==='completed'?'لقطة نهائية ثابتة':'لقطة ثابتة · عملية ملغاة')
+    :'تحديث تلقائي كل 3 ثوانٍ';
+   $('operationPreviewMeta').textContent=(session.name||'عملية جرد')+' · '+operationPreviewStatusLabel(session.status)+' · '+(finalSnapshot?'بيانات نهائية':'صف واحد لكل صنف · بيانات تشغيلية حية');
+   $('operationPreviewExcel').disabled=session.status!=='completed';
+   $('operationPreviewCloseSession').disabled=finalSnapshot;
   }
-  state.operationPreviewRows=rows;state.operationPreviewTotalRows=totalRows;
-  const owner=state.platformOwner===true,expanded=state.operationPreviewExpanded,sortKey=state.operationPreviewSort||'product_name';
-  const sorted=[...rows].sort((a,b)=>{let av=a[sortKey],bv=b[sortKey];
-   if(av===null||av===undefined)return bv===null||bv===undefined?0:1;if(bv===null||bv===undefined)return -1;
-   if(typeof av==='number'||typeof bv==='number'){av=Number(av);bv=Number(bv);return (av-bv)*(state.operationPreviewSortAsc?1:-1);}
-   return String(av).localeCompare(String(bv),'ar',{numeric:true,sensitivity:'base'})*(state.operationPreviewSortAsc?1:-1);
-  });
-  const columns=[['barcode','باركود'],['product_name','صنف'],['image_url','صورة'],['unit_name','وحدة'],['expected','المتوقع (دفترية)'],['counted_total','المعدود'],['variance','الفرق']];
-  if(owner){columns.push(['unit_cost','تكلفة الوحدة']);columns.push(['total_cost','إجمالي التكلفة']);}
-  columns.push(['locations_count','عدد المواقع'],['notes','ملاحظات']);
-  const head='<thead><tr>'+columns.map(([key,label])=>'<th><button type="button" data-preview-sort="'+key+'">'+label+(sortKey===key?(state.operationPreviewSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead>';
-  const body=sorted.map(row=>{
-   const duplicate=Boolean(row.is_duplicate||Number(row.locations_count)>1),expandedRow=expanded.has(row.product_id);
-   const image=row.image_url?'<img class="cf-preview-item-image" src="'+esc(row.image_url)+'" alt="" loading="lazy">':'—';
-   const locations=Array.isArray(row.counted_by_location)?row.counted_by_location:[];
-   const badge=duplicate?'<button class="cf-operation-preview-location-badge" type="button" data-preview-expand="'+esc(row.product_id)+'">مواقع: '+Number(row.locations_count||locations.length)+'</button>':operationPreviewFormatNumber(row.locations_count||0);
-   const totalHint=opts.shelfId&&totalRows.has(row.product_id)?'<small class="sub">إجمالي العملية: '+operationPreviewFormatNumber(totalRows.get(row.product_id))+'</small>':'';
-   let item='<tr class="'+(duplicate?'cf-preview-duplicate':'')+'"><td>'+esc(row.barcode||'—')+'</td><td><b>'+esc(row.product_name||'—')+'</b></td><td>'+image+'</td><td>'+esc(row.unit_name||'—')+'</td><td>'+operationPreviewFormatNumber(row.expected)+'</td><td>'+operationPreviewFormatNumber(row.counted_total)+totalHint+'</td><td>'+operationPreviewFormatNumber(row.variance)+'</td>';
-   if(owner)item+='<td>'+operationPreviewFormatNumber(row.unit_cost)+'</td><td>'+operationPreviewFormatNumber(row.total_cost)+'</td>';
-   item+='<td>'+badge+'</td><td>'+esc(row.notes||'—')+'</td></tr>';
-   if(duplicate&&expandedRow){
-    const detail=locations.map(loc=>'<span>'+esc(loc.location_name||loc.location_code||'موقع')+' : <b>'+operationPreviewFormatNumber(loc.quantity)+'</b></span>').join('');
-    item+='<tr class="cf-preview-expanded"><td colspan="'+columns.length+'"><div class="cf-preview-location-list">'+(detail||'<span>لا توجد تفاصيل موقع متاحة.</span>')+'</div></td></tr>';
-   }return item;
-  }).join('');
-  table.innerHTML=rows.length?'<table class="cf-operation-preview-table">'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">لا توجد أصناف مطابقة للمرشحات.</div>';table.scrollTop=scrollTop;
-  table.querySelectorAll('[data-preview-sort]').forEach(button=>button.onclick=()=>{const key=button.dataset.previewSort;if(state.operationPreviewSort===key)state.operationPreviewSortAsc=!state.operationPreviewSortAsc;else{state.operationPreviewSort=key;state.operationPreviewSortAsc=true;}loadOperationPreviewRows(true).catch(error=>fail('تعذر ترتيب سجل العد',error));});
-  table.querySelectorAll('[data-preview-expand]').forEach(button=>button.onclick=()=>{const id=button.dataset.previewExpand;if(expanded.has(id))expanded.delete(id);else expanded.add(id);loadOperationPreviewRows(true).catch(error=>fail('تعذر عرض مواقع الصنف',error));});
-  $('operationPreviewCount').textContent=rows.length+' صنف في هذه الصفحة';$('operationPreviewPageLabel').textContent='الصفحة '+(state.operationPreviewPage+1);
-  $('operationPreviewPrev').disabled=state.operationPreviewPage===0;$('operationPreviewNext').disabled=rows.length<state.operationPreviewLimit;
-  $('operationPreviewLive').textContent=session.status==='completed'?'لقطة نهائية ثابتة':'تحديث تلقائي كل 4.5 ثانية';
-  $('operationPreviewMeta').textContent=(session.name||'عملية جرد')+' · '+operationPreviewStatusLabel(session.status)+' · '+(session.status==='completed'?'بيانات نهائية':'بيانات تشغيلية حية');
-  $('operationPreviewExcel').disabled=session.status!=='completed';$('operationPreviewCloseSession').disabled=session.status==='completed'||session.status==='cancelled';
- }
- async function openOperationPreview(sessionId){
+async function openOperationPreview(sessionId){
   let session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId);
   if(!session)return notify('لم تعد العملية موجودة ضمن نطاق الحساب.',true);
   const project=(state.projects||[]).find(row=>row.id===session.project_id);if(!project)return notify('مساحة بيانات العملية غير متاحة لهذا الحساب.',true);
