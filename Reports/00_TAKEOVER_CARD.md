@@ -5,16 +5,20 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** Owner item editor supports audited purchase-cost snapshots per planned operation.
-- **MAIN BASE:** `dd6b6baf4c69633b66d5e5611839cb9c30afbcb5`.
-- **COST MODEL:** no global catalog cost; one snapshot per operation × project product.
-- **UI:** Owner-only project item editor; operation, amount, currency, purchase UOM/factor, source/reference/date, explicit audited clear.
-- **DB:** private SECURITY DEFINER helper + public SECURITY INVOKER wrapper; Owner + planned session + same project + UOM checks.
-- **SECURITY:** direct cost table INSERT/UPDATE/DELETE remain revoked; existing RLS/audit preserved.
-- **CI:** 1 new source assertion failed only because it required `from().select()` on one line; assertion now accepts line breaks. Both workflows rerunning.
-- **QA:** RPC ACL/RLS/table grants verified read-only; cost rows = 0; no cost data was modified.
-- **DEPLOYMENT / OWNER E2E:** not yet verified.
-- **REPORT:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_2026-12-22.md`.
+- **LAST LVE:** G3 — Supervisor App Study + Plan (read-only).
+- **MAIN BASE:** `c803030c70e6121c56cc241e197cfcd04520a1a1`.
+- **SUPERVISOR SOURCE:** `Countflow-supervisor.html` — 1,109 lines; blob `cd30eb1a859f84160f019fd15957e188b731aa3a`.
+- **CURRENT UI:** Four existing tabs: Today, Operations, Team, KPIs. Prior LVE-848 simplification is not repeated.
+- **SCOPE / SECURITY:** `count_sessions.supervisor_member_id` exists; project/session visibility and private Realtime authorization are bound to assigned sessions. Effective Supervisor helper masks legacy raw role grants.
+- **CONFIRMED GAP 1:** authenticated has no SELECT grant on `count_recount_tasks`; Supervisor details and SECURITY INVOKER effective-count path depend on it. Live Supervisor JWT runtime confirmation pending.
+- **CONFIRMED GAP 2:** location variance detail treats an uncounted expected position as zero and labels it shortage instead of incomplete.
+- **PERFORMANCE:** Heatmap server-aggregated per session; variance detail pages up to 200,000 rows/table into browser. 90K performance UNKNOWN.
+- **REALTIME / OFFLINE:** private member/session channels; 30s cockpit + 10s Today Heatmap polling. SW caches shell/assets only; no Supervisor offline business-data store.
+- **CI:** runs `51137205116` and `51137204991` on prior commit `4cbaa45772dc0577b0213d8b32d4806eb52bb02f` concluded FAILURE; no push runs found for current HEAD `c803030c70e6121c56cc241e197cfcd04520a1a1`. Separate from G3; not diagnosed.
+- **QA:** read-only SQL only; no QA data or DB writes; no app source changes; E2E NOT RUN.
+- **REPORT:** `Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md`.
+- **SOURCE PACK:** `Reports/admin_sections8/SUPERVISOR_CODE/` — 10 files; exact source excerpts; JS fragments <= 200 lines.
+- **NEXT:** Owner chooses Option 1 (recommended) or Option 2.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
@@ -97,6 +101,8 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 - **Team Now simplification / Task B-closure:** CLOSED (2026-12-19). Trigger alias fix + recovery migrations, seven Unit assertions and Playwright contract, Golden QA and cleanup, both CI workflows, and Owner visual acceptance all passed. Final current state is `Paused=0`; prior 1-paused screenshot was stale.
 - "Owner Cockpit" inside Operations — needs verification after simplification.
 - Items: XLS legacy import fails at commit; export buttons unlinked; project image upload/delete incomplete.
+
+- **G3 Supervisor study (2026-12-22):** recount-task read ACL gap and false-shortage classification are documented in `Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md`; owner decision pending. No fix or E2E in G3.
 
 ## 8. WHAT TO READ (AND WHAT NOT)
 **Always read (small):**

@@ -1,3 +1,22 @@
+## LVE — G3 SUPERVISOR APP STUDY + PLAN — READ-ONLY — 22 DEC 2026
+
+**Main HEAD inspected:** `c803030c70e6121c56cc241e197cfcd04520a1a1`.
+**Supervisor source:** `Countflow-supervisor.html` — 1,109 lines; blob `cd30eb1a859f84160f019fd15957e188b731aa3a`.
+**Study:** `Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md`.
+**Verbatim source pack:** `Reports/admin_sections8/SUPERVISOR_CODE/` — 10 files; JavaScript fragments <= 200 source lines.
+**Current UI:** Four tabs: Today, Operations, Team, KPIs. Prior LVE-848 simplification is not repeated.
+**Confirmed gaps:** authenticated has no SELECT grant on `count_recount_tasks`, while variance details and SECURITY INVOKER effective-count path depend on it; live JWT test not run. Location variance detail treats an uncounted position as zero/shortage instead of incomplete.
+**Scope/security:** `count_sessions.supervisor_member_id` exists; project/session visibility and private Realtime use assigned-session checks. Effective Supervisor helper masks stale raw role grants. All 18 relevant tables have RLS enabled.
+**Performance:** Heatmap server-aggregated per session. Variance details page up to 200,000 rows/table into browser; 90K performance UNKNOWN.
+**Realtime/offline:** private member/session channels, 30s cockpit and 10s Today heatmap polling. SW caches shell/assets only; no Supervisor offline business-data store.
+**QA / DB:** read-only SELECT only; no writes or QA fixtures; E2E NOT RUN.
+**Independent CI:** runs `51137205116` and `51137204991` on prior commit `4cbaa45772dc0577b0213d8b32d4806eb52bb02f` concluded FAILURE; no push runs returned for HEAD `c803030c70e6121c56cc241e197cfcd04520a1a1`. Separate from G3; not diagnosed.
+**Recommendation:** Owner chooses Option 1 (recommended) or Option 2. G3 implements neither.
+**Next:** Owner decision.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## LVE — COST EDITOR CI FOLLOW-UP — TEST ASSERTION LINE WRAP — 22 DEC 2026
 
 **Base:** `dd6b6baf4c69633b66d5e5611839cb9c30afbcb5`.
