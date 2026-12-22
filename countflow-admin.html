@@ -518,7 +518,7 @@
        <div class="field"><label for="operationMode">طريقة العد</label><select id="operationMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
        <div class="field"><label for="operationInstructions">تعليمات الفريق</label><input id="operationInstructions" maxlength="2000"></div>
       </div>
-      <div class="cf-grid-2"><label><input id="showExpectedQuantity" type="checkbox"> إظهار الرصيد الدفتري</label><label><input id="captureImages" type="checkbox" checked> السماح بالصور</label><label><input id="requireImages" type="checkbox"> إلزام الصور</label><label><input id="allowUnknownProducts" type="checkbox"> قبول الأصناف غير المعروفة</label></div>
+      <div class="cf-grid-2"><label><input id="showExpectedQuantity" type="checkbox"> إظهار الرصيد الدفتري</label><label><input id="captureImages" type="checkbox" checked> السماح بالصور</label><label><input id="requireImages" type="checkbox"> إلزام الصور</label><label><input id="allowUnknownProducts" type="checkbox" checked> قبول الأصناف غير المعروفة</label></div>
       <div class="actions"><button class="primary">إنشاء ملف التكليف والعملية الأولى</button></div><p class="hint">إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون.</p>
      </form></div><div class="panel"><h3>ملفات التكليف</h3><div id="projectList" class="empty">جار التحميل…</div></div></div></section>
     <section id="tab-products" class="section"><div class="headrow"><div><h2>دليل الأصناف</h2></div></div><div id="itemsListWorkspace"><div class="panel cf-catalog-toolbar">
@@ -772,7 +772,7 @@
          <div class="field"><label for="sessionMode">طريقة العد</label><select id="sessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
          <div class="field full"><label for="sessionInstructions">تعليمات العملية</label><input id="sessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
         </div>
-        <div class="cf-grid-2"><label><input id="sessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="sessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="sessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="sessionAllowUnknown" type="checkbox"> السماح بصنف غير معروف</label></div>
+        <div class="cf-grid-2"><label><input id="sessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="sessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="sessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="sessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
        </details>
        <details class="cf-operation-assignment" id="operationAdditionalMembers"><summary>إسناد أفراد إضافيين (اختياري)</summary>
         <div class="field full"><label for="sessionTeam">أفراد إضافيون</label><select id="sessionTeam" class="cf-team-select" multiple size="4"></select></div>
@@ -874,7 +874,7 @@
          <div class="field"><label for="operationEditsessionMode">طريقة العد</label><select id="operationEditsessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
          <div class="field full"><label for="operationEditsessionInstructions">تعليمات العملية</label><input id="operationEditsessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
         </div>
-        <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox"> السماح بصنف غير معروف</label></div>
+        <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
        </details>
        <details class="cf-operation-assignment" id="operationEditoperationAdditionalMembers"><summary>إسناد أفراد إضافيين (اختياري)</summary>
         <div class="field full"><label for="operationEditsessionTeam">أفراد إضافيون</label><select id="operationEditsessionTeam" class="cf-team-select" multiple size="4"></select></div>
@@ -1261,7 +1261,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
    const [members,locations,sessions]=await Promise.all([
     db.from('count_members').select('id,user_id,display_name,username,role,role_id,status,last_seen_at,created_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(500),
     loadProjectLocations(pid),
-    db.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(200)
+    db.from('count_sessions').select('id,project_id,name,status,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(200)
    ]);
    if(!isCurrent())return false;
    for(const [label,res] of [['الأعضاء',members],['الجلسات',sessions]])if(res.error)throw new Error(label+': '+res.error.message);
@@ -2791,7 +2791,7 @@ async function commitClientCatalogImport(){
     const memberProjectIds=projectRoleMode?teamProjectIds:ids;
     const [memberRows,sessions,accountResult,teams,teamMembers,sessionTeamLinks]=await Promise.all([
      (async()=>{if(!memberProjectIds.length)return [];const result=await db.rpc('count_project_member_directory_v2',{p_project_ids:memberProjectIds});if(result.error)throw result.error;return result.data||[];})(),
-     loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
+     loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,created_at,started_at,closed_at',ids,'created_at'),
      accountRequest,
      loadGlobalRows('count_teams','id,project_id,code,name,status,created_at',teamProjectIds,'created_at'),
      loadGlobalRows('count_team_members','id,project_id,team_id,member_id,team_role,status,created_at,updated_at',teamProjectIds,'created_at'),
@@ -4171,7 +4171,7 @@ async function openOperationPreview(sessionId){
   operationEditSetField('operationEditsessionShowExpected',session.show_expected_quantity===true);
   operationEditSetField('operationEditsessionCaptureImages',session.capture_images!==false);
   operationEditSetField('operationEditsessionRequireImages',session.require_images===true);
-  operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products===true);
+  operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products!==false);
   operationEditPopulateSelectableRows(project.id,currentTeams,currentMembers);
   const canEditSettings=session.status==='planned';
   $('operationEditMeta').textContent=(session.name||'عملية')+' · '+operationPreviewStatusLabel(session.status)+' · '+(canEditSettings?'كل الحقول المتاحة قابلة للتحرير':'بدأ العد؛ الحقول البنيوية والإعدادات مقفلة للحفاظ على سجل العد');

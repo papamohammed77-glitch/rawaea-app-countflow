@@ -1,3 +1,15 @@
+## LVE — OPERATION EDIT: UNKNOWN-PRODUCT SETTING DEFAULT + PERSISTENCE — 22 DEC 2026
+
+**Base:** `03c9d828fbd0e5113e63e4831edd9807d23c09d0` (`main` only).
+**Root cause (CONFIRMED):** the Admin project-session and global-operation SELECT projections omitted `instructions`, `show_expected_quantity`, `capture_images`, `require_images`, and `allow_unknown_products`. The Edit form was populated from those cached rows. Save already sent `p_allow_unknown_products`; after reopening, the missing property evaluated as false, so the checked state appeared to revert. The omitted instructions field could also be loaded as empty.
+**Fix:** both session projections now include every Edit advanced field. Unknown-product permission is checked by default in the three operation creation/edit forms, can be unchecked, and is restored from the persisted row; only an explicit stored false remains unchecked. Null/absent legacy values use the enabled default, matching image capture.
+**Tests:** added a source contract covering both query projections, the three default-checked controls, persisted-value hydration, and the save RPC parameter.
+**DB / QA:** source and test changes only. No SQL, migration, schema/RLS change, Supabase write, QA record, or operational-data mutation.
+**CI / deployment:** pending for this commit; no claim of browser Owner acceptance or production deployment until independently verified.
+**Next:** CI and Pages verification, then Owner browser round-trip acceptance.
+
+---
+
 ## LVE — TASK G2 PREVIEW FIX — EXPLICIT INVOKER ACL + CI ASSERTION — 22 DEC 2026
 
 **Base:** `448cbbace1194adcb8b41f2f7226686e0d73b60e`.

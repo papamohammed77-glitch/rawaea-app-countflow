@@ -5,15 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** Preview table visibility/calculation semantics fixed; explicit RPC A invoker ACL migration and CI assertion follow-up committed.
-- **MAIN BASE:** `448cbbace1194adcb8b41f2f7226686e0d73b60e`.
-- **TABLE:** header always visible at 0 rows; Owner cost columns only; empty-state row rendered inside table.
-- **VALUES:** global item expected; scoped counted; variance = counted − expected; global locations/detail; shelf count + all-locations total hint.
-- **LIVE:** 3-second polling with status refresh; freezes completed/cancelled; no polling popups.
-- **DB:** live variance SECURITY INVOKER explicitly asserted; PUBLIC/anon revoked; authenticated EXECUTE; no schema/RLS/table changes.
-- **SQL:** QA_P3 read-only smoke expected 100 / counted 80 / variance -20 / one location for all and shelf queries.
-- **CI:** 323/324 source tests passed; only text assertion was mismatched with deparser default. Explicit Invoker migration and test corrected; rerun pending.
-- **Current operation:** planned session has 0 expected and 0 count rows; empty table message explains this. Two-location QA not run.
+- **LAST LVE:** Edit advanced settings now retain their actual saved values when reopened; unknown products enabled by default and remain user-toggleable.
+- **MAIN BASE:** `03c9d828fbd0e5113e63e4831edd9807d23c09d0`.
+- **ROOT CAUSE:** session-list SELECT projections omitted instructions and advanced booleans; Edit hydration read undefined as false.
+- **EDIT FIX:** both project and global session projections now fetch instructions, show_expected_quantity, capture_images, require_images, allow_unknown_products.
+- **DEFAULT:** unknown-product checkbox checked in all three Admin operation create/edit forms; explicit saved false remains respected; null/absent value defaults enabled.
+- **SAVE:** existing settings RPC parameter retained; no database function or schema changed.
+- **TEST:** regression assertion added for both data projections, defaults, hydration and save binding.
+- **SAFETY:** source/tests/docs only; no DB writes, migration, RLS/schema change, or QA rows.
+- **CI / DEPLOYMENT:** pending on this LVE commit; Owner browser acceptance not yet performed.
+- **REPORT:** `Reports/FINAL_EXECUTION_REPORT_LVE_EDIT_UNKNOWN_PRODUCTS_2026-12-22.md`.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

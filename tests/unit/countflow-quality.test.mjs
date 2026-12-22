@@ -5603,6 +5603,15 @@ test("G2 Edit page copies a unique full form and wires Owner-only update, assign
  assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\.platformOwner/);
 });
 
+test("G2 Edit reloads persisted advanced settings and enables unknown products by default", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("db.from('count_sessions').select('id,project_id,name,status,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at')"));
+ assert.ok(admin.includes("loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,created_at,started_at,closed_at',ids,'created_at')"));
+ for(const id of ["allowUnknownProducts","sessionAllowUnknown","operationEditsessionAllowUnknown"])assert.ok(admin.includes(`id="${id}" type="checkbox" checked>`),id);
+ assert.ok(admin.includes("operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products!==false)"));
+ assert.ok(admin.includes("p_allow_unknown_products:$('operationEditsessionAllowUnknown').checked"));
+});
+
 test("G2 Preview and Edit source are unique and include polling and form submit event wiring", () => {
  const admin=read("countflow-admin.html");
  assert.equal((admin.match(/id="tab-operation-preview"/g)||[]).length,1);
