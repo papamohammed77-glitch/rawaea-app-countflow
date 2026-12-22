@@ -1,4 +1,12 @@
-## LVE — TASK G2 FOLLOW-UP — OWNER TEAM PERMISSION + CORRECT RENDERER TEST SCOPE — 22 DEC 2026
+## LVE — TASK G2 RPC A RUNTIME ALIAS FIX — 22 DEC 2026
+
+**Main HEAD before this fix:** `b76362db1de6d9974e37e48d2b6f49320f19d956`.
+**Runtime finding:** live call to `count_operation_live_variance` initially failed because the final query referenced `rr.expected` while the CTE exposes `rr.expected_quantity`; fixed in staging with a standalone corrective migration.
+**Runtime proof after correction:** read-only call against an existing active staging session returned one effective product row: expected 100, counted 80, variance -20, one location. No session/entry/expected data was written.
+**Security:** correction replaces only RPC A; function remains SECURITY INVOKER, PUBLIC/anon execution revoked, authenticated granted; no schema or RLS changes.
+**CI:** `b76362d` source-and-streaming + counter workflows were still in progress at last inspection; Admin script and Edge validation steps passed; public browser E2E running.
+**QA_G2:** no synthetic rows inserted; no cleanup was needed. Existing unrelated QA_P3 row(s) were only read for RPC smoke test and left unchanged.
+**Next:** commit the corrective migration and refreshed state/card; complete CI and remaining read-only verification; produce G2 report.## LVE — TASK G2 FOLLOW-UP — OWNER TEAM PERMISSION + CORRECT RENDERER TEST SCOPE — 22 DEC 2026
 
 **Base:** 915b4b3dce56eaca449f9556bcbc59100fa67a3c (`main`).
 **CI on base:** source-and-streaming and Counter Quality both failed only at G2 test 316; assertion expected row action attributes inside static tab markup. Buttons are rendered dynamically by `renderGlobalOperations()`, so test now checks generated renderer source globally.

@@ -5,11 +5,13 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G2 follow-up — Owner team assignment permission fixed; G2 test now checks dynamic action markup in renderer.
-- **CI on 915b4b3:** both workflows failed only at G2 test 316 because row action buttons are dynamic, not static markup. Assertion fixed.
-- **EDIT:** Owner recognized as team assignment manager explicitly in save code.
-- **QA_G2:** no QA rows created; no DB test writes yet; CLICK_OK pending.
-- **NEXT:** CI rerun and final DB/report proof.
+- **LAST LVE:** G2 RPC A runtime alias fixed in staging and smoke-tested read-only; corrective SQL migration is being committed.
+- **CURRENT MAIN BASE:** `b76362db1de6d9974e37e48d2b6f49320f19d956`.
+- **RPC A runtime proof:** active staging session query returned product row (expected 100 / effective counted 80 / variance -20 / 1 location); prior alias error no longer reproduces.
+- **SECURITY:** SECURITY INVOKER; authenticated only; anon and PUBLIC execute revoked; no RLS/schema change.
+- **CI on b76362d:** source/Edge checks passed; public production browser E2E still running at last check.
+- **QA_G2:** no QA_G2 rows created; existing QA_P3 smoke data left untouched; Owner visual CLICK_OK pending.
+- **NEXT:** commit hotfix migration, complete CI and final report.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
