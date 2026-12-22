@@ -5,13 +5,11 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK G2 — Phase 5 Edit page committed; update/delete wired to staging RPCs.
-- **PHASE 1 COMMIT:** `44e976ec01b5910b975f36b061c2561402f11348`.
-- **PHASE 3 COMMIT:** `fc95c38edd63024a8d3abbb99da287a257ba1a38`.
-- **PHASE 4 COMMIT:** `cd39b07a931627e592fc61b9e9008e5bd4e41786`.
-- **PHASE 5:** full Edit page copied from create form with unique IDs; Owner-only; basic/update-settings RPCs; team and manual member assignment RPCs; guarded delete; return to Operations.
-- **LOCKS:** client/workspace immutable; branch/date and settings lock when status is not planned; only name/instructions editable after counting begins.
-- **NEXT:** tests, CI, Golden QA if safely possible, G2 Arabic report; CLICK_OK not claimed.
+- **LAST LVE:** TASK G2 — Phase 6 test contract updates and Admin JS syntax correction committed; CI recheck pending.
+- **COMMITS:** DB RPCs `44e976ec01b5910b975f36b061c2561402f11348`; register `fc95c38edd63024a8d3abbb99da287a257ba1a38`; Preview `cd39b07a931627e592fc61b9e9008e5bd4e41786`; Edit `7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7`.
+- **CI on Edit commit:** 315 tests; 310 pass, 5 fail (1 actual syntax defect, 4 stale assertions). Syntax corrected; obsolete assertions migrated to G2 contract.
+- **QA_G2:** no records inserted; Golden proof remains pending; CLICK_OK not claimed.
+- **NEXT:** run CI on this test commit; final DB and source verification; Arabic report.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

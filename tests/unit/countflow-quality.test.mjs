@@ -864,25 +864,18 @@ test("Admin bootstrap isolates the immutable UUID-bound platform owner from scop
   assert.ok(!bootstrap.includes("platform.license.manage"));
 });
 
-test("Admin Operations register uses six compact columns with progress, team count and row navigation", () => {
-  const admin = read("countflow-admin.html");
-  const start = admin.indexOf("function renderGlobalOperations()");
-  const end = admin.indexOf("async function selectOperation(sessionId)", start);
-  assert.ok(start >= 0 && end > start);
-  const render = admin.slice(start, end);
-  for (const header of [
-    /\['name','اسم العملية'\]/, /\['client','العميل'\]/, /\['status','الحالة'\]/,
-    /\['progress','التقدم'\]/, /\['team','الفريق'\]/, /\['date','التاريخ'\]/,
-  ]) assert.match(render, header);
-  assert.match(render, /data-open-operation=/);
-  assert.match(render, /state\.operationTeamCounts/);
-  assert.match(render, /overviewBySessionId/);
-  const body = render.slice(render.indexOf("const body="), render.indexOf("const hasExplicitFilters"));
-  assert.doesNotMatch(body, /branch\.code|site\.code|operation_code|closed_at|operation_type/);
-  assert.match(admin, /id="operationDetailModal"/);
-  assert.match(admin, /id="operationDetailBranch"/);
-  assert.match(admin, /id="operationDetailSchedule"/);
-  assert.match(admin, /id="operationDetailTeam"/);
+test("Admin Operations register uses eight columns and explicit eye/edit actions; row navigation is disabled", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf("function renderGlobalOperations()");
+ const end=admin.indexOf("async function selectOperation(sessionId)",start);
+ assert.ok(start>=0&&end>start);
+ const render=admin.slice(start,end);
+ for(const header of [/\['name','اسم العملية'\]/,/\['client','العميل'\]/,/\['status','الحالة'\]/,/\['progress','التقدم'\]/,/\['team','الفريق'\]/,/\['date','التاريخ'\]/,/\['preview','👁'\]/,/\['edit','✎'\]/])assert.match(render,header);
+ assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
+ assert.doesNotMatch(render,/data-open-operation=/);
+ assert.match(render,/state\.operationTeamCounts/);assert.match(render,/overviewBySessionId/);
+ assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailBranch"/);
+ assert.match(admin,/id="operationDetailSchedule"/);assert.match(admin,/id="operationDetailTeam"/);
 });
 
 
@@ -1460,34 +1453,19 @@ test("Platform owner-only client administration, licensing and audit remain hidd
 });
 
 
-test("Owner count ledger and variance tools live inside Operations and remain Owner-only", () => {
-  const admin = read("countflow-admin.html");
-  const operationsStart = admin.indexOf('<section id="tab-operations"');
-  const modalEnd = admin.indexOf('</section>', admin.indexOf('id="operationTeamKpiModal"', operationsStart));
-  const ownerToolsStart = admin.indexOf('<details id="ownerOperationsTools"', operationsStart);
-  assert.ok(operationsStart >= 0 && modalEnd > operationsStart && ownerToolsStart > operationsStart && ownerToolsStart < modalEnd);
-  const operations = admin.slice(operationsStart, modalEnd);
-  assert.match(operations, /<details id="ownerOperationsTools"[^>]*data-owner-only/);
-  assert.match(operations, /<summary>سجل العد والفروقات<\/summary>/);
-  assert.doesNotMatch(admin, /data-subtab="owner-cockpit"/);
-  assert.doesNotMatch(admin, /<section id="tab-owner-cockpit"/);
-  assert.doesNotMatch(admin, /'owner-cockpit':'overview'/);
-  assert.match(admin, /ownerOperationsTools\?\.addEventListener\('toggle'/);
-  assert.match(admin, /ownerOperationsTools\.open&&state\.platformOwner/);
-  assert.match(admin, /async function ownerCockpitAssertOwner\(\)/);
-  assert.match(admin, /const owner=await isPlatformOwner\(\)/);
-  assert.match(admin, /counted_at/);
-  assert.match(admin, /base_quantity/);
-  assert.match(admin, /\.order\('counted_at',\{ascending:false\}\)\.order\('id',\{ascending:false\}\)\.range\(start,end\)/);
-  assert.match(admin, /\.update\(payload\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
-  assert.match(admin, /\.delete\(\)\.eq\('id',row\.id\)\.eq\('project_id',row\.project_id\)/);
-  assert.match(admin, /db\.rpc\('count_session_heatmap',\{p_session_id:sessionId\}\)/);
-  assert.match(admin, /function ownerCockpitEntryIsContextMarker/);
-  assert.match(admin, /row\.correction_action==='delete_card'\)return false/);
-  assert.match(admin, /السبب لن يُحفظ في قاعدة البيانات/);
-  assert.ok(admin.includes("replace(/[^\\p{L}\\p{N}-]/gu,'')"));
-  assert.match(admin, /count_audit_log/);
+test("Operations no longer renders or fetches the retired Owner global ledger; Preview is the replacement", () => {
+ const admin=read("countflow-admin.html");
+ const operationsStart=admin.indexOf('<section id="tab-operations"');
+ const previewStart=admin.indexOf('<section id="tab-operation-preview"');
+ assert.ok(operationsStart>=0&&previewStart>operationsStart);
+ const operations=admin.slice(operationsStart,previewStart);
+ assert.doesNotMatch(operations,/ownerOperationsTools|ownerCockpit/);
+ assert.doesNotMatch(admin,/ownerOperationsTools|loadOwnerCockpit|count_session_heatmap/);
+ assert.match(admin,/id="tab-operation-preview"/);assert.match(admin,/id="operationPreviewTable"/);
+ assert.match(admin,/data-owner-only[^>]*>إغلاق الجلسة نهائياً/);
+ assert.match(admin,/count_operation_live_variance/);
 });
+
 
 test("Admin keeps the task register and project-scoped product data distinct inside one unified product navigation", () => {
   const admin = read("countflow-admin.html");
@@ -2872,20 +2850,20 @@ test("Admin operations keep five essentials visible and collapse the advanced cr
   assert.match(admin, /clientHasAmbiguousWorkspaces/);
 });
 
-test("Admin operations register opens a separate detail modal and preserves the existing workflow", () => {
-  const admin = read("countflow-admin.html");
-  assert.match(admin, /state\.operationBranches=new Map\(\)/);
-  assert.match(admin, /branch_location_id,site_location_id,planned_start_at/);
-  assert.match(admin, /state\.operationBranches\?\.get\(x\.branch_location_id\)/);
-  assert.match(admin, /data-open-operation=/);
-  assert.match(admin, /loadSessionWorkflow\(s\.id\)/);
-  assert.match(admin, /session\.status==='planned'.*بدء الجرد/);
-  assert.match(admin, /selected\?\.status==='completed'&&latest.status==='approved'/);
-  assert.match(admin, /id="operationDetailModal"/);
-  assert.match(admin, /id="operationDetailClose"/);
-  assert.match(admin, /id="operationTeamManageOpen"/);
-  assert.match(admin, /id="operationManagementDetails"/);
+test("Admin Operations row navigation is disabled while detail workflow and explicit Preview/Edit actions remain", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/state\.operationBranches=new Map\(\)/);
+ assert.match(admin,/branch_location_id,site_location_id,planned_start_at/);
+ assert.match(admin,/state\.operationBranches\?\.get\(x\.branch_location_id\)/);
+ assert.doesNotMatch(admin,/data-open-operation=/);
+ assert.match(admin,/data-operation-preview=/);assert.match(admin,/data-operation-edit=/);
+ assert.match(admin,/loadSessionWorkflow\(s\.id\)/);
+ assert.match(admin,/session\.status==='planned'.*بدء الجرد/);
+ assert.match(admin,/selected\?\.status==='completed'&&latest\.status==='approved'/);
+ assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailClose"/);
+ assert.match(admin,/id="operationTeamManageOpen"/);assert.match(admin,/id="operationManagementDetails"/);
 });
+
 
 test("client workspace and atomic task creation migrations are tracked and RLS-safe", () => {
   const workspace = read("database/migrations/20261201142128_countflow_client_workspace_and_atomic_task_creation_v1.sql");
@@ -2959,24 +2937,16 @@ test("Admin Overview uses one authorized project scope and Cairo operation-creat
  const load=admin.slice(loadStart,loadEnd),render=admin.slice(loadEnd,renderEnd);assert.ok(load.includes("db.from('count_operation_overview')"));assert.ok(load.includes(".in('project_id',projectIds)"));assert.ok(load.includes("operation_created_at"));assert.ok(!load.includes("count_admin_platform_kpis"));assert.ok(render.includes("Africa/Cairo"));assert.ok(render.includes("const allOverviewRows=state.overviewRows||[]"));assert.ok(render.includes("const businessRows=allOverviewRows.filter(item=>!isOverviewQaProject(item))"));assert.ok(render.includes("const monthRows=businessRows.filter"));assert.ok(render.includes("const qaMonthRows=qaRows.filter"));assert.ok(render.includes("const measurableRows=monthRows.filter"));assert.ok(render.includes("const attentionRows=monthRows.filter"));const teamModel=admin.slice(admin.indexOf("function getOverviewAssignmentModel()"),admin.indexOf("function renderAdminOverview()"));assert.ok(teamModel.includes("state.allMembers"));assert.ok(teamModel.includes("state.allAssignments"));assert.ok(teamModel.includes("state.allTeamMembers"));assert.ok(render.includes("getOverviewAssignmentModel()"));assert.doesNotMatch(render, /\bstate\.project\b/);
 });
 
-test("Admin operations section has one root and balanced list-panel markup", () => {
-  const admin = read("countflow-admin.html");
-  const start = admin.indexOf('<section id="tab-operations"');
-  const end = admin.indexOf('<section id="tab-license"', start);
-  assert.ok(start >= 0 && end > start, "Operations section must be bounded before owner governance sections");
-  const operations = admin.slice(start, end);
-  assert.equal((admin.match(/<section id="tab-operations"/g) || []).length, 1, "Operations must have exactly one section root");
-  assert.ok(operations.startsWith('<section id="tab-operations" class="section">'), "Operations root must be valid and unique");
-  assert.equal(
-    (operations.match(/<div/g) || []).length,
-    operations.split("</div>").length - 1,
-    "Operations section div containers must be balanced"
-  );
-  assert.ok(
-    operations.includes('<div class="panel"><div class="row"><h3 class="grow">سجل جميع المهام</h3><span class="pill" id="operationResultCount">'),
-    "The task register must be one panel with one heading"
-  );
-  assert.ok(!operations.includes('المهام</h3>     <div class="panel">'), "Duplicate nested task panel must not return");
+test("Admin Operations section has one root and balanced list-panel markup with the new title", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf('<section id="tab-operations"'),end=admin.indexOf('<section id="tab-operation-edit"',start);
+ assert.ok(start>=0&&end>start);
+ const operations=admin.slice(start,end);
+ assert.equal((admin.match(/<section id="tab-operations"/g)||[]).length,1);
+ assert.ok(operations.startsWith('<section id="tab-operations" class="section">'));
+ assert.equal((operations.match(/<div/g)||[]).length,operations.split("</div>").length-1);
+ assert.ok(operations.includes('<div class="panel"><div class="row"><h3 class="grow">العمليات</h3><span class="pill" id="operationResultCount">'));
+ assert.doesNotMatch(operations,/ownerOperationsTools|تصفية متقدمة|kActiveOperations|data-open-operation=/);
 });
 
 
@@ -5571,4 +5541,67 @@ test("Overview Team Now keeps the global summary and renders only the role break
  assert.match(admin,/overviewTeamDetailsClose'\)\.onclick=\(\)=>/);
  assert.match(admin,/event\.target===\$\('overviewTeamDetailsModal'\)/);
  assert.match(admin,/event\.key==='Escape'/);
+});
+
+
+test("G2 Operations tab has inline filters, no four KPI cards, no old Owner ledger and no row click", () => {
+ const admin=read("countflow-admin.html");
+ const start=admin.indexOf('<section id="tab-operations"'),end=admin.indexOf('<section id="tab-operation-edit"',start);
+ assert.ok(start>=0&&end>start);const operations=admin.slice(start,end);
+ for(const id of ['operationSearch','operationStatus','operationTypeFilter','operationFrom','operationTo'])assert.match(operations,new RegExp('id="'+id+'"'));
+ assert.match(operations,/cf-operation-inline-filters/);
+ assert.doesNotMatch(operations,/تصفية متقدمة|kActiveOperations|kPendingOperations|kReviewOperations|kAllOperations|ownerOperationsTools/);
+ assert.doesNotMatch(operations,/data-open-operation=/);assert.match(operations,/data-operation-preview=/);assert.match(operations,/data-operation-edit=/);
+});
+
+test("G2 RPC A source aggregates effective item-location counts into one product row and flags duplicate locations", () => {
+ const migration=read("database/migrations/20261222030000_countflow_operations_redesign_g2_v1.sql");
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\\.count_operation_live_variance/);
+ assert.match(migration,/counting_private\\.session_effective_counts\\(p_session_id\\)/);
+ assert.match(migration,/FULL OUTER JOIN counted_positions/);assert.match(migration,/GROUP BY x\\.product_id/);
+ assert.match(migration,/count\\(DISTINCT x\\.location_id\\)/);assert.match(migration,/locations_json/);
+ assert.match(migration,/is_duplicate/);assert.match(migration,/SECURITY INVOKER/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\\.count_operation_live_variance[\\s\\S]*TO authenticated/);
+ assert.doesNotMatch(migration,/CREATE TABLE|ALTER TABLE/);
+});
+
+test("G2 RPC B and delete enforce Owner and safe update/delete audit through existing row-change trigger", () => {
+ const migration=read("database/migrations/20261222030000_countflow_operations_redesign_g2_v1.sql");
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\\.count_update_operation_v1/);
+ assert.match(migration,/counting_private\\.is_platform_owner\\(\\)/);
+ assert.match(migration,/CLIENT_WORKSPACE_IS_IMMUTABLE/);
+ assert.match(migration,/BRANCH_AND_START_DATE_LOCKED_AFTER_COUNTING_STARTS/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\\.count_delete_operation_v1/);
+ assert.match(migration,/ONLY_PLANNED_OPERATIONS_CAN_BE_DELETED/);
+ assert.match(migration,/OPERATION_HAS_HISTORY_OR_LINKED_DATA/);
+ assert.match(migration,/SECURITY INVOKER/);
+ assert.doesNotMatch(migration,/CREATE TABLE|ALTER TABLE|CREATE POLICY|DROP POLICY/);
+});
+
+test("G2 Preview page implements duplicate expand, sort, branch filters, camera and final-only Excel gate", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/id="tab-operation-preview"/);assert.match(admin,/data-preview-expand=/);
+ assert.match(admin,/cf-preview-duplicate/);assert.match(admin,/مواقع: /);assert.match(admin,/data-preview-sort=/);
+ assert.match(admin,/id="operationPreviewBranch"/);assert.match(admin,/id="operationPreviewStatus"/);
+ assert.match(admin,/BarcodeDetector/);assert.match(admin,/Html5Qrcode/);assert.match(admin,/},4500\\)/);
+ assert.match(admin,/s\\.status!=='completed'/);assert.match(admin,/count_reconcile_session/);
+ assert.match(admin,/count_approve_reconciliation/);assert.match(admin,/p_target_status:'completed'/);
+});
+
+test("G2 Edit page copies a unique full form and wires Owner-only update, assignment and guarded delete RPCs", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/id="tab-operation-edit"/);assert.match(admin,/id="operationEditForm"/);
+ assert.match(admin,/async function saveOperationEdit/);assert.match(admin,/count_update_operation_v1/);
+ assert.match(admin,/count_update_operation_settings_v1/);assert.match(admin,/count_team_assign_to_session/);
+ assert.match(admin,/count_team_unassign_from_session/);assert.match(admin,/count_assign_member_to_session/);
+ assert.match(admin,/count_remove_member_from_session/);assert.match(admin,/count_delete_operation_v1/);
+ assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\\.platformOwner/);
+});
+
+test("G2 Preview and Edit source are unique and include polling and form submit event wiring", () => {
+ const admin=read("countflow-admin.html");
+ assert.equal((admin.match(/id="tab-operation-preview"/g)||[]).length,1);
+ assert.equal((admin.match(/id="tab-operation-edit"/g)||[]).length,1);
+ assert.match(admin,/operationPreviewPollTimer=setInterval/);
+ assert.ok(admin.includes("$('operationEditForm').addEventListener('submit',saveOperationEdit)"));
 });

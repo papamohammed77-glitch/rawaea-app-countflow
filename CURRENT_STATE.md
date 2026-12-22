@@ -1,4 +1,11 @@
-## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 5 EDIT PAGE IMPLEMENTED — 22 DEC 2026
+## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 6 TEST CONTRACTS UPDATED — 22 DEC 2026
+
+**Main commits #1–#4:** `44e976ec01b5910b975f36b061c2561402f11348`, `fc95c38edd63024a8d3abbb99da287a257ba1a38`, `cd39b07a931627e592fc61b9e9008e5bd4e41786`, `7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7`.
+**CI evidence for Edit commit:** CountFlow quality gate reached 315 tests: 310 passed, 5 failed. One was an Admin JS syntax issue from Preview CSS inserted into the print-preview HTML string; corrected by moving CSS into the main document style block. Four others asserted retired row-click/Owner ledger contracts; tests now assert the G2 behavior.
+**New Phase 6 tests:** register filters/no KPI/no row click; RPC A aggregation and duplicate flag; RPC B Owner/immutable client and guarded delete; Preview filters/camera/polling/lifecycle/Excel gate; Edit page/save/team/member/delete; page uniqueness and submit wiring.
+**Golden QA:** no `QA_G2_` rows inserted; database Golden test remains pending until safe transaction and authenticated browser validation are established.
+**Main base for current test commit:** 7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7.
+**Next:** observe CI on this commit, address actual failures, verify database, write Arabic report with UNKNOWN where not proven.## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 5 EDIT PAGE IMPLEMENTED — 22 DEC 2026
 
 **Phase 1 RPCs:** commit `44e976ec01b5910b975f36b061c2561402f11348` (staging, invoker, no RLS/schema change).
 **Phase 3 Register:** commit `fc95c38edd63024a8d3abbb99da287a257ba1a38`.

@@ -356,6 +356,31 @@
 .cf-client-location-form{padding:14px;border:1px solid var(--line);border-radius:14px;background:#f8fafc;margin:12px 0}
 .cf-client-location-list{margin-top:14px}
 .cf-client-row-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.cf-operation-preview-toolbar{display:grid;gap:14px}
+.cf-operation-preview-topbar{display:grid;grid-template-columns:minmax(240px,1fr) auto auto auto;gap:10px;align-items:end}
+.cf-operation-preview-topbar .field{min-width:0}
+.cf-operation-preview-filters{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(260px,2fr);gap:12px;align-items:start;margin-top:12px}
+.cf-operation-preview-tree{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px}
+.cf-operation-preview-tree button{width:100%;text-align:right;background:transparent;border:0;border-radius:7px;padding:5px 8px;color:var(--ink);font-size:12px}
+.cf-operation-preview-tree button:hover,.cf-operation-preview-tree button.active{background:#edf6f7;color:var(--teal)}
+.cf-operation-preview-tree .cf-preview-child{padding-inline-start:calc(10px + var(--depth,0)*14px)}
+.cf-operation-preview-table{min-width:1240px}
+.cf-operation-preview-table th button{font:inherit;font-weight:800;color:inherit;background:transparent;border:0;padding:0;white-space:nowrap}
+.cf-operation-preview-table th button:hover{color:var(--teal)}
+.cf-operation-preview-table td{vertical-align:middle}
+.cf-operation-preview-table .cf-preview-item-image{width:48px;height:48px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
+.cf-operation-preview-table .cf-preview-duplicate{background:#fff3cd;border-left:4px solid #dc3545}
+.cf-operation-preview-table .cf-operation-preview-location-badge{display:inline-block;background:#f8d7da;color:#842029;border-radius:20px;padding:3px 7px;font-size:11px;font-weight:800;white-space:nowrap}
+.cf-operation-preview-table .cf-preview-expanded td{background:#fff9e8;padding:10px 18px}
+.cf-operation-preview-table .cf-preview-location-list{display:flex;gap:8px;flex-wrap:wrap}
+.cf-operation-preview-table .cf-preview-location-list span{border:1px solid #e6d39b;border-radius:8px;padding:5px 9px;font-size:12px}
+.cf-operation-preview-pager{justify-content:space-between;margin-top:12px}
+.cf-operation-preview-camera{border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px}
+.cf-operation-preview-scanner-mount{max-width:520px;min-height:8px}
+.cf-operation-preview-scanner-mount video{width:100%;max-height:300px;object-fit:cover}
+@media(max-width:1000px){.cf-operation-preview-topbar{grid-template-columns:1fr 1fr}.cf-operation-preview-filters{grid-template-columns:1fr 1fr}.cf-operation-preview-filters>.field:last-child{grid-column:1/-1}}
+@media(max-width:620px){.cf-operation-preview-topbar,.cf-operation-preview-filters{grid-template-columns:1fr}.cf-operation-preview-filters>.field:last-child{grid-column:auto}}
 </style>
 </head>
 <body>
@@ -3810,33 +3835,7 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    const mm=Object.fromEntries((mr.data||[]).map(x=>[x.id,x]));
    const kpi=k.data||{},expected=Number(kpi.expected_positions||0),counted=Number(kpi.counted_positions||0),totalProducts=Number(kpi.total_products||pc.count||0),countedProducts=Number(kpi.counted_products||0),coveragePct=expected>0?counted/expected*100:(totalProducts>0?countedProducts/totalProducts*100:null);
    const css='body{font-family:Arial,sans-serif;color:#172d3d;margin:24px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #ccd6dc;padding:7px;text-align:right;font-size:12px}th{background:#eef3f5}.meta{color:#52616b;margin:12px 0}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.stats div{border:1px solid #ccd6dc;padding:12px;min-width:120px}.stats b{display:block;font-size:20px;margin-top:5px}@media print{.print-actions{display:none}body{margin:10mm}}';
-   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(s.name)+'</title><style>'+css+'
-.cf-operation-preview-toolbar{display:grid;gap:14px}
-.cf-operation-preview-topbar{display:grid;grid-template-columns:minmax(240px,1fr) auto auto auto;gap:10px;align-items:end}
-.cf-operation-preview-topbar .field{min-width:0}
-.cf-operation-preview-filters{display:grid;grid-template-columns:minmax(160px,1fr) minmax(160px,1fr) minmax(260px,2fr);gap:12px;align-items:start;margin-top:12px}
-.cf-operation-preview-tree{max-height:210px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px;display:grid;gap:4px}
-.cf-operation-preview-tree button{width:100%;text-align:right;background:transparent;border:0;border-radius:7px;padding:5px 8px;color:var(--ink);font-size:12px}
-.cf-operation-preview-tree button:hover,.cf-operation-preview-tree button.active{background:#edf6f7;color:var(--teal)}
-.cf-operation-preview-tree .cf-preview-child{padding-inline-start:calc(10px + var(--depth,0)*14px)}
-.cf-operation-preview-table{min-width:1240px}
-.cf-operation-preview-table th button{font:inherit;font-weight:800;color:inherit;background:transparent;border:0;padding:0;white-space:nowrap}
-.cf-operation-preview-table th button:hover{color:var(--teal)}
-.cf-operation-preview-table td{vertical-align:middle}
-.cf-operation-preview-table .cf-preview-item-image{width:48px;height:48px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
-.cf-operation-preview-table .cf-preview-duplicate{background:#fff3cd;border-left:4px solid #dc3545}
-.cf-operation-preview-table .cf-operation-preview-location-badge{display:inline-block;background:#f8d7da;color:#842029;border-radius:20px;padding:3px 7px;font-size:11px;font-weight:800;white-space:nowrap}
-.cf-operation-preview-table .cf-preview-expanded td{background:#fff9e8;padding:10px 18px}
-.cf-operation-preview-table .cf-preview-location-list{display:flex;gap:8px;flex-wrap:wrap}
-.cf-operation-preview-table .cf-preview-location-list span{border:1px solid #e6d39b;border-radius:8px;padding:5px 9px;font-size:12px}
-.cf-operation-preview-pager{justify-content:space-between;margin-top:12px}
-.cf-operation-preview-camera{border:1px dashed var(--line);border-radius:10px;padding:12px;margin-top:10px}
-.cf-operation-preview-scanner-mount{max-width:520px;min-height:8px}
-.cf-operation-preview-scanner-mount video{width:100%;max-height:300px;object-fit:cover}
-@media(max-width:1000px){.cf-operation-preview-topbar{grid-template-columns:1fr 1fr}.cf-operation-preview-filters{grid-template-columns:1fr 1fr}.cf-operation-preview-filters>.field:last-child{grid-column:1/-1}}
-@media(max-width:620px){.cf-operation-preview-topbar,.cf-operation-preview-filters{grid-template-columns:1fr}.cf-operation-preview-filters>.field:last-child{grid-column:auto}}
-
-</style></head><body><div class="print-actions"><button onclick="window.print()">طباعة / حفظ PDF</button></div><h1>تقرير عملية الجرد</h1><h2>'+esc(p.name)+' · '+esc(s.name)+'</h2><div class="meta">رقم التكليف: '+esc(p.code)+' · الحالة: '+esc(statusName(s.status))+' · الإنشاء: '+esc(date(s.created_at))+' · البدء: '+esc(date(s.started_at))+' · الإغلاق: '+esc(date(s.closed_at))+'</div><div class="stats"><div>عمليات العد<b>'+(ec.count||0)+'</b></div><div>الأصناف<b>'+(pc.count||0)+'</b></div><div>أعضاء العملية<b>'+memberIds.length+'</b></div><div>التغطية<b>'+(coveragePct==null?'—':coveragePct.toFixed(1)+'%')+'</b></div></div><h2>الفريق</h2><table><thead><tr><th>المستخدم</th><th>اسم المستخدم</th><th>الدور</th></tr></thead><tbody>'+(mr.data||[]).map(x=>'<tr><td>'+esc(x.display_name)+'</td><td>'+esc(x.username)+'</td><td>'+esc(roleName(x.role))+'</td></tr>').join('')+'</tbody></table><h2 style="margin-top:22px">نتائج التسوية '+(latest?'رقم '+latest.run_number+' · '+esc(statusName(latest.status)):'—')+'</h2>'+(latest?'<p>متوقع '+latest.expected_rows+' · معدود '+latest.counted_rows+' · مطابق '+latest.matched_rows+' · فروقات '+latest.variance_rows+' · غير معدود '+latest.uncounted_rows+'</p>':'<p>لم يتم احتساب تسوية بعد.</p>')+(lines.length?'<table><thead><tr><th>SKU</th><th>الصنف</th><th>الموقع</th><th>الوحدة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>٪</th><th>النتيجة</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+esc(x.product_sku)+'</td><td>'+esc(x.product_name)+'</td><td>'+esc(x.location_path)+'</td><td>'+esc(x.unit)+'</td><td>'+x.expected_quantity+'</td><td>'+x.counted_quantity+'</td><td>'+x.variance_quantity+'</td><td>'+x.variance_percent+'</td><td>'+esc(x.result_status)+'</td></tr>').join('')+'</tbody></table>':'');
+   const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(s.name)+'</title><style>'+css+'</style></head><body><div class="print-actions"><button onclick="window.print()">طباعة / حفظ PDF</button></div><h1>تقرير عملية الجرد</h1><h2>'+esc(p.name)+' · '+esc(s.name)+'</h2><div class="meta">رقم التكليف: '+esc(p.code)+' · الحالة: '+esc(statusName(s.status))+' · الإنشاء: '+esc(date(s.created_at))+' · البدء: '+esc(date(s.started_at))+' · الإغلاق: '+esc(date(s.closed_at))+'</div><div class="stats"><div>عمليات العد<b>'+(ec.count||0)+'</b></div><div>الأصناف<b>'+(pc.count||0)+'</b></div><div>أعضاء العملية<b>'+memberIds.length+'</b></div><div>التغطية<b>'+(coveragePct==null?'—':coveragePct.toFixed(1)+'%')+'</b></div></div><h2>الفريق</h2><table><thead><tr><th>المستخدم</th><th>اسم المستخدم</th><th>الدور</th></tr></thead><tbody>'+(mr.data||[]).map(x=>'<tr><td>'+esc(x.display_name)+'</td><td>'+esc(x.username)+'</td><td>'+esc(roleName(x.role))+'</td></tr>').join('')+'</tbody></table><h2 style="margin-top:22px">نتائج التسوية '+(latest?'رقم '+latest.run_number+' · '+esc(statusName(latest.status)):'—')+'</h2>'+(latest?'<p>متوقع '+latest.expected_rows+' · معدود '+latest.counted_rows+' · مطابق '+latest.matched_rows+' · فروقات '+latest.variance_rows+' · غير معدود '+latest.uncounted_rows+'</p>':'<p>لم يتم احتساب تسوية بعد.</p>')+(lines.length?'<table><thead><tr><th>SKU</th><th>الصنف</th><th>الموقع</th><th>الوحدة</th><th>المتوقع</th><th>المعدود</th><th>الفرق</th><th>٪</th><th>النتيجة</th></tr></thead><tbody>'+lines.map(x=>'<tr><td>'+esc(x.product_sku)+'</td><td>'+esc(x.product_name)+'</td><td>'+esc(x.location_path)+'</td><td>'+esc(x.unit)+'</td><td>'+x.expected_quantity+'</td><td>'+x.counted_quantity+'</td><td>'+x.variance_quantity+'</td><td>'+x.variance_percent+'</td><td>'+esc(x.result_status)+'</td></tr>').join('')+'</tbody></table>':'');
    win.document.open();win.document.write(html);win.document.close();
   }catch(e){console.error('Operation report preview failed',e);win.document.body.textContent='تعذر تجهيز التقرير. أعد تحميل بيانات العملية ثم حاول مرة أخرى.';fail('تعذر تجهيز التقرير',e);}
  }
