@@ -5740,6 +5740,8 @@ test("G3-FIX: location variance separates uncounted, recorded zero and no-baseli
   assert.match(detail, /variance:exp===null\|\|!hasCount\?null:counted-exp/);
   assert.match(detail, /const summary=summarizeLocationVarianceRows\(rows\)/);
   assert.match(g3SupervisorSource, /function summarizeLocationVarianceRows\(rows\)/);
+  assert.ok(detail.includes("الفرق: '+varianceLabel"), "Location variance HTML must render the computed summary value");
+  assert.ok(!detail.includes("الفرق: '+varianceSummary"), "No stale free varianceSummary identifier may remain");
   assert.match(detail, /!r\.hasCount\?'لم يُعدّ'/);
   assert.match(detail, /r\.hasCount\?varianceNumber\(r\.counted\):'—'/);
 

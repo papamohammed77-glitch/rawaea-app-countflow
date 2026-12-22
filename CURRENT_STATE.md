@@ -1,3 +1,13 @@
+## G3-FIX — Phase 6 follow-up: location variance renderer binding — FIXED — 22 DEC 2026
+
+**Base:** `968806e12e950b4a9b4c1789af425b1c39a25435` (`main`).
+**Finding:** Final source review found one stale `varianceSummary` identifier in the location modal HTML after aggregation was extracted to `summarizeLocationVarianceRows`; it would have caused a runtime ReferenceError when the modal rendered.
+**Fix:** The modal now renders `varianceLabel` from the summary object. Unit contract asserts the bound variable is present and the stale free identifier is absent.
+**Validation:** Fresh CI pending. Prior CI after the first correction was 329/332; only 3 unrelated Admin/G2 tests failed.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## G3-FIX — Phase 6: CI-driven Supervisor test correction — SOURCE COMMITTED — 22 DEC 2026
 
 **Base:** `8d1ec6178775d4881c75ff207df48cbf11443341` (`main`).

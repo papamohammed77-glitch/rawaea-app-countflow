@@ -5,14 +5,13 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX Phase 6 — Supervisor syntax and tests corrected from CI findings.
-- **BASE:** `8d1ec6178775d4881c75ff207df48cbf11443341`.
-- **VARIANCE HELPER:** `summarizeLocationVarianceRows` drives UI totals; tests cover incomplete, recorded zero and no-baseline rows.
-- **LOGIN TESTS:** Old hidden-tabs/denied-unassigned assertions replaced with full app shell, empty Today and membership recheck assertions.
-- **POLL TEST:** Updated for assigned-session polling plus unassigned membership refresh.
-- **OTHER CI FAILURES:** 3 Admin/G2 assertions are unrelated to Supervisor and remain out of scope: `itemCostPanel`, Admin session projection, G2 Edit projection.
-- **QA:** No QA rows; last prefix query returned zero in projects/sessions/members/assignments/session teams/team members/audit.
-- **NEXT:** Re-run CI and produce final report.
+- **LAST LVE:** G3-FIX Phase 6 follow-up — fixed location modal summary binding and added regression assertion.
+- **BASE:** `968806e12e950b4a9b4c1789af425b1c39a25435`.
+- **VARIANCE:** `summarizeLocationVarianceRows` supplies totals; location modal uses `varianceLabel`; stale free `varianceSummary` reference removed.
+- **CI BASE:** 329/332 unit/source PASS on previous commit; 3 Admin/G2 failures remain (itemCostPanel + 2 session projection assertions). G3 source tests passed.
+- **JWT / E2E:** No real Supervisor JWT; mission add/remove and login E2E not run.
+- **QA:** Prefix zero query = 0 in projects, sessions, members, assignments, session teams, team members and audit rows.
+- **NEXT:** Fresh CI and final report.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
