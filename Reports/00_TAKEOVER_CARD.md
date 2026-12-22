@@ -5,15 +5,13 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** TASK G1 — Operations Study v2 completed; documentation-only; awaiting Owner option selection.
-- **REPOSITORY MAIN HEAD AT G1 START:** `b74518276e9aa2b81ab5c5114fa04254599e2a15`.
-- **FINAL APP/TEST HEAD:** `f96cfcfa7b830fc66d471dceeb4500bde1e46edc` — unchanged since F2; the two commits between F2 and G1 start changed documentation only.
-- **STUDY:** `Reports/admin_sections7/OPERATIONS_STUDY_V2.md` (Arabic, under 300 lines).
-- **SOURCE PACK:** `Reports/admin_sections7/OPERATIONS_CODE_V2/` — 20 files including INDEX; verbatim excerpts, each source block at most 200 lines.
-- **KEY G1 FINDING:** Current heatmap returns location aggregates; current reconciliation lines are post-reconciliation snapshots. No current live item×location RPC was verified. Do not derive effective counts from raw count_entries.
-- **NEXT STEP:** Owner selects Option 1 or Option 2 in the G1 study. No Operations app implementation until the Owner decision and the listed scope questions are resolved.
-- **DATA SAFETY:** SELECT-only SQL on rawaea-staging. No INSERT/UPDATE/DELETE/DDL, no QA rows, no test execution, no app/Edge code changes.
-- **F2 OWNER ACCEPTANCE:** Real authenticated Owner visual click-through remains PENDING; do not represent it as CLICK_OK.
+- **LAST LVE:** TASK G2 — Phase 1 complete; database RPCs applied and ACL/security verified; remaining phases in progress.
+- **MAIN BASE AT G2 START:** `12011af4958ebb30d0c8070be799d512157d6928` (`main`, verified before commit 1).
+- **DB:** `rawaea-staging` migrations `countflow_operations_redesign_g2_v1` and `countflow_operations_redesign_g2_settings_validation_v1` applied.
+- **NEW RPCs:** live variance (effective counts × book balance), Owner-only update + advanced settings update, Owner-only guarded delete.
+- **SECURITY:** all new RPCs SECURITY INVOKER; authenticated EXECUTE; anon denied; no RLS changes.
+- **SCHEMA:** zero table/column changes. Delete only pristine planned sessions; no soft-archive column exists.
+- **NEXT:** complete Operations list, full Preview page, Edit page, tests/QA and report. No Owner CLICK_OK yet.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

@@ -1,3 +1,16 @@
+## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 1 DB RPCs APPLIED — 22 DEC 2026
+
+**Status:** Phase 1 verification and database functions are complete; Phase 2–6 UI/edit/QA work remains in progress.
+**Main base:** `12011af4958ebb30d0c8070be799d512157d6928` (verified before this atomic commit; main only).
+**DB:** Supabase `rawaea-staging` — migrations `countflow_operations_redesign_g2_v1` and `countflow_operations_redesign_g2_settings_validation_v1` applied.
+**Schema:** no tables/columns added or changed. Actual expected ledger is `count_expected_balances(product_id, location_id, expected_quantity)`; `count_entries` uses `location_id` (no `shelf_id`). Team relations, FK constraints and audit trigger inspected.
+**RPC A:** `count_operation_live_variance(uuid,uuid,uuid,text,text,integer,integer)` — SECURITY INVOKER; effective counts from `counting_private.session_effective_counts`; expected balances aggregated from product×location rows; Owner-gated cost fields; branch/shelf scope and bounded paging.
+**RPC B/C:** Owner-only INVOKER `count_update_operation_v1(...)`, `count_update_operation_settings_v1(...)`, and `count_delete_operation_v1(uuid)`. Existing `countflow_audit_row_change` trigger writes update/delete audit entries.
+**ACL proof:** all four functions grant EXECUTE to authenticated, deny anon, and are SECURITY INVOKER. No RLS policy changes.
+**Constraints:** project/client relationship is immutable; branch/date and advanced settings lock after counting starts; delete rejects any linked operational history. This avoids reassigning historical records or deleting evidence.
+**Next:** commit Phase 1 source/state/card; then Operations list redesign, live Preview, Edit page, tests/QA/report. Owner CLICK_OK remains pending.
+
+---
 ## LVE — TASK G1 OPERATIONS TAB STUDY V2 — READ-ONLY STUDY COMPLETE — 22 DEC 2026
 
 **Report:** `Reports/admin_sections7/OPERATIONS_STUDY_V2.md`.
