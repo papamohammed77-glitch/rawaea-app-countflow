@@ -1,3 +1,14 @@
+## G4 — Phase 2 — Supervisor source dump committed — 23 DEC 2026
+
+**Main base:** acc3820c66e768b2a34c3b9f129ad9c6034472f4
+**Dump:** Reports/admin_sections9/SUPERVISOR_CODE_V2/ — 13 files (HTML, six inline-JS fragments, CSS, Edge search result, shared Core/SW/manifest and INDEX).
+**Source:** Countflow-supervisor.html SHA d976ec44bc4922e93eba769338e54e81ca498a64, 1,199 lines. JS fragments: 190, 190, 190, 190, 190 and 178 original source lines (all ≤200). Edge invocation matches: 0.
+**Read-back:** all 13 files are fetched and checked after commit.
+**Next:** Phase 3 UX study.
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G4 — Phase 1 Field Verification — PARTIAL — 23 DEC 2026
 
 **Main base:** dba6cbaca849065b980f099fcae5594565ec5965
