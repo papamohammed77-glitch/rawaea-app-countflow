@@ -1,3 +1,15 @@
+## G4 — Phase 3 — Supervisor UX study committed — 23 DEC 2026
+
+**Main base:** 60e54f166e7eadc0708a929a86c42eafba5600e1
+**Study:** Reports/admin_sections9/SUPERVISOR_UX_STUDY.md (136 lines, Arabic, sections 1–8 in required order).
+**Snapshot:** Countflow-supervisor.html SHA d976ec44bc4922e93eba769338e54e81ca498a64.
+**Recommendation:** Option 1 — keep four tabs; simplify Team/KPI information hierarchy without removing capability or changing DB/RLS.
+**G4 Field Verification:** PARTIAL; QA_G4_ zero. No real HTTP Supervisor JWT or browser E2E; Owner checklist in Reports/TASK_G4_VERIFICATION_REPORT.md.
+**NEXT:** Owner selects UX option; then prepare a separate implementation task. No app code changed in G4.
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G4 — Phase 2 — Supervisor source dump committed — 23 DEC 2026
 
 **Main base:** acc3820c66e768b2a34c3b9f129ad9c6034472f4

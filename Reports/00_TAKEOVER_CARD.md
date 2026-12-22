@@ -5,10 +5,11 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G4 Phase 2 — post-G3 Supervisor source dump committed.
-- **VERIFICATION:** Reports/TASK_G4_VERIFICATION_REPORT.md — PARTIAL; QA_G4_ zero. Real JWT/Browser E2E unavailable; Owner CLICK_OK checklist included.
-- **CODE DUMP:** Reports/admin_sections9/SUPERVISOR_CODE_V2/ — 13 files; source SHA d976ec44bc4922e93eba769338e54e81ca498a64 (1,199 lines); six inline-JS fragments 178–190 source lines; HTML/CSS includes all four tabs and modal markup; Edge search NOT FOUND; Core/SW/manifest dependencies included.
-- **NEXT:** Phase 3 full UX study; final report; Owner chooses one simplification option.
+- **LAST LVE:** G4 — field verification PARTIAL + post-G3 source dump + read-only UX study committed.
+- **FIELD REPORT:** Reports/TASK_G4_VERIFICATION_REPORT.md — PARTIAL; QA_G4_ rows 0; PostgreSQL authenticated-role/subject simulation passed; real HTTP JWT/Browser E2E not run; Owner CLICK_OK checklist included.
+- **SOURCE DUMP:** Reports/admin_sections9/SUPERVISOR_CODE_V2/ — 13 files; 1,199-line Supervisor source SHA d976ec44bc4922e93eba769338e54e81ca498a64; six JS fragments ≤200 lines; all read-back verified.
+- **UX STUDY:** Reports/admin_sections9/SUPERVISOR_UX_STUDY.md — 136 lines, 8 sections. Two options; recommended Option 1 (four tabs retained; Team/KPI simplified).
+- **NEXT STEP:** Owner chooses UX option; next task may implement chosen option. No app code/schema changed in G4.
 - **Last Updated By:** Lead CTO — 2026-12-23.
 
 ## 1. BUSINESS (WHAT WE ARE)
