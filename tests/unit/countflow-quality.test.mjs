@@ -396,7 +396,9 @@ test("operation import row rejections retain original CSV source row numbers", (
 
 test("Supervisor uses server-authoritative polling when Broadcast delivery is unavailable", () => {
   const supervisor = read("Countflow-supervisor.html");
-  assert.match(supervisor, /setInterval\(\(\)=>\{if\(project&&!document\.hidden\)refreshCockpitAuthoritatively\(\)/);
+  assert.match(supervisor, /setInterval\(\(\)=>\{\s*if\(document\.hidden\)return;\s*if\(project\)refreshCockpitAuthoritatively\(\)/);
+  assert.match(supervisor, /else if\(user&&!\(supervisorMemberships\|\|\[\]\)\.length\)refreshSupervisorMembershipsIfAvailable/);
+  assert.match(supervisor, /async function refreshSupervisorMembershipsIfAvailable\(\)/);
   assert.match(supervisor, /document\.addEventListener\('visibilitychange',\(\)=>\{if\(!document\.hidden&&project\)refreshCockpitAuthoritatively\(\)\}\)/);
   assert.match(supervisor, /async function refreshCockpitAuthoritatively\(\)/);
   assert.match(supervisor, /مزامنة دورية/);
@@ -4101,8 +4103,12 @@ test("field apps preserve authentication and show concise authorization state wh
   assert.ok(supervisorStart >= 0 && supervisorEnd > supervisorStart);
   const supervisorAuth = supervisor.slice(supervisorStart, supervisorEnd);
   assert.ok(supervisorAuth.includes("count_my_project_app_memberships"));
-  assert.ok(supervisorAuth.includes("لا يملك عضوية مشرف جرد نشطة في أي ملف تكليف"));
-  assert.ok(supervisorAuth.includes("member=allowedSupervisors[0]"));
+  assert.ok(supervisorAuth.includes("count_my_account_app_role"));
+  assert.ok(supervisorAuth.includes("accountSupervisorAccess!==true"), "Only accounts without Supervisor permission are denied");
+  assert.ok(supervisorAuth.includes("supervisorMemberships=[];member=null"), "Account-level Supervisor login must not require a project member row");
+  assert.ok(supervisorAuth.includes("await loadProjects()"), "No-assignment login still loads the empty app workspace");
+  assert.ok(supervisorAuth.includes("member=allowedSupervisors[0]"), "Assigned Supervisor login retains its first active membership");
+  assert.ok(!supervisorAuth.includes("querySelectorAll(':scope > *')"), "No-assignment login must not hide the app tabs");
   assert.ok(!supervisorAuth.includes("await sb.auth.signOut()"));
 
   const monitorStart = monitoring.indexOf("async function acceptUser(user){");
@@ -4522,12 +4528,13 @@ test("Supervisor Playwright mock defines the database alias inside its owner-wor
   assert.ok(fixture.includes("db.rpc = async (name: string, args: any) =>"), "The mock must override the scoped RPC handler");
 });
 
-test("Supervisor account-level role permits entry shell only and keeps project workspace hidden without membership", () => {
+test("Supervisor account-level role permits full app login with all tabs and an empty Today without membership", () => {
   const supervisor = read("Countflow-supervisor.html");
   const migration = read("database/migrations/20261208192055_countflow_supervisor_account_role_entry_without_membership_v1.sql");
   assert.ok(supervisor.includes("count_my_account_app_role"), "Supervisor must verify the active account's default-role app grant");
-  assert.ok(supervisor.includes("id!=='supervisorNoMembership'"), "The unassigned account shell must hide every project-scoped workspace");
-  assert.ok(supervisor.includes("supervisorNoMembership"), "A clear unassigned-account state must be available");
+  assert.ok(!supervisor.includes("id!=='supervisorNoMembership'"), "No-assignment mode must not hide application tabs");
+  assert.ok(supervisor.includes("لا توجد مهام مسندة إليك حالياً"), "Today must render the approved empty assignment state");
+  assert.ok(supervisor.includes("$('app').classList.remove('hidden')"), "The Supervisor app shell stays visible");
   assert.match(migration, /ua\.status\s*=\s*'active'/);
   assert.match(migration, /r\.role_key\s*=\s*'supervisor'/);
   assert.match(migration, /app\.supervisor\.access/);
@@ -5724,16 +5731,42 @@ test("G3-FIX: team management lists assigned members and uses scoped add/remove 
 });
 
 
-test("G3-FIX: location variance distinguishes an uncounted product from a counted zero", () => {
+test("G3-FIX: location variance separates uncounted, recorded zero and no-baseline totals", () => {
   const start = g3SupervisorSource.indexOf("async function openLocationVarianceDetails(");
   const end = g3SupervisorSource.indexOf("function handleHeatmapClick", start);
   const detail = g3SupervisorSource.slice(start, end);
   assert.ok(start >= 0 && end > start, "location variance function exists");
   assert.match(detail, /counted=hasCount\?actual\.get\(id\):null/);
   assert.match(detail, /variance:exp===null\|\|!hasCount\?null:counted-exp/);
-  assert.match(detail, /fullyCounted=hasExpected&&expectedRows\.every\(row=>row\.hasCount\)/);
-  assert.match(detail, /varianceSummary=!hasExpected\?'لا يوجد رصيد دفتري':fullyCounted\?varianceNumber\(varianceTotal\):'غير مكتمل'/);
+  assert.match(detail, /const summary=summarizeLocationVarianceRows\(rows\)/);
+  assert.match(g3SupervisorSource, /function summarizeLocationVarianceRows\(rows\)/);
   assert.match(detail, /!r\.hasCount\?'لم يُعدّ'/);
   assert.match(detail, /r\.hasCount\?varianceNumber\(r\.counted\):'—'/);
-  assert.match(detail, /countTotal=expectedRows\.filter\(row=>row\.hasCount\)\.reduce/);
+
+  const helperStart = g3SupervisorSource.indexOf("function summarizeLocationVarianceRows(rows){");
+  const helperEnd = g3SupervisorSource.indexOf("async function openLocationVarianceDetails", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helperSource = g3SupervisorSource.slice(helperStart, helperEnd);
+  const summarize = vm.runInNewContext("(()=>{const varianceNumber=value=>String(value);" + helperSource + ";return summarizeLocationVarianceRows;})()", { Number });
+  const incomplete = summarize([
+    { expected: 12, counted: null, hasCount: false, variance: null },
+    { expected: 5, counted: 0, hasCount: true, variance: -5 },
+    { expected: null, counted: 4, hasCount: true, variance: null }
+  ]);
+  assert.equal(incomplete.hasExpected, true);
+  assert.equal(incomplete.fullyCounted, false);
+  assert.equal(incomplete.varianceTotal, null);
+  assert.equal(incomplete.varianceSummary, "غير مكتمل");
+  assert.equal(incomplete.countTotal, 0);
+  assert.equal(incomplete.unbaselinedCountTotal, 4);
+  const complete = summarize([
+    { expected: 5, counted: 0, hasCount: true, variance: -5 },
+    { expected: 9, counted: 8, hasCount: true, variance: -1 },
+    { expected: null, counted: 6, hasCount: true, variance: null }
+  ]);
+  assert.equal(complete.fullyCounted, true);
+  assert.equal(complete.varianceTotal, -6);
+  assert.equal(complete.varianceSummary, "-6");
+  assert.equal(complete.countTotal, 8);
+  assert.equal(complete.unbaselinedCountTotal, 6);
 });

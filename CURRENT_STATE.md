@@ -1,3 +1,13 @@
+## G3-FIX — Phase 6: CI-driven Supervisor test correction — SOURCE COMMITTED — 22 DEC 2026
+
+**Base:** `8d1ec6178775d4881c75ff207df48cbf11443341` (`main`).
+**CI findings corrected:** JavaScript syntax failure from a duplicate local binding in location variance; stale unit contract expecting the old all-tabs-hidden polling shape; stale no-assignment tests requiring the old access-denied text and shell-only behavior. Replaced those assertions with the Owner-approved full-shell/empty-Today/membership-recheck behavior.
+**Variance test:** extracted pure `summarizeLocationVarianceRows` used by the UI and added executable cases proving uncounted is incomplete, a recorded zero is a real counted zero/shortage, and quantities without expected balances are excluded from variance totals.
+**Unrelated CI failures:** 3 Admin/G2 assertions remain (`itemCostPanel` missing, Admin session projection assertion, G2 Edit projection assertion). Admin/G2 app scope is out-of-scope and was not changed.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## G3-FIX — Phase 5: Recount-task assigned-session ACL — APPLIED + VERIFIED — 22 DEC 2026
 
 **Base:** `b88b378f128552befe948c8e40b8abbe58253f63` (`main`).

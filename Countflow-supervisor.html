@@ -885,7 +885,7 @@ async function openProductVarianceDetails(productId,productName){
   const image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="صورة '+esc(product.name||productName||'الصنف')+'" style="width:76px;height:76px;object-fit:contain;border-radius:12px;border:1px solid #e2e8f0;background:#fff" loading="lazy">':'<div aria-label="لا توجد صورة للصنف" style="width:76px;height:76px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;color:#64748b">لا توجد صورة</div>';
   const html='<div style="text-align:right;margin-bottom:12px;color:#64748b;font-size:13px">'+esc(project.name||'')+' · '+esc(session.name||'')+'</div>'+
    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">'+image+'<div style="min-width:0"><b style="font-size:16px">'+esc(product.name||productName||'صنف بدون اسم')+'</b><div style="color:#64748b;font-size:12px">الباركود: '+esc(product.barcode||'—')+' · الكود: '+esc(product.sku||'—')+' · الوحدة: '+esc(product.base_unit||'—')+'</div></div></div>'+
-   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">أماكن التواجد: '+rows.length+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المتوقع: '+varianceNumber(expectedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المعدود: '+varianceNumber(countedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">الفرق: '+varianceSummary+'</span></div>'+
+   '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px"><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">أماكن التواجد: '+rows.length+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المتوقع: '+varianceNumber(expectedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">المعدود: '+varianceNumber(countedTotal)+'</span><span style="padding:7px 10px;border-radius:9px;background:#f1f5f9">الفرق: '+varianceLabel+'</span></div>'+
    '<div style="max-height:55vh;overflow:auto;border:1px solid #e2e8f0;border-radius:10px"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="position:sticky;top:0;background:#f8fafc;z-index:1"><th style="padding:11px;text-align:right">الموقع / الرف</th><th style="padding:11px">المتوقع</th><th style="padding:11px">المعدود</th><th style="padding:11px">الفرق / الحالة</th></tr></thead><tbody>'+rowHtml+'</tbody></table></div>'+
    '<div style="margin-top:9px;color:#64748b;font-size:11px">'+coverageNote+'</div>';
   if(!window.Swal.isVisible())return;
@@ -927,6 +927,18 @@ function buildEffectiveLocationCountMap(entries,tasks){
  return result;
 }
 function varianceNumber(value){return Number(value||0).toLocaleString('ar-EG',{maximumFractionDigits:3})}
+function summarizeLocationVarianceRows(rows){
+ const expectedProductRows=(rows||[]).filter(row=>row.expected!==null);
+ const hasExpected=expectedProductRows.length>0;
+ const fullyCounted=hasExpected&&expectedProductRows.every(row=>row.hasCount===true);
+ const incomplete=hasExpected&&!fullyCounted;
+ const expTotal=expectedProductRows.reduce((sum,row)=>sum+Number(row.expected||0),0);
+ const countTotal=expectedProductRows.filter(row=>row.hasCount===true).reduce((sum,row)=>sum+Number(row.counted||0),0);
+ const unbaselinedCountTotal=(rows||[]).filter(row=>row.expected===null&&row.hasCount===true).reduce((sum,row)=>sum+Number(row.counted||0),0);
+ const varianceTotal=fullyCounted?countTotal-expTotal:null;
+ const varianceSummary=!hasExpected?'لا يوجد رصيد دفتري':fullyCounted?varianceNumber(varianceTotal):'غير مكتمل';
+ return {hasExpected,fullyCounted,incomplete,expTotal,countTotal,unbaselinedCountTotal,varianceTotal,varianceSummary};
+}
 async function openLocationVarianceDetails(locationId,locationLabel){
  if(!project||!session)return toast('اختر عملية قبل عرض تفاصيل فرق الموقع.',true);
  if(!window.Swal||typeof window.Swal.fire!=='function')return toast('تعذر تحميل نافذة تفاصيل الفرق.',true);
@@ -957,13 +969,9 @@ async function openLocationVarianceDetails(locationId,locationLabel){
    const p=productMap.get(id)||{},e=expected.get(id),hasCount=actual.has(id),counted=hasCount?actual.get(id):null,exp=e?e.value:null;
    return {id,name:p.name||p.sku||'صنف بدون اسم',unit:p.base_unit||e?.unit||'',expected:exp,counted,hasCount,variance:exp===null||!hasCount?null:counted-exp};
   }).sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
-  const expectedRows=rows.filter(row=>row.expected!==null),hasExpected=expectedRows.length>0;
-  const fullyCounted=hasExpected&&expectedRows.every(row=>row.hasCount),incomplete=hasExpected&&!fullyCounted;
-  const expTotal=expectedRows.reduce((n,r)=>n+r.expected,0);
-  const countTotal=expectedRows.filter(row=>row.hasCount).reduce((n,r)=>n+row.counted,0);
-  const unbaselinedCountTotal=rows.filter(row=>row.expected===null&&row.hasCount).reduce((n,r)=>n+r.counted,0);
-  const varianceTotal=fullyCounted?countTotal-expTotal:null;
-  const varianceSummary=!hasExpected?'لا يوجد رصيد دفتري':fullyCounted?varianceNumber(varianceTotal):'غير مكتمل';
+  const summary=summarizeLocationVarianceRows(rows);
+  const {hasExpected,fullyCounted,incomplete,expTotal,countTotal,unbaselinedCountTotal,varianceTotal}=summary;
+  const varianceLabel=summary.varianceSummary;
   const coverageNote=!hasExpected?'لا يوجد رصيد دفتري لهذا الموقع؛ الكميات المسجلة بلا رصيد مرجعي لا تُحوّل إلى عجز.':incomplete?'غير مكتمل: لا يُعرض فرق إجمالي حتى يُستكمل عد جميع الأصناف ذات الرصيد الدفتري.':'اكتمل عد جميع الأصناف ذات الرصيد الدفتري؛ الأصناف بلا رصيد لا تدخل في حساب الفرق.';
   const body=rows.length?rows.map(r=>{
    const color=r.variance===null?'#64748b':r.variance<0?'#dc2626':r.variance>0?'#16a34a':'#475569';

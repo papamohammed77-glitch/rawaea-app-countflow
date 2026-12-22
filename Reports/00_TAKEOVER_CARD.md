@@ -5,14 +5,14 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX Phase 5 — recount-task SELECT for assigned Supervisor sessions — applied + SQL-verified.
-- **BASE:** `b88b378f128552befe948c8e40b8abbe58253f63`.
-- **RECOUNT ACL:** authenticated SELECT=true, anon=false; new policy requires `app.supervisor.access`, exact `is_assigned_session_supervisor(session_id)`, and matching session/project.
-- **EXPECTED ACL:** authenticated SELECT=true, anon=false; existing `count_expected_read` already enforces assigned-session Supervisor scope; unchanged.
-- **EFFECTIVE COUNTS:** `counting_private.session_effective_counts` remains SECURITY INVOKER and reads `count_recount_tasks`.
-- **JWT:** real Supervisor JWT/RLS row visibility NOT CONFIRMED (no Supervisor-authenticated browser tab).
-- **SQL CONTRACT:** read-only DO verification PASS. No QA rows.
-- **NEXT:** Phase 6 tests, QA-prefix zero proof and final report.
+- **LAST LVE:** G3-FIX Phase 6 — Supervisor syntax and tests corrected from CI findings.
+- **BASE:** `8d1ec6178775d4881c75ff207df48cbf11443341`.
+- **VARIANCE HELPER:** `summarizeLocationVarianceRows` drives UI totals; tests cover incomplete, recorded zero and no-baseline rows.
+- **LOGIN TESTS:** Old hidden-tabs/denied-unassigned assertions replaced with full app shell, empty Today and membership recheck assertions.
+- **POLL TEST:** Updated for assigned-session polling plus unassigned membership refresh.
+- **OTHER CI FAILURES:** 3 Admin/G2 assertions are unrelated to Supervisor and remain out of scope: `itemCostPanel`, Admin session projection, G2 Edit projection.
+- **QA:** No QA rows; last prefix query returned zero in projects/sessions/members/assignments/session teams/team members/audit.
+- **NEXT:** Re-run CI and produce final report.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
