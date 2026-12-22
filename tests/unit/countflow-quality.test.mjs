@@ -5675,3 +5675,34 @@ test("G2 Preview RPC keeps expected and duplicate location totals global while c
  assert.ok(securityMigration.includes("FROM anon"));
  assert.ok(!migration.includes("CREATE TABLE"));
 });
+
+
+const g3SupervisorSource = read("Countflow-supervisor.html");
+
+test("G3-FIX: account-level Supervisor can enter without a project assignment", () => {
+  const authStart = g3SupervisorSource.indexOf("async function auth()");
+  const projectStart = g3SupervisorSource.indexOf("async function loadProjects(");
+  assert.ok(authStart >= 0 && projectStart > authStart);
+  const authBlock = g3SupervisorSource.slice(authStart, projectStart);
+  assert.match(authBlock, /count_my_account_app_role/);
+  assert.match(authBlock, /accountSupervisorAccess!==true/);
+  assert.match(authBlock, /supervisorMemberships=\[\];member=null/);
+  assert.match(authBlock, /await loadProjects\(\)/);
+  assert.doesNotMatch(authBlock, /querySelectorAll\(':scope > \*'\)/);
+  assert.match(authBlock, /\$\('app'\)\.classList\.remove\('hidden'\)/);
+});
+
+test("G3-FIX: no-assignment Supervisor state retains tabs and renders the Today empty state", () => {
+  assert.match(g3SupervisorSource, /لا توجد مهام مسندة إليك حالياً/);
+  assert.match(g3SupervisorSource, /async function loadProjects[\s\S]*?if\(!allowedProjectIds\.length\)[\s\S]*?renderOperationLists\(\)/);
+  assert.match(g3SupervisorSource, /async function loadSupervisorTab[\s\S]*?if\(!project\)[\s\S]*?if\(tab==='today'\)/);
+  assert.match(g3SupervisorSource, /async function loadSessions\(\)[\s\S]*?if\(!project\|\|!member\?\.id\)/);
+});
+
+test("G3-FIX: null project/session loaders render empty states without null-ID queries", () => {
+  for (const loader of ["loadLive", "loadKpis", "loadAlerts", "loadMembers", "loadProducts", "loadLocations"]) {
+    assert.match(g3SupervisorSource, new RegExp("async function " + loader + "\\("), loader + " exists");
+  }
+  assert.match(g3SupervisorSource, /const emptyMessage=\(!project\|\|!sessionRows\.length\)/);
+  assert.match(g3SupervisorSource, /function renderHeatmap\(data\)[\s\S]*?if\(!heatmapData\)/);
+});

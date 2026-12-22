@@ -5,20 +5,14 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3 — Supervisor App Study + Plan (read-only).
-- **MAIN BASE:** `c803030c70e6121c56cc241e197cfcd04520a1a1`.
-- **SUPERVISOR SOURCE:** `Countflow-supervisor.html` — 1,109 lines; blob `cd30eb1a859f84160f019fd15957e188b731aa3a`.
-- **CURRENT UI:** Four existing tabs: Today, Operations, Team, KPIs. Prior LVE-848 simplification is not repeated.
-- **SCOPE / SECURITY:** `count_sessions.supervisor_member_id` exists; project/session visibility and private Realtime authorization are bound to assigned sessions. Effective Supervisor helper masks legacy raw role grants.
-- **CONFIRMED GAP 1:** authenticated has no SELECT grant on `count_recount_tasks`; Supervisor details and SECURITY INVOKER effective-count path depend on it. Live Supervisor JWT runtime confirmation pending.
-- **CONFIRMED GAP 2:** location variance detail treats an uncounted expected position as zero and labels it shortage instead of incomplete.
-- **PERFORMANCE:** Heatmap server-aggregated per session; variance detail pages up to 200,000 rows/table into browser. 90K performance UNKNOWN.
-- **REALTIME / OFFLINE:** private member/session channels; 30s cockpit + 10s Today Heatmap polling. SW caches shell/assets only; no Supervisor offline business-data store.
-- **CI:** runs `51137205116` and `51137204991` on prior commit `4cbaa45772dc0577b0213d8b32d4806eb52bb02f` concluded FAILURE; no push runs found for current HEAD `c803030c70e6121c56cc241e197cfcd04520a1a1`. Separate from G3; not diagnosed.
-- **QA:** read-only SQL only; no QA data or DB writes; no app source changes; E2E NOT RUN.
-- **REPORT:** `Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md`.
-- **SOURCE PACK:** `Reports/admin_sections8/SUPERVISOR_CODE/` — 10 files; exact source excerpts; JS fragments <= 200 lines.
-- **NEXT:** Owner chooses Option 1 (recommended) or Option 2.
+- **LAST LVE:** G3-FIX Phase 2 — Supervisor login without assignment — committed.
+- **BASE:** `b08bed698032d7d1f611ec879013f46938378742`.
+- **SUPERVISOR:** Account-level Supervisor permission now opens all four tab controls with no project assignment; Today empty state is «لا توجد مهام مسندة إليك حالياً».
+- **NULL SAFETY:** Project/session/Today/Team/KPI/alerts/heatmap no-assignment paths return empty states. A 30s membership recheck detects later project membership.
+- **TESTS:** Three source-contract unit tests added; CI pending.
+- **JWT:** No Supervisor-authenticated browser tab was connected; live JWT login NOT CONFIRMED.
+- **DB / QA:** No DB changes; no QA rows.
+- **NEXT:** Phase 3 — per-mission team add/remove with platform-wide active counters.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)

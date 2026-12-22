@@ -1,3 +1,14 @@
+## G3-FIX — Phase 2: Supervisor login without assignment — SOURCE COMMITTED — 22 DEC 2026
+
+**Base:** `b08bed698032d7d1f611ec879013f46938378742` (main).
+**Changes:** Account-level Supervisor with no project membership now enters the full app shell; no-assignment path no longer hides tabs. Empty project/session state renders Today as «لا توجد مهام مسندة إليك حالياً». Null-safe empty states added to project/session/tab/load/heatmap paths. A 30-second membership recheck detects a later Admin membership assignment.
+**Tests:** Three source-contract unit tests added; CI pending.
+**DB:** No RLS or database changes in Phase 2. No QA rows. Real Supervisor JWT login is not confirmed because no Supervisor-authenticated browser tab was connected.
+**Next:** Phase 3 per-mission team add/remove and platform-wide active-counter selection.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## LVE — G3 SUPERVISOR APP STUDY + PLAN — READ-ONLY — 22 DEC 2026
 
 **Main HEAD inspected:** `c803030c70e6121c56cc241e197cfcd04520a1a1`.
