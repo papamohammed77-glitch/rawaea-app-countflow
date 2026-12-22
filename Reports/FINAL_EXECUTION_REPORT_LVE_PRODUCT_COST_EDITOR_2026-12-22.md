@@ -39,7 +39,8 @@ Migration: `20261222182110_countflow_owner_session_product_cost_editor_v1.sql`
 - **PASS:** existing cost-table RLS policy set unchanged.
 - **PASS:** count of `count_session_product_costs` remains 0; no operational cost data or QA rows were written.
 - **PENDING:** authenticated Owner end-to-end save/edit/clear click-through. No fake QA write was made because the cost table intentionally has no DELETE policy.
-- **PENDING:** CI and production deployment verification.
+- **CI initial run:** one new source assertion failed only on line wrapping between Supabase `from()` and `.select()`; the assertion has been corrected to allow whitespace/newlines. **Rerun pending.**
+- **PENDING:** production deployment and authenticated Owner end-to-end save/edit/clear click-through.
 
 ## 5. Additional CI repair
 

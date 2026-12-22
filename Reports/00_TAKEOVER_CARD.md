@@ -5,15 +5,15 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** Owner item editor now supports audited purchase-cost snapshots per planned operation.
-- **MAIN BASE:** `b8a97c02eb3e8de8b8312ae89bdd8c1f0950e180` (work in progress; next atomic commit will replace this with the resulting HEAD).
-- **COST MODEL:** no global catalog cost; `count_session_product_costs` remains one snapshot per operation × project product.
-- **UI:** Owner-only cost panel in project item Add/Edit; operation selector, amount, currency, purchase UOM/factor, source/reference/date, explicit clear. Global catalog explains scope.
-- **DB:** private SECURITY DEFINER helper + public SECURITY INVOKER wrapper; Owner + planned session + same project + live UOM factor checks.
-- **SECURITY:** RPC EXECUTE for authenticated with server-side Owner check; direct cost table INSERT/UPDATE/DELETE remain revoked; existing RLS and audit trigger unchanged.
-- **LEGACY CI REPAIR:** update the Admin session projection source assertion to allow advanced setting fields while retaining owner-actor least privilege.
-- **QA:** RPC grants, table direct-write ACL, and RLS policies verified read-only. Cost table currently has 0 rows; no data DML / QA row was inserted.
-- **CI / DEPLOYMENT:** pending for this LVE commit; Owner live browser round-trip not yet proven.
+- **LAST LVE:** Owner item editor supports audited purchase-cost snapshots per planned operation.
+- **MAIN BASE:** `dd6b6baf4c69633b66d5e5611839cb9c30afbcb5`.
+- **COST MODEL:** no global catalog cost; one snapshot per operation × project product.
+- **UI:** Owner-only project item editor; operation, amount, currency, purchase UOM/factor, source/reference/date, explicit audited clear.
+- **DB:** private SECURITY DEFINER helper + public SECURITY INVOKER wrapper; Owner + planned session + same project + UOM checks.
+- **SECURITY:** direct cost table INSERT/UPDATE/DELETE remain revoked; existing RLS/audit preserved.
+- **CI:** 1 new source assertion failed only because it required `from().select()` on one line; assertion now accepts line breaks. Both workflows rerunning.
+- **QA:** RPC ACL/RLS/table grants verified read-only; cost rows = 0; no cost data was modified.
+- **DEPLOYMENT / OWNER E2E:** not yet verified.
 - **REPORT:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_2026-12-22.md`.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 

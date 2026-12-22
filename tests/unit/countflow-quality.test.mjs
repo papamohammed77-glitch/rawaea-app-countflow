@@ -884,7 +884,7 @@ test("Owner can edit an audited purchase-cost snapshot from the project item edi
  const editor=admin.slice(admin.indexOf('id="catalogProductEditor"'),admin.indexOf('id="itemCameraModal"'));
  for(const id of ["itemCostPanel","itemCostSession","itemCostAmount","itemCostCurrency","itemCostPurchaseUnit","itemCostUnitFactor","itemCostSourceType","itemCostSourceReference","itemCostSourceDate","itemCostClear"])assert.ok(editor.includes('id="'+id+'"'),id);
  assert.match(admin,/async function loadItemCostSnapshot\(/);
- assert.match(admin,/from\('count_session_product_costs'\)\.select\(/);
+ assert.match(admin,/from\('count_session_product_costs'\)\s*\.select\(/);
  assert.match(admin,/function itemCostAvailableSessions\(projectId\)/);
  assert.match(admin,/session\.status==='planned'/);
  assert.match(admin,/async function saveItemCostDraft\(projectProductId,draft\)/);

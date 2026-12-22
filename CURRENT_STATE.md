@@ -1,3 +1,12 @@
+## LVE — COST EDITOR CI FOLLOW-UP — TEST ASSERTION LINE WRAP — 22 DEC 2026
+
+**Base:** `dd6b6baf4c69633b66d5e5611839cb9c30afbcb5`.
+**Observed CI:** source/unit suite reached all checks; one new cost-editor source assertion failed because it required `from(...).select(...)` to be on one physical line. The implementation intentionally wraps the Supabase query across lines. This is an assertion-format issue, not a database or runtime failure.
+**Correction:** allow whitespace/newlines between the query builder's `from()` and `.select()`; the asserted table and selected fields remain the same.
+**Next:** rerun both workflows. No SQL, cost row, or application runtime code changed in this follow-up.
+
+---
+
 ## LVE — ADMIN ITEM COST EDITOR — OPERATION-SCOPED PRICE + SECURE SAVE RPC — 22 DEC 2026
 
 **Base:** `b8a97c02eb3e8de8b8312ae89bdd8c1f0950e180` (`main` only).
