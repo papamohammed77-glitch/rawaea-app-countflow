@@ -5722,3 +5722,18 @@ test("G3-FIX: team management lists assigned members and uses scoped add/remove 
   assert.match(g3SupervisorSource, /إزالة العضو من هذه العملية مع حفظ سجل العد/);
   assert.match(g3SupervisorSource, /البحث بين العدّادين النشطين على مستوى المنصة/);
 });
+
+
+test("G3-FIX: location variance distinguishes an uncounted product from a counted zero", () => {
+  const start = g3SupervisorSource.indexOf("async function openLocationVarianceDetails(");
+  const end = g3SupervisorSource.indexOf("function handleHeatmapClick", start);
+  const detail = g3SupervisorSource.slice(start, end);
+  assert.ok(start >= 0 && end > start, "location variance function exists");
+  assert.match(detail, /counted=hasCount\?actual\.get\(id\):null/);
+  assert.match(detail, /variance:exp===null\|\|!hasCount\?null:counted-exp/);
+  assert.match(detail, /fullyCounted=hasExpected&&expectedRows\.every\(row=>row\.hasCount\)/);
+  assert.match(detail, /varianceSummary=!hasExpected\?'لا يوجد رصيد دفتري':fullyCounted\?varianceNumber\(varianceTotal\):'غير مكتمل'/);
+  assert.match(detail, /!r\.hasCount\?'لم يُعدّ'/);
+  assert.match(detail, /r\.hasCount\?varianceNumber\(r\.counted\):'—'/);
+  assert.match(detail, /countTotal=expectedRows\.filter\(row=>row\.hasCount\)\.reduce/);
+});

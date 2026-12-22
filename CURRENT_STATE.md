@@ -1,3 +1,14 @@
+## G3-FIX — Phase 4: True location variance — COMMITTED — 22 DEC 2026
+
+**Base:** `ac25dd0cebf2079b4eb5e9a11f8cc8733300b78c` (`main`).
+**Fix:** Location detail now stores `counted=null` when no effective count exists; only a real recorded count of zero is treated as zero. Per-item variance is null until counted, label is «لم يُعدّ», and total variance remains «غير مكتمل» until every expected product in the location has a count. Count totals are scoped to expected-backed products; counted quantities without baseline are separated from the variance sum.
+**Product detail:** Existing fullyCounted/incomplete state remains unchanged and was verified in the current source.
+**Tests:** One source contract added for null/not-counted and totals; CI pending. No DB writes or QA rows.
+**Next:** Phase 5 — narrowly scoped SELECT access to recount tasks.
+**Last Updated By:** Lead CTO — 2026-12-22.
+
+---
+
 ## G3-FIX — Phase 3 UI correction: publish per-mission team modal — COMMITTED — 22 DEC 2026
 
 **Base:** `dc48593b4f09c2565bf489d5c0bb9ad1c0cb1130` (`main`).

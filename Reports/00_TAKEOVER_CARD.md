@@ -5,14 +5,13 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX Phase 3 UI correction — per-mission team modal wired on Today missions.
-- **BASE:** `dc48593b4f09c2565bf489d5c0bb9ad1c0cb1130`.
-- **DB RPC:** 3 SECURITY INVOKER public RPCs; private helpers with exact mission-supervisor check; authenticated-only EXECUTE.
-- **UI:** Today mission cards show «الفريق»; modal lists members/roles and searchable active platform counter accounts; inline confirmations for add/remove; old Team tab remains.
-- **AUDIT:** Existing row-change triggers audit new member, assignment add and assignment delete; count_entries preserved.
-- **STAGING:** 2 active platform counter accounts; 0 active counter memberships; 2 removed old memberships; no target project member rows.
-- **QA/JWT:** Live add/remove NOT RUN; no real Supervisor JWT; no QA writes.
-- **NEXT:** Phase 4 variance and Phase 5 recount-task ACL.
+- **LAST LVE:** G3-FIX Phase 4 — true location variance — committed.
+- **BASE:** `ac25dd0cebf2079b4eb5e9a11f8cc8733300b78c`.
+- **LOCATION VARIANCE:** Uncounted product is null/«لم يُعدّ» and displays —; zero is only a real count entry. Total variance is «غير مكتمل» until every expected product is counted. Counted totals are separated for baseline and no-baseline rows.
+- **PRODUCT VARIANCE:** Existing `fullyCounted` / `incomplete` aggregate remains consistent.
+- **TESTS:** New location variance source contract added; CI pending.
+- **DB / QA:** No DB changes, no QA rows.
+- **NEXT:** Phase 5 recount-task ACL; expected-balance policy already grants scoped Supervisor reads.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
