@@ -5556,22 +5556,22 @@ test("G2 Operations tab has inline filters, no four KPI cards, no old Owner ledg
 
 test("G2 RPC A source aggregates effective item-location counts into one product row and flags duplicate locations", () => {
  const migration=read("database/migrations/20261222030000_countflow_operations_redesign_g2_v1.sql");
- assert.match(migration,/CREATE OR REPLACE FUNCTION public\\.count_operation_live_variance/);
- assert.match(migration,/counting_private\\.session_effective_counts\\(p_session_id\\)/);
- assert.match(migration,/FULL OUTER JOIN counted_positions/);assert.match(migration,/GROUP BY x\\.product_id/);
- assert.match(migration,/count\\(DISTINCT x\\.location_id\\)/);assert.match(migration,/locations_json/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_operation_live_variance/);
+ assert.match(migration,/counting_private\.session_effective_counts\(p_session_id\)/);
+ assert.match(migration,/FULL OUTER JOIN counted_positions/);assert.match(migration,/GROUP BY x\.product_id/);
+ assert.match(migration,/count\(DISTINCT x\.location_id\)/);assert.match(migration,/locations_json/);
  assert.match(migration,/is_duplicate/);assert.match(migration,/SECURITY INVOKER/);
- assert.match(migration,/GRANT EXECUTE ON FUNCTION public\\.count_operation_live_variance[\\s\\S]*TO authenticated/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_operation_live_variance[\s\S]*TO authenticated/);
  assert.doesNotMatch(migration,/CREATE TABLE|ALTER TABLE/);
 });
 
 test("G2 RPC B and delete enforce Owner and safe update/delete audit through existing row-change trigger", () => {
  const migration=read("database/migrations/20261222030000_countflow_operations_redesign_g2_v1.sql");
- assert.match(migration,/CREATE OR REPLACE FUNCTION public\\.count_update_operation_v1/);
- assert.match(migration,/counting_private\\.is_platform_owner\\(\\)/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_update_operation_v1/);
+ assert.match(migration,/counting_private\.is_platform_owner\(\)/);
  assert.match(migration,/CLIENT_WORKSPACE_IS_IMMUTABLE/);
  assert.match(migration,/BRANCH_AND_START_DATE_LOCKED_AFTER_COUNTING_STARTS/);
- assert.match(migration,/CREATE OR REPLACE FUNCTION public\\.count_delete_operation_v1/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_delete_operation_v1/);
  assert.match(migration,/ONLY_PLANNED_OPERATIONS_CAN_BE_DELETED/);
  assert.match(migration,/OPERATION_HAS_HISTORY_OR_LINKED_DATA/);
  assert.match(migration,/SECURITY INVOKER/);
@@ -5583,8 +5583,8 @@ test("G2 Preview page implements duplicate expand, sort, branch filters, camera 
  assert.match(admin,/id="tab-operation-preview"/);assert.match(admin,/data-preview-expand=/);
  assert.match(admin,/cf-preview-duplicate/);assert.match(admin,/مواقع: /);assert.match(admin,/data-preview-sort=/);
  assert.match(admin,/id="operationPreviewBranch"/);assert.match(admin,/id="operationPreviewStatus"/);
- assert.match(admin,/BarcodeDetector/);assert.match(admin,/Html5Qrcode/);assert.match(admin,/},4500\\)/);
- assert.match(admin,/s\\.status!=='completed'/);assert.match(admin,/count_reconcile_session/);
+ assert.match(admin,/BarcodeDetector/);assert.match(admin,/Html5Qrcode/);assert.match(admin,/},4500\)/);
+ assert.match(admin,/s\.status!=='completed'/);assert.match(admin,/count_reconcile_session/);
  assert.match(admin,/count_approve_reconciliation/);assert.match(admin,/p_target_status:'completed'/);
 });
 
@@ -5595,7 +5595,7 @@ test("G2 Edit page copies a unique full form and wires Owner-only update, assign
  assert.match(admin,/count_update_operation_settings_v1/);assert.match(admin,/count_team_assign_to_session/);
  assert.match(admin,/count_team_unassign_from_session/);assert.match(admin,/count_assign_member_to_session/);
  assert.match(admin,/count_remove_member_from_session/);assert.match(admin,/count_delete_operation_v1/);
- assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\\.platformOwner/);
+ assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\.platformOwner/);
 });
 
 test("G2 Preview and Edit source are unique and include polling and form submit event wiring", () => {

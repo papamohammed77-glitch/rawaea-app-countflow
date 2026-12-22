@@ -1,4 +1,9 @@
-## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 6 TEST CONTRACTS UPDATED — 22 DEC 2026
+## LVE — TASK G2 OPERATIONS REDESIGN — CI FOLLOW-UP: G2 TEST REGEX ESCAPING FIX — 22 DEC 2026
+
+**G2 main phase commits:** DB `44e976ec01b5910b975f36b061c2561402f11348`; register `fc95c38edd63024a8d3abbb99da287a257ba1a38`; Preview `cd39b07a931627e592fc61b9e9008e5bd4e41786`; Edit `7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7`; initial tests `22134a335841296808e12576ec9aec703349b901`.
+**CI on initial test commit:** workflow parsed Admin JS successfully after the CSS relocation; test process stopped because one newly authored regex was double-escaped (`Unmatched ')'`). Normalized the escape sequences in the new G2 test block; this is a test-only follow-up.
+**Golden QA:** no rows created; no test writes. Await next CI before reporting final pass/fail.
+**Next:** CI rerun; inspect counter suite and database ACL; publish final Arabic G2 report.## LVE — TASK G2 OPERATIONS REDESIGN — PHASE 6 TEST CONTRACTS UPDATED — 22 DEC 2026
 
 **Main commits #1–#4:** `44e976ec01b5910b975f36b061c2561402f11348`, `fc95c38edd63024a8d3abbb99da287a257ba1a38`, `cd39b07a931627e592fc61b9e9008e5bd4e41786`, `7c01c318bf6ec6ba3885bf9e1f94adc66c7d71d7`.
 **CI evidence for Edit commit:** CountFlow quality gate reached 315 tests: 310 passed, 5 failed. One was an Admin JS syntax issue from Preview CSS inserted into the print-preview HTML string; corrected by moving CSS into the main document style block. Four others asserted retired row-click/Owner ledger contracts; tests now assert the G2 behavior.
