@@ -5,13 +5,17 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G3-FIX Phase 6 follow-up — fixed location modal summary binding and added regression assertion.
-- **BASE:** `968806e12e950b4a9b4c1789af425b1c39a25435`.
-- **VARIANCE:** `summarizeLocationVarianceRows` supplies totals; location modal uses `varianceLabel`; stale free `varianceSummary` reference removed.
-- **CI BASE:** 329/332 unit/source PASS on previous commit; 3 Admin/G2 failures remain (itemCostPanel + 2 session projection assertions). G3 source tests passed.
-- **JWT / E2E:** No real Supervisor JWT; mission add/remove and login E2E not run.
-- **QA:** Prefix zero query = 0 in projects, sessions, members, assignments, session teams, team members and audit rows.
-- **NEXT:** Fresh CI and final report.
+- **LAST LVE:** G3-FIX final report committed.
+- **REPORT:** Reports/TASK_G3_FIX_SUPERVISOR_REPORT.md (211 lines).
+- **CODE HEAD:** 3bddbdc4620e9b4a6dc1c0480459579fa12060c4 — Supervisor source deployed on Cloudflare Pages Production.
+- **LOGIN:** Full app shell without assignment; Today empty state. Source + Unit contracts PASS; real Supervisor JWT login NOT CONFIRMED.
+- **MISSION TEAM:** Today per-mission modal, platform-wide active system Counter candidates, guarded add/remove RPCs. SQL contracts PASS; live mutation E2E NOT RUN.
+- **VARIANCE:** Uncounted = null/«لم يُعدّ»; total «غير مكتمل» until expected-backed products counted. Unit/helper tests PASS.
+- **ACL:** recount-task SELECT grant + exact assigned-session policy. expected-balance policy pre-existing/scoped/unchanged. SQL catalog/DO PASS; real Supervisor JWT row filtering UNKNOWN.
+- **TESTS:** Quality Gate 329/332 PASS, 3 unrelated Admin/G2 failures. Counter Quality run 51176321544 IN_PROGRESS at last observation.
+- **QA_G3FIX_:** zero rows across projects/sessions/members/assignments/session teams/team members/audit rows.
+- **UNKNOWN:** real JWT login, live team add/remove/audit, Browser E2E, Owner CLICK_OK, 90K performance.
+- **NEXT:** Owner CLICK_OK after JWT E2E + live add/remove test; Admin/G2 debt remains out of scope.
 - **Last Updated By:** Lead CTO — 2026-12-22.
 
 ## 1. BUSINESS (WHAT WE ARE)
