@@ -518,7 +518,7 @@
        <div class="field"><label for="operationMode">طريقة العد</label><select id="operationMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
        <div class="field"><label for="operationInstructions">تعليمات الفريق</label><input id="operationInstructions" maxlength="2000"></div>
       </div>
-      <div class="cf-grid-2"><label><input id="showExpectedQuantity" type="checkbox"> إظهار الرصيد الدفتري</label><label><input id="captureImages" type="checkbox" checked> السماح بالصور</label><label><input id="requireImages" type="checkbox"> إلزام الصور</label><label><input id="allowUnknownProducts" type="checkbox"> قبول الأصناف غير المعروفة</label></div>
+      <div class="cf-grid-2"><label><input id="showExpectedQuantity" type="checkbox"> إظهار الرصيد الدفتري</label><label><input id="captureImages" type="checkbox" checked> السماح بالصور</label><label><input id="requireImages" type="checkbox"> إلزام الصور</label><label><input id="allowUnknownProducts" type="checkbox" checked> قبول الأصناف غير المعروفة</label></div>
       <div class="actions"><button class="primary">إنشاء ملف التكليف والعملية الأولى</button></div><p class="hint">إنشاء العملية لا يسجل كميات ولا ينشئ حركة مخزون.</p>
      </form></div><div class="panel"><h3>ملفات التكليف</h3><div id="projectList" class="empty">جار التحميل…</div></div></div></section>
     <section id="tab-products" class="section"><div class="headrow"><div><h2>دليل الأصناف</h2></div></div><div id="itemsListWorkspace"><div class="panel cf-catalog-toolbar">
@@ -772,7 +772,7 @@
          <div class="field"><label for="sessionMode">طريقة العد</label><select id="sessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
          <div class="field full"><label for="sessionInstructions">تعليمات العملية</label><input id="sessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
         </div>
-        <div class="cf-grid-2"><label><input id="sessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="sessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="sessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="sessionAllowUnknown" type="checkbox"> السماح بصنف غير معروف</label></div>
+        <div class="cf-grid-2"><label><input id="sessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="sessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="sessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="sessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
        </details>
        <details class="cf-operation-assignment" id="operationAdditionalMembers"><summary>إسناد أفراد إضافيين (اختياري)</summary>
         <div class="field full"><label for="sessionTeam">أفراد إضافيون</label><select id="sessionTeam" class="cf-team-select" multiple size="4"></select></div>
@@ -859,7 +859,7 @@
         <div class="field"><label for="operationEditsessionName">اسم العملية</label><input id="operationEditsessionName" required maxlength="160" placeholder="مثال: جرد يناير 2027 - فرع المعادي"></div>
         <div class="field"><label for="operationEdittaskBranchLocation">الفرع</label><select id="operationEdittaskBranchLocation" required><option value="">اختر الفرع</option></select></div>
         <div class="field"><label for="operationEditsessionStart">تاريخ البداية</label><input id="operationEditsessionStart" type="date" required></div>
-        <div class="field"><label for="operationEditsessionTeams">الفريق</label><select id="operationEditsessionTeams" class="cf-team-select" multiple size="3"></select><small class="hint">اختر فريقاً واحداً أو أكثر. يمكنك إسناد أفراد إضافيين من الخيارات المتقدمة.</small></div>
+        <div class="field"><label for="operationEditsessionTeams">الفريق</label><select id="operationEditsessionTeams" class="cf-team-select" multiple size="3"></select><small class="hint">اختر فريقاً أو أكثر. لعرض أسماء العدادات وحالاتهم وتعديل الإسناد، افتح «إدارة الفريق» من سجل العمليات.</small></div>
         <div class="field"><label for="operationEditSupervisor">المشرف المسؤول عن العملية</label><select id="operationEditSupervisor"><option value="">لا يوجد مشرف محدد</option></select><small class="hint">اختر مشرفاً نشطاً من عضويات هذا المشروع؛ سيظهر له التكليف في تطبيق المشرف بعد حفظ التعديلات.</small></div>
        </div>
        <p id="operationEdittaskWorkspaceNotice" class="hint" role="status" aria-live="polite">اختر فرعاً مسجلاً للعميل قبل حفظ المهمة.</p>
@@ -875,10 +875,10 @@
          <div class="field"><label for="operationEditsessionMode">طريقة العد</label><select id="operationEditsessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
          <div class="field full"><label for="operationEditsessionInstructions">تعليمات العملية</label><input id="operationEditsessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
         </div>
-        <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox"> السماح بصنف غير معروف</label></div>
+        <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
        </details>
        <details class="cf-operation-assignment" id="operationEditoperationAdditionalMembers"><summary>إسناد أفراد إضافيين (اختياري)</summary>
-        <div class="field full"><label for="operationEditsessionTeam">أفراد إضافيون</label><select id="operationEditsessionTeam" class="cf-team-select" multiple size="4"></select></div>
+        <div class="field full"><label for="operationEditsessionTeam">أفراد إضافيون</label><select id="operationEditsessionTeam" class="cf-team-select" multiple size="4"></select><small class="hint">هذه القائمة للإسنادات الفردية المباشرة؛ أعضاء الفرق المسندة يظهرون في تفاصيل فريق العملية حتى لا تتكرر إدارتهم.</small></div>
        </details>
        <div class="actions"><button class="primary" type="submit">حفظ التعديلات</button><button id="operationEditCancel" class="soft" type="button">إلغاء والعودة</button></div>
        <p class="hint">التعديل لا يغيّر سجل العد السابق ولا يرحّل مخزوناً أو قيوداً مالية.</p>
@@ -1262,7 +1262,7 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
    const [members,locations,sessions]=await Promise.all([
     db.from('count_members').select('id,user_id,display_name,username,role,role_id,status,last_seen_at,created_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(500),
     loadProjectLocations(pid),
-    db.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(200)
+    db.from('count_sessions').select('id,project_id,name,status,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at').eq('project_id',pid).order('created_at',{ascending:false}).order('id',{ascending:true}).limit(200)
    ]);
    if(!isCurrent())return false;
    for(const [label,res] of [['الأعضاء',members],['الجلسات',sessions]])if(res.error)throw new Error(label+': '+res.error.message);
@@ -2792,7 +2792,7 @@ async function commitClientCatalogImport(){
     const memberProjectIds=projectRoleMode?teamProjectIds:ids;
     const [memberRows,sessions,accountResult,teams,teamMembers,sessionTeamLinks]=await Promise.all([
      (async()=>{if(!memberProjectIds.length)return [];const result=await db.rpc('count_project_member_directory_v2',{p_project_ids:memberProjectIds});if(result.error)throw result.error;return result.data||[];})(),
-     loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,created_at,started_at,closed_at',ids,'created_at'),
+     loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,created_at,started_at,closed_at',ids,'created_at'),
      accountRequest,
      loadGlobalRows('count_teams','id,project_id,code,name,status,created_at',teamProjectIds,'created_at'),
      loadGlobalRows('count_team_members','id,project_id,team_id,member_id,team_role,status,created_at,updated_at',teamProjectIds,'created_at'),
@@ -3238,7 +3238,7 @@ function renderGlobalOperations(){
   const pageSize=50,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   state.operationPage=Math.min(state.operationPage,totalPages);
   const page=rows.slice((state.operationPage-1)*pageSize,state.operationPage*pageSize);
-  const cols=[['name','اسم العملية'],['client','العميل'],['status','الحالة'],['progress','التقدم'],['team','الفريق'],['date','التاريخ'],['preview','👁'],['edit','✎']];
+  const cols=[['name','اسم العملية'],['client','العميل'],['status','الحالة'],['progress','التقدم'],['team','الفرق'],['date','التاريخ'],['teamDetails','إدارة الفريق'],['preview','👁'],['edit','✎']];
   const head='<thead><tr>'+cols.map(([k,label])=>'<th><button type="button" class="link" data-sort-operation="'+k+'">'+label+(state.operationSort===k?(state.operationSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead>';
   const body=page.map(x=>{
    const p=state.projects.find(v=>v.id===x.project_id)||{};
@@ -3247,7 +3247,7 @@ function renderGlobalOperations(){
    const progressMarkup=progress
     ?'<div class="cf-operation-progress-cell"><strong>'+progress.pct.toFixed(1)+'%</strong><span class="track" role="progressbar" aria-label="تقدم '+esc(x.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progress.pct.toFixed(1)+'"><span style="width:'+progress.pct.toFixed(1)+'%"></span></span><small>'+progress.counted.toLocaleString('ar-EG')+' / '+progress.total.toLocaleString('ar-EG')+' صنف</small></div>'
     :'<span class="hint" title="بيانات التقدم غير متاحة ضمن النطاق الحالي">—</span>';
-   return '<tr class="cf-operation-row"><td><b>'+esc(x.name||'عملية بدون اسم')+'</b></td><td>'+esc(client.name||p.name||'—')+'</td><td>'+statusPill(x.status)+'</td><td>'+progressMarkup+'</td><td>'+(teamCount===null?'—':teamCount.toLocaleString('ar-EG'))+'</td><td>'+date(x.planned_start_at||x.created_at)+'</td><td><button type="button" class="soft cf-operation-action" data-operation-preview="'+esc(x.id)+'" aria-label="معاينة سجل العد والفروقات" title="معاينة">👁</button></td><td><button type="button" class="soft cf-operation-action" data-operation-edit="'+esc(x.id)+'" aria-label="تعديل العملية" title="تعديل">✎</button></td></tr>';
+   return '<tr class="cf-operation-row"><td><b>'+esc(x.name||'عملية بدون اسم')+'</b></td><td>'+esc(client.name||p.name||'—')+'</td><td>'+statusPill(x.status)+'</td><td>'+progressMarkup+'</td><td>'+(teamCount===null?'—':teamCount.toLocaleString('ar-EG'))+'</td><td>'+date(x.planned_start_at||x.created_at)+'</td><td><button type="button" class="soft cf-operation-action" data-operation-team="'+esc(x.id)+'" aria-label="عرض تفاصيل العملية وإدارة الفريق" title="إدارة الفريق">فتح</button></td><td><button type="button" class="soft cf-operation-action" data-operation-preview="'+esc(x.id)+'" aria-label="معاينة سجل العد والفروقات" title="معاينة">👁</button></td><td><button type="button" class="soft cf-operation-action" data-operation-edit="'+esc(x.id)+'" aria-label="تعديل العملية" title="تعديل">✎</button></td></tr>';
   }).join('');
   const hasExplicitFilters=Boolean(q||status||typeFilter||from||to||state.operationOverviewSessionIds);
   const emptyMessage=!all.length
@@ -3255,6 +3255,7 @@ function renderGlobalOperations(){
    :(hasExplicitFilters?'لا توجد مهام تطابق المرشحات الحالية. امسح المرشحات لعرض السجل الكامل.':'لا توجد مهام ضمن نطاق الصلاحيات الحالي.');
   $('operationsTable').innerHTML=rows.length?'<table>'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">'+emptyMessage+'</div>';
   $('operationsPager').innerHTML='<span class="hint">صفحة '+state.operationPage+' من '+totalPages+' · '+rows.length.toLocaleString('ar-EG')+' مهمة</span><button class="soft" type="button" id="operationPrev" '+(state.operationPage<=1?'disabled':'')+'>السابق</button><button class="soft" type="button" id="operationNext" '+(state.operationPage>=totalPages?'disabled':'')+'>التالي</button>';
+     document.querySelectorAll('#operationsTable [data-operation-team]').forEach(button=>button.onclick=()=>openOperationTeamDetails(button.dataset.operationTeam).catch(error=>fail('تعذر فتح تفاصيل العملية وفريقها',error)));
      document.querySelectorAll('#operationsTable [data-operation-preview]').forEach(button=>button.onclick=()=>openOperationPreview(button.dataset.operationPreview).catch(error=>fail('تعذر فتح سجل العد والفروقات',error)));
    document.querySelectorAll('#operationsTable [data-operation-edit]').forEach(button=>button.onclick=()=>openOperationEdit(button.dataset.operationEdit).catch(error=>fail('تعذر فتح صفحة تعديل العملية',error)));
 document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
@@ -3411,6 +3412,15 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
   $('operationDetailClose').focus({preventScroll:true});
   await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationRecentEntries(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),loadSessionWorkflow(s.id)]);
  }
+ async function openOperationTeamDetails(sessionId){
+  await selectOperation(sessionId);
+  const details=$('operationManagementDetails');
+  if(!details)return;
+  details.open=true;
+  details.querySelector('summary')?.scrollIntoView({behavior:'smooth',block:'center'});
+  $('operationAddTeam')?.focus({preventScroll:true});
+ }
+
  async function loadScopedOperationRows(table,columns,filterColumn,filterValue,orderColumn='id'){
   const pageSize=1000,maxRows=200000;let all=[],offset=0;
   while(offset<maxRows){
@@ -4131,12 +4141,17 @@ async function openOperationPreview(sessionId){
  }
  async function openOperationEdit(sessionId){
   if(!state.platformOwner)return notify('تعديل العمليات متاح لمالك المنصة فقط.',true);
-  const session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId);
+  let session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId);
   if(!session)return notify('العملية غير موجودة في النطاق الحالي.',true);
   const project=(state.projects||[]).find(row=>row.id===session.project_id);
   if(!project)return notify('تعذر تحديد مساحة بيانات العملية.',true);
   state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;
-  try{await loadProjectData();await loadTeams(project.id);}catch(error){fail('تعذر تحميل بيانات العملية والفريق',error);return;}
+  try{
+   await loadProjectData();await loadTeams(project.id);
+   const refreshedSession=(state.sessions||[]).find(row=>row.id===session.id);
+   if(!refreshedSession)throw new Error('OPERATION_REFRESH_NOT_FOUND');
+   session={...session,...refreshedSession};
+  }catch(error){fail('تعذر تحميل بيانات العملية والفريق',error);return;}
   const [links,assignments]=await Promise.all([
    db.from('count_session_teams').select('id,team_id,status').eq('project_id',project.id).eq('session_id',session.id),
    db.from('count_assignments').select('id,member_id,location_id,status').eq('session_id',session.id).is('location_id',null)
@@ -4172,7 +4187,7 @@ async function openOperationPreview(sessionId){
   operationEditSetField('operationEditsessionShowExpected',session.show_expected_quantity===true);
   operationEditSetField('operationEditsessionCaptureImages',session.capture_images!==false);
   operationEditSetField('operationEditsessionRequireImages',session.require_images===true);
-  operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products===true);
+  operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products!==false);
   operationEditPopulateSelectableRows(project.id,currentTeams,currentMembers);
   const supervisorSelect=$('operationEditSupervisor');
   const supervisorCandidates=(state.allMembers||[]).filter(member=>member.project_id===project.id&&memberCanSupervise(member));

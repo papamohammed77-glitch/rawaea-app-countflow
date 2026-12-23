@@ -866,18 +866,24 @@ test("Admin bootstrap isolates the immutable UUID-bound platform owner from scop
   assert.ok(!bootstrap.includes("platform.license.manage"));
 });
 
-test("Admin Operations register uses eight columns and explicit eye/edit actions; row navigation is disabled", () => {
+test("Admin Operations register exposes team details separately from variance preview and Edit", () => {
  const admin=read("countflow-admin.html");
  const start=admin.indexOf("function renderGlobalOperations()");
  const end=admin.indexOf("async function selectOperation(sessionId)",start);
  assert.ok(start>=0&&end>start);
  const render=admin.slice(start,end);
- for(const header of [/\['name','اسم العملية'\]/,/\['client','العميل'\]/,/\['status','الحالة'\]/,/\['progress','التقدم'\]/,/\['team','الفريق'\]/,/\['date','التاريخ'\]/,/\['preview','👁'\]/,/\['edit','✎'\]/])assert.match(render,header);
- assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
+ for(const header of [/\['name','اسم العملية'\]/,/\['client','العميل'\]/,/\['status','الحالة'\]/,/\['progress','التقدم'\]/,/\['team','الفرق'\]/,/\['date','التاريخ'\]/,/\['teamDetails','إدارة الفريق'\]/,/\['preview','👁'\]/,/\['edit','✎'\]/])assert.match(render,header);
+ assert.match(render,/data-operation-team=/);assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
+ assert.match(admin,/async function openOperationTeamDetails\(sessionId\)/);
+ assert.match(admin,/await selectOperation\(sessionId\)/);
+ assert.match(admin,/details\.open=true/);
  assert.doesNotMatch(render,/data-open-operation=/);
  assert.match(render,/state\.operationTeamCounts/);assert.match(render,/overviewBySessionId/);
  assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailBranch"/);
  assert.match(admin,/id="operationDetailSchedule"/);assert.match(admin,/id="operationDetailTeam"/);
+ assert.match(admin,/id="operationTeamAssignments"/);assert.match(admin,/id="operationTeamList"/);
+ assert.match(admin,/id="operationAssignTeam"/);assert.match(admin,/id="operationAssignMember"/);
+ assert.match(admin,/id="operationAssignSupervisor"/);
 });
 
 
@@ -5644,6 +5650,9 @@ test("G2 Edit reloads persisted advanced settings and enables unknown products b
  assert.ok(admin.includes("loadGlobalRows('count_sessions','id,project_id,name,status,supervisor_member_id,operation_type,operation_code,branch_location_id,site_location_id,planned_start_at,planned_end_at,schedule_timezone,priority,counting_mode,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,created_at,started_at,closed_at',ids,'created_at')"));
  for(const id of ["allowUnknownProducts","sessionAllowUnknown","operationEditsessionAllowUnknown"])assert.ok(admin.includes(`id="${id}" type="checkbox" checked>`),id);
  assert.ok(admin.includes("operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products!==false)"));
+ assert.ok(admin.includes("const refreshedSession=(state.sessions||[]).find(row=>row.id===session.id)"));
+ assert.ok(admin.includes("if(!refreshedSession)throw new Error('OPERATION_REFRESH_NOT_FOUND')"));
+ assert.ok(admin.includes("session={...session,...refreshedSession}"));
  assert.ok(admin.includes("p_allow_unknown_products:$('operationEditsessionAllowUnknown').checked"));
 });
 
