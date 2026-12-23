@@ -2,6 +2,7 @@
 
 **Owner correction addressed:** Prior follow-up added a detail-row shortcut but did not make Edit itself a clear team-management surface. This is now fixed in the Edit form.
 **CODE HEAD:** `1d8c563767fc30cb2cffe9fde78e621d5452de7a` on `main`; Admin blob `70592469dda9609acaf762192484ab935ea0f8fe`.
+**LATEST MAIN (documentation):** `42ab1875434cfde7ca122c703d4f535a225cbb9a`.
 **EDIT UI:** Supervisor select + explicit clear/status; visible team section; assign/unassign named counter teams; view current roster with names/roles/status/origin; add/remove direct counter assignments in a separate selector.
 **SAFETY:** Team snapshot members (assigned/active/paused) are excluded from direct removal; direct active assignments are selected; direct paused assignments can be reactivated. No history/account/project membership deletion.
 **STATES:** Supervisor/team editing available for planned/active/paused/review; structural settings remain planned-only.

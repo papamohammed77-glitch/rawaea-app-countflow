@@ -7,6 +7,7 @@
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 - **LAST LVE:** G5 Follow-up — Admin Edit now directly manages Supervisor and Counter team (23 Dec 2026).
 - **CODE HEAD:** `1d8c563767fc30cb2cffe9fde78e621d5452de7a` on `main`; Admin blob `70592469dda9609acaf762192484ab935ea0f8fe`.
+- **LATEST MAIN (documentation):** `42ab1875434cfde7ca122c703d4f535a225cbb9a`.
 - **OWNER CORRECTION:** The earlier follow-up added a detail-row shortcut but did not make Edit itself a usable team-management surface. This gap is now addressed.
 - **EDIT UI:** Supervisor select + explicit clear/status; visible team section; assign/unassign named counter teams; view current roster with names/roles/status/origin; add/remove direct counter assignments in a separate selector.
 - **SAFETY:** Team snapshot members (assigned/active/paused) are excluded from direct removal; direct active assignments are selected; direct paused assignments can be reactivated. No history/account/project membership deletion.
