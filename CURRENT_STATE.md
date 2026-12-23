@@ -1,3 +1,21 @@
+## G6 — تبسيط وتنظيم تجربة إدارة العمليات — SOURCE FIXED / E2E BLOCKED BY TEST 40 — 23 DEC 2026
+
+**Code HEAD:** `15d57b3a1121296b8d14d4c5c99de83da382f2ac` on `main`; Admin blob `e310c8d9dd915ab764555ce1c0f18d38ebb7ca16`.
+**Scope:** Admin Operations list, details modal, Edit page, search pickers and tools grouping.
+**Confirmed UX fixes:** primary search/status filters with optional advanced filters; concise table with one action group; read-only operation details; one central assignment/edit workspace; basic data → execution team → collapsed advanced settings; separate delete danger zone; import/export/reconciliation grouped as tools.
+**Picker UX:** Arabic alphabetical ordering; search by person/name/username or team/name/code; direct removable selected chips; first 40 results with narrowing guidance.
+**Permissions:** Owner keeps full Edit; qualified non-Owner gets assignment-only UI; project team-management checks remain in force; no server permissions were expanded. Hidden basic required inputs are disabled at the HTML validation layer for assignment-only form submission.
+**Data safety:** no DDL/DML, migration, RPC, RLS, GRANT or Auth changes. Existing RPCs only. Team headcount again uses active team-member snapshots plus distinct direct assignments.
+**Code commits:** `f4b73cf0f9699ad25e7c45b7d55d0db231024cfe` (G6 UX), `b32bfdfb95c57c7fbed6f7254ac3ab6498aff8ec` (permission/markup/headcount fixes), `15d57b3a1121296b8d14d4c5c99de83da382f2ac` (compatibility fixes).
+**Tests:** G6 test 324 PASS. Quality Gate `51443909251`: 336/337 PASS; only Test 40 `itemCostPanel` fails. Edge function type-check PASS. Counter Quality `51443909192`: 336/337 PASS; Test 40 only failure; Playwright discovery + Chromium install PASS; Counter browser E2E skipped.
+**E2E:** Quality build/Playwright/production-browser steps skipped due Test 40; Counter browser E2E skipped; authenticated/JWT E2E NOT RUN.
+**DEPLOY:** last pre-G5 known Production SHA `9c469b20f1604d0149102b0c86f83bef99a31403`; Pages parity for `15d57b3a1121296b8d14d4c5c99de83da382f2ac` = UNKNOWN.
+**REPORT:** `Reports/TASK_G6_OPERATION_UX_SIMPLIFICATION_REPORT.md`.
+**NEXT:** fix Test 40 separately; verify Pages deployment SHA; then browser acceptance for Owner, qualified Admin, Supervisor and Counter.
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G5 — Smart operation assignment from Admin Edit — SOURCE FIXED / E2E BLOCKED BY TEST 40 — 23 DEC 2026
 
 **Code HEAD:** `4300ad94eec54ee92385fe7a717692f180002b1e` on `main`; Admin blob `3eb51381852b999d95f0fb3af53c723fd2f1778b`.

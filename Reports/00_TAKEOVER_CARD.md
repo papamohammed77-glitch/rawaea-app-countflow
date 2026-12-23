@@ -5,18 +5,19 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G5 Smart operation assignment — searchable Supervisor/team/counter pickers and manager assignment-only mode (23 Dec 2026).
-- **CODE HEAD:** `4300ad94eec54ee92385fe7a717692f180002b1e` on `main`; Admin blob `3eb51381852b999d95f0fb3af53c723fd2f1778b`.
-- **ROOT CAUSES:** prior native multi-select controls had no search and were not discoverable; Admin Edit open/save were Owner-only although assignment RPCs accept authorized project Admins.
-- **UI FIX:** smart search for Supervisor (name/username), Counter teams (name/code), direct counters (name/username); selected chips; Supervisor clear.
-- **PERMISSIONS:** non-Owner with `canSetOperationSupervisor(project)` receives assignment-only mode; other operation fields disabled, delete hidden, owner-only operation update/settings RPCs skipped. Server-side assignment RPC permission checks remain authoritative.
-- **DB:** read-only verification only; no DDL/DML/RPC/RLS/GRANT/migration changes.
-- **TEST:** Test 321/322/323 PASS; Edge type-check PASS; Counter Playwright discovery PASS. Quality Gate `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter Quality `51439473328`: 335/336 PASS, only Test 40 `itemCostPanel` fails; Playwright discovery and Chromium PASS; Counter browser E2E skipped.
-- **E2E:** Quality Gate skipped Browser E2E because Test 40 failed. Authenticated browser/JWT E2E = NOT RUN.
-- **DEPLOY:** last verified Production SHA before this fix = `9c469b20f1604d0149102b0c86f83bef99a31403`; current code SHA parity UNKNOWN.
-- **REPORT:** `Reports/TASK_G5_SMART_ASSIGNMENT_PICKERS_REPORT.md`.
-- **NEXT:** verify Pages deploy SHA; fix Test 40 in Items separately; then Owner + authorized Admin + Supervisor + Counter acceptance.
+- **LAST LVE:** G6 Operation UX simplification — unified assignment workspace, read-only details, progressive disclosure (23 Dec 2026).
+- **CODE HEAD:** `15d57b3a1121296b8d14d4c5c99de83da382f2ac` on `main`; Admin blob `e310c8d9dd915ab764555ce1c0f18d38ebb7ca16`.
+- **ROOT CAUSES:** duplicate assignment controls across details/Edit; edit form mixed basic fields, assignment, advanced settings and delete; long always-visible filters and unbounded picker output.
+- **UI FIX:** focused search/status, optional advanced filters, concise operation table, read-only details with one Edit/assignment route, structured Edit sections, collapsed advanced settings, sensitive delete zone, exports/import/reconciliation in tools, removable searchable chips and 40-result cap.
+- **PERMISSIONS:** Owner full Edit. Qualified project Admin sees assignment-only workspace. Team/counter editing still requires existing team-management permission; existing RPC checks remain authoritative. Hidden required inputs no longer block assignment-only submission.
+- **DB:** no DDL/DML/schema/migration/RPC/RLS/GRANT/Auth changes; no QA fixture writes or deletions.
+- **TEST:** G6 Test 324 PASS. Quality run `51443909251`: 336/337 PASS; only Test 40 `itemCostPanel` fails; Edge type-check PASS. Counter run `51443909192`: 336/337 PASS; same Test 40 only failure; Playwright discovery and Chromium install PASS.
+- **E2E:** Quality build + Playwright + production-browser steps skipped due Test 40. Counter browser E2E skipped. Authenticated/JWT E2E NOT RUN.
+- **DEPLOY:** last pre-G5 known Production SHA `9c469b20f1604d0149102b0c86f83bef99a31403`; current Pages parity with `15d57b3a1121296b8d14d4c5c99de83da382f2ac` UNKNOWN.
+- **REPORT:** `Reports/TASK_G6_OPERATION_UX_SIMPLIFICATION_REPORT.md`.
+- **NEXT:** fix Test 40 separately; verify Pages deploy SHA; then Owner + qualified Admin + Supervisor + Counter browser acceptance.
 - **Last Updated By:** Lead CTO — 2026-12-23.
+
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
