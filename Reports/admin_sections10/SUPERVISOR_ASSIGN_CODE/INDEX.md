@@ -25,3 +25,12 @@
 - `countflow.html`: `e490827c7354d8000623c76574ac1c47238a0ce2`
 
 All source-dump files are at most 200 lines.
+
+
+## G5 Follow-up — current Admin settings/team-access source
+
+- Follow-up commit: `96b76de4c79621403896d7e18e1ed888d669bf85`.
+- Current Admin source blob after the follow-up: `83a9ca3a3e88253860b12611e46d48d1ef5e1e90`.
+- `code_04_admin_settings_and_team_access_followup.md`: verbatim excerpts from the current Admin source (under 200 lines); includes advanced-setting projections, operations-register team action, detail expansion, and Edit hydration.
+- Follow-up report: `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`.
+- The original `code_01`–`code_03h` files remain the historical G5 source/DB snapshot; use `code_04` for the follow-up UI path.

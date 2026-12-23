@@ -1,3 +1,22 @@
+## G5 FOLLOW-UP — Admin operation settings + team access — SOURCE FIXED / CI PARTIAL — 23 DEC 2026
+
+**Base:** `b965f95ce1dbe908a087d46ddfc504b0148c0223` (`main`).  
+**Code commit:** `96b76de4c79621403896d7e18e1ed888d669bf85`.  
+**Current Admin blob:** `83a9ca3a3e88253860b12611e46d48d1ef5e1e90`.  
+**Regression root cause:** `loadProjectData()` and `loadGlobalOperations()` dropped the five advanced settings from their session projections; Edit reused a stale global session instead of the refreshed project row; checkbox hydration treated missing values as false; three UI defaults lost `checked`. The settings RPC already received `p_allow_unknown_products`; no RPC defect was found.  
+**Fix:** Restored advanced projections; re-fetches and merges the authoritative project session before Edit hydration; defaults unknown products on for new/edit forms while preserving explicit stored false; adds an explicit Operations-register action to open the operation detail with team-management section expanded. Existing preview and Edit actions remain separate.  
+**Team visibility:** Detail pane already showed Supervisor, assigned teams and Counter roster; new register action makes it discoverable. Edit page explains that team-created counters are managed in team details and direct members are shown separately.  
+**DATABASE:** `allow_unknown_products` is boolean NOT NULL DEFAULT false; `count_update_operation_settings_v1` is SECURITY INVOKER with Owner/planned-operation guard. Supervisor/team RPC and RLS contracts remain unchanged; no DDL/DML/RLS/GRANT/RPC change.  
+**TESTS/CI:** Test 322 PASS; Test 62 PASS; both workflows 333/334 PASS with only test 40 `itemCostPanel` failing (Items/cost-editor regression outside this task). Quality run 51408370548 (#1471); Counter run 51408370574 (#712). Playwright/Browser steps skipped after Unit failure.  
+**QA:** No QA fixtures created in this follow-up; read-only core QA_G5 client/project/location/session counts = 0. Prior G5 report contains full QA cleanup proof.  
+**BROWSER:** Real HTTP JWT/browser E2E and Owner CLICK_OK remain UNKNOWN / NOT RUN. Checklist is in `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`.  
+**OTHER:** GitHub API reported repository visibility `public` at this check; no visibility change made. Cloudflare deployment parity with the new code SHA is UNKNOWN. Edit multi-RPC save remains non-atomic and is documented as a separate P2.  
+**SOURCE PACK:** `Reports/admin_sections10/SUPERVISOR_ASSIGN_CODE/code_04_admin_settings_and_team_access_followup.md` plus updated INDEX.  
+**Next:** Owner executes CLICK_OK (true/false persistence, team roster, Supervisor Today, Counter Today); separate P1 task for Items `itemCostPanel`.  
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G5 — Supervisor & Counter assignment fix — CODE FIXED / SQL VERIFIED — 23 DEC 2026
 
 **Base:** G4 HEAD `13b5747915a196aeb2e71fcee99d353c4988df37` (`main`).  

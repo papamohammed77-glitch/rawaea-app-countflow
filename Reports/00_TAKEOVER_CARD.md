@@ -5,16 +5,20 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G5 — Admin Operation Edit Supervisor assignment UI fixed; Supervisor/Counter team assignment and replacement verified with QA_G5 SQL-subject simulation.
-- **ROOT CAUSE:** `MISSING_UI` — Admin «تعديل العملية» had no Supervisor field/save RPC; the separate detail panel did not close the Edit workflow.
-- **FIX:** `countflow-admin.html` adds project-scoped eligible Supervisor selection and save/clear through existing `count_set_session_supervisor`; no RPC/RLS/DDL or other-app changes.
-- **FIELD REPORT:** `Reports/TASK_G5_ASSIGNMENT_FIX_REPORT.md`; browser JWT/E2E UNKNOWN, Owner CLICK_OK required.
-- **DIAGNOSIS:** `Reports/admin_sections10/SUPERVISOR_ASSIGN_DIAGNOSIS.md`.
-- **SOURCE DUMP:** `Reports/admin_sections10/SUPERVISOR_ASSIGN_CODE/` — 10 source files, each ≤200 lines; Admin, Supervisor, Counter and exact DB RPC/helper definitions.
-- **QA:** Supervisor assignment, Counter team, mission add/remove, A→B replacement and Counter Today lookup passed under simulated authenticated subjects; all QA_G5_ rows/audit/auth-user counts = 0.
-- **CI:** G5 source tests 2/2 PASS; full suite 331/334 PASS, 3 unrelated Items/security/G2 assertions fail; Browser E2E did not run.
-- **COMMITS:** `d978e855a8dc96b2a585614c7e39da4925c7dd0f`, `dcb36cd05cdb75900a64e179b84a7f63fc231ec7`, `8914cc0e0fb2843dce0ed383cc90fbc1035af582`; final closeout commit follows.
-- **NEXT STEP:** Owner executes CLICK_OK in Admin, Supervisor and Counter; do not declare visual acceptance until confirmed.
+- **LAST LVE:** G5 Follow-up — Admin operation settings persistence + direct team access (23 Dec 2026).
+- **CODE HEAD:** `96b76de4c79621403896d7e18e1ed888d669bf85` on `main`; Admin blob `83a9ca3a3e88253860b12611e46d48d1ef5e1e90`.
+- **ROOT CAUSE 1:** both Admin session projections omitted five advanced settings; Edit retained a stale global session; checkbox hydration treated missing data as false; the three unknown-product checkboxes lost their checked default. Existing settings RPC already had the correct boolean parameter.
+- **ROOT CAUSE 2:** the operation register exposed only «معاينة» and «تعديل»; the existing team roster/details pane had no direct row action.
+- **FIX:** restore the five selected columns in both projections, hydrate from the freshly loaded project session, default UI checkbox to checked while preserving stored false, and add «إدارة الفريق → فتح» to the operation row. The preview/edit actions remain intact.
+- **TEAM UX:** detail view shows Supervisor, teams and individual Counters with role/scope/status and add/remove controls. Edit explains team-created versus directly assigned members.
+- **DATABASE:** `allow_unknown_products boolean NOT NULL DEFAULT false`; settings RPC is SECURITY INVOKER with Owner/planned guard. Supervisor/team RPCs and RLS passed read-only contract inspection; no schema/RPC/RLS/GRANT change made.
+- **TEST/CI:** test 322 PASS; test 62 PASS; workflows 51408370548 (#1471) and 51408370574 (#712) each 333/334 PASS, only test 40 `itemCostPanel` fails in Items (out of scope). Browser E2E steps skipped after unit failure.
+- **QA:** no new fixture rows in follow-up; current read-only `QA_G5_` clients/projects/locations/sessions = 0. Full earlier G5 cleanup proof remains in the prior report.
+- **BROWSER:** real HTTP JWT and Owner CLICK_OK are UNKNOWN / NOT RUN. Checklist: `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`.
+- **DEPLOYMENT:** Cloudflare Production SHA parity = UNKNOWN. GitHub repository visibility was `public` at the latest check; no settings changed.
+- **OPEN:** Edit save still sequences multiple RPCs and is not atomic; tracked as separate P2. CI cost editor failure remains separate P1.
+- **REPORT:** `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`; follow-up excerpt `Reports/admin_sections10/SUPERVISOR_ASSIGN_CODE/code_04_admin_settings_and_team_access_followup.md`.
+- **NEXT:** Owner runs CLICK_OK for true/false persistence, team roster, Supervisor Today and Counter Today; handle `itemCostPanel` separately.
 - **Last Updated By:** Lead CTO — 2026-12-23.
 
 ## 1. BUSINESS (WHAT WE ARE)
