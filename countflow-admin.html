@@ -859,8 +859,12 @@
         <div class="field"><label for="operationEditsessionName">اسم العملية</label><input id="operationEditsessionName" required maxlength="160" placeholder="مثال: جرد يناير 2027 - فرع المعادي"></div>
         <div class="field"><label for="operationEdittaskBranchLocation">الفرع</label><select id="operationEdittaskBranchLocation" required><option value="">اختر الفرع</option></select></div>
         <div class="field"><label for="operationEditsessionStart">تاريخ البداية</label><input id="operationEditsessionStart" type="date" required></div>
-        <div class="field"><label for="operationEditsessionTeams">الفريق</label><select id="operationEditsessionTeams" class="cf-team-select" multiple size="3"></select><small class="hint">اختر فريقاً أو أكثر. لعرض أسماء العدادات وحالاتهم وتعديل الإسناد، افتح «إدارة الفريق» من سجل العمليات.</small></div>
-        <div class="field"><label for="operationEditSupervisor">المشرف المسؤول عن العملية</label><select id="operationEditSupervisor"><option value="">لا يوجد مشرف محدد</option></select><small class="hint">اختر مشرفاً نشطاً من عضويات هذا المشروع؛ سيظهر له التكليف في تطبيق المشرف بعد حفظ التعديلات.</small></div>
+        <div class="field">
+         <label for="operationEditSupervisor">المشرف المسؤول عن العملية</label>
+         <select id="operationEditSupervisor"><option value="">لا يوجد مشرف محدد</option></select>
+         <div class="actions"><button id="operationEditClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
+         <small id="operationEditSupervisorStatus" class="hint" role="status" aria-live="polite">اختر مشرفاً نشطاً أو اترك الاختيار فارغاً لإلغاء التكليف عند الحفظ.</small>
+        </div>
        </div>
        <p id="operationEdittaskWorkspaceNotice" class="hint" role="status" aria-live="polite">اختر فرعاً مسجلاً للعميل قبل حفظ المهمة.</p>
               <details class="cf-operation-extra" id="operationEditoperationCreateAdvanced">
@@ -877,9 +881,26 @@
         </div>
         <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
        </details>
-       <details class="cf-operation-assignment" id="operationEditoperationAdditionalMembers"><summary>إسناد أفراد إضافيين (اختياري)</summary>
-        <div class="field full"><label for="operationEditsessionTeam">أفراد إضافيون</label><select id="operationEditsessionTeam" class="cf-team-select" multiple size="4"></select><small class="hint">هذه القائمة للإسنادات الفردية المباشرة؛ أعضاء الفرق المسندة يظهرون في تفاصيل فريق العملية حتى لا تتكرر إدارتهم.</small></div>
-       </details>
+       <section id="operationEditTeamManagement" class="panel cf-operation-edit-team-management">
+        <div class="headrow"><div><h3>إدارة فريق العملية</h3><p class="hint">أضف أو افصل الفرق، وأضف أو أزل العدادات المسندين مباشرة إلى هذه العملية.</p></div></div>
+        <div class="fields">
+         <div class="field full">
+          <label for="operationEditsessionTeams">فرق العدادات المرتبطة بالعملية</label>
+          <select id="operationEditsessionTeams" class="cf-team-select" multiple size="6"></select>
+          <small class="hint">الفرق المحددة حالياً مرتبطة بالعملية. حدّد فريقاً نشطاً لإضافته، وألغِ تحديد فريق مرتبط لفصله عند الضغط على «حفظ التعديلات».</small>
+         </div>
+         <div class="field full">
+          <label>العدادون ضمن الفرق المرتبطة حالياً</label>
+          <div id="operationEditTeamRoster" class="tablewrap" aria-live="polite"><div class="empty">جار تحميل أعضاء الفرق المرتبطة…</div></div>
+          <small class="hint">هذه قائمة أعضاء الفرق نفسها، وليست الإسنادات الفردية المباشرة. فصل الفريق لا يحذف حسابات الأعضاء أو سجل العد.</small>
+         </div>
+         <div class="field full">
+          <label for="operationEditsessionTeam">العدادون المسندون مباشرة إلى العملية</label>
+          <select id="operationEditsessionTeam" class="cf-team-select" multiple size="8"></select>
+          <small class="hint">العناصر المحددة هي الإسنادات المباشرة الحالية. حدّد عداداً غير محدد لإضافته، أو ألغِ تحديد عداد لإزالته من العملية عند الحفظ. الإزالة تحفظ الحساب وعضوية المشروع وسجل العد.</small>
+         </div>
+        </div>
+       </section>
        <div class="actions"><button class="primary" type="submit">حفظ التعديلات</button><button id="operationEditCancel" class="soft" type="button">إلغاء والعودة</button></div>
        <p class="hint">التعديل لا يغيّر سجل العد السابق ولا يرحّل مخزوناً أو قيوداً مالية.</p>
       </form></div>
@@ -4120,6 +4141,20 @@ async function openOperationPreview(sessionId){
   $('operationEdittaskSiteHint').textContent=sites.length?'اختر الموقع الفرعي أو كامل الفرع.':'لا توجد مواقع فرعية معرفة لهذا الفرع.';
   $('operationEdittaskSiteLocation').disabled=!sites.length;
  }
+ function operationEditRenderTeamRoster(projectId,teamLinks,snapshots){
+  const teamIds=new Set((teamLinks||[]).map(link=>link.id));
+  const teamById=new Map((state.teamRows||[]).filter(row=>row.project_id===projectId).map(row=>[row.team_id,row]));
+  const memberById=new Map((state.members||[]).map(row=>[row.id,row]));
+  const rows=(snapshots||[]).filter(row=>teamIds.has(row.session_team_id)&&['assigned','active','paused','done'].includes(row.status));
+  $('operationEditTeamRoster').innerHTML=rows.length
+   ?'<table><thead><tr><th>الفريق</th><th>العداد</th><th>الدور</th><th>الحالة</th><th>مصدر الإسناد</th></tr></thead><tbody>'+rows.map(row=>{
+     const team=teamById.get((teamLinks.find(link=>link.id===row.session_team_id)||{}).team_id)||{};
+     const member=memberById.get(row.member_id)||{};
+     const label={assigned:'مسند',active:'يعمل',paused:'موقوف مؤقتاً',done:'مكتمل'}[row.status]||row.status;
+     return '<tr><td>'+esc(team.team_name||'فريق')+'</td><td><b>'+esc(member.display_name||member.username||'عضو')+'</b><span class="sub">'+esc(member.username||'')+'</span></td><td>'+esc(roleName(member.role,member.role_id))+'</td><td>'+esc(label)+'</td><td>'+esc(row.assignment_origin==='team_created'?'أنشأه إسناد الفريق':'إسناد سابق مرتبط بالفريق')+'</td></tr>';
+    }).join('')+'</tbody></table>'
+   :'<div class="empty">لا يوجد أعضاء حاليون ضمن الفرق المرتبطة بهذه العملية.</div>';
+ }
  function operationEditPopulateSelectableRows(projectId,selectedTeams,selectedMembers){
   const teams=(state.teamRows||[]).filter(row=>row.project_id===projectId);
   const selectedTeamOptions=teams.filter(row=>selectedTeams.has(row.team_id));
@@ -4159,11 +4194,11 @@ async function openOperationPreview(sessionId){
   if(links.error)throw links.error;if(assignments.error)throw assignments.error;
   const teamLinks=(links.data||[]).filter(row=>row.status==='active');
   const linkIds=teamLinks.map(row=>row.id);
-  const snapshots=linkIds.length?await db.from('count_session_team_members').select('assignment_id,member_id,assignment_origin,status').in('session_team_id',linkIds):{data:[],error:null};
+  const snapshots=linkIds.length?await db.from('count_session_team_members').select('session_team_id,assignment_id,member_id,assignment_origin,status').in('session_team_id',linkIds):{data:[],error:null};
   if(snapshots.error)throw snapshots.error;
-  const teamAssignmentIds=new Set((snapshots.data||[]).filter(row=>row.assignment_origin==='team_created').map(row=>row.assignment_id).filter(Boolean));
+  const teamAssignmentIds=new Set((snapshots.data||[]).filter(row=>['assigned','active','paused'].includes(row.status)).map(row=>row.assignment_id).filter(Boolean));
   const currentTeams=new Set(teamLinks.map(row=>row.team_id));
-  const currentMembers=new Set((assignments.data||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active'].includes(row.status)).map(row=>row.member_id));
+  const currentMembers=new Set((assignments.data||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active','paused'].includes(row.status)).map(row=>row.member_id));
   state.operationEditSession=session;
   state.operationEditCurrentTeams=new Set(currentTeams);
   state.operationEditCurrentManualMembers=new Set(currentMembers);
@@ -4189,6 +4224,7 @@ async function openOperationPreview(sessionId){
   operationEditSetField('operationEditsessionRequireImages',session.require_images===true);
   operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products!==false);
   operationEditPopulateSelectableRows(project.id,currentTeams,currentMembers);
+  operationEditRenderTeamRoster(project.id,teamLinks,snapshots.data||[]);
   const supervisorSelect=$('operationEditSupervisor');
   const supervisorCandidates=(state.allMembers||[]).filter(member=>member.project_id===project.id&&memberCanSupervise(member));
   const hasCurrentSupervisor=supervisorCandidates.some(member=>member.id===session.supervisor_member_id);
@@ -4196,18 +4232,33 @@ async function openOperationPreview(sessionId){
    ?'<option value="'+esc(session.supervisor_member_id)+'" disabled>المشرف الحالي غير متاح أو لم تعد عضويته مؤهلة</option>':'';
   supervisorSelect.innerHTML='<option value="">لا يوجد مشرف محدد</option>'+unavailableCurrentSupervisor+supervisorCandidates.map(member=>'<option value="'+esc(member.id)+'">'+esc(member.display_name||member.username||'مشرف')+' · '+esc(member.username||'')+'</option>').join('');
   supervisorSelect.value=session.supervisor_member_id||'';
-  supervisorSelect.disabled=!canSetOperationSupervisor(project.id)||!['planned','active','paused','review'].includes(session.status);
+  const canEditAssignments=['planned','active','paused','review'].includes(session.status);
+  supervisorSelect.disabled=!canSetOperationSupervisor(project.id)||!canEditAssignments;
+  const updateSupervisorEditStatus=()=>{
+   const selectedId=supervisorSelect.value||null;
+   const selectedMember=(state.allMembers||[]).find(member=>member.id===selectedId);
+   $('operationEditSupervisorStatus').textContent=selectedId
+    ?'سيتم إسناد العملية إلى: '+(selectedMember?.display_name||selectedMember?.username||'المشرف المحدد')+' عند حفظ التعديلات.'
+    :(session.supervisor_member_id?'سيتم إلغاء تكليف المشرف الحالي عند حفظ التعديلات.':'لا يوجد مشرف محدد لهذه العملية.');
+   $('operationEditClearSupervisor').disabled=!canSetOperationSupervisor(project.id)||!canEditAssignments||!selectedId;
+  };
+  supervisorSelect.onchange=updateSupervisorEditStatus;
+  $('operationEditClearSupervisor').onclick=()=>{supervisorSelect.value='';updateSupervisorEditStatus();};
+  updateSupervisorEditStatus();
+  const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id));
+  $('operationEditsessionTeams').disabled=!canManageTeam||!canEditAssignments;
+  $('operationEditsessionTeam').disabled=!canManageTeam||!canEditAssignments;
   const canEditSettings=session.status==='planned';
   $('operationEditMeta').textContent=(session.name||'عملية')+' · '+operationPreviewStatusLabel(session.status)+' · '+(canEditSettings?'كل الحقول المتاحة قابلة للتحرير':'بدأ العد؛ الحقول البنيوية والإعدادات مقفلة للحفاظ على سجل العد');
   $('operationEditNotice').textContent=canEditSettings
    ?'العميل ومساحة بياناته ثابتان. يمكن تحديث بيانات العملية وإسناد الفرق والأفراد.'
-   :'بدأت هذه العملية بالفعل. يمكن تعديل الاسم والتعليمات فقط؛ الفرع وموعد البداية والإعدادات لا تتغير بعد بدء العد. يمكن مراجعة الفريق وفق الصلاحيات الحالية.';
+   :'بدأت هذه العملية بالفعل. الحقول البنيوية والإعدادات مقفلة، لكن يمكنك إدارة المشرف وفريق العدادات ما دامت العملية قابلة للإسناد.';
   $('operationEditDelete').disabled=session.status!=='planned';
   const lockIds=['operationEdittaskBranchLocation','operationEdittaskSiteLocation','operationEditsessionStart','operationEditsessionEnd',
    'operationEditsessionOperationType','operationEditsessionOperationCode','operationEditsessionTimezone','operationEditsessionPriority',
    'operationEditsessionMode','operationEditsessionShowExpected','operationEditsessionCaptureImages','operationEditsessionRequireImages','operationEditsessionAllowUnknown'];
   lockIds.forEach(id=>{if($(id))$(id).disabled=!canEditSettings;});
-  if(!canEditSettings){$('operationEditsessionTeams').disabled=true;$('operationEditsessionTeam').disabled=true;}
+  if(!canEditAssignments){$('operationEditsessionTeams').disabled=true;$('operationEditsessionTeam').disabled=true;$('operationEditClearSupervisor').disabled=true;}
   $('operationEdittaskBranchLocation').addEventListener('change',()=>operationEditFillLocations($('operationEdittaskBranchLocation').value,''));
   activateTab('operation-edit');
  }

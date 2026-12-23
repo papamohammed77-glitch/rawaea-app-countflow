@@ -5642,6 +5642,29 @@ test("G2 Edit page copies a unique full form and wires Owner-only update, assign
  assert.match(admin,/count_team_unassign_from_session/);assert.match(admin,/count_assign_member_to_session/);
  assert.match(admin,/count_remove_member_from_session/);assert.match(admin,/count_delete_operation_v1/);
  assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\.platformOwner/);
+ assert.match(admin,/id="operationEditClearSupervisor"/);assert.match(admin,/id="operationEditSupervisorStatus"/);
+ assert.match(admin,/id="operationEditTeamManagement"/);assert.match(admin,/id="operationEditTeamRoster"/);
+ assert.match(admin,/operationEditRenderTeamRoster\\(/);assert.match(admin,/العدادون المسندون مباشرة إلى العملية/);assert.match(admin,/فرق العدادات المرتبطة بالعملية/);
+});
+
+test("G5 Edit exposes supervisor clear, linked team roster and direct counter assignment controls", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/id="operationEditSupervisor"/);
+ assert.match(admin,/id="operationEditClearSupervisor"/);
+ assert.match(admin,/supervisorSelect\.onchange=updateSupervisorEditStatus/);
+ assert.match(admin,/supervisorSelect\.value='';updateSupervisorEditStatus\(\)/);
+ assert.match(admin,/id="operationEditsessionTeams"[^>]*multiple/);
+ assert.match(admin,/id="operationEditsessionTeam"[^>]*multiple/);
+ assert.match(admin,/id="operationEditTeamRoster"/);
+ assert.match(admin,/function operationEditRenderTeamRoster\(projectId,teamLinks,snapshots\)/);
+ assert.match(admin,/select\('session_team_id,assignment_id,member_id,assignment_origin,status'\)/);
+ assert.match(admin,/count_team_assign_to_session/);
+ assert.match(admin,/count_team_unassign_from_session/);
+ assert.match(admin,/count_assign_member_to_session/);
+ assert.match(admin,/count_remove_member_from_session/);
+ assert.match(admin,/count_set_session_supervisor/);
+ assert.match(admin,/const canEditAssignments=\['planned','active','paused','review'\]\.includes\(session\.status\)/);
+ assert.doesNotMatch(admin,/id="operationEditoperationAdditionalMembers"/);
 });
 
 test("G2 Edit reloads persisted advanced settings and enables unknown products by default", () => {
