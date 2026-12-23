@@ -32,8 +32,10 @@
 - **PASS:** 20/20 تحققاً لعقد Test 40 والـRPC والـACL وحقول الواجهة.
 - **PASS:** تحليل نحوي للـinline JavaScript داخل `countflow-admin.html` (script واحد).
 - **PASS:** إضافة source regression test لزر مؤشرات الفريق.
-- **PENDING:** تشغيل كامل `node --test` وQuality/Counter workflows بعد الدفع.
-- **PENDING:** Playwright وProduction browser E2E والقبول المصادق عليه؛ لا أدّعي تنفيذها قبل صدور نتائج Actions وتوافر أسرار الاختبار.
+- **FIRST PUSH RESULT:** Quality run 51466010652 and Counter run 51466010651 both executed 338 unit/source tests: 337 PASS, 1 FAIL at test 153 (`Unified item editor delegates reserved unit metadata to the server normalizer`). Test 40 (`Owner can edit an audited purchase-cost snapshot...`) PASS; KPI event regression test 338 PASS.
+- **CORRECTION:** The restored editor originally placed `costDraft` on the same declaration line as `units`, so test 153 could not locate the `units` source block. The declaration is now split into two statements in source blob `5a4e73ba9446d4f34313f5c5580f6ad113663e90`; this restores the test's required contract without removing cost handling. Rerun is pending the follow-up push.
+- **PENDING:** Successful full `node --test` and Quality/Counter workflows after the follow-up push.
+- **SKIPPED ON FIRST PUSH:** Playwright/Counter browser E2E لم يبدأا لأن خطوة unit failed عند test 153؛ سيعاد تشغيلهما بعد نجاح unit. Production browser E2E والقبول المصادق عليه لم ينفذا بعد.
 - **PENDING:** تحقق تطابق نشر Cloudflare Pages مع commit الجديد.
 
 ## 5. الملفات/الأثر

@@ -5012,7 +5012,8 @@ async function saveItemFromEditor(event){
   const resolution=await resolveItemIdentity(barcode||clientBarcode,name,clientId,projectId,projectProductId,catalogId,sku,clientSku);
   if(resolution.status==='CONFLICT'){await showItemIdentityConflict();return;}
   const candidateId=resolution.catalog_product_id||catalogId||crypto.randomUUID();
-  const units=readItemUnits(baseUnit,barcode),costDraft=readItemCostDraft();
+  const units=readItemUnits(baseUnit,barcode);
+  const costDraft=readItemCostDraft();
   const file=$('itemImageFile').files?.[0]||null,currentImagePath=$('itemImagePath').value||null;
   const clearImage=!!state.itemImageCleared&&!file;
   if(file&&!state.platformOwner)throw new Error('رفع صورة الدليل العام متاح لمالك المنصة فقط.');

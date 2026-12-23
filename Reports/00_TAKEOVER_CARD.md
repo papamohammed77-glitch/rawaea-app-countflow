@@ -6,15 +6,15 @@
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 - **LAST LVE:** G6 Operations source inventory + recovery of the audited operation-scoped cost editor — 24 Dec 2026.
-- **MAIN BASE:** `036d3869add2f73ab6c730c6209be4ccbba62817`; this recovery is one new commit on `main` only.
-- **ADMIN SOURCE:** `0e10607e11d99233553f2dc0b8958bd58b9f1beb`; Owner-only operation cost panel restored; KPI modal button is now wired.
+- **MAIN BASE:** `036d3869add2f73ab6c730c6209be4ccbba62817`; the recovery changes remain on `main` only (no branch created).
+- **ADMIN SOURCE:** `5a4e73ba9446d4f34313f5c5580f6ad113663e90`; Owner-only operation cost panel restored; KPI modal button is now wired.
 - **ROOT CAUSE:** a later commit removed the cost editor UI and its migration source while Test 40 and the live Supabase migration remained. This caused the known 1-test CI failure.
 - **DATABASE:** migration `20261222182110` is already applied. The SQL file was restored to Git only; it was not rerun. Live RPC validates Owner, planned session, same project, and current UOM factor.
 - **SECURITY:** no direct table write, no DDL/DML, no RLS/GRANT/Auth/Storage change; no QA records.
 - **OPERATIONS INVENTORY:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`; 23 source extracts + INDEX = 24 files in `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/`.
 - **RPC AUDIT:** all 24 Operations RPCs exist, authenticated execute is allowed, anon is denied. Export Edge Function ACTIVE v19, JWT required.
 - **SOURCE QA:** 20/20 Test 40 contract checks PASS; embedded Admin JavaScript syntax PASS; new KPI handler regression test added.
-- **CI / E2E / DEPLOYMENT:** GitHub Actions, Playwright, authenticated production browser and Pages SHA parity remain unverified until post-push run results return. No PASS claim before platform evidence.
+- **CI / E2E / DEPLOYMENT:** First push Actions runs 51466010652 (Quality) and 51466010651 (Counter) both failed at test 153 only; 337/338 PASS. Test 40 and the added KPI test 338 both PASS. Root cause: combined units/costDraft declaration violated a source-contract boundary; it is split again in follow-up blob `5a4e73ba9446d4f34313f5c5580f6ad113663e90`. New push must rerun CI. Playwright/production browser E2E were skipped because the unit step failed; Pages SHA parity remains unverified.
 - **RESIDUAL:** Edit updates multiple RPCs sequentially; it is not a single atomic transaction. Reopen and review after any reported save error.
 - **REPORTS:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`; G6 report above.
 - **Last Updated By:** Lead CTO — 2026-12-24.

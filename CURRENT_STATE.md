@@ -1,7 +1,7 @@
 ## G6 RECOVERY — COST EDITOR REGRESSION RESTORED / OPERATIONS INVENTORY PUBLISHED — 24 DEC 2026
 
 - **Base main:** `036d3869add2f73ab6c730c6209be4ccbba62817`; العمل على `main` فقط.
-- **Admin source blob:** `0e10607e11d99233553f2dc0b8958bd58b9f1beb`. استعيدت لوحة تكلفة الشراء المقيدة بالعملية في محرر الصنف، وربطت بـRPC المالك المحمي دون direct table writes.
+- **Admin source blob:** `5a4e73ba9446d4f34313f5c5580f6ad113663e90`. استعيدت لوحة تكلفة الشراء المقيدة بالعملية في محرر الصنف، وربطت بـRPC المالك المحمي دون direct table writes.
 - **Root cause:** الواجهة وملف migration المصدرية أزيلا لاحقاً من Git مع بقاء Test 40 والمخطط المطبق في Supabase؛ تمت استعادة مصدر migration الموجود بالفعل دون إعادة تطبيقه.
 - **Operations gap:** ربط `operationTeamKpiOpen` إلى `openOperationTeamKpiModal()`، وإضافة source regression test.
 - **G6 inventory:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`; مجلد الشيفرة `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/` يحتوي 23 اقتباس مصدر + INDEX = 24 ملفاً.
