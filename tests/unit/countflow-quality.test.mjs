@@ -5644,7 +5644,7 @@ test("G2 Edit page copies a unique full form and wires Owner-only update, assign
  assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\.platformOwner/);
  assert.match(admin,/id="operationEditClearSupervisor"/);assert.match(admin,/id="operationEditSupervisorStatus"/);
  assert.match(admin,/id="operationEditTeamManagement"/);assert.match(admin,/id="operationEditTeamRoster"/);
- assert.match(admin,/operationEditRenderTeamRoster\\(/);assert.match(admin,/العدادون المسندون مباشرة إلى العملية/);assert.match(admin,/فرق العدادات المرتبطة بالعملية/);
+ assert.ok(admin.includes('function operationEditRenderTeamRoster('));assert.match(admin,/العدادون المسندون مباشرة إلى العملية/);assert.match(admin,/فرق العدادات المرتبطة بالعملية/);
 });
 
 test("G5 Edit exposes supervisor clear, linked team roster and direct counter assignment controls", () => {
