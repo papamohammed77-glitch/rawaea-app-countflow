@@ -4198,7 +4198,7 @@ async function openOperationPreview(sessionId){
   if(snapshots.error)throw snapshots.error;
   const teamAssignmentIds=new Set((snapshots.data||[]).filter(row=>['assigned','active','paused'].includes(row.status)).map(row=>row.assignment_id).filter(Boolean));
   const currentTeams=new Set(teamLinks.map(row=>row.team_id));
-  const currentMembers=new Set((assignments.data||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active','paused'].includes(row.status)).map(row=>row.member_id));
+  const currentMembers=new Set((assignments.data||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active'].includes(row.status)).map(row=>row.member_id));
   state.operationEditSession=session;
   state.operationEditCurrentTeams=new Set(currentTeams);
   state.operationEditCurrentManualMembers=new Set(currentMembers);

@@ -5664,6 +5664,8 @@ test("G5 Edit exposes supervisor clear, linked team roster and direct counter as
  assert.match(admin,/count_remove_member_from_session/);
  assert.match(admin,/count_set_session_supervisor/);
  assert.match(admin,/const canEditAssignments=\['planned','active','paused','review'\]\.includes\(session\.status\)/);
+ assert.match(admin,/filter\(row=>!teamAssignmentIds\.has\(row\.id\)&&\['assigned','active'\]\.includes\(row\.status\)\)/);
+ assert.match(admin,/filter\(row=>\['assigned','active','paused'\]\.includes\(row\.status\)\)\.map\(row=>row\.assignment_id\)/);
  assert.doesNotMatch(admin,/id="operationEditoperationAdditionalMembers"/);
 });
 
