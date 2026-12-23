@@ -269,14 +269,36 @@
 .cf-operation-detail-group>summary,.cf-operation-assignment>summary,.cf-operation-advanced>summary{cursor:pointer;font-weight:700;color:var(--navy);padding:4px 2px}
 .cf-operation-detail-group[open]>summary,.cf-operation-assignment[open]>summary{margin-bottom:14px}
 .cf-operation-assignment{margin:12px 0}
-.cf-operation-filters .cf-operation-inline-filters{display:grid;grid-template-columns:minmax(220px,2fr) minmax(140px,1fr) minmax(140px,1fr) repeat(2,minmax(125px,1fr)) auto;gap:10px;align-items:end}
+.cf-operation-filters .cf-operation-inline-filters{display:grid;grid-template-columns:minmax(240px,2fr) minmax(150px,.8fr) auto;gap:10px;align-items:end}
 .cf-operation-inline-filters .field{min-width:0}
 .cf-operation-inline-filters button{white-space:nowrap}
+.cf-operation-filter-advanced{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.cf-operation-filter-advanced>summary{cursor:pointer;color:var(--muted);font-size:12px;font-weight:800}
+.cf-operation-filter-advanced-fields{margin-top:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.cf-operation-row-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.cf-operation-row-actions button{padding:7px 10px;font-size:11px;white-space:nowrap}
+.cf-operation-edit-form{display:grid;gap:14px}
+.cf-operation-edit-section{margin:0}
+.cf-operation-edit-section .headrow{margin:0 0 14px}
+.cf-operation-edit-section .headrow h3{margin:0}
+.cf-operation-edit-notice{margin:0;padding:11px 14px;border:1px solid var(--primary,#bfdbfe);border-radius:12px;background:var(--primary-soft,#eff6ff);color:var(--primary,#1e40af);font-size:12px;line-height:1.8}
+.cf-operation-edit-assignment-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.cf-operation-edit-assignment-grid>.field{min-width:0;padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-soft,var(--panel))}
+.cf-operation-edit-supervisor{padding:12px;border:1px solid var(--line);border-radius:13px;background:var(--surface-soft,var(--panel))}
+.cf-operation-edit-roster{max-height:260px;overscroll-behavior:contain}
+.cf-operation-edit-actions{position:sticky;bottom:8px;z-index:10;justify-content:flex-start;margin:0;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--panel,rgba(255,255,255,.96));backdrop-filter:blur(8px);box-shadow:0 8px 28px rgba(15,23,42,.1)}
+.cf-operation-danger-zone{padding:12px 14px;border:1px solid var(--red,#fecaca);border-radius:13px;background:var(--panel)}
+.cf-operation-danger-zone>summary{cursor:pointer;color:var(--red);font-weight:800}
+.cf-operation-danger-zone[open]>summary{margin-bottom:10px}
+.cf-operation-danger-zone p{margin:0 0 10px}
+@media(max-width:1050px){.cf-operation-filters .cf-operation-inline-filters{grid-template-columns:minmax(0,1fr) minmax(140px,.65fr) auto}}
+@media(max-width:760px){.cf-operation-detail-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.cf-operation-edit-assignment-grid{grid-template-columns:1fr}.cf-operation-filter-advanced-fields{grid-template-columns:1fr}}
+@media(max-width:650px){.cf-operation-filters .cf-operation-inline-filters{grid-template-columns:1fr}.cf-operation-row-actions{min-width:210px}.cf-operation-row-actions button{flex:1}.cf-operation-edit-actions button{flex:1}}
 #operationDetailClose{margin-inline-start:auto}
 .cf-operation-detail-dialog{width:min(1180px,calc(100vw - 24px));max-width:1180px;max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain}
 #operationDetail{display:grid;gap:12px}
 #operationDetail .panel{margin:0}
-.cf-operation-detail-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.cf-operation-detail-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:14px}
 .cf-operation-detail-facts>div{display:grid;gap:4px;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface-soft,var(--panel))}
 .cf-operation-detail-facts small{font-size:11px;color:var(--muted)}
 .cf-operation-detail-facts strong{font-size:13px;overflow-wrap:anywhere}
@@ -289,7 +311,7 @@
 .cf-operation-progress-cell .track span{display:block;height:100%;background:var(--teal);border-radius:inherit}
 .cf-operation-create-essential .field{min-width:0}
 @media(max-width:760px){.cf-operation-detail-facts{grid-template-columns:1fr}.cf-operation-detail-dialog{width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}}
-@media(max-width:1050px){.cf-operation-filters .cf-operation-inline-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1050px){.cf-operation-filters .cf-operation-inline-filters{grid-template-columns:minmax(0,1fr) minmax(140px,.65fr) auto}}
 @media(max-width:650px){.cf-operation-filters .cf-operation-inline-filters{grid-template-columns:1fr}}
 #itemsTable tbody tr[data-open-project-product]{cursor:pointer}
 #itemsTable tbody tr[data-open-project-product]:hover{background:rgba(37,99,235,.045)}
@@ -394,7 +416,11 @@
 .cf-assignment-option-main strong{font-size:14px}
 .cf-assignment-option-main small{color:var(--muted,#64748b)}
 .cf-assignment-selected{display:flex;flex-wrap:wrap;gap:6px;min-height:4px;margin:7px 0}
-.cf-assignment-chip{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:var(--primary-soft,#eff6ff);color:var(--primary,#1d4ed8);font-size:12px}
+.cf-assignment-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 9px;border:1px solid var(--primary,#bfdbfe);border-radius:999px;background:var(--primary-soft,#eff6ff);color:var(--primary,#1d4ed8);font-size:12px;cursor:pointer}
+.cf-assignment-chip:hover{background:var(--primary-soft,#dbeafe);transform:none}
+.cf-assignment-chip:focus-visible{outline:2px solid var(--primary,#2563eb);outline-offset:2px}
+.cf-assignment-chip [aria-hidden="true"]{font-size:15px;font-weight:900}
+.cf-assignment-results{max-height:230px}
 .cf-assignment-empty{padding:12px;color:var(--muted,#64748b);text-align:center}
 .cf-assignment-readonly{padding:12px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;color:var(--muted,#64748b)}
 </style>
@@ -800,52 +826,41 @@
      <div class="headrow"><div><h2>إدارة العمليات</h2></div><div class="actions"><button id="newOperationButton" data-operation-manage class="primary" type="button"><i class="fa-solid fa-plus" aria-hidden="true"></i> مهمة جديدة</button><button id="refreshOperations" class="soft" type="button">تحديث</button></div></div>
      
      <div class="panel cf-operation-filters">
- <div class="fields cf-operation-inline-filters">
-  <div class="field"><label for="operationSearch">بحث بالعميل أو الفرع أو اسم العملية أو الكود</label><input id="operationSearch" type="search" autocomplete="off" placeholder="اكتب اسم العميل أو العملية أو الفرع…"></div>
-  <div class="field"><label for="operationStatus">الحالة</label><select id="operationStatus"><option value="">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div>
-  <div class="field"><label for="operationTypeFilter">نوع الجرد</label><select id="operationTypeFilter"><option value="">كل الأنواع</option><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق</option><option value="other">أخرى</option></select></div>
-  <div class="field"><label for="operationFrom">من تاريخ الإنشاء</label><input id="operationFrom" type="date"></div>
-  <div class="field"><label for="operationTo">إلى تاريخ الإنشاء</label><input id="operationTo" type="date"></div>
-  <div class="field"><label>&nbsp;</label><button id="resetOperationFilters" type="button" class="soft">مسح المرشحات</button></div>
- </div>
-</div>
+      <div class="fields cf-operation-inline-filters">
+       <div class="field"><label for="operationSearch">بحث في العمليات</label><input id="operationSearch" type="search" autocomplete="off" placeholder="اسم العملية أو العميل أو الفرع أو الكود…"></div>
+       <div class="field"><label for="operationStatus">الحالة</label><select id="operationStatus"><option value="">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div>
+       <div class="field"><button id="resetOperationFilters" type="button" class="soft">مسح البحث والمرشحات</button></div>
+      </div>
+      <details class="cf-operation-filter-advanced">
+       <summary>مرشحات إضافية</summary>
+       <div class="fields cf-operation-filter-advanced-fields">
+        <div class="field"><label for="operationTypeFilter">نوع الجرد</label><select id="operationTypeFilter"><option value="">كل الأنواع</option><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق</option><option value="other">أخرى</option></select></div>
+        <div class="field"><label for="operationFrom">من تاريخ البداية</label><input id="operationFrom" type="date"></div>
+        <div class="field"><label for="operationTo">إلى تاريخ البداية</label><input id="operationTo" type="date"></div>
+       </div>
+      </details>
+     </div>
 <div class="panel"><div class="row"><h3 class="grow">العمليات</h3><span class="pill" id="operationResultCount">0 مهمة</span></div><p id="operationQaExclusionNotice" class="hint" aria-live="polite"></p><div id="operationsTable" class="tablewrap"><div class="empty">جار تحميل سجل العمليات…</div></div><div id="operationsPager" class="actions"></div></div>
      <div id="operationDetailModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="operationDetailTitle">
      <div class="dialog-card cf-modal-wide cf-operation-detail-dialog">
       <div id="operationDetail">
       <div class="panel">
-       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق</button><button id="operationTeamManageOpen" type="button" class="soft">إدارة الفريق</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">CSV</button></div></div>
+       <div class="headrow"><div><h3 id="operationDetailTitle">تفاصيل المهمة</h3><div class="hint" id="operationDetailMeta"></div></div><div class="actions"><button id="operationDetailClose" type="button" class="soft">إغلاق</button><button id="operationEditAssignmentOpen" type="button" class="primary">تعديل الإسناد</button><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات الفريق</button><button id="previewOperation" type="button" class="soft">معاينة / طباعة</button></div></div>
        <div class="grid"><div class="stat"><small>عمليات العد</small><strong id="operationEntryCount">0</strong></div><div class="stat"><small>أفراد المهمة</small><strong id="operationTeamCount">0</strong></div><div class="stat"><small>الأصناف النشطة</small><strong id="operationProductCount">0</strong></div><div class="stat"><small>تغطية الأصناف</small><strong id="operationCoverage">—</strong></div></div>
        <div class="cf-operation-progress" aria-live="polite"><div class="headrow"><strong>تقدم الأصناف</strong><span id="operationProgressLabel">—</span></div><div class="cf-operation-progress-track"><span id="operationProgressBar" style="width:0%"></span></div><small id="operationProgressCaption">يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.</small></div>
        <div class="cf-operation-detail-facts">
         <div><small>الفرع</small><strong id="operationDetailBranch">—</strong></div>
         <div><small>المواعيد</small><strong id="operationDetailSchedule">—</strong></div>
-        <div><small>الفريق</small><strong id="operationDetailTeam">جار تحميل بيانات الفريق…</strong></div>
+        <div><small>المشرف</small><strong id="operationDetailSupervisor">جار تحميل البيانات…</strong></div>
+        <div><small>فرق العدادات</small><strong id="operationDetailTeam">جار تحميل بيانات الفريق…</strong></div>
        </div>
       </div>
       <div class="panel hidden" id="sessionWorkflowPanel"><div id="sessionWorkflowContent"></div></div>
       <div class="panel" id="operationRecentPanel"><div class="headrow"><div><h3>آخر 10 عمليات مسح</h3></div><button id="refreshOperationRecent" type="button" class="soft">تحديث المسحات</button></div><div id="operationRecentEntries" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض أحدث المسحات.</div></div></div>
       <div class="panel" id="operationEntryLedger"><div class="headrow"><div><h3>سجل الأصناف التي تم جردها</h3></div><span class="pill" id="operationEntryPageLabel">لا توجد سجلات</span></div><div id="operationEntryTable" class="tablewrap" aria-live="polite"><div class="empty">اختر مهمة لعرض الأصناف.</div></div><div class="actions"><button id="operationEntriesPrev" type="button" class="soft" disabled>السابق</button><button id="operationEntriesNext" type="button" class="soft" disabled>التالي</button></div></div>
-      <details class="cf-operation-detail-group" id="operationManagementDetails"><summary>الفريق والاستيراد وإعدادات المهمة</summary>
-       <div class="split">
-       <div class="panel" id="operationSupervisorPanel">
-        <h3>المشرف المسؤول عن العملية</h3>
-        <div class="field"><label for="operationAddSupervisor">مشرف مرتبط بهذا التكليف</label><select id="operationAddSupervisor"><option value="">لا يوجد مشرف محدد</option></select></div>
-        <div class="actions"><button id="operationAssignSupervisor" type="button" class="primary">حفظ تكليف المشرف</button><button id="operationClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
-        <div id="operationSupervisorStatus" class="hint" style="margin-top:8px" aria-live="polite">لا يوجد مشرف محدد لهذه العملية.</div>
-       </div>
-       <div class="panel">
-        <h3>الفرق المسندة لهذه العملية</h3>
-        <div class="field"><label for="operationAddTeam">إضافة فريق جاهز</label><select id="operationAddTeam"><option value="">اختر فريقاً</option></select></div>
-        <button id="operationAssignTeam" type="button" class="primary">إسناد الفريق إلى العملية</button>
-        <div id="operationTeamAssignments" class="tablewrap" style="margin-top:12px"><div class="empty">لا توجد فرق مسندة.</div></div>
-        <hr style="margin:16px 0;border-color:var(--line)">
-        <h3>إسناد أفراد إضافيين</h3>
-        <div class="field"><label>إضافة مستخدم مسجل في التكليف</label><select id="operationAddMember"><option value="">اختر المستخدم</option></select></div>
-        <button id="operationAssignMember" type="button" class="soft">إضافة إلى العملية</button>
-        <div id="operationTeamList" class="tablewrap" style="margin-top:12px"><div class="empty">لا يوجد فريق مسند بعد.</div></div>
-       </div>
-       <div class="panel">
+      <details class="cf-operation-detail-group" id="operationManagementDetails">
+       <summary>الاستيراد والتقارير والتسوية</summary>
+       <div class="panel" id="operationImportPanel">
         <h3>استيراد جدول الأصناف</h3>
         <p class="hint">يرتبط الرصيد المرجعي بالعملية المحددة فقط ولا ينشئ حركة مخزون.</p>
         <input id="operationImportFile" type="file" accept=".csv,.xlsx,.xls,text/csv">
@@ -853,10 +868,13 @@
         <div id="operationImportPreview" class="hint" style="margin-top:10px"></div><div id="operationImportResult" class="hint"></div>
         <div id="operationImportHistory" class="tablewrap" style="margin-top:12px"></div><div id="operationImportDetails" style="margin-top:10px"></div>
        </div>
-      </div>
-      <div class="panel" data-owner-only><h3>ملفات التصدير السابقة</h3><div id="operationExportHistory" class="tablewrap"><div class="empty">لا توجد ملفات تصدير بعد.</div></div></div>
-      <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div>
-       </details>
+       <div class="panel" data-owner-only>
+        <h3>تصدير التقارير</h3>
+        <div class="actions"><button id="exportOperationXlsx" type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" type="button" class="soft">تصدير CSV</button></div>
+        <div id="operationExportHistory" class="tablewrap" style="margin-top:12px"><div class="empty">لا توجد ملفات تصدير بعد.</div></div>
+       </div>
+       <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div>
+      </details>       </details>
      </div>
      </div>
     </div>
@@ -866,67 +884,76 @@
     
     
     <section id="tab-operation-edit" class="section">
-     <div class="headrow"><div><h2>تعديل العملية</h2><p id="operationEditMeta" class="hint">تعديل بيانات العملية وإسناد فرقها وأفرادها.</p></div><div class="actions"><button id="operationEditBack" type="button" class="soft">← العودة إلى العمليات</button><button id="operationEditDelete" type="button" class="danger">حذف العملية</button></div></div>
-     <div class="panel"><p id="operationEditNotice" class="hint" role="status" aria-live="polite"></p><form id="operationEditForm">
+     <div class="headrow"><div><h2 id="operationEditTitle">تعديل العملية</h2><p id="operationEditMeta" class="hint">بيانات العملية وإسناد فريق التنفيذ.</p></div><div class="actions"><button id="operationEditBack" type="button" class="soft">← العودة إلى العمليات</button></div></div>
+     <form id="operationEditForm" class="cf-operation-edit-form">
+      <p id="operationEditNotice" class="cf-operation-edit-notice" role="status" aria-live="polite"></p>
+      <section id="operationEditBasicSection" class="panel cf-operation-edit-section">
+       <div class="headrow"><div><h3>بيانات العملية</h3><p class="hint">المعلومات الأساسية التي تحدد نطاق ومواعيد المهمة.</p></div><span id="operationEditStatus" class="pill">—</span></div>
        <div class="fields cf-operation-create-essential">
         <div class="field"><label for="operationEdittaskClient">العميل</label><select id="operationEdittaskClient" required></select></div>
         <div class="field"><label for="operationEditsessionName">اسم العملية</label><input id="operationEditsessionName" required maxlength="160" placeholder="مثال: جرد يناير 2027 - فرع المعادي"></div>
         <div class="field"><label for="operationEdittaskBranchLocation">الفرع</label><select id="operationEdittaskBranchLocation" required><option value="">اختر الفرع</option></select></div>
         <div class="field"><label for="operationEditsessionStart">تاريخ البداية</label><input id="operationEditsessionStart" type="date" required></div>
+        <div class="field full"><label for="operationEditsessionInstructions">تعليمات فريق التنفيذ</label><input id="operationEditsessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة وواضحة لفريق التنفيذ"></div>
+       </div>
+       <p id="operationEdittaskWorkspaceNotice" class="hint" role="status" aria-live="polite">نطاق العميل والفرع يحددان بيانات هذه العملية.</p>
+      </section>
+      <section id="operationEditTeamManagement" class="panel cf-operation-edit-section cf-operation-edit-team-management">
+       <div class="headrow"><div><h3>فريق التنفيذ والإسناد</h3><p class="hint">حدد مشرفاً مسؤولاً، ثم اربط الفرق وأضف العدادات المباشرين عند الحاجة.</p></div></div>
+       <div class="field full cf-operation-edit-supervisor">
+        <label for="operationEditSupervisorSearch">المشرف المسؤول عن العملية</label>
+        <input id="operationEditSupervisorSearch" type="search" autocomplete="off" placeholder="ابحث باسم المشرف أو اسم المستخدم…">
+        <div id="operationEditSupervisorSelected" class="cf-assignment-selected" aria-live="polite"></div>
+        <div id="operationEditSupervisorResults" class="cf-assignment-results" role="radiogroup" aria-label="المشرفون المؤهلون"></div>
+        <select id="operationEditSupervisor" hidden aria-hidden="true"><option value="">لا يوجد مشرف محدد</option></select>
+        <div class="actions"><button id="operationEditClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
+        <small id="operationEditSupervisorStatus" class="hint" role="status" aria-live="polite">اختر مشرفاً نشطاً أو اترك الاختيار فارغاً لإلغاء التكليف عند الحفظ.</small>
+       </div>
+       <div class="cf-operation-edit-assignment-grid">
         <div class="field">
-         <label for="operationEditSupervisorSearch">ابحث عن المشرف المسؤول</label>
-         <input id="operationEditSupervisorSearch" type="search" autocomplete="off" placeholder="ابحث باسم المشرف أو اسم المستخدم…">
-         <div id="operationEditSupervisorSelected" class="cf-assignment-selected" aria-live="polite"></div>
-         <div id="operationEditSupervisorResults" class="cf-assignment-results" role="radiogroup" aria-label="المشرفون المؤهلون"></div>
-         <select id="operationEditSupervisor" hidden aria-hidden="true"><option value="">لا يوجد مشرف محدد</option></select>
-         <div class="actions"><button id="operationEditClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
-         <small id="operationEditSupervisorStatus" class="hint" role="status" aria-live="polite">اختر مشرفاً نشطاً أو اترك الاختيار فارغاً لإلغاء التكليف عند الحفظ.</small>
+         <label for="operationEditTeamsSearch">فرق العدادات المرتبطة بالعملية</label>
+         <input id="operationEditTeamsSearch" type="search" autocomplete="off" placeholder="ابحث باسم الفريق أو الكود…">
+         <div id="operationEditTeamsSelected" class="cf-assignment-selected" aria-live="polite"></div>
+         <div id="operationEditTeamsResults" class="cf-assignment-results" role="group" aria-label="فرق العدادات"></div>
+         <select id="operationEditsessionTeams" class="cf-team-select" multiple hidden aria-hidden="true"></select>
+         <small class="hint">يمكن ربط أكثر من فريق. إزالة الاختيار تفصل الفريق عن هذه العملية فقط.</small>
+        </div>
+        <div class="field">
+         <label>أعضاء الفرق المرتبطة حالياً</label>
+         <div id="operationEditTeamRoster" class="tablewrap cf-operation-edit-roster" aria-live="polite"><div class="empty">جار تحميل أعضاء الفرق المرتبطة…</div></div>
+         <small class="hint">العدّادون هنا يتبعون فرقهم؛ لا يُدار إسنادهم الفردي من هذه القائمة.</small>
+        </div>
+        <div class="field full">
+         <label for="operationEditCountersSearch">إسناد عدادات مباشرة (خارج الفرق)</label>
+         <input id="operationEditCountersSearch" type="search" autocomplete="off" placeholder="ابحث باسم العداد أو اسم المستخدم…">
+         <div id="operationEditCountersSelected" class="cf-assignment-selected" aria-live="polite"></div>
+         <div id="operationEditCountersResults" class="cf-assignment-results" role="group" aria-label="العدادون المسندون مباشرة"></div>
+         <select id="operationEditsessionTeam" class="cf-team-select" multiple hidden aria-hidden="true"></select>
+         <small class="hint">إزالة عداد من هنا تفصل إسناده المباشر فقط، ولا تمس عضويته أو سجلاته أو أعضاء الفرق.</small>
         </div>
        </div>
-       <p id="operationEdittaskWorkspaceNotice" class="hint" role="status" aria-live="polite">اختر فرعاً مسجلاً للعميل قبل حفظ المهمة.</p>
-              <details class="cf-operation-extra" id="operationEditoperationCreateAdvanced">
-        <summary>خيارات متقدمة</summary>
-        <div class="fields">
-         <div class="field"><label for="operationEdittaskSiteLocation">الموقع داخل الفرع (اختياري)</label><select id="operationEdittaskSiteLocation" disabled><option value="">بدون تحديد — كامل الفرع</option></select><small class="hint" id="operationEdittaskSiteHint">اختر فرعاً قائماً أولاً لعرض المواقع التابعة له.</small></div>
-         <div class="field"><label for="operationEditsessionOperationType">نوع الجرد</label><select id="operationEditsessionOperationType"><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي / مفاجئ</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق ومراجعة</option><option value="other">أخرى</option></select></div>
-         <div class="field"><label for="operationEditsessionOperationCode">كود العملية</label><input id="operationEditsessionOperationCode" maxlength="40" pattern="[A-Za-z0-9_-]{2,40}"></div>
-         <div class="field"><label for="operationEditsessionTimezone">المنطقة الزمنية</label><select id="operationEditsessionTimezone"><option value="Africa/Cairo">القاهرة</option><option value="Asia/Riyadh">الرياض</option><option value="Asia/Dubai">دبي</option><option value="UTC">UTC</option></select></div>
-         <div class="field"><label for="operationEditsessionEnd">موعد النهاية (اختياري)</label><input id="operationEditsessionEnd" type="datetime-local"></div>
-         <div class="field"><label for="operationEditsessionPriority">الأولوية</label><select id="operationEditsessionPriority"><option value="1">حرجة</option><option value="2">عالية</option><option value="3" selected>عادية</option><option value="4">منخفضة</option><option value="5">لاحقاً</option></select></div>
-         <div class="field"><label for="operationEditsessionMode">طريقة العد</label><select id="operationEditsessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
-         <div class="field full"><label for="operationEditsessionInstructions">تعليمات العملية</label><input id="operationEditsessionInstructions" maxlength="2000" placeholder="تعليمات مختصرة لفريق التنفيذ"></div>
-        </div>
-        <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
-       </details>
-       <section id="operationEditTeamManagement" class="panel cf-operation-edit-team-management">
-        <div class="headrow"><div><h3>إدارة فريق العملية</h3><p class="hint">أضف أو افصل الفرق، وأضف أو أزل العدادات المسندين مباشرة إلى هذه العملية.</p></div></div>
-        <div class="fields">
-         <div class="field full">
-          <label for="operationEditTeamsSearch">فرق العدادات المرتبطة بالعملية — ابحث باسم الفريق أو الكود</label>
-          <input id="operationEditTeamsSearch" type="search" autocomplete="off" placeholder="ابحث باسم الفريق أو الكود…">
-          <div id="operationEditTeamsSelected" class="cf-assignment-selected" aria-live="polite"></div>
-          <div id="operationEditTeamsResults" class="cf-assignment-results" role="group" aria-label="فرق العدادات"></div>
-          <select id="operationEditsessionTeams" class="cf-team-select" multiple hidden aria-hidden="true"></select>
-          <small class="hint">اختر فريقاً أو أكثر. الفرق المحددة حالياً ستبقى مرتبطة، وإلغاء تحديد فريق يفصله عند حفظ التعديلات.</small>
-         </div>
-         <div class="field full">
-          <label>العدادون ضمن الفرق المرتبطة حالياً</label>
-          <div id="operationEditTeamRoster" class="tablewrap" aria-live="polite"><div class="empty">جار تحميل أعضاء الفرق المرتبطة…</div></div>
-          <small class="hint">هذه قائمة أعضاء الفرق نفسها، وليست الإسنادات الفردية المباشرة. فصل الفريق لا يحذف حسابات الأعضاء أو سجل العد.</small>
-         </div>
-         <div class="field full">
-          <label for="operationEditCountersSearch">العدادون المسندون مباشرة إلى العملية — ابحث لإضافة عداد أو استبعاده</label>
-          <input id="operationEditCountersSearch" type="search" autocomplete="off" placeholder="ابحث باسم العداد أو اسم المستخدم…">
-          <div id="operationEditCountersSelected" class="cf-assignment-selected" aria-live="polite"></div>
-          <div id="operationEditCountersResults" class="cf-assignment-results" role="group" aria-label="العدادون المسندون مباشرة"></div>
-          <select id="operationEditsessionTeam" class="cf-team-select" multiple hidden aria-hidden="true"></select>
-          <small class="hint">الاختيار المحدد يعني إسناداً مباشراً فعالاً. إزالة العداد تحفظ حسابه وعضويته وسجل العد، ولا تفصل أعضاء الفرق من هنا.</small>
-         </div>
-        </div>
-       </section>
-       <div class="actions"><button class="primary" type="submit">حفظ التعديلات</button><button id="operationEditCancel" class="soft" type="button">إلغاء والعودة</button></div>
-       <p class="hint">التعديل لا يغيّر سجل العد السابق ولا يرحّل مخزوناً أو قيوداً مالية.</p>
-      </form></div>
+      </section>
+      <details class="cf-operation-extra cf-operation-edit-advanced" id="operationEditoperationCreateAdvanced">
+       <summary>إعدادات تنفيذ الجرد المتقدمة</summary>
+       <div class="fields">
+        <div class="field"><label for="operationEdittaskSiteLocation">الموقع داخل الفرع (اختياري)</label><select id="operationEdittaskSiteLocation" disabled><option value="">كامل الفرع</option></select><small class="hint" id="operationEdittaskSiteHint">اختر فرعاً قائماً أولاً لعرض المواقع التابعة له.</small></div>
+        <div class="field"><label for="operationEditsessionOperationType">نوع الجرد</label><select id="operationEditsessionOperationType"><option value="full_inventory">جرد شامل</option><option value="cycle_count">جرد دوري</option><option value="spot_check">جرد جزئي / مفاجئ</option><option value="recount">إعادة جرد</option><option value="audit">تدقيق ومراجعة</option><option value="other">أخرى</option></select></div>
+        <div class="field"><label for="operationEditsessionOperationCode">كود العملية</label><input id="operationEditsessionOperationCode" maxlength="40" pattern="[A-Za-z0-9_-]{2,40}"></div>
+        <div class="field"><label for="operationEditsessionTimezone">المنطقة الزمنية</label><select id="operationEditsessionTimezone"><option value="Africa/Cairo">القاهرة</option><option value="Asia/Riyadh">الرياض</option><option value="Asia/Dubai">دبي</option><option value="UTC">UTC</option></select></div>
+        <div class="field"><label for="operationEditsessionEnd">موعد النهاية (اختياري)</label><input id="operationEditsessionEnd" type="datetime-local"></div>
+        <div class="field"><label for="operationEditsessionPriority">الأولوية</label><select id="operationEditsessionPriority"><option value="1">حرجة</option><option value="2">عالية</option><option value="3" selected>عادية</option><option value="4">منخفضة</option><option value="5">لاحقاً</option></select></div>
+        <div class="field"><label for="operationEditsessionMode">طريقة العد</label><select id="operationEditsessionMode"><option value="barcode">باركود</option><option value="mixed" selected>مختلط</option><option value="manual">يدوي</option></select></div>
+       </div>
+       <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
+      </details>
+      <div class="actions cf-operation-edit-actions"><button class="primary" type="submit">حفظ التعديلات</button><button id="operationEditCancel" class="soft" type="button">إلغاء والعودة</button></div>
+      <details id="operationEditDangerZone" class="cf-operation-danger-zone hidden">
+       <summary>إجراء حساس</summary>
+       <p class="hint">حذف العملية متاح للمالك فقط، وللعملية المخططة الخالية من السجلات المرتبطة.</p>
+       <button id="operationEditDelete" type="button" class="danger">حذف العملية</button>
+      </details>
+      <p class="hint">التعديل لا يغيّر سجل العد السابق ولا يرحّل مخزوناً أو قيوداً مالية.</p>
+     </form>
     </section>
 <section id="tab-operation-preview" class="section">
      <div class="headrow"><div><h2>سجل العد والفروقات</h2><p class="hint" id="operationPreviewMeta">صف واحد لكل صنف · الرصيد الدفتري للصنف · العدّ الفعلي حسب نطاق الفلترة.</p></div><button id="operationPreviewBack" type="button" class="soft">← العودة إلى العمليات</button></div>
@@ -3282,8 +3309,8 @@ function renderGlobalOperations(){
   const pageSize=50,totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
   state.operationPage=Math.min(state.operationPage,totalPages);
   const page=rows.slice((state.operationPage-1)*pageSize,state.operationPage*pageSize);
-  const cols=[['name','اسم العملية'],['client','العميل'],['status','الحالة'],['progress','التقدم'],['team','الفرق'],['date','التاريخ'],['teamDetails','إدارة الفريق'],['preview','👁'],['edit','✎']];
-  const head='<thead><tr>'+cols.map(([k,label])=>'<th><button type="button" class="link" data-sort-operation="'+k+'">'+label+(state.operationSort===k?(state.operationSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'</tr></thead>';
+  const cols=[['name','العملية'],['client','العميل'],['status','الحالة'],['progress','التقدم'],['team','الفرق'],['date','تاريخ البداية']];
+  const head='<thead><tr>'+cols.map(([k,label])=>'<th><button type="button" class="link" data-sort-operation="'+k+'">'+label+(state.operationSort===k?(state.operationSortAsc?' ↑':' ↓'):'')+'</button></th>').join('')+'<th>الإجراءات</th></tr></thead>';
   const body=page.map(x=>{
    const p=state.projects.find(v=>v.id===x.project_id)||{};
    const client=state.clients.find(c=>c.id===p.client_id)||{};
@@ -3291,7 +3318,7 @@ function renderGlobalOperations(){
    const progressMarkup=progress
     ?'<div class="cf-operation-progress-cell"><strong>'+progress.pct.toFixed(1)+'%</strong><span class="track" role="progressbar" aria-label="تقدم '+esc(x.name)+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+progress.pct.toFixed(1)+'"><span style="width:'+progress.pct.toFixed(1)+'%"></span></span><small>'+progress.counted.toLocaleString('ar-EG')+' / '+progress.total.toLocaleString('ar-EG')+' صنف</small></div>'
     :'<span class="hint" title="بيانات التقدم غير متاحة ضمن النطاق الحالي">—</span>';
-   return '<tr class="cf-operation-row"><td><b>'+esc(x.name||'عملية بدون اسم')+'</b></td><td>'+esc(client.name||p.name||'—')+'</td><td>'+statusPill(x.status)+'</td><td>'+progressMarkup+'</td><td>'+(teamCount===null?'—':teamCount.toLocaleString('ar-EG'))+'</td><td>'+date(x.planned_start_at||x.created_at)+'</td><td><button type="button" class="soft cf-operation-action" data-operation-team="'+esc(x.id)+'" aria-label="عرض تفاصيل العملية وإدارة الفريق" title="إدارة الفريق">فتح</button></td><td><button type="button" class="soft cf-operation-action" data-operation-preview="'+esc(x.id)+'" aria-label="معاينة سجل العد والفروقات" title="معاينة">👁</button></td><td><button type="button" class="soft cf-operation-action" data-operation-edit="'+esc(x.id)+'" aria-label="تعديل العملية" title="تعديل">✎</button></td></tr>';
+   return '<tr class="cf-operation-row"><td><b>'+esc(x.name||'عملية بدون اسم')+'</b>'+(x.operation_code?'<span class="sub">كود: '+esc(x.operation_code)+'</span>':'')+'</td><td>'+esc(client.name||p.name||'—')+'</td><td>'+statusPill(x.status)+'</td><td>'+progressMarkup+'</td><td>'+(teamCount===null?'—':teamCount.toLocaleString('ar-EG'))+'</td><td>'+date(x.planned_start_at||x.created_at)+'</td><td><div class="cf-operation-row-actions"><button type="button" class="soft" data-operation-details="'+esc(x.id)+'" aria-label="تفاصيل العملية">التفاصيل</button><button type="button" class="soft" data-operation-preview="'+esc(x.id)+'" aria-label="نتائج الجرد">النتائج</button><button type="button" class="primary" data-operation-edit="'+esc(x.id)+'" aria-label="تعديل العملية">تعديل</button></div></td></tr>';
   }).join('');
   const hasExplicitFilters=Boolean(q||status||typeFilter||from||to||state.operationOverviewSessionIds);
   const emptyMessage=!all.length
@@ -3299,7 +3326,7 @@ function renderGlobalOperations(){
    :(hasExplicitFilters?'لا توجد مهام تطابق المرشحات الحالية. امسح المرشحات لعرض السجل الكامل.':'لا توجد مهام ضمن نطاق الصلاحيات الحالي.');
   $('operationsTable').innerHTML=rows.length?'<table>'+head+'<tbody>'+body+'</tbody></table>':'<div class="empty">'+emptyMessage+'</div>';
   $('operationsPager').innerHTML='<span class="hint">صفحة '+state.operationPage+' من '+totalPages+' · '+rows.length.toLocaleString('ar-EG')+' مهمة</span><button class="soft" type="button" id="operationPrev" '+(state.operationPage<=1?'disabled':'')+'>السابق</button><button class="soft" type="button" id="operationNext" '+(state.operationPage>=totalPages?'disabled':'')+'>التالي</button>';
-     document.querySelectorAll('#operationsTable [data-operation-team]').forEach(button=>button.onclick=()=>openOperationTeamDetails(button.dataset.operationTeam).catch(error=>fail('تعذر فتح تفاصيل العملية وفريقها',error)));
+     document.querySelectorAll('#operationsTable [data-operation-details]').forEach(button=>button.onclick=()=>openOperationDetails(button.dataset.operationDetails).catch(error=>fail('تعذر فتح تفاصيل العملية وفريقها',error)));
      document.querySelectorAll('#operationsTable [data-operation-preview]').forEach(button=>button.onclick=()=>openOperationPreview(button.dataset.operationPreview).catch(error=>fail('تعذر فتح سجل العد والفروقات',error)));
    document.querySelectorAll('#operationsTable [data-operation-edit]').forEach(button=>button.onclick=()=>openOperationEdit(button.dataset.operationEdit).catch(error=>fail('تعذر فتح صفحة تعديل العملية',error)));
 document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
@@ -3442,13 +3469,14 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
   $('operationDetailBranch').textContent=[branch.name||'فرع غير محدد',site.name||'كامل الفرع'].join(' · ');
   $('operationDetailSchedule').textContent=schedule;
   $('operationDetailTeam').textContent='جار تحميل بيانات الفريق…';
+  const currentSupervisor=(state.allMembers||[]).find(member=>member.id===s.supervisor_member_id&&member.project_id===s.project_id);
+  $('operationDetailSupervisor').textContent=currentSupervisor?(currentSupervisor.display_name||currentSupervisor.username||'مشرف'):'لا يوجد مشرف محدد';
   $('operationManagementDetails').open=false;
   $('operationTeamKpiOpen').hidden=!Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id));
-  $('operationSupervisorPanel').classList.toggle('hidden',!canSetOperationSupervisor(s.project_id));
   const editable=['planned','active','paused','review'].includes(s.status);
-  const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)),canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
-  ['operationAddMember','operationAssignMember','operationAddTeam','operationAssignTeam'].forEach(id=>{const el=$(id);if(!el)return;el.disabled=!editable||!canManageTeam;el.classList.toggle('hidden',!canManageTeam);});
-  $('operationAddMember')?.closest('.field')?.classList.toggle('hidden',!canManageTeam);$('operationAddTeam')?.closest('.field')?.classList.toggle('hidden',!canManageTeam);
+  const canOpenEdit=Boolean(state.platformOwner||(editable&&canSetOperationSupervisor(s.project_id)));
+  $('operationEditAssignmentOpen').classList.toggle('hidden',!canOpenEdit);
+  const canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
   ['operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{const el=$(id);if(!el)return;el.disabled=!editable||!canManageOperation;el.classList.toggle('hidden',!canManageOperation);});
   $('operationPreviewImport')?.closest('.actions')?.classList.toggle('hidden',!canManageOperation);
   $('exportClientBalance').disabled=s.status!=='completed';
@@ -3456,13 +3484,8 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
   $('operationDetailClose').focus({preventScroll:true});
   await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationRecentEntries(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),loadSessionWorkflow(s.id)]);
  }
- async function openOperationTeamDetails(sessionId){
+ async function openOperationDetails(sessionId){
   await selectOperation(sessionId);
-  const details=$('operationManagementDetails');
-  if(!details)return;
-  details.open=true;
-  details.querySelector('summary')?.scrollIntoView({behavior:'smooth',block:'center'});
-  $('operationAddTeam')?.focus({preventScroll:true});
  }
 
  async function loadScopedOperationRows(table,columns,filterColumn,filterValue,orderColumn='id'){
@@ -3479,112 +3502,20 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
 
  async function loadOperationTeam(){
   const s=state.selectedSession;if(!s)return;
-  const [assignments,members,links,teamResult]=await Promise.all([
+  const [assignments,links,teamResult]=await Promise.all([
    loadScopedOperationRows('count_assignments','id,member_id,location_id,status,assigned_at','session_id',s.id,'assigned_at'),
-   loadScopedOperationRows('count_members','id,display_name,username,role,role_id,status','project_id',s.project_id,'display_name'),
-   db.from('count_session_teams').select('id,team_id,status,created_at,removed_at').eq('project_id',s.project_id).eq('session_id',s.id).order('created_at',{ascending:false}),
-   db.from('count_team_overview').select('*').eq('project_id',s.project_id).order('team_name')
+   db.from('count_session_teams').select('id,team_id,status,created_at').eq('project_id',s.project_id).eq('session_id',s.id).order('created_at',{ascending:false}),
+   db.from('count_team_overview').select('team_id,team_name,team_code,status,active_members,active_operations').eq('project_id',s.project_id).order('team_name')
   ]);
   if(links.error)throw links.error;if(teamResult.error)throw teamResult.error;
-  const linkIds=(links.data||[]).map(x=>x.id);
-  const snapshotResult=linkIds.length?await db.from('count_session_team_members').select('session_team_id,member_id,status').in('session_team_id',linkIds):{data:[],error:null};
-  if(snapshotResult.error)throw snapshotResult.error;
-  const snapshotCounts=new Map();
-  (snapshotResult.data||[]).forEach(x=>snapshotCounts.set(x.session_team_id,(snapshotCounts.get(x.session_team_id)||0)+1));
-  assignments.sort((a,b)=>String(b.assigned_at||'').localeCompare(String(a.assigned_at||'')));
-  const map=Object.fromEntries(members.map(x=>[x.id,x])),used=new Set(assignments.map(x=>x.member_id));
-  const canManage=Boolean(state.memberManageProjects?.has(s.project_id));
-  const canSetSupervisor=canSetOperationSupervisor(s.project_id);
-  const supervisorCandidates=(state.allMembers||[]).filter(m=>m.project_id===s.project_id&&memberCanSupervise(m));
-  $('operationAddSupervisor').innerHTML='<option value="">لا يوجد مشرف محدد</option>'+supervisorCandidates.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.display_name||m.username||'مشرف')+' · '+esc(m.username||'')+'</option>').join('');
-  $('operationAddSupervisor').value=supervisorCandidates.some(m=>m.id===s.supervisor_member_id)?s.supervisor_member_id:'';
-  $('operationAddSupervisor').disabled=!canSetSupervisor||!['planned','active','paused','review'].includes(s.status);
-  $('operationAssignSupervisor').disabled=!canSetSupervisor||!['planned','active','paused','review'].includes(s.status);
-  $('operationClearSupervisor').disabled=!canSetSupervisor||!s.supervisor_member_id||!['planned','active','paused','review'].includes(s.status);
-  const currentSupervisor=supervisorCandidates.find(m=>m.id===s.supervisor_member_id);
-  $('operationSupervisorStatus').textContent=currentSupervisor
-    ?'المشرف الحالي: '+(currentSupervisor.display_name||currentSupervisor.username||'مشرف')
-    :(s.supervisor_member_id?'المشرف الحالي غير موجود ضمن العضويات النشطة.':'لا يوجد مشرف محدد لهذه العملية.');
-  $('operationAddMember').innerHTML='<option value="">اختر مستخدماً متاحاً</option>'+members.filter(m=>memberCanCount(m)&&!used.has(m.id)).map(m=>'<option value="'+esc(m.id)+'">'+esc(m.display_name)+' · '+esc(m.username)+' · '+esc(roleName(m.role,m.role_id))+'</option>').join('');
-  $('operationAddMember').disabled=!canManage||!['planned','active','paused','review'].includes(s.status);
-  $('operationAssignMember').disabled=!canManage||!['planned','active','paused','review'].includes(s.status);
-  $('operationTeamCount').textContent=used.size.toLocaleString('ar-EG');
-  const overviewTeams=teamResult.data||[];
-  const teams=overviewTeams.length?overviewTeams:(state.allTeams||[]).filter(team=>team.project_id===s.project_id).map(team=>({team_id:team.id,team_name:team.name,team_code:team.code,active_members:0,active_operations:0}));
-  const activeLinks=(links.data||[]).filter(x=>x.status==='active');
-  const assignedTeamIds=new Set(activeLinks.map(x=>x.team_id));
-  const activeTeamNames=activeLinks.map(link=>teams.find(team=>team.team_id===link.team_id)?.team_name).filter(Boolean);
-  $('operationDetailTeam').textContent=activeTeamNames.length
-   ?activeTeamNames.join('، ')+' · '+activeTeamNames.length.toLocaleString('ar-EG')+' فريق'
-   :'لا توجد فرق مسندة لهذه العملية.';
-  $('operationAddTeam').innerHTML='<option value="">اختر فريقاً</option>'+teams.filter(t=>t.status==='active'&&!assignedTeamIds.has(t.team_id)).map(t=>'<option value="'+esc(t.team_id)+'">'+esc(t.team_name)+' · '+esc(t.team_code)+' · '+Number(t.active_members||0)+' عضو</option>').join('');
-  $('operationAddTeam').disabled=!canManage||!['planned','active','paused','review'].includes(s.status);
-  $('operationAssignTeam').disabled=!canManage||!['planned','active','paused','review'].includes(s.status);
-  $('operationTeamAssignments').innerHTML=(links.data||[]).length?'<table><thead><tr><th>الفريق</th><th>أعضاء لقطة الإسناد</th><th>عمليات نشطة للفريق</th><th>حالة الإسناد</th><th>تاريخ الإسناد</th><th>الإجراء</th></tr></thead><tbody>'+(links.data||[]).map(link=>{
-   const t=teams.find(x=>x.team_id===link.team_id)||{};
-   const action=canManage&&link.status==='active'&&['planned','active','paused','review'].includes(s.status)?'<button type="button" class="danger" data-unassign-operation-team="'+esc(link.team_id)+'">فصل الفريق</button>':'—';
-   return '<tr><td><b>'+esc(t.team_name||link.team_id)+'</b><span class="sub">'+esc(t.team_code||'')+'</span></td><td>'+Number(snapshotCounts.get(link.id)||0)+'</td><td>'+Number(t.active_operations||0)+'</td><td>'+statusPill(link.status==='active'?'active':'paused')+' <small>'+esc(link.status==='active'?'مسند':'مفصول')+'</small></td><td>'+date(link.created_at)+'</td><td>'+action+'</td></tr>';
-  }).join('')+'</tbody></table>':'<div class="empty">لا توجد فرق مسندة لهذه العملية.</div>';
-  $('operationTeamAssignments').querySelectorAll('[data-unassign-operation-team]').forEach(btn=>btn.onclick=async()=>{
-   if(!await confirmAction('فصل الفريق عن هذه العملية؟ سيظل سجل العد محفوظاً، ولن يُحذف الفريق أو أعضاؤه.',{title:'فصل فريق عن العملية',confirmText:'فصل الفريق'}))return;
-   try{const {error}=await db.rpc('count_team_unassign_from_session',{p_team_id:btn.dataset.unassignOperationTeam,p_session_id:s.id});if(error)throw error;notify('تم فصل الفريق وحفظ سجل العملية.');await loadOperationTeam();await loadGlobalOperations();}
-   catch(e){fail('تعذر فصل الفريق عن العملية',e);}
-  });
-  $('operationTeamList').innerHTML=assignments.length?'<table><thead><tr><th>المستخدم</th><th>الدور</th><th>نطاق الإسناد</th><th>الحالة</th><th>تاريخ الإسناد</th><th>إجراء</th></tr></thead><tbody>'+assignments.map(a=>{const m=map[a.member_id]||{},loc=state.locations.find(x=>x.id===a.location_id);const action=canManage&&a.status!=='done'?'<button type="button" class="danger" data-remove-operation-member="'+esc(a.member_id)+'">إزالة من العملية</button>':'—';return '<tr><td><b>'+esc(m.display_name||'عضو')+'</b><span class="sub">'+esc(m.username||'')+'</span></td><td>'+esc(roleName(m.role,m.role_id))+'</td><td>'+esc(loc?.name||'كل المواقع')+'</td><td>'+statusPill(a.status)+'</td><td>'+date(a.assigned_at)+'</td><td>'+action+'</td></tr>';}).join('')+'</tbody></table>':'<div class="empty">لم يتم إسناد أفراد لهذه العملية بعد.</div>';
-  $('operationTeamList').querySelectorAll('[data-remove-operation-member]').forEach(b=>b.onclick=async()=>{
-   const current=state.selectedSession;if(!current||!['planned','active','paused','review'].includes(current.status))return notify('العملية غير قابلة لتعديل الفريق في حالتها الحالية.',true);
-   if(!await confirmAction('إخراج المستخدم من هذه العملية فقط؟ سيبقى حسابه وعضويته وسجل العد السابق محفوظاً.',{title:'إخراج عضو من العملية',confirmText:'إخراج من العملية'}))return;
-   const {error}=await db.rpc('count_remove_member_from_session',{p_session_id:current.id,p_member_id:b.dataset.removeOperationMember});
-   if(error)return fail('تعذر إخراج المستخدم',error);
-   notify('تم إخراج المستخدم من هذه العملية فقط.');await loadOperationTeam();await loadGlobalOperations();
-  });
- }
- async function saveOperationSupervisor(supervisorMemberId){
-  const s=state.selectedSession;
-  if(!s||!canSetOperationSupervisor(s.project_id))return notify('لا تملك صلاحية تعيين مشرف لهذه العملية.',true);
-  if(!['planned','active','paused','review'].includes(s.status))return notify('لا يمكن تغيير تكليف المشرف بعد إغلاق العملية.',true);
-  if(supervisorMemberId&&!((state.allMembers||[]).some(m=>m.id===supervisorMemberId&&m.project_id===s.project_id&&memberCanSupervise(m))))
-   return notify('المستخدم المحدد ليس عضوية مشرف نشطة وصالحة لهذا التكليف.',true);
-  const action=supervisorMemberId?'تعيين هذا المشرف للعملية؟':'إلغاء تكليف المشرف عن هذه العملية؟';
-  if(!await confirmAction(action,{title:'تكليف مشرف العملية',confirmText:'تأكيد'}))return;
-  try{
-   const {data,error}=await db.rpc('count_set_session_supervisor',{p_session_id:s.id,p_supervisor_member_id:supervisorMemberId||null});
-   if(error)throw error;
-   s.supervisor_member_id=supervisorMemberId||null;
-   const globalSession=(state.allSessions||[]).find(x=>x.id===s.id);if(globalSession)globalSession.supervisor_member_id=s.supervisor_member_id;
-   const projectSession=(state.sessions||[]).find(x=>x.id===s.id);if(projectSession)projectSession.supervisor_member_id=s.supervisor_member_id;
-   notify(supervisorMemberId?'تم تعيين مشرف العملية.':'تم إلغاء تكليف المشرف.');
-   await loadOperationTeam();
-   return data;
-  }catch(error){fail('تعذر تحديث تكليف مشرف العملية',error);return null}
- }
- async function operationAssignSupervisor(){
-  const supervisorMemberId=$('operationAddSupervisor').value||null;
-  if(!supervisorMemberId)return notify('اختر مشرفاً أولاً أو استخدم إلغاء التكليف.',true);
-  await saveOperationSupervisor(supervisorMemberId);
- }
- async function operationClearSupervisor(){
-  if(!state.selectedSession?.supervisor_member_id)return notify('لا يوجد مشرف مرتبط بهذه العملية.');
-  await saveOperationSupervisor(null);
- }
-
- async function operationAssignTeam(){
-  const s=state.selectedSession,teamId=$('operationAddTeam').value;
-  if(!s||!teamId)return notify('اختر فريقاً نشطاً أولاً.',true);
-  if(!state.memberManageProjects?.has(s.project_id))return notify('لا تملك صلاحية إسناد فرق لهذا الملف.',true);
-  if(!['planned','active','paused','review'].includes(s.status))return notify('لا يمكن إسناد فرق إلى عملية مغلقة.',true);
-  try{const {data,error}=await db.rpc('count_team_assign_to_session',{p_team_id:teamId,p_session_id:s.id});if(error)throw error;notify('تم إسناد الفريق ('+Number(data?.member_count||0)+' عضو) إلى العملية.');await loadOperationTeam();await loadGlobalOperations();}
-  catch(e){fail('تعذر إسناد الفريق إلى العملية',e);}
- }
-
- async function operationAssignMember(){
-  const s=state.selectedSession,memberId=$('operationAddMember').value;
-  if(!s||!memberId)return notify('اختر مستخدماً متاحاً أولاً.',true);
-  if(!state.memberManageProjects?.has(s.project_id))return notify('لا تملك صلاحية إدارة فريق هذا المشروع.',true);
-  if(!['planned','active','paused','review'].includes(s.status))return notify('لا يمكن إضافة أعضاء إلى عملية مكتملة أو ملغاة.',true);
-  const {error}=await db.rpc('count_assign_member_to_session',{p_session_id:s.id,p_member_id:memberId});
-  if(error)return fail('تعذر إضافة المستخدم للعملية',error);
-  notify('تمت إضافة المستخدم إلى العملية.');await loadOperationTeam();await loadGlobalOperations();
+  const people=new Set((assignments||[]).map(row=>row.member_id).filter(Boolean));
+  const teams=teamResult.data?.length?teamResult.data:(state.allTeams||[]).filter(team=>team.project_id===s.project_id).map(team=>({team_id:team.id,team_name:team.name,team_code:team.code,status:team.status}));
+  const activeLinks=(links.data||[]).filter(row=>row.status==='active');
+  const teamNames=activeLinks.map(link=>teams.find(team=>team.team_id===link.team_id)?.team_name).filter(Boolean);
+  const supervisor=(state.allMembers||[]).find(member=>member.id===s.supervisor_member_id&&member.project_id===s.project_id);
+  $('operationTeamCount').textContent=people.size.toLocaleString('ar-EG');
+  $('operationDetailTeam').textContent=teamNames.length?teamNames.join('، ')+' · '+teamNames.length.toLocaleString('ar-EG')+' فريق':'لا توجد فرق مسندة لهذه العملية.';
+  $('operationDetailSupervisor').textContent=supervisor?(supervisor.display_name||supervisor.username||'مشرف')+(supervisor.username?' · '+supervisor.username:''):(s.supervisor_member_id?'المشرف الحالي غير متاح ضمن العضويات النشطة.':'لا يوجد مشرف محدد.');
  }
  async function loadOperationMetrics(){
   const s=state.selectedSession;if(!s)return;
@@ -4182,22 +4113,30 @@ async function openOperationPreview(sessionId){
   const search=$(searchId),results=$(resultsId),selectedBox=$(selectedId),select=$(selectId);
   if(!search||!results||!selectedBox||!select)return;
   const query=(search.value||'').trim().toLocaleLowerCase('ar');
-  const options=[...select.options].filter(option=>!option.disabled);
+  const options=[...select.options].filter(option=>!option.disabled).sort((a,b)=>a.textContent.trim().localeCompare(b.textContent.trim(),'ar',{numeric:true,sensitivity:'base'}));
   const selected=options.filter(option=>option.selected);
   const visible=options.filter(option=>!query||option.textContent.toLocaleLowerCase('ar').includes(query));
-  selectedBox.innerHTML=selected.length?selected.map(option=>'<span class="cf-assignment-chip">'+esc(option.textContent.trim())+'</span>').join(''):'<span class="hint">لا يوجد اختيار حالي.</span>';
+  selectedBox.innerHTML=selected.length?selected.map(option=>'<button type="button" class="cf-assignment-chip" data-assignment-remove="'+esc(option.value)+'" aria-label="إزالة '+esc(option.textContent.trim())+'"><span>'+esc(option.textContent.trim())+'</span><span aria-hidden="true">×</span></button>').join():'<span class="hint">لا يوجد اختيار حالي.</span>';
+  selectedBox.querySelectorAll('[data-assignment-remove]').forEach(button=>button.onclick=()=>{
+   const option=[...select.options].find(row=>row.value===button.dataset.assignmentRemove);
+   if(!option)return;
+   if(mode==='single')select.value='';else option.selected=false;
+   operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode);
+   if(mode==='single')select.dispatchEvent(new Event('change',{bubbles:true}));
+  });
   if(!visible.length){results.innerHTML='<div class="cf-assignment-empty">لا توجد نتائج مطابقة للبحث.</div>';return;}
+  const maxResults=40,shown=visible.slice(0,maxResults);
   const inputType=mode==='single'?'radio':'checkbox';
   const inputName=mode==='single'?'operationEditSupervisorChoice':resultsId+'Choice';
-  results.innerHTML=visible.map(option=>{
+  results.innerHTML=shown.map(option=>{
    const checked=option.selected?' checked':'',disabled=option.disabled?' disabled':'';
    return '<label class="cf-assignment-option"><input type="'+inputType+'" name="'+inputName+'" value="'+esc(option.value)+'"'+checked+disabled+'><span class="cf-assignment-option-main"><strong>'+esc(option.textContent.trim())+'</strong></span></label>';
-  }).join('');
+  }).join()+(visible.length>maxResults?'<div class="cf-assignment-empty">تظهر أول '+maxResults.toLocaleString('ar-EG')+' نتيجة من '+visible.length.toLocaleString('ar-EG')+'؛ أضف حروفاً للبحث لتضييق النتائج.</div>':'');
   results.querySelectorAll('input').forEach(input=>input.onchange=()=>{
    if(mode==='single')select.value=input.value;
    else{const option=[...select.options].find(row=>row.value===input.value);if(option)option.selected=input.checked;}
    operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode);
-   if(mode==='single')$('operationEditSupervisor').dispatchEvent(new Event('change',{bubbles:true}));
+   if(mode==='single')select.dispatchEvent(new Event('change',{bubbles:true}));
   });
  }
  function operationEditRenderAllSmartPickers(){
@@ -4306,17 +4245,24 @@ async function openOperationPreview(sessionId){
   $('operationEditNotice').textContent=canEditSettings
    ?'العميل ومساحة بياناته ثابتان. يمكن تحديث بيانات العملية وإسناد الفرق والأفراد.'
    :'بدأت هذه العملية بالفعل. الحقول البنيوية والإعدادات مقفلة، لكن يمكنك إدارة المشرف وفريق العدادات ما دامت العملية قابلة للإسناد.';
-  $('operationEditDelete').disabled=session.status!=='planned';
+  const statusText=operationPreviewStatusLabel(session.status);
+  $('operationEditTitle').textContent=assignmentOnly?'إدارة إسناد العملية':'تعديل العملية';
+  $('operationEditStatus').textContent=statusText;
+  $('operationEditBasicSection').classList.toggle('hidden',assignmentOnly);
+  $('operationEditoperationCreateAdvanced').classList.toggle('hidden',assignmentOnly||!canEditSettings);
+  $('operationEditDangerZone').classList.toggle('hidden',assignmentOnly||session.status!=='planned');
+  $('operationEditDelete').classList.toggle('hidden',assignmentOnly||session.status!=='planned');
   const lockIds=['operationEdittaskBranchLocation','operationEdittaskSiteLocation','operationEditsessionStart','operationEditsessionEnd',
    'operationEditsessionOperationType','operationEditsessionOperationCode','operationEditsessionTimezone','operationEditsessionPriority',
    'operationEditsessionMode','operationEditsessionShowExpected','operationEditsessionCaptureImages','operationEditsessionRequireImages','operationEditsessionAllowUnknown'];
   lockIds.forEach(id=>{if($(id))$(id).disabled=!canEditSettings||assignmentOnly;});
   if(assignmentOnly){
    ['operationEditsessionName','operationEditsessionInstructions'].forEach(id=>{if($(id))$(id).disabled=true;});
-   $('operationEditDelete').classList.add('hidden');
-   $('operationEditNotice').textContent='صلاحيتك تسمح بإدارة إسناد العملية فقط: المشرف وفرق العدادات والأفراد. تعديل بيانات العملية وإعداداتها متاح لمالك المنصة.';
-   $('operationEditMeta').textContent+=' · وضع إدارة الإسناد فقط';
-  }else $('operationEditDelete').classList.remove('hidden');
+   $('operationEditNotice').textContent='صلاحيتك الحالية تسمح بإدارة الإسناد فقط. بيانات العملية وإعداداتها غير قابلة للتعديل من هذا الحساب.';
+  }else $('operationEditNotice').textContent=canEditSettings
+   ?'يمكنك تعديل بيانات العملية، ثم تنظيم فريق التنفيذ. الإعدادات المتقدمة اختيارية.'
+   :'بدأت العملية أو دخلت المراجعة؛ بياناتها البنيوية المقفلة لا تتغير، ويظل مسموحاً تعديل الاسم والتعليمات والإسناد وفق الصلاحيات.';
+  $('operationEditMeta').textContent=(session.name||'عملية')+' · '+statusText;
   if(!canEditAssignments){$('operationEditsessionTeams').disabled=true;$('operationEditsessionTeam').disabled=true;$('operationEditClearSupervisor').disabled=true;}
   ['operationEditSupervisorSearch','operationEditTeamsSearch','operationEditCountersSearch'].forEach(id=>{if($(id))$(id).disabled=!canEditAssignments||(!state.platformOwner&&!canManageTeam);});
   state.operationEditAssignmentOnly=assignmentOnly;
@@ -4395,7 +4341,7 @@ async function openOperationPreview(sessionId){
    }
    notify('تم حفظ تعديلات العملية والفريق.');state.operationEditSession=null;
    activateTab('operations');await loadGlobalOperations();
-  }catch(error){fail('تعذر حفظ التعديلات كاملة؛ راجع سجل العملية قبل إعادة المحاولة',error);}
+  }catch(error){fail('تعذر حفظ كل التغييرات. قد تكون بعض الخطوات قد حُفظت قبل الخطأ؛ أعد فتح العملية لمراجعة الحالة قبل إعادة المحاولة.',error);}
   finally{setBusy(form,false);}
  }
  async function deleteOperationEdit(){
@@ -6281,18 +6227,15 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('operationDetailClose').onclick=closeOperationDetailModal;
  $('operationDetailModal').addEventListener('click',event=>{if(event.target===$('operationDetailModal'))closeOperationDetailModal();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('operationDetailModal').classList.contains('hidden'))closeOperationDetailModal();});
- $('operationTeamManageOpen').onclick=()=>{
-  const details=$('operationManagementDetails');if(!details)return;
-  details.open=true;details.querySelector('summary')?.scrollIntoView({behavior:'smooth',block:'center'});
-  $('operationAddTeam')?.focus({preventScroll:true});
+ $('operationEditAssignmentOpen').onclick=()=>{
+  const session=state.selectedSession;if(!session)return;
+  closeOperationDetailModal();
+  openOperationEdit(session.id).catch(error=>fail('تعذر فتح إدارة إسناد العملية',error));
  };
  $('refreshOperationRecent').onclick=()=>loadOperationRecentEntries().catch(e=>fail('تعذر تحديث سجل العد',e));
  $('operationEntriesPrev').onclick=()=>{if(state.operationEntryPage>0){state.operationEntryPage--;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));}};
  $('operationEntriesNext').onclick=()=>{state.operationEntryPage++;loadOperationRecentEntries().catch(e=>fail('تعذر تحميل صفحة الأصناف',e));};
- $('operationAssignMember').onclick=operationAssignMember;
- $('operationAssignTeam').onclick=operationAssignTeam;
- $('operationAssignSupervisor').onclick=operationAssignSupervisor;
- $('operationClearSupervisor').onclick=operationClearSupervisor;
+ 
  
  $('previewOperation').onclick=previewOperation;
 

@@ -872,18 +872,20 @@ test("Admin Operations register exposes team details separately from variance pr
  const end=admin.indexOf("async function selectOperation(sessionId)",start);
  assert.ok(start>=0&&end>start);
  const render=admin.slice(start,end);
- for(const header of [/\['name','اسم العملية'\]/,/\['client','العميل'\]/,/\['status','الحالة'\]/,/\['progress','التقدم'\]/,/\['team','الفرق'\]/,/\['date','التاريخ'\]/,/\['teamDetails','إدارة الفريق'\]/,/\['preview','👁'\]/,/\['edit','✎'\]/])assert.match(render,header);
- assert.match(render,/data-operation-team=/);assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
- assert.match(admin,/async function openOperationTeamDetails\(sessionId\)/);
- assert.match(admin,/await selectOperation\(sessionId\)/);
- assert.match(admin,/details\.open=true/);
+ for(const header of [/\['name','العملية'\]/,/\['client','العميل'\]/,/\['status','الحالة'\]/,/\['progress','التقدم'\]/,/\['team','الفرق'\]/,/\['date','تاريخ البداية'\]/])assert.match(render,header);
+ assert.doesNotMatch(render,/teamDetails/);
+ assert.match(render,/data-operation-details=/);assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
+ const detailStart=admin.indexOf("async function openOperationDetails(");
+ const detailEnd=admin.indexOf("async function loadScopedOperationRows(",detailStart);
+ assert.ok(detailStart>=0&&detailEnd>detailStart);
+ assert.match(admin.slice(detailStart,detailEnd),/await selectOperation\(sessionId\)/);
+ assert.doesNotMatch(admin.slice(detailStart,detailEnd),/details\.open=true/);
  assert.doesNotMatch(render,/data-open-operation=/);
  assert.match(render,/state\.operationTeamCounts/);assert.match(render,/overviewBySessionId/);
  assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailBranch"/);
  assert.match(admin,/id="operationDetailSchedule"/);assert.match(admin,/id="operationDetailTeam"/);
- assert.match(admin,/id="operationTeamAssignments"/);assert.match(admin,/id="operationTeamList"/);
- assert.match(admin,/id="operationAssignTeam"/);assert.match(admin,/id="operationAssignMember"/);
- assert.match(admin,/id="operationAssignSupervisor"/);
+ assert.match(admin,/id="operationDetailSupervisor"/);
+ for(const id of ["operationTeamAssignments","operationTeamList","operationAssignTeam","operationAssignMember","operationAssignSupervisor","operationAddSupervisor","operationAddTeam","operationAddMember"])assert.doesNotMatch(admin,new RegExp('id="'+id+'"'));
 });
 
 
@@ -2897,7 +2899,7 @@ test("Admin Operations row navigation is disabled while detail workflow and expl
  assert.match(admin,/session\.status==='planned'.*بدء الجرد/);
  assert.match(admin,/selected\?\.status==='completed'&&latest\.status==='approved'/);
  assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailClose"/);
- assert.match(admin,/id="operationTeamManageOpen"/);assert.match(admin,/id="operationManagementDetails"/);
+ assert.match(admin,/id="operationEditAssignmentOpen"/);assert.match(admin,/id="operationManagementDetails"/);
 });
 
 
@@ -5279,10 +5281,11 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   const supervisor=read("Countflow-supervisor.html");
   const migration=read("database/migrations/20261215210000_countflow_supervisor_session_kpi_scope_v1.sql");
 
-  assert.ok(admin.includes('id="operationSupervisorPanel"'));
-  assert.ok(admin.includes('id="operationAddSupervisor"'));
+  assert.ok(admin.includes('id="operationDetailSupervisor"'));
+  assert.ok(admin.includes('id="operationEditSupervisor"'));
   assert.ok(admin.includes("db.rpc('count_set_session_supervisor'"));
-  assert.ok(admin.includes("p_supervisor_member_id:supervisorMemberId||null"));
+  assert.ok(admin.includes("p_supervisor_member_id:selectedSupervisorMemberId"));
+  assert.doesNotMatch(admin,/id="operationAddSupervisor"/);
   assert.match(admin,/function memberCanSupervise\(/);
   assert.match(admin,/function memberCanCount\([\s\S]*?app\.supervisor\.access[\s\S]*?count\.entry\.create/);
 
@@ -5682,6 +5685,31 @@ test("G5 operation Edit provides searchable assignment pickers and permission-sc
  assert.match(admin,/operationEditSupervisorSearch','operationEditSupervisorResults'/);
  assert.match(admin,/operationEditTeamsSearch','operationEditTeamsResults'/);
  assert.match(admin,/operationEditCountersSearch','operationEditCountersResults'/);
+});
+
+
+test("G6 Operations UX uses one assignment workspace and role-scoped controls", () => {
+ const admin=read("countflow-admin.html");
+ const listStart=admin.indexOf("function renderGlobalOperations()");
+ const listEnd=admin.indexOf("function stopGlobalRealtime()",listStart);
+ const render=admin.slice(listStart,listEnd);
+ assert.match(admin,/class="cf-operation-filter-advanced"/);
+ assert.match(admin,/مرشحات إضافية/);
+ assert.match(render,/\['name','العملية'\]/);
+ assert.match(render,/\['date','تاريخ البداية'\]/);
+ assert.doesNotMatch(render,/teamDetails/);
+ assert.match(render,/cf-operation-row-actions/);
+ assert.match(admin,/id="operationDetailSupervisor"/);
+ assert.match(admin,/operationEditAssignmentOpen/);
+ assert.match(admin,/openOperationEdit\(session\.id\)/);
+ for(const id of ["operationEditBasicSection","operationEditTeamManagement","operationEditoperationCreateAdvanced","operationEditDangerZone"])assert.match(admin,new RegExp('id="'+id+'"'));
+ assert.ok(admin.indexOf('id="operationEditBasicSection"')<admin.indexOf('id="operationEditTeamManagement"'));
+ assert.ok(admin.indexOf('id="operationEditTeamManagement"')<admin.indexOf('id="operationEditoperationCreateAdvanced"'));
+ assert.match(admin,/classList\.toggle\('hidden',assignmentOnly\)/);
+ assert.match(admin,/data-assignment-remove=/);
+ assert.match(admin,/const maxResults=40/);
+ assert.doesNotMatch(admin,/id="operationAddSupervisor"/);
+ assert.doesNotMatch(admin,/id="operationAssignTeam"/);
 });
 
 test("G2 Edit reloads persisted advanced settings and enables unknown products by default", () => {
