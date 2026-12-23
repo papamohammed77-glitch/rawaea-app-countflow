@@ -1,3 +1,22 @@
+## G5 FOLLOW-UP — Admin Edit Supervisor + Counter Team Management — SOURCE FIXED / BROWSER ACCEPTANCE OPEN — 23 DEC 2026
+
+**Owner correction addressed:** Prior follow-up added a detail-row shortcut but did not make Edit itself a clear team-management surface. This is now fixed in the Edit form.
+**CODE HEAD:** `1d8c563767fc30cb2cffe9fde78e621d5452de7a` on `main`; Admin blob `70592469dda9609acaf762192484ab935ea0f8fe`.
+**EDIT UI:** Supervisor select + explicit clear/status; visible team section; assign/unassign named counter teams; view current roster with names/roles/status/origin; add/remove direct counter assignments in a separate selector.
+**SAFETY:** Team snapshot members (assigned/active/paused) are excluded from direct removal; direct active assignments are selected; direct paused assignments can be reactivated. No history/account/project membership deletion.
+**STATES:** Supervisor/team editing available for planned/active/paused/review; structural settings remain planned-only.
+**RPC:** Existing guarded RPCs only: `count_set_session_supervisor`, `count_team_assign_to_session/unassign`, `count_assign_member_to_session`, `count_remove_member_from_session`. No RPC/RLS/GRANT/DDL change.
+**COMMITS:** UI/test `8b965c961982ca536adfce9bb9baa6ca6b823b23`; test parser correction `8e9fb74c3f060073cdcc575e049ca97380389e62`; paused assignment semantics `1d8c563767fc30cb2cffe9fde78e621d5452de7a`.
+**TEST/CI:** Quality run `51412267535` (#1475) and Counter run `51412267411` (#716), each 334/335 PASS; only Test 40 `itemCostPanel` fails. Test 322 Edit team controls PASS; Test 323 advanced settings PASS. Browser E2E skipped after Test 40.
+**QA/DB:** no QA or DB writes in this task; no schema changes.
+**BROWSER:** authenticated browser E2E and Owner CLICK_OK = UNKNOWN / NOT RUN. Owner checklist: `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`.
+**DEPLOYMENT:** Cloudflare SHA parity UNKNOWN.
+**REPORT/CODE:** `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`; `code_05_admin_edit_team_manager_ui.md`; `code_06_admin_edit_team_manager_workflow.md`.
+**NEXT:** Owner clicks through Supervisor assign/clear, named team add/remove, direct counter add/remove, Supervisor Today, Counter Today. Fix `itemCostPanel` separately to unblock E2E.
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G5 FOLLOW-UP — Admin operation settings + team access — SOURCE FIXED / CI PARTIAL — 23 DEC 2026
 
 **Base:** `b965f95ce1dbe908a087d46ddfc504b0148c0223` (`main`).  

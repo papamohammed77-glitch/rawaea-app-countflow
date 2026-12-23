@@ -34,3 +34,12 @@ All source-dump files are at most 200 lines.
 - `code_04_admin_settings_and_team_access_followup.md`: verbatim excerpts from the current Admin source (under 200 lines); includes advanced-setting projections, operations-register team action, detail expansion, and Edit hydration.
 - Follow-up report: `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`.
 - The original `code_01`–`code_03h` files remain the historical G5 source/DB snapshot; use `code_04` for the follow-up UI path.
+
+
+## G5 Edit — explicit Supervisor and counter-team management
+
+- Code commits: `8b965c961982ca536adfce9bb9baa6ca6b823b23`, `8e9fb74c3f060073cdcc575e049ca97380389e62`, `1d8c563767fc30cb2cffe9fde78e621d5452de7a`.
+- Current Admin source blob: `70592469dda9609acaf762192484ab935ea0f8fe`.
+- `code_05_admin_edit_team_manager_ui.md`: verbatim Edit form and team roster renderer.
+- `code_06_admin_edit_team_manager_workflow.md`: verbatim load/save path and assignment state separation.
+- Report: `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`.

@@ -5,20 +5,20 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G5 Follow-up — Admin operation settings persistence + direct team access (23 Dec 2026).
-- **CODE HEAD:** `96b76de4c79621403896d7e18e1ed888d669bf85` on `main`; Admin blob `83a9ca3a3e88253860b12611e46d48d1ef5e1e90`.
-- **ROOT CAUSE 1:** both Admin session projections omitted five advanced settings; Edit retained a stale global session; checkbox hydration treated missing data as false; the three unknown-product checkboxes lost their checked default. Existing settings RPC already had the correct boolean parameter.
-- **ROOT CAUSE 2:** the operation register exposed only «معاينة» and «تعديل»; the existing team roster/details pane had no direct row action.
-- **FIX:** restore the five selected columns in both projections, hydrate from the freshly loaded project session, default UI checkbox to checked while preserving stored false, and add «إدارة الفريق → فتح» to the operation row. The preview/edit actions remain intact.
-- **TEAM UX:** detail view shows Supervisor, teams and individual Counters with role/scope/status and add/remove controls. Edit explains team-created versus directly assigned members.
-- **DATABASE:** `allow_unknown_products boolean NOT NULL DEFAULT false`; settings RPC is SECURITY INVOKER with Owner/planned guard. Supervisor/team RPCs and RLS passed read-only contract inspection; no schema/RPC/RLS/GRANT change made.
-- **TEST/CI:** test 322 PASS; test 62 PASS; workflows 51408370548 (#1471) and 51408370574 (#712) each 333/334 PASS, only test 40 `itemCostPanel` fails in Items (out of scope). Browser E2E steps skipped after unit failure.
-- **QA:** no new fixture rows in follow-up; current read-only `QA_G5_` clients/projects/locations/sessions = 0. Full earlier G5 cleanup proof remains in the prior report.
-- **BROWSER:** real HTTP JWT and Owner CLICK_OK are UNKNOWN / NOT RUN. Checklist: `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`.
-- **DEPLOYMENT:** Cloudflare Production SHA parity = UNKNOWN. GitHub repository visibility was `public` at the latest check; no settings changed.
-- **OPEN:** Edit save still sequences multiple RPCs and is not atomic; tracked as separate P2. CI cost editor failure remains separate P1.
-- **REPORT:** `Reports/TASK_G5_FOLLOWUP_EDIT_SETTINGS_TEAM_ACCESS_REPORT.md`; follow-up excerpt `Reports/admin_sections10/SUPERVISOR_ASSIGN_CODE/code_04_admin_settings_and_team_access_followup.md`.
-- **NEXT:** Owner runs CLICK_OK for true/false persistence, team roster, Supervisor Today and Counter Today; handle `itemCostPanel` separately.
+- **LAST LVE:** G5 Follow-up — Admin Edit now directly manages Supervisor and Counter team (23 Dec 2026).
+- **CODE HEAD:** `1d8c563767fc30cb2cffe9fde78e621d5452de7a` on `main`; Admin blob `70592469dda9609acaf762192484ab935ea0f8fe`.
+- **OWNER CORRECTION:** The earlier follow-up added a detail-row shortcut but did not make Edit itself a usable team-management surface. This gap is now addressed.
+- **EDIT UI:** Supervisor select + explicit clear/status; visible team section; assign/unassign named counter teams; view current roster with names/roles/status/origin; add/remove direct counter assignments in a separate selector.
+- **SAFETY:** Team snapshot members (assigned/active/paused) are excluded from direct removal; direct active assignments are selected; direct paused assignments can be reactivated. No history/account/project membership deletion.
+- **STATES:** Supervisor/team editing available for planned/active/paused/review; structural settings remain planned-only.
+- **RPC:** Existing guarded RPCs only; no RPC/RLS/GRANT/DDL change.
+- **COMMITS:** `8b965c961982ca536adfce9bb9baa6ca6b823b23`, `8e9fb74c3f060073cdcc575e049ca97380389e62`, `1d8c563767fc30cb2cffe9fde78e621d5452de7a`.
+- **TEST/CI:** Quality run `51412267535` (#1475) and Counter run `51412267411` (#716), each 334/335 PASS; only Test 40 `itemCostPanel` fails. Test 322 Edit team controls PASS; Test 323 advanced settings PASS. Browser E2E skipped after Test 40.
+- **QA/DB:** no QA or DB writes in this task; no schema changes.
+- **BROWSER:** authenticated browser E2E and Owner CLICK_OK = UNKNOWN / NOT RUN. Owner checklist: `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`.
+- **DEPLOYMENT:** Cloudflare SHA parity UNKNOWN.
+- **REPORT/CODE:** `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`; `code_05_admin_edit_team_manager_ui.md`; `code_06_admin_edit_team_manager_workflow.md`.
+- **NEXT:** Owner clicks through Supervisor assign/clear, named team add/remove, direct counter add/remove, Supervisor Today, Counter Today. Fix `itemCostPanel` separately to unblock E2E.
 - **Last Updated By:** Lead CTO — 2026-12-23.
 
 ## 1. BUSINESS (WHAT WE ARE)
