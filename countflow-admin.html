@@ -869,12 +869,12 @@
         <div id="operationImportHistory" class="tablewrap" style="margin-top:12px"></div><div id="operationImportDetails" style="margin-top:10px"></div>
        </div>
        <div class="panel" data-owner-only>
-        <h3>تصدير التقارير</h3>
-        <div class="actions"><button id="exportOperationXlsx" type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" type="button" class="soft">تصدير CSV</button></div>
+        <h3>ملفات التصدير السابقة</h3>
+        <div class="actions"><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">تصدير CSV</button></div>
         <div id="operationExportHistory" class="tablewrap" style="margin-top:12px"><div class="empty">لا توجد ملفات تصدير بعد.</div></div>
        </div>
        <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div>
-      </details>       </details>
+      </details>
      </div>
      </div>
     </div>
@@ -924,7 +924,7 @@
          <small class="hint">العدّادون هنا يتبعون فرقهم؛ لا يُدار إسنادهم الفردي من هذه القائمة.</small>
         </div>
         <div class="field full">
-         <label for="operationEditCountersSearch">إسناد عدادات مباشرة (خارج الفرق)</label>
+         <label for="operationEditCountersSearch">العدادون المسندون مباشرة إلى العملية (خارج الفرق)</label>
          <input id="operationEditCountersSearch" type="search" autocomplete="off" placeholder="ابحث باسم العداد أو اسم المستخدم…">
          <div id="operationEditCountersSelected" class="cf-assignment-selected" aria-live="polite"></div>
          <div id="operationEditCountersResults" class="cf-assignment-results" role="group" aria-label="العدادون المسندون مباشرة"></div>
@@ -3472,11 +3472,12 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
   const currentSupervisor=(state.allMembers||[]).find(member=>member.id===s.supervisor_member_id&&member.project_id===s.project_id);
   $('operationDetailSupervisor').textContent=currentSupervisor?(currentSupervisor.display_name||currentSupervisor.username||'مشرف'):'لا يوجد مشرف محدد';
   $('operationManagementDetails').open=false;
-  $('operationTeamKpiOpen').hidden=!Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id));
+  const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id));
+  const canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
+  $('operationTeamKpiOpen').hidden=!(canManageTeam||canManageOperation);
   const editable=['planned','active','paused','review'].includes(s.status);
   const canOpenEdit=Boolean(state.platformOwner||(editable&&canSetOperationSupervisor(s.project_id)));
   $('operationEditAssignmentOpen').classList.toggle('hidden',!canOpenEdit);
-  const canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
   ['operationImportFile','operationPreviewImport','operationCommitImport'].forEach(id=>{const el=$(id);if(!el)return;el.disabled=!editable||!canManageOperation;el.classList.toggle('hidden',!canManageOperation);});
   $('operationPreviewImport')?.closest('.actions')?.classList.toggle('hidden',!canManageOperation);
   $('exportClientBalance').disabled=s.status!=='completed';
@@ -3508,7 +3509,15 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    db.from('count_team_overview').select('team_id,team_name,team_code,status,active_members,active_operations').eq('project_id',s.project_id).order('team_name')
   ]);
   if(links.error)throw links.error;if(teamResult.error)throw teamResult.error;
-  const people=new Set((assignments||[]).map(row=>row.member_id).filter(Boolean));
+  const linkIds=(links.data||[]).filter(row=>row.status==='active').map(row=>row.id);
+  const snapshotResult=linkIds.length
+   ?await db.from('count_session_team_members').select('session_team_id,assignment_id,member_id,status').in('session_team_id',linkIds)
+   :{data:[],error:null};
+  if(snapshotResult.error)throw snapshotResult.error;
+  const activeSnapshots=(snapshotResult.data||[]).filter(row=>['assigned','active','paused'].includes(row.status));
+  const teamAssignmentIds=new Set(activeSnapshots.map(row=>row.assignment_id).filter(Boolean));
+  const people=new Set(activeSnapshots.map(row=>row.member_id).filter(Boolean));
+  (assignments||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active'].includes(row.status)).forEach(row=>people.add(row.member_id));
   const teams=teamResult.data?.length?teamResult.data:(state.allTeams||[]).filter(team=>team.project_id===s.project_id).map(team=>({team_id:team.id,team_name:team.name,team_code:team.code,status:team.status}));
   const activeLinks=(links.data||[]).filter(row=>row.status==='active');
   const teamNames=activeLinks.map(link=>teams.find(team=>team.team_id===link.team_id)?.team_name).filter(Boolean);
@@ -4249,6 +4258,7 @@ async function openOperationPreview(sessionId){
   $('operationEditTitle').textContent=assignmentOnly?'إدارة إسناد العملية':'تعديل العملية';
   $('operationEditStatus').textContent=statusText;
   $('operationEditBasicSection').classList.toggle('hidden',assignmentOnly);
+  ['operationEdittaskClient','operationEditsessionName','operationEdittaskBranchLocation','operationEditsessionStart'].forEach(id=>{const el=$(id);if(el)el.required=!assignmentOnly;});
   $('operationEditoperationCreateAdvanced').classList.toggle('hidden',assignmentOnly||!canEditSettings);
   $('operationEditDangerZone').classList.toggle('hidden',assignmentOnly||session.status!=='planned');
   $('operationEditDelete').classList.toggle('hidden',assignmentOnly||session.status!=='planned');
