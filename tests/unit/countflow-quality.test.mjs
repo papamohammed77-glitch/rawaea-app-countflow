@@ -5772,3 +5772,46 @@ test("G3-FIX: location variance separates uncounted, recorded zero and no-baseli
   assert.equal(complete.countTotal, 8);
   assert.equal(complete.unbaselinedCountTotal, 6);
 });
+
+
+test("G5: Operation Edit assigns or clears the Supervisor using the authoritative session RPC", () => {
+  const admin=read("countflow-admin.html");
+  const editStart=admin.indexOf("async function openOperationEdit(");
+  const saveStart=admin.indexOf("async function saveOperationEdit(",editStart);
+  const deleteStart=admin.indexOf("async function deleteOperationEdit(",saveStart);
+  assert.ok(editStart>=0&&saveStart>editStart&&deleteStart>saveStart);
+
+  const edit=admin.slice(editStart,saveStart);
+  const save=admin.slice(saveStart,deleteStart);
+  assert.ok(admin.includes('id="operationEditSupervisor"'));
+  assert.match(edit,/supervisorCandidates=\(state\.allMembers\|\|\[\]\)\.filter\(member=>member\.project_id===project\.id&&memberCanSupervise\(member\)\)/);
+  assert.match(edit,/supervisorSelect\.value=session\.supervisor_member_id\|\|''/);
+  assert.match(save,/selectedSupervisorMemberId=\$\('operationEditSupervisor'\)\.value\|\|null/);
+  assert.match(save,/supervisorChanged=\(session\.supervisor_member_id\|\|null\)!==selectedSupervisorMemberId/);
+  assert.match(save,/db\.rpc\('count_set_session_supervisor'/);
+  assert.match(save,/p_supervisor_member_id:selectedSupervisorMemberId/);
+  assert.match(save,/if\(supervisorChanged\)/);
+});
+
+test("G5: Supervisor mission team and Counter Today use the same assigned mission rows", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const counter=read("countflow.html");
+
+  const loadSessionsStart=supervisor.indexOf("async function loadSessions(){");
+  const loadSessionsEnd=supervisor.indexOf("async function loadSessionCounterMembers",loadSessionsStart);
+  assert.ok(loadSessionsStart>=0&&loadSessionsEnd>loadSessionsStart);
+  assert.match(supervisor.slice(loadSessionsStart,loadSessionsEnd),/\.eq\('supervisor_member_id',member\.id\)/);
+
+  assert.ok(supervisor.includes("count_mission_team_candidates"));
+  assert.ok(supervisor.includes("count_mission_team_add"));
+  assert.ok(supervisor.includes("count_mission_team_remove"));
+  assert.ok(supervisor.includes("count_rotate_session_member"));
+  assert.match(supervisor,/async function populateMissionTeamDialog\([\s\S]*?count_mission_team_candidates[\s\S]*?count_mission_team_add[\s\S]*?count_mission_team_remove/);
+
+  const counterStart=counter.indexOf("async function loadAssignedSessionsForCurrentMember(){");
+  const counterEnd=counter.indexOf("function renderOperationSwitcher()",counterStart);
+  assert.ok(counterStart>=0&&counterEnd>counterStart);
+  const counterLoader=counter.slice(counterStart,counterEnd);
+  assert.match(counterLoader,/from\('count_assignments'\)[\s\S]*?\.eq\('member_id',member\.id\)[\s\S]*?\.in\('status',\['assigned','active'\]\)/);
+  assert.match(counterLoader,/from\('count_sessions'\)[\s\S]*?\.in\('id',ids\.slice\(offset,offset\+100\)\)[\s\S]*?\.in\('status',\['planned','active','paused','review'\]\)/);
+});
