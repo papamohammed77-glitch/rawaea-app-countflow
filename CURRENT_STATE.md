@@ -1,3 +1,19 @@
+## G5 — Smart operation assignment from Admin Edit — SOURCE FIXED / E2E BLOCKED BY TEST 40 — 23 DEC 2026
+
+**Code HEAD:** `4300ad94eec54ee92385fe7a717692f180002b1e` on `main`; Admin blob `3eb51381852b999d95f0fb3af53c723fd2f1778b`.
+**Confirmed gaps:** previous native multi-selects had no smart search and required Ctrl/Shift; Admin Edit open/save were Owner-only despite assignment RPCs allowing qualified project Admins.
+**Fix:** searchable single-select Supervisor (name/username); searchable multi-select counter teams (team name/code); searchable multi-select direct counters (name/username); selected chips; clear Supervisor action.
+**Permission boundary:** non-Owner with `canSetOperationSupervisor(project)` gets assignment-only Edit. Operation fields/settings disabled; delete hidden; no call to Owner-only `count_update_operation_v1` or `count_update_operation_settings_v1`. Existing assignment RPCs enforce server-side permissions. Owner retains full Edit.
+**DB:** verified read-only; no DDL/DML/RPC/RLS/GRANT/migration changes.
+**Tests:** Test 321/322/323 PASS; Edge type-check PASS; Counter Playwright discovery PASS.
+**CI:** Quality run `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter run `51439473328` status pending at report creation. Browser E2E skipped by Quality Gate due Test 40; JWT/Browser E2E NOT RUN.
+**DEPLOY:** Production previously at `9c469b20f1604d0149102b0c86f83bef99a31403`; current code SHA `4300ad94eec54ee92385fe7a717692f180002b1e` not yet verified on Pages.
+**REPORT:** `Reports/TASK_G5_SMART_ASSIGNMENT_PICKERS_REPORT.md`.
+**NEXT:** verify Pages SHA; fix Test 40 separately to unblock Playwright; then Owner + authorized Admin + Supervisor + Counter acceptance.
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G5 FOLLOW-UP — Admin Edit Supervisor + Counter Team Management — SOURCE FIXED / BROWSER ACCEPTANCE OPEN — 23 DEC 2026
 
 **Owner correction addressed:** Prior follow-up added a detail-row shortcut but did not make Edit itself a clear team-management surface. This is now fixed in the Edit form.

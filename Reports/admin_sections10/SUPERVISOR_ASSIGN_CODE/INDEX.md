@@ -43,3 +43,11 @@ All source-dump files are at most 200 lines.
 - `code_05_admin_edit_team_manager_ui.md`: verbatim Edit form and team roster renderer.
 - `code_06_admin_edit_team_manager_workflow.md`: verbatim load/save path and assignment state separation.
 - Report: `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`.
+
+
+## G5 — Smart operation assignment pickers and manager permissions
+
+- Code commits: `cc008470ccabd9d3ab94b497c8427c9403da6e0b`, `450630af143bc4371d6c32b01e25931740967d77`, `4300ad94eec54ee92385fe7a717692f180002b1e`.
+- Report: `Reports/TASK_G5_SMART_ASSIGNMENT_PICKERS_REPORT.md`.
+- Admin Edit now has smart search for Supervisor, counter teams and direct counters, plus selected chips.
+- Authorized project Admins get assignment-only mode; Owner-only update/settings RPCs remain Owner-only.

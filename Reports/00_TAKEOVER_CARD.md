@@ -5,21 +5,17 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G5 Follow-up — Admin Edit now directly manages Supervisor and Counter team (23 Dec 2026).
-- **CODE HEAD:** `1d8c563767fc30cb2cffe9fde78e621d5452de7a` on `main`; Admin blob `70592469dda9609acaf762192484ab935ea0f8fe`.
-- **LATEST MAIN (documentation):** `42ab1875434cfde7ca122c703d4f535a225cbb9a`.
-- **OWNER CORRECTION:** The earlier follow-up added a detail-row shortcut but did not make Edit itself a usable team-management surface. This gap is now addressed.
-- **EDIT UI:** Supervisor select + explicit clear/status; visible team section; assign/unassign named counter teams; view current roster with names/roles/status/origin; add/remove direct counter assignments in a separate selector.
-- **SAFETY:** Team snapshot members (assigned/active/paused) are excluded from direct removal; direct active assignments are selected; direct paused assignments can be reactivated. No history/account/project membership deletion.
-- **STATES:** Supervisor/team editing available for planned/active/paused/review; structural settings remain planned-only.
-- **RPC:** Existing guarded RPCs only; no RPC/RLS/GRANT/DDL change.
-- **COMMITS:** `8b965c961982ca536adfce9bb9baa6ca6b823b23`, `8e9fb74c3f060073cdcc575e049ca97380389e62`, `1d8c563767fc30cb2cffe9fde78e621d5452de7a`.
-- **TEST/CI:** Quality run `51412267535` (#1475) and Counter run `51412267411` (#716), each 334/335 PASS; only Test 40 `itemCostPanel` fails. Test 322 Edit team controls PASS; Test 323 advanced settings PASS. Browser E2E skipped after Test 40.
-- **QA/DB:** no QA or DB writes in this task; no schema changes.
-- **BROWSER:** authenticated browser E2E and Owner CLICK_OK = UNKNOWN / NOT RUN. Owner checklist: `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`.
-- **DEPLOYMENT:** Cloudflare SHA parity UNKNOWN.
-- **REPORT/CODE:** `Reports/TASK_G5_EDIT_TEAM_MANAGER_FIX_REPORT.md`; `code_05_admin_edit_team_manager_ui.md`; `code_06_admin_edit_team_manager_workflow.md`.
-- **NEXT:** Owner clicks through Supervisor assign/clear, named team add/remove, direct counter add/remove, Supervisor Today, Counter Today. Fix `itemCostPanel` separately to unblock E2E.
+- **LAST LVE:** G5 Smart operation assignment — searchable Supervisor/team/counter pickers and manager assignment-only mode (23 Dec 2026).
+- **CODE HEAD:** `4300ad94eec54ee92385fe7a717692f180002b1e` on `main`; Admin blob `3eb51381852b999d95f0fb3af53c723fd2f1778b`.
+- **ROOT CAUSES:** prior native multi-select controls had no search and were not discoverable; Admin Edit open/save were Owner-only although assignment RPCs accept authorized project Admins.
+- **UI FIX:** smart search for Supervisor (name/username), Counter teams (name/code), direct counters (name/username); selected chips; Supervisor clear.
+- **PERMISSIONS:** non-Owner with `canSetOperationSupervisor(project)` receives assignment-only mode; other operation fields disabled, delete hidden, owner-only operation update/settings RPCs skipped. Server-side assignment RPC permission checks remain authoritative.
+- **DB:** read-only verification only; no DDL/DML/RPC/RLS/GRANT/migration changes.
+- **TEST:** Test 321/322/323 PASS; Edge type-check PASS; Counter Playwright discovery PASS. Quality Gate `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter Quality `51439473328` pending at report creation.
+- **E2E:** Quality Gate skipped Browser E2E because Test 40 failed. Authenticated browser/JWT E2E = NOT RUN.
+- **DEPLOY:** last verified Production SHA before this fix = `9c469b20f1604d0149102b0c86f83bef99a31403`; current code SHA parity UNKNOWN.
+- **REPORT:** `Reports/TASK_G5_SMART_ASSIGNMENT_PICKERS_REPORT.md`.
+- **NEXT:** verify Pages deploy SHA; fix Test 40 in Items separately; then Owner + authorized Admin + Supervisor + Counter acceptance.
 - **Last Updated By:** Lead CTO — 2026-12-23.
 
 ## 1. BUSINESS (WHAT WE ARE)
