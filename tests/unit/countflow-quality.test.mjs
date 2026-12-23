@@ -5892,3 +5892,10 @@ test("G5: Supervisor mission team and Counter Today use the same assigned missio
   assert.match(counterLoader,/from\('count_assignments'\)[\s\S]*?\.eq\('member_id',member\.id\)[\s\S]*?\.in\('status',\['assigned','active'\]\)/);
   assert.match(counterLoader,/from\('count_sessions'\)[\s\S]*?\.in\('id',ids\.slice\(offset,offset\+100\)\)[\s\S]*?\.in\('status',\['planned','active','paused','review'\]\)/);
 });
+
+
+test("Admin operation team KPI action opens the existing permission-checked KPI modal", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/async function openOperationTeamKpiModal\(\)/);
+ assert.ok(admin.includes("$('operationTeamKpiOpen').onclick=()=>openOperationTeamKpiModal().catch"));
+});

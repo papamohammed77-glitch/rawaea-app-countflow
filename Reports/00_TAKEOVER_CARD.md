@@ -5,19 +5,21 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G6 Operation UX simplification — unified assignment workspace, read-only details, progressive disclosure (23 Dec 2026).
-- **CODE HEAD:** `15d57b3a1121296b8d14d4c5c99de83da382f2ac` on `main`; Admin blob `e310c8d9dd915ab764555ce1c0f18d38ebb7ca16`.
-- **ROOT CAUSES:** duplicate assignment controls across details/Edit; edit form mixed basic fields, assignment, advanced settings and delete; long always-visible filters and unbounded picker output.
-- **UI FIX:** focused search/status, optional advanced filters, concise operation table, read-only details with one Edit/assignment route, structured Edit sections, collapsed advanced settings, sensitive delete zone, exports/import/reconciliation in tools, removable searchable chips and 40-result cap.
-- **PERMISSIONS:** Owner full Edit. Qualified project Admin sees assignment-only workspace. Team/counter editing still requires existing team-management permission; existing RPC checks remain authoritative. Hidden required inputs no longer block assignment-only submission.
-- **DB:** no DDL/DML/schema/migration/RPC/RLS/GRANT/Auth changes; no QA fixture writes or deletions.
-- **TEST:** G6 Test 324 PASS. Quality run `51443909251`: 336/337 PASS; only Test 40 `itemCostPanel` fails; Edge type-check PASS. Counter run `51443909192`: 336/337 PASS; same Test 40 only failure; Playwright discovery and Chromium install PASS.
-- **E2E:** Quality build + Playwright + production-browser steps skipped due Test 40. Counter browser E2E skipped. Authenticated/JWT E2E NOT RUN.
-- **DEPLOY:** last pre-G5 known Production SHA `9c469b20f1604d0149102b0c86f83bef99a31403`; current Pages parity with `15d57b3a1121296b8d14d4c5c99de83da382f2ac` UNKNOWN.
-- **REPORT:** `Reports/TASK_G6_OPERATION_UX_SIMPLIFICATION_REPORT.md`.
-- **NEXT:** fix Test 40 separately; verify Pages deploy SHA; then Owner + qualified Admin + Supervisor + Counter browser acceptance.
-- **Last Updated By:** Lead CTO — 2026-12-23.
+- **LAST LVE:** G6 Operations source inventory + recovery of the audited operation-scoped cost editor — 24 Dec 2026.
+- **MAIN BASE:** `036d3869add2f73ab6c730c6209be4ccbba62817`; this recovery is one new commit on `main` only.
+- **ADMIN SOURCE:** `0e10607e11d99233553f2dc0b8958bd58b9f1beb`; Owner-only operation cost panel restored; KPI modal button is now wired.
+- **ROOT CAUSE:** a later commit removed the cost editor UI and its migration source while Test 40 and the live Supabase migration remained. This caused the known 1-test CI failure.
+- **DATABASE:** migration `20261222182110` is already applied. The SQL file was restored to Git only; it was not rerun. Live RPC validates Owner, planned session, same project, and current UOM factor.
+- **SECURITY:** no direct table write, no DDL/DML, no RLS/GRANT/Auth/Storage change; no QA records.
+- **OPERATIONS INVENTORY:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`; 23 source extracts + INDEX = 24 files in `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/`.
+- **RPC AUDIT:** all 24 Operations RPCs exist, authenticated execute is allowed, anon is denied. Export Edge Function ACTIVE v19, JWT required.
+- **SOURCE QA:** 20/20 Test 40 contract checks PASS; embedded Admin JavaScript syntax PASS; new KPI handler regression test added.
+- **CI / E2E / DEPLOYMENT:** GitHub Actions, Playwright, authenticated production browser and Pages SHA parity remain unverified until post-push run results return. No PASS claim before platform evidence.
+- **RESIDUAL:** Edit updates multiple RPCs sequentially; it is not a single atomic transaction. Reopen and review after any reported save error.
+- **REPORTS:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`; G6 report above.
+- **Last Updated By:** Lead CTO — 2026-12-24.
 
+---
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

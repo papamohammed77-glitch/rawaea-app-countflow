@@ -596,6 +596,26 @@
    <div class="field full"><label for="itemImageFile">صورة الصنف (اختياري)</label><input id="itemImageFile" type="file" accept="image/jpeg,image/png"><div id="itemImagePreview" class="product-image-preview hidden"><img id="itemImagePreviewImg" alt="معاينة صورة الصنف"><div class="grow"><b id="itemImagePreviewTitle">صورة الصنف</b><p id="itemImagePreviewNote" class="hint sr-only">ستحفظ الصورة في مساحة CountFlow الخاصة.</p><button id="itemImageClear" type="button" class="danger">إزالة الصورة</button></div></div></div>
   </div></div>
   <div class="panel cf-catalog-editor-panel"><h3>الوحدات البديلة (اختياري)</h3><!-- UNIT INVARIANT: factor_to_base is the count of base units represented by one alternative unit. --><div id="itemUnitsEditor" class="product-unit-list"></div><button id="itemAddUnit" type="button" class="soft">إضافة وحدة بديلة</button></div>
+  <div id="itemCostPanel" class="panel cf-catalog-editor-panel hidden" data-owner-only>
+   <h3>تكلفة الصنف للعملية</h3>
+   <p class="hint">التكلفة محفوظة لكل عملية على حدة، ولا تُغيّر سعر الصنف في الكتالوج العام أو تكلفة العمليات الأخرى.</p>
+   <p id="itemCostGlobalHint" class="hint hidden">لتسجيل تكلفة، انتقل إلى «أصناف التكليف الحالي» واختر عملية مخططة؛ لا توجد تكلفة عامة مشتركة بين العمليات.</p>
+   <div id="itemCostProjectFields" class="hidden">
+    <div class="field"><label for="itemCostSession">العملية التي تُسجّل عليها التكلفة</label><select id="itemCostSession"><option value="">اختر عملية مخططة</option></select></div>
+    <p id="itemCostSessionHint" class="hint" role="status" aria-live="polite"></p>
+    <div id="itemCostFormFields" class="fields hidden">
+     <div class="field"><label for="itemCostAmount">سعر الشراء *</label><input id="itemCostAmount" type="number" min="0" max="1000000000000000" step="0.000001" inputmode="decimal" placeholder="مثال: 125.50"></div>
+     <div class="field"><label for="itemCostCurrency">العملة *</label><input id="itemCostCurrency" maxlength="8" value="EGP" dir="ltr" placeholder="EGP"></div>
+     <div class="field"><label for="itemCostPurchaseUnit">وحدة الشراء *</label><select id="itemCostPurchaseUnit"><option value="">اختر وحدة الشراء</option></select></div>
+     <div class="field"><label for="itemCostUnitFactor">ما تمثله وحدة الشراء من وحدة الأساس</label><input id="itemCostUnitFactor" type="text" readonly dir="ltr"></div>
+     <div class="field"><label for="itemCostSourceType">مصدر السعر *</label><input id="itemCostSourceType" maxlength="80" value="manual" placeholder="manual / invoice / supplier_quote"></div>
+     <div class="field"><label for="itemCostSourceReference">رقم الفاتورة / مرجع السعر</label><input id="itemCostSourceReference" maxlength="240"></div>
+     <div class="field"><label for="itemCostSourceDate">تاريخ السعر</label><input id="itemCostSourceDate" type="date"></div>
+    </div>
+    <div class="actions"><button id="itemCostClear" type="button" class="soft" disabled>مسح تكلفة هذه العملية</button></div>
+    <p id="itemCostStatus" class="hint" role="status" aria-live="polite"></p>
+   </div>
+  </div>
   <div id="itemClientFields" class="panel hidden"><h3>بيانات المؤسسة (اختياري)</h3><div class="fields"><div class="field"><label for="itemClientSku">كود الصنف لدى المؤسسة</label><input id="itemClientSku" maxlength="100"></div><div class="field"><label for="itemClientBarcode">باركود المؤسسة</label><input id="itemClientBarcode" inputmode="text" maxlength="120"></div><div class="field full"><label for="itemClientName">اسم الصنف لدى المؤسسة</label><input id="itemClientName" maxlength="240"></div></div></div>
   <div class="panel"><div class="actions"><button id="itemSaveButton" class="primary" type="submit">حفظ الصنف</button><button id="itemCancelButton" class="soft" type="button">إلغاء</button></div></div>
  </form>
@@ -4737,6 +4757,170 @@ function renderItemCategories(current=''){
  const values=[...new Set([...(CF_PRODUCT_CATEGORY_SUGGESTIONS||[]),...(state.catalogProducts||[]).map(x=>x?.category).filter(Boolean),current].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
  select.innerHTML='<option value="">بدون تصنيف</option>'+values.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');select.value=current||'';
 }
+function itemCostAvailableSessions(projectId){
+ const rows=Array.isArray(state.allSessions)&&state.allSessions.length?state.allSessions:(state.sessions||[]);
+ return rows.filter(session=>session.project_id===projectId&&session.status==='planned')
+  .sort((a,b)=>String(a.planned_start_at||a.created_at||'').localeCompare(String(b.planned_start_at||b.created_at||'')));
+}
+function setItemCostControlsEnabled(enabled){
+ const host=$('itemCostFormFields');if(!host)return;
+ host.querySelectorAll('input,select').forEach(input=>{input.disabled=!enabled;});
+ $('itemCostClear').disabled=!enabled||!state.itemCostSnapshot?.id;
+}
+function itemCostUnitChoices(){
+ const choices=[],baseUnit=String($('itemBaseUnit')?.value||'').trim();
+ if(baseUnit)choices.push({name:baseUnit,factor:1});
+ $('itemUnitsEditor')?.querySelectorAll('[data-item-unit-row]').forEach(row=>{
+  const name=String(row.querySelector('[data-item-unit-name]')?.value||'').trim();
+  const raw=String(row.querySelector('[data-item-unit-factor]')?.value||'').trim();
+  const factor=Number(raw);
+  if(name&&raw&&Number.isFinite(factor)&&factor>0&&factor<=1000000000&&!choices.some(item=>normalizeUnitName(item.name)===normalizeUnitName(name)))
+   choices.push({name,factor});
+ });
+ return choices;
+}
+function updateItemCostUnitFactor(){
+ const select=$('itemCostPurchaseUnit'),option=select?.selectedOptions?.[0],factor=Number(option?.dataset.factor);
+ $('itemCostUnitFactor').value=option&&Number.isFinite(factor)&&factor>0?String(factor):'';
+ const hint=$('itemCostStatus');
+ if(hint&&option?.dataset.legacy==='true')hint.textContent='وحدة الشراء المحفوظة غير موجودة في وحدات الصنف الحالية. اختر وحدة حالية أو أعد إضافتها أولاً.';
+}
+function renderItemCostPurchaseUnits(preferredValue=null,snapshot=state.itemCostSnapshot){
+ const select=$('itemCostPurchaseUnit');if(!select)return;
+ const wanted=preferredValue!==null?String(preferredValue):String(select.value||snapshot?.purchase_unit||'');
+ const choices=itemCostUnitChoices();
+ let html='<option value="">اختر وحدة الشراء</option>'+choices.map(unit=>'<option value="'+esc(unit.name)+'" data-factor="'+esc(unit.factor)+'">'+esc(unit.name)+' · '+Number(unit.factor).toLocaleString('en-US')+' من وحدة الأساس</option>').join('');
+ const legacy=snapshot?.purchase_unit&&!choices.some(unit=>normalizeUnitName(unit.name)===normalizeUnitName(snapshot.purchase_unit));
+ if(legacy)html+='<option value="'+esc(snapshot.purchase_unit)+'" data-factor="'+esc(snapshot.unit_factor_to_base??'')+'" data-legacy="true" disabled>'+esc(snapshot.purchase_unit)+' — وحدة محفوظة غير موجودة حالياً</option>';
+ select.innerHTML=html;
+ if(wanted&&choices.some(unit=>normalizeUnitName(unit.name)===normalizeUnitName(wanted)))select.value=choices.find(unit=>normalizeUnitName(unit.name)===normalizeUnitName(wanted)).name;
+ else if(legacy&&normalizeUnitName(wanted)===normalizeUnitName(snapshot.purchase_unit))select.value=snapshot.purchase_unit;
+ else select.value='';
+ updateItemCostUnitFactor();
+ if(snapshot&&!state.itemCostHydrating){
+  const selected=choices.find(unit=>normalizeUnitName(unit.name)===normalizeUnitName(select.value));
+  if(!selected||Math.round(selected.factor*1000000)!==Math.round(Number(snapshot.unit_factor_to_base)*1000000)){
+   state.itemCostDirty=true;
+   if($('itemCostStatus'))$('itemCostStatus').textContent='تغيّرت وحدة الشراء أو معامل تحويلها. اختر وحدة حالية صحيحة أو امسح تكلفة هذه العملية قبل حفظ تعديل الوحدات.';
+  }
+ }
+}
+function resetItemCostFields(){
+ $('itemCostAmount').value='';$('itemCostCurrency').value='EGP';$('itemCostSourceType').value='manual';
+ $('itemCostSourceReference').value='';$('itemCostSourceDate').value='';
+ state.itemCostSnapshot=null;state.itemCostDirty=false;state.itemCostClearRequested=false;
+ renderItemCostPurchaseUnits($('itemBaseUnit')?.value||'',null);
+ $('itemCostClear').disabled=true;
+}
+async function loadItemCostSnapshot(sessionId,productId){
+ const token=state.itemCostRequestToken=(state.itemCostRequestToken||0)+1;
+ resetItemCostFields();
+ const sessionHint=$('itemCostSessionHint'),fields=$('itemCostFormFields');
+ if(!sessionId){
+  fields.classList.add('hidden');setItemCostControlsEnabled(false);
+  sessionHint.textContent=itemCostAvailableSessions(state.itemEditorContext?.projectId).length
+   ?'اختر العملية المخططة لإدخال أو تعديل تكلفتها.'
+   :'لا توجد عملية مخططة في هذا التكليف. لا يمكن تغيير تكلفة عملية بدأت بالفعل.';
+  return;
+ }
+ fields.classList.remove('hidden');setItemCostControlsEnabled(true);
+ if(!productId){
+  sessionHint.textContent='أدخل التكلفة الآن؛ ستُربط بالصنف تلقائياً بعد حفظه.';
+  renderItemCostPurchaseUnits($('itemBaseUnit')?.value||'',null);
+  return;
+ }
+ sessionHint.textContent='جار تحميل تكلفة الصنف لهذه العملية…';setItemCostControlsEnabled(false);
+ const result=await db.from('count_session_product_costs')
+  .select('id,purchase_unit_cost,currency_code,purchase_unit,unit_factor_to_base,source_type,source_reference,source_date,warning_codes')
+  .eq('session_id',sessionId).eq('product_id',productId).eq('project_id',state.itemEditorContext.projectId).maybeSingle();
+ if(token!==state.itemCostRequestToken)return;
+ if(result.error)throw result.error;
+ const row=result.data||null;state.itemCostSnapshot=row;state.itemCostHydrating=true;
+ $('itemCostAmount').value=row?.purchase_unit_cost==null?'':String(row.purchase_unit_cost);
+ $('itemCostCurrency').value=row?.currency_code||'EGP';
+ $('itemCostSourceType').value=row?.source_type||'manual';
+ $('itemCostSourceReference').value=row?.source_reference||'';
+ $('itemCostSourceDate').value=row?.source_date||'';
+ renderItemCostPurchaseUnits(row?.purchase_unit||$('itemBaseUnit')?.value||'',row);
+ state.itemCostHydrating=false;state.itemCostDirty=false;state.itemCostClearRequested=false;
+ $('itemCostClear').disabled=!row;
+ sessionHint.textContent=row
+  ?'تم تحميل تكلفة محفوظة لهذه العملية. عدّل الحقول ثم احفظ الصنف لتحديث سجل التكلفة.'
+  :'لا توجد تكلفة محفوظة لهذا الصنف في العملية المختارة. يمكنك إدخالها الآن.';
+ const warnings=Array.isArray(row?.warning_codes)?row.warning_codes:[];
+ $('itemCostStatus').textContent=warnings.includes('PURCHASE_UNIT_FACTOR_MISMATCH')
+  ?'تحذير: معامل تحويل وحدة الشراء في السجل لا يطابق تعريف وحدات الصنف. اختر وحدة صحيحة قبل الحفظ.'
+  :'';
+ setItemCostControlsEnabled(true);
+}
+async function prepareItemCostEditor(projectId,productId){
+ const panel=$('itemCostPanel'),projectFields=$('itemCostProjectFields'),globalHint=$('itemCostGlobalHint');
+ panel.classList.toggle('hidden',!state.platformOwner);
+ if(!state.platformOwner)return;
+ const projectMode=Boolean(projectId);
+ projectFields.classList.toggle('hidden',!projectMode);
+ globalHint.classList.toggle('hidden',projectMode);
+ if(!projectMode){
+  resetItemCostFields();
+  globalHint.textContent='التكلفة ليست سعراً عاماً للصنف؛ انتقل إلى «أصناف التكليف الحالي» ثم اختر عملية مخططة لتسجيل السعر الخاص بها.';
+  return;
+ }
+ const sessions=itemCostAvailableSessions(projectId),select=$('itemCostSession');
+ select.innerHTML='<option value="">اختر عملية مخططة</option>'+sessions.map(session=>'<option value="'+esc(session.id)+'">'+esc(session.name||'عملية')+' · '+esc(session.planned_start_at?date(session.planned_start_at):'بدون تاريخ')+'</option>').join('');
+ const selected=state.selectedSession?.project_id===projectId&&state.selectedSession.status==='planned'?state.selectedSession.id:'';
+ const preferred=selected&&sessions.some(session=>session.id===selected)?selected:(sessions.length===1?sessions[0].id:'');
+ select.value=preferred;
+ await loadItemCostSnapshot(preferred,productId);
+}
+function readItemCostDraft(){
+ if(!state.platformOwner||!state.itemEditorContext?.projectId||!state.itemCostDirty)return null;
+ const sessionId=$('itemCostSession').value,session=itemCostAvailableSessions(state.itemEditorContext.projectId).find(item=>item.id===sessionId);
+ if(!session||session.status!=='planned')throw new Error('اختر عملية مخططة قبل حفظ التكلفة. لا يمكن تعديل تكلفة عملية بدأ عدّها.');
+ if(state.itemCostClearRequested)return {sessionId,clear:true};
+ const amountText=String($('itemCostAmount').value||'').trim();
+ if(!amountText){
+  if(state.itemCostSnapshot?.id)throw new Error('يوجد سعر محفوظ. استخدم زر «مسح تكلفة هذه العملية» لإزالته مع الاحتفاظ بسجل التدقيق.');
+  return null;
+ }
+ const amount=Number(amountText),currency=String($('itemCostCurrency').value||'').trim().toUpperCase();
+ if(!Number.isFinite(amount)||amount<0||amount>1000000000000000)throw new Error('أدخل تكلفة شراء صحيحة غير سالبة.');
+ if(!/^[A-Z]{3,8}$/.test(currency))throw new Error('رمز العملة غير صحيح؛ مثال: EGP أو SAR أو USD.');
+ const unitSelect=$('itemCostPurchaseUnit'),option=unitSelect.selectedOptions?.[0];
+ const purchaseUnit=String(unitSelect.value||'').trim(),factor=Number(option?.dataset.factor);
+ if(!purchaseUnit||!option||option.disabled||option.dataset.legacy==='true'||!Number.isFinite(factor)||factor<=0)
+  throw new Error('اختر وحدة شراء معرفة حالياً ضمن وحدة الأساس أو الوحدات البديلة للصنف.');
+ const sourceType=String($('itemCostSourceType').value||'').trim();
+ if(!sourceType)throw new Error('حدد مصدر السعر.');
+ const sourceReference=String($('itemCostSourceReference').value||'').trim();
+ if(sourceReference.length>240)throw new Error('مرجع مصدر السعر أطول من المسموح.');
+ return {sessionId,clear:false,amount,currency,purchaseUnit,factor,sourceType,sourceReference:sourceReference||null,sourceDate:$('itemCostSourceDate').value||null};
+}
+async function saveItemCostDraft(projectProductId,draft){
+ if(!draft)return null;
+ if(!projectProductId)throw new Error('تم حفظ بيانات الصنف لكن لم يُرجع النظام معرف الصنف داخل التكليف؛ لم تُحفظ التكلفة.');
+ const {data,error}=await db.rpc('count_upsert_session_product_cost_v1',{
+  p_session_id:draft.sessionId,p_product_id:projectProductId,
+  p_purchase_unit_cost:draft.clear?null:draft.amount,
+  p_currency_code:draft.clear?null:draft.currency,
+  p_purchase_unit:draft.clear?null:draft.purchaseUnit,
+  p_unit_factor_to_base:draft.clear?null:draft.factor,
+  p_source_type:draft.clear?null:draft.sourceType,
+  p_source_reference:draft.clear?null:draft.sourceReference,
+  p_source_date:draft.clear?null:draft.sourceDate,
+  p_clear:draft.clear
+ });
+ if(error)throw error;
+ if(data?.status!=='SAVED'&&data?.status!=='CLEARED')throw new Error('استجابة حفظ التكلفة غير متوقعة.');
+ state.itemCostSnapshot=draft.clear?null:{
+  id:data.cost_id,purchase_unit_cost:draft.amount,currency_code:draft.currency,purchase_unit:draft.purchaseUnit,
+  unit_factor_to_base:draft.factor,source_type:draft.sourceType,source_reference:draft.sourceReference,
+  source_date:draft.sourceDate,warning_codes:[]
+ };
+ state.itemCostDirty=false;state.itemCostClearRequested=false;
+ $('itemCostClear').disabled=!state.itemCostSnapshot;
+ $('itemCostStatus').textContent=draft.clear?'تم مسح تكلفة هذه العملية مع الاحتفاظ بسجل التدقيق.':'تم حفظ تكلفة الشراء ومصدرها لهذه العملية.';
+ return data;
+}
 function generateInternalItemBarcode(){const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);return 'CFI-'+Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();}
 function setItemBarcodeStatus(){
  const code=String($('itemBarcode')?.value||'').trim(),status=$('itemBarcodeStatus');if(!status)return;
@@ -4785,6 +4969,7 @@ async function openItemEditor(product=null,projectProduct=null){
  renderItemBaseUnits(baseUnit,state.itemLegacyUnitClass||$('itemCountingMethod').value);renderItemCategories(product?.category||projectProduct?.category||'');
  resetItemUnitsEditor(units);$('itemImagePath').value=product?.image_storage_path||'';
  $('itemClientFields').classList.toggle('hidden',!state.itemEditorContext.clientId);
+ try{await prepareItemCostEditor(projectId,projectProduct?.id||null);}catch(costLoadError){setItemCostControlsEnabled(false);fail('تعذر تحميل تكلفة هذه العملية؛ لم يتم تغيير أي تكلفة',costLoadError);}
  $('itemBarcodeStatus').dataset.state=$('itemBarcode').value?'valid':'empty';$('itemBarcodeStatus').textContent='';
  resetItemImagePreview();
  if(product?.image_storage_path&&String(product.image_storage_path).startsWith('catalog/products/'+product.id+'/')){
@@ -4810,7 +4995,7 @@ async function removeUnusedCatalogImageObject(path,catalogProductId){
  if(removed.error)console.warn('Old catalogue image cleanup needs review',removed.error);
 }
 async function saveItemFromEditor(event){
- event?.preventDefault();const form=$('itemEditorForm');if(!form)return;setBusy(form,true);
+ event?.preventDefault();const form=$('itemEditorForm');if(!form)return;setBusy(form,true);let costSaveFailed=false;
  try{
   const selected=$('itemCountingMethod').value,method=state.itemLegacyUnitClass&&!state.itemMethodTouched?state.itemLegacyUnitClass:selected;
   let barcode=String($('itemBarcode').value||'').trim();
@@ -4827,7 +5012,7 @@ async function saveItemFromEditor(event){
   const resolution=await resolveItemIdentity(barcode||clientBarcode,name,clientId,projectId,projectProductId,catalogId,sku,clientSku);
   if(resolution.status==='CONFLICT'){await showItemIdentityConflict();return;}
   const candidateId=resolution.catalog_product_id||catalogId||crypto.randomUUID();
-  const units=readItemUnits(baseUnit,barcode);
+  const units=readItemUnits(baseUnit,barcode),costDraft=readItemCostDraft();
   const file=$('itemImageFile').files?.[0]||null,currentImagePath=$('itemImagePath').value||null;
   const clearImage=!!state.itemImageCleared&&!file;
   if(file&&!state.platformOwner)throw new Error('رفع صورة الدليل العام متاح لمالك المنصة فقط.');
@@ -4846,6 +5031,9 @@ async function saveItemFromEditor(event){
   if(error)throw error;
   if(data?.status==='CONFLICT'){await showItemIdentityConflict();return;}
   if(data?.status!=='SAVED')throw new Error('استجابة حفظ الصنف غير متوقعة.');
+  const savedProjectProductId=data.project_product_id||projectProductId||null;
+  if(savedProjectProductId){$('itemProjectProductId').value=savedProjectProductId;state.itemEditorContext.projectProductId=savedProjectProductId;}
+  if(data.catalog_product_id)$('itemId').value=data.catalog_product_id;
 
   // Persist catalogue identity before upload; Storage policies require an existing master row.
   let desiredImagePath=clearImage?null:currentImagePath,imageWarning='';
@@ -4878,13 +5066,18 @@ async function saveItemFromEditor(event){
     console.warn('Catalogue image update failed after item save',imageError);
    }
   }
+  if(costDraft){
+   try{await saveItemCostDraft(savedProjectProductId,costDraft);}
+   catch(costError){costSaveFailed=true;throw costError;}
+  }
   state.itemImageCleared=false;
   if(imageWarning)notify(imageWarning,true);
-  else notify('تم حفظ الصنف ومزامنة بياناته وصورته مع التكليفات المرتبطة.');
+  else notify(costDraft?'تم حفظ الصنف وتكلفة الشراء للعملية المحددة.':'تم حفظ الصنف ومزامنة بياناته وصورته مع التكليفات المرتبطة.');
   closeItemEditor();
   if(state.catalogView==='project')await loadProjectData();else{state.catalogPage=1;await loadCatalog();}
  }catch(error){
-  fail('تعذر حفظ الصنف',error);
+  if(costSaveFailed)fail('تم حفظ بيانات الصنف، لكن تعذر حفظ تكلفته. بقي نموذج الصنف مفتوحاً؛ راجع الخطأ ثم أعد الحفظ.',error);
+  else fail('تعذر حفظ الصنف',error);
  }finally{setBusy(form,false);}
 }
 function setItemMethod(method){
@@ -4934,7 +5127,23 @@ function bindItemEditorEvents(){
  $('itemAddUnit').onclick=()=>{const host=$('itemUnitsEditor'),row=document.createElement('div');row.className='product-unit-row';row.dataset.itemUnitRow='';row.innerHTML='<div class="field"><label>اسم الوحدة</label><input data-item-unit-name maxlength="40"></div><div class="field"><label>معامل التحويل</label><input data-item-unit-factor type="number" min="0.000001" step="0.000001"></div><div class="field"><label>باركود الوحدة (اختياري)</label><input data-item-unit-barcode maxlength="120"></div><button type="button" class="danger" data-item-unit-remove>إزالة</button>';host.appendChild(row);row.querySelector('[data-item-unit-remove]').onclick=()=>{row.remove();if(!host.querySelector('[data-item-unit-row]'))resetItemUnitsEditor([]);};};
  $('itemImageFile').addEventListener('change',()=>{const file=$('itemImageFile').files?.[0];if(!file)return;if(!['image/jpeg','image/png'].includes(file.type)||file.size<=0||file.size>1024*1024){$('itemImageFile').value='';notify('اختر صورة JPEG أو PNG بحجم لا يتجاوز 1MB.',true);return;}if(state.itemImagePreviewUrl)URL.revokeObjectURL(state.itemImagePreviewUrl);state.itemImagePreviewUrl=URL.createObjectURL(file);state.itemImageCleared=false;showItemImagePreview(state.itemImagePreviewUrl,file.name,'سترفع الصورة بعد حفظ بيانات الصنف ثم تُزامن مع التطبيقات المرتبطة.');});
  $('itemImageClear').onclick=()=>{state.itemImageCleared=true;$('itemImagePath').value='';resetItemImagePreview();};
-}
+
+  $('itemCostSession').addEventListener('change',()=>loadItemCostSnapshot($('itemCostSession').value,$('itemProjectProductId').value||'').catch(error=>fail('تعذر تحميل تكلفة العملية',error)));
+  ['itemCostAmount','itemCostCurrency','itemCostPurchaseUnit','itemCostSourceType','itemCostSourceReference','itemCostSourceDate'].forEach(id=>{
+   $(id).addEventListener('input',()=>{state.itemCostDirty=true;state.itemCostClearRequested=false;$('itemCostClear').disabled=!state.itemCostSnapshot?.id;});
+   $(id).addEventListener('change',()=>{state.itemCostDirty=true;state.itemCostClearRequested=false;$('itemCostClear').disabled=!state.itemCostSnapshot?.id;});
+  });
+  $('itemCostPurchaseUnit').addEventListener('change',updateItemCostUnitFactor);
+  $('itemCostClear').addEventListener('click',async()=>{
+   if(!state.itemCostSnapshot?.id)return;
+   if(!await confirmAction('سيتم إزالة حقول تكلفة هذه العملية عند حفظ الصنف، مع إبقاء سجل التكلفة في التدقيق ودون حذف العملية أو بيانات الجرد.',{title:'مسح تكلفة العملية',confirmText:'تأكيد المسح'}))return;
+   state.itemCostDirty=true;state.itemCostClearRequested=true;
+   $('itemCostStatus').textContent='سيتم مسح تكلفة هذه العملية عند الضغط على «حفظ الصنف».';
+  });
+  $('itemBaseUnit').addEventListener('change',()=>renderItemCostPurchaseUnits());
+  $('itemUnitsEditor').addEventListener('input',()=>renderItemCostPurchaseUnits());
+  $('itemUnitsEditor').addEventListener('change',()=>renderItemCostPurchaseUnits());
+ }
 function appendCatalogUnitRow(id){const el=$(id);if(!el)return;const row=document.createElement('div');row.className='product-unit-row';row.dataset.catalogUnitRow='';row.innerHTML='<div class="field"><label>اسم الوحدة البديلة</label><input data-catalog-unit-name maxlength="40"></div><div class="field"><label>كم تعادل من وحدة الأساس؟</label><input data-catalog-unit-factor type="number" min="0.000001" step="0.000001"></div><div class="field"><label>باركود الوحدة (اختياري)</label><input data-catalog-unit-barcode maxlength="120"></div><button type="button" class="danger" data-catalog-unit-remove>إزالة</button>';el.appendChild(row);row.querySelector('[data-catalog-unit-remove]').onclick=()=>{row.remove();if(!el.querySelector('[data-catalog-unit-row]'))renderCatalogUnitEditor(id,[]);};}
  function refreshClientCatalogPermission(){
  const id=state.catalogClientId,shell=$('clientCatalogEditorShell'),panel=$('clientProductEditorPanel');
@@ -6236,7 +6445,8 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('operationDetailClose').onclick=closeOperationDetailModal;
  $('operationDetailModal').addEventListener('click',event=>{if(event.target===$('operationDetailModal'))closeOperationDetailModal();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('operationDetailModal').classList.contains('hidden'))closeOperationDetailModal();});
- $('operationEditAssignmentOpen').onclick=()=>{
+ $('operationTeamKpiOpen').onclick=()=>openOperationTeamKpiModal().catch(error=>fail('تعذر تحميل مؤشرات الفريق',error));
+  $('operationEditAssignmentOpen').onclick=()=>{
   const session=state.selectedSession;if(!session)return;
   closeOperationDetailModal();
   openOperationEdit(session.id).catch(error=>fail('تعذر فتح إدارة إسناد العملية',error));

@@ -1,3 +1,20 @@
+## G6 RECOVERY — COST EDITOR REGRESSION RESTORED / OPERATIONS INVENTORY PUBLISHED — 24 DEC 2026
+
+- **Base main:** `036d3869add2f73ab6c730c6209be4ccbba62817`; العمل على `main` فقط.
+- **Admin source blob:** `0e10607e11d99233553f2dc0b8958bd58b9f1beb`. استعيدت لوحة تكلفة الشراء المقيدة بالعملية في محرر الصنف، وربطت بـRPC المالك المحمي دون direct table writes.
+- **Root cause:** الواجهة وملف migration المصدرية أزيلا لاحقاً من Git مع بقاء Test 40 والمخطط المطبق في Supabase؛ تمت استعادة مصدر migration الموجود بالفعل دون إعادة تطبيقه.
+- **Operations gap:** ربط `operationTeamKpiOpen` إلى `openOperationTeamKpiModal()`، وإضافة source regression test.
+- **G6 inventory:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`; مجلد الشيفرة `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/` يحتوي 23 اقتباس مصدر + INDEX = 24 ملفاً.
+- **RPC audit:** وظائف Operations الـ24 موجودة في public؛ authenticated execute متاح وanon غير متاح. Edge export موجود ACTIVE v19 مع JWT verification.
+- **Local/source QA:** 20/20 checks لعقد Test 40 PASS؛ inline Admin JavaScript syntax PASS. GitHub Actions/unit/quality/Playwright/Production E2E تنتظر نتائج ما بعد الدفع؛ لم يُعلن نجاحها مسبقاً.
+- **Database safety:** لا DDL/DML، لا QA writes، لا تغيير في RLS/GRANT/Auth/Storage. تكلفة الصنف بقيت على نموذج operation × product مع سجل تدقيق.
+- **Residual:** Edit يحفظ سلسلة RPC متتابعة وليست معاملة ذرية واحدة؛ الخطأ في خطوة لاحقة قد يترك خطوة سابقة محفوظة، ويجب إعادة فتح Edit للمراجعة.
+- **Execution report:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`.
+- **Operations report:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`.
+- **Last Updated By:** Lead CTO — 2026-12-24.
+
+---
+
 ## G6 — تبسيط وتنظيم تجربة إدارة العمليات — SOURCE FIXED / E2E BLOCKED BY TEST 40 — 23 DEC 2026
 
 **Code HEAD:** `15d57b3a1121296b8d14d4c5c99de83da382f2ac` on `main`; Admin blob `e310c8d9dd915ab764555ce1c0f18d38ebb7ca16`.
