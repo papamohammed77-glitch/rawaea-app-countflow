@@ -1,3 +1,20 @@
+## G5 — Supervisor & Counter assignment fix — CODE FIXED / SQL VERIFIED — 23 DEC 2026
+
+**Base:** G4 HEAD `13b5747915a196aeb2e71fcee99d353c4988df37` (`main`).  
+**Commits:** Admin fix `d978e855a8dc96b2a585614c7e39da4925c7dd0f`; G5 source tests `dcb36cd05cdb75900a64e179b84a7f63fc231ec7`; diagnosis/code dump `8914cc0e0fb2843dce0ed383cc90fbc1035af582`.  
+**Root cause:** confirmed `MISSING_UI` in Admin Operation Edit — no Supervisor select or save call; the older Supervisor detail panel was separate.  
+**Fix:** `countflow-admin.html` now lists valid active project Supervisors, persists selection/clear via existing `count_set_session_supervisor`, and updates cached session state. No RPC, RLS, DDL, Supervisor app, Counter app, or other-tab changes.  
+**Team paths:** Admin team assignment, Supervisor mission candidates/add/remove, replacement rotation, Supervisor session visibility, and Counter Today assignment lookup had no proven source/DB defect.  
+**QA_G5:** SQL authenticated-role + JWT-subject simulation passed Owner Supervisor/team assignment; Supervisor mission read; Counter B add/remove; A→B replacement; Counter B session/assignment read. This is not real HTTP JWT/browser E2E.  
+**Cleanup:** all QA_G5 client/project/location/session/member/assignment/team/team-members/session-team/audit rows = 0; QA Auth users = 0.  
+**CI:** G5 tests 333/334 = PASS; full Quality Gate + Counter Quality = 331/334 PASS, 3 out-of-scope failures (Items cost, owner identity columns, stale G2 Edit projection); E2E steps skipped after unit failure.  
+**Browser:** UNKNOWN_BROWSER_E2E — Owner CLICK_OK required in `Reports/TASK_G5_ASSIGNMENT_FIX_REPORT.md`.  
+**Reports/code:** `Reports/TASK_G5_ASSIGNMENT_FIX_REPORT.md`; diagnosis `Reports/admin_sections10/SUPERVISOR_ASSIGN_DIAGNOSIS.md`; verbatim dump `Reports/admin_sections10/SUPERVISOR_ASSIGN_CODE/` (10 code files, each ≤200 lines, plus INDEX).  
+**NEXT:** Owner runs CLICK_OK in Admin, Supervisor and Counter; capture Console/Screenshot if any step fails.  
+**Last Updated By:** Lead CTO — 2026-12-23.
+
+---
+
 ## G4 — Phase 3 — Supervisor UX study committed — 23 DEC 2026
 
 **Main base:** 60e54f166e7eadc0708a929a86c42eafba5600e1

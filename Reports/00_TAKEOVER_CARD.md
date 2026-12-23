@@ -5,11 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G4 — field verification PARTIAL + post-G3 source dump + read-only UX study committed.
-- **FIELD REPORT:** Reports/TASK_G4_VERIFICATION_REPORT.md — PARTIAL; QA_G4_ rows 0; PostgreSQL authenticated-role/subject simulation passed; real HTTP JWT/Browser E2E not run; Owner CLICK_OK checklist included.
-- **SOURCE DUMP:** Reports/admin_sections9/SUPERVISOR_CODE_V2/ — 13 files; 1,199-line Supervisor source SHA d976ec44bc4922e93eba769338e54e81ca498a64; six JS fragments ≤200 lines; all read-back verified.
-- **UX STUDY:** Reports/admin_sections9/SUPERVISOR_UX_STUDY.md — 136 lines, 8 sections. Two options; recommended Option 1 (four tabs retained; Team/KPI simplified).
-- **NEXT STEP:** Owner chooses UX option; next task may implement chosen option. No app code/schema changed in G4.
+- **LAST LVE:** G5 — Admin Operation Edit Supervisor assignment UI fixed; Supervisor/Counter team assignment and replacement verified with QA_G5 SQL-subject simulation.
+- **ROOT CAUSE:** `MISSING_UI` — Admin «تعديل العملية» had no Supervisor field/save RPC; the separate detail panel did not close the Edit workflow.
+- **FIX:** `countflow-admin.html` adds project-scoped eligible Supervisor selection and save/clear through existing `count_set_session_supervisor`; no RPC/RLS/DDL or other-app changes.
+- **FIELD REPORT:** `Reports/TASK_G5_ASSIGNMENT_FIX_REPORT.md`; browser JWT/E2E UNKNOWN, Owner CLICK_OK required.
+- **DIAGNOSIS:** `Reports/admin_sections10/SUPERVISOR_ASSIGN_DIAGNOSIS.md`.
+- **SOURCE DUMP:** `Reports/admin_sections10/SUPERVISOR_ASSIGN_CODE/` — 10 source files, each ≤200 lines; Admin, Supervisor, Counter and exact DB RPC/helper definitions.
+- **QA:** Supervisor assignment, Counter team, mission add/remove, A→B replacement and Counter Today lookup passed under simulated authenticated subjects; all QA_G5_ rows/audit/auth-user counts = 0.
+- **CI:** G5 source tests 2/2 PASS; full suite 331/334 PASS, 3 unrelated Items/security/G2 assertions fail; Browser E2E did not run.
+- **COMMITS:** `d978e855a8dc96b2a585614c7e39da4925c7dd0f`, `dcb36cd05cdb75900a64e179b84a7f63fc231ec7`, `8914cc0e0fb2843dce0ed383cc90fbc1035af582`; final closeout commit follows.
+- **NEXT STEP:** Owner executes CLICK_OK in Admin, Supervisor and Counter; do not declare visual acceptance until confirmed.
 - **Last Updated By:** Lead CTO — 2026-12-23.
 
 ## 1. BUSINESS (WHAT WE ARE)
