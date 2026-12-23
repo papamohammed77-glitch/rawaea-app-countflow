@@ -11,7 +11,7 @@
 - **UI FIX:** smart search for Supervisor (name/username), Counter teams (name/code), direct counters (name/username); selected chips; Supervisor clear.
 - **PERMISSIONS:** non-Owner with `canSetOperationSupervisor(project)` receives assignment-only mode; other operation fields disabled, delete hidden, owner-only operation update/settings RPCs skipped. Server-side assignment RPC permission checks remain authoritative.
 - **DB:** read-only verification only; no DDL/DML/RPC/RLS/GRANT/migration changes.
-- **TEST:** Test 321/322/323 PASS; Edge type-check PASS; Counter Playwright discovery PASS. Quality Gate `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter Quality `51439473328` pending at report creation.
+- **TEST:** Test 321/322/323 PASS; Edge type-check PASS; Counter Playwright discovery PASS. Quality Gate `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter Quality `51439473328`: 335/336 PASS, only Test 40 `itemCostPanel` fails; Playwright discovery and Chromium PASS; Counter browser E2E skipped.
 - **E2E:** Quality Gate skipped Browser E2E because Test 40 failed. Authenticated browser/JWT E2E = NOT RUN.
 - **DEPLOY:** last verified Production SHA before this fix = `9c469b20f1604d0149102b0c86f83bef99a31403`; current code SHA parity UNKNOWN.
 - **REPORT:** `Reports/TASK_G5_SMART_ASSIGNMENT_PICKERS_REPORT.md`.

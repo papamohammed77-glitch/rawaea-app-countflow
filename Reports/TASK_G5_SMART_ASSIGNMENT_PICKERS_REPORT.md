@@ -90,8 +90,9 @@
 
 على الكود `4300ad94eec54ee92385fe7a717692f180002b1e`:
 - CountFlow Quality Gate run `51439473325`: 335/336 PASS؛ إخفاق واحد فقط Test 40 `itemCostPanel`.
-- Counter Quality run `51439473328`: جاري/لم يكتمل عند كتابة التقرير.
-- Quality Gate تخطى build وProduction Browser E2E لأن اختبار Unit السابق فشل في Test 40.
+- Counter Quality run `51439473328`: 335/336 PASS؛ إخفاق واحد فقط Test 40 `itemCostPanel`.
+- Playwright discovery وChromium installation: PASS في Counter workflow.
+- Quality Gate تخطى build وProduction Browser E2E، وCounter workflow تخطى Counter browser E2E، لأن اختبار Unit السابق فشل في Test 40.
 - Test 40 يثبت أن محرر تكلفة الصنف السابق مفقود من `catalogProductEditor`؛ وهو تراجع مستقل عن إدارة إسناد العمليات، لكنه يمنع سلسلة E2E الحالية من الوصول إلى مرحلة المتصفح.
 
 **لا أدعي نجاح Browser E2E أو اختبار JWT حقيقي.** هذه الحالة تظل NOT RUN / BLOCKED حتى يعالج Test 40 وتعمل خطوة Playwright، ثم ينفذ قبول المالك على الحسابات الحقيقية.

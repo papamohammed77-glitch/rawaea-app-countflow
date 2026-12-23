@@ -6,7 +6,7 @@
 **Permission boundary:** non-Owner with `canSetOperationSupervisor(project)` gets assignment-only Edit. Operation fields/settings disabled; delete hidden; no call to Owner-only `count_update_operation_v1` or `count_update_operation_settings_v1`. Existing assignment RPCs enforce server-side permissions. Owner retains full Edit.
 **DB:** verified read-only; no DDL/DML/RPC/RLS/GRANT/migration changes.
 **Tests:** Test 321/322/323 PASS; Edge type-check PASS; Counter Playwright discovery PASS.
-**CI:** Quality run `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter run `51439473328` status pending at report creation. Browser E2E skipped by Quality Gate due Test 40; JWT/Browser E2E NOT RUN.
+**CI:** Quality run `51439473325`: 335/336 PASS, only Test 40 `itemCostPanel` fails. Counter run `51439473328`: 335/336 PASS; only Test 40 `itemCostPanel` fails; Playwright discovery and Chromium install PASS; Counter browser E2E skipped. Browser E2E skipped by Quality Gate due Test 40; JWT/Browser E2E NOT RUN.
 **DEPLOY:** Production previously at `9c469b20f1604d0149102b0c86f83bef99a31403`; current code SHA `4300ad94eec54ee92385fe7a717692f180002b1e` not yet verified on Pages.
 **REPORT:** `Reports/TASK_G5_SMART_ASSIGNMENT_PICKERS_REPORT.md`.
 **NEXT:** verify Pages SHA; fix Test 40 separately to unblock Playwright; then Owner + authorized Admin + Supervisor + Counter acceptance.
