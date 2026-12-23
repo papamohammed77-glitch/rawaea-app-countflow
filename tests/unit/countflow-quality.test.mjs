@@ -5899,3 +5899,10 @@ test("Admin operation team KPI action opens the existing permission-checked KPI 
  assert.match(admin,/async function openOperationTeamKpiModal\(\)/);
  assert.ok(admin.includes("$('operationTeamKpiOpen').onclick=()=>openOperationTeamKpiModal().catch"));
 });
+
+test("Admin operation team KPI modal can be closed by its button, backdrop and Escape", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("$('closeOperationTeamKpiModal').onclick=closeOperationTeamKpiModal"));
+ assert.ok(admin.includes("$('operationTeamKpiModal').addEventListener('click',event=>{if(event.target===$('operationTeamKpiModal'))closeOperationTeamKpiModal();})"));
+ assert.ok(admin.includes("event.key==='Escape'&&!$('operationTeamKpiModal').classList.contains('hidden')"));
+});

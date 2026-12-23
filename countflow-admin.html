@@ -6447,6 +6447,9 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
  $('operationDetailModal').addEventListener('click',event=>{if(event.target===$('operationDetailModal'))closeOperationDetailModal();});
  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('operationDetailModal').classList.contains('hidden'))closeOperationDetailModal();});
  $('operationTeamKpiOpen').onclick=()=>openOperationTeamKpiModal().catch(error=>fail('تعذر تحميل مؤشرات الفريق',error));
+  $('closeOperationTeamKpiModal').onclick=closeOperationTeamKpiModal;
+  $('operationTeamKpiModal').addEventListener('click',event=>{if(event.target===$('operationTeamKpiModal'))closeOperationTeamKpiModal();});
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('operationTeamKpiModal').classList.contains('hidden'))closeOperationTeamKpiModal();});
   $('operationEditAssignmentOpen').onclick=()=>{
   const session=state.selectedSession;if(!session)return;
   closeOperationDetailModal();

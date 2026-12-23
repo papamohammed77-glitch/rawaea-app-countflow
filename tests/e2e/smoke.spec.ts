@@ -3136,9 +3136,9 @@ test("only the authenticated platform owner can access License and update owner 
   await nonOwnerContext.close();
 });
 
-test("Owner count tools are embedded in Operations and can be expanded", async ({ page }) => {
+test("Owner count tools are scoped to the selected operation details", async ({ page }) => {
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
-  await installMockOwnerSession(page, true);
+  await installMockOwnerImportSession(page, true);
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
 
@@ -3147,18 +3147,28 @@ test("Owner count tools are embedded in Operations and can be expanded", async (
   await page.locator('.side .nav[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
 
-  const ownerTools = page.locator("#ownerOperationsTools");
+  const sessionId = "00000000-0000-4000-8000-000000000141";
+  const detailsButton = page.locator('[data-operation-details="' + sessionId + '"]');
+  await expect(detailsButton).toBeVisible();
+  await detailsButton.click();
+  await expect(page.locator("#operationDetailModal")).toBeVisible();
+
+  const ownerTools = page.locator("#operationManagementDetails");
   await expect(ownerTools).toBeVisible();
-  await expect(ownerTools.locator(":scope > summary")).toContainText("سجل العد والفروقات");
+  await expect(ownerTools.locator(":scope > summary")).toContainText("الاستيراد والتقارير والتسوية");
+  await expect(ownerTools).not.toHaveAttribute("open", "");
   await ownerTools.locator(":scope > summary").click();
   await expect(ownerTools).toHaveAttribute("open", "");
-  await expect(page.locator("#ownerCockpitTable")).toBeVisible();
-  await expect(page.locator("#ownerCockpitVarianceTable")).toBeVisible();
+  await expect(page.locator("#operationImportPanel")).toBeVisible();
+  await expect(page.locator("#exportOperationXlsx")).toBeVisible();
+  await expect(page.locator("#exportOperationCsv")).toBeVisible();
+  await expect(page.locator("#exportClientBalance")).toBeDisabled();
+  await expect(page.locator("#operationReconciliation")).toBeVisible();
 });
 
-test("Live Owner verifies QA_P3 count and variance without changing or deleting fixture data", async ({ page }) => {
+test("Live Owner confirms QA fixture projects stay out of the normal Operations register", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Read-only Owner acceptance requires protected Owner CI credentials.");
-  test.setTimeout(150000);
+  test.setTimeout(90000);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await page.locator("#email").fill(ownerEmail);
@@ -3166,39 +3176,11 @@ test("Live Owner verifies QA_P3 count and variance without changing or deleting 
   await page.locator("#loginForm button[type=submit]").click();
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await page.locator('.side .nav[data-tab="operations"]').click();
-  const ownerTools = page.locator("#ownerOperationsTools");
-  await ownerTools.locator(":scope > summary").click();
-  await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
-  const projectOption = page.locator("#ownerCockpitProjectFilter option").filter({ hasText: "QA_P3 Owner Cockpit" }).first();
-  await expect(projectOption).toHaveCount(1);
-  const projectId = await projectOption.getAttribute("value");
-  expect(projectId).toBeTruthy();
-  await page.locator("#ownerCockpitProjectFilter").selectOption(String(projectId));
-  const sessionOption = page.locator("#ownerCockpitSessionFilter option").filter({ hasText: "QA_P3 Owner Cockpit Operation" }).first();
-  await expect.poll(async () => sessionOption.getAttribute("value")).not.toBeNull();
-  const sessionId = await sessionOption.getAttribute("value");
-  expect(sessionId).toBeTruthy();
-  await page.locator("#ownerCockpitSessionFilter").selectOption(String(sessionId));
-  await page.locator("#ownerCockpitSearch").fill("QAP3OWNERITEM");
-  await page.locator("#ownerCockpitApplyFilters").click();
-  const qaRow = page.locator("#ownerCockpitTable [data-owner-entry-row]").filter({ hasText: "QAP3OWNERITEM" });
-  await expect(qaRow).toHaveCount(1);
-  const normalizeDigits = (value: string) => value
-    .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/[٬,]/g, "")
-    .replace(/[−–]/g, "-");
-  await expect.poll(async () => normalizeDigits(await qaRow.innerText())).toContain("80");
-  await page.locator("#ownerCockpitVarianceSession").selectOption(String(sessionId));
-  const varianceSummary = page.locator("#ownerCockpitVarianceSummary");
-  await expect.poll(async () => {
-    const value = normalizeDigits(await varianceSummary.innerText());
-    return /المتوقع\s*100[\s\S]*المعدود\s*80[\s\S]*الفرق\s*-20[\s\S]*التغطية\s*100/.test(value);
-  }).toBe(true);
-  // Read-only by design: QA_P3 remains reserved for the Owner's manual §15 CLICK_OK.
-  await expect(qaRow.locator("[data-owner-entry-edit]")).toBeVisible();
-  await expect(qaRow.locator("[data-owner-entry-delete]")).toBeVisible();
-  await expect(page.locator("#ownerCockpitLedgerStatus")).toContainText("تم تحميل");
+  await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
+  await expect(page.locator("#ownerOperationsTools")).toHaveCount(0);
+  await expect(page.locator("#ownerCockpitTable")).toHaveCount(0);
 });
+
 test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
@@ -3692,17 +3674,17 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
   await expect(page.locator("#operationsTable")).toContainText("Carrefour Maadi Count");
   const compactHeaders = await page.locator("#operationsTable thead th").allTextContents();
-  expect(compactHeaders).toEqual(["اسم العملية", "العميل", "الحالة", "التقدم", "الفريق", "التاريخ"]);
-  const activeOperationRow = page.locator('#operationsTable tbody tr[data-open-operation="' + sessionA + '"]');
+  expect(compactHeaders).toEqual(["العملية", "العميل", "الحالة", "التقدم", "الفرق", "تاريخ البداية", "الإجراءات"]);
+  const activeOperationRow = page.locator("#operationsTable tbody tr.cf-operation-row").filter({ hasText: "Carrefour Maadi Count" });
   await expect(activeOperationRow).toBeVisible();
   await expect(activeOperationRow.locator("td").nth(3)).toContainText("25.0%");
   await expect(activeOperationRow.locator("td").nth(4)).toHaveText("١");
-  await activeOperationRow.click();
+  await activeOperationRow.locator("[data-operation-details]").click();
   await expect(page.locator("#operationDetailModal")).toBeVisible();
   await expect(page.locator("#operationDetailTitle")).toHaveText("Carrefour Maadi Count");
   await expect(page.locator("#operationDetailBranch")).toContainText("فرع غير محدد");
   await expect(page.locator("#operationManagementDetails")).not.toHaveAttribute("open", "");
-  await page.locator("#operationTeamManageOpen").click();
+  await page.locator("#operationManagementDetails > summary").click();
   await expect(page.locator("#operationManagementDetails")).toHaveAttribute("open", "");
   await page.locator("#operationDetailClose").click();
   await expect(page.locator("#operationDetailModal")).toBeHidden();
@@ -3719,9 +3701,9 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
   await expect(page.locator("#operationsTable")).toContainText("Zara Alexandria Count");
   const completedHeaders = await page.locator("#operationsTable thead th").allTextContents();
-  expect(completedHeaders).toEqual(["اسم العملية", "العميل", "الحالة", "التقدم", "الفريق", "التاريخ"]);
-  const completedOperationRow = page.locator("#operationsTable tbody tr").filter({ hasText: "Zara Alexandria Count" });
-  await expect(completedOperationRow.locator("td")).toHaveCount(6);
+  expect(completedHeaders).toEqual(["العملية", "العميل", "الحالة", "التقدم", "الفرق", "تاريخ البداية", "الإجراءات"]);
+  const completedOperationRow = page.locator("#operationsTable tbody tr.cf-operation-row").filter({ hasText: "Zara Alexandria Count" });
+  await expect(completedOperationRow.locator("td")).toHaveCount(7);
   await expect(completedOperationRow.locator("td").nth(5)).not.toHaveText("—");
   await expect(page.locator("#operationsTable")).not.toContainText("QA_P3");
   await expect(page.locator("#operationsTable")).not.toContainText("Carrefour Maadi Count");
@@ -4369,7 +4351,10 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
   await expect(page.locator("#memberCreateOpen")).toBeHidden();
   await page.locator('.side .nav[data-tab="operations"]').click();
   const sessionId = "00000000-0000-4000-8000-000000000041";
-  await page.locator('[data-open-operation="' + sessionId + '"]').click();
+  const detailsButton = page.locator('[data-operation-details="' + sessionId + '"]');
+  await expect(detailsButton).toBeVisible();
+  await detailsButton.click();
+  await expect(page.locator("#operationDetailModal")).toBeVisible();
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("مراقبة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent")).toContainText("وضع القراءة فقط");
@@ -4381,10 +4366,11 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
     await expect(page.locator("#sessionWorkflowContent " + selector)).toHaveCount(0);
   }
   await expect(page.locator("#refreshSessionWorkflow")).toBeVisible();
-  await expect(page.locator("#ownerOperationsTools")).toBeHidden();
-  await expect(page.locator("#ownerCockpitTable")).toBeHidden();
+  await expect(page.locator("#operationPreviewImport")).toBeHidden();
+  await expect(page.locator("#exportOperationXlsx")).toBeHidden();
+  await expect(page.locator("#exportOperationCsv")).toBeHidden();
+  await expect(page.locator("#exportClientBalance")).toBeHidden();
 });
-
 test("platform owner bypasses every Admin permission gate and retains all workflow actions", async ({ page }) => {
   await installMockOwnerImportSession(page, true);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
@@ -4410,8 +4396,10 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await page.locator("#closeMemberCreateModal").click();
   await page.locator('.side .nav[data-tab="operations"]').click();
   const sessionId = "00000000-0000-4000-8000-000000000141";
-  await expect(page.locator('[data-open-operation="' + sessionId + '"]')).toBeVisible();
-  await page.locator('[data-open-operation="' + sessionId + '"]').click();
+  const detailsButton = page.locator('[data-operation-details="' + sessionId + '"]');
+  await expect(detailsButton).toBeVisible();
+  await detailsButton.click();
+  await expect(page.locator("#operationDetailModal")).toBeVisible();
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("إدارة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent [data-session-action='resume']")).toBeVisible();
@@ -4443,6 +4431,35 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
 });
 
+test("Owner team KPI modal closes by button, backdrop, and Escape", async ({ page }) => {
+  await installMockOwnerImportSession(page, true);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+
+  const detailsButton = page.locator('[data-operation-details="00000000-0000-4000-8000-000000000141"]');
+  await expect(detailsButton).toBeVisible();
+  await detailsButton.click();
+  await expect(page.locator("#operationTeamKpiOpen")).toBeVisible();
+
+  await page.locator("#operationTeamKpiOpen").click();
+  await expect(page.locator("#operationTeamKpiModal")).toBeVisible();
+  await page.locator("#closeOperationTeamKpiModal").click();
+  await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
+
+  await page.locator("#operationTeamKpiOpen").click();
+  await expect(page.locator("#operationTeamKpiModal")).toBeVisible();
+  await page.locator("#operationTeamKpiModal").click({ position: { x: 2, y: 2 } });
+  await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
+
+  await page.locator("#operationTeamKpiOpen").click();
+  await expect(page.locator("#operationTeamKpiModal")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
+});
+
+
 
 test("QA_F2_ single operation, one team and one counter exercise the compact Operations flow", async ({ page }) => {
   await installMockOwnerImportSession(page, true, false, false, false, false, true);
@@ -4452,23 +4469,31 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator('.side .nav[data-tab="operations"]').click();
 
   const headers = await page.locator("#operationsTable thead th").allTextContents();
-  expect(headers).toEqual(["اسم العملية", "العميل", "الحالة", "التقدم", "الفريق", "التاريخ"]);
+  expect(headers).toEqual(["العملية", "العميل", "الحالة", "التقدم", "الفرق", "تاريخ البداية", "الإجراءات"]);
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
-  const row = page.locator('[data-open-operation="00000000-0000-4000-8000-000000000141"]');
+  const row = page.locator("#operationsTable tbody tr.cf-operation-row").filter({ hasText: "QA_F2_Operation" });
   await expect(row).toBeVisible();
   await expect(row.locator("td").nth(0)).toContainText("QA_F2_Operation");
   await expect(row.locator("td").nth(3)).toContainText("50.0%");
   await expect(row.locator("td").nth(4)).toHaveText("١");
-  await row.click();
+  await row.locator("[data-operation-details]").click();
 
   await expect(page.locator("#operationDetailModal")).toBeVisible();
   await expect(page.locator("#operationDetailTitle")).toHaveText("QA_F2_Operation");
   await expect(page.locator("#operationDetailBranch")).toContainText("QA_F2_Branch");
   await expect(page.locator("#operationDetailTeam")).toContainText("QA_F2_Team");
-  await page.locator("#operationTeamManageOpen").click();
+  await expect(page.locator("#operationManagementDetails")).not.toHaveAttribute("open", "");
+  await page.locator("#operationManagementDetails > summary").click();
   await expect(page.locator("#operationManagementDetails")).toHaveAttribute("open", "");
-  await page.locator("#operationDetailClose").click();
+  await expect(page.locator("#operationImportPanel")).toBeVisible();
+  await page.locator("#operationEditAssignmentOpen").click();
   await expect(page.locator("#operationDetailModal")).toBeHidden();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  for (const id of ["operationEditSupervisorSearch", "operationEditTeamsSearch", "operationEditCountersSearch"]) {
+    await expect(page.locator("#" + id)).toBeVisible();
+  }
+  await page.locator("#operationEditCancel").click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
 
   await page.locator("#newOperationButton").click();
   await expect(page.locator("#operationCreateModal")).toBeVisible();
@@ -4797,8 +4822,8 @@ test("Admin Operations ledger shows completed and cancelled sessions and filters
   await expect(page.locator("#operationsTable")).not.toContainText("Closed December Inventory");
   await expect(page.locator("#operationResultCount")).toHaveText("١ مهمة");
 
-  await page.locator(".cf-operation-advanced > summary").click();
-  await expect(page.locator(".cf-operation-advanced")).toHaveJSProperty("open", true);
+  await page.locator(".cf-operation-filter-advanced > summary").click();
+  await expect(page.locator(".cf-operation-filter-advanced")).toHaveJSProperty("open", true);
   await page.locator("#resetOperationFilters").click();
   await expect(page.locator("#operationsTable")).toContainText("Closed December Inventory");
   await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
