@@ -868,8 +868,7 @@
         <div id="operationImportPreview" class="hint" style="margin-top:10px"></div><div id="operationImportResult" class="hint"></div>
         <div id="operationImportHistory" class="tablewrap" style="margin-top:12px"></div><div id="operationImportDetails" style="margin-top:10px"></div>
        </div>
-       <div class="panel" data-owner-only>
-        <h3>ملفات التصدير السابقة</h3>
+       <div class="panel" data-owner-only><h3>ملفات التصدير السابقة</h3>
         <div class="actions"><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">تصدير CSV</button></div>
         <div id="operationExportHistory" class="tablewrap" style="margin-top:12px"><div class="empty">لا توجد ملفات تصدير بعد.</div></div>
        </div>
@@ -3474,7 +3473,7 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
   $('operationManagementDetails').open=false;
   const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id));
   const canManageOperation=Boolean(state.platformOwner||state.operationManageProjects?.has(s.project_id));
-  $('operationTeamKpiOpen').hidden=!(canManageTeam||canManageOperation);
+  $('operationTeamKpiOpen').hidden=!Boolean(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id));
   const editable=['planned','active','paused','review'].includes(s.status);
   const canOpenEdit=Boolean(state.platformOwner||(editable&&canSetOperationSupervisor(s.project_id)));
   $('operationEditAssignmentOpen').classList.toggle('hidden',!canOpenEdit);
