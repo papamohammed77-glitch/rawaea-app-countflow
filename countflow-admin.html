@@ -384,6 +384,20 @@
 @media(max-width:1000px){.cf-operation-preview-topbar{grid-template-columns:1fr 1fr}.cf-operation-preview-filters{grid-template-columns:1fr 1fr}.cf-operation-preview-filters>.field:last-child{grid-column:1/-1}}
 @media(max-width:620px){.cf-operation-preview-topbar,.cf-operation-preview-filters{grid-template-columns:1fr}.cf-operation-preview-filters>.field:last-child{grid-column:auto}}
 </style>
+
+<style id="cf-operation-assignment-picker-styles">
+.cf-assignment-results{display:grid;gap:8px;max-height:260px;overflow:auto;padding:8px;border:1px solid var(--border,#d7dee8);border-radius:12px;background:var(--surface,#fff)}
+.cf-assignment-option{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border,#d7dee8);border-radius:9px;cursor:pointer;background:var(--card,#fff)}
+.cf-assignment-option:has(input:checked){border-color:var(--primary,#2563eb);background:var(--primary-soft,#eff6ff)}
+.cf-assignment-option input{width:18px;height:18px;flex:0 0 auto}
+.cf-assignment-option-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cf-assignment-option-main strong{font-size:14px}
+.cf-assignment-option-main small{color:var(--muted,#64748b)}
+.cf-assignment-selected{display:flex;flex-wrap:wrap;gap:6px;min-height:4px;margin:7px 0}
+.cf-assignment-chip{display:inline-flex;align-items:center;padding:5px 9px;border-radius:999px;background:var(--primary-soft,#eff6ff);color:var(--primary,#1d4ed8);font-size:12px}
+.cf-assignment-empty{padding:12px;color:var(--muted,#64748b);text-align:center}
+.cf-assignment-readonly{padding:12px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;color:var(--muted,#64748b)}
+</style>
 </head>
 <body>
 <!-- Owner and employee accounts share this login surface; role scope is resolved by the server. Keep copy role-neutral. -->
@@ -860,8 +874,11 @@
         <div class="field"><label for="operationEdittaskBranchLocation">الفرع</label><select id="operationEdittaskBranchLocation" required><option value="">اختر الفرع</option></select></div>
         <div class="field"><label for="operationEditsessionStart">تاريخ البداية</label><input id="operationEditsessionStart" type="date" required></div>
         <div class="field">
-         <label for="operationEditSupervisor">المشرف المسؤول عن العملية</label>
-         <select id="operationEditSupervisor"><option value="">لا يوجد مشرف محدد</option></select>
+         <label for="operationEditSupervisorSearch">ابحث عن المشرف المسؤول</label>
+         <input id="operationEditSupervisorSearch" type="search" autocomplete="off" placeholder="ابحث باسم المشرف أو اسم المستخدم…">
+         <div id="operationEditSupervisorSelected" class="cf-assignment-selected" aria-live="polite"></div>
+         <div id="operationEditSupervisorResults" class="cf-assignment-results" role="radiogroup" aria-label="المشرفون المؤهلون"></div>
+         <select id="operationEditSupervisor" hidden aria-hidden="true"><option value="">لا يوجد مشرف محدد</option></select>
          <div class="actions"><button id="operationEditClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
          <small id="operationEditSupervisorStatus" class="hint" role="status" aria-live="polite">اختر مشرفاً نشطاً أو اترك الاختيار فارغاً لإلغاء التكليف عند الحفظ.</small>
         </div>
@@ -885,9 +902,12 @@
         <div class="headrow"><div><h3>إدارة فريق العملية</h3><p class="hint">أضف أو افصل الفرق، وأضف أو أزل العدادات المسندين مباشرة إلى هذه العملية.</p></div></div>
         <div class="fields">
          <div class="field full">
-          <label for="operationEditsessionTeams">فرق العدادات المرتبطة بالعملية</label>
-          <select id="operationEditsessionTeams" class="cf-team-select" multiple size="6"></select>
-          <small class="hint">الفرق المحددة حالياً مرتبطة بالعملية. حدّد فريقاً نشطاً لإضافته، وألغِ تحديد فريق مرتبط لفصله عند الضغط على «حفظ التعديلات».</small>
+          <label for="operationEditTeamsSearch">ابحث عن فريق عدادات</label>
+          <input id="operationEditTeamsSearch" type="search" autocomplete="off" placeholder="ابحث باسم الفريق أو الكود…">
+          <div id="operationEditTeamsSelected" class="cf-assignment-selected" aria-live="polite"></div>
+          <div id="operationEditTeamsResults" class="cf-assignment-results" role="group" aria-label="فرق العدادات"></div>
+          <select id="operationEditsessionTeams" class="cf-team-select" multiple hidden aria-hidden="true"></select>
+          <small class="hint">اختر فريقاً أو أكثر. الفرق المحددة حالياً ستبقى مرتبطة، وإلغاء تحديد فريق يفصله عند حفظ التعديلات.</small>
          </div>
          <div class="field full">
           <label>العدادون ضمن الفرق المرتبطة حالياً</label>
@@ -895,9 +915,12 @@
           <small class="hint">هذه قائمة أعضاء الفرق نفسها، وليست الإسنادات الفردية المباشرة. فصل الفريق لا يحذف حسابات الأعضاء أو سجل العد.</small>
          </div>
          <div class="field full">
-          <label for="operationEditsessionTeam">العدادون المسندون مباشرة إلى العملية</label>
-          <select id="operationEditsessionTeam" class="cf-team-select" multiple size="8"></select>
-          <small class="hint">العناصر المحددة هي الإسنادات المباشرة الحالية. حدّد عداداً غير محدد لإضافته، أو ألغِ تحديد عداد لإزالته من العملية عند الحفظ. الإزالة تحفظ الحساب وعضوية المشروع وسجل العد.</small>
+          <label for="operationEditCountersSearch">ابحث عن عداد لإضافته أو استبعاده</label>
+          <input id="operationEditCountersSearch" type="search" autocomplete="off" placeholder="ابحث باسم العداد أو اسم المستخدم…">
+          <div id="operationEditCountersSelected" class="cf-assignment-selected" aria-live="polite"></div>
+          <div id="operationEditCountersResults" class="cf-assignment-results" role="group" aria-label="العدادون المسندون مباشرة"></div>
+          <select id="operationEditsessionTeam" class="cf-team-select" multiple hidden aria-hidden="true"></select>
+          <small class="hint">الاختيار المحدد يعني إسناداً مباشراً فعالاً. إزالة العداد تحفظ حسابه وعضويته وسجل العد، ولا تفصل أعضاء الفرق من هنا.</small>
          </div>
         </div>
        </section>
@@ -4155,9 +4178,35 @@ async function openOperationPreview(sessionId){
     }).join('')+'</tbody></table>'
    :'<div class="empty">لا يوجد أعضاء حاليون ضمن الفرق المرتبطة بهذه العملية.</div>';
  }
+ function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode){
+  const search=$(searchId),results=$(resultsId),selectedBox=$(selectedId),select=$(selectId);
+  if(!search||!results||!selectedBox||!select)return;
+  const query=(search.value||'').trim().toLocaleLowerCase('ar');
+  const options=[...select.options].filter(option=>!option.disabled);
+  const selected=options.filter(option=>option.selected);
+  const visible=options.filter(option=>!query||option.textContent.toLocaleLowerCase('ar').includes(query));
+  selectedBox.innerHTML=selected.length?selected.map(option=>'<span class="cf-assignment-chip">'+esc(option.textContent.trim())+'</span>').join(''):'<span class="hint">لا يوجد اختيار حالي.</span>';
+  if(!visible.length){results.innerHTML='<div class="cf-assignment-empty">لا توجد نتائج مطابقة للبحث.</div>';return;}
+  const inputType=mode==='single'?'radio':'checkbox';
+  const inputName=mode==='single'?'operationEditSupervisorChoice':resultsId+'Choice';
+  results.innerHTML=visible.map(option=>{
+   const checked=option.selected?' checked':'',disabled=option.disabled?' disabled':'';
+   return '<label class="cf-assignment-option"><input type="'+inputType+'" name="'+inputName+'" value="'+esc(option.value)+'"'+checked+disabled+'><span class="cf-assignment-option-main"><strong>'+esc(option.textContent.trim())+'</strong></span></label>';
+  }).join('');
+  results.querySelectorAll('input').forEach(input=>input.onchange=()=>{
+   if(mode==='single')select.value=input.value;
+   else{const option=[...select.options].find(row=>row.value===input.value);if(option)option.selected=input.checked;}
+   operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode);
+   if(mode==='single')$('operationEditSupervisor').dispatchEvent(new Event('change',{bubbles:true}));
+  });
+ }
+ function operationEditRenderAllSmartPickers(){
+  operationEditRenderSmartPicker('operationEditSupervisorSearch','operationEditSupervisorResults','operationEditSupervisorSelected','operationEditSupervisor','single');
+  operationEditRenderSmartPicker('operationEditTeamsSearch','operationEditTeamsResults','operationEditTeamsSelected','operationEditsessionTeams','multiple');
+  operationEditRenderSmartPicker('operationEditCountersSearch','operationEditCountersResults','operationEditCountersSelected','operationEditsessionTeam','multiple');
+ }
  function operationEditPopulateSelectableRows(projectId,selectedTeams,selectedMembers){
   const teams=(state.teamRows||[]).filter(row=>row.project_id===projectId);
-  const selectedTeamOptions=teams.filter(row=>selectedTeams.has(row.team_id));
   const availableTeams=teams.filter(row=>row.status==='active'||selectedTeams.has(row.team_id));
   $('operationEditsessionTeams').innerHTML=availableTeams.length?availableTeams.map(row=>'<option value="'+esc(row.team_id)+'" '+(selectedTeams.has(row.team_id)?'selected':'')+'>'+esc(row.team_name)+' · '+esc(row.team_code||'')+' · '+Number(row.active_members||0)+' عضو'+(row.status==='active'?'':' · تاريخي')+'</option>').join():'<option value="" disabled>لا توجد فرق متاحة</option>';
   const members=(state.members||[]).filter(member=>memberCanCount(member));
@@ -4173,13 +4222,16 @@ async function openOperationPreview(sessionId){
   const canManage=Boolean(state.platformOwner||state.memberManageProjects?.has(projectId));
   $('operationEditsessionTeams').disabled=!canManage;
   $('operationEditsessionTeam').disabled=!canManage;
+  operationEditRenderAllSmartPickers();
  }
  async function openOperationEdit(sessionId){
-  if(!state.platformOwner)return notify('تعديل العمليات متاح لمالك المنصة فقط.',true);
   let session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId);
   if(!session)return notify('العملية غير موجودة في النطاق الحالي.',true);
   const project=(state.projects||[]).find(row=>row.id===session.project_id);
   if(!project)return notify('تعذر تحديد مساحة بيانات العملية.',true);
+  const assignmentOnly=!state.platformOwner;
+  if(assignmentOnly&&!canSetOperationSupervisor(project.id))return notify('لا تملك صلاحية إدارة إسناد هذه العملية.',true);
+  if(!['planned','active','paused','review'].includes(session.status)&&assignmentOnly)return notify('هذه العملية مغلقة ولا تقبل تعديل الإسناد.',true);
   state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;
   try{
    await loadProjectData();await loadTeams(project.id);
@@ -4245,6 +4297,7 @@ async function openOperationPreview(sessionId){
   supervisorSelect.onchange=updateSupervisorEditStatus;
   $('operationEditClearSupervisor').onclick=()=>{supervisorSelect.value='';updateSupervisorEditStatus();};
   updateSupervisorEditStatus();
+  operationEditRenderAllSmartPickers();
   const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id));
   $('operationEditsessionTeams').disabled=!canManageTeam||!canEditAssignments;
   $('operationEditsessionTeam').disabled=!canManageTeam||!canEditAssignments;
@@ -4257,17 +4310,26 @@ async function openOperationPreview(sessionId){
   const lockIds=['operationEdittaskBranchLocation','operationEdittaskSiteLocation','operationEditsessionStart','operationEditsessionEnd',
    'operationEditsessionOperationType','operationEditsessionOperationCode','operationEditsessionTimezone','operationEditsessionPriority',
    'operationEditsessionMode','operationEditsessionShowExpected','operationEditsessionCaptureImages','operationEditsessionRequireImages','operationEditsessionAllowUnknown'];
-  lockIds.forEach(id=>{if($(id))$(id).disabled=!canEditSettings;});
+  lockIds.forEach(id=>{if($(id))$(id).disabled=!canEditSettings||assignmentOnly;});
+  if(assignmentOnly){
+   ['operationEditsessionName','operationEditsessionInstructions'].forEach(id=>{if($(id))$(id).disabled=true;});
+   $('operationEditDelete').classList.add('hidden');
+   $('operationEditNotice').textContent='صلاحيتك تسمح بإدارة إسناد العملية فقط: المشرف وفرق العدادات والأفراد. تعديل بيانات العملية وإعداداتها متاح لمالك المنصة.';
+   $('operationEditMeta').textContent+=' · وضع إدارة الإسناد فقط';
+  }else $('operationEditDelete').classList.remove('hidden');
   if(!canEditAssignments){$('operationEditsessionTeams').disabled=true;$('operationEditsessionTeam').disabled=true;$('operationEditClearSupervisor').disabled=true;}
+  ['operationEditSupervisorSearch','operationEditTeamsSearch','operationEditCountersSearch'].forEach(id=>{if($(id))$(id).disabled=!canEditAssignments||(!state.platformOwner&&!canManageTeam);});
+  state.operationEditAssignmentOnly=assignmentOnly;
   $('operationEdittaskBranchLocation').addEventListener('change',()=>operationEditFillLocations($('operationEdittaskBranchLocation').value,''));
   activateTab('operation-edit');
  }
  async function saveOperationEdit(event){
   event.preventDefault();
-  if(!state.platformOwner)return notify('حفظ تعديل العملية متاح لمالك المنصة فقط.',true);
   const session=state.operationEditSession;if(!session)return notify('لا توجد عملية محددة للتعديل.',true);
-  const form=event.currentTarget,name=$('operationEditsessionName').value.trim(),notes=$('operationEditsessionInstructions').value.trim();
-  if(!name)return notify('اسم العملية مطلوب.',true);
+  const assignmentOnly=!state.platformOwner;
+  if(assignmentOnly&&!canSetOperationSupervisor(session.project_id))return notify('لا تملك صلاحية إدارة إسناد هذه العملية.',true);
+  const form=event.currentTarget,name=assignmentOnly?session.name:$('operationEditsessionName').value.trim(),notes=assignmentOnly?(session.instructions||''):$('operationEditsessionInstructions').value.trim();
+  if(!assignmentOnly&&!name)return notify('اسم العملية مطلوب.',true);
   const selectedTeams=new Set([...$('operationEditsessionTeams').selectedOptions].map(option=>option.value).filter(Boolean));
   const selectedMembers=new Set([...$('operationEditsessionTeam').selectedOptions].map(option=>option.value).filter(Boolean));
   const selectedSupervisorMemberId=$('operationEditSupervisor').value||null;
@@ -4280,15 +4342,17 @@ async function openOperationPreview(sessionId){
   }
   setBusy(form,true);
   try{
-   const branchId=$('operationEdittaskBranchLocation').value||session.branch_location_id;
-   const clientId=(state.projects||[]).find(row=>row.id===session.project_id)?.client_id;
-   const startDate=$('operationEditsessionStart').value||operationEditFormatLocalDate(session.planned_start_at);
-   const {error:baseError}=await db.rpc('count_update_operation_v1',{
-    p_session_id:session.id,p_name:name,p_branch_id:branchId,p_client_id:clientId,
-    p_start_date:startDate,p_notes:notes||null
-   });
-   if(baseError)throw baseError;
-   if(session.status==='planned'){
+   if(!assignmentOnly){
+    const branchId=$('operationEdittaskBranchLocation').value||session.branch_location_id;
+    const clientId=(state.projects||[]).find(row=>row.id===session.project_id)?.client_id;
+    const startDate=$('operationEditsessionStart').value||operationEditFormatLocalDate(session.planned_start_at);
+    const {error:baseError}=await db.rpc('count_update_operation_v1',{
+     p_session_id:session.id,p_name:name,p_branch_id:branchId,p_client_id:clientId,
+     p_start_date:startDate,p_notes:notes||null
+    });
+    if(baseError)throw baseError;
+   }
+   if(!assignmentOnly&&session.status==='planned'){
     const endValue=$('operationEditsessionEnd').value;
     const {error:settingsError}=await db.rpc('count_update_operation_settings_v1',{
      p_session_id:session.id,p_site_location_id:$('operationEdittaskSiteLocation').value||null,
@@ -6237,6 +6301,9 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   $('operationEditBack').onclick=()=>{state.operationEditSession=null;activateTab('operations');};
   $('operationEditCancel').onclick=()=>{state.operationEditSession=null;activateTab('operations');};
   $('operationEditForm').addEventListener('submit',saveOperationEdit);
+  $('operationEditSupervisorSearch').addEventListener('input',operationEditRenderAllSmartPickers);
+  $('operationEditTeamsSearch').addEventListener('input',operationEditRenderAllSmartPickers);
+  $('operationEditCountersSearch').addEventListener('input',operationEditRenderAllSmartPickers);
   $('operationEditDelete').onclick=deleteOperationEdit;
   $('operationPreviewCamera').onclick=()=>{if(state.operationPreviewScannerActive)stopOperationPreviewScanner();else startOperationPreviewScanner();};
   $('operationPreviewCameraStop').onclick=stopOperationPreviewScanner;

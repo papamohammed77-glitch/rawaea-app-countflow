@@ -5669,6 +5669,21 @@ test("G5 Edit exposes supervisor clear, linked team roster and direct counter as
  assert.doesNotMatch(admin,/id="operationEditoperationAdditionalMembers"/);
 });
 
+
+test("G5 operation Edit provides searchable assignment pickers and permission-scoped manager access", () => {
+ const admin=read("countflow-admin.html");
+ for(const id of ["operationEditSupervisorSearch","operationEditTeamsSearch","operationEditCountersSearch","operationEditSupervisorResults","operationEditTeamsResults","operationEditCountersResults"])assert.match(admin,new RegExp('id="'+id+'"'));
+ assert.ok(admin.includes("function operationEditRenderSmartPicker("));
+ assert.match(admin,/assignmentOnly=!state\.platformOwner/);
+ assert.match(admin,/if\(!assignmentOnly\)\{[\s\S]*count_update_operation_v1/);
+ assert.match(admin,/if\(!assignmentOnly&&session\.status==='planned'\)/);
+ assert.match(admin,/assignmentOnly&&!canSetOperationSupervisor\(project\.id\)/);
+ assert.match(admin,/assignmentOnly&&!canSetOperationSupervisor\(session\.project_id\)/);
+ assert.match(admin,/operationEditSupervisorSearch','operationEditSupervisorResults'/);
+ assert.match(admin,/operationEditTeamsSearch','operationEditTeamsResults'/);
+ assert.match(admin,/operationEditCountersSearch','operationEditCountersResults'/);
+});
+
 test("G2 Edit reloads persisted advanced settings and enables unknown products by default", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("db.from('count_sessions').select('id,project_id,name,status,instructions,show_expected_quantity,capture_images,require_images,allow_unknown_products,supervisor_member_id,started_at,closed_at,created_at,updated_at,sync_barrier_version,queue_barrier_action,queue_barrier_run_id,queue_barrier_requested_at')"));
