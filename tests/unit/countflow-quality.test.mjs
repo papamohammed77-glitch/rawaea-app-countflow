@@ -3646,8 +3646,8 @@ test("operation details do not retain a second fixed-role user-creation path", (
   const admin = read("countflow-admin.html");
   assert.doesNotMatch(admin, /id="operationCreateMember"/);
   assert.doesNotMatch(admin, /async function operationCreateMember\(/);
-  assert.match(admin, /canManageTeam=Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(project\.id\)\)/);
-  assert.match(admin, /canManageOperation=Boolean\(state\.platformOwner\|\|state\.operationManageProjects\?\.has\(project\.id\)\)/);
+  assert.match(admin, /const canManageTeam=hasProjectPermission\(session\.project_id,'team\.manage'\)/);
+  assert.match(admin, /const canManageOperation=hasProjectPermission\(session\.project_id,'operation\.manage'\)/);
   assert.match(admin, /operationPreviewImport.*classList\.toggle\('hidden',!canManageOperation\)/);
 });
 
@@ -5730,7 +5730,8 @@ test("G8 Operations UX uses one merged assignment workspace and role-scoped cont
   assert.doesNotMatch(render,/teamDetails/);
   assert.match(render,/cf-operation-row-actions/);
   assert.doesNotMatch(admin,/id="operationDetailSupervisor"|id="operationDetailModal"|id="operationEditAssignmentOpen"/);
-  assert.match(admin,/openOperationEdit\(session\.id\)/);
+  assert.match(admin,/data-operation-edit=/);
+  assert.match(admin,/button\.onclick=\(\)=>openOperationEdit\(button\.dataset\.operationEdit\)/);
   for(const id of ["operationEditBasicSection","operationEditTeamManagement","operationEditoperationCreateAdvanced","operationEditDangerZone","operationEditUnifiedCounterCount","operationEditTeamRoster"]) {
    assert.match(admin,new RegExp('id="' + id + '"'));
   }
