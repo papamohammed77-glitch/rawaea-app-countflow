@@ -4,8 +4,8 @@
 **تاريخ التحقق:** 2026-12-24  
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`  
 **فرع التنفيذ:** `main` فقط  
-**HEAD وقت إعداد التقرير:** `af56705246e59d2cfa10cfe6b20c963a5f52c0ab`  
-**تاريخ Commit:** `UNKNOWN`
+**HEAD وقت إعداد التقرير:** `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`  
+**تاريخ Commit:** `2026-12-24 03:49:18 UTC`
 
 ## 1. النتيجة التنفيذية
 
@@ -38,7 +38,7 @@
 | دورة الجلسة | `907` |
 | الاستيراد | `909` |
 | التسوية ونتائج الجرد | `921` |
-| التصدير وسجل الملفات | `NOT FOUND` |
+| التصدير وسجل الملفات | `917` |
 | الخيارات المتقدمة | `922` |
 | الحذف المقيّد | `939` |
 
@@ -121,7 +121,7 @@ UNKNOWN — TypeError: rows.map is not a function
 ## 10. التحذيرات والقيود
 
 1. لم يُنفذ Golden QA في Supabase.
-2. لا أصف اختبارات Playwright أو CI بأنها PASS ما لم تكن نتيجة Actions على HEAD الحالي ناجحة.
+2. اختبارات Playwright وCI على HEAD `49f1b00…` أصبحت PASS؛ مع ذلك لا تُعامل Mock Supervisor E2E على أنه authenticated Golden QA.
 3. الحفظ المتسلسل غير ذري كما سبق.
 4. لم تتغير الجداول أو سياسات RLS أو RPCs الخلفية أو تطبيقات Counter/Supervisor/Control أو Items/Clients/Users.
 5. تغييرات Excel Images وVariance وCost Import وCost RLS مستثناة عمداً لأنها G9.
@@ -145,6 +145,9 @@ UNKNOWN — TypeError: rows.map is not a function
 **Unified counter list:** SOURCE IMPLEMENTED; interaction QA NOT RUN.  
 **Read mode:** SOURCE IMPLEMENTED; browser QA NOT RUN.  
 **assignmentOnly:** SOURCE RULES PRESENT; authenticated Supervisor browser QA NOT RUN.  
-**Tests:** FAIL.  
-**Golden QA:** NOT RUN.  
-**CLICK_OK readiness:** NO — لا توجد أدلة QA/CI مكتملة تثبت الجاهزية.
+**Unit / Source Tests:** PASS — 340/340 في Quality Gate #1524 وCounter Quality #765.  
+**Browser E2E:** PASS — Quality production: 64 passed / 5 skipped؛ Counter local browser: 63 passed / 6 skipped.  
+**Cloudflare Pages parity:** PASS — check مكتمل على `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`.  
+**Golden QA:** NOT RUN — لا توجد جلسة Supervisor حقيقية أو بيانات QA فعلية في Supabase ضمن هذه المهمة.  
+**QA_G8 database prefix count:** UNKNOWN — الاستعلام النهائي السابق لم ينتج count موثوقاً.  
+**CLICK_OK readiness:** NO — نجاح CI وMock E2E لا يغني عن Golden QA ومصادقة Supervisor الحقيقية.

@@ -1,3 +1,20 @@
+## 2026-12-24 — G8 FINAL IMPLEMENTATION + CI — VERIFIED ON MAIN
+- Verified code HEAD: `49f1b00fbdfc3d1c70dd67e460db85204b6ca997` (main only).
+- Details and Edit are consolidated in `tab-operation-edit`; legacy Details modal, `previewOperation` print path, last-10 scan list and duplicate entry ledger are absent.
+- Unified counter roster merges team snapshots and direct assignments, de-duplicates by member_id, and supports Add / Pause-Remove / Replace using existing RPCs.
+- Counter-management actions require Owner or both `team.manage` and `operation.manage`; assigned Supervisor E2E mock validates read-only basic fields and role-scoped team actions.
+- Regression fixes verified: export panel ID restored; KPI modal moved to document.body when opened from Edit; Edit team refresh skips unrelated platform KPI RPC; browser mocks confirm replace actions; F2 fixture checks the renamed session identity.
+- Unit / Source: PASS 340/340 in both Quality Gate #1524 and Counter Quality #765.
+- Browser E2E: Quality production PASS 64 passed / 5 skipped; Counter browser PASS 63 passed / 6 skipped.
+- Cloudflare Pages parity check for this HEAD: PASS.
+- Golden QA: NOT RUN. No QA_G8_ records were created; final database prefix-count query remains UNKNOWN. No Supabase data/schema writes were made by G8.
+- Real authenticated Supervisor login: NOT VERIFIED; browser role scenario is mock-based. Save sequence is still multi-RPC / non-atomic.
+- G9 Excel image / variance / cost items remain out of scope.
+- Owner CLICK_OK: NO — complete real-auth Golden QA and database cleanup proof before sign-off.
+- Full report: `Reports/TASK_G8_OPERATIONS_MERGE_REPORT.md`.
+
+---
+
 ## G7-VERIFY — تدقيق مسارات Operations — READ-ONLY — 24 DEC 2026
 
 ## 2026-12-24 — G8 Operations merge status

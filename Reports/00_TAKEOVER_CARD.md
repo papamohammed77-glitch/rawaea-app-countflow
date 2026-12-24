@@ -5,14 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G8 STATE (2026-12-24):**
-- Code head verified from actual `main`: `af56705246e59d2cfa10cfe6b20c963a5f52c0ab`.
-- G8 scope: unified Operations page, counter list, obsolete Details/scan ledger removal.
+**CURRENT G8 STATE (2026-12-24 — FINAL CI VERIFIED):**
+- Code head verified from actual `main`: `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`.
+- G8 scope: unified Operations page, unified counter roster, read-only default, retired Details / preview print / scan ledger removal.
 - Report: `Reports/TASK_G8_OPERATIONS_MERGE_REPORT.md`.
 - G7 audit: `Reports/admin_sections13/G7_VERIFY_FLOW_AUDIT.md`.
-- Golden QA: NOT RUN; no QA_G8_ records created.
-- CI: CountFlow quality gate: completed/failure (#1509); CountFlow Counter Quality: completed/failure (#750).
-- Next gate: complete authenticated Golden QA and obtain passing CI before Owner CLICK_OK.
+- CI PASS on the same HEAD: Quality Gate #1524 (64 Browser E2E passed / 5 skipped; Unit/Source 340/340); Counter Quality #765 (63 Browser E2E passed / 6 skipped; Unit/Source 340/340).
+- Cloudflare Pages parity check: PASS for `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`.
+- Golden QA: NOT RUN; no QA_G8_ records were created by this task; final database prefix count remains UNKNOWN.
+- Authenticated Supervisor real-login validation: NOT RUN; the Supervisor browser test is mock-based.
+- Owner CLICK_OK: NO — real authenticated Golden QA remains outstanding.
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
