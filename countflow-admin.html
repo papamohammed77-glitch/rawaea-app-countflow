@@ -3476,7 +3476,7 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    if(current){if(!current.sources.includes(source))current.sources.push(source);}
    else byMember.set(snapshot.member_id,{member_id:snapshot.member_id,assignment_id:snapshot.assignment_id||null,location_id:assignmentById.get(snapshot.assignment_id)?.location_id||null,display_name:member.display_name||member.username||'عداد',username:member.username||'',sources:[source],status_label:snapshot.status==='active'?'يعمل':'مسند'});
   }
-  for(const assignment of (assignments||[]).filter(row=>row.location_id===null&&!teamAssignmentIds.has(row.id)&&['assigned','active'].includes(row.status))){
+  for(const assignment of (assignments||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active'].includes(row.status))){
    const member=memberById.get(assignment.member_id)||{display_name:'عضو غير متاح'};
    const current=byMember.get(assignment.member_id);
    if(current){if(!current.sources.includes('مباشر'))current.sources.push('مباشر');}
