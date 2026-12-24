@@ -3506,7 +3506,7 @@ async function loadOperationMetrics(){
  }
  async function openOperationTeamKpiModal(){
   const s=state.selectedSession;
-  if(!s||!(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id)))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
+  if(!s||!(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id)||state.operationEditAssignedSupervisor))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
   $('operationTeamKpiModal').classList.remove('hidden');
   await loadOperationMemberKpis();
  }
@@ -4117,7 +4117,7 @@ async function openOperationEdit(sessionId){
   const assignmentOnly=!state.platformOwner;
   const actor=(state.allMembers||[]).find(member=>member.project_id===project.id&&member.user_id===state.user?.id&&member.status==='active');
   const assignedSupervisor=Boolean(actor&&actor.id===session.supervisor_member_id);
-  if(assignmentOnly&&!canSetOperationSupervisor(project.id)&&!assignedSupervisor)return notify('لا تملك صلاحية فتح هذه العملية؛ يلزم أن تكون المشرف المسند إليها أو مسؤول إسناد مخولاً.',true);
+  if(assignmentOnly&&!canSetOperationSupervisor(project.id)&&!assignedSupervisor&&!canViewSessionWorkflow(project.id))return notify('لا تملك صلاحية فتح هذه العملية؛ يلزم إسناد المشرف أو صلاحية المراقبة.',true);
   if(!['planned','active','paused','review'].includes(session.status)&&assignmentOnly)return notify('هذه العملية مغلقة ولا تقبل تعديل الإسناد.',true);
   state.operationEditAssignedSupervisor=assignedSupervisor;
   state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;
@@ -4216,17 +4216,19 @@ async function openOperationEdit(sessionId){
    state.selectedSession=session;state.workflowSessionId=session.id;
    $('operationEditPreview').onclick=()=>openOperationPreview(session.id).catch(error=>fail('تعذر فتح معاينة العملية',error));
    $('operationEdittaskBranchLocation').onchange=()=>operationEditFillLocations($('operationEdittaskBranchLocation').value,'');
-   const canReadKpi=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id)||state.operationManageProjects?.has(project.id));
+   const canReadKpi=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id)||state.operationManageProjects?.has(project.id)||state.operationEditAssignedSupervisor);
    $('operationTeamKpiOpen').hidden=!canReadKpi;
-   $('sessionWorkflowPanel').classList.toggle('hidden',assignmentOnly);
+   const showWorkflow=!state.operationEditAssignedSupervisor&&canViewSessionWorkflow(project.id);
+    $('sessionWorkflowPanel').classList.toggle('hidden',!showWorkflow);
    $('operationImportPanel').classList.toggle('hidden',assignmentOnly);
    $('operationExportPanel').classList.toggle('hidden',assignmentOnly);
    activateTab('operation-edit');
    operationEditSetMode(false);
-   await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),assignmentOnly?Promise.resolve():loadSessionWorkflow(session.id)]);
+   await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),showWorkflow?loadSessionWorkflow(session.id):Promise.resolve()]);
   }
  async function saveOperationEdit(event){
   event.preventDefault();
+  if(!state.operationEditMode)return notify('اضغط «تعديل» أولاً قبل حفظ التغييرات.',true);
   const session=state.operationEditSession;if(!session)return notify('لا توجد عملية محددة للتعديل.',true);
   const assignmentOnly=!state.platformOwner;
   if(assignmentOnly&&!canSetOperationSupervisor(session.project_id)&&!state.operationEditAssignedSupervisor)return notify('لا تملك صلاحية إدارة إسناد هذه العملية.',true);
