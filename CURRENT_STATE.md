@@ -1,3 +1,23 @@
+## 2026-12-24 — G9 — Operations Edit six sub-tabs + safe UI unlock — IMPLEMENTATION / CI VERIFIED
+- LAST LVE: G9 — six sub-tabs and safe UI unlock fixes for Admin Operations → Edit Operation.
+- Main implementation/test HEAD: `5e4d74999ba44012110435e7488941d3ff3fc9a4` on `main`.
+- Main source: `countflow-admin.html` — six tabpanels; main header/basic fields/supervisor/unified counter list remain outside tabs. Default tab is KPI.
+- Diagnosis: 18/18 editable field groups mapped to existing save/RPC paths; 0 unbound fields; eight rigid causes handled as UI explanation/state or existing RPC alignment.
+- Permission boundary: assigned Supervisor may rotate/pause/replace counters only through existing `count_rotate_session_member`; Add Counter/team linking remain gated by `team.manage + operation.manage`; basic operation data Owner-only; structural fields Owner + planned.
+- Unit/Source: 342 PASS / 0 FAIL / 0 SKIP in both workflows.
+- Counter Quality run `51650115703`: SUCCESS; Browser E2E 63 PASS / 6 SKIP.
+- Quality Gate run `51650115731`: SUCCESS; Browser E2E 63 PASS / 5 SKIP / 1 Flaky (first attempt failed in unrelated Counter local-unit test; retry passed).
+- New E2E: assigned Supervisor without `team.manage`/`operation.manage` can perform rotation actions, cannot add counters or edit basic fields; passed in both workflows.
+- Golden QA: NOT RUN. No `QA_G9_` data created. QA_P3 and QA_G8 untouched.
+- Real Owner CLICK_OK: NOT RUN. Real authenticated Supervisor login: NOT VERIFIED; Playwright Supervisor scenario is mock-based.
+- DB: no DDL/DML/migration/RLS/GRANT/RPC writes; no new table/RPC; no Auth/Storage writes. No application data written.
+- G8 remains PARTIAL — G9 does not close G8.
+- Git hygiene incident: Phase 0 report commit `c7621bf4` was initially created with a root tree missing the base. It was immediately corrected by recovery commit `3cd6a235` restoring the full parent tree; current files were re-fetched and verified. The incident remains in commit history and is documented in the G9 report.
+- Evidence: `Reports/TASK_G9_PHASE0_VERIFICATION.md`; `Reports/TASK_G9_OPERATIONS_SUBTABS_REPORT.md`.
+- NEXT STEP: Owner visual CLICK_OK on G9, followed separately by any real-auth acceptance; preserve G8 PARTIAL and all QA constraints.
+
+---
+
 ## 2026-12-24 — G8-DIAG — READ-ONLY FIELD / RPC DIAGNOSIS COMPLETE
 - LAST LVE: G8-DIAG — Operations Edit code split, field-to-DB binding diagnosis, and six-sub-tab mapping.
 - NEXT STEP: Owner review. No application implementation is authorized by this diagnostic.

@@ -5,17 +5,23 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G8-DIAG STATE (2026-12-24 — READ-ONLY DIAGNOSIS COMPLETE):**
-- Main pre-diagnostic HEAD: 0e94471bf9fbb12128abbe2732ca2e6d46f849d6; G8 application-code HEAD: 49f1b00fbdfc3d1c70dd67e460db85204b6ca997.
-- LAST LVE: G8-DIAG — source split + field/RPC diagnosis + six-sub-tab plan.
-- Code folder: Reports/admin_sections14/OPERATIONS_EDIT_CODE/ (19 files including INDEX).
-- Diagnosis report: Reports/admin_sections14/EDIT_TAB_DIAGNOSIS_AND_SUBTABS_PLAN.md.
-- Fields diagnosed: 18. Rigid/read-only causes: 8. Unbound editable fields found: 0.
-- G8 CI PASS: #1524/#765 on code HEAD 49f1b00; #1526/#767 PASS on documentation HEAD 0e94471bf9fbb12128abbe2732ca2e6d46f849d6.
-- Historical failures #1509/#750 ran on obsolete code head af567052; the mismatch in old G8 report §8 is recorded in G8-DIAG.
-- Golden QA: NOT RUN; QA_G8 prefix count UNKNOWN; real authenticated Supervisor login NOT VERIFIED.
-- No application code or database writes were made by G8-DIAG.
-- NEXT STEP: Owner review of diagnosis and six-tab mapping.
+**CURRENT G9 STATE (2026-12-24 — IMPLEMENTATION + AUTOMATED CI PASS):**
+- G9 implementation/test HEAD: `5e4d74999ba44012110435e7488941d3ff3fc9a4` (main only).
+- LAST LVE: G9 — Operations Edit six sub-tabs + safe UI unlock fixes.
+- Phase 0 report: `Reports/TASK_G9_PHASE0_VERIFICATION.md`; final report: `Reports/TASK_G9_OPERATIONS_SUBTABS_REPORT.md`.
+- G9: six sub-tabs in approved order; main header/basic data/supervisor/unified counters remain outside them.
+- Diagnosis: 18 editable fields/groups mapped; 0 unbound fields; 8 rigid causes treated. One UI/RPC rotation mismatch aligned; other permission/lifecycle gates preserved and explained.
+- Supervisor assigned to same operation can Pause/Replace via existing `count_rotate_session_member`; Add Counter and Team link still require `team.manage + operation.manage`. Basic operation data remains Owner-only; structural fields remain Owner + planned.
+- Unit/Source: 342 PASS / 0 FAIL / 0 SKIP in both workflows.
+- Counter Quality #51650115703: SUCCESS — Browser 63 PASS / 6 SKIP.
+- CountFlow quality gate #51650115731: SUCCESS — Browser 63 PASS / 5 SKIP / 1 Flaky (passed on retry).
+- Golden QA: NOT RUN; no QA_G9_ data created. QA_P3 and QA_G8 untouched.
+- Real authenticated Owner CLICK_OK: NOT RUN. Real authenticated Supervisor login: NOT VERIFIED; supervisor Browser E2E is mock-based.
+- No DB schema/data/RLS/GRANT/RPC changes; no new RPC/table; no branch.
+- G8 remains PARTIAL — G9 does not close G8.
+- Git tree recovery: initial Phase 0 tree commit `c7621bf4` was corrected by full-tree recovery commit `3cd6a235`; current main tree verified intact.
+- NEXT STEP: Owner visual CLICK_OK on G9; then separately handle G8 partial acceptance and any real-login acceptance.
+
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
