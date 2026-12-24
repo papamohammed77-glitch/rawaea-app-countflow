@@ -646,7 +646,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         db.rpc = async (name: string, args: any) => {
           if (name === "count_my_project_admin_memberships") return { data: [{
             project_id: project.id, client_id: client.id, project_name: project.name, project_code: project.code,
-            operation_read: true, operation_manage: true, team_read: true, team_manage: true,
+            operation_read: false, operation_manage: false, team_read: false, team_manage: false,
             location_read: true, location_manage: true, control_read: false,
           }], error: null };
           if (name === "count_my_project_workflow_permissions") {
@@ -4446,7 +4446,7 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
       if (name === "count_my_project_admin_memberships") return { data: [], error: null };
       if (name === "count_my_project_workflow_permissions") return { data: [{
         project_id: "00000000-0000-4000-8000-000000000131",
-        operation_read: false, operation_manage: false, team_read: false, team_manage: false,
+        operation_read: true, operation_manage: true, team_read: true, team_manage: true,
         location_read: false, location_manage: false, control_read: false,
         reconciliation_read: false, reconciliation_approve: false, alerts_manage: false, device_manage: false,
       }], error: null };
