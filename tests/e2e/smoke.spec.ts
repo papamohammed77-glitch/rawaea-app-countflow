@@ -4513,10 +4513,13 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
   await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
   await page.locator('[data-unified-remove="00000000-0000-4000-8000-000000000194"]').click();
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("سارة البديلة");
-  const calls=await page.evaluate(()=>(window as any).__countflowImportMock.rpcCalls);
-  expect(calls.some((call:any)=>call.name==="count_rotate_session_member"&&call.action==="replace")).toBe(true);
-  expect(calls.some((call:any)=>call.name==="count_rotate_session_member"&&call.action==="pause")).toBe(true);
-  expect(calls.some((call:any)=>call.name==="count_assign_member_to_session")).toBe(false);
+  const calls=await page.evaluate(()=>({
+    rotations:(window as any).__supervisorRotationCalls,
+    rpc:(window as any).__countflowImportMock.rpcCalls
+  }));
+  expect(calls.rotations.some((call:any)=>call.name==="count_rotate_session_member"&&call.args?.p_action==="replace")).toBe(true);
+  expect(calls.rotations.some((call:any)=>call.name==="count_rotate_session_member"&&call.args?.p_action==="pause")).toBe(true);
+  expect(calls.rpc.some((call:any)=>call.name==="count_assign_member_to_session")).toBe(false);
 });
 
 test("platform owner bypasses every Admin permission gate and retains all workflow actions", async ({ page }) => {
