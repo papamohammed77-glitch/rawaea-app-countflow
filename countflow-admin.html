@@ -1456,7 +1456,7 @@ function renderProductImportSessions(){
     &&state.memberManageProjects?.has(projectId)&&state.operationManageProjects?.has(projectId));
  }
  function teamStatusName(status){return ({active:'نشط',paused:'متوقف مؤقتاً',archived:'مؤرشف'})[status]||status||'—';}
- async function loadTeams(preferredProjectId=null){
+ async function loadTeams(preferredProjectId=null,{skipPlatformKpi=false}={}){
   const ids=state.projects.map(p=>p.id).filter(Boolean);
   if(!ids.length){state.teamRows=[];renderTeams();return;}
   const rows=[];let offset=0,pageSize=500;
@@ -1471,13 +1471,17 @@ function renderProductImportSessions(){
   if($('teamProjectFilter')){$('teamProjectFilter').innerHTML=projectOptions;if(ids.includes(currentFilter))$('teamProjectFilter').value=currentFilter;else if(preferredProjectId&&ids.includes(preferredProjectId))$('teamProjectFilter').value=preferredProjectId;}
   if($('teamProject')){$('teamProject').innerHTML='<option value="">اختر ملف التكليف</option>'+state.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');const p=preferredProjectId||state.project?.id;if(p&&ids.includes(p))$('teamProject').value=p;}
   const projectForKpi=$('teamProjectFilter')?.value||null;
-  const {data:kpiData,error:kpiError}=await db.rpc('count_admin_platform_kpis',{p_project_id:projectForKpi});
-  if(kpiError)console.warn('[CountFlow Admin] team KPI query failed',kpiError);
-  const kpi=Array.isArray(kpiData)?(kpiData[0]||{}):(kpiData||{});
+  let activeTeamPeople=null;
+  if(!skipPlatformKpi){
+   const {data:kpiData,error:kpiError}=await db.rpc('count_admin_platform_kpis',{p_project_id:projectForKpi});
+   if(kpiError)console.warn('[CountFlow Admin] team KPI query failed',kpiError);
+   const kpi=Array.isArray(kpiData)?(kpiData[0]||{}):(kpiData||{});
+   activeTeamPeople=Number(kpi.active_team_people??0);
+  }
   $('teamsTotalCount').textContent=rows.length.toLocaleString('ar-EG');
   $('teamsActiveCount').textContent=rows.filter(x=>x.status==='active').length.toLocaleString('ar-EG');
   $('teamsActiveOperations').textContent=rows.reduce((n,x)=>n+Number(x.active_operations||0),0).toLocaleString('ar-EG');
-  $('teamsActiveMembers').textContent=Number(kpi.active_team_people??0).toLocaleString('ar-EG');
+  $('teamsActiveMembers').textContent=activeTeamPeople==null?'—':activeTeamPeople.toLocaleString('ar-EG');
   renderTeams();
   if(state.teamSelectedId&&rows.some(x=>x.team_id===state.teamSelectedId))await loadTeamDetail(state.teamSelectedId);
  }
@@ -3508,7 +3512,9 @@ async function loadOperationMetrics(){
   const s=state.operationEditSession||state.selectedSession;
   if(!s||!(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id)||state.operationEditAssignedSupervisor))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
   state.selectedSession=s;
-  $('operationTeamKpiModal').classList.remove('hidden');
+  const modal=$('operationTeamKpiModal');
+  if(modal.parentElement!==document.body)document.body.appendChild(modal);
+  modal.classList.remove('hidden');
   await loadOperationMemberKpis();
  }
  function closeOperationTeamKpiModal(){
@@ -4116,7 +4122,7 @@ async function openOperationEdit(sessionId){
   state.operationEditAssignedSupervisor=assignedSupervisor;
   state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;
   try{
-   await loadProjectData();await loadTeams(project.id);
+   await loadProjectData();await loadTeams(project.id,{skipPlatformKpi:true});
    const refreshedSession=(state.sessions||[]).find(row=>row.id===session.id);
    if(!refreshedSession)throw new Error('OPERATION_REFRESH_NOT_FOUND');
    session={...session,...refreshedSession};
