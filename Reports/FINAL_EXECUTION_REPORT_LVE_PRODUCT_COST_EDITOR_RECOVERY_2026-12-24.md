@@ -1,46 +1,61 @@
-# تقرير استعادة محرر تكلفة الصنف وإغلاق فجوة G6 — 24 ديسمبر 2026
+# تقرير الإقفال التنفيذي — G6 Operations + إصلاحات جودة النظام — 24 ديسمبر 2026
 
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
-**Branch:** `main`  
-**Supabase:** `rawaea-staging` — `hfzznsiprnwkpayskzhu`  
-**Base main:** `036d3869add2f73ab6c730c6209be4ccbba62817`
+**Validated code commit:** `26dbc1474d1ac93858e76a2cf79d21911b1a22aa`  
+**Validated Admin source blob:** `07ecbd978f9305fb162682da5502b7d8083d4296`  
+**Validated Supervisor source blob:** `c0e408fbee986e7b121848755164e217883a1d23`  
+**Supabase:** `rawaea-staging` / `hfzznsiprnwkpayskzhu` (READ-ONLY during this task)
 
-## 1. السبب الجذري
-- Test 40 كان يطلب لوحة `itemCostPanel` وحقول تكلفة شراء على مستوى العملية، ودوال تحميل/حفظ، وmigration محددة.
-- commit تاريخي `dd6b6baf4c69633b66d5e5611839cb9c30afbcb5` احتوى واجهة المحرر وmigration.
-- مقارنة تاريخ Git أثبتت أن الملف `database/migrations/20261222182110_countflow_owner_session_product_cost_editor_v1.sql` والواجهة أزيلا لاحقاً بينما بقي Test 40 وسجل الحالة يصفان الوظيفة بأنها موجودة.
-- قاعدة البيانات الحية ما زالت تسجل migration `20261222182110`، والـtable والـRPC وسياسات RLS ما زالت موجودة. لذلك كان الخطأ Regression في مصدر Git/واجهة Admin، وليس migration ناقصة في قاعدة البيانات.
+## 1. Root causes and fixes
 
-## 2. التنفيذ
-- استعادة لوحة التكلفة في محرر الصنف ضمن وضع «أصناف التكليف الحالي» فقط؛ لا توجد تكلفة عامة على الكتالوج.
-- تفعيلها للمالك فقط، مع اختيار عملية planned، سعر الشراء، العملة، وحدة الشراء، عامل التحويل، مصدر السعر، مرجع المصدر والتاريخ.
-- تحميل اللقطة المحفوظة، إظهار تحذير وحدة قديمة/عامل غير مطابق، ومسح صريح عبر تحديث الحقول إلى NULL مع إبقاء سجل التدقيق.
-- الحفظ يتم عبر `count_upsert_session_product_cost_v1` بعد حفظ هوية الصنف، وليس عبر INSERT/UPDATE مباشر إلى الجدول.
-- في حالة نجاح حفظ الصنف وفشل حفظ التكلفة يبقى المحرر مفتوحاً ويشرح الحفظ الجزئي لإعادة المحاولة بأمان.
-- إصلاح زر مؤشرات الفريق `operationTeamKpiOpen` بربطه بالدالة الموجودة `openOperationTeamKpiModal()`، وإضافة اختبار مصدر يمنع تكرار فقدان الربط.
+- Restored the Owner-only operation-scoped purchase-cost editor and its migration source. The migration was already applied in Supabase; it was not re-executed.
+- Restored cost snapshot loading and saving through `count_upsert_session_product_cost_v1` only, with no direct writes to `count_session_product_costs`.
+- Fixed the Operations team KPI opener and its missing close action. The modal now closes by button, backdrop click, or Escape.
+- Fixed Supervisor account-level access with no project membership: a restricted no-membership screen is shown and project selection/navigation/data tabs are hidden.
+- Fixed the Supervisor product variance detail ReferenceError: `varianceLabel` was undefined while the function computed `varianceSummary`; rendered detail now uses the declared completeness-aware value.
+- Updated stale Playwright expectations to the G6 UI: explicit Details action, read-only details, one Edit assignment page, 7-column Operations register, and per-operation management tools.
+- Corrected the Roles E2E flow to restore SweetAlert before account management and explicitly confirm intentional custom-role deletion.
 
-## 3. تحقق قاعدة البيانات (READ-ONLY)
-- المشروع `rawaea-staging` حالته `ACTIVE_HEALTHY`.
-- migration `20261222182110_countflow_owner_session_product_cost_editor_v1` موجودة في تاريخ migrations.
-- `count_session_product_costs` موجود، RLS مفعّل، وسياسات القراءة/الكتابة موضوعة للمالك أو المشرف في القراءة والمالك للكتابة.
-- الدالة العامة `count_upsert_session_product_cost_v1` موجودة SECURITY INVOKER وتستدعي helper خاصاً SECURITY DEFINER.
-- الـhelper يفرض Owner، جلسة planned، نفس المشروع، قيمة غير سالبة finite، عملة صالحة، وحدة شراء وعامل تحويل حالي مطابق، ومصدر سعر موثق.
-- صلاحية تنفيذ RPC للمستخدم authenticated موجودة؛ anon غير مسموح. الكتابة المباشرة على جدول التكلفة غير ممنوحة.
-- لم تُعد migration ولم يتم أي DDL/DML أو إدخال/تعديل صفوف تكلفة أو QA.
+## 2. Operations inventory
 
-## 4. اختبارات هذا التنفيذ
-- **PASS:** 20/20 تحققاً لعقد Test 40 والـRPC والـACL وحقول الواجهة.
-- **PASS:** تحليل نحوي للـinline JavaScript داخل `countflow-admin.html` (script واحد).
-- **PASS:** إضافة source regression test لزر مؤشرات الفريق.
-- **FIRST PUSH RESULT:** Quality run 51466010652 and Counter run 51466010651 both executed 338 unit/source tests: 337 PASS, 1 FAIL at test 153 (`Unified item editor delegates reserved unit metadata to the server normalizer`). Test 40 (`Owner can edit an audited purchase-cost snapshot...`) PASS; KPI event regression test 338 PASS.
-- **CORRECTION:** The restored editor originally placed `costDraft` on the same declaration line as `units`, so test 153 could not locate the `units` source block. The declaration is now split into two statements in source blob `5a4e73ba9446d4f34313f5c5580f6ad113663e90`; this restores the test's required contract without removing cost handling. Rerun is pending the follow-up push.
-- **PENDING:** Successful full `node --test` and Quality/Counter workflows after the follow-up push.
-- **SKIPPED ON FIRST PUSH:** Playwright/Counter browser E2E لم يبدأا لأن خطوة unit failed عند test 153؛ سيعاد تشغيلهما بعد نجاح unit. Production browser E2E والقبول المصادق عليه لم ينفذا بعد.
-- **PENDING:** تحقق تطابق نشر Cloudflare Pages مع commit الجديد.
+- Arabic inventory report contains all 12 requested sections.
+- Code pack contains 23 source extracts plus `INDEX.md` = 24 files.
+- Extracts preserve original source line numbers; shared global state declaration was intentionally not copied because it mixes Operations state with unrelated Admin tabs.
+- All 24 Operations RPCs were verified to exist in `public`, authenticated execution is allowed, and anonymous execution is denied. Export Edge Function `counting-export-session` was verified ACTIVE v19 with JWT verification enabled.
 
-## 5. الملفات/الأثر
-- تعديل `countflow-admin.html` فقط لإعادة واجهة التكلفة وربط حفظها، وإصلاح KPI handler.
-- تعديل `tests/unit/countflow-quality.test.mjs` بإضافة اختبار الربط.
-- استعادة migration المصدرية المطابقة للـmigration المطبقة.
-- توثيق جرد Operations وتقسيم الشيفرة، وتحديث CURRENT_STATE وTakeover Card.
-- لا تغيير في Counter أو Supervisor أو قواعد البيانات الحية أو صلاحياتها.
+## 3. Test evidence
+
+**GitHub Actions runs on validated code SHA `26dbc147...`:**
+- Quality: run `51470498462` — completed, conclusion SUCCESS.
+- Counter Quality: run `51470498523` — completed, conclusion SUCCESS.
+- Node source/unit suite: `340/340 PASS` in both workflows; `0 fail`, `0 skipped`.
+- Quality Playwright: `63 passed / 5 skipped` out of 68 discovered tests.
+- Counter Playwright: `62 passed / 6 skipped` out of 68 discovered tests.
+- All job steps completed successfully. Skips remain the suite's configured credential/scope skips and are not counted as passed.
+- Quality deployment parity check `production login shell deployment matches the latest main source commit` passed.
+- G6-specific E2E passed: QA_F2 Operation list/details/Edit, KPI modal open/close paths, Operations filters/ledger, owner tools scoping, Create essentials/advanced, Supervisor variance details, no-membership restricted shell, Roles, and 50,000-row CSV streamed import.
+- Build/source checks passed: Edge TypeScript type-check, application script/XLSX checks, Cloudflare Pages allowlisted build, Playwright discovery, Chromium installation.
+
+## 4. Database and safety boundary
+
+- No SQL DDL/DML or QA writes were performed.
+- No RLS, GRANT, Auth, Storage, or schema changes were made.
+- Cost editor migration source was restored to Git only; the already-applied database migration was not rerun.
+- No inventory, counter, treasury, or accounting records were posted or altered.
+
+## 5. Remaining architectural caveat
+
+Operation Edit saves base settings, advanced settings, Supervisor, teams, and direct counters as sequential RPC calls rather than one atomic transaction. If a later RPC fails, an earlier step may already have persisted. This behavior is documented; converting it to a single transactional RPC requires a separately reviewed migration and authorization contract, and was not introduced during this G6 closeout.
+
+## 6. Commits
+
+- `782738ab` — inventory pack, cost editor recovery, state/card.
+- `43ae889a` — preserve the item editor source contract.
+- `d39fe8e4` — KPI modal close behavior and G6 E2E alignment.
+- `d1a0d5bd` — Supervisor no-membership restricted shell.
+- `66019ed4` — Roles/variance E2E diagnostics.
+- `6138f565` — Supervisor variance summary ReferenceError fix.
+- `042555c7` — Roles click target and runtime diagnostics.
+- `26dbc147` — explicit custom-role deletion confirmation in E2E.
+
+**Result:** G6 inventory and the discovered code-level gaps are closed for this delivery. No claim is made that the sequential Edit RPC design is atomic.

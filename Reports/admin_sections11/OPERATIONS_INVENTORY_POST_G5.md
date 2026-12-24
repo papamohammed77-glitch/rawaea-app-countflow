@@ -3,7 +3,7 @@
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow`  
 **الفرع:** `main` فقط  
 **المصدر:** `countflow-admin.html` بعد G6 واستعادة محرر التكلفة  
-**مرجع الشيفرة:** `0e10607e11d99233553f2dc0b8958bd58b9f1beb`  
+**مرجع الشيفرة الحالي:** `07ecbd978f9305fb162682da5502b7d8083d4296`  
 **حزمة الشيفرة:** `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/` — 24 ملفاً مع INDEX.
 
 ## 1. جدول العمليات الرئيسي
@@ -65,7 +65,7 @@
 - Edit: عودة/إلغاء، حفظ، حذف في منطقة الخطر، اختيار/مسح المشرف، اختيار/إزالة فريق أو عداد.
 - Preview: رجوع، تشغيل/إيقاف الكاميرا، اختيار الفرع/الحالة/الموقع، بحث وصفحات، إغلاق الجلسة، Excel، تنزيل/إلغاء.
 - الإنشاء: فتح وإغلاق، إدارة فروع العميل، اختيار العميل/الفرع، حفظ.
-- زر مؤشرات الفريق كان موجوداً بلا Event Handler في المصدر السابق؛ أُضيف ربطه إلى `openOperationTeamKpiModal()` مع معالجة الخطأ، وأضيف اختبار انحدار مخصص.
+- زر مؤشرات الفريق `operationTeamKpiOpen` مربوط بـ`openOperationTeamKpiModal()` مع معالجة الخطأ. زر الإغلاق `closeOperationTeamKpiModal` مربوط أيضاً؛ الإغلاق يعمل بزر المودال أو النقر على الخلفية أو Escape، وكل المسارات مغطاة في E2E.
 
 ## 9. كل استدعاءات RPC / Edge من التبويب
 **Workflow والتسوية وإعادة العد:**
@@ -99,7 +99,7 @@
 - `count_remove_member_from_session` — 4365.
 - `count_assign_member_to_session` — 4368.
 - `count_delete_operation_v1` — 4382.
-- `count_create_task_for_client_v3` — 6563.
+- `count_create_task_for_client_v3` — 6567.
 
 **حالة التحقق الحي:** جميع RPCs الـ24 أعلاه موجودة في `public`، ومصرح تنفيذها لـ`authenticated`، بينما `anon` غير مصرح له. لم يظهر RPC مفقود. وظائف SECURITY DEFINER تحتوي تحقق صلاحيات داخلياً؛ والبقية SECURITY INVOKER حسب تعريفاتها الحية.  
 **قراءات مباشرة مساندة:** `count_sessions`, `count_teams`, `count_team_members`, `count_session_teams`, `count_session_team_members`, `count_assignments`, `count_locations`, `count_entries`, `count_products`, `count_import_batches`, `count_exports`, `count_reconciliation_runs`, `count_reconciliation_lines`، وView `count_team_overview`. مسار التصدير يقرأ من Storage bucket `counting-exports`.
@@ -119,10 +119,18 @@
 - `8483ee5a76e96ed65fd879a69d104e7875e96dcb` و`1f7cdd1efe0b5a8c6bf38584ace9a233be1e1d9b` — توثيق الإسناد الذكي والتحقق من CI.
 
 ## 12. عناصر غير مكتملة وظيفياً / الفجوات وإغلاقها
-- **مغلق:** زر `operationTeamKpiOpen` كان بلا Handler رغم وجود دالة المودال؛ رُبط بالدالة مع عرض الخطأ، وأضيف اختبار انحدار مستقل.
-- **مغلق:** Test 40 كان يكشف Regression في محرر تكلفة الصنف: واجهة المالك وملف migration أزيلا من شجرة Git رغم بقاء migration مطبقة في Supabase والاختبار يطلبها. استُعيدت الواجهة والـmigration المصدرية إلى المستودع؛ لم تُعد migration إلى قاعدة البيانات.
+- **مغلق:** زر فتح KPI، زر الإغلاق، النقر على الخلفية وEscape كلها مرتبطة ومختبرة في Playwright.
+- **مغلق:** Regression محرر تكلفة الصنف (Test 40): استعيدت واجهة المالك وملف migration المصدرية؛ migration كانت مطبقة بالفعل في Supabase ولم تُعد.
 - **مغلق:** كتابة تكلفة الصنف تتم عبر `count_upsert_session_product_cost_v1` فقط؛ لا توجد كتابة مباشرة للجدول. التحقق الحي يؤكد Owner-only، جلسة planned، تطابق المشروع، وحدة/عامل تحويل حالي، ومسحاً يحافظ على سجل التدقيق.
-- **غير موجود:** لم يُعثر على RPC مفقود بين الـ24؛ ولم تُعثر على Edge Function مفقودة.
+- **مغلق:** فجوة شاشة المشرف ذي الصلاحية العامة دون عضوية مشروع؛ تعرض الآن رسالة وضع محدود وتخفي اختيار المشروع والتبويبات لمنع تسرب بيانات غير مسندة.
+- **مغلق:** ReferenceError في تفاصيل فروقات المشرف (`varianceLabel` غير معرّف)؛ استُبدل بـ`varianceSummary` المحسوب، واختبار التفاصيل ينجح.
+- **مغلق:** تحديث اختبارات Playwright القديمة التي كانت تتوقع صفاً قابلاً للنقر وعموداً/لوحة إدارة قديمة؛ الاختبارات الحالية تطابق G6: Details للقراءة وEdit واحد للإسناد.
+- **مغلق:** لم يُعثر على RPC مفقود بين الـ24؛ ولم تُعثر على Edge Function مفقودة.
 - **قيد معروف:** حفظ Edit متعدد RPCs متتابعة وليس atomic؛ لذلك خطأ خطوة متأخرة قد يترك خطوة سابقة محفوظة. لم أغيّر العقد الخلفي أو قاعدة البيانات دون مراجعة مستقلة واختبارات معاملة.
-- **E2E:** عقد Test 40 والتحليل النحوي للـJavaScript اجتازا؛ أول دفعة CI شغلت 338 اختباراً: 337 PASS وواحد FAIL عند test 153 بسبب أن costDraft أُضيف على نفس سطر تعريف units. Test 40 وKPI test 338 نجحا. تم فصل سطرَي التعريف في follow-up source blob `5a4e73ba9446d4f34313f5c5580f6ad113663e90`؛ إعادة CI تنتظر الدفع. Playwright وCounter browser E2E تخطيا في المحاولة الأولى بسبب توقف unit gate؛ لا يُعلن PASS قبل نتيجة الإعادة.
-- **سلامة البيانات:** لم تُنفذ DDL/DML أو كتابة QA على Supabase؛ لا تغيير في RLS أو GRANT أو Auth أو Storage.
+- **Unit / Source CI — PASS:** 340/340 في Quality و340/340 في Counter Quality، صفر فشل وصفر تخطٍّ في اختبارات Node.
+- **Quality Playwright — PASS:** 63/68 passed، و5 skipped بحسب شروط التشغيل؛ يتضمن ذلك مطابقة SHA للنشر على Pages، اختبار تفاصيل فروقات المشرف، شاشة المشرف بلا عضوية، Roles، KPI، QA_F2، وسجل العمليات.
+- **Counter Playwright — PASS:** 62/68 passed، و6 skipped بحسب نطاق/اعتمادات التشغيل؛ اختبارات Counter وOperations المشتركة والاستيراد الكبير ناجحة.
+- **E2E بيانات كبيرة — PASS:** استيراد 50,000 صف CSV عبر 100 استدعاء RPC محدود وإعادة تشغيل الملف دون تكرار آمن.
+- **Build / static checks — PASS:** Type-check للـEdge Functions، فحص سكربتات التطبيقات وXLSX streaming، Cloudflare Pages build، Playwright discovery وChromium install.
+- **Deployment parity — PASS:** اختبار Quality أكد أن نسخة login shell المنشورة تطابق SHA المتوقع من `main`.
+- **سلامة البيانات:** لم تُنفذ DDL/DML أو كتابة QA على Supabase؛ لا تغيير في RLS أو GRANT أو Auth أو Storage. جميع عمليات التحقق من قاعدة البيانات كانت READ-ONLY.

@@ -1,17 +1,21 @@
-## G6 RECOVERY — COST EDITOR REGRESSION RESTORED / OPERATIONS INVENTORY PUBLISHED — 24 DEC 2026
+## G6 CLOSEOUT — INVENTORY, COST EDITOR, KPI, SUPERVISOR AND E2E VERIFIED — 24 DEC 2026
 
-- **Base main:** `036d3869add2f73ab6c730c6209be4ccbba62817`; العمل على `main` فقط.
-- **Admin source blob:** `5a4e73ba9446d4f34313f5c5580f6ad113663e90`. استعيدت لوحة تكلفة الشراء المقيدة بالعملية في محرر الصنف، وربطت بـRPC المالك المحمي دون direct table writes.
-- **Root cause:** الواجهة وملف migration المصدرية أزيلا لاحقاً من Git مع بقاء Test 40 والمخطط المطبق في Supabase؛ تمت استعادة مصدر migration الموجود بالفعل دون إعادة تطبيقه.
-- **Operations gap:** ربط `operationTeamKpiOpen` إلى `openOperationTeamKpiModal()`، وإضافة source regression test.
-- **G6 inventory:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`; مجلد الشيفرة `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/` يحتوي 23 اقتباس مصدر + INDEX = 24 ملفاً.
-- **RPC audit:** وظائف Operations الـ24 موجودة في public؛ authenticated execute متاح وanon غير متاح. Edge export موجود ACTIVE v19 مع JWT verification.
-- **Local/source QA:** 20/20 checks لعقد Test 40 PASS؛ inline Admin JavaScript syntax PASS. GitHub Actions/unit/quality/Playwright/Production E2E تنتظر نتائج ما بعد الدفع؛ لم يُعلن نجاحها مسبقاً.
-- **Database safety:** لا DDL/DML، لا QA writes، لا تغيير في RLS/GRANT/Auth/Storage. تكلفة الصنف بقيت على نموذج operation × product مع سجل تدقيق.
-- **Residual:** Edit يحفظ سلسلة RPC متتابعة وليست معاملة ذرية واحدة؛ الخطأ في خطوة لاحقة قد يترك خطوة سابقة محفوظة، ويجب إعادة فتح Edit للمراجعة.
+- **Validated code HEAD:** `26dbc1474d1ac93858e76a2cf79d21911b1a22aa` on `main`.
+- **Current Admin source:** `07ecbd978f9305fb162682da5502b7d8083d4296`; **Supervisor source:** `c0e408fbee986e7b121848755164e217883a1d23`.
+- **G6 inventory:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md` (12 sections); code directory has 23 source extracts + INDEX = 24 files.
+- **Cost editor:** Owner-only, operation × product, saves through audited RPC; migration source restored in Git only; already-applied migration not rerun.
+- **Operations UI:** KPI open/close fixed; button, backdrop, Escape covered by E2E. G6 Details is read-only; Supervisor/team/counter assignment flows through Edit smart pickers.
+- **Supervisor:** restricted no-membership shell fixed; product variance detail ReferenceError fixed.
+- **Database:** 24 Operations RPCs exist; authenticated allowed, anon denied; export Edge v19 JWT enabled. No DDL/DML, QA writes, RLS/GRANT/Auth/Storage changes.
+- **CI:** Quality run `51470498462` SUCCESS; Counter Quality `51470498523` SUCCESS. Node tests 340/340 PASS in both.
+- **E2E:** Quality 63/68 passed (5 configured skips); Counter 62/68 passed (6 configured skips). Operations G6, Supervisor variance/no-membership, Roles, KPI modal, production deployment SHA parity and 50k import passed.
+- **Build:** Edge TypeScript, app scripts/XLSX, Pages build, Playwright discovery and Chromium install all PASS.
+- **Residual:** Edit still sequences multiple RPCs, not atomic. On a later-step failure, earlier steps may persist; a transactional redesign remains a separate task.
 - **Execution report:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`.
 - **Operations report:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`.
 - **Last Updated By:** Lead CTO — 2026-12-24.
+
+---
 
 ---
 

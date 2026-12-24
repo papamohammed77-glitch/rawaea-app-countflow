@@ -5,18 +5,20 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G6 Operations source inventory + recovery of the audited operation-scoped cost editor — 24 Dec 2026.
-- **MAIN BASE:** `036d3869add2f73ab6c730c6209be4ccbba62817`; the recovery changes remain on `main` only (no branch created).
-- **ADMIN SOURCE:** `5a4e73ba9446d4f34313f5c5580f6ad113663e90`; Owner-only operation cost panel restored; KPI modal button is now wired.
-- **ROOT CAUSE:** a later commit removed the cost editor UI and its migration source while Test 40 and the live Supabase migration remained. This caused the known 1-test CI failure.
-- **DATABASE:** migration `20261222182110` is already applied. The SQL file was restored to Git only; it was not rerun. Live RPC validates Owner, planned session, same project, and current UOM factor.
-- **SECURITY:** no direct table write, no DDL/DML, no RLS/GRANT/Auth/Storage change; no QA records.
-- **OPERATIONS INVENTORY:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`; 23 source extracts + INDEX = 24 files in `Reports/admin_sections11/OPERATIONS_CODE_POST_G5/`.
-- **RPC AUDIT:** all 24 Operations RPCs exist, authenticated execute is allowed, anon is denied. Export Edge Function ACTIVE v19, JWT required.
-- **SOURCE QA:** 20/20 Test 40 contract checks PASS; embedded Admin JavaScript syntax PASS; new KPI handler regression test added.
-- **CI / E2E / DEPLOYMENT:** First push Actions runs 51466010652 (Quality) and 51466010651 (Counter) both failed at test 153 only; 337/338 PASS. Test 40 and the added KPI test 338 both PASS. Root cause: combined units/costDraft declaration violated a source-contract boundary; it is split again in follow-up blob `5a4e73ba9446d4f34313f5c5580f6ad113663e90`. New push must rerun CI. Playwright/production browser E2E were skipped because the unit step failed; Pages SHA parity remains unverified.
-- **RESIDUAL:** Edit updates multiple RPCs sequentially; it is not a single atomic transaction. Reopen and review after any reported save error.
-- **REPORTS:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`; G6 report above.
+- **LAST LVE:** G6 Operations inventory + recovery of the audited cost editor + defect closeout — 24 Dec 2026.
+- **VALIDATED CODE HEAD:** `26dbc1474d1ac93858e76a2cf79d21911b1a22aa` on `main`.
+- **SOURCE:** Admin `07ecbd978f9305fb162682da5502b7d8083d4296`; Supervisor `c0e408fbee986e7b121848755164e217883a1d23`.
+- **COST EDITOR:** Owner-only operation × product purchase-cost snapshot restored; write path is audited RPC only. Migration `20261222182110` was already applied; SQL source restored to Git, not rerun.
+- **OPERATIONS UI:** KPI opener and close button fixed; backdrop/Escape dismiss; explicit G6 Details and single Edit assignment route verified.
+- **SUPERVISOR:** no-membership restricted screen fixed; variance details ReferenceError fixed.
+- **INVENTORY:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md` (12 sections); code pack 23 extracts + INDEX = 24 files.
+- **RPC AUDIT:** all 24 Operations RPCs exist; authenticated execution allowed, anon denied. Export Edge v19, JWT required.
+- **CI:** Quality `51470498462` SUCCESS; Counter Quality `51470498523` SUCCESS. Node suites: 340/340 PASS in each.
+- **E2E:** Quality 63/68 passed (5 configured skips); Counter 62/68 passed (6 configured skips). G6 Operations, KPI, Roles, Supervisor variance/no-membership, production SHA parity and 50k import passed.
+- **BUILD:** Edge TypeScript, app scripts/XLSX, Pages build, Playwright discovery and Chromium install PASS.
+- **DATABASE SAFETY:** no DDL/DML, QA writes, RLS/GRANT/Auth/Storage changes.
+- **RESIDUAL:** Edit assignment/settings use sequential RPCs and are not atomic; a transactional redesign remains separate.
+- **REPORTS:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`; `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`.
 - **Last Updated By:** Lead CTO — 2026-12-24.
 
 ---

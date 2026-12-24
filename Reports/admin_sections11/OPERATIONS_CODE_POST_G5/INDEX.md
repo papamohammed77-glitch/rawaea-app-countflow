@@ -2,8 +2,8 @@
 
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Source branch:** `main`  
-**Source Admin blob before this documentation pack:** `e310c8d9dd915ab764555ce1c0f18d38ebb7ca16`  
-**Post-recovery Admin source blob:** `0e10607e11d99233553f2dc0b8958bd58b9f1beb`  
+**Validated Admin source blob:** `07ecbd978f9305fb162682da5502b7d8083d4296`  
+**Operations source blob at closeout:** `07ecbd978f9305fb162682da5502b7d8083d4296`  
 **Inventory report:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`
 
 ## Files (23 source extracts + this index = 24 files)
@@ -26,9 +26,9 @@
 13. `code_02j_operations_js.md` — Preview rendering, completion and Excel flow; lines 4011–4103.
 14. `code_02k_operations_js.md` — Edit hydration and smart pickers; lines 4104–4280.
 15. `code_02l_operations_js.md` — Edit save/delete flow; lines 4281–4387.
-16. `code_02m_operations_js.md` — Create options/modal and launch actions; lines 6320–6428.
-17. `code_02n_operations_js.md` — Filters, detail, KPI and Preview event bindings; lines 6435–6505.
-18. `code_02o_operations_js.md` — Create validation and RPC submit; lines 6539–6582.
+16. `code_02m_operations_js.md` — Create options/modal and launch actions; lines 6321–6429.
+17. `code_02n_operations_js.md` — Filters, detail, KPI and Preview event bindings; lines 6436–6509.
+18. `code_02o_operations_js.md` — Create validation and RPC submit; lines 6543–6586.
 
 ### CSS and deployed Edge Function
 19. `code_03a_operations_css.md` — Operations table/summary styling; CSS lines 265–315.
