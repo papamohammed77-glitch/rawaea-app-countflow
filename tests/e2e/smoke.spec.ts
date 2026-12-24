@@ -4757,6 +4757,11 @@ test("Owner team KPI modal closes by button, backdrop, and Escape", async ({ pag
   await expect(editButton).toBeVisible();
   await editButton.click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await expect(page.locator("#operationEditHub")).toBeVisible();
+  await expect(page.locator("#operationTeamKpiOpen")).toBeHidden();
+  await page.locator("#operationEditTabKpi").click();
+  await expect(page.locator("#operationEditSubtabPanelKpi")).toBeVisible();
+  await expect(page.locator("#operationEditPageBackKpi")).toBeVisible();
   await expect(page.locator("#operationTeamKpiOpen")).toBeVisible();
 
   await page.locator("#operationTeamKpiOpen").click();
