@@ -914,7 +914,7 @@
         <div id="operationImportPreview" class="hint" style="margin-top:10px"></div><div id="operationImportResult" class="hint"></div>
         <div id="operationImportHistory" class="tablewrap" style="margin-top:12px"></div><div id="operationImportDetails" style="margin-top:10px"></div>
        </div>
-       <div class="panel" data-owner-only><h3>ملفات التصدير السابقة</h3>
+       <div class="panel" id="operationExportPanel" data-owner-only><h3>ملفات التصدير السابقة</h3>
         <div class="actions"><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">تصدير CSV</button></div>
         <div id="operationExportHistory" class="tablewrap" style="margin-top:12px"><div class="empty">لا توجد ملفات تصدير بعد.</div></div>
        </div>
@@ -3976,17 +3976,17 @@ async function openOperationPreview(sessionId){
   else element.value=value??'';
  }
  function operationEditCanAssignTeam(projectId){return Boolean(state.platformOwner||(state.memberManageProjects?.has(projectId)&&state.operationManageProjects?.has(projectId)));}
-function operationEditCanManageCounterRows(){const session=state.operationEditSession;return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)&&(state.platformOwner||state.operationEditAssignedSupervisor||canSetOperationSupervisor(session.project_id)));}
+function operationEditCanManageCounterRows(){const session=state.operationEditSession;return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)&&operationEditCanAssignTeam(session.project_id));}
 function operationEditSetMode(editing){
  const session=state.operationEditSession;if(!session)return;
  const owner=Boolean(state.platformOwner),planned=session.status==='planned',assignable=['planned','active','paused','review'].includes(session.status);
  const canEditSupervisor=owner||canSetOperationSupervisor(session.project_id),canEditTeams=operationEditCanAssignTeam(session.project_id);
- state.operationEditMode=Boolean(editing&&assignable&&(owner||state.operationEditAssignedSupervisor||canEditSupervisor));const active=state.operationEditMode;
+ state.operationEditMode=Boolean(editing&&assignable&&(owner||canEditSupervisor||(state.operationEditAssignedSupervisor&&canEditTeams)));const active=state.operationEditMode;
  ['operationEditsessionName','operationEditsessionInstructions'].forEach(id=>{if($(id))$(id).disabled=!active||!owner;});
  ['operationEdittaskBranchLocation','operationEditsessionStart','operationEditsessionEnd','operationEdittaskSiteLocation','operationEditsessionOperationType','operationEditsessionOperationCode','operationEditsessionTimezone','operationEditsessionPriority','operationEditsessionMode','operationEditsessionShowExpected','operationEditsessionCaptureImages','operationEditsessionRequireImages','operationEditsessionAllowUnknown'].forEach(id=>{if($(id))$(id).disabled=!active||!owner||!planned;});
  $('operationEditSupervisorSearch').disabled=!active||!canEditSupervisor||!assignable;$('operationEditClearSupervisor').disabled=!active||!canEditSupervisor||!assignable||!$('operationEditSupervisor').value;
  $('operationEditTeamsSearch').disabled=!active||!canEditTeams||!assignable;$('operationEditsessionTeams').disabled=!active||!canEditTeams||!assignable;
- $('operationEditMode').classList.toggle('hidden',active||!(owner||state.operationEditAssignedSupervisor||canEditSupervisor));$('operationEditSave').classList.toggle('hidden',!active);$('operationEditCancelMode').classList.toggle('hidden',!active);
+ $('operationEditMode').classList.toggle('hidden',active||!(owner||canEditSupervisor||(state.operationEditAssignedSupervisor&&canEditTeams)));$('operationEditSave').classList.toggle('hidden',!active);$('operationEditCancelMode').classList.toggle('hidden',!active);
  $('operationEditAddCounter').disabled=!operationEditCanManageCounterRows()||!canEditTeams;$('operationEditAddCounter').title=!canEditTeams?'إضافة عداد تتطلب صلاحيات إدارة الفريق والعملية في المشروع.':'';
  $('operationEditUnifiedCounterSearch').disabled=!active||!canEditTeams;$('operationEditSwitchSearch').disabled=!operationEditCanManageCounterRows();
  $('operationEditDangerZone').classList.toggle('hidden',!owner||session.status!=='planned');$('operationEditoperationCreateAdvanced').classList.toggle('hidden',!owner||!planned);
