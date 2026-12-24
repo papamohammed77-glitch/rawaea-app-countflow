@@ -4002,21 +4002,113 @@ async function openOperationPreview(sessionId){
   else element.value=value??'';
  }
  function operationEditCanAssignTeam(projectId){return Boolean(state.platformOwner||(state.memberManageProjects?.has(projectId)&&state.operationManageProjects?.has(projectId)));}
-function operationEditCanManageCounterRows(){const session=state.operationEditSession;return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)&&operationEditCanAssignTeam(session.project_id));}
+const operationEditSubtabPanelIds={
+ kpi:'operationEditSubtabPanelKpi',
+ workflow:'operationEditSubtabPanelWorkflow',
+ import:'operationEditSubtabPanelImport',
+ reconciliation:'operationEditSubtabPanelReconciliation',
+ advanced:'operationEditSubtabPanelAdvanced',
+ danger:'operationEditSubtabPanelDanger'
+};
+function operationEditSetSubtab(key,focus=false){
+ const buttons=[...document.querySelectorAll('[data-operation-edit-subtab]')];
+ const button=buttons.find(item=>item.dataset.operationEditSubtab===key);
+ if(!button||button.disabled)return false;
+ buttons.forEach(item=>{
+  const selected=item===button;
+  item.setAttribute('aria-selected',selected?'true':'false');
+  item.tabIndex=selected?0:-1;
+  item.classList.toggle('active',selected);
+  const panel=$(item.getAttribute('aria-controls'));
+  if(panel){panel.hidden=!selected;panel.setAttribute('aria-hidden',selected?'false':'true');}
+ });
+ if(focus)button.focus();
+ return true;
+}
+function operationEditConfigureSubtabs({showWorkflow,assignmentOnly,canEditSettings,canDelete}={}){
+ const gates={
+  workflow:{disabled:!showWorkflow,title:'قسم دورة الجلسة يظهر فقط للحسابات التي تملك صلاحية إدارة/مراقبة دورة الجلسة.'},
+  import:{disabled:Boolean(assignmentOnly),title:'استيراد الأصناف متاح لمالك المنصة فقط من صفحة تعديل العملية.'},
+  advanced:{disabled:!canEditSettings,title:assignmentOnly?'الإعدادات المتقدمة متاحة لمالك المنصة فقط.':'الإعدادات المتقدمة متاحة قبل بدء العملية فقط.'},
+  danger:{disabled:!canDelete,title:'حذف العملية متاح لمالك المنصة فقط ولعملية مخططة فقط.'}
+ };
+ for(const [key,gate] of Object.entries(gates)){
+  const button=document.querySelector('[data-operation-edit-subtab="'+key+'"]');
+  if(!button)continue;
+  button.disabled=gate.disabled;
+  button.setAttribute('aria-disabled',gate.disabled?'true':'false');
+  button.title=gate.disabled?gate.title:'';
+ }
+ const selected=document.querySelector('[data-operation-edit-subtab][aria-selected="true"]');
+ if(!selected||selected.disabled)operationEditSetSubtab('kpi');
+}
+function operationEditBindSubtabs(){
+ const tablist=$('operationEditSubtabs');if(!tablist||tablist.dataset.g9Bound==='true')return;
+ tablist.addEventListener('click',event=>{
+  const target=event.target instanceof Element?event.target.closest('[data-operation-edit-subtab]'):null;
+  if(target&&!target.disabled)operationEditSetSubtab(target.dataset.operationEditSubtab);
+ });
+ tablist.addEventListener('keydown',event=>{
+  const current=event.target instanceof Element?event.target.closest('[data-operation-edit-subtab]'):null;
+  if(!current)return;
+  const enabled=[...tablist.querySelectorAll('[data-operation-edit-subtab]:not(:disabled)')];
+  if(!enabled.length)return;
+  let nextIndex=enabled.indexOf(current);
+  if(event.key==='Home')nextIndex=0;
+  else if(event.key==='End')nextIndex=enabled.length-1;
+  else if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+   const rtl=document.documentElement.dir==='rtl';
+   const step=event.key==='ArrowRight'?(rtl?-1:1):(rtl?1:-1);
+   nextIndex=(nextIndex+step+enabled.length)%enabled.length;
+  }else return;
+  event.preventDefault();
+  operationEditSetSubtab(enabled[nextIndex].dataset.operationEditSubtab,true);
+ });
+ tablist.dataset.g9Bound='true';
+ operationEditSetSubtab('kpi');
+}
+function operationEditCanManageCounterRows(){
+ const session=state.operationEditSession;
+ return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)
+  &&(operationEditCanAssignTeam(session.project_id)||state.operationEditAssignedSupervisor));
+}
 function operationEditSetMode(editing){
  const session=state.operationEditSession;if(!session)return;
  const owner=Boolean(state.platformOwner),planned=session.status==='planned',assignable=['planned','active','paused','review'].includes(session.status);
  const canEditSupervisor=owner||canSetOperationSupervisor(session.project_id),canEditTeams=operationEditCanAssignTeam(session.project_id);
- state.operationEditMode=Boolean(editing&&assignable&&(owner||canEditSupervisor||(state.operationEditAssignedSupervisor&&canEditTeams)));const active=state.operationEditMode;
- ['operationEditsessionName','operationEditsessionInstructions'].forEach(id=>{if($(id))$(id).disabled=!active||!owner;});
- ['operationEdittaskBranchLocation','operationEditsessionStart','operationEditsessionEnd','operationEdittaskSiteLocation','operationEditsessionOperationType','operationEditsessionOperationCode','operationEditsessionTimezone','operationEditsessionPriority','operationEditsessionMode','operationEditsessionShowExpected','operationEditsessionCaptureImages','operationEditsessionRequireImages','operationEditsessionAllowUnknown'].forEach(id=>{if($(id))$(id).disabled=!active||!owner||!planned;});
- $('operationEditSupervisorSearch').disabled=!active||!canEditSupervisor||!assignable;$('operationEditClearSupervisor').disabled=!active||!canEditSupervisor||!assignable||!$('operationEditSupervisor').value;
- $('operationEditTeamsSearch').disabled=!active||!canEditTeams||!assignable;$('operationEditsessionTeams').disabled=!active||!canEditTeams||!assignable;
- $('operationEditMode').classList.toggle('hidden',active||!(owner||canEditSupervisor||(state.operationEditAssignedSupervisor&&canEditTeams)));$('operationEditSave').classList.toggle('hidden',!active);$('operationEditCancelMode').classList.toggle('hidden',!active);
- $('operationEditAddCounter').disabled=!operationEditCanManageCounterRows()||!canEditTeams;$('operationEditAddCounter').title=!canEditTeams?'إضافة عداد تتطلب صلاحيات إدارة الفريق والعملية في المشروع.':'';
- $('operationEditUnifiedCounterSearch').disabled=!active||!canEditTeams;$('operationEditSwitchSearch').disabled=!operationEditCanManageCounterRows();
- $('operationEditDangerZone').classList.toggle('hidden',!owner||session.status!=='planned');$('operationEditoperationCreateAdvanced').classList.toggle('hidden',!owner||!planned);
- $('operationEditForm').querySelector('.cf-operation-edit-actions')?.classList.add('hidden');if(!active){$('operationEditAddCounterPanel').classList.add('hidden');$('operationEditSwitchPanel').classList.add('hidden');}
+ const canEnterEdit=owner||canEditSupervisor||Boolean(state.operationEditAssignedSupervisor);
+ const canSaveForm=owner||canEditSupervisor||canEditTeams;
+ state.operationEditMode=Boolean(editing&&assignable&&canEnterEdit);const active=state.operationEditMode;
+ ['operationEditsessionName','operationEditsessionInstructions'].forEach(id=>{
+  if($(id)){ $(id).disabled=!active||!owner; $(id).title=!owner?'تعديل البيانات الأساسية متاح لمالك المنصة فقط.':''; }
+ });
+ const structuralFields=['operationEdittaskBranchLocation','operationEditsessionStart','operationEditsessionEnd','operationEdittaskSiteLocation','operationEditsessionOperationType','operationEditsessionOperationCode','operationEditsessionTimezone','operationEditsessionPriority','operationEditsessionMode','operationEditsessionShowExpected','operationEditsessionCaptureImages','operationEditsessionRequireImages','operationEditsessionAllowUnknown'];
+ structuralFields.forEach(id=>{
+  if($(id)){
+   $(id).disabled=!active||!owner||!planned;
+   $(id).title=!owner?'تعديل بنية العملية متاح لمالك المنصة فقط.':!planned?'تُقفل هذه الإعدادات بعد بدء العملية للحفاظ على سجل العد.':'';
+  }
+ });
+ $('operationEditSupervisorSearch').disabled=!active||!canEditSupervisor||!assignable;
+ $('operationEditClearSupervisor').disabled=!active||!canEditSupervisor||!assignable||!$('operationEditSupervisor').value;
+ $('operationEditTeamsSearch').disabled=!active||!canEditTeams||!assignable;
+ $('operationEditsessionTeams').disabled=!active||!canEditTeams||!assignable;
+ const editButton=$('operationEditMode');
+ editButton.textContent=state.operationEditAssignedSupervisor&&!canSaveForm?'إدارة العدادات':'تعديل';
+ editButton.title=state.operationEditAssignedSupervisor&&!canSaveForm
+  ?'المشرف المسند يستطيع إيقاف/تبديل العدادات في هذه العملية؛ إضافة عداد أو ربط فريق يتطلب صلاحيات إدارة الفريق والعملية.'
+  :'اضغط لفتح وضع التعديل وفق صلاحياتك وحالة العملية.';
+ editButton.classList.toggle('hidden',active||!assignable||!canEnterEdit);
+ $('operationEditSave').classList.toggle('hidden',!active||!canSaveForm);
+ $('operationEditCancelMode').classList.toggle('hidden',!active);
+ $('operationEditAddCounter').disabled=!operationEditCanManageCounterRows()||!canEditTeams;
+ $('operationEditAddCounter').title=!canEditTeams?'إضافة عداد تتطلب صلاحيات إدارة الفريق والعملية في المشروع.':'';
+ $('operationEditUnifiedCounterSearch').disabled=!active||!canEditTeams;
+ $('operationEditSwitchSearch').disabled=!operationEditCanManageCounterRows();
+ $('operationEditDangerZone').classList.toggle('hidden',!owner||session.status!=='planned');
+ $('operationEditoperationCreateAdvanced').classList.toggle('hidden',!owner||!planned);
+ $('operationEditForm').querySelector('.cf-operation-edit-actions')?.classList.add('hidden');
+ if(!active){$('operationEditAddCounterPanel').classList.add('hidden');$('operationEditSwitchPanel').classList.add('hidden');}
  operationEditRenderUnifiedCounters(state.operationUnifiedCounterRows||[]);
 }
 function operationEditFormatLocalDate(value){
@@ -4033,7 +4125,7 @@ function operationEditFormatLocalDate(value){
   const sites=(state.locations||[]).filter(row=>row.parent_id===branch&&['site','store','warehouse'].includes(row.location_type));
   $('operationEdittaskSiteLocation').innerHTML='<option value="">كامل الفرع</option>'+sites.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name)+' · '+esc(locationTypeName(row.location_type))+(row.code?' · '+esc(row.code):'')+'</option>').join('');
   $('operationEdittaskSiteLocation').value=sites.some(row=>row.id===siteId)?siteId:'';
-  $('operationEdittaskSiteHint').textContent=sites.length?'اختر الموقع الفرعي أو كامل الفرع.':'لا توجد مواقع فرعية معرفة لهذا الفرع.';
+  $('operationEdittaskSiteHint').textContent=sites.length?'اختر الموقع الفرعي أو كامل الفرع.':'لا توجد مواقع فرعية معرفة؛ سيظل نطاق الاختيار هو كامل الفرع.';
   $('operationEdittaskSiteLocation').disabled=!sites.length;
  }
  function operationEditRenderUnifiedCounters(rows=[]){
@@ -4238,10 +4330,24 @@ async function openOperationEdit(sessionId){
    const canReadKpi=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id)||state.operationManageProjects?.has(project.id)||state.operationEditAssignedSupervisor);
    $('operationTeamKpiOpen').hidden=!canReadKpi;
    const showWorkflow=!state.operationEditAssignedSupervisor&&canViewSessionWorkflow(project.id);
-    $('sessionWorkflowPanel').classList.toggle('hidden',!showWorkflow);
+   $('sessionWorkflowPanel').classList.toggle('hidden',!showWorkflow);
    $('operationImportPanel').classList.toggle('hidden',assignmentOnly);
    $('operationExportPanel').classList.toggle('hidden',assignmentOnly);
+   operationEditConfigureSubtabs({showWorkflow,assignmentOnly,canEditSettings:!assignmentOnly&&session.status==='planned',canDelete:!assignmentOnly&&session.status==='planned'});
+   const assignedSupervisorOnly=state.operationEditAssignedSupervisor&&!state.platformOwner&&!canSetOperationSupervisor(session.project_id)&&!operationEditCanAssignTeam(session.project_id);
+   $('operationEditAccessGuidance').textContent=!['planned','active','paused','review'].includes(session.status)
+    ?'هذه العملية مغلقة؛ يمكن استعراض المعلومات المتاحة فقط ولا يمكن فتح وضع تعديل أو إدارة إسناد.'
+    :assignedSupervisorOnly
+     ?'أنت المشرف المسند إلى هذه العملية. يمكنك إيقاف/تبديل/استئناف العدادات من إجراءات القائمة مع حفظ سجل العد؛ إضافة عداد أو ربط فريق يتطلب صلاحيات إدارة الفريق والعملية، والبيانات الأساسية للمالك فقط.'
+     :assignmentOnly&&!canSetOperationSupervisor(project.id)
+      ?'هذا الحساب للمتابعة ضمن صلاحياته. البيانات الأساسية والإعدادات المتقدمة والاستيراد والتصدير والحذف لا تُفتح من هذا الدور.'
+      :assignmentOnly
+       ?'صلاحياتك تسمح بإدارة الإسناد المعتمد للمشروع، ولا تمنح تعديل البيانات الأساسية أو الإعدادات المتقدمة.'
+       :session.status==='planned'
+        ?'وضع القراءة هو الافتراضي. اضغط «تعديل» لفتح الحقول المسموح بها؛ الحقول البنيوية قابلة للتعديل قبل بدء العملية فقط.'
+        :'بدأت العملية؛ بياناتها البنيوية والإعدادات مقفلة، وتظل إجراءات الفريق خاضعة لصلاحيات المشروع.';
    activateTab('operation-edit');
+   operationEditSetSubtab('kpi');
    operationEditSetMode(false);
    await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),showWorkflow?loadSessionWorkflow(session.id):Promise.resolve()]);
   }
@@ -4251,6 +4357,7 @@ async function openOperationEdit(sessionId){
   const session=state.operationEditSession;if(!session)return notify('لا توجد عملية محددة للتعديل.',true);
   const assignmentOnly=!state.platformOwner;
   if(assignmentOnly&&!canSetOperationSupervisor(session.project_id)&&!state.operationEditAssignedSupervisor)return notify('لا تملك صلاحية إدارة إسناد هذه العملية.',true);
+  if(state.operationEditAssignedSupervisor&&!state.platformOwner&&!canSetOperationSupervisor(session.project_id)&&!operationEditCanAssignTeam(session.project_id))return notify('هذا الحساب يدير إجراءات تدوير العدادات مباشرة من صفوف الفريق؛ لا توجد بيانات أساسية أو روابط فرق قابلة للحفظ من هذا الوضع.',true);
   const form=event.currentTarget,name=assignmentOnly?session.name:$('operationEditsessionName').value.trim(),notes=assignmentOnly?(session.instructions||''):$('operationEditsessionInstructions').value.trim();
   if(!assignmentOnly&&!name)return notify('اسم العملية مطلوب.',true);
   const selectedTeams=new Set([...$('operationEditsessionTeams').selectedOptions].map(option=>option.value).filter(Boolean));
@@ -6384,6 +6491,7 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   $('operationEditBack').onclick=()=>{state.operationEditSession=null;state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;closeOperationTeamKpiModal();activateTab('operations');};
   $('operationEditCancel').onclick=()=>{state.operationEditSession=null;state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;closeOperationTeamKpiModal();activateTab('operations');};
   $('operationEditMode').onclick=()=>operationEditSetMode(true);
+  operationEditBindSubtabs();
    $('operationEditCancelMode').onclick=()=>{$('operationEditBack').click();};
    $('operationEditUnifiedCounterSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add'));
    $('operationEditSwitchSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId));
