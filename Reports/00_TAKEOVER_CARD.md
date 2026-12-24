@@ -5,24 +5,26 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G9-FIX STATE (2026-12-24 — OWNER EDIT FIELDS + TOP SUBTABS REPAIR):**
-- Verified implementation + automated test HEAD: `31293fe756a21f88e500e716ff4157a90e4c1fd6` (`main` only). Source UI change commit: `5003492057575909f434e85eaaf95df12a5f60b7`; deterministic E2E fixture repair: `31293fe756a21f88e500e716ff4157a90e4c1fd6`.
-- Last LVE: G9-FIX — Operation Edit rigid fields and sub-tab placement follow-up.
-- Final follow-up report: `Reports/TASK_G9_FIELD_UNLOCK_TOP_TABS_FIX_REPORT.md`.
-- Sub-tabs: all six approved tabs now sit directly under the operation header and above the edit form. Desktop: 3 columns; ≤760px: 2 columns; ≤380px: 1 column. Sticky navigation, wrapping labels, keyboard/ARIA behavior and existing IDs retained.
-- Owner edit: opening an editable operation now opens edit mode directly. For planned operations, Owner can edit the permitted basic, branch/date and advanced settings; after counting starts, structural settings remain locked while Owner name/instructions remain editable for supported statuses.
-- Advanced controls are a visible section rather than a nested collapsed disclosure. The former inner `<details>` no longer hides the fields.
-- Team permissions and existing RPC contracts are unchanged. Save continues through `count_update_operation_v1` and `count_update_operation_settings_v1`; no new RPC.
-- Regression E2E: Owner planned-operation scenario verifies top position/order, sticky layout, six tabs, all editable controls, visible advanced panel, save/return-to-Operations, and the saved field values through both existing RPC mocks. Owner post-start E2E confirms basic metadata remains editable while branch/date/advanced settings remain locked.
-- Source/Unit: CountFlow quality gate #1535 and Counter Quality #776 each report 343 PASS / 0 FAIL / 0 SKIP.
-- Browser E2E: quality gate run `51654199495` — 65 PASS / 5 SKIP; Counter Quality run `51654199351` — 64 PASS / 6 SKIP. The Owner planned-edit E2E passed in both.
-- Initial E2E failure on `5003492` was traced to the test mock calling `.find()` on an absent `count_operation_overview`; fixed in `31293fe` by making that fixture lookup nullable and asserting both save RPC calls. Final CI is PASS on `31293fe756a21f88e500e716ff4157a90e4c1fd6`.
-- Golden QA: NOT RUN. No persistent QA fixtures were created; QA_P3 and QA_G8 were untouched.
-- Real authenticated Owner CLICK_OK: NOT RUN. The verified edit/save flow is a mocked Owner E2E; this does not replace real-account Owner acceptance. Real authenticated Supervisor acceptance remains NOT VERIFIED.
-- DB: no DDL/DML/migration/RLS/GRANT/RPC changes; no new tables or RPCs; no Auth/Storage writes.
-- G8 remains PARTIAL — this follow-up does not close G8.
-- NEXT STEP: Owner visual and real-auth CLICK_OK for this Operation Edit follow-up; handle G8 acceptance separately.
-
+**CURRENT G9 NAV-FIX STATE (2026-12-24 — SECTION PAGES + BACK NAVIGATION — CI PASS):**
+- Validated code/test HEAD: `cb39d9dfba684885ec652905b91cbbc6b8333cf7` (`main`). UI architecture commit `ef2d6d70539d323d4c9aae68b9a32e5acdd19c47`; KPI E2E adaptation commit `cb39d9dfba684885ec652905b91cbbc6b8333cf7`.
+- Last LVE: G9 NAV-FIX — independent Operation Edit section pages and explicit Back navigation.
+- Final report: `Reports/TASK_G9_SECTION_PAGES_NAVIGATION_REPORT.md`.
+- Required UX: Operation Edit opens at a section home with six choices. Each choice opens a separate in-app page/screen; a Back button at the top returns to the home. No new browser tabs/windows.
+- Six pages: KPI, Workflow, Import, Reconciliation/Export, Advanced Settings, and Delete/Danger. Each has an independent region and its own top Back button.
+- Common basic data, Supervisor, and unified team/counter management remain on the home. All pages remain within the existing live form/DOM; Back does not reload, so unsaved values remain intact.
+- The navigation is a responsive, sticky section menu: 3 desktop columns / 2 at ≤760px / 1 at ≤380px. Old in-place operation tablist/tab semantics are removed; role gates and content IDs are retained.
+- Keyboard: arrows/Home/End move focus; activation opens the page; Back returns to home and restores focus.
+- Owner field unlock and Advanced visible-section fixes remain intact. Existing RPC/save contracts and operation/supervisor/team permissions are unchanged.
+- Unit/Source: 343 PASS / 0 FAIL / 0 SKIP in each workflow.
+- Counter Quality run `51656881514`: SUCCESS — Browser 64 PASS / 6 SKIP.
+- Quality Gate run `51656881418`: SUCCESS — Browser 65 PASS / 5 SKIP; Cloudflare Pages main-commit parity check PASS.
+- New Owner page-flow E2E passed in both: all six pages + six Back buttons, return to home, preserved unsaved fields, Advanced editing, save and value checks.
+- Initial UI commit `ef2d6d7` CI found a legacy KPI modal test that expected its button on the home. Test now opens the KPI page first; corrected test head `cb39d9d` passed both workflows. Initial runs are retained for audit: #51656416885 / #51656416870.
+- Golden QA NOT RUN; no persistent QA fixtures created. QA_P3 and QA_G8 untouched.
+- Real authenticated Owner CLICK_OK NOT RUN; automated Owner/navigation/save tests use an in-memory mock. Real Supervisor login NOT VERIFIED.
+- DB/Auth/Storage: no DDL/DML/migration/RLS/GRANT/RPC-definition/permission writes; no new tables or RPCs.
+- G8 remains PARTIAL; this G9 navigation change does not close G8.
+- NEXT STEP: Owner visual `CLICK_OK` on the actual authenticated workspace; handle G8 separately.
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.

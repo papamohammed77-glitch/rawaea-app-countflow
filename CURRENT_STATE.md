@@ -1,4 +1,28 @@
-## 2026-12-24 — G9-FIX — Owner Operation Edit fields + top sub-tabs — IMPLEMENTATION / CI VERIFIED
+## 2026-12-24 — G9 NAV-FIX — Independent section pages + Back navigation — CODE / E2E / CI VERIFIED
+- LAST LVE: G9 NAV-FIX — change Operation Edit from in-place panels to section-home navigation with independent pages.
+- Validated code/test HEAD: `cb39d9dfba684885ec652905b91cbbc6b8333cf7` (`main`). UI architecture commit: `ef2d6d70539d323d4c9aae68b9a32e5acdd19c47`; KPI legacy-E2E adaptation: `cb39d9dfba684885ec652905b91cbbc6b8333cf7`.
+- Owner intent: six choices appear on the Operation Edit home; clicking a choice opens a separate in-app page/screen; a Back button at the top of every page returns to the home. It is in-app navigation, not a new browser window/tab.
+- Root cause: prior G9 used ARIA tablist/tab + one visible tabpanel, which switched content in place and did not provide section-home → separate page → Back navigation.
+- Fix: `<nav id="operationEditSubtabs">` now lives in `operationEditHub`. Six independent `role=region` page containers each have their own top Back button. `operationEditSetSubtab()` opens a page; `operationEditShowHub()` restores the home.
+- Common operation basic fields, Supervisor and unified counter/team list remain on the home. All section content stays within the same form/DOM; navigation only toggles hidden state. Unsaved form values are retained across all six visits and returns.
+- Nav styling: sticky responsive grid, 3 desktop / 2 at ≤760px / 1 at ≤380px. Existing section IDs, content, handlers and role gates retained; old operation tablist/tab semantics removed.
+- Keyboard: ArrowLeft/ArrowRight/Home/End move focus through enabled section choices; click/Enter activates the destination; Back restores focus to the last selected section.
+- Unit/Source: 343 PASS / 0 FAIL / 0 SKIP in each workflow.
+- Counter Quality `51656881514`: SUCCESS — Browser E2E 64 PASS / 6 SKIP; new page traversal and Back test passed.
+- Quality gate `51656881418`: SUCCESS — Browser E2E 65 PASS / 5 SKIP; Cloudflare Pages main-commit check passed.
+- New Owner E2E: opens each of six pages, checks its own Back button, returns home, then saves after visiting Advanced. Verifies persistence in the mock state and calls to both existing update RPCs.
+- KPI modal regression E2E updated to open the KPI page before accessing its KPI button; it is intentionally hidden while the navigation home is displayed.
+- First Browser run on `ef2d6d7` failed only because a legacy KPI modal test expected the now page-scoped control on the home. The test was corrected in `cb39d9d`; both final workflows passed.
+- Golden QA NOT RUN; no persistent QA fixtures. `QA_P3` and `QA_G8` untouched.
+- Real authenticated Owner CLICK_OK NOT RUN; role/edit E2E remains mocked. Real authenticated Supervisor login NOT VERIFIED.
+- DB/Auth/Storage: no DDL/DML, schema/RLS/GRANT/RPC-definition/permission writes; no new table or RPC.
+- G8 remains PARTIAL. This navigation follow-up does not close G8.
+- Report: `Reports/TASK_G9_SECTION_PAGES_NAVIGATION_REPORT.md`.
+- NEXT STEP: Owner visual `CLICK_OK` on the actual authenticated Operation Edit workspace; handle G8 acceptance separately.
+
+---
+
+## 2026-12-24 — G9-FIX — Owner Operation Edit fields + top sub-tabs — HISTORICAL (SUPERSEDED BY G9 NAV-FIX)
 - Verified implementation + automated test HEAD: `31293fe756a21f88e500e716ff4157a90e4c1fd6` on `main`.
 - Source UI commit: `5003492057575909f434e85eaaf95df12a5f60b7`; deterministic E2E fixture repair: `31293fe756a21f88e500e716ff4157a90e4c1fd6`.
 - Root causes: Operation Edit opened Owner in read mode; advanced settings were nested inside a collapsed disclosure; sub-tabs followed the basic/team workspace rather than sitting at the top.
