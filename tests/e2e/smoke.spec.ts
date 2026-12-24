@@ -4435,6 +4435,10 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
 });
 test("assigned supervisor uses merged Operations page with read-only basic data and counter switching", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
   await page.addInitScript(() => {
     const db = (window as any).__countflowMockDb;
     const originalRpc = db.rpc.bind(db);
@@ -4575,6 +4579,10 @@ test("Owner team KPI modal closes by button, backdrop, and Escape", async ({ pag
 
 test("QA_F2_ single operation, one team and one counter exercise the compact Operations flow", async ({ page }) => {
   await installMockOwnerImportSession(page, true, false, false, false, false, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
