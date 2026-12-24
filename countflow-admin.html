@@ -903,13 +903,13 @@
     
     
     <section id="tab-operation-edit" class="section">
-     <div class="headrow"><div><h2 id="operationEditTitle">تعديل العملية</h2><p id="operationEditMeta" class="hint">بيانات العملية وإسناد فريق التنفيذ.</p></div><div class="actions"><button id="operationEditBack" type="button" class="soft">← العودة إلى العمليات</button></div></div>
+     <div class="headrow cf-operation-edit-header"><div><h2 id="operationEditTitle">العملية</h2><p id="operationEditClientName" class="hint">العميل: —</p><p id="operationEditMeta" class="hint">بيانات العملية وإسناد فريق التنفيذ.</p><span id="operationEditStatus" class="pill">—</span></div><div class="actions"><button id="operationEditPreview" type="button" class="soft">👁 معاينة</button><button id="operationEditMode" type="button" class="primary">تعديل</button><button id="operationEditSave" type="submit" form="operationEditForm" class="primary hidden">حفظ</button><button id="operationEditCancelMode" type="button" class="soft hidden">إلغاء</button><button id="operationEditBack" type="button" class="soft">← العودة إلى العمليات</button></div></div>
      <form id="operationEditForm" class="cf-operation-edit-form">
       <p id="operationEditNotice" class="cf-operation-edit-notice" role="status" aria-live="polite"></p>
       <section id="operationEditBasicSection" class="panel cf-operation-edit-section">
        <div class="headrow"><div><h3>بيانات العملية</h3><p class="hint">المعلومات الأساسية التي تحدد نطاق ومواعيد المهمة.</p></div><span id="operationEditStatus" class="pill">—</span></div>
        <div class="fields cf-operation-create-essential">
-        <div class="field"><label for="operationEdittaskClient">العميل</label><select id="operationEdittaskClient" required></select></div>
+        
         <div class="field"><label for="operationEditsessionName">اسم العملية</label><input id="operationEditsessionName" required maxlength="160" placeholder="مثال: جرد يناير 2027 - فرع المعادي"></div>
         <div class="field"><label for="operationEdittaskBranchLocation">الفرع</label><select id="operationEdittaskBranchLocation" required><option value="">اختر الفرع</option></select></div>
         <div class="field"><label for="operationEditsessionStart">تاريخ البداية</label><input id="operationEditsessionStart" type="date" required></div>
@@ -4224,10 +4224,8 @@ async function openOperationPreview(sessionId){
   state.operationEditCurrentMembers=new Set(currentMembers);
   state.operationEditTeamSnapshot=new Set(currentTeams);
   state.operationEditMemberSnapshot=new Set(currentMembers);
-  const client=(state.clients||[]).find(row=>row.id===project.client_id);
-  $('operationEdittaskClient').innerHTML='<option value="'+esc(project.client_id)+'">'+esc(client?.name||project.name)+' · '+esc(client?.code||project.code||'')+'</option>';
-  $('operationEdittaskClient').value=project.client_id||'';
-  $('operationEdittaskClient').disabled=true;
+   const client=(state.clients||[]).find(row=>row.id===project.client_id);
+   $('operationEditClientName').textContent='العميل: '+(client?.name||project.name||'—')+(client?.code?' · '+client.code:'');
   operationEditSetField('operationEditsessionName',session.name||'');
   operationEditFillLocations(session.branch_location_id,session.site_location_id);
   operationEditSetField('operationEditsessionStart',operationEditFormatLocalDate(session.planned_start_at));
@@ -4277,7 +4275,7 @@ async function openOperationPreview(sessionId){
   $('operationEditTitle').textContent=assignmentOnly?'إدارة إسناد العملية':'تعديل العملية';
   $('operationEditStatus').textContent=statusText;
   $('operationEditBasicSection').classList.toggle('hidden',assignmentOnly);
-  ['operationEdittaskClient','operationEditsessionName','operationEdittaskBranchLocation','operationEditsessionStart'].forEach(id=>{const el=$(id);if(el)el.required=!assignmentOnly;});
+  ['operationEditsessionName','operationEdittaskBranchLocation','operationEditsessionStart'].forEach(id=>{const el=$(id);if(el)el.required=!assignmentOnly;});
   $('operationEditoperationCreateAdvanced').classList.toggle('hidden',assignmentOnly||!canEditSettings);
   $('operationEditDangerZone').classList.toggle('hidden',assignmentOnly||session.status!=='planned');
   $('operationEditDelete').classList.toggle('hidden',assignmentOnly||session.status!=='planned');
