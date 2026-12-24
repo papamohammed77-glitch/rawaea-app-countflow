@@ -37,7 +37,7 @@ window.CF_SUPABASE_READY=(async function(){
 <section id="login" class="panel login"><h2>دخول مشرف الجرد</h2><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" id="loginBtn" style="width:100%">تسجيل الدخول</button><button id="loginLogoutBtn" type="button" class="soft" style="display:none;width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
 <!-- Developer architecture: project identity is the security boundary; a session becomes active only after explicit selection. -->
  <section id="app" class="hidden">
-<div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><p>لا توجد مهام مسندة إليك حالياً.</p></div>
+<div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><h3>لا توجد عضوية مشروع نشطة</h3><p>هذا الحساب لديه صلاحية مشرف على مستوى المنصة، لكنه غير مرتبط بعضوية تكليف نشطة. لن تظهر بيانات أي مشروع حتى يربطه المالك بتكليف.</p></div>
 <div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">لا توجد عملية محددة</option></select></div></div>
 
 <div class="tabs nav-tabs" role="tablist" aria-label="أقسام مشرف الجرد" aria-orientation="horizontal"><button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> اليوم</button><button id="tabBtn-operations" data-tab="operations" role="tab" aria-selected="false" aria-controls="tab-operations" tabindex="-1"><i class="fa-solid fa-list-check" aria-hidden="true"></i> العمليات</button><button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1"><i class="fa-solid fa-people-group" aria-hidden="true"></i> الفريق</button><button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> مؤشرات الأداء</button></div>
@@ -161,7 +161,7 @@ async function auth(){
   supervisorMemberships=[];member=null;
   $('loginError').textContent='';$('loginLogoutBtn').classList.add('hidden');
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
-  $('supervisorNoMembership').classList.add('hidden');
+  setSupervisorNoMembershipView(true);
   $('who').textContent=user.user_metadata?.counting_display_name||user.email||'مشرف الجرد';
   $('logout').style.display='inline-flex';
   try{await subscribe();await loadProjects()}catch(error){
@@ -192,9 +192,17 @@ async function auth(){
   return;
  }
 }
+function setSupervisorNoMembershipView(enabled){
+ const active=!!enabled;
+ $('supervisorNoMembership').classList.toggle('hidden',!active);
+ $('projectSelect')?.closest('.panel')?.classList.toggle('hidden',active);
+ document.querySelector('.nav-tabs')?.classList.toggle('hidden',active);
+ ['tab-today','tab-operations','tab-team','tab-kpis'].forEach(id=>$(id)?.classList.toggle('hidden',active));
+}
 async function loadProjects(preferredProjectId=null){
  const allowedProjectIds=[...new Set((supervisorMemberships||[]).filter(x=>x.status==='active').map(x=>x.project_id).filter(Boolean))];
  if(!allowedProjectIds.length){
+  setSupervisorNoMembershipView(true);
   projects=[];project=null;member=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];locationRows=[];
   $('projectSelect').innerHTML='<option value="">لا يوجد تكليف نشط</option>';$('projectSelect').value='';$('projectSelect').disabled=true;
   $('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').disabled=true;
@@ -208,12 +216,14 @@ async function loadProjects(preferredProjectId=null){
  $('projectSelect').disabled=false;
  $('projectSelect').innerHTML=projects.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
  if(!projects.length){
+  setSupervisorNoMembershipView(true);
   project=null;member=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];locationRows=[];
   $('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').disabled=true;
   $('projectTitle').textContent='لا توجد مهام مسندة إليك حالياً';$('projectCode').textContent='';
   $('operationCount').textContent='0';$('todayCount').textContent='0';$('activeMembers').textContent='0';$('productTotal').textContent='0';$('locationTotal').textContent='0';
   renderOperationLists();renderSelectedOperationSummary();renderHeatmap(null);await loadSupervisorTab('today');await Promise.all([loadKpis(),loadAlerts()]);await subscribe();return;
  }
+ setSupervisorNoMembershipView(false);
  $('monitorSessionSelect').disabled=false;
  project=projects.find(p=>p.id===preferredProjectId)||projects.find(p=>p.id===member?.project_id)||projects[0];
  member=supervisorMemberships.find(x=>x.project_id===project.id&&x.status==='active')||supervisorMemberships[0]||null;

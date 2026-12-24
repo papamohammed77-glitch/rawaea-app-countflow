@@ -1690,7 +1690,7 @@ test("Supervisor does not sign out an account that has not been linked to an act
   await page.locator("#loginBtn").click();
 
   await expect(page.locator("#login")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("لا يملك عضوية مشرف جرد نشطة");
+  await expect(page.locator("#loginError")).toContainText("هذا الحساب لا يملك صلاحية مشرف الجرد.");
   await expect(page.locator("#loginLogoutBtn")).toBeVisible();
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
@@ -1709,6 +1709,11 @@ test("Supervisor account-level role opens a restricted shell without exposing un
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#supervisorNoMembership")).toBeVisible();
   await expect(page.locator("#supervisorNoMembership")).toContainText("غير مرتبط بعضوية تكليف نشطة");
+  await expect(page.locator(".nav-tabs")).toBeHidden();
+  await expect(page.locator("#tab-today")).toBeHidden();
+  await expect(page.locator("#tab-operations")).toBeHidden();
+  await expect(page.locator("#tab-team")).toBeHidden();
+  await expect(page.locator("#tab-kpis")).toBeHidden();
   await expect(page.locator("#tabBtn-today")).toBeHidden();
   await expect(page.locator("#projectSelect")).toBeHidden();
   await expect(page.locator("#logout")).toBeVisible();
