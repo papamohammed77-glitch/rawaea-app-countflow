@@ -1,21 +1,14 @@
-## G6 CLOSEOUT — INVENTORY, COST EDITOR, KPI, SUPERVISOR AND E2E VERIFIED — 24 DEC 2026
+## G7-PRE — إجابات مناقشة دمج Details وEdit — READ-ONLY — 24 DEC 2026
 
-- **Validated code HEAD:** `26dbc1474d1ac93858e76a2cf79d21911b1a22aa` on `main`.
-- **Current Admin source:** `07ecbd978f9305fb162682da5502b7d8083d4296`; **Supervisor source:** `c0e408fbee986e7b121848755164e217883a1d23`.
-- **G6 inventory:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md` (12 sections); code directory has 23 source extracts + INDEX = 24 files.
-- **Cost editor:** Owner-only, operation × product, saves through audited RPC; migration source restored in Git only; already-applied migration not rerun.
-- **Operations UI:** KPI open/close fixed; button, backdrop, Escape covered by E2E. G6 Details is read-only; Supervisor/team/counter assignment flows through Edit smart pickers.
-- **Supervisor:** restricted no-membership shell fixed; product variance detail ReferenceError fixed.
-- **Database:** 24 Operations RPCs exist; authenticated allowed, anon denied; export Edge v19 JWT enabled. No DDL/DML, QA writes, RLS/GRANT/Auth/Storage changes.
-- **CI:** Quality run `51470498462` SUCCESS; Counter Quality `51470498523` SUCCESS. Node tests 340/340 PASS in both.
-- **E2E:** Quality 63/68 passed (5 configured skips); Counter 62/68 passed (6 configured skips). Operations G6, Supervisor variance/no-membership, Roles, KPI modal, production deployment SHA parity and 50k import passed.
-- **Build:** Edge TypeScript, app scripts/XLSX, Pages build, Playwright discovery and Chromium install all PASS.
-- **Residual:** Edit still sequences multiple RPCs, not atomic. On a later-step failure, earlier steps may persist; a transactional redesign remains a separate task.
-- **Execution report:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`.
-- **Operations report:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`.
+- **LAST LVE:** G7-PRE answers — Facts-only inventory of Details, Edit, supervisor/counter assignment, RPCs, assignmentOnly, tests and legacy references.
+- **NEXT STEP:** Owner + Strategic Partner design.
+- **Authority at inspection:** main HEAD `58e7284b14ecfcdf4c3ca12dcb2981a2edc73f1d`; Admin source blob `07ecbd978f9305fb162682da5502b7d8083d4296`.
+- **Deliverable:** `Reports/admin_sections12/G7_PRE_DISCUSSION_ANSWERS.md` — Arabic, 10/10 sections, NOT FOUND 2, UNKNOWN 0.
+- **Core verified state:** Details is a modal at countflow-admin.html:864; Edit is a separate section at :905. Edit save is sequential RPC execution, not one atomic transaction.
+- **Assignment facts:** supervisor uses count_set_session_supervisor; teams and direct counters have distinct add/remove RPCs. No dedicated switch/rotate action was found in Admin Edit.
+- **Audit/log facts:** count_entries scan log is inside Details; a session-specific audit-log UI was not found there. Project-level count_audit_log is separate.
+- **READ-ONLY:** no application code, database schema/data, RLS, permissions, or QA data changed.
 - **Last Updated By:** Lead CTO — 2026-12-24.
-
----
 
 ---
 

@@ -5,20 +5,16 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G6 Operations inventory + recovery of the audited cost editor + defect closeout — 24 Dec 2026.
-- **VALIDATED CODE HEAD:** `26dbc1474d1ac93858e76a2cf79d21911b1a22aa` on `main`.
-- **SOURCE:** Admin `07ecbd978f9305fb162682da5502b7d8083d4296`; Supervisor `c0e408fbee986e7b121848755164e217883a1d23`.
-- **COST EDITOR:** Owner-only operation × product purchase-cost snapshot restored; write path is audited RPC only. Migration `20261222182110` was already applied; SQL source restored to Git, not rerun.
-- **OPERATIONS UI:** KPI opener and close button fixed; backdrop/Escape dismiss; explicit G6 Details and single Edit assignment route verified.
-- **SUPERVISOR:** no-membership restricted screen fixed; variance details ReferenceError fixed.
-- **INVENTORY:** `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md` (12 sections); code pack 23 extracts + INDEX = 24 files.
-- **RPC AUDIT:** all 24 Operations RPCs exist; authenticated execution allowed, anon denied. Export Edge v19, JWT required.
-- **CI:** Quality `51470498462` SUCCESS; Counter Quality `51470498523` SUCCESS. Node suites: 340/340 PASS in each.
-- **E2E:** Quality 63/68 passed (5 configured skips); Counter 62/68 passed (6 configured skips). G6 Operations, KPI, Roles, Supervisor variance/no-membership, production SHA parity and 50k import passed.
-- **BUILD:** Edge TypeScript, app scripts/XLSX, Pages build, Playwright discovery and Chromium install PASS.
-- **DATABASE SAFETY:** no DDL/DML, QA writes, RLS/GRANT/Auth/Storage changes.
-- **RESIDUAL:** Edit assignment/settings use sequential RPCs and are not atomic; a transactional redesign remains separate.
-- **REPORTS:** `Reports/FINAL_EXECUTION_REPORT_LVE_PRODUCT_COST_EDITOR_RECOVERY_2026-12-24.md`; `Reports/admin_sections11/OPERATIONS_INVENTORY_POST_G5.md`.
+- **LAST LVE:** G7-PRE answers — READ-ONLY factual inventory of Operations Details/Edit merge questions — 24 Dec 2026.
+- **NEXT STEP:** Owner + Strategic Partner design.
+- **main at inspection:** `58e7284b14ecfcdf4c3ca12dcb2981a2edc73f1d`.
+- **Admin source:** `countflow-admin.html` blob `07ecbd978f9305fb162682da5502b7d8083d4296`.
+- **Deliverable:** `Reports/admin_sections12/G7_PRE_DISCUSSION_ANSWERS.md` — 10/10 sections answered; NOT FOUND 2; UNKNOWN 0.
+- **Verified layout:** Details modal `operationDetailModal` at countflow-admin.html:864; separate Edit page `tab-operation-edit` at :905.
+- **Assignment:** Supervisor via `count_set_session_supervisor`; linked teams and direct counters use separate add/remove RPC pairs. No standalone switch/rotate action in Admin Edit.
+- **Save behavior:** Edit uses sequential RPCs; a later failure may follow earlier successful writes.
+- **Logs:** Details contains count_entries scan/ledger views; separate session audit-log UI NOT FOUND in the modal.
+- **READ-ONLY:** no app code, schema/data, QA rows, RLS, GRANT, Auth or Storage changes.
 - **Last Updated By:** Lead CTO — 2026-12-24.
 
 ---
