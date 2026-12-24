@@ -1,5 +1,15 @@
 ## G7-VERIFY — تدقيق مسارات Operations — READ-ONLY — 24 DEC 2026
 
+## 2026-12-24 — G8 Operations merge status
+- `main` code head at report time: `af56705246e59d2cfa10cfe6b20c963a5f52c0ab`.
+- Details and Edit content merged into `tab-operation-edit`; old Details modal, previewOperation print report, recent scans and item ledger removed from current source.
+- Unified counter list reads team snapshots + direct assignments, de-duplicates by member_id, and uses add/rotate RPCs.
+- Read mode defaults to disabled fields; owner-only basic field editing; supervisor editing depends on explicit project permissions.
+- CI: CountFlow quality gate: completed/failure (#1509); CountFlow Counter Quality: completed/failure (#750).
+- Golden QA: NOT RUN; no QA_G8_ data was created. Supervisor authenticated browser validation remains UNKNOWN.
+- Full result: `Reports/TASK_G8_OPERATIONS_MERGE_REPORT.md`.
+- G9 remains out of scope.
+
 - **LAST LVE:** G7-VERIFY — حفظ تدقيق Import / Cost / Excel / Reconciliation لمسار Operations.
 - **NEXT STEP:** G8 — تنفيذ قرار المالك بدمج Details وEdit في صفحة واحدة.
 - **Authority parent HEAD:** 829728fc66830c97aed4cc7be225e1b2aab68583؛ Admin blob 07ecbd978f9305fb162682da5502b7d8083d4296.

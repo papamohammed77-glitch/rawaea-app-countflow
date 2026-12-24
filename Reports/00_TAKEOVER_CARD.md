@@ -5,19 +5,14 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G7-VERIFY — Operations Import/Cost/Excel/Reconciliation flow audit saved — 24 Dec 2026.
-- **NEXT STEP:** G8 — Owner-approved merge of Operations Details + Edit into one page.
-- **main at inspection (parent):** `829728fc66830c97aed4cc7be225e1b2aab68583`.
-- **Admin source:** `countflow-admin.html` blob `07ecbd978f9305fb162682da5502b7d8083d4296`.
-- **Deliverable:** `Reports/admin_sections13/G7_VERIFY_FLOW_AUDIT.md` — sections A–F verified against source and live SQL.
-- **Key finding:** `client_balance` Edge export embeds product images, contrary to Card §1/§12.
-- **Cost:** `count_session_product_costs`; RLS read Owner/Supervisor, insert/update Owner.
-- **Workflow:** Cycle creates reconciliation runs; Reconciliation panel displays runs/lines and duplicates latest-run summary.
-- **G7-VERIFY:** READ-ONLY; no application code, DB writes, migrations, QA rows, RLS or Auth changes.
-- **Last Updated By:** Lead CTO — 2026-12-24.
-
----
-
+**CURRENT G8 STATE (2026-12-24):**
+- Code head verified from actual `main`: `af56705246e59d2cfa10cfe6b20c963a5f52c0ab`.
+- G8 scope: unified Operations page, counter list, obsolete Details/scan ledger removal.
+- Report: `Reports/TASK_G8_OPERATIONS_MERGE_REPORT.md`.
+- G7 audit: `Reports/admin_sections13/G7_VERIFY_FLOW_AUDIT.md`.
+- Golden QA: NOT RUN; no QA_G8_ records created.
+- CI: CountFlow quality gate: completed/failure (#1509); CountFlow Counter Quality: completed/failure (#750).
+- Next gate: complete authenticated Golden QA and obtain passing CI before Owner CLICK_OK.
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
