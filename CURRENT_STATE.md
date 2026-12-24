@@ -15,9 +15,9 @@
 
 ---
 
-## 2026-12-24 — G9 — Operations Edit six sub-tabs + safe UI unlock — IMPLEMENTATION / CI VERIFIED
+## 2026-12-24 — G9 BASE IMPLEMENTATION — HISTORICAL (SUPERSEDED BY G9-FIX ABOVE)
 - LAST LVE: G9 — six sub-tabs and safe UI unlock fixes for Admin Operations → Edit Operation.
-- Main implementation/test HEAD: `5e4d74999ba44012110435e7488941d3ff3fc9a4` on `main`.
+- Main implementation/test HEAD: `9d729e99f7e857f7d01e8bb84e5fd47b017af66b` on `main` (corrected final G9 HEAD; superseded by G9-FIX above).
 - Main source: `countflow-admin.html` — six tabpanels; main header/basic fields/supervisor/unified counter list remain outside tabs. Default tab is KPI.
 - Diagnosis: 18/18 editable field groups mapped to existing save/RPC paths; 0 unbound fields; eight rigid causes handled as UI explanation/state or existing RPC alignment.
 - Permission boundary: assigned Supervisor may rotate/pause/replace counters only through existing `count_rotate_session_member`; Add Counter/team linking remain gated by `team.manage + operation.manage`; basic operation data Owner-only; structural fields Owner + planned.
