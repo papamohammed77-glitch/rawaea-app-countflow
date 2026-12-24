@@ -4647,7 +4647,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
     const state = (window as any).__countflowImportMock;
     return {
       projects: state.tables.count_projects.filter((row: any) => row.name === "QA_F2_Workspace").length,
-      operations: state.tables.count_sessions.filter((row: any) => row.name === "QA_F2_Operation").length,
+      operations: state.tables.count_sessions.filter((row: any) => row.id === "00000000-0000-4000-8000-000000000141" && row.name === "QA_F2_Operation_Updated").length,
       teams: state.tables.count_teams.filter((row: any) => row.name === "QA_F2_Team").length,
       counters: state.tables.count_members.filter((row: any) => row.display_name === "QA_F2_Counter").length,
       assignments: state.tables.count_assignments.filter((row: any) => row.id === "QA_F2_ASSIGNMENT").length,
