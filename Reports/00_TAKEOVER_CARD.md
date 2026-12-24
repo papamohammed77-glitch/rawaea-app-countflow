@@ -5,16 +5,17 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G8 STATE (2026-12-24 — FINAL CI VERIFIED):**
-- Code head verified from actual `main`: `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`.
-- G8 scope: unified Operations page, unified counter roster, read-only default, retired Details / preview print / scan ledger removal.
-- Report: `Reports/TASK_G8_OPERATIONS_MERGE_REPORT.md`.
-- G7 audit: `Reports/admin_sections13/G7_VERIFY_FLOW_AUDIT.md`.
-- CI PASS on the same HEAD: Quality Gate #1524 (64 Browser E2E passed / 5 skipped; Unit/Source 340/340); Counter Quality #765 (63 Browser E2E passed / 6 skipped; Unit/Source 340/340).
-- Cloudflare Pages parity check: PASS for `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`.
-- Golden QA: NOT RUN; no QA_G8_ records were created by this task; final database prefix count remains UNKNOWN.
-- Authenticated Supervisor real-login validation: NOT RUN; the Supervisor browser test is mock-based.
-- Owner CLICK_OK: NO — real authenticated Golden QA remains outstanding.
+**CURRENT G8-DIAG STATE (2026-12-24 — READ-ONLY DIAGNOSIS COMPLETE):**
+- Main pre-diagnostic HEAD: 0e94471bf9fbb12128abbe2732ca2e6d46f849d6; G8 application-code HEAD: 49f1b00fbdfc3d1c70dd67e460db85204b6ca997.
+- LAST LVE: G8-DIAG — source split + field/RPC diagnosis + six-sub-tab plan.
+- Code folder: Reports/admin_sections14/OPERATIONS_EDIT_CODE/ (19 files including INDEX).
+- Diagnosis report: Reports/admin_sections14/EDIT_TAB_DIAGNOSIS_AND_SUBTABS_PLAN.md.
+- Fields diagnosed: 18. Rigid/read-only causes: 8. Unbound editable fields found: 0.
+- G8 CI PASS: #1524/#765 on code HEAD 49f1b00; #1526/#767 PASS on documentation HEAD 0e94471bf9fbb12128abbe2732ca2e6d46f849d6.
+- Historical failures #1509/#750 ran on obsolete code head af567052; the mismatch in old G8 report §8 is recorded in G8-DIAG.
+- Golden QA: NOT RUN; QA_G8 prefix count UNKNOWN; real authenticated Supervisor login NOT VERIFIED.
+- No application code or database writes were made by G8-DIAG.
+- NEXT STEP: Owner review of diagnosis and six-tab mapping.
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.

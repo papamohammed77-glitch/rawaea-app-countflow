@@ -1,3 +1,17 @@
+## 2026-12-24 — G8-DIAG — READ-ONLY FIELD / RPC DIAGNOSIS COMPLETE
+- LAST LVE: G8-DIAG — Operations Edit code split, field-to-DB binding diagnosis, and six-sub-tab mapping.
+- NEXT STEP: Owner review. No application implementation is authorized by this diagnostic.
+- Main pre-task HEAD: 0e94471bf9fbb12128abbe2732ca2e6d46f849d6; G8 application-code HEAD: 49f1b00fbdfc3d1c70dd67e460db85204b6ca997.
+- Code split: Reports/admin_sections14/OPERATIONS_EDIT_CODE/; 19 files including INDEX.
+- Diagnosis: 18 editable fields/groups mapped to source and save/RPC path; 8 rigid/read-only causes identified; no unbound editable field found.
+- DB inspection: Supabase rawaea-staging (hfzznsiprnwkpayskzhu), pg_proc SELECT only. No DDL, DML, QA rows, Auth or Storage writes.
+- G8 CI: PASS — #1524/#765 on code HEAD 49f1b00; #1526/#767 PASS on pre-diagnostic documentation HEAD 0e94471bf9fbb12128abbe2732ca2e6d46f849d6. Old #1509/#750 FAIL applied to af567052.
+- G8 Golden QA remains NOT RUN; QA_G8 prefix count UNKNOWN; real authenticated Supervisor login NOT VERIFIED.
+- Save is sequential and non-atomic; live Save behavior UNKNOWN because G8-DIAG is read-only.
+- Full diagnosis: Reports/admin_sections14/EDIT_TAB_DIAGNOSIS_AND_SUBTABS_PLAN.md.
+
+---
+
 ## 2026-12-24 — G8 FINAL IMPLEMENTATION + CI — VERIFIED ON MAIN
 - Verified code HEAD: `49f1b00fbdfc3d1c70dd67e460db85204b6ca997` (main only).
 - Details and Edit are consolidated in `tab-operation-edit`; legacy Details modal, `previewOperation` print path, last-10 scan list and duplicate entry ledger are absent.
