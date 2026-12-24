@@ -5,16 +5,15 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-- **LAST LVE:** G7-PRE answers — READ-ONLY factual inventory of Operations Details/Edit merge questions — 24 Dec 2026.
-- **NEXT STEP:** Owner + Strategic Partner design.
-- **main at inspection:** `58e7284b14ecfcdf4c3ca12dcb2981a2edc73f1d`.
+- **LAST LVE:** G7-VERIFY — Operations Import/Cost/Excel/Reconciliation flow audit saved — 24 Dec 2026.
+- **NEXT STEP:** G8 — Owner-approved merge of Operations Details + Edit into one page.
+- **main at inspection (parent):** `829728fc66830c97aed4cc7be225e1b2aab68583`.
 - **Admin source:** `countflow-admin.html` blob `07ecbd978f9305fb162682da5502b7d8083d4296`.
-- **Deliverable:** `Reports/admin_sections12/G7_PRE_DISCUSSION_ANSWERS.md` — 10/10 sections answered; NOT FOUND 2; UNKNOWN 0.
-- **Verified layout:** Details modal `operationDetailModal` at countflow-admin.html:864; separate Edit page `tab-operation-edit` at :905.
-- **Assignment:** Supervisor via `count_set_session_supervisor`; linked teams and direct counters use separate add/remove RPC pairs. No standalone switch/rotate action in Admin Edit.
-- **Save behavior:** Edit uses sequential RPCs; a later failure may follow earlier successful writes.
-- **Logs:** Details contains count_entries scan/ledger views; separate session audit-log UI NOT FOUND in the modal.
-- **READ-ONLY:** no app code, schema/data, QA rows, RLS, GRANT, Auth or Storage changes.
+- **Deliverable:** `Reports/admin_sections13/G7_VERIFY_FLOW_AUDIT.md` — sections A–F verified against source and live SQL.
+- **Key finding:** `client_balance` Edge export embeds product images, contrary to Card §1/§12.
+- **Cost:** `count_session_product_costs`; RLS read Owner/Supervisor, insert/update Owner.
+- **Workflow:** Cycle creates reconciliation runs; Reconciliation panel displays runs/lines and duplicates latest-run summary.
+- **G7-VERIFY:** READ-ONLY; no application code, DB writes, migrations, QA rows, RLS or Auth changes.
 - **Last Updated By:** Lead CTO — 2026-12-24.
 
 ---

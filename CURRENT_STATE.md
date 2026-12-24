@@ -1,3 +1,19 @@
+## G7-VERIFY — تدقيق مسارات Operations — READ-ONLY — 24 DEC 2026
+
+- **LAST LVE:** G7-VERIFY — حفظ تدقيق Import / Cost / Excel / Reconciliation لمسار Operations.
+- **NEXT STEP:** G8 — تنفيذ قرار المالك بدمج Details وEdit في صفحة واحدة.
+- **Authority parent HEAD:** 829728fc66830c97aed4cc7be225e1b2aab68583؛ Admin blob 07ecbd978f9305fb162682da5502b7d8083d4296.
+- **Report:** Reports/admin_sections13/G7_VERIFY_FLOW_AUDIT.md (Arabic; A–F; source excerpts + live SQL/RLS/Edge verification).
+- **Verified:** Operations import uses count_create_import_batch → count_stage_import_rows → count_commit_import_batch; import matches/updates or inserts count_products.
+- **Cost:** stored in count_session_product_costs; current cost editor is within the Items product editor, not Operation Edit. Cost read policy includes Owner/Supervisor; writes Owner.
+- **Excel:** counting-export-session v19; client_balance requires completed + latest approved run and embeds eligible product images, contrary to Card §1/§12.
+- **Reconciliation:** session workflow creates runs; reconciliation summary reads runs/lines; latest-run summary appears in both.
+- **Legacy:** previewOperation remains wired only to its Details modal button; scan history items are Details-only.
+- **Database safety:** READ-ONLY; no schema/data/QA/RLS/GRANT/Auth/Storage changes.
+- **Last Updated By:** Lead CTO — 2026-12-24.
+
+---
+
 ## G7-PRE — إجابات مناقشة دمج Details وEdit — READ-ONLY — 24 DEC 2026
 
 - **LAST LVE:** G7-PRE answers — Facts-only inventory of Details, Edit, supervisor/counter assignment, RPCs, assignmentOnly, tests and legacy references.
