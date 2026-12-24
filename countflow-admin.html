@@ -4010,14 +4010,7 @@ function operationEditFormatLocalDate(value){
   $('operationEdittaskSiteHint').textContent=sites.length?'اختر الموقع الفرعي أو كامل الفرع.':'لا توجد مواقع فرعية معرفة لهذا الفرع.';
   $('operationEdittaskSiteLocation').disabled=!sites.length;
  }
- function operationEditCanAssignTeam(projectId){
- return Boolean(state.platformOwner||(state.memberManageProjects?.has(projectId)&&state.operationManageProjects?.has(projectId)));
-}
-function operationEditCanManageCounterRows(){
- const session=state.operationEditSession;
- return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)&&(state.platformOwner||state.operationEditAssignedSupervisor||canSetOperationSupervisor(session.project_id)));
-}
-function operationEditRenderUnifiedCounters(rows=[]){
+ function operationEditRenderUnifiedCounters(rows=[]){
  const host=$('operationEditTeamRoster');if(!host)return;
  const list=Array.isArray(rows)?rows:[];state.operationUnifiedCounterRows=list;$('operationEditUnifiedCounterCount').textContent=list.length.toLocaleString('ar-EG');
  const canChange=operationEditCanManageCounterRows();
@@ -6364,7 +6357,13 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
 
   $('operationEditBack').onclick=()=>{state.operationEditSession=null;state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;closeOperationTeamKpiModal();activateTab('operations');};
   $('operationEditCancel').onclick=()=>{state.operationEditSession=null;state.selectedSession=null;state.workflowSessionId=null;state.workflowData=null;closeOperationTeamKpiModal();activateTab('operations');};
-  $('operationEditForm').addEventListener('submit',saveOperationEdit);
+  $('operationEditMode').onclick=()=>operationEditSetMode(true);
+   $('operationEditCancelMode').onclick=()=>{$('operationEditBack').click();};
+   $('operationEditUnifiedCounterSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add'));
+   $('operationEditSwitchSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId));
+   $('operationEditAddCounter').onclick=operationEditOpenAddCounter;
+   $('operationEditSwitchCancel').onclick=()=>{$('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;};
+   $('operationEditForm').addEventListener('submit',saveOperationEdit);
   $('operationEditSupervisorSearch').addEventListener('input',operationEditRenderAllSmartPickers);
   $('operationEditTeamsSearch').addEventListener('input',operationEditRenderAllSmartPickers);
   $('operationEditDelete').onclick=deleteOperationEdit;
