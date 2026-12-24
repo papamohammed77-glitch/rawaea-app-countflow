@@ -3998,6 +3998,9 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await expect(page.locator("#roleManagementPanel")).toBeVisible();
   await expect(page.locator("#deleteCustomRoleFromEditor")).toBeVisible();
   await page.locator("#deleteCustomRoleFromEditor").click();
+  await expect(page.locator("#roleManagementPanel")).toBeVisible();
+  await expect(page.locator(".swal2-popup")).toContainText("سيُحذف الدور المخصص");
+  await page.locator(".swal2-popup .swal2-confirm").click();
   await expect(page.locator("#roleManagementPanel")).toBeHidden();
   const deletion = await page.evaluate((id: string) => {
     const state = (window as any).__countflowImportMock;
