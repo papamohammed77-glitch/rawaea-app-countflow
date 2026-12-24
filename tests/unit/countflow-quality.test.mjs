@@ -5906,3 +5906,14 @@ test("Admin operation team KPI modal can be closed by its button, backdrop and E
  assert.ok(admin.includes("$('operationTeamKpiModal').addEventListener('click',event=>{if(event.target===$('operationTeamKpiModal'))closeOperationTeamKpiModal();})"));
  assert.ok(admin.includes("event.key==='Escape'&&!$('operationTeamKpiModal').classList.contains('hidden')"));
 });
+
+test("Supervisor product variance summary uses the declared completeness-aware value", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ const start=supervisor.indexOf("async function openProductVarianceDetails(");
+ const end=supervisor.indexOf("\nfunction detailTimestamp(",start);
+ assert.ok(start >= 0 && end > start, "product variance detail function must exist");
+ const fn=supervisor.slice(start,end);
+ assert.match(fn,/const varianceSummary=/);
+ assert.ok(fn.includes("varianceSummary"), "rendered summary must use the declared completeness-aware value");
+ assert.doesNotMatch(fn,/\\bvarianceLabel\\b/, "undefined legacy variable must not be referenced");
+});
