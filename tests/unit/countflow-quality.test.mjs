@@ -890,7 +890,8 @@ test("Admin Operations register keeps Preview + Edit and opens one merged operat
  const counterGuard=admin.slice(counterGuardStart,counterGuardEnd);
  assert.ok(counterGuardStart>=0&&counterGuardEnd>counterGuardStart);
  assert.match(counterGuard,/operationEditCanAssignTeam\(session\.project_id\)/);
- assert.doesNotMatch(counterGuard,/operationEditAssignedSupervisor|canSetOperationSupervisor/);
+ assert.match(counterGuard,/operationEditCanAssignTeam\(session\.project_id\)\|\|state\.operationEditAssignedSupervisor/);
+ assert.doesNotMatch(counterGuard,/canSetOperationSupervisor/);
  for(const removed of ['id="operationDetailModal"','id="previewOperation"','id="operationEntryLedger"','id="operationRecentEntries"'])assert.doesNotMatch(admin,new RegExp(removed));
  for(const id of ["operationTeamAssignments","operationTeamList","operationAssignTeam","operationAssignMember","operationAssignSupervisor","operationAddSupervisor","operationAddTeam","operationAddMember"])assert.doesNotMatch(admin,new RegExp('id="'+id+'"'));
 });;
@@ -5950,4 +5951,52 @@ test("Supervisor product variance summary uses the declared completeness-aware v
  assert.match(fn,/const varianceSummary=/);
  assert.ok(fn.includes("varianceSummary"), "rendered summary must use the declared completeness-aware value");
  assert.doesNotMatch(fn,/\\bvarianceLabel\\b/, "undefined legacy variable must not be referenced");
+});
+
+
+test("G9 Operation Edit has six accessible sub-tabs in the approved order and preserves original element IDs", () => {
+ const admin=read("countflow-admin.html");
+ const keys=["kpi","workflow","import","reconciliation","advanced","danger"];
+ const buttonIds=["operationEditTabKpi","operationEditTabWorkflow","operationEditTabImport","operationEditTabReconciliation","operationEditTabAdvanced","operationEditTabDanger"];
+ const panelIds=["operationEditSubtabPanelKpi","operationEditSubtabPanelWorkflow","operationEditSubtabPanelImport","operationEditSubtabPanelReconciliation","operationEditSubtabPanelAdvanced","operationEditSubtabPanelDanger"];
+ assert.match(admin,/id="operationEditSubtabs"[^>]*role="tablist"/);
+ assert.equal((admin.match(/role="tab" aria-selected=/g)||[]).length,6);
+ for(let i=0;i<keys.length;i++){
+  assert.ok(admin.includes('data-operation-edit-subtab="'+keys[i]+'"'),keys[i]);
+  assert.ok(admin.includes('id="'+buttonIds[i]+'"'),buttonIds[i]);
+  assert.ok(admin.includes('id="'+panelIds[i]+'"'),panelIds[i]);
+  if(i<keys.length-1)assert.ok(admin.indexOf('data-operation-edit-subtab="'+keys[i]+'"')<admin.indexOf('data-operation-edit-subtab="'+keys[i+1]+'"'));
+ }
+ for(const id of ["operationEditBasicSection","operationEditTeamManagement","operationEditSupervisor","operationEditTeamRoster","operationEditAddCounter","operationEditKpiPanel","sessionWorkflowPanel","operationImportPanel","operationExportPanel","operationReconciliation","operationEditoperationCreateAdvanced","operationEditDangerZone","operationEditForm"])assert.ok(admin.includes('id="'+id+'"'),id);
+ assert.match(admin,/aria-controls="operationEditSubtabPanelKpi"/);
+ assert.match(admin,/aria-labelledby="operationEditTabKpi"/);
+ assert.match(admin,/function operationEditSetSubtab\(key,focus=false\)/);
+ assert.match(admin,/event\.key==='ArrowLeft'\|\|event\.key==='ArrowRight'/);
+ assert.match(admin,/event\.key==='Home'/);
+ assert.match(admin,/event\.key==='End'/);
+ assert.match(admin,/operationEditSetSubtab\('kpi'\)/);
+});
+
+test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC without granting add/team/basic edits", () => {
+ const admin=read("countflow-admin.html");
+ const helperStart=admin.indexOf("function operationEditCanManageCounterRows()");
+ const helperEnd=admin.indexOf("function operationEditSetMode(",helperStart);
+ assert.ok(helperStart>=0&&helperEnd>helperStart);
+ const helper=admin.slice(helperStart,helperEnd);
+ assert.match(helper,/operationEditCanAssignTeam\(session\.project_id\)\|\|state\.operationEditAssignedSupervisor/);
+ const modeStart=admin.indexOf("function operationEditSetMode(");
+ const modeEnd=admin.indexOf("function operationEditFormatLocalDate(",modeStart);
+ const mode=admin.slice(modeStart,modeEnd);
+ assert.match(mode,/const canEnterEdit=owner\|\|canEditSupervisor\|\|Boolean\(state\.operationEditAssignedSupervisor\)/);
+ assert.match(mode,/const canSaveForm=owner\|\|canEditSupervisor\|\|canEditTeams/);
+ assert.match(mode,/operationEditAddCounter'\)\.disabled=!operationEditCanManageCounterRows\(\)\|\|!canEditTeams/);
+ assert.match(mode,/!assignable\|\|!canEnterEdit/);
+ const addStart=admin.indexOf("async function operationEditAddCounter(");
+ const addEnd=admin.indexOf("async function operationEditRemoveCounter(",addStart);
+ assert.match(admin.slice(addStart,addEnd),/if\(!operationEditCanAssignTeam\(session\.project_id\)\)/);
+ assert.match(admin.slice(addStart,addEnd),/count_assign_member_to_session/);
+ const rotateStart=admin.indexOf("async function operationEditReplaceCounter(");
+ const rotateEnd=admin.indexOf("function operationEditRenderSmartPicker(",rotateStart);
+ assert.match(admin.slice(rotateStart,rotateEnd),/count_rotate_session_member/);
+ assert.match(admin,/هذا الحساب يدير إجراءات تدوير العدادات مباشرة/);
 });

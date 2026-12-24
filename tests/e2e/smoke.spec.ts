@@ -3205,7 +3205,18 @@ test("Owner count tools are scoped to the selected operation details", async ({ 
   await expect(page.locator("#operationEditBasicSection")).toBeVisible();
   await expect(page.locator("#operationEditTeamManagement")).toBeVisible();
   await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
+  await expect(page.locator("#operationEditSubtabs [role=tab]")).toHaveCount(6);
+  await expect(page.locator("#operationEditTabKpi")).toHaveAttribute("aria-selected", "true");
+  await page.locator("#operationEditTabKpi").press("ArrowLeft");
+  await expect(page.locator("#operationEditTabWorkflow")).toBeFocused();
+  await page.locator("#operationEditTabWorkflow").press("Home");
+  await expect(page.locator("#operationEditTabKpi")).toBeFocused();
+  await page.locator("#operationEditTabKpi").press("End");
+  await expect(page.locator("#operationEditTabReconciliation")).toBeFocused();
+  await expect(page.locator("#operationEditSubtabPanelReconciliation")).toBeVisible();
+  await page.locator("#operationEditTabImport").click();
   await expect(page.locator("#operationImportPanel")).toBeVisible();
+  await page.locator("#operationEditTabReconciliation").click();
   await expect(page.locator("#operationReconciliation")).toBeVisible();
   await expect(page.locator("#operationExportPanel")).toBeVisible();
   await expect(page.locator("#operationManagementDetails")).toHaveCount(0);
@@ -4417,6 +4428,8 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
   await editButton.click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
+  await expect(page.locator("#operationEditTabWorkflow")).toBeEnabled();
+  await page.locator("#operationEditTabWorkflow").click();
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("مراقبة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent")).toContainText("وضع القراءة فقط");
@@ -4452,12 +4465,12 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
         project_id: "00000000-0000-4000-8000-000000000131",
         project_name: "Supervisor Workflow", project_code: "SUP-01", client_id: "00000000-0000-4000-8000-000000000011",
         role_id: "mock-supervisor-role", role_key: "supervisor", role_name: "مشرف",
-        display_name: "مشرف QA", operation_read: true, operation_manage: true, team_read: true,
-        team_manage: true, location_read: false, location_manage: false, control_read: false,
+        display_name: "مشرف QA", operation_read: true, operation_manage: false, team_read: true,
+        team_manage: false, location_read: false, location_manage: false, control_read: false,
       }], error: null };
       if (name === "count_my_project_workflow_permissions") return { data: [{
         project_id: "00000000-0000-4000-8000-000000000131",
-        operation_read: true, operation_manage: true, team_read: true, team_manage: true,
+        operation_read: true, operation_manage: false, team_read: true, team_manage: false,
         location_read: false, location_manage: false, control_read: false,
         reconciliation_read: false, reconciliation_approve: false, alerts_manage: false, device_manage: false,
       }], error: null };
@@ -4475,15 +4488,35 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
   await expect(page.locator("#sessionWorkflowPanel")).toBeHidden();
   await expect(page.locator("#operationImportPanel")).toBeHidden();
   await expect(page.locator("#operationExportPanel")).toBeHidden();
+  await expect(page.locator("#operationEditSubtabs [role=tab]")).toHaveCount(6);
+  await expect(page.locator("#operationEditTabWorkflow")).toBeDisabled();
+  await expect(page.locator("#operationEditTabImport")).toBeDisabled();
+  await expect(page.locator("#operationEditTabAdvanced")).toBeDisabled();
+  await expect(page.locator("#operationEditTabDanger")).toBeDisabled();
   await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
+  await page.locator("#operationEditTabReconciliation").click();
   await expect(page.locator("#operationReconciliation")).toBeVisible();
+  await page.locator("#operationEditTabKpi").click();
   await page.locator("#operationEditMode").click();
-  await expect(page.locator("#operationEditAddCounter")).toBeEnabled();
+  await expect(page.locator("#operationEditMode")).toBeHidden();
+  await expect(page.locator("#operationEditSave")).toBeHidden();
+  await expect(page.locator("#operationEditsessionName")).toBeDisabled();
+  await expect(page.locator("#operationEditAddCounter")).toBeDisabled();
+  await expect(page.locator("#operationEditUnifiedCounterSearch")).toBeDisabled();
+  await expect(page.locator("#operationEditTeamsSearch")).toBeDisabled();
+  await expect(page.locator("#operationEditSwitchSearch")).toBeEnabled();
+  await expect(page.locator("#operationEditAccessGuidance")).toContainText("المشرف المسند");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("علي العداد");
   await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000192"]').click();
   await page.locator("#operationEditSwitchSearch").fill("سارة البديلة");
   await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000194"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
+  await page.locator('[data-unified-remove="00000000-0000-4000-8000-000000000194"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).not.toContainText("سارة البديلة");
+  const calls=await page.evaluate(()=>(window as any).__countflowImportMock.rpcCalls);
+  expect(calls.some((call:any)=>call.name==="count_rotate_session_member"&&call.action==="replace")).toBe(true);
+  expect(calls.some((call:any)=>call.name==="count_rotate_session_member"&&call.action==="pause")).toBe(true);
+  expect(calls.some((call:any)=>call.name==="count_assign_member_to_session")).toBe(false);
 });
 
 test("platform owner bypasses every Admin permission gate and retains all workflow actions", async ({ page }) => {
@@ -4516,6 +4549,7 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await editButton.click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
+  await page.locator("#operationEditTabWorkflow").click();
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("إدارة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent [data-session-action='resume']")).toBeVisible();
@@ -4605,6 +4639,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("فريق QA_F2_Team");
   await expect(page.locator("#operationEditUnifiedCounterCount")).toHaveText("١");
+  await page.locator("#operationEditTabImport").click();
   await expect(page.locator("#operationImportPanel")).toBeVisible();
   await expect(page.locator("#operationEditCountersSearch")).toHaveCount(0);
   await expect(page.locator("#operationEdittaskClient")).toHaveCount(0);
