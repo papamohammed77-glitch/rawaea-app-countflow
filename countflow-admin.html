@@ -425,36 +425,53 @@
 .cf-assignment-readonly{padding:12px;border:1px dashed var(--border,#cbd5e1);border-radius:10px;color:var(--muted,#64748b)}
 </style>
 <style>
-/* G9 follow-up — top-level, responsive operation workspace navigation. */
+/* G9 follow-up — operation section home and independent in-app pages. */
 .cf-operation-edit-subtabs{
  position:sticky;top:8px;z-index:15;display:grid;
- grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
- margin:0 0 4px;padding:10px;border:1px solid var(--line);
+ grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;
+ margin:0 0 16px;padding:12px;border:1px solid var(--line);
  border-radius:14px;background:var(--panel,#fff);
  box-shadow:0 8px 24px rgba(15,23,42,.08)
 }
-.cf-operation-edit-subtabs [role="tab"]{
+.cf-operation-edit-subtabs [data-operation-edit-subtab]{
  display:flex;align-items:center;justify-content:center;
- min-width:0;min-height:54px;padding:10px 12px;
+ min-width:0;min-height:60px;padding:12px 14px;
  border:1px solid var(--line);border-radius:11px;
- background:#fff;color:var(--ink);font-size:12px;font-weight:800;
- line-height:1.55;text-align:center;white-space:normal;overflow-wrap:anywhere
+ background:#fff;color:var(--ink);font-size:13px;font-weight:800;
+ line-height:1.55;text-align:center;white-space:normal;overflow-wrap:anywhere;
+ cursor:pointer
 }
-.cf-operation-edit-subtabs [role="tab"][aria-selected="true"]{
- border-color:#93c5fd;background:#eff6ff;color:#1d4ed8;
+.cf-operation-edit-subtabs [data-operation-edit-subtab]:hover:not(:disabled){
+ border-color:#93c5fd;background:#f8fbff
+}
+.cf-operation-edit-subtabs [data-operation-edit-subtab][aria-current="page"]{
+ border-color:#60a5fa;background:#eff6ff;color:#1d4ed8;
  box-shadow:inset 0 0 0 1px #bfdbfe
 }
-.cf-operation-edit-subtabs [role="tab"]:disabled{
+.cf-operation-edit-subtabs [data-operation-edit-subtab]:disabled{
  opacity:.55;cursor:not-allowed;background:#f1f5f9;color:var(--muted)
 }
-.cf-operation-edit-subtabs [role="tab"]:focus-visible{
+.cf-operation-edit-subtabs [data-operation-edit-subtab]:focus-visible{
  outline:3px solid #93c5fd;outline-offset:2px
 }
-.cf-operation-edit-subtab-panel{display:grid;gap:14px;min-width:0}
-.cf-operation-edit-subtab-panel[hidden]{display:none!important}
+.cf-operation-edit-subtab-panel{display:grid;gap:14px;min-width:0;width:100%}
+.cf-operation-edit-subtab-panel[hidden],
+#operationEditHub[hidden]{display:none!important}
+.cf-operation-edit-page-heading{
+ display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+ padding:14px 16px;margin:0 0 12px;
+ border:1px solid var(--line);border-radius:13px;
+ background:var(--panel,#fff)
+}
+.cf-operation-edit-page-heading>button{flex:0 0 auto;min-height:42px}
+.cf-operation-edit-page-heading>div{min-width:0;flex:1}
+.cf-operation-edit-page-heading h2{margin:0;font-size:19px}
+.cf-operation-edit-page-heading p{margin:4px 0 0}
 @media(max-width:760px){
- .cf-operation-edit-subtabs{grid-template-columns:repeat(2,minmax(0,1fr));top:4px}
- .cf-operation-edit-subtabs [role="tab"]{min-height:50px;font-size:11px;padding:9px 7px}
+ .cf-operation-edit-subtabs{grid-template-columns:repeat(2,minmax(0,1fr));top:4px;gap:8px;padding:9px}
+ .cf-operation-edit-subtabs [data-operation-edit-subtab]{min-height:54px;font-size:12px;padding:9px 8px}
+ .cf-operation-edit-page-heading{align-items:flex-start;gap:10px;padding:12px}
+ .cf-operation-edit-page-heading>button{width:100%}
 }
 @media(max-width:380px){.cf-operation-edit-subtabs{grid-template-columns:1fr}}
 </style>
@@ -902,16 +919,18 @@
     
     <section id="tab-operation-edit" class="section">
      <div class="headrow cf-operation-edit-header"><div><h2 id="operationEditTitle">العملية</h2><p id="operationEditClientName" class="hint">العميل: —</p><p id="operationEditMeta" class="hint">بيانات العملية وإسناد فريق التنفيذ.</p></div><div class="actions"><button id="operationEditPreview" type="button" class="soft">👁 معاينة</button><button id="operationEditMode" type="button" class="primary">تعديل</button><button id="operationEditSave" type="submit" form="operationEditForm" class="primary hidden">حفظ</button><button id="operationEditCancelMode" type="button" class="soft hidden">إلغاء</button><button id="operationEditBack" type="button" class="soft">← العودة إلى العمليات</button></div></div>
-<div id="operationEditSubtabs" class="cf-operation-edit-subtabs" role="tablist" aria-label="أقسام تعديل العملية" aria-orientation="horizontal">
-       <button id="operationEditTabKpi" type="button" role="tab" aria-selected="true" aria-controls="operationEditSubtabPanelKpi" tabindex="0" data-operation-edit-subtab="kpi">مؤشرات العملية</button>
-       <button id="operationEditTabWorkflow" type="button" role="tab" aria-selected="false" aria-controls="operationEditSubtabPanelWorkflow" tabindex="-1" data-operation-edit-subtab="workflow">إدارة دورة الجلسة</button>
-       <button id="operationEditTabImport" type="button" role="tab" aria-selected="false" aria-controls="operationEditSubtabPanelImport" tabindex="-1" data-operation-edit-subtab="import">استيراد جدول الأصناف</button>
-       <button id="operationEditTabReconciliation" type="button" role="tab" aria-selected="false" aria-controls="operationEditSubtabPanelReconciliation" tabindex="-1" data-operation-edit-subtab="reconciliation">ملخص التسوية + التصدير</button>
-       <button id="operationEditTabAdvanced" type="button" role="tab" aria-selected="false" aria-controls="operationEditSubtabPanelAdvanced" tabindex="-1" data-operation-edit-subtab="advanced">إعدادات تنفيذ الجرد المتقدمة</button>
-       <button id="operationEditTabDanger" type="button" role="tab" aria-selected="false" aria-controls="operationEditSubtabPanelDanger" tabindex="-1" data-operation-edit-subtab="danger">إجراء حساس (حذف العملية)</button>
-      </div>
+
 
      <form id="operationEditForm" class="cf-operation-edit-form">
+      <div id="operationEditHub">
+<nav id="operationEditSubtabs" class="cf-operation-edit-subtabs" aria-label="أقسام العملية">
+       <button id="operationEditTabKpi" type="button" aria-controls="operationEditSubtabPanelKpi" data-operation-edit-subtab="kpi">مؤشرات العملية</button>
+       <button id="operationEditTabWorkflow" type="button" aria-controls="operationEditSubtabPanelWorkflow" data-operation-edit-subtab="workflow">إدارة دورة الجلسة</button>
+       <button id="operationEditTabImport" type="button" aria-controls="operationEditSubtabPanelImport" data-operation-edit-subtab="import">استيراد جدول الأصناف</button>
+       <button id="operationEditTabReconciliation" type="button" aria-controls="operationEditSubtabPanelReconciliation" data-operation-edit-subtab="reconciliation">ملخص التسوية + التصدير</button>
+       <button id="operationEditTabAdvanced" type="button" aria-controls="operationEditSubtabPanelAdvanced" data-operation-edit-subtab="advanced">إعدادات تنفيذ الجرد المتقدمة</button>
+       <button id="operationEditTabDanger" type="button" aria-controls="operationEditSubtabPanelDanger" data-operation-edit-subtab="danger">إجراء حساس (حذف العملية)</button>
+      </nav>
       <p id="operationEditNotice" class="cf-operation-edit-notice" role="status" aria-live="polite"></p>
       <p id="operationEditAccessGuidance" class="cf-operation-edit-guidance" role="status" aria-live="polite"></p>
       <section id="operationEditBasicSection" class="panel cf-operation-edit-section">
@@ -945,23 +964,44 @@
 <details id="operationEditTeamLinkTools" class="cf-operation-extra" style="margin-top:12px"><summary>+ ربط فريق عدادات</summary><div class="field"><label for="operationEditTeamsSearch">فرق العدادات المتاحة في المشروع</label><input id="operationEditTeamsSearch" type="search" autocomplete="off" placeholder="ابحث باسم الفريق أو الكود…"></div><div id="operationEditTeamsSelected" class="cf-assignment-selected" aria-live="polite"></div><div id="operationEditTeamsResults" class="cf-assignment-results" role="group" aria-label="فرق العدادات"></div><select id="operationEditsessionTeams" class="cf-team-select" multiple hidden aria-hidden="true"></select><small class="hint">أفراد الفرق المرتبطة يظهرون تلقائياً في القائمة الموحدة.</small></details>
 </div>
 </section>
-            <section id="operationEditSubtabPanelKpi" class="cf-operation-edit-subtab-panel" role="tabpanel" aria-labelledby="operationEditTabKpi" tabindex="0">
+      </div>
+            <section id="operationEditSubtabPanelKpi" class="cf-operation-edit-subtab-panel" role="region" aria-label="مؤشرات العملية" aria-hidden="true" hidden>
+       <header class="cf-operation-edit-page-heading">
+        <button id="operationEditPageBackKpi" type="button" class="soft" data-operation-edit-back>← العودة إلى أقسام العملية</button>
+        <div><h2 id="operationEditSubtabPanelKpiTitle">مؤشرات العملية</h2><p class="hint">مؤشرات التقدم والفريق والكمية المسجلة.</p></div>
+       </header>
       <section id="operationEditKpiPanel" class="panel cf-operation-edit-section">
 <div class="headrow"><div><h3>مؤشرات العملية</h3><p class="hint">مؤشرات قراءة فقط وفق بيانات الجلسة.</p></div><button id="operationTeamKpiOpen" type="button" class="soft" hidden>مؤشرات كل عداد</button></div>
 <div class="grid"><div class="stat"><small>عمليات العد</small><strong id="operationEntryCount">0</strong></div><div class="stat"><small>أفراد العملية</small><strong id="operationTeamCount">0</strong></div><div class="stat"><small>الأصناف النشطة</small><strong id="operationProductCount">0</strong></div><div class="stat"><small>تغطية الأصناف</small><strong id="operationCoverage">—</strong></div></div>
 <div class="cf-operation-progress" aria-live="polite"><div class="headrow"><strong>تقدم الأصناف</strong><span id="operationProgressLabel">—</span></div><div class="cf-operation-progress-track"><span id="operationProgressBar" style="width:0%"></span></div><small id="operationProgressCaption">يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.</small></div>
-</section></section><section id="operationEditSubtabPanelWorkflow" class="cf-operation-edit-subtab-panel" role="tabpanel" aria-labelledby="operationEditTabWorkflow" tabindex="0" hidden><div class="panel hidden" id="sessionWorkflowPanel"><div id="sessionWorkflowContent"></div></div></section><section id="operationEditSubtabPanelImport" class="cf-operation-edit-subtab-panel" role="tabpanel" aria-labelledby="operationEditTabImport" tabindex="0" hidden><div class="panel" id="operationImportPanel">
+</section></section><section id="operationEditSubtabPanelWorkflow" class="cf-operation-edit-subtab-panel" role="region" aria-label="إدارة دورة الجلسة" aria-hidden="true" hidden>
+       <header class="cf-operation-edit-page-heading">
+        <button id="operationEditPageBackWorkflow" type="button" class="soft" data-operation-edit-back>← العودة إلى أقسام العملية</button>
+        <div><h2 id="operationEditSubtabPanelWorkflowTitle">إدارة دورة الجلسة</h2><p class="hint">إدارة ومتابعة دورة تشغيل العملية وفق الصلاحيات.</p></div>
+       </header><div class="panel hidden" id="sessionWorkflowPanel"><div id="sessionWorkflowContent"></div></div></section><section id="operationEditSubtabPanelImport" class="cf-operation-edit-subtab-panel" role="region" aria-label="استيراد جدول الأصناف" aria-hidden="true" hidden>
+       <header class="cf-operation-edit-page-heading">
+        <button id="operationEditPageBackImport" type="button" class="soft" data-operation-edit-back>← العودة إلى أقسام العملية</button>
+        <div><h2 id="operationEditSubtabPanelImportTitle">استيراد جدول الأصناف</h2><p class="hint">تحميل الأصناف والأرصدة المرجعية لهذه العملية.</p></div>
+       </header><div class="panel" id="operationImportPanel">
         <h3>استيراد جدول الأصناف</h3>
         <p class="hint">يرتبط الرصيد المرجعي بالعملية المحددة فقط ولا ينشئ حركة مخزون.</p>
         <input id="operationImportFile" type="file" accept=".csv,.xlsx,.xls,text/csv">
         <div class="actions"><button id="operationPreviewImport" type="button" class="soft">معاينة الملف</button><button id="operationCommitImport" type="button" class="primary" disabled>اعتماد الاستيراد</button></div>
         <div id="operationImportPreview" class="hint" style="margin-top:10px"></div><div id="operationImportResult" class="hint"></div>
         <div id="operationImportHistory" class="tablewrap" style="margin-top:12px"></div><div id="operationImportDetails" style="margin-top:10px"></div>
-       </div></section><section id="operationEditSubtabPanelReconciliation" class="cf-operation-edit-subtab-panel" role="tabpanel" aria-labelledby="operationEditTabReconciliation" tabindex="0" hidden><div class="panel" id="operationExportPanel" data-owner-only><h3>ملفات التصدير السابقة</h3>
+       </div></section><section id="operationEditSubtabPanelReconciliation" class="cf-operation-edit-subtab-panel" role="region" aria-label="ملخص التسوية والتصدير" aria-hidden="true" hidden>
+       <header class="cf-operation-edit-page-heading">
+        <button id="operationEditPageBackReconciliation" type="button" class="soft" data-operation-edit-back>← العودة إلى أقسام العملية</button>
+        <div><h2 id="operationEditSubtabPanelReconciliationTitle">ملخص التسوية والتصدير</h2><p class="hint">مراجعة الفروقات وملفات نتائج الجرد والتصدير.</p></div>
+       </header><div class="panel" id="operationExportPanel" data-owner-only><h3>ملفات التصدير السابقة</h3>
         <div class="actions"><button id="exportOperationXlsx" data-owner-only type="button" class="soft">تقرير تشغيلي Excel</button><button id="exportClientBalance" data-owner-only type="button" class="primary" disabled>نتائج الجرد للعميل (Excel — بدون صور)</button><button id="exportOperationCsv" data-owner-only type="button" class="soft">تصدير CSV</button></div>
         <div id="operationExportHistory" class="tablewrap" style="margin-top:12px"><div class="empty">لا توجد ملفات تصدير بعد.</div></div>
        </div>
-       <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div></section><section id="operationEditSubtabPanelAdvanced" class="cf-operation-edit-subtab-panel" role="tabpanel" aria-labelledby="operationEditTabAdvanced" tabindex="0" hidden><section id="operationEditoperationCreateAdvanced" class="panel cf-operation-extra cf-operation-edit-advanced">
+       <div class="panel"><h3>ملخص التسوية ونتائج الجرد</h3><div id="operationReconciliation" class="tablewrap"><div class="empty">لم يتم احتساب تسوية بعد.</div></div></div></section><section id="operationEditSubtabPanelAdvanced" class="cf-operation-edit-subtab-panel" role="region" aria-label="إعدادات تنفيذ الجرد المتقدمة" aria-hidden="true" hidden>
+       <header class="cf-operation-edit-page-heading">
+        <button id="operationEditPageBackAdvanced" type="button" class="soft" data-operation-edit-back>← العودة إلى أقسام العملية</button>
+        <div><h2 id="operationEditSubtabPanelAdvancedTitle">إعدادات تنفيذ الجرد المتقدمة</h2><p class="hint">تعديل قواعد وطريقة تنفيذ الجرد قبل بدء العد.</p></div>
+       </header><section id="operationEditoperationCreateAdvanced" class="panel cf-operation-extra cf-operation-edit-advanced">
        <div class="headrow"><div><h3>إعدادات تنفيذ الجرد المتقدمة</h3><p class="hint">تظهر هذه الإعدادات كاملة للمالك في العملية المخططة، وتُقفل بعد بدء العد.</p></div></div>
        <div class="fields">
         <div class="field"><label for="operationEdittaskSiteLocation">الموقع داخل الفرع (اختياري)</label><select id="operationEdittaskSiteLocation" disabled><option value="">كامل الفرع</option></select><small class="hint" id="operationEdittaskSiteHint">اختر فرعاً قائماً أولاً لعرض المواقع التابعة له.</small></div>
@@ -975,7 +1015,11 @@
        <div class="cf-grid-2"><label><input id="operationEditsessionShowExpected" type="checkbox"> إظهار الرصيد الدفتري للمصرح لهم</label><label><input id="operationEditsessionCaptureImages" type="checkbox" checked> السماح بالصور</label><label><input id="operationEditsessionRequireImages" type="checkbox"> إلزام الصور</label><label><input id="operationEditsessionAllowUnknown" type="checkbox" checked> السماح بصنف غير معروف</label></div>
       </section></section>
       <div class="actions cf-operation-edit-actions"><button class="primary" type="submit">حفظ التعديلات</button><button id="operationEditCancel" class="soft" type="button">إلغاء والعودة</button></div>
-      <section id="operationEditSubtabPanelDanger" class="cf-operation-edit-subtab-panel" role="tabpanel" aria-labelledby="operationEditTabDanger" tabindex="0" hidden><details id="operationEditDangerZone" class="cf-operation-danger-zone hidden">
+      <section id="operationEditSubtabPanelDanger" class="cf-operation-edit-subtab-panel" role="region" aria-label="إجراء حساس" aria-hidden="true" hidden>
+       <header class="cf-operation-edit-page-heading">
+        <button id="operationEditPageBackDanger" type="button" class="soft" data-operation-edit-back>← العودة إلى أقسام العملية</button>
+        <div><h2 id="operationEditSubtabPanelDangerTitle">إجراء حساس</h2><p class="hint">إجراءات الحذف المسموح بها للعمليات المخططة فقط.</p></div>
+       </header><details id="operationEditDangerZone" class="cf-operation-danger-zone hidden">
        <summary>إجراء حساس</summary>
        <p class="hint">حذف العملية متاح للمالك فقط، وللعملية المخططة الخالية من السجلات المرتبطة.</p>
        <button id="operationEditDelete" type="button" class="danger">حذف العملية</button>
@@ -4033,19 +4077,45 @@ const operationEditSubtabPanelIds={
  advanced:'operationEditSubtabPanelAdvanced',
  danger:'operationEditSubtabPanelDanger'
 };
+function operationEditShowHub({focus=false}={}){
+ const previous=state.operationEditSubpageKey||null;
+ state.operationEditSubpageKey=null;
+ const hub=$('operationEditHub');
+ if(hub){hub.hidden=false;hub.classList.remove('hidden');}
+ Object.entries(operationEditSubtabPanelIds).forEach(([key,id])=>{
+  const panel=$(id);if(!panel)return;
+  panel.hidden=true;panel.classList.add('hidden');panel.setAttribute('aria-hidden','true');
+ });
+ document.querySelectorAll('[data-operation-edit-subtab]').forEach(button=>{
+  button.removeAttribute('aria-current');button.classList.remove('active');
+ });
+ if(focus){
+  const target=document.querySelector('[data-operation-edit-subtab="'+(previous||'kpi')+'"]:not(:disabled)')
+   ||document.querySelector('[data-operation-edit-subtab]:not(:disabled)');
+  target?.focus({preventScroll:true});
+ }
+ return true;
+}
 function operationEditSetSubtab(key,focus=false){
  const buttons=[...document.querySelectorAll('[data-operation-edit-subtab]')];
  const button=buttons.find(item=>item.dataset.operationEditSubtab===key);
- if(!button||button.disabled)return false;
- buttons.forEach(item=>{
-  const selected=item===button;
-  item.setAttribute('aria-selected',selected?'true':'false');
-  item.tabIndex=selected?0:-1;
-  item.classList.toggle('active',selected);
-  const panel=$(item.getAttribute('aria-controls'));
-  if(panel){panel.hidden=!selected;panel.setAttribute('aria-hidden',selected?'false':'true');}
+ const panelId=operationEditSubtabPanelIds[key],panel=$(panelId);
+ if(!button||button.disabled||!panel)return false;
+ const hub=$('operationEditHub');
+ if(hub){hub.hidden=true;hub.classList.add('hidden');}
+ Object.entries(operationEditSubtabPanelIds).forEach(([panelKey,id])=>{
+  const target=$(id);if(!target)return;
+  const selected=panelKey===key;
+  target.hidden=!selected;target.classList.toggle('hidden',!selected);
+  target.setAttribute('aria-hidden',selected?'false':'true');
  });
- if(focus)button.focus();
+ buttons.forEach(item=>{
+  if(item===button)item.setAttribute('aria-current','page');
+  else item.removeAttribute('aria-current');
+  item.classList.toggle('active',item===button);
+ });
+ state.operationEditSubpageKey=key;
+ if(focus)panel.querySelector('[data-operation-edit-back]')?.focus({preventScroll:true});
  return true;
 }
 function operationEditConfigureSubtabs({showWorkflow,assignmentOnly,canEditSettings,canDelete}={}){
@@ -4062,19 +4132,19 @@ function operationEditConfigureSubtabs({showWorkflow,assignmentOnly,canEditSetti
   button.setAttribute('aria-disabled',gate.disabled?'true':'false');
   button.title=gate.disabled?gate.title:'';
  }
- const selected=document.querySelector('[data-operation-edit-subtab][aria-selected="true"]');
- if(!selected||selected.disabled)operationEditSetSubtab('kpi');
+ const currentKey=state.operationEditSubpageKey;
+ if(currentKey&&document.querySelector('[data-operation-edit-subtab="'+currentKey+'"]')?.disabled)operationEditShowHub();
 }
 function operationEditBindSubtabs(){
- const tablist=$('operationEditSubtabs');if(!tablist||tablist.dataset.g9Bound==='true')return;
- tablist.addEventListener('click',event=>{
+ const nav=$('operationEditSubtabs');if(!nav||nav.dataset.g9Bound==='true')return;
+ nav.addEventListener('click',event=>{
   const target=event.target instanceof Element?event.target.closest('[data-operation-edit-subtab]'):null;
   if(target&&!target.disabled)operationEditSetSubtab(target.dataset.operationEditSubtab);
  });
- tablist.addEventListener('keydown',event=>{
+ nav.addEventListener('keydown',event=>{
   const current=event.target instanceof Element?event.target.closest('[data-operation-edit-subtab]'):null;
   if(!current)return;
-  const enabled=[...tablist.querySelectorAll('[data-operation-edit-subtab]:not(:disabled)')];
+  const enabled=[...nav.querySelectorAll('[data-operation-edit-subtab]:not(:disabled)')];
   if(!enabled.length)return;
   let nextIndex=enabled.indexOf(current);
   if(event.key==='Home')nextIndex=0;
@@ -4085,10 +4155,15 @@ function operationEditBindSubtabs(){
    nextIndex=(nextIndex+step+enabled.length)%enabled.length;
   }else return;
   event.preventDefault();
-  operationEditSetSubtab(enabled[nextIndex].dataset.operationEditSubtab,true);
+  enabled[nextIndex]?.focus({preventScroll:true});
  });
- tablist.dataset.g9Bound='true';
- operationEditSetSubtab('kpi');
+ $('operationEditForm').addEventListener('click',event=>{
+  const back=event.target instanceof Element?event.target.closest('[data-operation-edit-back]'):null;
+  if(!back)return;
+  event.preventDefault();operationEditShowHub({focus:true});
+ });
+ nav.dataset.g9Bound='true';
+ operationEditShowHub();
 }
 function operationEditCanManageCounterRows(){
  const session=state.operationEditSession;
@@ -4370,14 +4445,14 @@ async function openOperationEdit(sessionId){
         ?'وضع القراءة هو الافتراضي. اضغط «تعديل» لفتح الحقول المسموح بها؛ الحقول البنيوية قابلة للتعديل قبل بدء العملية فقط.'
         :'بدأت العملية؛ بياناتها البنيوية والإعدادات مقفلة، وتظل إجراءات الفريق خاضعة لصلاحيات المشروع.';
    activateTab('operation-edit');
-   operationEditSetSubtab('kpi');
+   operationEditShowHub();
    operationEditSetMode(state.platformOwner===true);
    if(state.platformOwner){
     $('operationEditNotice').textContent=session.status==='planned'
      ?'وضع التحرير مفتوح تلقائياً للمالك. الحقول الأساسية والإعدادات المتقدمة متاحة الآن، ولا تُحفظ التغييرات إلا بالضغط على «حفظ».'
      :'وضع التحرير مفتوح تلقائياً للمالك. الاسم والتعليمات قابلان للتعديل؛ الفرع وتاريخ البداية والإعدادات المتقدمة مقفلة بعد بدء العد.';
     $('operationEditAccessGuidance').textContent=session.status==='planned'
-     ?'يمكن للمالك تحرير بيانات العملية وإعدادات تنفيذ الجرد مباشرة. اختر التبويب المطلوب من الشريط العلوي؛ لا توجد طبقة طي إضافية داخل تبويب الإعدادات.'
+     ?'يمكن للمالك تحرير بيانات العملية وإعدادات تنفيذ الجرد مباشرة. اختر القسم المطلوب من الصفحة الرئيسية؛ وسيفتح في صفحة مستقلة مع زر للعودة.'
      :'يمكن للمالك تحرير الاسم والتعليمات والإسناد. الفرع وتاريخ البداية وإعدادات التنفيذ لا يمكن تغييرها بعد بدء العد وفق تحقق قاعدة البيانات.';
    }
    await Promise.all([loadOperationTeam(),loadOperationMetrics(),loadOperationImportHistory(),loadOperationExportHistory(),loadOperationReconciliation(),showWorkflow?loadSessionWorkflow(session.id):Promise.resolve()]);

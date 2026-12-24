@@ -3221,20 +3221,28 @@ test("Owner count tools are scoped to the selected operation details", async ({ 
   await editButton.click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
+  await expect(page.locator("#operationEditHub")).toBeVisible();
   await expect(page.locator("#operationEditBasicSection")).toBeVisible();
   await expect(page.locator("#operationEditTeamManagement")).toBeVisible();
-  await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
-  await expect(page.locator("#operationEditSubtabs [role=tab]")).toHaveCount(6);
-  await expect(page.locator("#operationEditTabKpi")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#operationEditKpiPanel")).toBeHidden();
+  await expect(page.locator("#operationEditSubtabs [data-operation-edit-subtab]")).toHaveCount(6);
+  await page.locator("#operationEditTabKpi").focus();
   await page.locator("#operationEditTabKpi").press("ArrowLeft");
   await expect(page.locator("#operationEditTabWorkflow")).toBeFocused();
   await page.locator("#operationEditTabWorkflow").press("Home");
   await expect(page.locator("#operationEditTabKpi")).toBeFocused();
   await page.locator("#operationEditTabKpi").press("End");
   await expect(page.locator("#operationEditTabReconciliation")).toBeFocused();
+  await page.locator("#operationEditTabReconciliation").click();
+  await expect(page.locator("#operationEditHub")).toBeHidden();
   await expect(page.locator("#operationEditSubtabPanelReconciliation")).toBeVisible();
+  await expect(page.locator("#operationEditPageBackReconciliation")).toBeVisible();
+  await page.locator("#operationEditPageBackReconciliation").click();
+  await expect(page.locator("#operationEditHub")).toBeVisible();
   await page.locator("#operationEditTabImport").click();
   await expect(page.locator("#operationImportPanel")).toBeVisible();
+  await expect(page.locator("#operationEditPageBackImport")).toBeVisible();
+  await page.locator("#operationEditPageBackImport").click();
   await page.locator("#operationEditTabReconciliation").click();
   await expect(page.locator("#operationReconciliation")).toBeVisible();
   await expect(page.locator("#operationExportPanel")).toBeVisible();
@@ -3281,19 +3289,24 @@ test("Owner planned operation opens all editable fields and saves the visible ad
     const form = document.querySelector("#operationEditForm") as HTMLElement;
     const header = document.querySelector(".cf-operation-edit-header") as HTMLElement;
     return {
-      beforeForm: Boolean(tabs.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING),
+      beforeForm: Boolean(tabs.compareDocumentPosition(document.querySelector("#operationEditNotice") as HTMLElement) & Node.DOCUMENT_POSITION_FOLLOWING),
       afterHeader: Boolean(header.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING),
       columns: getComputedStyle(tabs).gridTemplateColumns.split(" ").length,
       position: getComputedStyle(tabs).position,
+      isNavigation: tabs.tagName === "NAV",
+      withinForm: tabs.closest("form")?.id === "operationEditForm",
     };
   });
   expect(layout.beforeForm).toBe(true);
   expect(layout.afterHeader).toBe(true);
   expect(layout.columns).toBe(3);
   expect(layout.position).toBe("sticky");
-  const tabOrder = await page.locator("#operationEditSubtabs [role=tab]").evaluateAll((tabs: HTMLElement[]) =>
-    tabs.map(tab => tab.getAttribute("data-operation-edit-subtab")));
+  expect(layout.isNavigation).toBe(true);
+  expect(layout.withinForm).toBe(true);
+  const tabOrder = await page.locator("#operationEditSubtabs [data-operation-edit-subtab]").evaluateAll((items: HTMLElement[]) =>
+    items.map(item => item.getAttribute("data-operation-edit-subtab")));
   expect(tabOrder).toEqual(["kpi", "workflow", "import", "reconciliation", "advanced", "danger"]);
+  await expect(page.locator("#operationEditHub")).toBeVisible();
 
   await expect(page.locator("#operationEditMode")).toBeHidden();
   await expect(page.locator("#operationEditSave")).toBeVisible();
@@ -3307,17 +3320,28 @@ test("Owner planned operation opens all editable fields and saves the visible ad
   for (const id of editableFields.slice(0, 4)) {
     await expect(page.locator("#" + id)).toBeEnabled();
   }
+  await page.locator("#operationEditsessionName").fill("QA_G9_TOP_Operation_Updated");
+  await page.locator("#operationEditsessionInstructions").fill("QA G9 owner metadata edit verified");
+  for (const key of ["kpi", "workflow", "import", "reconciliation", "advanced", "danger"]) {
+    await page.locator('[data-operation-edit-subtab="' + key + '"]').click();
+    const panel = page.locator("#operationEditSubtabPanel" + key[0].toUpperCase() + key.slice(1));
+    await expect(page.locator("#operationEditHub")).toBeHidden();
+    await expect(panel).toBeVisible();
+    await expect(panel.locator("[data-operation-edit-back]")).toBeVisible();
+    await page.locator("#operationEditPageBack" + key[0].toUpperCase() + key.slice(1)).click();
+    await expect(page.locator("#operationEditHub")).toBeVisible();
+    await expect(panel).toBeHidden();
+  }
   await page.locator("#operationEditTabAdvanced").click();
   await expect(page.locator("#operationEditSubtabPanelAdvanced")).toBeVisible();
+  await expect(page.locator("#operationEditHub")).toBeHidden();
+  await expect(page.locator("#operationEditPageBackAdvanced")).toBeVisible();
   await expect(page.locator("#operationEditoperationCreateAdvanced")).toBeVisible();
   await expect(page.locator("#operationEditoperationCreateAdvanced details")).toHaveCount(0);
   for (const id of editableFields.slice(4)) {
     await expect(page.locator("#" + id)).toBeVisible();
     await expect(page.locator("#" + id)).toBeEnabled();
   }
-
-  await page.locator("#operationEditsessionName").fill("QA_G9_TOP_Operation_Updated");
-  await page.locator("#operationEditsessionInstructions").fill("QA G9 owner metadata edit verified");
   await page.locator("#operationEdittaskSiteLocation").selectOption("QA_G9_TOP_SITE");
   await page.locator("#operationEditsessionOperationType").selectOption("audit");
   await page.locator("#operationEditsessionOperationCode").fill("QA_G9_TOP");
@@ -4562,6 +4586,8 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await expect(page.locator("#operationEditTabWorkflow")).toBeEnabled();
   await page.locator("#operationEditTabWorkflow").click();
+  await expect(page.locator("#operationEditHub")).toBeHidden();
+  await expect(page.locator("#operationEditPageBackWorkflow")).toBeVisible();
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("مراقبة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent")).toContainText("وضع القراءة فقط");
@@ -4620,15 +4646,18 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
   await expect(page.locator("#sessionWorkflowPanel")).toBeHidden();
   await expect(page.locator("#operationImportPanel")).toBeHidden();
   await expect(page.locator("#operationExportPanel")).toBeHidden();
-  await expect(page.locator("#operationEditSubtabs [role=tab]")).toHaveCount(6);
+  await expect(page.locator("#operationEditSubtabs [data-operation-edit-subtab]")).toHaveCount(6);
   await expect(page.locator("#operationEditTabWorkflow")).toBeDisabled();
   await expect(page.locator("#operationEditTabImport")).toBeDisabled();
   await expect(page.locator("#operationEditTabAdvanced")).toBeDisabled();
   await expect(page.locator("#operationEditTabDanger")).toBeDisabled();
-  await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
+  await expect(page.locator("#operationEditKpiPanel")).toBeHidden();
   await page.locator("#operationEditTabReconciliation").click();
-  await expect(page.locator("#operationReconciliation")).toBeVisible();
+  await expect(page.locator("#operationEditSubtabPanelReconciliation")).toBeVisible();
+  await page.locator("#operationEditPageBackReconciliation").click();
   await page.locator("#operationEditTabKpi").click();
+  await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
+  await page.locator("#operationEditPageBackKpi").click();
   await page.locator("#operationEditMode").click();
   await expect(page.locator("#operationEditMode")).toBeHidden();
   await expect(page.locator("#operationEditSave")).toBeHidden();
@@ -4685,6 +4714,8 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await page.locator("#operationEditTabWorkflow").click();
+  await expect(page.locator("#operationEditHub")).toBeHidden();
+  await expect(page.locator("#operationEditPageBackWorkflow")).toBeVisible();
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("إدارة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent [data-session-action='resume']")).toBeVisible();
@@ -4775,8 +4806,12 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).toContainText("فريق QA_F2_Team");
   await expect(page.locator("#operationEditUnifiedCounterCount")).toHaveText("١");
   await page.locator("#operationEditTabImport").click();
+  await expect(page.locator("#operationEditSubtabPanelImport")).toBeVisible();
+  await expect(page.locator("#operationEditPageBackImport")).toBeVisible();
   await expect(page.locator("#operationImportPanel")).toBeVisible();
   await expect(page.locator("#operationEditCountersSearch")).toHaveCount(0);
+  await page.locator("#operationEditPageBackImport").click();
+  await expect(page.locator("#operationEditHub")).toBeVisible();
   await expect(page.locator("#operationEdittaskClient")).toHaveCount(0);
   await expect(page.locator("#operationEditsessionName")).toBeEnabled();
   await expect(page.locator("#operationEditsessionInstructions")).toBeEnabled();
