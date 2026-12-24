@@ -1033,6 +1033,14 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true, false, false, true);
   await page.goto("/Countflow-supervisor.html");
+  const varianceDiagnostics: string[] = [];
+  page.on("console", async message => {
+    if (message.type() === "warning" && message.text().includes("product variance detail failed")) {
+      const args = await Promise.all(message.args().map(argument => argument.jsonValue().catch(() => null)));
+      varianceDiagnostics.push(JSON.stringify(args));
+    }
+  });
+  page.on("pageerror", error => varianceDiagnostics.push(error.stack || error.message));
   await expect(page.locator("#login")).toBeHidden();
   await page.evaluate(async () => {
     const state = (window as any).__countflowImportMock;
@@ -1138,6 +1146,11 @@ test("Supervisor product variance opens all locations with effective counts, var
   await page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]').click();
   await expect(page.locator("#qa-swal-modal")).toContainText("كوكاكولا 400 مل");
   await page.locator("#qa-swal-modal [data-product-variance-detail='QA_VARIANCE_PRODUCT_MULTI_LOCATION']").click();
+  const varianceTitle = await page.locator("#qa-swal-modal").getAttribute("data-title");
+  if (varianceTitle !== "أماكن تواجد الصنف وفروقه") {
+    const dialogText = await page.locator("#qa-swal-modal").innerText();
+    throw new Error("Supervisor variance detail diagnostic — title: " + varianceTitle + "; dialog: " + dialogText + "; runtime: " + varianceDiagnostics.join(" | "));
+  }
   await expect(page.locator("#qa-swal-modal")).toHaveAttribute("data-title", "أماكن تواجد الصنف وفروقه");
   await expect(page.locator("#qa-swal-modal")).toContainText("رف A1");
   await expect(page.locator("#qa-swal-modal")).toContainText("رف A2");
@@ -3808,6 +3821,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await page.waitForFunction(() => Boolean((window as any).Swal?.fire));
   await page.evaluate(() => {
     const swal = (window as any).Swal;
+    (window as any).__countflowOriginalSwalFire = swal.fire.bind(swal);
     swal.fire = async () => ({ isConfirmed: true, value: true });
   });
   await page.locator('.side .nav[data-tab="roles"]').click();
@@ -3929,6 +3943,11 @@ test("roles and users E2E edits a functional role from its row, then manages cus
       scope: "project", is_system: false, is_active: true,
     });
     return state.tables.count_user_accounts[0].user_id;
+  });
+  await page.evaluate(() => {
+    const originalFire = (window as any).__countflowOriginalSwalFire;
+    if (typeof originalFire !== "function") throw new Error("Original SweetAlert handler was not preserved");
+    (window as any).Swal.fire = originalFire;
   });
   const accountRow = page.locator('[data-user-row="' + accountId + '"]');
   await accountRow.click();
