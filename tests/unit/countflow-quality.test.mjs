@@ -5668,6 +5668,8 @@ test("G8 merged Edit page keeps guarded updates, unified counter roster and safe
   assert.match(admin,/function operationEditCanAssignTeam\(projectId\)/);
   assert.match(admin,/function operationEditCanManageCounterRows\(\)/);
   assert.match(admin,/function operationEditRenderUnifiedCounters\(rows=\[\]\)/);
+  assert.match(admin,/document\.body\.appendChild\(modal\)/);
+  assert.match(admin,/loadTeams\(project\.id,\{skipPlatformKpi:true\}\)/);
   assert.match(admin,/data-unified-remove=/);
   assert.match(admin,/data-unified-switch=/);
   assert.doesNotMatch(admin,/count_remove_member_from_session/);
