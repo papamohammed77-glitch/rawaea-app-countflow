@@ -866,27 +866,28 @@ test("Admin bootstrap isolates the immutable UUID-bound platform owner from scop
   assert.ok(!bootstrap.includes("platform.license.manage"));
 });
 
-test("Admin Operations register exposes team details separately from variance preview and Edit", () => {
+test("Admin Operations register keeps Preview + Edit and opens one merged operation page", () => {
  const admin=read("countflow-admin.html");
  const start=admin.indexOf("function renderGlobalOperations()");
- const end=admin.indexOf("async function selectOperation(sessionId)",start);
+ const end=admin.indexOf("async function openOperationPreview(",start);
  assert.ok(start>=0&&end>start);
  const render=admin.slice(start,end);
  for(const header of [/\['name','العملية'\]/,/\['client','العميل'\]/,/\['status','الحالة'\]/,/\['progress','التقدم'\]/,/\['team','الفرق'\]/,/\['date','تاريخ البداية'\]/])assert.match(render,header);
  assert.doesNotMatch(render,/teamDetails/);
- assert.match(render,/data-operation-details=/);assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
- const detailStart=admin.indexOf("async function openOperationDetails(");
- const detailEnd=admin.indexOf("async function loadScopedOperationRows(",detailStart);
- assert.ok(detailStart>=0&&detailEnd>detailStart);
- assert.match(admin.slice(detailStart,detailEnd),/await selectOperation\(sessionId\)/);
- assert.doesNotMatch(admin.slice(detailStart,detailEnd),/details\.open=true/);
- assert.doesNotMatch(render,/data-open-operation=/);
- assert.match(render,/state\.operationTeamCounts/);assert.match(render,/overviewBySessionId/);
- assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailBranch"/);
- assert.match(admin,/id="operationDetailSchedule"/);assert.match(admin,/id="operationDetailTeam"/);
- assert.match(admin,/id="operationDetailSupervisor"/);
+ assert.doesNotMatch(render,/data-operation-details=/);
+ assert.match(render,/data-operation-preview=/);assert.match(render,/data-operation-edit=/);
+ assert.match(admin,/async function openOperationEdit\(sessionId\)/);
+ assert.match(admin,/id="tab-operation-edit"/);
+ assert.match(admin,/id="operationEditClientName"/);
+ assert.match(admin,/id="operationEditKpiPanel"/);
+ assert.match(admin,/id="operationEditUnifiedCounterCount"/);
+ assert.match(admin,/id="sessionWorkflowPanel"/);
+ assert.match(admin,/id="operationImportPanel"/);
+ assert.match(admin,/id="operationReconciliation"/);
+ assert.match(admin,/id="operationExportPanel"/);
+ for(const removed of ['id="operationDetailModal"','id="previewOperation"','id="operationEntryLedger"','id="operationRecentEntries"'])assert.doesNotMatch(admin,new RegExp(removed));
  for(const id of ["operationTeamAssignments","operationTeamList","operationAssignTeam","operationAssignMember","operationAssignSupervisor","operationAddSupervisor","operationAddTeam","operationAddMember"])assert.doesNotMatch(admin,new RegExp('id="'+id+'"'));
-});
+});;
 
 
 test("Owner can edit an audited purchase-cost snapshot from the project item editor without direct table writes", () => {
@@ -1439,7 +1440,7 @@ test("Overview excludes marked QA operations and derives distinct people from ve
  assert.doesNotMatch(summary,/عضويات العدّادين في الفرق:|عدّادون داخل فرق:|حسابات الموظفين في الدليل:/);
  assert.doesNotMatch(summary,/x\.planned|x\.review|x\.integrity|x\.eligible/);
  assert.match(admin,/data-overview-open-operation=/);
- assert.match(admin,/selectOperation\(id\)\.catch/);
+ assert.match(admin,/openOperationEdit\(id\)\.catch/);
 });
 test("Admin bootstrap does not access workspace KPI nodes removed by the Overview redesign", () => {
  const admin=read("countflow-admin.html");
