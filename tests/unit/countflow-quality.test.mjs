@@ -885,6 +885,7 @@ test("Admin Operations register keeps Preview + Edit and opens one merged operat
  assert.match(admin,/id="operationImportPanel"/);
  assert.match(admin,/id="operationReconciliation"/);
  assert.match(admin,/id="operationExportPanel"/);
+ assert.match(admin,/function operationEditCanManageCounterRows\\(\\)\\{const session=state\\.operationEditSession;return Boolean\\(session&&state\\.operationEditMode&&\\[.planned.,.active.,.paused.,.review.\\]\\.includes\\(session\\.status\\)&&operationEditCanAssignTeam\\(session\\.project_id\\)\\);\\}/);
  for(const removed of ['id="operationDetailModal"','id="previewOperation"','id="operationEntryLedger"','id="operationRecentEntries"'])assert.doesNotMatch(admin,new RegExp(removed));
  for(const id of ["operationTeamAssignments","operationTeamList","operationAssignTeam","operationAssignMember","operationAssignSupervisor","operationAddSupervisor","operationAddTeam","operationAddMember"])assert.doesNotMatch(admin,new RegExp('id="'+id+'"'));
 });;
