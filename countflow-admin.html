@@ -3505,8 +3505,9 @@ async function loadOperationMetrics(){
   $('operationProgressCaption').textContent=coverage==null?'يظهر تقدم التغطية بعد تحميل الأصناف أو الأرصدة المرجعية.':(coverage.toFixed(1)+'% من أصناف المهمة لها نتائج عد مسجلة.');
  }
  async function openOperationTeamKpiModal(){
-  const s=state.selectedSession;
+  const s=state.operationEditSession||state.selectedSession;
   if(!s||!(state.platformOwner||state.memberManageProjects?.has(s.project_id)||state.operationManageProjects?.has(s.project_id)||state.operationEditAssignedSupervisor))return notify('لا تملك صلاحية عرض مؤشرات فريق هذه المهمة.',true);
+  state.selectedSession=s;
   $('operationTeamKpiModal').classList.remove('hidden');
   await loadOperationMemberKpis();
  }
