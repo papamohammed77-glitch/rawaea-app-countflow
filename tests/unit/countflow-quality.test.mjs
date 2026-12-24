@@ -2600,7 +2600,10 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(admin, /count_team_assign_to_session/);
   assert.match(admin, /count_team_unassign_from_session/);
   assert.match(admin, /count_assign_member_to_session/);
-  assert.match(admin, /count_remove_member_from_session/);
+  assert.match(admin, /count_rotate_session_member/);
+  assert.match(admin, /p_action:'pause'/);
+  assert.match(admin, /p_action:'replace'/);
+  assert.match(admin, /p_replacement_member_id/);
   assert.match(admin, /'count_assignments','count_teams','count_team_members','count_session_teams','count_session_team_members'/);
   assert.match(admin, /memberCanCount/);
   assert.match(admin, /countflow-control\.html/);
@@ -2902,11 +2905,12 @@ test("Admin Operations row navigation is disabled while detail workflow and expl
  assert.match(admin,/state\.operationBranches\?\.get\(x\.branch_location_id\)/);
  assert.doesNotMatch(admin,/data-open-operation=/);
  assert.match(admin,/data-operation-preview=/);assert.match(admin,/data-operation-edit=/);
- assert.match(admin,/loadSessionWorkflow\(s\.id\)/);
+ assert.match(admin,/showWorkflow\?loadSessionWorkflow\(session\.id\):Promise\.resolve\(\)/);
  assert.match(admin,/session\.status==='planned'.*بدء الجرد/);
  assert.match(admin,/selected\?\.status==='completed'&&latest\.status==='approved'/);
- assert.match(admin,/id="operationDetailModal"/);assert.match(admin,/id="operationDetailClose"/);
- assert.match(admin,/id="operationEditAssignmentOpen"/);assert.match(admin,/id="operationManagementDetails"/);
+ assert.doesNotMatch(admin,/id="operationDetailModal"|id="operationDetailClose"|id="operationEditAssignmentOpen"|id="operationManagementDetails"/);
+ assert.match(admin,/id="operationEditTeamManagement"/);
+ assert.match(admin,/id="operationEditTeamRoster"/);
 });
 
 
@@ -2942,7 +2946,7 @@ test("Admin hides Edge-function export actions from client administrators when t
   for (const id of ["exportOperationXlsx","exportClientBalance","exportOperationCsv"]) {
     assert.match(admin, new RegExp('id="' + id + '" data-owner-only'));
   }
-  assert.match(admin, /<div class="panel" data-owner-only><h3>ملفات التصدير السابقة/);
+  assert.match(admin, /<div class="panel" id="operationExportPanel" data-owner-only><h3>ملفات التصدير السابقة/);
   assert.match(exporter, /if \(!isPlatformOwner\) return json\(\{ error: "PLATFORM_OWNER_REQUIRED" \}, 403\)/);
   assert.match(admin, /document\.querySelectorAll\('\[data-owner-only\]'\)/);
 });
@@ -3079,17 +3083,19 @@ test("operation task creator binds an optional site to the selected existing bra
   assert.match(migration, /count_sessions_site_project_fk_idx/);
 });
 
-test("operation monitoring exposes bounded last-ten scans and per-member unique product KPIs", () => {
+test("operation monitoring keeps KPIs and team metrics in merged Edit without a scan-history ledger", () => {
   const admin = read("countflow-admin.html");
   const migration = read("database/migrations/20261202100000_countflow_operation_site_and_member_kpis_v1.sql");
   const branchMigration = read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
   const sqlTest = read("tests/operations-site-and-member-kpis-rollback.sql");
+  assert.match(admin, /id="operationEditKpiPanel"/);
   assert.match(admin, /id="operationProgressBar"/);
-  assert.match(admin, /id="operationRecentEntries"/);
-  assert.match(admin, /\.eq\('session_id',s\.id\)\.order\('counted_at',\{ascending:false\}\)\.limit\(10\)/);
-  assert.match(admin, /db\.rpc\('count_operation_member_kpis',\{p_session_id:s\.id\}\)/);
   assert.match(admin, /id="operationTeamKpiModal"/);
-  assert.match(admin, /counted_products/);
+  assert.match(admin, /async function loadOperationMetrics\(/);
+  assert.match(admin, /async function loadOperationMemberKpis\(/);
+  assert.match(admin, /count_operation_member_kpis/);
+  assert.doesNotMatch(admin, /id="operationRecentEntries"|id="operationEntryLedger"|id="operationEntryTable"/);
+  assert.doesNotMatch(admin, /loadOperationRecentEntries|operationRecentEntries|operationEntryLedger/);
   assert.match(migration, /count\(DISTINCT e\.product_id\)::bigint AS counted_products/);
   assert.match(migration, /SECURITY INVOKER/);
   assert.match(migration, /SESSION_NOT_FOUND_OR_FORBIDDEN/);
@@ -3101,28 +3107,26 @@ test("operation monitoring exposes bounded last-ten scans and per-member unique 
   assert.match(sqlTest, /SESSION_CLOSE_REQUIRES_LATEST_APPROVED_RECONCILIATION/);
 });
 
-test("operation detail scopes latest scan and team KPI queries to the selected operation", () => {
+test("operation member KPI reads are scoped to the selected operation and stale responses are ignored", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /async function loadOperationRecentEntries\(\)[\s\S]*?\.eq\('session_id',s\.id\)[\s\S]*?\.limit\(10\)/);
   assert.match(admin, /async function loadOperationMemberKpis\(\)[\s\S]*?count_operation_member_kpis[\s\S]*?p_session_id:s\.id/);
-  assert.match(admin, /state\.operationRecentRequestToken/);
   assert.match(admin, /state\.operationMemberKpisRequestToken/);
-  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.platformOwner\|\|state\.memberManageProjects/);
+  assert.match(admin, /state\.selectedSession\?\.id!==s\.id/);
+  assert.match(admin, /async function openOperationTeamKpiModal\(\)[\s\S]*?state\.operationManageProjects\?\.has\(s\.project_id\)/);
 });
 
-test("operation results keep the last-ten live monitor separate from a paged complete ledger", () => {
+test("operation results remain in Preview while merged Edit contains no duplicate scan ledger", () => {
   const admin = read("countflow-admin.html");
-  assert.match(admin, /id="operationRecentEntries"/);
-  assert.match(admin, /id="operationEntryLedger"/);
-  assert.match(admin, /id="operationEntryTable"/);
-  assert.match(admin, /operationEntryPageSize:50/);
-  assert.match(admin, /select\(columns,\{count:'exact'\}\)[\s\S]*?\.range\(offset,offset\+state\.operationEntryPageSize-1\)/);
-  assert.match(admin, /operationEntriesPrev/);
-  assert.match(admin, /operationEntriesNext/);
-  assert.match(admin, /\.limit\(10\)/);
-  assert.match(admin, /loadOperationRecentEntries\(\),loadOperationImportHistory/);
+  assert.match(admin, /id="tab-operation-preview"/);
+  assert.match(admin, /id="operationPreviewTable"/);
+  assert.match(admin, /data-operation-preview=/);
+  assert.match(admin, /data-operation-edit=/);
+  for (const retired of ["operationRecentEntries","operationEntryLedger","operationEntryTable","operationEntriesPrev","operationEntriesNext"]) {
+    assert.doesNotMatch(admin, new RegExp('id="' + retired + '"'));
+    assert.doesNotMatch(admin, new RegExp(retired));
+  }
+  assert.doesNotMatch(admin, /loadOperationRecentEntries/);
 });
-
 
 test("first task creation atomically materializes every active client item mapping in its workspace", () => {
   const admin = read("countflow-admin.html");
@@ -3316,7 +3320,8 @@ test("operation supervisor KPI visibility matches the database supervisor author
   const branchMigration = read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
   assert.match(admin, /db\.rpc\('count_my_project_workflow_permissions'\)/);
   assert.match(admin, /state\.operationManageProjects=new Set\(projects\.filter\(project=>hasProjectPermission\(project\.id,'operation\.manage'\)\)/);
-  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(s\.project_id\)\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
+  assert.match(admin, /const canReadKpi=Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(project\.id\)\|\|state\.operationManageProjects\?\.has\(project\.id\)\|\|state\.operationEditAssignedSupervisor\)/);
+  assert.match(admin, /operationTeamKpiOpen'\)\.hidden=!canReadKpi/);
   assert.match(admin, /async function openOperationTeamKpiModal\(\)[\s\S]*?state\.operationManageProjects\?\.has\(s\.project_id\)/);
   assert.match(migration, /counting_private\.is_supervisor\(v_project_id\)/);
 });
@@ -3641,8 +3646,8 @@ test("operation details do not retain a second fixed-role user-creation path", (
   const admin = read("countflow-admin.html");
   assert.doesNotMatch(admin, /id="operationCreateMember"/);
   assert.doesNotMatch(admin, /async function operationCreateMember\(/);
-  assert.match(admin, /canManageTeam=Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(s\.project_id\)\)/);
-  assert.match(admin, /canManageOperation=Boolean\(state\.platformOwner\|\|state\.operationManageProjects\?\.has\(s\.project_id\)\)/);
+  assert.match(admin, /canManageTeam=Boolean\(state\.platformOwner\|\|state\.memberManageProjects\?\.has\(project\.id\)\)/);
+  assert.match(admin, /canManageOperation=Boolean\(state\.platformOwner\|\|state\.operationManageProjects\?\.has\(project\.id\)\)/);
   assert.match(admin, /operationPreviewImport.*classList\.toggle\('hidden',!canManageOperation\)/);
 });
 
@@ -5288,8 +5293,8 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   const supervisor=read("Countflow-supervisor.html");
   const migration=read("database/migrations/20261215210000_countflow_supervisor_session_kpi_scope_v1.sql");
 
-  assert.ok(admin.includes('id="operationDetailSupervisor"'));
   assert.ok(admin.includes('id="operationEditSupervisor"'));
+  assert.doesNotMatch(admin,/id="operationDetailSupervisor"/);
   assert.ok(admin.includes("db.rpc('count_set_session_supervisor'"));
   assert.ok(admin.includes("p_supervisor_member_id:selectedSupervisorMemberId"));
   assert.doesNotMatch(admin,/id="operationAddSupervisor"/);
@@ -5644,79 +5649,97 @@ test("G2 Preview page implements duplicate expand, sort, branch filters, camera 
  assert.match(admin,/count_approve_reconciliation/);assert.match(admin,/p_target_status:'completed'/);
 });
 
-test("G2 Edit page copies a unique full form and wires Owner-only update, assignment and guarded delete RPCs", () => {
- const admin=read("countflow-admin.html");
- assert.match(admin,/id="tab-operation-edit"/);assert.match(admin,/id="operationEditForm"/);
- assert.match(admin,/async function saveOperationEdit/);assert.match(admin,/count_update_operation_v1/);
- assert.match(admin,/count_update_operation_settings_v1/);assert.match(admin,/count_team_assign_to_session/);
- assert.match(admin,/count_team_unassign_from_session/);assert.match(admin,/count_assign_member_to_session/);
- assert.match(admin,/count_remove_member_from_session/);assert.match(admin,/count_delete_operation_v1/);
- assert.match(admin,/data-operation-edit=/);assert.match(admin,/state\.platformOwner/);
- assert.match(admin,/id="operationEditClearSupervisor"/);assert.match(admin,/id="operationEditSupervisorStatus"/);
- assert.match(admin,/id="operationEditTeamManagement"/);assert.match(admin,/id="operationEditTeamRoster"/);
- assert.ok(admin.includes('function operationEditRenderTeamRoster('));assert.match(admin,/العدادون المسندون مباشرة إلى العملية/);assert.match(admin,/فرق العدادات المرتبطة بالعملية/);
+test("G8 merged Edit page keeps guarded updates, unified counter roster and safe delete", () => {
+  const admin=read("countflow-admin.html");
+  assert.match(admin,/id="tab-operation-edit"/);
+  assert.match(admin,/id="operationEditForm"/);
+  assert.match(admin,/async function saveOperationEdit/);
+  assert.match(admin,/count_update_operation_v1/);
+  assert.match(admin,/count_update_operation_settings_v1/);
+  assert.match(admin,/count_team_assign_to_session/);
+  assert.match(admin,/count_team_unassign_from_session/);
+  assert.match(admin,/count_assign_member_to_session/);
+  assert.match(admin,/count_rotate_session_member/);
+  assert.match(admin,/p_action:'pause'/);
+  assert.match(admin,/p_action:'replace'/);
+  assert.match(admin,/p_replacement_member_id/);
+  assert.match(admin,/count_delete_operation_v1/);
+  assert.match(admin,/function operationEditCanAssignTeam\(projectId\)/);
+  assert.match(admin,/function operationEditCanManageCounterRows\(\)/);
+  assert.match(admin,/function operationEditRenderUnifiedCounters\(rows=\[\]\)/);
+  assert.match(admin,/data-unified-remove=/);
+  assert.match(admin,/data-unified-switch=/);
+  assert.doesNotMatch(admin,/count_remove_member_from_session/);
+  assert.doesNotMatch(admin,/function operationEditRenderTeamRoster/);
+  assert.match(admin,/id="operationEditClearSupervisor"/);
+  assert.match(admin,/id="operationEditSupervisorStatus"/);
+  assert.match(admin,/id="operationEditTeamManagement"/);
+  assert.match(admin,/id="operationEditTeamRoster"/);
 });
 
-test("G5 Edit exposes supervisor clear, linked team roster and direct counter assignment controls", () => {
- const admin=read("countflow-admin.html");
- assert.match(admin,/id="operationEditSupervisor"/);
- assert.match(admin,/id="operationEditClearSupervisor"/);
- assert.match(admin,/supervisorSelect\.onchange=updateSupervisorEditStatus/);
- assert.match(admin,/supervisorSelect\.value='';updateSupervisorEditStatus\(\)/);
- assert.match(admin,/id="operationEditsessionTeams"[^>]*multiple/);
- assert.match(admin,/id="operationEditsessionTeam"[^>]*multiple/);
- assert.match(admin,/id="operationEditTeamRoster"/);
- assert.match(admin,/function operationEditRenderTeamRoster\(projectId,teamLinks,snapshots\)/);
- assert.match(admin,/select\('session_team_id,assignment_id,member_id,assignment_origin,status'\)/);
- assert.match(admin,/count_team_assign_to_session/);
- assert.match(admin,/count_team_unassign_from_session/);
- assert.match(admin,/count_assign_member_to_session/);
- assert.match(admin,/count_remove_member_from_session/);
- assert.match(admin,/count_set_session_supervisor/);
- assert.match(admin,/const canEditAssignments=\['planned','active','paused','review'\]\.includes\(session\.status\)/);
- assert.match(admin,/filter\(row=>!teamAssignmentIds\.has\(row\.id\)&&\['assigned','active'\]\.includes\(row\.status\)\)/);
- assert.match(admin,/filter\(row=>\['assigned','active','paused'\]\.includes\(row\.status\)\)\.map\(row=>row\.assignment_id\)/);
- assert.doesNotMatch(admin,/id="operationEditoperationAdditionalMembers"/);
+test("G8 unified team roster combines linked-team and direct counter assignments", () => {
+  const admin=read("countflow-admin.html");
+  assert.match(admin,/id="operationEditSupervisor"/);
+  assert.match(admin,/id="operationEditClearSupervisor"/);
+  assert.match(admin,/supervisorSelect\.onchange=updateSupervisorEditStatus/);
+  assert.match(admin,/supervisorSelect\.value='';updateSupervisorEditStatus\(\)/);
+  assert.match(admin,/id="operationEditsessionTeams"[^>]*multiple/);
+  assert.match(admin,/id="operationEditTeamRoster"/);
+  assert.match(admin,/function operationEditRenderUnifiedCounters/);
+  assert.match(admin,/select\('session_team_id,assignment_id,member_id,assignment_origin,status'\)/);
+  assert.match(admin,/count_team_assign_to_session/);
+  assert.match(admin,/count_team_unassign_from_session/);
+  assert.match(admin,/count_assign_member_to_session/);
+  assert.match(admin,/count_rotate_session_member/);
+  assert.match(admin,/count_set_session_supervisor/);
+  assert.match(admin,/const canEditAssignments=\['planned','active','paused','review'\]\.includes\(session\.status\)/);
+  assert.match(admin,/filter\(row=>!teamAssignmentIds\.has\(row\.id\)&&\['assigned','active'\]\.includes\(row\.status\)\)/);
+  assert.match(admin,/filter\(row=>\['assigned','active','paused'\]\.includes\(row\.status\)\)\.map\(row=>row\.assignment_id\)/);
+  assert.match(admin,/data-unified-remove=/);
+  assert.match(admin,/data-unified-switch=/);
+  assert.doesNotMatch(admin,/id="operationDetailSupervisor"|id="operationEditCountersSearch"/);
 });
 
-
-test("G5 operation Edit provides searchable assignment pickers and permission-scoped manager access", () => {
- const admin=read("countflow-admin.html");
- for(const id of ["operationEditSupervisorSearch","operationEditTeamsSearch","operationEditCountersSearch","operationEditSupervisorResults","operationEditTeamsResults","operationEditCountersResults"])assert.match(admin,new RegExp('id="'+id+'"'));
- assert.ok(admin.includes("function operationEditRenderSmartPicker("));
- assert.match(admin,/assignmentOnly=!state\.platformOwner/);
- assert.match(admin,/if\(!assignmentOnly\)\{[\s\S]*count_update_operation_v1/);
- assert.match(admin,/if\(!assignmentOnly&&session\.status==='planned'\)/);
- assert.match(admin,/assignmentOnly&&!canSetOperationSupervisor\(project\.id\)/);
- assert.match(admin,/assignmentOnly&&!canSetOperationSupervisor\(session\.project_id\)/);
- assert.match(admin,/operationEditSupervisorSearch','operationEditSupervisorResults'/);
- assert.match(admin,/operationEditTeamsSearch','operationEditTeamsResults'/);
- assert.match(admin,/operationEditCountersSearch','operationEditCountersResults'/);
+test("G8 operation Edit provides searchable supervisor, team and unified-counter pickers", () => {
+  const admin=read("countflow-admin.html");
+  for(const id of ["operationEditSupervisorSearch","operationEditTeamsSearch","operationEditUnifiedCounterSearch","operationEditSwitchSearch","operationEditSupervisorResults","operationEditTeamsResults","operationEditUnifiedCounterResults","operationEditSwitchResults"]) {
+   assert.match(admin,new RegExp('id="' + id + '"'));
+  }
+  assert.ok(admin.includes("function operationEditRenderSmartPicker("));
+  assert.ok(admin.includes("function operationEditRenderCounterCandidates("));
+  assert.match(admin,/assignmentOnly=!state\.platformOwner/);
+  assert.match(admin,/if\(!assignmentOnly\)\{[\s\S]*count_update_operation_v1/);
+  assert.match(admin,/if\(!assignmentOnly&&session\.status==='planned'\)/);
+  assert.match(admin,/assignmentOnly&&!canSetOperationSupervisor\(project\.id\)/);
+  assert.match(admin,/assignmentOnly&&!canSetOperationSupervisor\(session\.project_id\)/);
+  assert.match(admin,/operationEditSupervisorSearch','operationEditSupervisorResults'/);
+  assert.match(admin,/operationEditTeamsSearch','operationEditTeamsResults'/);
+  assert.match(admin,/operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch'/);
+  assert.match(admin,/operationEditSwitchResults','operationEditSwitchSearch'/);
 });
 
-
-test("G6 Operations UX uses one assignment workspace and role-scoped controls", () => {
- const admin=read("countflow-admin.html");
- const listStart=admin.indexOf("function renderGlobalOperations()");
- const listEnd=admin.indexOf("function stopGlobalRealtime()",listStart);
- const render=admin.slice(listStart,listEnd);
- assert.match(admin,/class="cf-operation-filter-advanced"/);
- assert.match(admin,/مرشحات إضافية/);
- assert.match(render,/\['name','العملية'\]/);
- assert.match(render,/\['date','تاريخ البداية'\]/);
- assert.doesNotMatch(render,/teamDetails/);
- assert.match(render,/cf-operation-row-actions/);
- assert.match(admin,/id="operationDetailSupervisor"/);
- assert.match(admin,/operationEditAssignmentOpen/);
- assert.match(admin,/openOperationEdit\(session\.id\)/);
- for(const id of ["operationEditBasicSection","operationEditTeamManagement","operationEditoperationCreateAdvanced","operationEditDangerZone"])assert.match(admin,new RegExp('id="'+id+'"'));
- assert.ok(admin.indexOf('id="operationEditBasicSection"')<admin.indexOf('id="operationEditTeamManagement"'));
- assert.ok(admin.indexOf('id="operationEditTeamManagement"')<admin.indexOf('id="operationEditoperationCreateAdvanced"'));
- assert.match(admin,/classList\.toggle\('hidden',assignmentOnly\)/);
- assert.match(admin,/data-assignment-remove=/);
- assert.match(admin,/const maxResults=40/);
- assert.doesNotMatch(admin,/id="operationAddSupervisor"/);
- assert.doesNotMatch(admin,/id="operationAssignTeam"/);
+test("G8 Operations UX uses one merged assignment workspace and role-scoped controls", () => {
+  const admin=read("countflow-admin.html");
+  const listStart=admin.indexOf("function renderGlobalOperations()");
+  const listEnd=admin.indexOf("function stopGlobalRealtime()",listStart);
+  const render=admin.slice(listStart,listEnd);
+  assert.match(admin,/class="cf-operation-filter-advanced"/);
+  assert.match(admin,/مرشحات إضافية/);
+  assert.match(render,/\['name','العملية'\]/);
+  assert.match(render,/\['date','تاريخ البداية'\]/);
+  assert.doesNotMatch(render,/teamDetails/);
+  assert.match(render,/cf-operation-row-actions/);
+  assert.doesNotMatch(admin,/id="operationDetailSupervisor"|id="operationDetailModal"|id="operationEditAssignmentOpen"/);
+  assert.match(admin,/openOperationEdit\(session\.id\)/);
+  for(const id of ["operationEditBasicSection","operationEditTeamManagement","operationEditoperationCreateAdvanced","operationEditDangerZone","operationEditUnifiedCounterCount","operationEditTeamRoster"]) {
+   assert.match(admin,new RegExp('id="' + id + '"'));
+  }
+  assert.ok(admin.indexOf('id="operationEditBasicSection"')<admin.indexOf('id="operationEditTeamManagement"'));
+  assert.ok(admin.indexOf('id="operationEditTeamManagement"')<admin.indexOf('id="operationEditoperationCreateAdvanced"'));
+  assert.match(admin,/classList\.toggle\('hidden',assignmentOnly\)/);
+  assert.match(admin,/data-unified-remove=/);
+  assert.match(admin,/const maxResults=40/);
+  assert.doesNotMatch(admin,/id="operationAddSupervisor"|id="operationAssignTeam"/);
 });
 
 test("G2 Edit reloads persisted advanced settings and enables unknown products by default", () => {
