@@ -653,7 +653,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             (window as any).__ownerWorkflowMatrixCalls++;
             return { data: [{
               project_id: project.id,
-              operation_read: false, operation_manage: false, team_read: false, team_manage: false,
+              operation_read: true, operation_manage: true, team_read: true, team_manage: true,
               location_read: false, location_manage: false, control_read: false,
               reconciliation_read: false, reconciliation_approve: false, alerts_manage: false, device_manage: false,
             }], error: null };
