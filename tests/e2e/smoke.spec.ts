@@ -411,6 +411,25 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           if (overview) overview.operation_name = args.p_name;
           return { data: session, error: null };
         }
+        if (name === "count_update_operation_settings_v1") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          Object.assign(session, {
+            site_location_id: args.p_site_location_id,
+            operation_code: args.p_operation_code,
+            operation_type: args.p_operation_type,
+            planned_end_at: args.p_planned_end_at,
+            schedule_timezone: args.p_timezone,
+            priority: args.p_priority,
+            counting_mode: args.p_counting_mode,
+            show_expected_quantity: args.p_show_expected_quantity,
+            capture_images: args.p_capture_images,
+            require_images: args.p_require_images,
+            allow_unknown_products: args.p_allow_unknown_products,
+          });
+          state.operationSettingsSave = { sessionId: args.p_session_id, saved: true };
+          return { data: session, error: null };
+        }
         if (name === "count_assign_member_to_session") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
           const assignment = { id: "mock-direct-assignment-" + (state.tables.count_assignments.length + 1), project_id: session?.project_id, session_id: args.p_session_id, member_id: args.p_member_id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() };
@@ -3220,13 +3239,116 @@ test("Owner count tools are scoped to the selected operation details", async ({ 
   await expect(page.locator("#operationReconciliation")).toBeVisible();
   await expect(page.locator("#operationExportPanel")).toBeVisible();
   await expect(page.locator("#operationManagementDetails")).toHaveCount(0);
-  await expect(page.locator("#operationEditsessionName")).toBeDisabled();
-  await page.locator("#operationEditMode").click();
   await expect(page.locator("#operationEditsessionName")).toBeEnabled();
+  await expect(page.locator("#operationEditsessionInstructions")).toBeEnabled();
+  await expect(page.locator("#operationEditMode")).toBeHidden();
+  await expect(page.locator("#operationEditSave")).toBeVisible();
+  await expect(page.locator("#operationEdittaskBranchLocation")).toBeDisabled();
+  await expect(page.locator("#operationEditsessionStart")).toBeDisabled();
+  await expect(page.locator("#operationEditTabAdvanced")).toBeDisabled();
   await expect(page.locator("#exportOperationXlsx")).toBeVisible();
   await expect(page.locator("#exportOperationCsv")).toBeVisible();
   await expect(page.locator("#exportClientBalance")).toBeDisabled();
   await expect(page.locator("#operationReconciliation")).toBeVisible();
+});
+
+
+test("Owner planned operation opens all editable fields and saves the visible advanced panel", async ({ page }) => {
+  await installMockOwnerImportSession(page, true);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const session = state.tables.count_sessions[0];
+    session.status = "planned";
+    session.started_at = null;
+    session.branch_location_id = "QA_G9_TOP_BRANCH";
+    session.planned_start_at = "2026-12-03T10:00:00.000Z";
+    session.planned_end_at = "2026-12-03T18:00:00.000Z";
+    state.tables.count_locations = [
+      { id: "QA_G9_TOP_BRANCH", project_id: session.project_id, parent_id: null, code: "QA_G9_TOP_BRANCH", name: "QA G9 Branch", location_type: "branch", sort_order: 1 },
+      { id: "QA_G9_TOP_SITE", project_id: session.project_id, parent_id: "QA_G9_TOP_BRANCH", code: "QA_G9_TOP_SITE", name: "QA G9 Site", location_type: "site", sort_order: 1 },
+    ];
+    const overview = (state.tables.count_operation_overview || []).find((row: any) => row.session_id === session.id);
+    if (overview) overview.operation_status = "planned";
+  });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+
+  const layout = await page.locator("#operationEditSubtabs").evaluate((tabs: HTMLElement) => {
+    const form = document.querySelector("#operationEditForm") as HTMLElement;
+    const header = document.querySelector(".cf-operation-edit-header") as HTMLElement;
+    return {
+      beforeForm: Boolean(tabs.compareDocumentPosition(form) & Node.DOCUMENT_POSITION_FOLLOWING),
+      afterHeader: Boolean(header.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING),
+      columns: getComputedStyle(tabs).gridTemplateColumns.split(" ").length,
+      position: getComputedStyle(tabs).position,
+    };
+  });
+  expect(layout.beforeForm).toBe(true);
+  expect(layout.afterHeader).toBe(true);
+  expect(layout.columns).toBe(3);
+  expect(layout.position).toBe("sticky");
+  const tabOrder = await page.locator("#operationEditSubtabs [role=tab]").evaluateAll((tabs: HTMLElement[]) =>
+    tabs.map(tab => tab.getAttribute("data-operation-edit-subtab")));
+  expect(tabOrder).toEqual(["kpi", "workflow", "import", "reconciliation", "advanced", "danger"]);
+
+  await expect(page.locator("#operationEditMode")).toBeHidden();
+  await expect(page.locator("#operationEditSave")).toBeVisible();
+  const editableFields = [
+    "operationEditsessionName", "operationEdittaskBranchLocation", "operationEditsessionStart",
+    "operationEditsessionInstructions", "operationEditsessionEnd", "operationEdittaskSiteLocation",
+    "operationEditsessionOperationType", "operationEditsessionOperationCode", "operationEditsessionTimezone",
+    "operationEditsessionPriority", "operationEditsessionMode", "operationEditsessionShowExpected",
+    "operationEditsessionCaptureImages", "operationEditsessionRequireImages", "operationEditsessionAllowUnknown",
+  ];
+  for (const id of editableFields.slice(0, 4)) {
+    await expect(page.locator("#" + id)).toBeEnabled();
+  }
+  await page.locator("#operationEditTabAdvanced").click();
+  await expect(page.locator("#operationEditSubtabPanelAdvanced")).toBeVisible();
+  await expect(page.locator("#operationEditoperationCreateAdvanced")).toBeVisible();
+  await expect(page.locator("#operationEditoperationCreateAdvanced details")).toHaveCount(0);
+  for (const id of editableFields.slice(4)) {
+    await expect(page.locator("#" + id)).toBeVisible();
+    await expect(page.locator("#" + id)).toBeEnabled();
+  }
+
+  await page.locator("#operationEditsessionName").fill("QA_G9_TOP_Operation_Updated");
+  await page.locator("#operationEditsessionInstructions").fill("QA G9 owner metadata edit verified");
+  await page.locator("#operationEdittaskSiteLocation").selectOption("QA_G9_TOP_SITE");
+  await page.locator("#operationEditsessionOperationType").selectOption("audit");
+  await page.locator("#operationEditsessionOperationCode").fill("QA_G9_TOP");
+  await page.locator("#operationEditsessionTimezone").selectOption("Asia/Riyadh");
+  await page.locator("#operationEditsessionEnd").fill("2026-12-03T23:00");
+  await page.locator("#operationEditsessionPriority").selectOption("2");
+  await page.locator("#operationEditsessionMode").selectOption("barcode");
+  await page.locator("#operationEditsessionShowExpected").check();
+  await page.locator("#operationEditsessionCaptureImages").check();
+  await page.locator("#operationEditsessionRequireImages").check();
+  await page.locator("#operationEditsessionAllowUnknown").uncheck();
+  await page.locator("#operationEditSave").click();
+  await expect(page.locator("#operationsTable")).toContainText("QA_G9_TOP_Operation_Updated");
+  const persisted = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const session = state.tables.count_sessions[0];
+    return { session, settingsSave: state.operationSettingsSave };
+  });
+  expect(persisted.session.name).toBe("QA_G9_TOP_Operation_Updated");
+  expect(persisted.session.instructions).toBe("QA G9 owner metadata edit verified");
+  expect(persisted.session.site_location_id).toBe("QA_G9_TOP_SITE");
+  expect(persisted.session.operation_code).toBe("QA_G9_TOP");
+  expect(persisted.session.operation_type).toBe("audit");
+  expect(persisted.session.schedule_timezone).toBe("Asia/Riyadh");
+  expect(persisted.session.priority).toBe(2);
+  expect(persisted.session.counting_mode).toBe("barcode");
+  expect(persisted.session.show_expected_quantity).toBe(true);
+  expect(persisted.session.capture_images).toBe(true);
+  expect(persisted.session.require_images).toBe(true);
+  expect(persisted.session.allow_unknown_products).toBe(false);
+  expect(persisted.settingsSave).toEqual({ sessionId: "00000000-0000-4000-8000-000000000141", saved: true });
 });
 
 test("Live Owner confirms QA fixture projects stay out of the normal Operations register", async ({ page }) => {
@@ -4646,9 +4768,13 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationImportPanel")).toBeVisible();
   await expect(page.locator("#operationEditCountersSearch")).toHaveCount(0);
   await expect(page.locator("#operationEdittaskClient")).toHaveCount(0);
-  await expect(page.locator("#operationEditsessionName")).toBeDisabled();
-  await page.locator("#operationEditMode").click();
   await expect(page.locator("#operationEditsessionName")).toBeEnabled();
+  await expect(page.locator("#operationEditsessionInstructions")).toBeEnabled();
+  await expect(page.locator("#operationEditMode")).toBeHidden();
+  await expect(page.locator("#operationEditSave")).toBeVisible();
+  await expect(page.locator("#operationEdittaskBranchLocation")).toBeDisabled();
+  await expect(page.locator("#operationEditsessionStart")).toBeDisabled();
+  await expect(page.locator("#operationEditTabAdvanced")).toBeDisabled();
   await expect(page.locator("#operationEditAddCounter")).toBeEnabled();
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_B");

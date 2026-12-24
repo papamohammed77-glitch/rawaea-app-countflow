@@ -5977,6 +5977,28 @@ test("G9 Operation Edit has six accessible sub-tabs in the approved order and pr
  assert.match(admin,/operationEditSetSubtab\('kpi'\)/);
 });
 
+
+test("G9 follow-up places sub-tabs first and exposes the owner edit surface without nested disclosure", () => {
+ const admin=read("countflow-admin.html");
+ const tabs=admin.indexOf('<div id="operationEditSubtabs"');
+ const form=admin.indexOf('<form id="operationEditForm"');
+ const header=admin.indexOf('class="headrow cf-operation-edit-header"');
+ assert.ok(header>=0&&tabs>header&&tabs<form,"sub-tabs must follow the workspace header and precede the form content");
+ assert.match(admin,/\.cf-operation-edit-subtabs\{[\s\S]*?display:grid;[\s\S]*?grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(admin,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,"mobile tab layout must remain responsive");
+ assert.match(admin,/position:sticky;top:8px/);
+ assert.match(admin,/operationEditSetMode\(state\.platformOwner===true\)/,"Owner should enter edit mode when opening an editable operation");
+ assert.match(admin,/<section id="operationEditoperationCreateAdvanced" class="panel cf-operation-extra cf-operation-edit-advanced">/);
+ assert.doesNotMatch(admin,/<details[^>]*id="operationEditoperationCreateAdvanced"/,"advanced controls must not be hidden inside a second disclosure");
+ const modeStart=admin.indexOf("function operationEditSetMode(");
+ const modeEnd=admin.indexOf("function operationEditFormatLocalDate(",modeStart);
+ const mode=admin.slice(modeStart,modeEnd);
+ assert.match(mode,/disabled=!active\|\|!owner\|\|!planned/,"structural settings remain locked after counting starts");
+ for(const id of ["operationEditsessionName","operationEditsessionInstructions","operationEdittaskBranchLocation","operationEditsessionStart","operationEditsessionEnd","operationEdittaskSiteLocation","operationEditsessionOperationType","operationEditsessionOperationCode","operationEditsessionTimezone","operationEditsessionPriority","operationEditsessionMode","operationEditsessionShowExpected","operationEditsessionCaptureImages","operationEditsessionRequireImages","operationEditsessionAllowUnknown"]) {
+  assert.ok(admin.includes('id="'+id+'"'),id);
+ }
+});
+
 test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC without granting add/team/basic edits", () => {
  const admin=read("countflow-admin.html");
  const helperStart=admin.indexOf("function operationEditCanManageCounterRows()");
