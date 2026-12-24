@@ -407,7 +407,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
           if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
           Object.assign(session, { name: args.p_name, branch_location_id: args.p_branch_id, planned_start_at: args.p_start_date, instructions: args.p_notes });
-          const overview = state.tables.count_operation_overview.find((row: any) => row.session_id === args.p_session_id);
+          const overview = (state.tables.count_operation_overview || []).find((row: any) => row.session_id === args.p_session_id);
           if (overview) overview.operation_name = args.p_name;
           return { data: session, error: null };
         }
@@ -3330,11 +3330,18 @@ test("Owner planned operation opens all editable fields and saves the visible ad
   await page.locator("#operationEditsessionRequireImages").check();
   await page.locator("#operationEditsessionAllowUnknown").uncheck();
   await page.locator("#operationEditSave").click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await expect(page.locator("#tab-operation-edit")).toBeHidden();
   await expect(page.locator("#operationsTable")).toContainText("QA_G9_TOP_Operation_Updated");
   const persisted = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
     const session = state.tables.count_sessions[0];
-    return { session, settingsSave: state.operationSettingsSave };
+    return {
+      session,
+      settingsSave: state.operationSettingsSave,
+      saveCalls: state.rpcCalls.filter((call: any) =>
+        ["count_update_operation_v1", "count_update_operation_settings_v1"].includes(call.name)),
+    };
   });
   expect(persisted.session.name).toBe("QA_G9_TOP_Operation_Updated");
   expect(persisted.session.instructions).toBe("QA G9 owner metadata edit verified");
@@ -3349,6 +3356,9 @@ test("Owner planned operation opens all editable fields and saves the visible ad
   expect(persisted.session.require_images).toBe(true);
   expect(persisted.session.allow_unknown_products).toBe(false);
   expect(persisted.settingsSave).toEqual({ sessionId: "00000000-0000-4000-8000-000000000141", saved: true });
+  expect(persisted.saveCalls.map((call: any) => call.name)).toEqual([
+    "count_update_operation_v1", "count_update_operation_settings_v1",
+  ]);
 });
 
 test("Live Owner confirms QA fixture projects stay out of the normal Operations register", async ({ page }) => {
