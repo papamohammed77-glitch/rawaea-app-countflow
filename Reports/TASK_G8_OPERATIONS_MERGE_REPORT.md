@@ -142,9 +142,9 @@ UNKNOWN — TypeError: rows.map is not a function
 ## 12. الحكم
 
 **Details → Edit merge:** SOURCE STRUCTURE PASS  
-**Unified counter list:** SOURCE IMPLEMENTED; interaction QA NOT RUN.  
-**Read mode:** SOURCE IMPLEMENTED; browser QA NOT RUN.  
-**assignmentOnly:** SOURCE RULES PRESENT; authenticated Supervisor browser QA NOT RUN.  
+**Unified counter list:** SOURCE PASS; Browser E2E PASS — Owner / Supervisor mock scenarios, including Add / Replace / Remove.  
+**Read mode:** SOURCE PASS; Browser E2E PASS — default read-only fields and role-scoped editing.  
+**assignmentOnly:** SOURCE PASS; mock Supervisor Browser E2E PASS; authenticated real Supervisor login QA NOT RUN.  
 **Unit / Source Tests:** PASS — 340/340 في Quality Gate #1524 وCounter Quality #765.  
 **Browser E2E:** PASS — Quality production: 64 passed / 5 skipped؛ Counter local browser: 63 passed / 6 skipped.  
 **Cloudflare Pages parity:** PASS — check مكتمل على `49f1b00fbdfc3d1c70dd67e460db85204b6ca997`.  
