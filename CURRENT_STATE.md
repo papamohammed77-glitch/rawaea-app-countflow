@@ -1,3 +1,20 @@
+## 2026-12-24 — G9-FIX — Owner Operation Edit fields + top sub-tabs — IMPLEMENTATION / CI VERIFIED
+- Verified implementation + automated test HEAD: `31293fe756a21f88e500e716ff4157a90e4c1fd6` on `main`.
+- Source UI commit: `5003492057575909f434e85eaaf95df12a5f60b7`; deterministic E2E fixture repair: `31293fe756a21f88e500e716ff4157a90e4c1fd6`.
+- Root causes: Operation Edit opened Owner in read mode; advanced settings were nested inside a collapsed disclosure; sub-tabs followed the basic/team workspace rather than sitting at the top.
+- UI repair: six existing tabs moved directly below the page header and before the form content; sticky responsive grid (3 columns desktop / 2 at ≤760px / 1 at ≤380px); original tab IDs and ARIA/keyboard behavior retained.
+- Owner opening an editable operation now enters edit mode automatically. The advanced settings panel is no longer hidden behind an inner `<details>`. All 15 editable field IDs checked by E2E are visible/enabled for a planned Owner operation.
+- Lifecycle/permission boundary retained: structural fields stay Owner + planned; after counting starts they remain locked. Owner name/instructions remain editable for supported statuses; team and Supervisor restrictions remain unchanged.
+- E2E: `Owner planned operation opens all editable fields and saves the visible advanced panel` passed on both workflows. It checks layout and order, field editability, advanced controls, save, return to Operations, persisted mock session values and both existing save RPC calls. The Owner post-start scenario verifies structural locks.
+- Test-harness correction: base save mock now tolerates an absent `count_operation_overview` collection before updating the optional overview row. This was the source of the first E2E failure; no production RPC or database change was needed.
+- CI: CountFlow quality gate #1535 (run `51654199495`) PASS — Source/Unit 343/343, Browser 65 passed / 5 skipped. CountFlow Counter Quality #776 (run `51654199351`) PASS — Source/Unit 343/343, Browser 64 passed / 6 skipped.
+- No DB writes, schema/RLS/grants/RPC changes, Auth/Storage writes, or persistent QA fixtures. Golden QA NOT RUN; QA_P3/QA_G8 untouched.
+- Real authenticated Owner CLICK_OK NOT RUN; this edit/save E2E is mocked. Real authenticated Supervisor login remains NOT VERIFIED.
+- G8 remains PARTIAL. This G9 follow-up does not close G8.
+- Report: `Reports/TASK_G9_FIELD_UNLOCK_TOP_TABS_FIX_REPORT.md`.
+
+---
+
 ## 2026-12-24 — G9 — Operations Edit six sub-tabs + safe UI unlock — IMPLEMENTATION / CI VERIFIED
 - LAST LVE: G9 — six sub-tabs and safe UI unlock fixes for Admin Operations → Edit Operation.
 - Main implementation/test HEAD: `5e4d74999ba44012110435e7488941d3ff3fc9a4` on `main`.

@@ -5,22 +5,23 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G9 STATE (2026-12-24 — IMPLEMENTATION + AUTOMATED CI PASS):**
-- G9 implementation/test HEAD: `5e4d74999ba44012110435e7488941d3ff3fc9a4` (main only).
-- LAST LVE: G9 — Operations Edit six sub-tabs + safe UI unlock fixes.
-- Phase 0 report: `Reports/TASK_G9_PHASE0_VERIFICATION.md`; final report: `Reports/TASK_G9_OPERATIONS_SUBTABS_REPORT.md`.
-- G9: six sub-tabs in approved order; main header/basic data/supervisor/unified counters remain outside them.
-- Diagnosis: 18 editable fields/groups mapped; 0 unbound fields; 8 rigid causes treated. One UI/RPC rotation mismatch aligned; other permission/lifecycle gates preserved and explained.
-- Supervisor assigned to same operation can Pause/Replace via existing `count_rotate_session_member`; Add Counter and Team link still require `team.manage + operation.manage`. Basic operation data remains Owner-only; structural fields remain Owner + planned.
-- Unit/Source: 342 PASS / 0 FAIL / 0 SKIP in both workflows.
-- Counter Quality #51650115703: SUCCESS — Browser 63 PASS / 6 SKIP.
-- CountFlow quality gate #51650115731: SUCCESS — Browser 63 PASS / 5 SKIP / 1 Flaky (passed on retry).
-- Golden QA: NOT RUN; no QA_G9_ data created. QA_P3 and QA_G8 untouched.
-- Real authenticated Owner CLICK_OK: NOT RUN. Real authenticated Supervisor login: NOT VERIFIED; supervisor Browser E2E is mock-based.
-- No DB schema/data/RLS/GRANT/RPC changes; no new RPC/table; no branch.
-- G8 remains PARTIAL — G9 does not close G8.
-- Git tree recovery: initial Phase 0 tree commit `c7621bf4` was corrected by full-tree recovery commit `3cd6a235`; current main tree verified intact.
-- NEXT STEP: Owner visual CLICK_OK on G9; then separately handle G8 partial acceptance and any real-login acceptance.
+**CURRENT G9-FIX STATE (2026-12-24 — OWNER EDIT FIELDS + TOP SUBTABS REPAIR):**
+- Verified implementation + automated test HEAD: `31293fe756a21f88e500e716ff4157a90e4c1fd6` (`main` only). Source UI change commit: `5003492057575909f434e85eaaf95df12a5f60b7`; deterministic E2E fixture repair: `31293fe756a21f88e500e716ff4157a90e4c1fd6`.
+- Last LVE: G9-FIX — Operation Edit rigid fields and sub-tab placement follow-up.
+- Final follow-up report: `Reports/TASK_G9_FIELD_UNLOCK_TOP_TABS_FIX_REPORT.md`.
+- Sub-tabs: all six approved tabs now sit directly under the operation header and above the edit form. Desktop: 3 columns; ≤760px: 2 columns; ≤380px: 1 column. Sticky navigation, wrapping labels, keyboard/ARIA behavior and existing IDs retained.
+- Owner edit: opening an editable operation now opens edit mode directly. For planned operations, Owner can edit the permitted basic, branch/date and advanced settings; after counting starts, structural settings remain locked while Owner name/instructions remain editable for supported statuses.
+- Advanced controls are a visible section rather than a nested collapsed disclosure. The former inner `<details>` no longer hides the fields.
+- Team permissions and existing RPC contracts are unchanged. Save continues through `count_update_operation_v1` and `count_update_operation_settings_v1`; no new RPC.
+- Regression E2E: Owner planned-operation scenario verifies top position/order, sticky layout, six tabs, all editable controls, visible advanced panel, save/return-to-Operations, and the saved field values through both existing RPC mocks. Owner post-start E2E confirms basic metadata remains editable while branch/date/advanced settings remain locked.
+- Source/Unit: CountFlow quality gate #1535 and Counter Quality #776 each report 343 PASS / 0 FAIL / 0 SKIP.
+- Browser E2E: quality gate run `51654199495` — 65 PASS / 5 SKIP; Counter Quality run `51654199351` — 64 PASS / 6 SKIP. The Owner planned-edit E2E passed in both.
+- Initial E2E failure on `5003492` was traced to the test mock calling `.find()` on an absent `count_operation_overview`; fixed in `31293fe` by making that fixture lookup nullable and asserting both save RPC calls. Final CI is PASS on `31293fe756a21f88e500e716ff4157a90e4c1fd6`.
+- Golden QA: NOT RUN. No persistent QA fixtures were created; QA_P3 and QA_G8 were untouched.
+- Real authenticated Owner CLICK_OK: NOT RUN. The verified edit/save flow is a mocked Owner E2E; this does not replace real-account Owner acceptance. Real authenticated Supervisor acceptance remains NOT VERIFIED.
+- DB: no DDL/DML/migration/RLS/GRANT/RPC changes; no new tables or RPCs; no Auth/Storage writes.
+- G8 remains PARTIAL — this follow-up does not close G8.
+- NEXT STEP: Owner visual and real-auth CLICK_OK for this Operation Edit follow-up; handle G8 acceptance separately.
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
