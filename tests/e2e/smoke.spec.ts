@@ -402,7 +402,28 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       },
       from: (table: string) => makeQuery(table),
       rpc: async (name: string, args: any) => {
-        state.rpcCalls.push({ name, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null });
+        state.rpcCalls.push({ name, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null, sessionId: args?.p_session_id || null, memberId: args?.p_member_id || null, action: args?.p_action || null });
+        if (name === "count_update_operation_v1") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          Object.assign(session, { name: args.p_name, branch_location_id: args.p_branch_id, planned_start_at: args.p_start_date, instructions: args.p_notes });
+          const overview = state.tables.count_operation_overview.find((row: any) => row.session_id === args.p_session_id);
+          if (overview) overview.operation_name = args.p_name;
+          return { data: session, error: null };
+        }
+        if (name === "count_assign_member_to_session") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          const assignment = { id: "mock-direct-assignment-" + (state.tables.count_assignments.length + 1), project_id: session?.project_id, session_id: args.p_session_id, member_id: args.p_member_id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() };
+          state.tables.count_assignments.push(assignment);
+          return { data: assignment, error: null };
+        }
+        if (name === "count_rotate_session_member") {
+          const assignment = state.tables.count_assignments.find((row: any) => row.session_id === args.p_session_id && row.member_id === args.p_member_id && (row.location_id || null) === (args.p_location_id || null) && ["assigned", "active"].includes(row.status));
+          if (!assignment) return { data: null, error: { message: "ASSIGNMENT_NOT_FOUND" } };
+          assignment.status = "paused";
+          if (args.p_action === "replace") state.tables.count_assignments.push({ id: "mock-replacement-assignment-" + (state.tables.count_assignments.length + 1), project_id: assignment.project_id, session_id: args.p_session_id, member_id: args.p_replacement_member_id, location_id: args.p_location_id || null, status: "assigned", assigned_at: new Date().toISOString() });
+          return { data: { action: args.p_action, count_history_preserved: true }, error: null };
+        }
         if (name === "count_is_platform_owner") return { data: true, error: null };
         if (name === "count_has_client_permission") return { data: true, error: null };
         if (name === "count_upsert_items_chunk") {
@@ -529,6 +550,10 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           member.username = "qa_f2_counter";
           member.role = "counter";
           member.role_id = role.id;
+          state.tables.count_members.push(
+            { id: "QA_F2_COUNTER_B", user_id: "QA_F2_USER_B", project_id: project.id, display_name: "QA_F2_Counter_B", username: "qa_f2_counter_b", role: "counter", role_id: role.id, status: "active" },
+            { id: "QA_F2_COUNTER_C", user_id: "QA_F2_USER_C", project_id: project.id, display_name: "QA_F2_Counter_C", username: "qa_f2_counter_c", role: "counter", role_id: role.id, status: "active" },
+          );
           const team = {
             id: "QA_F2_TEAM_ID", project_id: project.id,
             code: "QA_F2_TEAM", name: "QA_F2_Team", status: "active",
@@ -3172,18 +3197,21 @@ test("Owner count tools are scoped to the selected operation details", async ({ 
   await expect(page.locator("#tab-operations")).toBeVisible();
 
   const sessionId = "00000000-0000-4000-8000-000000000141";
-  const detailsButton = page.locator('[data-operation-details="' + sessionId + '"]');
-  await expect(detailsButton).toBeVisible();
-  await detailsButton.click();
-  await expect(page.locator("#operationDetailModal")).toBeVisible();
-
-  const ownerTools = page.locator("#operationManagementDetails");
-  await expect(ownerTools).toBeVisible();
-  await expect(ownerTools.locator(":scope > summary")).toContainText("الاستيراد والتقارير والتسوية");
-  await expect(ownerTools).not.toHaveAttribute("open", "");
-  await ownerTools.locator(":scope > summary").click();
-  await expect(ownerTools).toHaveAttribute("open", "");
+  const editButton = page.locator('[data-operation-edit="' + sessionId + '"]');
+  await expect(editButton).toBeVisible();
+  await editButton.click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await expect(page.locator("#operationDetailModal")).toHaveCount(0);
+  await expect(page.locator("#operationEditBasicSection")).toBeVisible();
+  await expect(page.locator("#operationEditTeamManagement")).toBeVisible();
+  await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
   await expect(page.locator("#operationImportPanel")).toBeVisible();
+  await expect(page.locator("#operationReconciliation")).toBeVisible();
+  await expect(page.locator("#operationExportPanel")).toBeVisible();
+  await expect(page.locator("#operationManagementDetails")).toHaveCount(0);
+  await expect(page.locator("#operationEditsessionName")).toBeDisabled();
+  await page.locator("#operationEditMode").click();
+  await expect(page.locator("#operationEditsessionName")).toBeEnabled();
   await expect(page.locator("#exportOperationXlsx")).toBeVisible();
   await expect(page.locator("#exportOperationCsv")).toBeVisible();
   await expect(page.locator("#exportClientBalance")).toBeDisabled();
@@ -3703,15 +3731,15 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(activeOperationRow).toBeVisible();
   await expect(activeOperationRow.locator("td").nth(3)).toContainText("25.0%");
   await expect(activeOperationRow.locator("td").nth(4)).toHaveText("١");
-  await activeOperationRow.locator("[data-operation-details]").click();
-  await expect(page.locator("#operationDetailModal")).toBeVisible();
-  await expect(page.locator("#operationDetailTitle")).toHaveText("Carrefour Maadi Count");
-  await expect(page.locator("#operationDetailBranch")).toContainText("فرع غير محدد");
-  await expect(page.locator("#operationManagementDetails")).not.toHaveAttribute("open", "");
-  await page.locator("#operationManagementDetails > summary").click();
-  await expect(page.locator("#operationManagementDetails")).toHaveAttribute("open", "");
-  await page.locator("#operationDetailClose").click();
-  await expect(page.locator("#operationDetailModal")).toBeHidden();
+  await expect(activeOperationRow.locator("[data-operation-details]")).toHaveCount(0);
+  await expect(activeOperationRow.locator("[data-operation-preview]")).toBeVisible();
+  await expect(activeOperationRow.locator("[data-operation-edit]")).toBeVisible();
+  await activeOperationRow.locator("[data-operation-edit]").click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await expect(page.locator("#operationEditTitle")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("#operationDetailModal")).toHaveCount(0);
+  await page.locator("#operationEditBack").click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
   await page.locator('.side .nav[data-tab="overview"]').click();
 
   await page.locator('[data-overview-metric="active"]').click();
@@ -4384,10 +4412,11 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
   await expect(page.locator("#memberCreateOpen")).toBeHidden();
   await page.locator('.side .nav[data-tab="operations"]').click();
   const sessionId = "00000000-0000-4000-8000-000000000041";
-  const detailsButton = page.locator('[data-operation-details="' + sessionId + '"]');
-  await expect(detailsButton).toBeVisible();
-  await detailsButton.click();
-  await expect(page.locator("#operationDetailModal")).toBeVisible();
+  const editButton = page.locator('[data-operation-edit="' + sessionId + '"]');
+  await expect(editButton).toBeVisible();
+  await editButton.click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("مراقبة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent")).toContainText("وضع القراءة فقط");
@@ -4404,6 +4433,48 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
   await expect(page.locator("#exportOperationCsv")).toBeHidden();
   await expect(page.locator("#exportClientBalance")).toBeHidden();
 });
+test("assigned supervisor uses merged Operations page with read-only basic data and counter switching", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.addInitScript(() => {
+    const db = (window as any).__countflowMockDb;
+    const originalRpc = db.rpc.bind(db);
+    const user = { id: "00000000-0000-4000-8000-000000000197", email: "qa.supervisor@example.invalid", email_confirmed_at: "2026-12-01T00:00:00.000Z", app_metadata: {}, user_metadata: {} };
+    db.auth.getSession = async () => ({ data: { session: { access_token: "mock-supervisor-token", user } }, error: null });
+    db.auth.getUser = async () => ({ data: { user }, error: null });
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_is_platform_owner") return { data: false, error: null };
+      if (name === "count_my_project_admin_memberships") return { data: [], error: null };
+      if (name === "count_my_project_workflow_permissions") return { data: [{
+        project_id: "00000000-0000-4000-8000-000000000131",
+        operation_read: false, operation_manage: false, team_read: false, team_manage: false,
+        location_read: false, location_manage: false, control_read: false,
+        reconciliation_read: false, reconciliation_approve: false, alerts_manage: false, device_manage: false,
+      }], error: null };
+      return originalRpc(name, args);
+    };
+  });
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await expect(page.locator("#operationEditMode")).toBeVisible();
+  await expect(page.locator("#operationEditsessionName")).toBeDisabled();
+  await expect(page.locator("#sessionWorkflowPanel")).toBeHidden();
+  await expect(page.locator("#operationImportPanel")).toBeHidden();
+  await expect(page.locator("#operationExportPanel")).toBeHidden();
+  await expect(page.locator("#operationEditKpiPanel")).toBeVisible();
+  await expect(page.locator("#operationReconciliation")).toBeVisible();
+  await page.locator("#operationEditMode").click();
+  await expect(page.locator("#operationEditAddCounter")).toBeEnabled();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("علي العداد");
+  await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000192"]').click();
+  await page.locator("#operationEditSwitchSearch").fill("سارة البديلة");
+  await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000194"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
+});
+
 test("platform owner bypasses every Admin permission gate and retains all workflow actions", async ({ page }) => {
   await installMockOwnerImportSession(page, true);
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
@@ -4429,10 +4500,11 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await page.locator("#closeMemberCreateModal").click();
   await page.locator('.side .nav[data-tab="operations"]').click();
   const sessionId = "00000000-0000-4000-8000-000000000141";
-  const detailsButton = page.locator('[data-operation-details="' + sessionId + '"]');
-  await expect(detailsButton).toBeVisible();
-  await detailsButton.click();
-  await expect(page.locator("#operationDetailModal")).toBeVisible();
+  const editButton = page.locator('[data-operation-edit="' + sessionId + '"]');
+  await expect(editButton).toBeVisible();
+  await editButton.click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await expect(page.locator("#sessionWorkflowPanel")).toBeVisible({ timeout: 20000 });
   await expect(page.locator("#sessionWorkflowContent")).toContainText("إدارة دورة الجلسة");
   await expect(page.locator("#sessionWorkflowContent [data-session-action='resume']")).toBeVisible();
@@ -4454,13 +4526,12 @@ test("admin operation workspace renders site selection, progress, recent scans, 
   await expect(page.locator("#tab-operations")).toBeVisible();
   for (const id of [
     "taskClient", "taskBranchLocation", "taskSiteLocation",
-    "operationProgressBar", "operationRecentEntries", "operationEntryLedger", "operationEntryTable", "operationEntriesPrev", "operationEntriesNext", "operationTeamKpiModal",
-    "operationTeamKpiTable",
-  ]) {
-    await expect(page.locator("#" + id)).toHaveCount(1);
-  }
+    "operationProgressBar", "operationTeamKpiModal", "operationTeamKpiTable",
+  ]) await expect(page.locator("#" + id)).toHaveCount(1);
+  for (const id of ["operationRecentEntries","operationEntryLedger","operationEntryTable","operationEntriesPrev","operationEntriesNext"])
+    await expect(page.locator("#" + id)).toHaveCount(0);
   await expect(page.locator("#taskSiteLocation")).toBeDisabled();
-  await expect(page.locator("#operationDetailModal")).toBeHidden();
+  await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await expect(page.locator("#operationTeamKpiModal")).toBeHidden();
 });
 
@@ -4471,9 +4542,10 @@ test("Owner team KPI modal closes by button, backdrop, and Escape", async ({ pag
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await page.locator('.side .nav[data-tab="operations"]').click();
 
-  const detailsButton = page.locator('[data-operation-details="00000000-0000-4000-8000-000000000141"]');
-  await expect(detailsButton).toBeVisible();
-  await detailsButton.click();
+  const editButton = page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]');
+  await expect(editButton).toBeVisible();
+  await editButton.click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
   await expect(page.locator("#operationTeamKpiOpen")).toBeVisible();
 
   await page.locator("#operationTeamKpiOpen").click();
@@ -4509,23 +4581,38 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(row.locator("td").nth(0)).toContainText("QA_F2_Operation");
   await expect(row.locator("td").nth(3)).toContainText("50.0%");
   await expect(row.locator("td").nth(4)).toHaveText("١");
-  await row.locator("[data-operation-details]").click();
-
-  await expect(page.locator("#operationDetailModal")).toBeVisible();
-  await expect(page.locator("#operationDetailTitle")).toHaveText("QA_F2_Operation");
-  await expect(page.locator("#operationDetailBranch")).toContainText("QA_F2_Branch");
-  await expect(page.locator("#operationDetailTeam")).toContainText("QA_F2_Team");
-  await expect(page.locator("#operationManagementDetails")).not.toHaveAttribute("open", "");
-  await page.locator("#operationManagementDetails > summary").click();
-  await expect(page.locator("#operationManagementDetails")).toHaveAttribute("open", "");
-  await expect(page.locator("#operationImportPanel")).toBeVisible();
-  await page.locator("#operationEditAssignmentOpen").click();
-  await expect(page.locator("#operationDetailModal")).toBeHidden();
+  await row.locator("[data-operation-edit]").click();
+  await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
-  for (const id of ["operationEditSupervisorSearch", "operationEditTeamsSearch", "operationEditCountersSearch"]) {
-    await expect(page.locator("#" + id)).toBeVisible();
-  }
-  await page.locator("#operationEditCancel").click();
+  await expect(page.locator("#operationEditTitle")).toContainText("QA_F2_Operation");
+  await expect(page.locator("#operationEditClientName")).toContainText("QA Carrefour");
+  await expect(page.locator("#operationEdittaskBranchLocation")).toHaveValue("QA_F2_BRANCH_ID");
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter");
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("فريق QA_F2_Team");
+  await expect(page.locator("#operationEditUnifiedCounterCount")).toHaveText("١");
+  await expect(page.locator("#operationImportPanel")).toBeVisible();
+  await expect(page.locator("#operationEditCountersSearch")).toHaveCount(0);
+  await expect(page.locator("#operationEdittaskClient")).toHaveCount(0);
+  await expect(page.locator("#operationEditsessionName")).toBeDisabled();
+  await page.locator("#operationEditMode").click();
+  await expect(page.locator("#operationEditsessionName")).toBeEnabled();
+  await expect(page.locator("#operationEditAddCounter")).toBeEnabled();
+  await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_B");
+  await page.locator('[data-unified-add="QA_F2_COUNTER_B"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_B");
+  await page.locator('[data-unified-switch="QA_F2_COUNTER_B"]').click();
+  await page.locator("#operationEditSwitchSearch").fill("QA_F2_Counter_C");
+  await page.locator('[data-unified-switch="QA_F2_COUNTER_C"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_C");
+  await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_B");
+  await page.evaluate(() => { (window as any).Swal = { fire: async () => ({ isConfirmed: true }) }; });
+  await page.locator('[data-unified-remove="QA_F2_COUNTER_C"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_C");
+  await page.locator("#operationEditsessionName").fill("QA_F2_Operation_Updated");
+  await page.locator("#operationEditsessionInstructions").fill("QA_G8_INSTRUCTIONS");
+  await page.locator("#operationEditSave").click();
+  await expect(page.locator("#operationsTable")).toContainText("QA_F2_Operation_Updated");
   await expect(page.locator("#tab-operations")).toBeVisible();
 
   await page.locator("#newOperationButton").click();
