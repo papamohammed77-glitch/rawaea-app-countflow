@@ -3648,7 +3648,8 @@ test("operation details do not retain a second fixed-role user-creation path", (
   assert.doesNotMatch(admin, /async function operationCreateMember\(/);
   assert.match(admin, /const canManageTeam=hasProjectPermission\(session\.project_id,'team\.manage'\)/);
   assert.match(admin, /const canManageOperation=hasProjectPermission\(session\.project_id,'operation\.manage'\)/);
-  assert.match(admin, /operationPreviewImport.*classList\.toggle\('hidden',!canManageOperation\)/);
+  assert.match(admin, /operationImportPanel'\)\.classList\.toggle\('hidden',assignmentOnly\)/);
+  assert.match(admin, /operationExportPanel'\)\.classList\.toggle\('hidden',assignmentOnly\)/);
 });
 
 
