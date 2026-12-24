@@ -1,0 +1,595 @@
+# code_04_operations_edge_actions.md
+
+Source: functions/counting-export-session/index.ts:260-455 (verbatim; 196 lines)
+
+```typescript
+    const authorization = req.headers.get("Authorization") || "";
+    if (!authorization.startsWith("Bearer ")) return json({ error: "AUTHORIZATION_REQUIRED" }, 401);
+
+    const userClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      global: { headers: { Authorization: authorization } },
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser();
+    if (userError || !userData?.user) return json({ error: "INVALID_USER_TOKEN" }, 401);
+    const user = userData.user;
+
+    const body = await req.json().catch(() => ({}));
+    const sessionId = String(body?.session_id || "");
+    const format = String(body?.format || "xlsx").toLowerCase();
+    const scope = String(body?.scope || "full").toLowerCase();
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId)) return json({ error: "INVALID_SESSION_ID" }, 400);
+    if (!["xlsx", "csv"].includes(format)) return json({ error: "UNSUPPORTED_EXPORT_FORMAT" }, 400);
+    if (!["full", "client_balance"].includes(scope)) return json({ error: "UNSUPPORTED_EXPORT_SCOPE" }, 400);
+    if (scope === "client_balance" && format !== "xlsx") return json({ error: "CLIENT_BALANCE_REQUIRES_XLSX" }, 400);
+
+    admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const { data: ownerBinding, error: ownerBindingError } = await admin
+      .from("count_platform_settings")
+      .select("owner_user_id")
+      .eq("id", 1)
+      .maybeSingle();
+    if (ownerBindingError || !ownerBinding?.owner_user_id) {
+      console.error("CountFlow immutable owner binding lookup failed", ownerBindingError?.message || "missing row");
+      return json({ error: "PLATFORM_OWNER_BINDING_UNAVAILABLE" }, 500);
+    }
+    const isPlatformOwner =
+      user.id === String(ownerBinding.owner_user_id) &&
+      Boolean(user.email_confirmed_at);
+    if (!isPlatformOwner) return json({ error: "PLATFORM_OWNER_REQUIRED" }, 403);
+
+    const { data: session, error: sessionError } = await admin.from("count_sessions")
+      .select("id,project_id,name,status,started_at,closed_at,branch_location_id,planned_start_at,schedule_timezone")
+      .eq("id", sessionId).maybeSingle();
+    if (sessionError || !session) return json({ error: "SESSION_NOT_FOUND" }, 404);
+
+    const { data: exportRow, error: createError } = await admin.from("count_exports").insert({
+      project_id: session.project_id,
+      session_id: session.id,
+      requested_by: user.id,
+      export_format: format,
+      export_scope: scope,
+      status: "processing",
+      metadata: { requested_at: new Date().toISOString(), engine: "counting-export-session-v1" },
+    }).select("id").single();
+    if (createError || !exportRow) throw new Error("EXPORT_RECORD_CREATE_FAILED: " + (createError?.message || "unknown"));
+    exportId = exportRow.id;
+
+
+    if (scope === "client_balance") {
+      if (session.status !== "completed") throw new Error("CLIENT_BALANCE_REQUIRES_COMPLETED_TASK");
+
+      const runs = await fetchAll(admin,"count_reconciliation_runs",
+        "id,run_number,status,expected_rows,counted_rows,matched_rows,variance_rows,uncounted_rows,created_at,computed_at,approved_at",
+        [["session_id","eq",sessionId]],10000,"run_number");
+      const latestRun = [...runs].sort((a:any,b:any)=>Number(b.run_number)-Number(a.run_number))[0] || null;
+      if (!latestRun || latestRun.status !== "approved") throw new Error("CLIENT_BALANCE_REQUIRES_APPROVED_RECONCILIATION");
+
+      const {data:engagement,error:engagementError}=await admin.from("count_projects")
+        .select("id,name,code,client_id").eq("id",session.project_id).maybeSingle();
+      if(engagementError||!engagement)throw new Error("CLIENT_BALANCE_ENGAGEMENT_NOT_FOUND");
+      if(!engagement.client_id)throw new Error("CLIENT_BALANCE_CLIENT_NOT_LINKED");
+      const {data:client,error:clientError}=await admin.from("count_clients")
+        .select("id,name,code").eq("id",engagement.client_id).maybeSingle();
+      if(clientError||!client)throw new Error("CLIENT_BALANCE_CLIENT_NOT_FOUND");
+      const {data:branch,error:branchError}=session.branch_location_id
+        ? await admin.from("count_locations").select("id,name,code")
+            .eq("id",session.branch_location_id).eq("project_id",session.project_id).maybeSingle()
+        : {data:null,error:null};
+      if(branchError)throw new Error("CLIENT_BALANCE_BRANCH_LOOKUP_FAILED");
+
+      const importBatches=await fetchAll(admin,"count_import_batches",
+        "id,source_name,source_format,row_count,accepted_count,rejected_count,status,created_at,completed_at",
+        [["session_id","eq",sessionId]],50000);
+      const unfinishedImports=importBatches.filter((b:any)=>["preview","committing"].includes(String(b.status||"")));
+      if(unfinishedImports.length)throw new Error("CLIENT_BALANCE_IMPORTS_NOT_FINALIZED:"+unfinishedImports.length);
+
+      const [lineCount,locationCount,costCount,entryCount]=await Promise.all([
+        countRows(admin,"count_reconciliation_lines",[["run_id","eq",latestRun.id]],MAX_LINES),
+        countRows(admin,"count_locations",[["project_id","eq",session.project_id]],MAX_LOCATIONS),
+        countRows(admin,"count_session_product_costs",[["session_id","eq",sessionId]],MAX_PRODUCTS),
+        countRows(admin,"count_entries",[["session_id","eq",sessionId]],MAX_ENTRIES),
+      ]);
+      const preflightPeakBytes=lineCount*1600+locationCount*260+costCount*220+entryCount*180+40*1024*1024;
+      if(preflightPeakBytes>MAX_EXPORT_ESTIMATED_MEMORY){
+        throw new Error("EXPORT_MEMORY_BUDGET_EXCEEDED:client_balance_preflight:estimated_bytes="+preflightPeakBytes);
+      }
+
+      const [lines,locations,costs]=await Promise.all([
+        fetchAll(admin,"count_reconciliation_lines",
+          "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,expected_quantity,counted_quantity,variance_quantity,variance_percent,result_status,computed_at",
+          [["run_id","eq",latestRun.id]],MAX_LINES,"product_id"),
+        fetchAll(admin,"count_locations",
+          "id,code,name,location_type,parent_id,sort_order",
+          [["project_id","eq",session.project_id]],MAX_LOCATIONS,"sort_order"),
+        fetchAll(admin,"count_session_product_costs",
+          "id,product_id,purchase_unit_cost,currency_code,purchase_unit,unit_factor_to_base,source_type,source_reference,source_date,warning_codes,source_batch_id,updated_at",
+          [["session_id","eq",sessionId]],MAX_PRODUCTS,"product_id"),
+      ]);
+
+      // Use only explicit counted quantities from this task's latest approved run.
+      // A numeric zero is a valid result; null/undefined is missing evidence, never zero.
+      const countedLines=lines.filter((line:any)=>line.counted_quantity!==null&&
+        line.counted_quantity!==undefined&&line.result_status!=="not_counted");
+      if(!countedLines.length)throw new Error("CLIENT_BALANCE_NO_COUNTED_RESULTS");
+      const countedProductIds=[...new Set(countedLines.map((line:any)=>line.product_id).filter(Boolean))];
+      if(countedProductIds.length>MAX_PRODUCTS)throw new Error("CLIENT_BALANCE_PRODUCT_LIMIT:"+MAX_PRODUCTS);
+
+      const products=await fetchAll(admin,"count_products",
+        "id,sku,barcode,name,category,base_unit",
+        [["project_id","eq",session.project_id],["id","in",countedProductIds]],MAX_PRODUCTS);
+      if(products.length!==countedProductIds.length){
+        throw new Error("CLIENT_BALANCE_COUNTED_PRODUCT_SNAPSHOT_MISMATCH:"+products.length+"/"+countedProductIds.length);
+      }
+
+      const productMap=new Map(products.map((p:any)=>[p.id,p]));
+      const locationMap=new Map(locations.map((l:any)=>[l.id,l]));
+      const costMap=new Map(costs.map((c:any)=>[c.product_id,c]));
+      const linesByProduct=new Map<string,any[]>();
+      const countedLinesByProduct=new Map<string,any[]>();
+      for(const line of lines){
+        if(!linesByProduct.has(line.product_id))linesByProduct.set(line.product_id,[]);
+        linesByProduct.get(line.product_id)!.push(line);
+      }
+      for(const line of countedLines){
+        if(!countedLinesByProduct.has(line.product_id))countedLinesByProduct.set(line.product_id,[]);
+        countedLinesByProduct.get(line.product_id)!.push(line);
+      }
+      const clientProducts=products.filter((product:any)=>countedLinesByProduct.has(product.id));
+      if(clientProducts.length!==countedProductIds.length)throw new Error("CLIENT_BALANCE_COUNTED_PRODUCT_MISMATCH");
+
+      const locationPath=(locationId:string|null)=>{
+        if(!locationId)return "موقع غير محدد";
+        const chain:any[]=[];const seen=new Set<string>();let node:any=locationMap.get(locationId);
+        while(node&&!seen.has(node.id)){seen.add(node.id);chain.unshift(node);node=node.parent_id?locationMap.get(node.parent_id):null;}
+        return chain.map(x=>(x.code?x.code+" · ":"")+x.name).join(" / ")||"موقع غير معروف";
+      };
+
+      const productRows:any[][]=[[
+        "SKU","الباركود","اسم الصنف","التصنيف","الكمية المتوقعة","الكمية الفعلية",
+        "الفرق","الوحدة الأساسية","حالة التغطية","عدد المواضع المعدودة","المواقع المعدودة",
+        "سعر الشراء","وحدة الشراء","العملة","معامل التحويل إلى الأساس",
+        "تكلفة الوحدة الأساسية","قيمة الكمية المعدودة","ملاحظات",
+      ]];
+      const locationRows:any[][]=[[
+        "SKU","الباركود","اسم الصنف","الفرع / المخزن / الموقع",
+        "الكمية المتوقعة","الكمية المعدودة","الفرق","الوحدة","نتيجة التسوية",
+      ]];
+
+      for(const product of [...clientProducts].sort((a:any,b:any)=>
+        String(a.name||a.sku||"").localeCompare(String(b.name||b.sku||""),"ar",{numeric:true,sensitivity:"base"}))){
+        const productLines=linesByProduct.get(product.id)||[];
+        const countedProductLines=countedLinesByProduct.get(product.id)||[];
+        const complete=productLines.length>0&&countedProductLines.length===productLines.length;
+        const totalScaled=countedProductLines.reduce((sum:bigint,line:any)=>{
+          const value=decimalToScaled(line.counted_quantity,4);
+          return sum+(value??0n);
+        },0n);
+        const totalQuantity=scaledToNumber(totalScaled,4);
+        const expectedQuantity=sumReconciliationQuantity(productLines,"expected_quantity");
+        const hasUncounted=productLines.some((line:any)=>line.result_status==="not_counted");
+        const varianceQuantity=hasUncounted?null:differenceFromExpected(totalScaled,expectedQuantity);
+        const cost:any=costMap.get(product.id)||null;
+        const costWarnings=Array.isArray(cost?.warning_codes)?cost.warning_codes:[];
+        const blockingCostWarnings=costWarnings.filter((w:string)=>[
+          "COST_DATA_INCOMPLETE","INVALID_PURCHASE_UNIT_COST","INVALID_CURRENCY_CODE",
+          "INVALID_UNIT_FACTOR","PURCHASE_UNIT_FACTOR_MISMATCH","COST_REQUIRES_OPERATION_SCOPE",
+          "CONFLICTING_COST_SNAPSHOT_IN_BATCH"
+        ].includes(w));
+        const purchasePriceMicro=cost?decimalToScaled(cost.purchase_unit_cost,6):null;
+        const unitFactorMicro=cost?decimalToScaled(cost.unit_factor_to_base,6):null;
+        const validCost=!!cost&&cost.purchase_unit_cost!==null&&cost.purchase_unit_cost!==undefined&&
+          !!cost.currency_code&&!!cost.purchase_unit&&unitFactorMicro!==null&&unitFactorMicro>0n&&
+          purchasePriceMicro!==null&&purchasePriceMicro>=0n&&blockingCostWarnings.length===0;
+        const baseUnitCostMicro=validCost?roundDivide(purchasePriceMicro!*1000000n,unitFactorMicro!):null;
+        const baseUnitCost=baseUnitCostMicro===null?null:scaledToNumber(baseUnitCostMicro,6);
+        const valueMicro=validCost?roundDivide(totalScaled*baseUnitCostMicro!,10000n):null;
+        const value=valueMicro===null?null:scaledToNumber(valueMicro,6);
+        const orderedLines=[...productLines].sort((a:any,b:any)=>
+          String(a.location_path||locationPath(a.location_id)).localeCompare(
+            String(b.location_path||locationPath(b.location_id)),"ar",{numeric:true,sensitivity:"base"}));
+        const countedLocations=orderedLines.filter((line:any)=>
+          line.counted_quantity!==null&&line.counted_quantity!==undefined).length;
+        const productLocations=orderedLines.filter((line:any)=>
+          line.counted_quantity!==null&&line.counted_quantity!==undefined)
+          .map((line:any)=>line.location_path||locationPath(line.location_id)).join(" | ");
+        const notes:string[]=[];
+        if(expectedQuantity===null)notes.push("لا يوجد رصيد دفتري مرتبط بهذا الصنف");
+        if(!complete)notes.push("توجد مواضع لم يكتمل عدها");
+        if(!validCost&&cost)notes.push("بيانات تكلفة الشراء غير مكتملة أو غير معتمدة");
+```
+
+Source: functions/counting-export-session/index.ts:456-555 (verbatim; 100 lines)
+
+```typescript
+        const coverageLabel=hasUncounted?"عدّ جزئي":
+          expectedQuantity===null?"صنف دون رصيد دفتري":
+          productLines.some((line:any)=>["under","over"].includes(line.result_status))?"يوجد فرق":"متطابق";
+        productRows.push([
+          product.sku||"",product.barcode||"",product.name||"",product.category||"",
+          expectedQuantity,totalQuantity,varianceQuantity,product.base_unit||orderedLines[0]?.unit||"",
+          coverageLabel,countedLocations,productLocations,
+          validCost?Number(cost.purchase_unit_cost):null,cost?.purchase_unit||"",
+          cost?.currency_code||"",validCost?Number(cost.unit_factor_to_base):null,
+          baseUnitCost,value,notes.join("؛ "),
+        ]);
+        for(const line of orderedLines){
+          const status=String(line.result_status||"");
+          locationRows.push([
+            product.sku||"",product.barcode||"",product.name||"",
+            line.location_path||locationPath(line.location_id),
+            line.expected_quantity==null?null:Number(line.expected_quantity),
+            line.counted_quantity==null?null:Number(line.counted_quantity),
+            status==="not_counted"||line.variance_quantity==null?null:Number(line.variance_quantity),
+            line.unit||product.base_unit||"",
+            ({matched:"متطابق",under:"عجز",over:"زيادة",not_counted:"لم يكتمل العد",not_expected:"غير متوقع"})[status]||"تم العد",
+          ]);
+        }
+      }
+
+      const summaryRows:any[][]=[
+        ["البيان","القيمة"],["العميل",client.name],["كود العميل",client.code||""],
+        ["المهمة",session.name],["حالة المهمة",session.status],
+        ["ملف بيانات العميل",engagement.name],["كود مساحة البيانات",engagement.code||""],
+        ["الفرع",branch?.name||"—"],["بداية المهمة المخططة",session.planned_start_at||""],
+        ["تاريخ إغلاق المهمة",session.closed_at||""],["رقم جولة التسوية المعتمدة",latestRun.run_number],
+        ["تاريخ اعتماد التسوية",latestRun.approved_at||""],
+        ["الأصناف التي لها نتائج معدودة",clientProducts.length],["مواضع الجرد التي لها كمية معدودة",countedLines.length],
+        ["مواضع بها فروقات",lines.filter((line:any)=>["under","over"].includes(line.result_status)).length],
+        ["نطاق التقرير","المهمة الحالية وجولة التسوية المعتمدة لهذه المهمة فقط"],
+        ["مصدر المتوقع والفرق","لقطات count_reconciliation_lines للجولة المعتمدة، مجمعة حسب الصنف والموقع"],
+        ["وحدات الكميات","كل كميات الصنف مجمعة بوحدته الأساسية المسجلة في الجولة المعتمدة"],
+        ["استبعاد البيانات","لا يتضمن أصنافاً بلا أي كمية معدودة ولا يتضمن بيانات مهام سابقة"],
+        ["الصفر","الكمية صفر نتيجة معدودة صحيحة وليست قيمة مفقودة"],
+        ["القيمة","قيمة مشتقة من تكلفة الشراء المحفوظة لهذه المهمة؛ ليست تقييماً محاسبياً معتمداً"],
+      ];
+      const workbookBytes=buildClientBalanceXlsx([
+        {name:"ملخص المهمة",rows:summaryRows,widths:[38,72]},
+        {name:"نتائج الأصناف",rows:productRows,widths:[18,20,32,22,20,20,16,18,28,20,58,18,18,14,22,22,24,48]},
+        {name:"مواضع الجرد",rows:locationRows,widths:[18,20,32,58,20,20,16,18,24]},
+      ]);
+      if(workbookBytes.byteLength>50*1024*1024)throw new Error("CLIENT_BALANCE_EXPORT_EXCEEDS_50MB");
+
+      const bytes=workbookBytes instanceof Uint8Array?workbookBytes:new Uint8Array(workbookBytes);
+      const sha256=toHex(await crypto.subtle.digest("SHA-256",bytes));
+      const fileName="CountFlow_CountResults_"+session.id+"_"+new Date().toISOString().slice(0,10)+".xlsx";
+      storagePath=session.project_id+"/"+session.id+"/"+exportId+"-"+fileName;
+      const contentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      const {error:uploadError}=await admin.storage.from("counting-exports").upload(storagePath,bytes,{
+        contentType,upsert:false,cacheControl:"3600",
+      });
+      if(uploadError)throw new Error("CLIENT_BALANCE_UPLOAD_FAILED: "+uploadError.message);
+
+      const expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
+      const metadata={
+        engine:"counting-task-results-ooxml-v2",format:"xlsx",scope:"client_balance",
+        reconciliation_run_id:latestRun.id,reconciliation_run_number:latestRun.run_number,
+        products:clientProducts.length,counted_positions:countedLines.length,
+        entry_events:entryCount,images_embedded:0,
+        scope_policy:"completed_task_and_latest_approved_reconciliation_only",
+        uncounted_products_included:0,uncounted_positions_included:0,
+        prior_session_balances_included:false,expected_quantities_included:true,variance_quantities_included:true,
+        expected_quantity_source:"latest_approved_reconciliation_lines",expected_balances_exported:false,
+        value_eligible_products:clientProducts.filter((product:any)=>{
+          const c:any=costMap.get(product.id)||{},warnings=Array.isArray(c.warning_codes)?c.warning_codes:[];
+          const factor=c.unit_factor_to_base==null?null:decimalToScaled(c.unit_factor_to_base,6);
+          const price=c.purchase_unit_cost==null?null:decimalToScaled(c.purchase_unit_cost,6);
+          return !!c.currency_code&&!!c.purchase_unit&&factor!==null&&factor>0n&&price!==null&&price>=0n&&
+            !warnings.some((w:string)=>["COST_DATA_INCOMPLETE","INVALID_PURCHASE_UNIT_COST","INVALID_CURRENCY_CODE","INVALID_UNIT_FACTOR","PURCHASE_UNIT_FACTOR_MISMATCH","COST_REQUIRES_OPERATION_SCOPE","CONFLICTING_COST_SNAPSHOT_IN_BATCH"].includes(w));
+        }).length,
+        pricing_policy:"UNKNOWN",
+        pricing_basis:{status:"NOT_OWNER_APPROVED",base_unit_cost:"purchase_unit_cost / unit_factor_to_base",value:"counted_base_quantity * derived_base_unit_cost",currency_handling:"Separate per stored currency; no FX conversion",accounting_valuation:false},
+        estimated_peak_bytes:preflightPeakBytes,
+      };
+      const {error:updateError}=await admin.from("count_exports").update({
+        status:"ready",storage_path:storagePath,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
+        sha256,completed_at:new Date().toISOString(),expires_at:expiresAt,metadata,
+      }).eq("id",exportId);
+      if(updateError)throw new Error("CLIENT_BALANCE_RECORD_UPDATE_FAILED: "+updateError.message);
+      const {data:signed,error:signedError}=await admin.storage.from("counting-exports")
+        .createSignedUrl(storagePath,7*24*60*60);
+      if(signedError||!signed?.signedUrl)throw new Error("CLIENT_BALANCE_SIGNED_URL_FAILED: "+(signedError?.message||"no url"));
+      const {error:auditError}=await admin.from("count_audit_log").insert({
+        project_id:session.project_id,actor_id:user.id,action:"export.client_balance.ready",
+        entity_type:"count_export",entity_id:exportId,
+        details:{session_id:session.id,scope:"client_balance",reconciliation_run_id:latestRun.id,
+          products:clientProducts.length,counted_positions:countedLines.length,images_embedded:0,expected_quantities_included:true,variance_quantities_included:true,sha256},
+      });
+      if(auditError)throw new Error("CLIENT_BALANCE_AUDIT_WRITE_FAILED: "+auditError.message);
+      return json({
+        export_id:exportId,status:"ready",scope:"client_balance",file_name:fileName,
+        signed_url:signed.signedUrl,row_count:countedLines.length,file_size_bytes:bytes.byteLength,
+        sha256,expires_at:expiresAt,products:clientProducts.length,
+        counted_positions:countedLines.length,images_embedded:0,expected_quantities_included:true,variance_quantities_included:true,
+      });
+```
+
+Source: functions/counting-export-session/index.ts:559-733 (verbatim; 175 lines)
+
+```typescript
+    // headers are bounded metadata and are loaded first so dependent row counts can be scoped.
+    const [runs,imports,entryCount,productCount,locationCount,memberCount,alertCount,recountCount] = await Promise.all([
+      fetchAll(admin, "count_reconciliation_runs",
+        "id,run_number,status,expected_rows,counted_rows,matched_rows,variance_rows,uncounted_rows,total_expected,total_counted,entry_count_snapshot,created_at,computed_at,approved_at",
+        [["session_id","eq",sessionId]], 10000),
+      fetchAll(admin, "count_import_batches",
+        "id,source_name,source_format,row_count,accepted_count,rejected_count,status,created_at,completed_at,error_report",
+        [["session_id","eq",sessionId]], 50000),
+      countRows(admin,"count_entries",[["session_id","eq",sessionId]],MAX_ENTRIES),
+      countRows(admin,"count_products",[["project_id","eq",session.project_id]],MAX_PRODUCTS),
+      countRows(admin,"count_locations",[["project_id","eq",session.project_id]],MAX_LOCATIONS),
+      countRows(admin,"count_members",[["project_id","eq",session.project_id]],10000),
+      countRows(admin,"count_alerts",[["session_id","eq",sessionId]],50000),
+      countRows(admin,"count_recount_tasks",[["session_id","eq",sessionId]],50000),
+    ]);
+    const latestRun = [...runs].sort((a,b) => Number(b.run_number)-Number(a.run_number))[0] || null;
+    const lineCount = latestRun
+      ? await countRows(admin,"count_reconciliation_lines",[["run_id","eq",latestRun.id]],MAX_LINES)
+      : 0;
+    const importBatchIds = imports.map((b:any) => b.id);
+    let importErrorCount=0;
+    for(let offset=0;offset<importBatchIds.length;offset+=500){
+      const chunk=importBatchIds.slice(offset,offset+500);
+      importErrorCount+=await countRows(admin,"count_import_rows",
+        [["batch_id","in",chunk],["row_status","eq","rejected"]],100000-importErrorCount);
+      if(importErrorCount>100000)throw new Error("EXPORT_LIMIT_count_import_rows:100000");
+    }
+    const [imageCount,presenceCount,deviceCount,auditDetailsCount,auditSessionCount]=await Promise.all([
+      countRows(admin,"count_entry_images",[["project_id","eq",session.project_id]],50000),
+      countRows(admin,"count_presence",[["session_id","eq",sessionId]],10000),
+      countRows(admin,"count_devices",[["project_id","eq",session.project_id]],10000),
+      countRows(admin,"count_audit_log",[["project_id","eq",session.project_id],["details->>session_id","filter_eq",sessionId]],100000),
+      countRows(admin,"count_audit_log",[["project_id","eq",session.project_id],["entity_id","eq",sessionId]],1000),
+    ]);
+    const combinedRowsUpperBound=entryCount+lineCount+importErrorCount+imageCount;
+    if(combinedRowsUpperBound>250000)throw new Error("EXPORT_COMBINED_ROW_LIMIT:250000");
+    const estimatedFullExportBytes=entryCount*450+lineCount*400+productCount*1200+
+      locationCount*300+importErrorCount*300+imageCount*220+memberCount*200+
+      alertCount*240+recountCount*260+presenceCount*180+deviceCount*180+
+      Math.min(200000,auditDetailsCount+auditSessionCount)*220+40*1024*1024;
+    if(estimatedFullExportBytes>MAX_EXPORT_ESTIMATED_MEMORY){
+      throw new Error("EXPORT_MEMORY_BUDGET_EXCEEDED:full_preflight:estimated_bytes="+estimatedFullExportBytes);
+    }
+
+    const [entries,products,locations,members,alerts,recounts] = await Promise.all([
+      fetchAll(admin,"count_entries",
+        "id,session_id,project_id,product_id,location_id,member_id,quantity,unit,unit_factor_to_base,base_quantity,scan_code,counted_at,device_id,count_round,revision,recount_task_id,client_event_id,note",
+        [["session_id","eq",sessionId]],MAX_ENTRIES),
+      fetchAll(admin,"count_products",
+        "id,sku,barcode,name,category,base_unit,is_active",
+        [["project_id","eq",session.project_id]],MAX_PRODUCTS),
+      fetchAll(admin,"count_locations",
+        "id,code,name,location_type,parent_id,sort_order",
+        [["project_id","eq",session.project_id]],MAX_LOCATIONS),
+      fetchAll(admin,"count_members",
+        "id,user_id,display_name,username,role,status,last_seen_at",
+        [["project_id","eq",session.project_id]],10000),
+      fetchAll(admin,"count_alerts",
+        "id,entry_id,rule_id,alert_type,severity,status,title,details,created_at,acknowledged_at,resolved_at",
+        [["session_id","eq",sessionId]],50000),
+      fetchAll(admin,"count_recount_tasks",
+        "id,product_id,location_id,assigned_member_id,status,reason,first_count_quantity,second_count_quantity,variance_percent,created_at,assigned_at,started_at,completed_at,reviewed_at,notes",
+        [["session_id","eq",sessionId]],50000),
+    ]);
+
+    const lines = latestRun
+      ? await fetchAll(admin,"count_reconciliation_lines",
+          "id,run_id,product_id,location_id,product_sku,product_name,location_path,unit,expected_quantity,counted_quantity,variance_quantity,variance_percent,counted_events,counter_count,result_status,computed_at",
+          [["run_id","eq",latestRun.id]],MAX_LINES)
+      : [];
+    const [importErrors,images,presence,devices,auditByDetails,auditBySession]=await Promise.all([
+      importBatchIds.length
+        ? fetchAll(admin,"count_import_rows",
+            "id,batch_id,row_number,raw_row,sku,barcode,product_name,location_code,row_status,error_codes,error_detail,processed_at",
+            [["batch_id","in",importBatchIds],["row_status","eq","rejected"]],100000)
+        : Promise.resolve([]),
+      fetchAll(admin,"count_entry_images",
+        "id,project_id,entry_id,storage_path,mime_type,size_bytes,caption,uploaded_by,created_at",
+        [["project_id","eq",session.project_id]],50000),
+      fetchAll(admin,"count_presence",
+        "project_id,session_id,member_id,device_id,presence_state,current_location_id,started_at,last_seen_at",
+        [["session_id","eq",sessionId]],10000,"last_seen_at"),
+      fetchAll(admin,"count_devices",
+        "id,project_id,member_id,device_id,device_label,platform,app_version,status,first_seen_at,last_seen_at,revoked_at",
+        [["project_id","eq",session.project_id]],10000),
+      fetchAll(admin,"count_audit_log",
+        "id,project_id,actor_id,action,entity_type,entity_id,details,created_at",
+        [["project_id","eq",session.project_id],["details->>session_id","filter_eq",sessionId]],100000),
+      fetchAll(admin,"count_audit_log",
+        "id,project_id,actor_id,action,entity_type,entity_id,details,created_at",
+        [["project_id","eq",session.project_id],["entity_id","eq",sessionId]],1000),
+    ]);
+    const auditMap=new Map();
+    for(const row of [...auditByDetails,...auditBySession])auditMap.set(row.id,row);
+    // Service-role reads bypass RLS; explicitly apply the owner-actor exclusion
+    // before including audit events in downloadable exports.
+    const auditRows=[...auditMap.values()].filter((row:any)=>
+      row.actor_id !== String(ownerBinding.owner_user_id)
+    );
+    const entryIds=new Set(entries.map((e:any)=>e.id));
+    const sessionImages=images.filter((img:any)=>entryIds.has(img.entry_id));
+    const sessionDeviceIds=new Set([
+      ...presence.map((p:any)=>p.device_id),
+      ...entries.map((e:any)=>e.device_id).filter(Boolean),
+    ]);
+    const sessionDevices=devices.filter((d:any)=>sessionDeviceIds.has(d.device_id));
+    const combinedRows=entries.length+lines.length+importErrors.length+sessionImages.length;
+    if(combinedRows>250000)throw new Error("EXPORT_COMBINED_ROW_LIMIT:250000");
+    const productMap = new Map(products.map((p:any) => [p.id,p]));
+    const locationMap = new Map(locations.map((l:any) => [l.id,l]));
+    const memberMap = new Map(members.map((m:any) => [m.id,m]));
+    const memberByUserId = new Map(members.map((m:any) => [m.user_id,m]));
+    const importBatchMap = new Map(imports.map((b:any) => [b.id,b]));
+    const entryMap = new Map(entries.map((e:any) => [e.id,e]));
+    const deviceMap = new Map(sessionDevices.map((d:any) => [d.device_id,d]));
+    const evidenceSignedMap = new Map();
+    const evidencePaths = sessionImages.map((img:any)=>img.storage_path).filter(Boolean);
+    for(let i=0;i<evidencePaths.length;i+=500){
+      const chunk=evidencePaths.slice(i,i+500);
+      const {data:signedRows}=await admin.storage.from("counting-evidence").createSignedUrls(chunk,7*24*60*60);
+      for(const signed of (signedRows||[])) if(signed.path&&signed.signedUrl) evidenceSignedMap.set(signed.path,signed.signedUrl);
+    }
+    const memberAgg = new Map();
+    const locationAgg = new Map();
+    const quantityByUnit: Record<string,number> = {};
+
+    const entryRows = entries.map((e:any) => {
+      const p:any = productMap.get(e.product_id) || {};
+      const l:any = locationMap.get(e.location_id) || {};
+      const m:any = memberMap.get(e.member_id) || {};
+      const baseUnit = p.base_unit || e.unit || "غير محدد";
+      const baseQty = Number(e.base_quantity ?? e.quantity);
+      quantityByUnit[baseUnit] = (quantityByUnit[baseUnit] || 0) + baseQty;
+
+      let ma:any = memberAgg.get(e.member_id);
+      if (!ma) { ma={count:0,products:new Set(),qtyByUnit:{},last:null}; memberAgg.set(e.member_id,ma); }
+      ma.count++; ma.products.add(e.product_id); ma.qtyByUnit[baseUnit]=(ma.qtyByUnit[baseUnit]||0)+baseQty;
+      if (!ma.last || e.counted_at>ma.last) ma.last=e.counted_at;
+
+      let la:any = locationAgg.get(e.location_id);
+      if (!la) { la={count:0,products:new Set(),qtyByUnit:{}}; locationAgg.set(e.location_id,la); }
+      la.count++; la.products.add(e.product_id); la.qtyByUnit[baseUnit]=(la.qtyByUnit[baseUnit]||0)+baseQty;
+
+      return [
+        e.counted_at,m.display_name||"",m.username||"",p.sku||"",p.barcode||"",p.name||"",
+        l.code||"",l.name||"",e.quantity,e.unit,e.unit_factor_to_base,e.base_quantity,baseUnit,
+        e.count_round,e.revision,e.scan_code,e.device_id,e.recount_task_id||"",e.client_event_id,e.note||"",
+      ];
+    });
+
+    const memberRows = members.map((m:any) => {
+      const a:any=memberAgg.get(m.id)||{count:0,products:new Set(),qtyByUnit:{},last:null};
+      return [m.display_name,m.username,m.role,m.status,a.count,a.products.size,JSON.stringify(a.qtyByUnit),a.last||m.last_seen_at||""];
+    });
+    const locationRows = locations.map((l:any) => {
+      const a:any=locationAgg.get(l.id)||{count:0,products:new Set(),qtyByUnit:{}};
+      return [l.code,l.name,l.location_type,l.parent_id||"",a.count,a.products.size,JSON.stringify(a.qtyByUnit)];
+    });
+    const reconciliationRows = lines.map((l:any) => [
+      l.product_sku,l.product_name,l.location_path,l.unit,l.expected_quantity,l.counted_quantity,
+      l.variance_quantity,l.variance_percent,l.counted_events,l.counter_count,l.result_status,
+    ]);
+    const runRows = runs.map((r:any) => [
+      r.run_number,r.status,r.expected_rows,r.counted_rows,r.matched_rows,r.variance_rows,
+      r.uncounted_rows,r.total_expected,r.total_counted,r.entry_count_snapshot,r.created_at,r.computed_at,r.approved_at,
+    ]);
+    const alertRows = alerts.map((a:any) => [
+      a.created_at,a.alert_type,a.severity,a.status,a.title,JSON.stringify(a.details),a.acknowledged_at,a.resolved_at,
+    ]);
+    const recountRows = recounts.map((t:any) => [
+      t.created_at,t.status,t.reason,productMap.get(t.product_id)?.sku||"",productMap.get(t.product_id)?.name||"",
+      locationMap.get(t.location_id)?.code||"",locationMap.get(t.location_id)?.name||"",
+      memberMap.get(t.assigned_member_id)?.display_name||"",t.first_count_quantity,t.second_count_quantity,
+      t.variance_percent,t.assigned_at,t.started_at,t.completed_at,t.reviewed_at,t.notes||"",
+    ]);
+```
+
+Source: functions/counting-export-session/index.ts:734-835 (verbatim; 102 lines)
+
+```typescript
+    const importRows = imports.map((b:any) => [
+      b.created_at,b.completed_at,b.source_name,b.source_format,b.status,b.row_count,b.accepted_count,b.rejected_count,JSON.stringify(b.error_report||{}),
+    ]);
+    const importErrorRows = importErrors.map((r:any) => {
+      const batch:any=importBatchMap.get(r.batch_id)||{};
+      return [batch.source_name||"",r.row_number,r.sku,r.barcode,r.product_name,r.location_code,
+        r.error_codes?.join("|")||"",JSON.stringify(r.error_detail||{}),JSON.stringify(r.raw_row||{})];
+    });
+    const evidenceRows = sessionImages.map((img:any) => {
+      const e:any=entryMap.get(img.entry_id)||{};
+      const p:any=productMap.get(e.product_id)||{};
+      const l:any=locationMap.get(e.location_id)||{};
+      const m:any=memberMap.get(e.member_id)||{};
+      return [img.created_at,p.sku||"",p.name||"",l.code||"",l.name||"",m.display_name||"",
+        img.caption||"",img.mime_type||"",img.size_bytes||0,img.storage_path,evidenceSignedMap.get(img.storage_path)||""];
+    });
+    const presenceRows = presence.map((p:any) => {
+      const m:any=memberMap.get(p.member_id)||{};
+      const l:any=locationMap.get(p.current_location_id)||{};
+      const d:any=deviceMap.get(p.device_id)||{};
+      return [p.last_seen_at,m.display_name||"",p.presence_state,d.device_label||"",d.platform||"",
+        d.app_version||"",d.status||"",l.code||"",l.name||"",p.device_id];
+    });
+    const auditExportRows = auditRows.map((a:any) => {
+      const actor:any=memberByUserId.get(a.actor_id)||{};
+      return [a.created_at,actor.display_name||actor.username||a.actor_id,a.action,a.entity_type,a.entity_id,JSON.stringify(a.details||{})];
+    });
+
+    const summaryRows = [
+      ["اسم الجلسة",session.name],["حالة الجلسة",session.status],["تاريخ البدء",session.started_at||""],
+      ["تاريخ الإغلاق",session.closed_at||""],["عدد الأصناف في المشروع",products.length],
+      ["عدد المواقع",locations.length],["عدد المندوبين",members.length],["عمليات العد",entries.length],
+      ["عدد أسطر التسوية الأخيرة",lines.length],["التنبيه المفتوح",alerts.filter((a:any)=>a.status==="open").length],
+      ["مهام إعادة العد",recounts.length],["أخطاء الاستيراد",importErrors.length],["أدلة الصور",sessionImages.length],
+      ["الأجهزة والحضور",presence.length],["سجلات التدقيق",auditRows.length],["آخر رقم تسوية",latestRun?.run_number||""],
+      ["حالة آخر تسوية",latestRun?.status||""],["الكميات بوحدات الأساس",JSON.stringify(quantityByUnit)],
+    ];
+
+    let bytes: Uint8Array;
+    let contentType: string;
+    let extension = format;
+    if (format === "csv") {
+      bytes = csvBytes(
+        ["وقت العد","المندوب","اسم المستخدم","SKU","الباركود","الصنف","كود الموقع","الموقع","الكمية المدخلة","الوحدة المدخلة","معامل التحويل","الكمية الأساسية","الوحدة الأساسية","جولة العد","المراجعة","كود المسح","الجهاز","مهمة إعادة العد","معرف الحدث","ملاحظات"],
+        entryRows,
+      );
+      contentType = "text/csv; charset=utf-8";
+    } else {
+      const workbook = XLSX.utils.book_new();
+      addSheet(workbook,"ملخص",["المؤشر","القيمة"],summaryRows);
+      addSheet(workbook,"عمليات العد",["وقت العد","المندوب","اسم المستخدم","SKU","الباركود","الصنف","كود الموقع","الموقع","الكمية المدخلة","الوحدة المدخلة","معامل التحويل","الكمية الأساسية","الوحدة الأساسية","جولة العد","المراجعة","كود المسح","الجهاز","مهمة إعادة العد","معرف الحدث","ملاحظات"],entryRows);
+      addSheet(workbook,"التسوية",["SKU","الصنف","الموقع","الوحدة الأساسية","الدفترية","المعدودة","الفرق","نسبة الفرق %","عمليات العد","عدد المندوبين","الحالة"],reconciliationRows);
+      addSheet(workbook,"سجل التسويات",["رقم الجولة","الحالة","مواقع دفترية","مواقع معدودة","مطابق","فروقات","غير معدود","إجمالي دفتري","إجمالي معدود","لقطة عمليات العد","إنشاء","احتساب","اعتماد"],runRows);
+      addSheet(workbook,"أداء المندوبين",["المندوب","اسم المستخدم","الدور","الحالة","عمليات العد","أصناف مختلفة","الكميات بوحدات الأساس","آخر نشاط"],memberRows);
+      addSheet(workbook,"تغطية المواقع",["كود الموقع","الموقع","النوع","الأب","عمليات العد","أصناف مختلفة","الكميات بوحدات الأساس"],locationRows);
+      addSheet(workbook,"التنبيهات",["التاريخ","النوع","الخطورة","الحالة","العنوان","التفاصيل","الإقرار","المعالجة"],alertRows);
+      addSheet(workbook,"إعادة العد",["الإنشاء","الحالة","السبب","SKU","الصنف","كود الموقع","الموقع","المندوب","العد الأول","إعادة العد","فرق %","الإسناد","البدء","الإكمال","المراجعة","ملاحظات"],recountRows);
+      addSheet(workbook,"دفعات الاستيراد",["الإنشاء","الإكمال","الملف","الصيغة","الحالة","صفوف","مقبول","مرفوض","تقرير الأخطاء"],importRows);
+      addSheet(workbook,"أخطاء الاستيراد",["الملف","رقم الصف","SKU","الباركود","الصنف","كود الموقع","رموز الرفض","تفاصيل الخطأ","الصف الأصلي"],importErrorRows);
+      addSheet(workbook,"أدلة الصور",["التاريخ","SKU","الصنف","كود الموقع","الموقع","المندوب","الوصف","نوع الملف","الحجم بالبايت","مسار التخزين","رابط مؤقت"],evidenceRows);
+      addSheet(workbook,"الأجهزة والحضور",["آخر ظهور","المندوب","حالة الحضور","الجهاز","المنصة","إصدار التطبيق","حالة الجهاز","كود الموقع","الموقع","معرف الجهاز"],presenceRows);
+      addSheet(workbook,"سجل التدقيق",["التاريخ","الفاعل","الإجراء","نوع الكيان","معرف الكيان","التفاصيل"],auditExportRows);
+      const out = XLSX.write(workbook,{bookType:"xlsx",type:"array",compression:true});
+      bytes = out instanceof Uint8Array ? out : new Uint8Array(out);
+      contentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    }
+
+    const digest = await crypto.subtle.digest("SHA-256",bytes);
+    const sha256 = toHex(digest);
+    const fileName = `CountFlow_${session.id}_${new Date().toISOString().slice(0,10)}.${extension}`;
+    storagePath = `${session.project_id}/${session.id}/${exportId}-${fileName}`;
+    const { error: uploadError } = await admin.storage.from("counting-exports").upload(storagePath,bytes,{
+      contentType,upsert:false,cacheControl:"3600",
+    });
+    if (uploadError) throw new Error("EXPORT_UPLOAD_FAILED: "+uploadError.message);
+
+    const expiresAt = new Date(Date.now()+7*24*60*60*1000).toISOString();
+    const { error: updateError } = await admin.from("count_exports").update({
+      status:"ready",storage_path:storagePath,row_count:entries.length,file_size_bytes:bytes.byteLength,
+      sha256,completed_at:new Date().toISOString(),expires_at:expiresAt,
+      metadata:{engine:"counting-export-session-v1",format,estimated_memory_bytes:estimatedFullExportBytes,entry_rows:entries.length,
+        reconciliation_rows:lines.length,products:products.length,locations:locations.length,
+        alerts:alerts.length,recounts:recounts.length,imports:imports.length,import_error_rows:importErrors.length,
+        evidence_images:sessionImages.length,presence_rows:presence.length,audit_rows:auditRows.length,
+        sheets:format==="xlsx"?13:1},
+    }).eq("id",exportId);
+    if (updateError) throw new Error("EXPORT_RECORD_UPDATE_FAILED: "+updateError.message);
+
+    const { data: signed, error: signedError } = await admin.storage.from("counting-exports").createSignedUrl(storagePath,7*24*60*60);
+    if (signedError || !signed?.signedUrl) throw new Error("EXPORT_SIGNED_URL_FAILED: "+(signedError?.message||"no url"));
+    const { error: auditError } = await admin.from("count_audit_log").insert({
+      project_id:session.project_id,actor_id:user.id,action:"export.ready",entity_type:"count_export",entity_id:exportId,
+      details:{session_id:session.id,format,row_count:entries.length,file_size_bytes:bytes.byteLength,sha256,
+        import_error_rows:importErrors.length,evidence_images:sessionImages.length,presence_rows:presence.length,audit_rows:auditRows.length}
+    });
+    if (auditError) throw new Error("EXPORT_AUDIT_WRITE_FAILED: "+auditError.message);
+
+    return json({export_id:exportId,status:"ready",file_name:fileName,signed_url:signed.signedUrl,
+      row_count:entries.length,file_size_bytes:bytes.byteLength,sha256,expires_at:expiresAt});
+  } catch (error) {
+    const message = String(error?.message || error);
+    if (storagePath && admin) {
+```
+
