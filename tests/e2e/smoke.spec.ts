@@ -1036,7 +1036,13 @@ test("Supervisor product variance opens all locations with effective counts, var
   const varianceDiagnostics: string[] = [];
   page.on("console", async message => {
     if (message.type() === "warning" && message.text().includes("product variance detail failed")) {
-      const args = await Promise.all(message.args().map(argument => argument.jsonValue().catch(() => null)));
+      const args = await Promise.all(message.args().map(async argument => {
+        try {
+          return await argument.evaluate((value: any) => value instanceof Error
+            ? { name: value.name, message: value.message, stack: value.stack }
+            : value);
+        } catch { return argument.jsonValue().catch(() => null); }
+      }));
       varianceDiagnostics.push(JSON.stringify(args));
     }
   });
@@ -3950,7 +3956,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
     (window as any).Swal.fire = originalFire;
   });
   const accountRow = page.locator('[data-user-row="' + accountId + '"]');
-  await accountRow.click();
+  await accountRow.locator("td").first().click();
   await expect(page.locator(".swal2-popup")).toBeVisible();
   await expect(page.locator(".swal2-popup")).toContainText("ahmed.qa@example.invalid");
   await expect(page.locator(".swal2-popup [data-manage-action='attach-project']")).toHaveText(/ربط بمشروع/);
