@@ -5864,7 +5864,7 @@ test("G5: Operation Edit assigns or clears the Supervisor using the authoritativ
   assert.match(edit,/supervisorCandidates=\(state\.allMembers\|\|\[\]\)\.filter\(member=>member\.project_id===project\.id&&memberCanSupervise\(member\)\)/);
   assert.match(edit,/supervisorSelect\.value=session\.supervisor_member_id\|\|''/);
   assert.match(save,/selectedSupervisorMemberId=\$\('operationEditSupervisor'\)\.value\|\|null/);
-  assert.match(save,/supervisorChanged=\(session\.supervisor_member_id\|\|null\)!==selectedSupervisorMemberId/);
+  assert.match(save,/supervisorChanged=canChangeSupervisor&&\(session\.supervisor_member_id\|\|null\)!==selectedSupervisorMemberId/);
   assert.match(save,/db\.rpc\('count_set_session_supervisor'/);
   assert.match(save,/p_supervisor_member_id:selectedSupervisorMemberId/);
   assert.match(save,/if\(supervisorChanged\)/);
