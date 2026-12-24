@@ -3736,7 +3736,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(activeOperationRow.locator("[data-operation-edit]")).toBeVisible();
   await activeOperationRow.locator("[data-operation-edit]").click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
-  await expect(page.locator("#operationEditTitle")).toContainText("Carrefour Maadi Count");
+  await expect(page.locator("#operationEditsessionName")).toHaveValue("Carrefour Maadi Count");
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await page.locator("#operationEditBack").click();
   await expect(page.locator("#tab-operations")).toBeVisible();
@@ -4443,7 +4443,14 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
     db.auth.getUser = async () => ({ data: { user }, error: null });
     db.rpc = async (name: string, args: any) => {
       if (name === "count_is_platform_owner") return { data: false, error: null };
-      if (name === "count_my_project_admin_memberships") return { data: [], error: null };
+      if (name === "count_my_project_admin_memberships") return { data: [{
+        member_id: "00000000-0000-4000-8000-000000000198",
+        project_id: "00000000-0000-4000-8000-000000000131",
+        project_name: "Supervisor Workflow", project_code: "SUP-01", client_id: "00000000-0000-4000-8000-000000000011",
+        role_id: "mock-supervisor-role", role_key: "supervisor", role_name: "مشرف",
+        display_name: "مشرف QA", operation_read: true, operation_manage: true, team_read: true,
+        team_manage: true, location_read: false, location_manage: false, control_read: false,
+      }], error: null };
       if (name === "count_my_project_workflow_permissions") return { data: [{
         project_id: "00000000-0000-4000-8000-000000000131",
         operation_read: true, operation_manage: true, team_read: true, team_manage: true,
@@ -4584,7 +4591,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await row.locator("[data-operation-edit]").click();
   await expect(page.locator("#operationDetailModal")).toHaveCount(0);
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
-  await expect(page.locator("#operationEditTitle")).toContainText("QA_F2_Operation");
+  await expect(page.locator("#operationEditsessionName")).toHaveValue("QA_F2_Operation");
   await expect(page.locator("#operationEditClientName")).toContainText("QA Carrefour");
   await expect(page.locator("#operationEdittaskBranchLocation")).toHaveValue("QA_F2_BRANCH_ID");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter");
