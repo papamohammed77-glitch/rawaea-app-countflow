@@ -5300,8 +5300,9 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   assert.ok(admin.includes("db.rpc('count_set_session_supervisor'"));
   assert.ok(admin.includes("p_supervisor_member_id:selectedSupervisorMemberId"));
   assert.doesNotMatch(admin,/id="operationAddSupervisor"/);
-  assert.match(admin,/function memberCanSupervise\(/);
-  assert.match(admin,/function memberCanCount\([\s\S]*?app\.supervisor\.access[\s\S]*?count\.entry\.create/);
+  assert.match(admin,/function memberHasSupervisorRole\([\s\S]*?role\.role_key==='supervisor'[\s\S]*?app\.supervisor\.access[\s\S]*?team\.manage[\s\S]*?operation\.read/);
+  assert.match(admin,/function memberHasCounterRole\([\s\S]*?count\.entry\.create[\s\S]*?app\.counter\.access/);
+  assert.match(admin,/function memberHasOperationAvailability\([\s\S]*?count\.operation\.assignable/);
 
   const sessionStart=supervisor.indexOf("async function loadSessions(){");
   const sessionEnd=supervisor.indexOf("async function loadSessionCounterMembers",sessionStart);
@@ -5720,6 +5721,33 @@ test("G8 operation Edit provides searchable supervisor, team and unified-counter
   assert.match(admin,/operationEditTeamsSearch','operationEditTeamsResults'/);
   assert.match(admin,/operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch'/);
   assert.match(admin,/operationEditSwitchResults','operationEditSwitchSearch'/);
+});
+
+test("G10 assignment pickers use paged member directory, strict roles, account-wide availability, and both Users/Operations entry points", () => {
+  const admin=read("countflow-admin.html");
+  const loaderStart=admin.indexOf("async function loadGlobalOperations()");
+  const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
+  const loader=admin.slice(loaderStart,loaderEnd);
+  assert.match(loader,/count_project_member_directory_v2/);
+  assert.match(loader,/request\.range\(offset,offset\+pageSize-1\)/);
+  assert.match(loader,/pageSize=500,maxRows=200000/);
+  assert.match(admin,/function memberHasOperationAvailability\([\s\S]*?count\.operation\.assignable/);
+  assert.match(admin,/role\.role_key==='supervisor'[\s\S]*?app\.supervisor\.access[\s\S]*?team\.manage[\s\S]*?operation\.read/);
+  assert.match(admin,/grants\.has\('count\.entry\.create'\)&&permissions\.has\('app\.counter\.access'\)/);
+  const candidateStart=admin.indexOf("function operationEditEligibleCounterCandidates(");
+  const candidateEnd=admin.indexOf("function operationEditRenderCounterCandidates(",candidateStart);
+  const candidateSource=admin.slice(candidateStart,candidateEnd);
+  assert.match(candidateSource,/state\.allMembers/);
+  assert.match(candidateSource,/member\.project_id===session\.project_id/);
+  assert.match(candidateSource,/memberCanCount\(member\)/);
+  assert.doesNotMatch(candidateSource,/state\.members/);
+  assert.match(admin,/function operationEditCounterCandidateEmptyMessage/);
+  assert.match(admin,/function getAccountDirectoryRows\([\s\S]*?missingAccountProfile:true/);
+  assert.match(admin,/function renderUserMembershipOperationControls\([\s\S]*?memberHasOperationAvailability/);
+  assert.match(admin,/async function assignUserMembershipToOperation\([\s\S]*?count_set_session_supervisor[\s\S]*?count_assign_member_to_session/);
+  assert.match(admin,/async function removeUserMembershipFromOperation\([\s\S]*?count_set_session_supervisor[\s\S]*?count_rotate_session_member[\s\S]*?p_action:'pause'/);
+  assert.match(admin,/data-manage-action="assign-operation"/);
+  assert.match(admin,/data-manage-action="remove-operation-assignment"/);
 });
 
 test("G8 Operations UX uses one merged assignment workspace and role-scoped controls", () => {

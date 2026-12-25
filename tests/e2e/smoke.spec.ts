@@ -560,6 +560,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             name: "QA_F2_Counter_Role", description: "", scope: "project",
             is_system: true, is_active: true,
           };
+          const supervisorRole = {
+            id: "QA_F2_SUPERVISOR_ROLE", client_id: null, role_key: "supervisor",
+            name: "QA_F2_Supervisor_Role", description: "", scope: "project",
+            is_system: true, is_active: true,
+          };
           const branch = {
             id: "QA_F2_BRANCH_ID", project_id: project.id, parent_id: null,
             code: "QA_F2_BRANCH", name: "QA_F2_Branch", location_type: "branch", sort_order: 1,
@@ -572,7 +577,19 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_members.push(
             { id: "QA_F2_COUNTER_B", user_id: "QA_F2_USER_B", project_id: project.id, display_name: "QA_F2_Counter_B", username: "qa_f2_counter_b", role: "counter", role_id: role.id, status: "active" },
             { id: "QA_F2_COUNTER_C", user_id: "QA_F2_USER_C", project_id: project.id, display_name: "QA_F2_Counter_C", username: "qa_f2_counter_c", role: "counter", role_id: role.id, status: "active" },
+            { id: "QA_F2_SUPERVISOR", user_id: "QA_F2_USER_SUPERVISOR", project_id: project.id, display_name: "مشرف جرد QA_F2", username: "qa_f2_supervisor", role: "supervisor", role_id: supervisorRole.id, status: "active" },
           );
+          for(let index=0;index<501;index++){
+            const serial=String(index+1).padStart(3,"0"),isLast=index===500;
+            state.tables.count_members.push({
+              id:isLast?"QA_F2_COUNTER_LAST":"QA_F2_COUNTER_EXTRA_"+serial,
+              user_id:isLast?"QA_F2_USER_LAST":"QA_F2_USER_EXTRA_"+serial,
+              project_id:project.id,
+              display_name:isLast?"QA_F2_Counter_LAST":"QA_F2_Counter_Extra_"+serial,
+              username:isLast?"qa_f2_counter_last":"qa_f2_counter_extra_"+serial,
+              role:"counter",role_id:role.id,status:"active",
+            });
+          }
           const team = {
             id: "QA_F2_TEAM_ID", project_id: project.id,
             code: "QA_F2_TEAM", name: "QA_F2_Team", status: "active",
@@ -593,7 +610,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             member_id: member.id, location_id: branch.id, status: "active",
             assigned_at: "2026-12-03T08:20:00.000Z",
           };
-          state.tables.count_roles = [role];
+          state.tables.count_roles = [role,supervisorRole];
           state.tables.count_permissions = [{
             code: "count.entry.create", name: "تسجيل العد",
             permission_group: "counting", scope: "project", description: "", is_sensitive: false,
@@ -601,6 +618,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_role_permissions = [
             { role_id: role.id, permission_code: "app.counter.access" },
             { role_id: role.id, permission_code: "count.entry.create" },
+            { role_id: supervisorRole.id, permission_code: "app.supervisor.access" },
+            { role_id: supervisorRole.id, permission_code: "team.manage" },
+            { role_id: supervisorRole.id, permission_code: "operation.read" },
           ];
           state.tables.count_locations = [branch];
           state.tables.count_teams = [team];
@@ -678,10 +698,27 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             }], error: null };
           }
           if (name === "count_my_project_app_memberships") return { data: [], error: null };
-          if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
-            ...member, email: "ali.counter@example.invalid", role_name: "مسؤول الجرد",
-            application_permissions: ["app.counter.access", "count.entry.create"],
-          })), error: null };
+          if (name === "count_project_member_directory_v2") {
+            if(!configureOperationsF2Scenario)return {data:state.tables.count_members.map((member:any)=>({...member,email:"ali.counter@example.invalid",role_name:"مسؤول الجرد",application_permissions:["app.counter.access","count.entry.create"]})),error:null};
+            return {data:state.tables.count_members.map((member:any)=>{
+              const roleRow=state.tables.count_roles.find((row:any)=>row.id===member.role_id);
+              const grants=state.tables.count_role_permissions.filter((row:any)=>row.role_id===member.role_id).map((row:any)=>row.permission_code);
+              const memberIds=state.tables.count_members.filter((row:any)=>row.user_id===member.user_id).map((row:any)=>row.id);
+              const openStatuses=["planned","active","paused","review"];
+              const busyByCounter=state.tables.count_assignments.some((assignment:any)=>memberIds.includes(assignment.member_id)&&["assigned","active"].includes(assignment.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===assignment.session_id)?.status));
+              const busyBySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
+              const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
+              if(member.status==="active"&&!busyByCounter&&!busyBySupervisor)applicationPermissions.push("count.operation.assignable");
+              return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
+            }),error:null};
+          }
+          if(name==="count_set_session_supervisor"&&configureOperationsF2Scenario){
+            const target=state.tables.count_sessions.find((session:any)=>session.id===args.p_session_id);
+            if(!target)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
+            target.supervisor_member_id=args.p_supervisor_member_id||null;
+            state.rpcCalls.push({name,args});
+            return {data:{supervisor_member_id:target.supervisor_member_id},error:null};
+          }
           if (name === "count_can_manage_team" || name === "count_can_manage_operation") return { data: true, error: null };
           return originalRpc(name, args);
         };
@@ -4786,7 +4823,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await installMockOwnerImportSession(page, true, false, false, false, false, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200, contentType: "application/javascript",
-    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+    body: "(()=>{let popup=null,options=null,resolvePending=null;window.Swal={fire:async function(opts){if(!opts||!opts.didOpen)return {isConfirmed:true,value:true};options=opts;popup=document.createElement('div');popup.className='swal2-popup';popup.innerHTML=opts.html||'';document.body.appendChild(popup);opts.didOpen();return await new Promise(resolve=>{resolvePending=resolve;});},getPopup(){return popup;},close(){const current=options;popup?.remove();popup=null;current?.didClose?.();const resolve=resolvePending;resolvePending=null;resolve?.({isConfirmed:false});}};})();",
   }));
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -4835,14 +4872,58 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator('[data-unified-switch="QA_F2_COUNTER_C"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_C");
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_B");
-  await page.evaluate(() => { (window as any).Swal = { fire: async () => ({ isConfirmed: true }) }; });
   await page.locator('[data-unified-remove="QA_F2_COUNTER_C"]').click();
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_C");
+  await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
+  await expect(page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]')).toBeVisible();
+  await page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_LAST");
+  await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
+  await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
   await page.locator("#operationEditsessionName").fill("QA_F2_Operation_Updated");
   await page.locator("#operationEditsessionInstructions").fill("QA_G8_INSTRUCTIONS");
   await page.locator("#operationEditSave").click();
   await expect(page.locator("#operationsTable")).toContainText("QA_F2_Operation_Updated");
   await expect(page.locator("#tab-operations")).toBeVisible();
+
+  // Users tab: a membership without an account-profile row remains visible and assignable.
+  await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"]')).toBeVisible();
+  await page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"] td').first().click();
+  const supervisorPicker=page.locator('.swal2-popup [data-member-operation-select="QA_F2_SUPERVISOR"]');
+  await expect(supervisorPicker).toBeVisible();
+  await supervisorPicker.selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('.swal2-popup [data-manage-action="assign-operation"][data-member-id="QA_F2_SUPERVISOR"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_sessions.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000141")||{}).supervisor_member_id)).toBe("QA_F2_SUPERVISOR");
+  await page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"] td').first().click();
+  await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_SUPERVISOR"]')).toBeVisible();
+  await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_SUPERVISOR"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_sessions.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000141")||{}).supervisor_member_id)).toBeNull();
+
+  await page.locator('[data-user-row="QA_F2_USER_EXTRA_001"] td').first().click();
+  const counterPicker=page.locator('.swal2-popup [data-member-operation-select="QA_F2_COUNTER_EXTRA_001"]');
+  await expect(counterPicker).toBeVisible();
+  await counterPicker.selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('.swal2-popup [data-manage-action="assign-operation"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').click();
+  await page.locator('[data-user-row="QA_F2_USER_EXTRA_001"] td').first().click();
+  await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]')).toBeVisible();
+  await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').click();
+
+  // Remove the Counter assigned in Operation Edit from the Users tab; history is paused, not deleted.
+  await page.locator('[data-user-row="QA_F2_USER_LAST"] td').first().click();
+  await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_LAST"]')).toBeVisible();
+  await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_LAST"]').click();
+
+  const userAssignmentHistory=await page.evaluate(()=>({
+    supervisor:(window as any).__countflowImportMock.tables.count_sessions.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000141")?.supervisor_member_id||null,
+    counter:(window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_EXTRA_001").map((row:any)=>row.status),
+    last:(window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_LAST").map((row:any)=>row.status),
+  }));
+  expect(userAssignmentHistory.supervisor).toBeNull();
+  expect(userAssignmentHistory.counter).toEqual(["paused"]);
+  expect(userAssignmentHistory.last).toEqual(["paused"]);
 
   await page.locator("#newOperationButton").click();
   await expect(page.locator("#operationCreateModal")).toBeVisible();
