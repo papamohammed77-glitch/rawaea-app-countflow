@@ -3030,7 +3030,7 @@ async function commitClientCatalogImport(){
        else{const response=await request;const data=Array.isArray(response?.data)?response.data:[];result={...response,data:data.slice(offset,offset+pageSize)};}
        if(result.error)throw result.error;
        const page=result.data||[];rows.push(...page);
-       if(rows.length>maxRows)throw new Error('تجاوز دليل العضويات حد القراءة الآمن 200,000 صف.');
+       if(rows.length>maxRows)throw new Error('تعذر تحميل دليل العضويات كاملاً؛ أعد المحاولة أو قلّل نطاق المشاريع.');
        if(page.length<pageSize)break;
        offset+=pageSize;
       }

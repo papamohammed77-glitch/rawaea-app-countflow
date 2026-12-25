@@ -1,3 +1,17 @@
+## 2026-12-25 — G10 FOLLOW-UP — Paginated role-aware assignment + Users tab — IMPLEMENTED / CI RECHECK PENDING
+- Implementation commit: `d044f2e5419b9d6d79d3d870f3ee1a359bdd5143` on `main`; this follow-up corrects the user-facing safe-limit message without changing the internal read cap.
+- Root cause: Operation Edit Counter search used the project-level `state.members` snapshot limited to 500 and ignored `count.operation.assignable`; Supervisor selection did not require the Supervisor role key or account-wide availability. Users Manage showed `count_user_accounts` rows only, hiding active memberships missing account-profile rows and offering no same-screen operation assignment.
+- Fix: paginate the existing `count_project_member_directory_v2` RPC in 500-row pages with a safe internal cap; use active membership + strict role/permissions + account-wide availability for both roles; show useful empty-state reasons; retain the current unavailable Supervisor visibly; render Supervisor separately from Counter roster.
+- Users Manage: synthesize a display-only row from existing non-removed memberships when an account profile is absent; no Auth or DB profile creation. Add Supervisor via `count_set_session_supervisor`; add Counter via `count_assign_member_to_session`; remove Supervisor via clearing its link; remove Counter via `count_rotate_session_member(... p_action:'pause')`. Refresh the global directory after assignment changes.
+- E2E fixture adds 501 extra Counter memberships and an active Supervisor membership without account profile. It tests a candidate after the 500-row boundary, marker removal after assignment, Users-tab assign/remove for both roles, and preservation of paused assignment history.
+- Live Staging audit, read-only: 6 active account profiles; 9 memberships (3 active Supervisor / 6 removed); 0 active Counter memberships; 3 active Supervisor memberships have no account-profile rows; 0 teams, 0 team members, 0 assignments; 2 open operations. All 6 account profiles are associated only with removed memberships. No removed membership was reactivated; no QA fixture was written.
+- DB schema/RLS/GRANT/Auth/Storage unchanged by this follow-up. The two G10 assignment migrations were already applied before it.
+- Validation: G10 source-contract test passed. The first run had 343/344 source tests: a prior UI error message exposed an internal row-cap value; corrected in this follow-up. Browser E2E was skipped after the failing source gate. Both workflows must be rerun on the corrected commit.
+- Real Owner/Supervisor CLICK_OK: NOT RUN. Golden QA: NOT RUN. QA_P3/QA_G8 untouched.
+- Report: `Reports/TASK_G10_SMART_ASSIGNMENT_FIX_REPORT.md`.
+
+---
+
 ## 2026-12-25 — G10 Assignment Fix — Role-aware search + global availability — PENDING / NOT VERIFIED
 - Code/Test HEAD: `595066c05e2b3f7d152a9ca39ad86daf13695812` on `main`.
 - Users and Operations Edit use the same account-wide availability marker; it is refreshed from `count_project_member_directory_v2` with the operation and assignment snapshot.

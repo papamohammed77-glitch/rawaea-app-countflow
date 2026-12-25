@@ -5,21 +5,20 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G10 ASSIGNMENT-FIX STATE (2026-12-25 — ROLE-AWARE SEARCH + ACCOUNT-WIDE AVAILABILITY):**
-- Code/Test HEAD: `595066c05e2b3f7d152a9ca39ad86daf13695812` (`main`).
+**CURRENT G10 FOLLOW-UP STATE (2026-12-25 — PAGINATED ROLE-AWARE USER/OPERATION ASSIGNMENT):**
+- Code/Test implementation: `d044f2e5419b9d6d79d3d870f3ee1a359bdd5143` (`main`); visible-copy safety correction is included in this follow-up.
 - Report: `Reports/TASK_G10_SMART_ASSIGNMENT_FIX_REPORT.md`.
-- Roles are strict: Supervisor = active project `supervisor` + `app.supervisor.access` + `team.manage` + `operation.read`; Counter/مسؤول الجرد = active project role with `count.entry.create`, never Supervisor.
-- Both Users Manage and Operations Edit use the same account-wide availability marker `count.operation.assignable`; the marker exposes availability only, not hidden operation details.
-- Project members are paginated; busy accounts are filtered across open operations in all projects.
-- Existing assignment RPCs enforce one active open operation per auth user for Supervisor, direct Counter, Team, replacement and resume paths.
-- Add/remove from Users and Operations preserve count history; Counter removal pauses assignment, Supervisor removal clears only its link.
-- Migrations applied on `rawaea-staging`: `20261225001043` and `20261225002245`. No new table/column/RLS/GRANT; no Auth/account data changes.
-- Unit/Browser E2E/CI status: **PENDING / NOT VERIFIED**. See the report for run evidence and known limits.
-- Real authenticated Owner/Supervisor CLICK_OK: NOT RUN. Browser E2E role flows use mocks.
+- Operation Edit candidates use the complete paginated `count_project_member_directory_v2` result, not the 500-row `state.members` project snapshot.
+- Supervisor = active project membership with role key `supervisor` and `app.supervisor.access`, `team.manage`, `operation.read`.
+- Counter / مسؤول الجرد = active project membership, non-Supervisor role, `app.counter.access` and `count.entry.create`.
+- Both roles require account-wide `count.operation.assignable`; busy users are not shown across open operations in any project.
+- Users Manage displays real active memberships even if the account-profile row is absent, and supports add/remove using existing assignment RPCs. Counter removal pauses the assignment; Supervisor removal clears only its link. Count history is retained.
+- No schema / RLS / GRANT / Auth / Storage writes and no new tables or RPCs in this follow-up.
+- Staging audit (read-only): 6 active account profiles; 9 project memberships (3 active Supervisor, 6 removed); 0 active Counter memberships; all 6 account profiles are linked only to removed memberships; 3 active Supervisor memberships have no account-profile row; 0 teams, 0 team-member rows, 0 assignments; 2 open operations. Removed memberships were not reactivated.
+- Initial validation: G10 source-contract test passed; CI source gate had one failure caused by internal row-cap text in a user-facing message. The text is corrected; both workflows must be rechecked on this follow-up.
+- Real authenticated Owner/Supervisor CLICK_OK: NOT RUN. Browser E2E is mock-based.
 - Golden QA: NOT RUN. QA_P3 and QA_G8 untouched.
-- Live project sample has no active Counter/Supervisor candidates in its customer project; removed examples were not reactivated.
-- NEXT STEP: inspect both CI workflows and execute Owner visual acceptance; do not re-enable removed memberships without explicit user authorization.
-
+- NEXT STEP: validate both CI workflows, then owner visual acceptance; do not reactivate removed memberships without explicit Owner authorization.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
