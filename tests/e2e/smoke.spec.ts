@@ -4842,8 +4842,6 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
   await page.locator("#operationEditSwitchSearch").fill("سارة البديلة");
   await expect(page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000194"]')).toBeVisible({timeout:10000});
   await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000194"]').click();
-  await expect(page.locator(".swal2-popup .swal2-confirm")).toBeVisible();
-  await page.locator(".swal2-popup .swal2-confirm").click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
   await page.locator('[data-unified-remove="00000000-0000-4000-8000-000000000194"]').click();
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("سارة البديلة");
