@@ -280,6 +280,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         count_members: [],
         count_sessions: [],
         count_assignments: [],
+        count_recount_tasks: [],
       },
       // Indexed identity lookups keep the 50k-row browser E2E representative of
       // the indexed database path rather than turning the mock into O(n²) work.
@@ -593,6 +594,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             { id: "QA_F2_SUPERVISOR", user_id: "QA_F2_USER_SUPERVISOR", project_id: project.id, display_name: "مشرف جرد QA_F2", username: "qa_f2_supervisor", role: "supervisor", role_id: supervisorRole.id, status: "removed" },
             { id: "QA_F2_AUDITOR", user_id: "QA_F2_USER_AUDITOR", project_id: project.id, display_name: "QA_F2_Auditor", username: "qa_f2_auditor", role: "auditor", role_id: auditorRole.id, status: "removed" },
             { id: "QA_F2_COUNTER_STOPPED", user_id: "QA_F2_USER_STOPPED", project_id: project.id, display_name: "QA_F2_Counter_STOPPED", username: "qa_f2_counter_stopped", role: "counter", role_id: role.id, status: "paused" },
+            { id: "QA_F2_COUNTER_RECOUNT_BUSY", user_id: "QA_F2_USER_RECOUNT_BUSY", project_id: project.id, display_name: "QA_F2_Counter_Recount_Busy", username: "qa_f2_counter_recount_busy", role: "counter", role_id: role.id, status: "active" },
           );
           for(let index=0;index<501;index++){
             const serial=String(index+1).padStart(3,"0"),isLast=index===500;
@@ -681,6 +683,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           assigned_member_id: "00000000-0000-4000-8000-000000000192", status: "completed",
           reason: "QA completed recount", first_count_quantity: 10, second_count_quantity: 11,
           variance_percent: 10, created_at: "2026-12-03T11:07:00.000Z",
+        }, {
+          id: "QA_F2_ACTIVE_RECOUNT_BUSY", project_id: project.id, session_id: session.id, product_id: null, location_id: null,
+          assigned_member_id: "QA_F2_COUNTER_RECOUNT_BUSY", status: "assigned",
+          reason: "QA active recount assignment", first_count_quantity: 10, second_count_quantity: null,
+          variance_percent: 12, created_at: "2026-12-03T11:08:00.000Z",
         }];
         state.tables.count_alerts = [{
           id: "00000000-0000-4000-8000-000000000171", project_id: project.id, session_id: session.id,
@@ -717,7 +724,19 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           }
           if (name === "count_my_project_app_memberships") return { data: [], error: null };
           if (name === "count_project_member_directory_v2") {
-            if(!configureOperationsF2Scenario)return {data:state.tables.count_members.map((member:any)=>({...member,email:"ali.counter@example.invalid",role_name:"مسؤول الجرد",application_permissions:["app.counter.access","count.entry.create"]})),error:null};
+            if(!configureOperationsF2Scenario)return {data:state.tables.count_members.map((member:any)=>{
+              const roleRow=state.tables.count_roles.find((row:any)=>row.id===member.role_id);
+              const grants=state.tables.count_role_permissions.filter((row:any)=>row.role_id===member.role_id).map((row:any)=>row.permission_code);
+              const memberIds=state.tables.count_members.filter((row:any)=>row.user_id===member.user_id).map((row:any)=>row.id);
+              const openStatuses=["planned","active","paused","review"];
+              const busyCounter=state.tables.count_assignments.some((assignment:any)=>memberIds.includes(assignment.member_id)&&["assigned","active"].includes(assignment.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===assignment.session_id)?.status));
+              const busySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
+              const busyRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
+              const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===member.user_id),accountActive=!account||account.status==="active";
+              const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
+              if(["active","removed"].includes(member.status)&&accountActive&&!busyCounter&&!busySupervisor&&!busyRecount)applicationPermissions.push("count.operation.assignable");
+              return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
+            }),error:null};
             return {data:state.tables.count_members.map((member:any)=>{
               const roleRow=state.tables.count_roles.find((row:any)=>row.id===member.role_id);
               const grants=state.tables.count_role_permissions.filter((row:any)=>row.role_id===member.role_id).map((row:any)=>row.permission_code);
@@ -725,8 +744,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               const openStatuses=["planned","active","paused","review"];
               const busyByCounter=state.tables.count_assignments.some((assignment:any)=>memberIds.includes(assignment.member_id)&&["assigned","active"].includes(assignment.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===assignment.session_id)?.status));
               const busyBySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
+              const busyByRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
               const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
-              if(["active","removed"].includes(member.status)&&!busyByCounter&&!busyBySupervisor)applicationPermissions.push("count.operation.assignable");
+              if(["active","removed"].includes(member.status)&&!busyByCounter&&!busyBySupervisor&&!busyByRecount)applicationPermissions.push("count.operation.assignable");
               return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
             }),error:null};
           }
@@ -746,6 +766,18 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         };
 
         if (configureSupervisorWorkspace) {
+          const counterRole={id:"mock-counter-role",client_id:null,role_key:"counter",name:"مسؤول الجرد",description:"",scope:"project",is_system:true,is_active:true};
+          const supervisorRole={id:"mock-supervisor-role",client_id:null,role_key:"supervisor",name:"مشرف الجرد",description:"",scope:"project",is_system:true,is_active:true};
+          if(!state.tables.count_roles.some((role:any)=>role.id===counterRole.id))state.tables.count_roles.push(counterRole);
+          if(!state.tables.count_roles.some((role:any)=>role.id===supervisorRole.id))state.tables.count_roles.push(supervisorRole);
+          const grants=[
+            {role_id:counterRole.id,permission_code:"count.entry.create"},
+            {role_id:counterRole.id,permission_code:"app.counter.access"},
+            {role_id:supervisorRole.id,permission_code:"app.supervisor.access"},
+            {role_id:supervisorRole.id,permission_code:"team.manage"},
+            {role_id:supervisorRole.id,permission_code:"operation.read"},
+          ];
+          for(const grant of grants)if(!state.tables.count_role_permissions.some((row:any)=>row.role_id===grant.role_id&&row.permission_code===grant.permission_code))state.tables.count_role_permissions.push(grant);
           const primary = state.tables.count_members[0];
           const supervisorMembership = {
             id: "00000000-0000-4000-8000-000000000198",
@@ -4891,6 +4923,8 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_STOPPED");
   await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
+  await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_Recount_Busy");
+  await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_B");
   await page.locator('[data-unified-add="QA_F2_COUNTER_B"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_B");
@@ -4919,6 +4953,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
 
   // Users tab: a membership without an account-profile row remains visible and assignable.
   await page.locator('.side .nav[data-tab="members"]').click();
+  await expect(page.locator('[data-user-row="QA_F2_USER_RECOUNT_BUSY"]')).toContainText("مشغول");
   await expect(page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"]')).toBeVisible();
   await page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"] td').first().click();
   const supervisorPicker=page.locator('.swal2-popup [data-member-operation-select="QA_F2_SUPERVISOR"]');
@@ -4956,6 +4991,8 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   expect(userAssignmentHistory.counter).toEqual(["paused","paused"]);
   expect(userAssignmentHistory.last).toEqual(["paused"]);
 
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
   await page.locator("#newOperationButton").click();
   await expect(page.locator("#operationCreateModal")).toBeVisible();
   await expect(page.locator("#operationCreateAdvanced")).toHaveJSProperty("open", false);

@@ -5793,6 +5793,21 @@ test("LVE availability contract separates user activation from operation assignm
   assert.match(e2e,/QA_F2_COUNTER_STOPPED/);
   assert.match(e2e,/\["active","removed"\]\.includes\(member\.status\)/);
   assert.match(e2e,/member\?\.status === "removed"\) member\.status = "active"/);
+  const recountMigration=read("database/migrations/20261225112600_countflow_recount_assignment_role_availability_guard_v1.sql");
+  assert.match(admin,/state\\.allRecountTasks=recountTasks/);
+  assert.match(admin,/role_key:'recount'/);
+  assert.match(admin,/مشغول بإعادة عد/);
+  assert.match(admin,/function memberCanRecountInSession/);
+  assert.match(admin,/busyCounterOutside/);
+  assert.match(admin,/memberCanRecountInSession\\(member,session\\.id\\)/);
+  assert.match(admin,/count_recount_tasks/);
+  assert.match(recountMigration,/r\\.role_key='counter'/);
+  assert.match(recountMigration,/counter_permission\\.permission_code='app.counter.access'/);
+  assert.match(recountMigration,/m\\.status IN/);
+  assert.match(recountMigration,/RECOUNT_ASSIGNEE_ALREADY_BUSY/);
+  assert.match(e2e,/QA_F2_COUNTER_RECOUNT_BUSY/);
+  assert.match(e2e,/busyByRecount/);
+
 });
 
 test("G8 Operations UX uses one merged assignment workspace and role-scoped controls", () => {
