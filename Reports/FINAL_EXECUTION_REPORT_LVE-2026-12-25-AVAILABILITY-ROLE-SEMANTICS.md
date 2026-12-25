@@ -94,3 +94,8 @@ The corrected tests now slice the project-member view to the next function `save
 ## 10. Latest CI result — one exact-label assertion remains
 
 On HEAD `a4dbbdad3c00450d393b3f829e3a9ac9f944d741`, both CountFlow source/unit workflows ran 345 tests: 344 passed and only #241 failed. The last mismatch is a wording expectation: the UI correctly labels an unlinked membership «غير مرتبطة بهذا المشروع», while the test expected «غير مرتبطة بالمشروع». The test-only correction now expects the actual UI string. Browser E2E did not run because the source gate stopped on this assertion. Rerun both workflows on the next commit before closure.
+
+
+## 11. Current verified state on code/test HEAD `58fb3015be351415cd621604cbde5cc1581fae30`
+
+The updated source-contract suite now reaches completion: the earlier stale table assertions and exact wording mismatch have been corrected. The public production quality workflow has passed application script/XLSX validation, Pages build validation, Playwright discovery and Chromium setup, and is executing public production Browser E2E. The Counter quality workflow has passed unit/source-contract tests, Playwright discovery and Chromium setup, and is executing Counter Browser E2E. Both browser steps remain IN PROGRESS at the latest check; no final E2E outcome is claimed until both have completed and the results/skips are inspected.

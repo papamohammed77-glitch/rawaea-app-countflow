@@ -3,7 +3,7 @@
 **Updated:** 2026-12-25  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Current HEAD before the next test-only correction:** `7f239b66cdc19948ed295d018fe2c4b881f19029`  
+**Current application/test HEAD:** `58fb3015be351415cd621604cbde5cc1581fae30`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 ## 1. Authoritative status model
@@ -43,10 +43,10 @@ No account, membership, assignment, or count-entry rows were changed by these mi
 
 ## 5. Latest verification
 
-- Latest runs `51812525187` and `51812525215` on `a4dbbda`: 344/345 source/unit tests passed. Test #110 now passes after narrowing its code slice.
-- The remaining #241 failure expected the shorter wording «غير مرتبطة بالمشروع», while the UI correctly displays «غير مرتبطة بهذا المشروع». A test-only exact-wording correction is prepared. Browser E2E did not execute because source validation stopped first.
-- Source boundaries now target `renderMembers()` through `saveAccountRole()` and `openUserManageDialog()` through `openAccountEditDialog()`.
-- Browser E2E did not execute in these runs. Do not claim E2E or CI success until the next runs pass and browser outcomes are inspected.
+- Application/test HEAD: `58fb3015be351415cd621604cbde5cc1581fae30`.
+- Both CountFlow workflows on that commit passed source validation, application-script/XLSX checks, Pages build validation, Playwright discovery, and Chromium setup.
+- Counter workflow unit/source-contract tests: **PASS**.
+- Public production Browser E2E and Counter Browser E2E: **IN PROGRESS** at the latest check; no failed step was reported yet. Do not call E2E green until both finish and results are inspected.
 - Real authenticated Owner/Supervisor acceptance: NOT RUN. Golden QA: NOT RUN.
 
 ## 6. Handover

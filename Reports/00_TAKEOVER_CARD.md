@@ -15,7 +15,7 @@
 - Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600`. Full migration names and read-only counts are in `CURRENT_STATE.md`.
 - Account directory is intentionally compact: Owner grid six columns; project membership grid five columns. App links and project details stay in Manage dialog. No absence/investigation reason fields are placed in the main grid.
 - `CURRENT_STATE.md` is now 61 lines, down from 8,892; historical log remains available in Git history and phase reports.
-- Latest CI on `a4dbbdad` (runs `51812525187` and `51812525215`): 344/345 source/unit tests passed. The single failure (#241) expected «غير مرتبطة بالمشروع» while the UI correctly displays «غير مرتبطة بهذا المشروع». A test-only exact-wording correction is prepared. Browser E2E did not run; do not call CI green.
+- Latest code/test HEAD `58fb3015be351415cd621604cbde5cc1581fae30`: source validation, app/XLSX validation, Pages build, Playwright discovery and Chromium setup passed; Counter unit/source-contract tests passed. Public production E2E and Counter E2E are currently in progress. Do not mark E2E complete until both workflows finish and logs/results are reviewed.
 - Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
 - Current source and live verification: `CURRENT_STATE.md`. Cleanup evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 ---
