@@ -6046,7 +6046,10 @@ test("G5: Operation Edit assigns or clears the Supervisor using the authoritativ
   const edit=admin.slice(editStart,saveStart);
   const save=admin.slice(saveStart,deleteStart);
   assert.ok(admin.includes('id="operationEditSupervisor"'));
-  assert.match(edit,/await operationEditEnsureProjectMembersLoaded\(project\.id\)/);
+  assert.doesNotMatch(edit,/operationEditEnsureProjectMembersLoaded/);
+  assert.match(admin,/operationEditSupervisorOpenCandidates'\]\.onclick=async\(\)=>\{[\s\S]*?await operationEditEnsureProjectMembersLoaded\(state\.operationEditSession\?\.project_id\)/);
+  assert.match(admin,/async function operationEditOpenAddCounter\(\)[\s\S]*?await operationEditEnsureProjectMembersLoaded\(session\.project_id\)/);
+  assert.match(admin,/async function operationEditOpenSwitch\(memberId\)[\s\S]*?await operationEditEnsureProjectMembersLoaded\(state\.operationEditSession\.project_id\)/);
   assert.match(edit,/operationEditSyncSupervisorSelect\(session\)/);
   assert.ok(admin.includes("function operationEditSupervisorCandidates("));
   assert.ok(admin.includes("memberCanSupervise(member)"));
