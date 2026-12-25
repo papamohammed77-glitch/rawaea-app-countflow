@@ -5,6 +5,20 @@
 **Code/source HEAD diagnosed:** `0513e37cb41e1e888795e7e3e7233c86ced55f76`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
+## 0. G10-DIAG — CURRENT VERIFIED STATE (2026-12-25)
+- LAST LVE: G10-DIAG — Full System Diagnosis (A–E).
+- Code HEAD diagnosed: `1dd53b6f84eefabe01b3645a453bbd6c5cd80c02` on `main`.
+- NEXT STEP: Owner decision.
+- READ-ONLY: no app code edits, DB writes, QA fixtures, tests or E2E.
+- A: account and project-membership statuses match active/paused; availability is globally derived. MISMATCH: removed is also allowed on team/client relation rows.
+- B: 0 assignments and 0 observed violations. Principal RPC paths perform global busy checks; direct supervisor INSERT via RLS does not.
+- C: smart pickers perform local filtering of preloaded options; current Staging has no non-owner membership or team candidates.
+- D: state changes are primarily UPDATE; assignment creation/replacement may INSERT. Admin release_from_operations is absent from live Edge v18.
+- E: duplicate and requested QA checks are 0. Import checksum does not deduplicate new batch creation; count_entries is not strictly append-only at DB level.
+- Report: `Reports/admin_sections15/G10_SYSTEM_DIAGNOSIS.md` (133 lines).
+- Code excerpts: `Reports/admin_sections15/G10_DIAG_CODE/`; every file <=200 lines.
+- Snapshot: 0 account profiles; 2 owner memberships; 1 planned session; 0 assignments, entries, products, imports and teams; 26 count audit rows; 8 user audit rows.
+
 ## 1. Owner-defined authoritative status model
 
 - **حالة الحساب (Account status):** `count_user_accounts.status='active'|'paused'` = **نشط / موقوف**. نشط يعني ليس موقوفًا لأي سبب. موقوف يعني أوقفته المؤسسة أو تعذر عليه العمل مؤقتًا/تأديبيًا. لا يُستنتج من وجود الإسناد.

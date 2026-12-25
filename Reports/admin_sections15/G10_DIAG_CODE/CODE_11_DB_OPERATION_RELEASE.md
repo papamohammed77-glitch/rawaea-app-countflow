@@ -1,0 +1,168 @@
+# Atomic operation release — selected live Staging SQL excerpts
+Project: `hfzznsiprnwkpayskzhu`. Original function lines 1–40, 58–115, 146–204.
+
+## public.count_release_member_from_project_operations(p_project_id uuid, p_member_id uuid)
+Live Staging definition. Line numbers are relative to `pg_get_functiondef` output.
+
+```sql
+-- 1: CREATE OR REPLACE FUNCTION public.count_release_member_from_project_operations(p_project_id uuid, p_member_id uuid)
+-- 2:  RETURNS jsonb
+-- 3:  LANGUAGE plpgsql
+-- 4:  SECURITY DEFINER
+-- 5:  SET search_path TO ''
+-- 6: AS $function$
+-- 7: DECLARE
+-- 8:   v_member_user_id uuid;
+-- 9:   v_member_status text;
+-- 10:   v_assignments_released integer := 0;
+-- 11:   v_operation_members_removed integer := 0;
+-- 12:   v_supervisor_links_removed integer := 0;
+-- 13:   v_recount_tasks_released integer := 0;
+-- 14:   v_account_status text := 'active';
+-- 15:   v_other_open_work boolean := false;
+-- 16: BEGIN
+-- 17:   IF (SELECT auth.uid()) IS NULL THEN
+-- 18:     RAISE EXCEPTION 'AUTHENTICATION_REQUIRED';
+-- 19:   END IF;
+-- 20: 
+-- 21:   IF p_project_id IS NULL OR p_member_id IS NULL THEN
+-- 22:     RAISE EXCEPTION 'PROJECT_AND_MEMBER_REQUIRED';
+-- 23:   END IF;
+-- 24: 
+-- 25:   IF NOT public.count_can_manage_project_members(p_project_id) THEN
+-- 26:     RAISE EXCEPTION 'TEAM_MANAGE_PERMISSION_REQUIRED'
+-- 27:       USING ERRCODE='42501';
+-- 28:   END IF;
+-- 29: 
+-- 30:   SELECT m.user_id,m.status
+-- 31:   INTO v_member_user_id,v_member_status
+-- 32:   FROM public.count_members m
+-- 33:   WHERE m.id=p_member_id
+-- 34:     AND m.project_id=p_project_id
+-- 35:   FOR UPDATE;
+-- 36: 
+-- 37:   IF v_member_user_id IS NULL THEN
+-- 38:     RAISE EXCEPTION 'MEMBER_NOT_FOUND';
+-- 39:   END IF;
+-- 40:   IF counting_private.is_platform_owner_actor(v_member_user_id) THEN
+-- [omitted range]
+-- 58:         SELECT 1 FROM public.count_assignments a
+-- 59:         WHERE a.session_id=s.id
+-- 60:           AND a.project_id=p_project_id
+-- 61:           AND a.member_id=p_member_id
+-- 62:           AND a.status IN ('assigned','active')
+-- 63:       )
+-- 64:       OR EXISTS (
+-- 65:         SELECT 1 FROM public.count_recount_tasks rt
+-- 66:         WHERE rt.session_id=s.id
+-- 67:           AND rt.project_id=p_project_id
+-- 68:           AND rt.assigned_member_id=p_member_id
+-- 69:           AND rt.status IN ('assigned','in_progress','escalated')
+-- 70:       )
+-- 71:     )
+-- 72:   FOR UPDATE;
+-- 73: 
+-- 74:   -- A removed operation snapshot is the durable record of releasing a Counter.
+-- 75:   UPDATE public.count_session_team_members stm
+-- 76:   SET status='removed',removed_at=now()
+-- 77:   FROM public.count_session_teams st
+-- 78:   WHERE st.id=stm.session_team_id
+-- 79:     AND st.project_id=stm.project_id
+-- 80:     AND st.project_id=p_project_id
+-- 81:     AND st.status='active'
+-- 82:     AND st.session_id IN (
+-- 83:       SELECT s.id FROM public.count_sessions s
+-- 84:       WHERE s.project_id=p_project_id
+-- 85:         AND s.status IN ('planned','active','paused','review')
+-- 86:     )
+-- 87:     AND stm.member_id=p_member_id
+-- 88:     AND stm.status IN ('assigned','active','paused');
+-- 89:   GET DIAGNOSTICS v_operation_members_removed=ROW_COUNT;
+-- 90: 
+-- 91:   -- Keep every assignment row and count history; paused rows are no longer busy.
+-- 92:   UPDATE public.count_assignments a
+-- 93:   SET status='paused'
+-- 94:   FROM public.count_sessions s
+-- 95:   WHERE s.id=a.session_id
+-- 96:     AND s.project_id=a.project_id
+-- 97:     AND a.project_id=p_project_id
+-- 98:     AND a.member_id=p_member_id
+-- 99:     AND s.status IN ('planned','active','paused','review')
+-- 100:     AND a.status IN ('assigned','active');
+-- 101:   GET DIAGNOSTICS v_assignments_released=ROW_COUNT;
+-- 102: 
+-- 103:   -- Release the Supervisor link without changing the Supervisor's account or membership.
+-- 104:   UPDATE public.count_sessions s
+-- 105:   SET supervisor_member_id=NULL
+-- 106:   WHERE s.project_id=p_project_id
+-- 107:     AND s.status IN ('planned','active','paused','review')
+-- 108:     AND s.supervisor_member_id=p_member_id;
+-- 109:   GET DIAGNOSTICS v_supervisor_links_removed=ROW_COUNT;
+-- 110: 
+-- 111:   -- Recount work remains in the system, but no longer belongs to this person.
+-- 112:   -- First-count entries and all linked count_entries are preserved.
+-- 113:   UPDATE public.count_recount_tasks rt
+-- 114:   SET assigned_member_id=NULL,
+-- 115:       status='pending',
+-- [omitted range]
+-- 146:       'project_membership_status_unchanged',true,
+-- 147:       'count_entries_preserved',true
+-- 148:     )
+-- 149:   );
+-- 150: 
+-- 151:   SELECT a.status INTO v_account_status
+-- 152:   FROM public.count_user_accounts a
+-- 153:   WHERE a.user_id=v_member_user_id;
+-- 154:   IF NOT FOUND THEN v_account_status:='active'; END IF;
+-- 155: 
+-- 156:   SELECT
+-- 157:     EXISTS (
+-- 158:       SELECT 1
+-- 159:       FROM public.count_assignments a
+-- 160:       JOIN public.count_sessions s ON s.id=a.session_id AND s.project_id=a.project_id
+-- 161:       JOIN public.count_members m ON m.id=a.member_id AND m.project_id=a.project_id
+-- 162:       WHERE m.user_id=v_member_user_id
+-- 163:         AND s.status IN ('planned','active','paused','review')
+-- 164:         AND a.status IN ('assigned','active')
+-- 165:     )
+-- 166:     OR EXISTS (
+-- 167:       SELECT 1
+-- 168:       FROM public.count_sessions s
+-- 169:       JOIN public.count_members m ON m.id=s.supervisor_member_id
+-- 170:       WHERE m.user_id=v_member_user_id
+-- 171:         AND s.status IN ('planned','active','paused','review')
+-- 172:     )
+-- 173:     OR EXISTS (
+-- 174:       SELECT 1
+-- 175:       FROM public.count_recount_tasks rt
+-- 176:       JOIN public.count_sessions s ON s.id=rt.session_id AND s.project_id=rt.project_id
+-- 177:       JOIN public.count_members m ON m.id=rt.assigned_member_id AND m.project_id=rt.project_id
+-- 178:       WHERE m.user_id=v_member_user_id
+-- 179:         AND s.status IN ('planned','active','paused','review')
+-- 180:         AND rt.status IN ('assigned','in_progress','escalated')
+-- 181:     )
+-- 182:   INTO v_other_open_work;
+-- 183: 
+-- 184:   RETURN jsonb_build_object(
+-- 185:     'project_id',p_project_id,
+-- 186:     'member_id',p_member_id,
+-- 187:     'assignments_released',v_assignments_released,
+-- 188:     'operation_members_removed',v_operation_members_removed,
+-- 189:     'supervisor_links_removed',v_supervisor_links_removed,
+-- 190:     'recount_tasks_released',v_recount_tasks_released,
+-- 191:     'account_status',v_account_status,
+-- 192:     'account_status_unchanged',true,
+-- 193:     'project_membership_status_unchanged',true,
+-- 194:     'count_entries_preserved',true,
+-- 195:     'availability_after_release',
+-- 196:       CASE
+-- 197:         WHEN v_account_status<>'active' THEN 'not_applicable'
+-- 198:         WHEN v_other_open_work THEN 'busy'
+-- 199:         ELSE 'available'
+-- 200:       END
+-- 201:   );
+-- 202: END;
+-- 203: $function$
+-- 204: 
+```
+
