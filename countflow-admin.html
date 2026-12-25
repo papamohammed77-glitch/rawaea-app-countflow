@@ -4712,7 +4712,7 @@ async function openOperationEdit(sessionId){
   state.operationEditAssignedSupervisor=assignedSupervisor;
   state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;
   try{
-   await loadProjectData();await operationEditEnsureProjectMembersLoaded(project.id);await loadTeams(project.id,{skipPlatformKpi:true});
+   await loadProjectData();await loadTeams(project.id,{skipPlatformKpi:true});
    const refreshedSession=(state.sessions||[]).find(row=>row.id===session.id);
    if(!refreshedSession)throw new Error('OPERATION_REFRESH_NOT_FOUND');
    session={...session,...refreshedSession};
@@ -6975,9 +6975,12 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
    $('operationEditAddCounter').onclick=()=>operationEditOpenAddCounter().catch(error=>fail('تعذر تحميل أعضاء المشروع المؤهلين',error));
    $('operationEditSwitchCancel').onclick=()=>{$('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;};
 
-   $('operationEditSupervisorOpenCandidates').onclick=()=>{
+   $('operationEditSupervisorOpenCandidates').onclick=async()=>{
     if(!state.operationEditMode)return notify('افتح وضع التعديل أولاً لإدارة المشرف.',true);
-    state.operationEditSupervisorPickerOpen=true;operationEditRenderSupervisorAssignment();$('operationEditSupervisorSearch').focus();
+    try{
+     await operationEditEnsureProjectMembersLoaded(state.operationEditSession?.project_id);
+     state.operationEditSupervisorPickerOpen=true;operationEditRenderSupervisorAssignment();$('operationEditSupervisorSearch').focus();
+    }catch(error){fail('تعذر تحميل أعضاء المشروع المؤهلين للإشراف',error);}
    };
    $('operationEditSupervisorPickerClose').onclick=()=>{
     state.operationEditSupervisorPickerOpen=false;$('operationEditSupervisorSearch').value='';operationEditRenderSupervisorAssignment();
