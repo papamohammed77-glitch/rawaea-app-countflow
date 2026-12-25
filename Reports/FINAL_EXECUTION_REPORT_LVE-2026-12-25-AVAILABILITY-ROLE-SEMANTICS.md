@@ -71,3 +71,8 @@ The follow-up changes only test assertions to protect the simplified grid and it
 ## 6. Latest CI follow-up — test module parse correction
 
 After the two stale assertions were updated to match the compact directory, the next workflow run on `b6cc5c5ef33735a07b6cf91873428c1d828430e9` failed before executing tests: one new regex intended to match the literal `</th>` contained an incorrectly escaped slash and Node reported `SyntaxError: Invalid regular expression flags`. No application or database code failed in this run, but no unit tests or Browser E2E ran. The assertion is now a direct string inclusion check. The follow-up commit must rerun both workflows; no E2E pass is claimed.
+
+
+## 7. CI parser correction follow-up
+
+The run after the compact directory test updates (`5aabeb8166723ef7c4ed0cf1e9963cb371c07555`) failed before executing tests: one new negative assertion represented `accountAppLinks(` with an incorrectly over-escaped regex, producing an unterminated group. The preceding follow-up (`b6cc5c5`) had the same class of issue on an HTML closing-tag slash. These were test-source syntax problems; application validation and unit assertions did not execute, and Browser E2E was not reached. The source test now replaces both fragile regexes with direct string checks. Both workflows must be rerun before closure.

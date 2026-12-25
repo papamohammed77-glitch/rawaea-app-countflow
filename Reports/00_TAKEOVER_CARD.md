@@ -15,7 +15,7 @@
 - Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600`. Full migration names and read-only counts are in `CURRENT_STATE.md`.
 - Account directory is intentionally compact: Owner grid six columns; project membership grid five columns. App links and project details stay in Manage dialog. No absence/investigation reason fields are placed in the main grid.
 - `CURRENT_STATE.md` is now 61 lines, down from 8,892; historical log remains available in Git history and phase reports.
-- Latest CI attempts: `c7672aa` had two stale table assertions (#110/#241; 343/345 passed). Follow-up `b6cc5c5` stopped at test-module parsing because one newly-authored regex escaped the closing HTML slash incorrectly; no unit or Browser E2E tests ran. A string-based assertion now replaces that regex; rerun both workflows on the next commit.
+- CI on `c7672aa`: 343/345 source/unit tests passed; #110/#241 were stale app-link table expectations. Follow-up runs on `b6cc5c5` and `5aabeb8` stopped before executing unit tests because new regex assertions had invalid slash escaping. The next patch replaces these checks with direct string comparisons. Browser E2E has not been verified; rerun both workflows before closure.
 - Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
 - Current source and live verification: `CURRENT_STATE.md`. Cleanup evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 ---

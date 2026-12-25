@@ -56,9 +56,8 @@ No account, membership, assignment, or count-entry rows were changed by these mi
 
 ## 5. Verification state
 
-- Latest inspected CI on baseline `196380aaa1c093806e13cfeb0e57bc72eaecb11e`: both `CountFlow quality gate` and `CountFlow Counter Quality` failed in source/unit validation.
-- Source result: 342/345 passed; three assertions were stale after Recount data was added to the global snapshot (#310, #311, #325). Browser E2E did not reach a verified pass.
-- The assertions are corrected in the current source cleanup patch; rerun both workflows on the resulting `main` commit and inspect every E2E result before closure.
+- CI on `c7672aa`: 343/345 passed; #110/#241 expected app-link cells in the dense table. Follow-up on `b6cc5c5` fixed those expectations but stopped at parsing because the closing HTML slash in one regex was over-escaped. Follow-up on `5aabeb8` stopped at parsing because another regex for `accountAppLinks` used an unmatched group. No Browser E2E ran; direct string assertions replace both fragile regexes now, then rerun both workflows.
+- Test-source syntax cleanup is pending the next commit; rerun both workflows and inspect every E2E result before closure.
 - Real authenticated Owner/Supervisor acceptance: NOT RUN. Golden QA creation/cleanup: NOT RUN.
 
 ## 6. Handover rules

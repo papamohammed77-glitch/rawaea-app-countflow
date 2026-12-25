@@ -2030,7 +2030,8 @@ test("Account state, project membership, and client lifecycle labels remain inde
  const memberView=admin.slice(memberStart,memberEnd);
  assert.match(memberView,/membershipStatusPill\(x\.status\)/);
  assert.ok(memberView.includes("<th>العضوية بالمشروع</th><th>الإدارة</th>"));
- assert.doesNotMatch(memberView,/التطبيقات المسموحة|accountAppLinks\\(/);
+ assert.ok(!memberView.includes("التطبيقات المسموحة"));
+ assert.ok(!memberView.includes("accountAppLinks("));
  assert.doesNotMatch(memberView,/clientStatusPill/);
  assert.doesNotMatch(memberView,/statusPill\(x\.status\)/);
  const accountManage=admin.slice(admin.indexOf("async function openUserManageDialog"),admin.indexOf("function restoreUserManageFocus"));
