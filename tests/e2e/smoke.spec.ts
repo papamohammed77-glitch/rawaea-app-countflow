@@ -5408,3 +5408,163 @@ test("Admin Operations ledger shows completed and cancelled sessions and filters
   await expect(page.locator("#operationsTable")).toContainText("Cancelled January Inventory");
   await expect(page.locator("#operationResultCount")).toHaveText("٢ مهمة");
 });
+
+
+test("G11 Owner Operations Edit and Users tab run the full Supervisor/Counter assignment lifecycle", async ({ page }) => {
+  test.setTimeout(120000);
+  await installMockOwnerImportSession(page, true, true);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
+    if (!session) throw new Error("G11_TEST_SESSION_MISSING");
+    session.supervisor_member_id = null;
+    state.tables.count_assignments = [];
+    state.tables.count_session_teams = [];
+    state.tables.count_session_team_members = [];
+    state.tables.count_team_members = [];
+    state.tables.count_members.push({
+      id: "QA_G11_SUPERVISOR_B", user_id: "00000000-0000-4000-8000-000000000201",
+      project_id: session.project_id, display_name: "مشرف بديل QA", username: "qa_g11_supervisor_b",
+      role: "supervisor", role_id: "mock-supervisor-role", status: "active",
+    }, {
+      id: "QA_G11_COUNTER_C", user_id: "00000000-0000-4000-8000-000000000202",
+      project_id: session.project_id, display_name: "عداد ثالث QA", username: "qa_g11_counter_c",
+      role: "counter", role_id: "mock-counter-role", status: "active",
+    });
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_set_session_supervisor") {
+        const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const previous = target.supervisor_member_id || null;
+        target.supervisor_member_id = args.p_supervisor_member_id || null;
+        state.rpcCalls.push({ name, args });
+        return { data: { session_id: target.id, previous_supervisor_member_id: previous,
+          supervisor_member_id: target.supervisor_member_id, updated: true }, error: null };
+      }
+      return originalRpc(name, args);
+    };
+  });
+
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();
+  await expect(page.locator("#tab-operation-edit")).toBeVisible();
+
+  await page.locator("#operationEditSupervisorOpenCandidates").click();
+  await page.locator("#operationEditSupervisorSearch").fill("مشرف QA");
+  await expect(page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000198"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000198"]').click();
+  await expect(page.locator("#operationEditSupervisorSelected")).toContainText("مشرف QA");
+
+  await page.locator("#operationEditSupervisorOpenCandidates").click();
+  await page.locator("#operationEditSupervisorSearch").fill("مشرف بديل QA");
+  await expect(page.locator('[data-operation-supervisor-candidate="QA_G11_SUPERVISOR_B"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-operation-supervisor-candidate="QA_G11_SUPERVISOR_B"]').click();
+  await expect(page.locator("#operationEditSupervisorSelected")).toContainText("مشرف بديل QA");
+
+  await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("علي العداد");
+  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000192"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000192"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("علي العداد");
+
+  await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("سارة البديلة");
+  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000194"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000194"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
+
+  await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000192"]').click();
+  await page.locator("#operationEditSwitchSearch").fill("عداد ثالث QA");
+  await expect(page.locator('[data-unified-switch="QA_G11_COUNTER_C"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-switch="QA_G11_COUNTER_C"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("عداد ثالث QA");
+  await expect(page.locator("#operationEditTeamRoster")).not.toContainText("علي العداد");
+
+  await page.locator("#operationEditClearSupervisor").click();
+  await expect(page.locator(".swal2-popup .swal2-confirm")).toBeVisible();
+  await page.locator(".swal2-popup .swal2-confirm").click();
+  await expect(page.locator("#operationEditSupervisorSelected")).not.toContainText("مشرف بديل QA");
+
+  for (const memberId of ["00000000-0000-4000-8000-000000000194", "QA_G11_COUNTER_C"]) {
+    await page.locator('[data-unified-remove="' + memberId + '"]').click();
+    await expect(page.locator(".swal2-popup .swal2-confirm")).toBeVisible();
+    await page.locator(".swal2-popup .swal2-confirm").click();
+    await expect(page.locator('[data-unified-remove="' + memberId + '"]')).toHaveCount(0);
+  }
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("لا يوجد مسؤولو جرد مسندون");
+  const editAvailability = await page.evaluate(async () => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const result = await db.rpc("count_project_member_directory_v2", { p_project_ids: ["00000000-0000-4000-8000-000000000131"] });
+    return {
+      supervisorId: state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141")?.supervisor_member_id || null,
+      assignments: state.tables.count_assignments.filter((row: any) => row.session_id === "00000000-0000-4000-8000-000000000141" && ["assigned","active"].includes(row.status)).length,
+      available: (result.data || []).filter((row: any) => ["00000000-0000-4000-8000-000000000198","00000000-0000-4000-8000-000000000192","00000000-0000-4000-8000-000000000194","QA_G11_SUPERVISOR_B","QA_G11_COUNTER_C"].includes(row.id) && (row.application_permissions || []).includes("count.operation.assignable")).map((row: any) => row.id),
+    };
+  });
+  expect(editAvailability.supervisorId).toBeNull();
+  expect(editAvailability.assignments).toBe(0);
+  expect(editAvailability.available).toContain("00000000-0000-4000-8000-000000000198");
+  expect(editAvailability.available).toContain("00000000-0000-4000-8000-000000000192");
+  expect(editAvailability.available).toContain("00000000-0000-4000-8000-000000000194");
+
+  await page.locator('.side .nav[data-tab="members"]').click();
+  const userIds = {
+    supervisor: "00000000-0000-4000-8000-000000000197",
+    counterA: "00000000-0000-4000-8000-000000000193",
+    counterB: "00000000-0000-4000-8000-000000000195",
+  };
+  const assignFromUsers = async (userId: string, memberId: string) => {
+    await page.locator('[data-user-manage="' + userId + '"]').click();
+    await expect(page.locator(".swal2-popup .cf-user-manage-content")).toBeVisible();
+    await page.locator('[data-member-operation-select="' + memberId + '"]').selectOption("00000000-0000-4000-8000-000000000141");
+    await page.locator('[data-manage-action="assign-operation"][data-member-id="' + memberId + '"]').click();
+    await expect(page.locator(".swal2-popup")).toBeHidden();
+  };
+  const removeFromUsers = async (userId: string, memberId: string) => {
+    await page.locator('[data-user-manage="' + userId + '"]').click();
+    await expect(page.locator(".swal2-popup .cf-user-manage-content")).toBeVisible();
+    await page.locator('[data-manage-action="remove-operation-assignment"][data-member-id="' + memberId + '"]').click();
+    await expect(page.locator(".swal2-popup .swal2-confirm")).toBeVisible();
+    await page.locator(".swal2-popup .swal2-confirm").click();
+    await expect(page.locator(".swal2-popup")).toBeHidden();
+  };
+
+  await assignFromUsers(userIds.supervisor, "00000000-0000-4000-8000-000000000198");
+  await assignFromUsers(userIds.counterA, "00000000-0000-4000-8000-000000000192");
+  await assignFromUsers(userIds.counterB, "00000000-0000-4000-8000-000000000194");
+  const busyState = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
+    return {
+      supervisor: session?.supervisor_member_id,
+      assignments: state.tables.count_assignments.filter((row: any) => row.session_id === session?.id && ["assigned","active"].includes(row.status)).length,
+    };
+  });
+  expect(busyState.supervisor).toBe("00000000-0000-4000-8000-000000000198");
+  expect(busyState.assignments).toBe(2);
+
+  await removeFromUsers(userIds.supervisor, "00000000-0000-4000-8000-000000000198");
+  await removeFromUsers(userIds.counterA, "00000000-0000-4000-8000-000000000192");
+  await removeFromUsers(userIds.counterB, "00000000-0000-4000-8000-000000000194");
+  const finalState = await page.evaluate(async () => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const result = await db.rpc("count_project_member_directory_v2", { p_project_ids: ["00000000-0000-4000-8000-000000000131"] });
+    return {
+      supervisorId: state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141")?.supervisor_member_id || null,
+      activeAssignments: state.tables.count_assignments.filter((row: any) => row.session_id === "00000000-0000-4000-8000-000000000141" && ["assigned","active"].includes(row.status)).length,
+      availableIds: (result.data || []).filter((row: any) => (row.application_permissions || []).includes("count.operation.assignable")).map((row: any) => row.id),
+    };
+  });
+  expect(finalState.supervisorId).toBeNull();
+  expect(finalState.activeAssignments).toBe(0);
+  expect(finalState.availableIds).toContain("00000000-0000-4000-8000-000000000198");
+  expect(finalState.availableIds).toContain("00000000-0000-4000-8000-000000000192");
+  expect(finalState.availableIds).toContain("00000000-0000-4000-8000-000000000194");
+});

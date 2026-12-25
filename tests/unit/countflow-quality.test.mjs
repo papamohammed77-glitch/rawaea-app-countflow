@@ -6185,6 +6185,12 @@ test("G11: Operations Edit exposes direct Supervisor candidates from project mem
  assert.ok(admin.includes("لا توجد نتائج مطابقة لعبارة البحث"));
 });
 
+test("G11: operation rotation RPC explicitly permits platform-owner counter removal", () => {
+ const migration=read("database/migrations/20261225202914_countflow_admin_owner_counter_removal_g11.sql");
+ assert.ok(migration.includes("counting_private.is_platform_owner() OR counting_private.is_assigned_session_supervisor"));
+ assert.ok(migration.includes("p_action IN ('pause','remove')"));
+});
+
 test("G11: team picker has a team-specific empty state and does not mislabel member availability", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("لا توجد فرق نشطة مسجلة في هذا المشروع"));
