@@ -757,3 +757,17 @@ applied on Staging. They were not applied or replayed during this recovery.
 The Git reconciliation does not claim that the entire historical ledger is a
 complete clean-install migration baseline; previously documented consolidated
 or missing historical entries remain separate work.
+
+
+## 2026-12-25 — G10-FIX applied migration sources
+
+These four migrations were applied to `rawaea-staging` and their exact SQL sources are present in `main`:
+
+| Version | Migration |
+|---|---|
+| `20261225192938` | `countflow_global_single_open_operation_assignment_guard_g10_fix` |
+| `20261225193213` | `countflow_import_batch_project_checksum_idempotency_g10_fix` |
+| `20261225193310` | `countflow_count_entry_update_delete_audit_trigger_g10_fix` |
+| `20261225194309` | `countflow_global_supervisor_and_recount_assignment_guard_g10_fix_v2` |
+
+The December 25 CountFlow ledger therefore has 15 matching migration source files in `database/migrations/`. No new table or existing-table column was added by G10-FIX. The six restored historical migrations above this section came from the live Staging ledger; G10-FIX migrations were recorded after applying the corresponding SQL on Staging.

@@ -4,21 +4,22 @@
 
 ---
 
-## 0. G10-DIAG — LIVE STATE (2026-12-25)
-- **LAST LVE:** G10-DIAG — Full System Diagnosis (A–E).
-- **CODE HEAD DIAGNOSED:** \`0513e37cb41e1e888795e7e3e7233c86ced55f76\` on \`main\` only.
-- **NEXT STEP:** Owner decision.
-- **Scope:** قراءة الشيفرة وSupabase Staging فقط؛ لا تعديل تطبيق، لا SQL writes، لا QA fixtures، لا E2E في هذه المهمة.
-- **Account / project membership:** \`count_user_accounts.status\` و\`count_members.status\` يقتصران على active/paused. Availability غير مخزنة؛ مشتقة عالمياً من Counter/Supervisor/Recount open work. \`removed\` غير صالح لحساب المستخدم وعضوية المشروع، لكنه مستخدم أيضاً في علاقات team/client.
-- **Assignments:** صفر صفوف حالياً. يوجد UNIQUE على \`(session_id,member_id,location_id)\` فقط؛ RPC الإسناد الأساسي يمنع الإسناد إلى عملية مفتوحة أخرى، لكن RLS يسمح للمشرف المسند بإدخال مباشر لا يطبق فحص التعدد العالمي.
-- **Smart Search:** input handlers تعمل محلياً على الخيارات المحملة؛ مصدر المرشحين خالٍ حالياً من مستخدمين عاديين (عضويتان للمالك فقط، مستبعدتان) ولا توجد فرق (0).
-- **DB snapshot:** 0 accounts; 2 active owner memberships; 1 planned session; 0 assignments; 0 entries; 0 products; 26 audit rows; 8 user-audit rows; 0 import batches; 0 team rows.
-- **Duplicates / QA:** صفر تكرار في فحوص sessions/assignments/products؛ صفر QA sessions/assignments/products. مشروع QA_P3 واحد محفوظ كأرشيف بلا بيانات تشغيلية تابعة.
-- **E findings:** checksum لا يمنع إعادة إنشاء Import Batch؛ count_entries ليس append-only مطلقاً بسبب auto-link UPDATE وOwner ALL policy. لا توجد حالياً صفوف متضخمة من هذه السلوكيات.
-- **CONFLICT:** Admin يرسل \`release_from_operations\` لكن Edge v18 المنشور ومصدر main لا يحتوي الإجراء. كما أن 6 migrations مسجلة على Staging وغير موجودة في main.
-- **REPORT:** \`Reports/admin_sections15/G10_SYSTEM_DIAGNOSIS.md\`.
-- **CI/E2E:** لم ينفذ هذا التشخيص تشغيل اختبارات أو E2E.
-
+## 0. G10-FIX — LIVE STATE (2026-12-25)
+- **LAST LVE:** G10-FIX — System Fixes (C1–C6).
+- **CODE / TEST HEAD:** `d1b2c83b309cb74eccb14174d92a7c71f6d82876` on `main`.
+- **NEXT STEP:** Owner review / CLICK_OK, with the two outstanding browser failures acknowledged.
+- **C1 PASS:** Admin invokes `count_release_member_from_project_operations` directly; Edge v18 untouched. Release pauses assignment history, removes operation relationship snapshot, preserves account + project membership and logs the event.
+- **C2 PASS:** Auth-row locks + assignment trigger + RLS helper + direct Supervisor session trigger + Recount RPC locks enforce one open operation globally across Counter/Supervisor/Recount. No global UNIQUE(member_id) index: it would break same-operation multi-location slices and treat paused as busy.
+- **C3 PASS:** project-scoped checksum dedup; committed returns same batch; non-terminal duplicate rejects; failed/cancelled permits retry.
+- **C4 PASS:** Owner ALL remains on entries; UPDATE/DELETE after-trigger writes before/after audit rows.
+- **C5 PASS:** `removed` is relationship removal event only; account and project membership remain active/paused; assignment history remains paused.
+- **C6 PASS:** 15 CountFlow migrations dated Dec 25 on Staging have source files on main (6 original sources restored from live ledger + 4 G10 migrations + 5 existing original sources).
+- **QA:** C1, C2 Counter, C2 direct Supervisor, C3, C4 rollback tests PASS; all QA accounts, memberships, sessions, assignments, entries, batches, devices and audit rows = 0.
+- **CI:** source/unit/script checks 348 PASS / 0 FAIL. Public E2E 63 PASS / 2 FAIL / 6 SKIP. Counter E2E 62 PASS / 2 FAIL / 6 SKIP. Direct release browser flow passed. CI overall FAIL due two existing out-of-scope user-management/search failures; see report.
+- **Open browser issues:** user-management dialog missing expected `.cf-user-manage-apps` element; operation switch search does not surface «سارة البديلة». Smart Search UI changes were explicitly excluded from G10-FIX.
+- **REPORT:** `Reports/TASK_G10_FIX_SYSTEM_REPORT.md`.
+- **STAGING SNAPSHOT:** 0 account profiles; 2 Owner memberships; 1 planned session; 0 assignments/entries/products/import batches/teams; 26 count audit rows; 8 user audit rows.
+- **No real authenticated Owner visual acceptance in Staging is claimed.**
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
