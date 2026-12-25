@@ -5778,7 +5778,7 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   assert.match(admin,/function getAccountDirectoryRows\([\s\S]*?missingAccountProfile:true/);
   assert.match(admin,/function renderUserMembershipOperationControls\([\s\S]*?memberHasOperationAvailability/);
   assert.match(admin,/async function assignUserMembershipToOperation\([\s\S]*?count_set_session_supervisor[\s\S]*?count_assign_member_to_session/);
-  assert.match(admin,/async function removeUserMembershipFromOperation\([\s\S]*?count_set_session_supervisor[\s\S]*?count_rotate_session_member[\s\S]*?p_action:'pause'/);
+  assert.match(admin,/async function removeUserMembershipFromOperation\([\s\S]*?count_set_session_supervisor[\s\S]*?count_rotate_session_member[\s\S]*?p_action:'remove'/);
   assert.match(admin,/data-manage-action="assign-operation"/);
   assert.match(admin,/data-manage-action="remove-operation-assignment"/);
 });
