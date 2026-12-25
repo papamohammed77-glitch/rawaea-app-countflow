@@ -752,7 +752,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               const busySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
               const busyRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
               const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===member.user_id),accountActive=!account||account.status==="active";
-              const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
+              const applicationPermissions=[...grants];
               if(member.status==="active"&&accountActive&&!busyCounter&&!busySupervisor&&!busyRecount)applicationPermissions.push("count.operation.assignable");
               return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
             }),error:null};
@@ -765,7 +765,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               const busyBySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
               const busyByRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
               const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===member.user_id),accountActive=!account||account.status==="active";
-              const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
+              const applicationPermissions=[...grants];
               if(member.status==="active"&&accountActive&&!busyByCounter&&!busyBySupervisor&&!busyByRecount)applicationPermissions.push("count.operation.assignable");
               return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
             }),error:null};
@@ -4981,7 +4981,10 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("فريق QA_F2_Team");
   await expect(page.locator("#operationEditUnifiedCounterCount")).toHaveText("١");
-  await expect(page.locator('#operationEditSupervisor option[value="QA_F2_SUPERVISOR"]')).toHaveCount(1);
+  await page.locator("#operationEditSupervisorOpenCandidates").click();
+  await page.locator("#operationEditSupervisorSearch").fill("qa_f2_supervisor");
+  await expect(page.locator('[data-operation-supervisor-candidate="QA_F2_SUPERVISOR"]')).toBeVisible({timeout:10000});
+  await page.locator("#operationEditSupervisorPickerClose").click();
   await page.locator("#operationEditTabImport").click();
   await expect(page.locator("#operationEditSubtabPanelImport")).toBeVisible();
   await expect(page.locator("#operationEditPageBackImport")).toBeVisible();
@@ -5442,6 +5445,51 @@ test("G11 Owner Operations Edit and Users tab run the full Supervisor/Counter as
         state.rpcCalls.push({ name, args });
         return { data: { session_id: target.id, previous_supervisor_member_id: previous,
           supervisor_member_id: target.supervisor_member_id, updated: true }, error: null };
+      }
+      if (name === "count_assign_member_to_session") {
+        const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const member = args.p_member_id;
+        const existing = state.tables.count_assignments.find((row: any) => row.session_id === session.id && row.member_id === member);
+        if (existing && ["paused","done"].includes(existing.status)) existing.status = "assigned";
+        else if (!existing) state.tables.count_assignments.push({
+          id: "QA_G11_ASSIGNMENT_" + member,
+          project_id: session.project_id,
+          session_id: session.id,
+          member_id: member,
+          location_id: args.p_location_id || null,
+          status: "assigned",
+          assigned_at: new Date().toISOString(),
+        });
+        state.rpcCalls.push({ name, args });
+        return { data: { assignment_id: existing?.id || "QA_G11_ASSIGNMENT_" + member, status: "assigned" }, error: null };
+      }
+      if (name === "count_rotate_session_member") {
+        const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const matching = state.tables.count_assignments.filter((row: any) =>
+          row.session_id === session.id && row.member_id === args.p_member_id &&
+          (args.p_location_id === undefined || (row.location_id || null) === (args.p_location_id || null)) &&
+          ["assigned","active"].includes(row.status));
+        if (args.p_action === "replace") {
+          for (const row of matching) row.status = "paused";
+          const incomingId = "QA_G11_ASSIGNMENT_" + args.p_replacement_member_id;
+          if (!state.tables.count_assignments.some((row: any) => row.id === incomingId)) state.tables.count_assignments.push({
+            id: incomingId, project_id: session.project_id, session_id: session.id,
+            member_id: args.p_replacement_member_id, location_id: args.p_location_id || null,
+            status: "assigned", assigned_at: new Date().toISOString(),
+          });
+        } else if (args.p_action === "remove" || args.p_action === "pause") {
+          for (const row of matching) row.status = "paused";
+          for (const snapshot of state.tables.count_session_team_members.filter((row: any) =>
+            row.project_id === session.project_id && row.member_id === args.p_member_id &&
+            ["assigned","active","paused"].includes(row.status))) {
+            snapshot.status = args.p_action === "remove" ? "removed" : "paused";
+            if (args.p_action === "remove") snapshot.removed_at = new Date().toISOString();
+          }
+        }
+        state.rpcCalls.push({ name, args });
+        return { data: { action: args.p_action, count_history_preserved: true }, error: null };
       }
       return originalRpc(name, args);
     };
