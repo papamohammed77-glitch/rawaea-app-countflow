@@ -43,9 +43,9 @@ No account, membership, assignment, or count-entry rows were changed by these mi
 
 ## 5. Latest verification
 
-- Runs `51812234982` (CountFlow quality gate) and `51812234969` (CountFlow Counter Quality) on HEAD `7f239b6` both failed during source/unit validation.
-- Each run: 343/345 passed. The two failures were #110 and #241; assertions sliced too far into later functions and therefore mistook on-demand Manage details for table contents.
-- The next source patch narrows #110 to `renderMembers()` ending at `saveAccountRole()`, and #241 to `openUserManageDialog()` ending at `openAccountEditDialog()`.
+- Latest runs `51812525187` and `51812525215` on `a4dbbda`: 344/345 source/unit tests passed. Test #110 now passes after narrowing its code slice.
+- The remaining #241 failure expected the shorter wording «غير مرتبطة بالمشروع», while the UI correctly displays «غير مرتبطة بهذا المشروع». A test-only exact-wording correction is prepared. Browser E2E did not execute because source validation stopped first.
+- Source boundaries now target `renderMembers()` through `saveAccountRole()` and `openUserManageDialog()` through `openAccountEditDialog()`.
 - Browser E2E did not execute in these runs. Do not claim E2E or CI success until the next runs pass and browser outcomes are inspected.
 - Real authenticated Owner/Supervisor acceptance: NOT RUN. Golden QA: NOT RUN.
 

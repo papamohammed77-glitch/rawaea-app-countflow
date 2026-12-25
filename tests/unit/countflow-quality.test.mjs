@@ -4206,7 +4206,7 @@ test("owner account directory keeps the grid compact and defers app/project deta
   assert.ok(manage.includes("accountAppLinks(account)"));
   assert.ok(manage.includes("accountStatusPill(account.status)"));
   assert.ok(manage.includes("membershipStatusPill(member.status)"));
-  assert.ok(manage.includes("غير مرتبطة بالمشروع"));
+  assert.ok(manage.includes("غير مرتبطة بهذا المشروع"));
 
   const formStart=admin.indexOf("async function openMemberCreateDialog(accountId=null)");
   const formEnd=admin.indexOf("async function loadRoleCatalog()",formStart);

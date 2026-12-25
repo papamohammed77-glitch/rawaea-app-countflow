@@ -15,7 +15,7 @@
 - Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600`. Full migration names and read-only counts are in `CURRENT_STATE.md`.
 - Account directory is intentionally compact: Owner grid six columns; project membership grid five columns. App links and project details stay in Manage dialog. No absence/investigation reason fields are placed in the main grid.
 - `CURRENT_STATE.md` is now 61 lines, down from 8,892; historical log remains available in Git history and phase reports.
-- Latest CI on `7f239b6` (runs `51812234982` and `51812234969`): both workflows stopped in source/unit validation. Each run passed 343/345 tests; #110 and #241 failed because the tests sliced beyond the project-member table / Manage-dialog function boundary. A test-only boundary correction is prepared next. Browser E2E did not run. Do not call CI green.
+- Latest CI on `a4dbbdad` (runs `51812525187` and `51812525215`): 344/345 source/unit tests passed. The single failure (#241) expected «غير مرتبطة بالمشروع» while the UI correctly displays «غير مرتبطة بهذا المشروع». A test-only exact-wording correction is prepared. Browser E2E did not run; do not call CI green.
 - Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
 - Current source and live verification: `CURRENT_STATE.md`. Cleanup evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 ---

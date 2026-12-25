@@ -89,3 +89,8 @@ Both completed source/unit validation with 343/345 passing. The same two tests f
 - #241 looked for `restoreUserManageFocus` after `openUserManageDialog`, but the focus restoration helper is defined before the dialog function.
 
 The corrected tests now slice the project-member view to the next function `saveAccountRole()`, and slice the Manage dialog to `openAccountEditDialog()`. Application UI is unchanged by this correction. Browser E2E did not run in either failed workflow; rerun both workflows on the next commit and inspect all E2E results before closure.
+
+
+## 10. Latest CI result — one exact-label assertion remains
+
+On HEAD `a4dbbdad3c00450d393b3f829e3a9ac9f944d741`, both CountFlow source/unit workflows ran 345 tests: 344 passed and only #241 failed. The last mismatch is a wording expectation: the UI correctly labels an unlinked membership «غير مرتبطة بهذا المشروع», while the test expected «غير مرتبطة بالمشروع». The test-only correction now expects the actual UI string. Browser E2E did not run because the source gate stopped on this assertion. Rerun both workflows on the next commit before closure.
