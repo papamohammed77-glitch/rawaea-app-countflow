@@ -29,6 +29,10 @@
 - فحص ملفات Admin وSupervisor وCounter وControl للتأكد من عدم بقاء استدعاء إجراء Edge القديم.
 - Edge v18 تُرك كما هو.
 
+**ACL / Security**
+- التوقيع: `p_project_id uuid, p_member_id uuid`، `SECURITY DEFINER`، و`search_path=''`.
+- ACL الحالي يمنح EXECUTE لـ`authenticated` و`service_role` و`anon` ومالك الدالة `postgres`. الدالة تتحقق داخلياً من `auth.uid()` ومن صلاحية المالك/إدارة المشروع قبل التغيير؛ لذلك لم يمنح الاستدعاء المجهول حق تحرير فعلياً. لم أغير هذا المنح في G10-FIX، ويظل منح EXECUTE لـ`anon` ملاحظة Least-Privilege مستقلة للمراجعة.
+
 **السلوك المؤكد**
 - صف `count_assignments` التاريخي يتحول إلى `paused`.
 - لقطة العلاقة تصبح `removed` مع `removed_at`.
