@@ -65,6 +65,60 @@ SELECT 'C2' AS test, (SELECT count(*) FROM public.count_assignments) AS assignme
        (SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g10fix%') AS qa_members,
        (SELECT count(*) FROM public.count_user_accounts WHERE display_name LIKE 'QA_G10FIX%') AS qa_accounts;
 
+
+-- C2-v2: an RLS-authorized direct Supervisor assignment cannot occupy a second open operation.
+BEGIN;
+SET LOCAL request.jwt.claim.sub='19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c';
+DO $qa$
+DECLARE
+  v_user uuid := 'a720bfc2-b3de-4aa6-8020-1b8ba48ed295';
+  v_role uuid := '063c74e2-5ca0-41ff-b617-0ae031bf2083';
+  v_member_b uuid;
+  v_member_a uuid;
+  v_session_a uuid;
+  v_blocked boolean := false;
+BEGIN
+  INSERT INTO public.count_user_accounts(user_id,display_name,default_role_id,status,created_by,updated_by)
+  VALUES(v_user,'QA_G10FIX Supervisor',v_role,'active',
+         '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',
+         '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c');
+  INSERT INTO public.count_members(project_id,user_id,display_name,username,role,status,role_id)
+  VALUES('5086b36c-ee5d-44ae-83e0-50b76c26029a',v_user,'QA_G10FIX Supervisor',
+         'qa_g10fix_supervisor_b','supervisor','active',v_role)
+  RETURNING id INTO v_member_b;
+  INSERT INTO public.count_members(project_id,user_id,display_name,username,role,status,role_id)
+  VALUES('46a64b12-a436-47da-bf8c-0a8de27fbd2b',v_user,'QA_G10FIX Supervisor',
+         'qa_g10fix_supervisor_a','supervisor','active',v_role)
+  RETURNING id INTO v_member_a;
+
+  UPDATE public.count_sessions
+  SET supervisor_member_id=v_member_b
+  WHERE id='53f08400-4f28-4b46-b767-ebf04eeeb58d';
+
+  INSERT INTO public.count_sessions(project_id,name,created_by,status,branch_location_id,supervisor_member_id)
+  VALUES('46a64b12-a436-47da-bf8c-0a8de27fbd2b','QA_G10FIX_C2_supervisor_second_session',
+         '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','planned',
+         '28fc0cc7-d03d-4a23-8dbe-25924fafcbbd',NULL)
+  RETURNING id INTO v_session_a;
+
+  BEGIN
+    UPDATE public.count_sessions
+    SET supervisor_member_id=v_member_a
+    WHERE id=v_session_a;
+    RAISE EXCEPTION 'QA_DIRECT_SUPERVISOR_SECOND_ASSIGNMENT_NOT_BLOCKED';
+  EXCEPTION WHEN SQLSTATE 'P0001' THEN
+    IF SQLERRM<>'SESSION_SUPERVISOR_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION' THEN RAISE; END IF;
+    v_blocked:=true;
+  END;
+  IF NOT v_blocked THEN RAISE EXCEPTION 'QA_DIRECT_SUPERVISOR_GLOBAL_GUARD_NOT_PROVEN'; END IF;
+END;
+$qa$;
+ROLLBACK;
+SELECT 'C2-v2' AS test,
+ (SELECT count(*) FROM public.count_sessions WHERE name='QA_G10FIX_C2_supervisor_second_session') AS qa_sessions,
+ (SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g10fix_supervisor_%') AS qa_members,
+ (SELECT count(*) FROM public.count_user_accounts WHERE display_name='QA_G10FIX Supervisor') AS qa_accounts;
+
 -- C3: reject an in-progress duplicate; return the same ID when the file is committed.
 BEGIN;
 SET LOCAL request.jwt.claim.sub='19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c';

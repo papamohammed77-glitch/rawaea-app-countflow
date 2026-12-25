@@ -5815,7 +5815,8 @@ test("LVE separates account status, operational availability, project membership
   assert.ok(finalContract.includes("count_mission_team_remove_impl"));
 
   assert.ok(admin.includes('data-manage-action="release-from-operations"'));
-  assert.ok(admin.includes("db.rpc('count_release_member_from_project_operations'"));\n  assert.ok(!admin.includes("action:'release_from_operations'"));
+  assert.ok(admin.includes("db.rpc('count_release_member_from_project_operations'"));
+  assert.ok(!admin.includes("action:'release_from_operations'"));
   assert.ok(admin.includes("p_action:'remove'"));
   assert.ok(admin.includes("removed:'أزيل من العملية'"));
   assert.ok(finalContract.includes("p_action NOT IN ('pause','remove','resume','replace')"));
@@ -6190,6 +6191,7 @@ test("G10-FIX: database migrations enforce cross-operation assignments, checksum
  const assignment=read("database/migrations/20261225192938_countflow_global_single_open_operation_assignment_guard_g10_fix.sql");
  const imports=read("database/migrations/20261225193213_countflow_import_batch_project_checksum_idempotency_g10_fix.sql");
  const audit=read("database/migrations/20261225193310_countflow_count_entry_update_delete_audit_trigger_g10_fix.sql");
+ const crossAssignment=read("database/migrations/20261225194309_countflow_global_supervisor_and_recount_assignment_guard_g10_fix_v2.sql");
  assert.ok(assignment.includes("FOR UPDATE"));
  assert.ok(assignment.includes("SESSION_MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION"));
  assert.ok(assignment.includes("can_write_counter_assignment"));
@@ -6200,4 +6202,7 @@ test("G10-FIX: database migrations enforce cross-operation assignments, checksum
  assert.ok(audit.includes("entry.updated"));
  assert.ok(audit.includes("entry.deleted"));
  assert.ok(audit.includes("details"));
+ assert.ok(crossAssignment.includes("SESSION_SUPERVISOR_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION"));
+ assert.ok(crossAssignment.includes("auth.users u WHERE u.id=v_user_id FOR UPDATE"));
+ assert.ok(crossAssignment.includes("auth.users u WHERE u.id=v_member_user_id FOR UPDATE"));
 });
