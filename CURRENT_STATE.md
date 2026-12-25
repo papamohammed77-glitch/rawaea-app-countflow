@@ -2,7 +2,7 @@
 **Updated:** 2026-12-25  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last verified pre-final-source-push HEAD:** `e58442bc92509637e80c071fe77f8d8c466b6cd9`  
+**Code/source HEAD diagnosed:** `0513e37cb41e1e888795e7e3e7233c86ced55f76`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 ## 1. Owner-defined authoritative status model
@@ -23,7 +23,7 @@
 ## 3. Operation release semantics
 
 - `count_rotate_session_member(... p_action='remove')`: pauses every selected assignment slice, sets the matching operation-team snapshot to `removed` + `removed_at`, and preserves count history.
-- Owner Users Manage action `release_from_operations` calls Edge Function `counting-provision-member`, which calls the atomic DB RPC `count_release_member_from_project_operations(project_id,member_id)`.
+- Admin source invokes Edge action `release_from_operations` (`countflow-admin.html:1877`); live Edge v18 and its matching `main` source contain no handler for this action. The DB RPC `count_release_member_from_project_operations(project_id,member_id)` exists, but the Edge wiring is CONFLICT.
 - The atomic RPC pauses all Counter assignments in open operations in the selected project, marks active operation snapshots removed, clears Supervisor links, and releases open Recount tasks by setting `assigned_member_id=NULL`, `status='pending'`. It retains task rows and count-entry history.
 - The release RPC does not update `count_user_accounts` or `count_members`. After release it calculates the user's global remaining work in all other projects: active account + no other open work = `available`; remaining work = `busy`; paused account = `not_applicable`.
 - Recount task assignment is separate from new-operation availability: a Counter assigned to the current operation may be assigned Recount work in that same operation, while any other open operation blocks them.
@@ -42,6 +42,7 @@
 | `20261225163652` | `countflow_atomic_member_release_from_operations_v1` |
 | `20261225164544` | `countflow_account_operation_status_final_contract_v4` |
 | `20261225165538` | `countflow_release_returns_global_operational_availability_v1` |
+| `20261225171957` | `countflow_member_directory_separate_account_membership_availability_v5` |
 
 The final v4 migration enforces the `count_members` check constraint to `active/paused` and includes exact live definitions for 17 role/availability/release functions. v5 corrects the return payload so release never reports globally available while work remains in another project. No table or column was added for account availability.
 
@@ -78,16 +79,13 @@ They cannot enter a project in CountFlow because they have no application profil
 
 The platform owner has two legitimate active project membership rows and intentionally no `count_user_accounts` profile; do not fabricate one.
 
-## 6. Code changes prepared for main
+## 6. Code state on main
 
-The final source/test bundle is being committed to `main` after this handover update:
-- `countflow-admin.html`: active-only membership pickers, explicit operation-release control, distinct account vs availability labels, and cross-project global availability result messaging.
-- `functions/counting-provision-member/index.ts`: `release_from_operations` delegates to the atomic DB RPC; JWT verification is on.
-- `tests/unit/countflow-quality.test.mjs`: final account/membership/availability/release contract.
-- `tests/e2e/smoke.spec.ts`: account stopped vs active membership, operation removed snapshot, and release preservation cases.
-- Database migration SQL files v4 and v5.
-- `Reports/00_TAKEOVER_CARD.md`, this file, and the final execution report.
-- Staging Edge Function `counting-provision-member`: version **18**, ACTIVE, `verify_jwt=true`.
+- Diagnosed application/code HEAD: \`0513e37cb41e1e888795e7e3e7233c86ced55f76\`.
+- Admin, Supervisor, Counter and Control application files are present in this commit.
+- Edge Function \`counting-provision-member\` is ACTIVE v18, \`verify_jwt=true\`; live source is byte-for-byte equal to \`functions/counting-provision-member/index.ts\` on main.
+- The Admin UI invokes \`release_from_operations\`; that action is absent from the deployed Edge v18 source. The DB release RPC exists independently.
+- The Staging migration ledger has 11 related migrations dated 2026-12-25. The main tree contains only five matching migration files; six applied migration versions, including v5, have no corresponding file in main (listed in G10 report).
 
 ## 7. Validation state
 
@@ -102,8 +100,8 @@ The final source/test bundle is being committed to `main` after this handover up
 
 ## 8. Handover rules
 
-1. Read this file and §0 of `Reports/00_TAKEOVER_CARD.md` first.
-2. Actual `main` commit is the only code truth.
-3. `count_members.status='removed'` is invalid; do not reintroduce it.
-4. Never conflate account `نشط/موقوف` with operational `متاح/مشغول`.
-5. `removed` belongs only to operation-level removal history; count entries and audit history are preserved.
+1. Read this file and §0 of \`Reports/00_TAKEOVER_CARD.md\` first.
+2. Actual \`main\` commit is the only code truth.
+3. \`count_members.status='removed'\` is invalid; do not reintroduce it.
+4. Never conflate account \`نشط/موقوف\` with operational \`متاح/مشغول\`.
+5. \`removed\` belongs to relationship/removal records, not account or project-member state.

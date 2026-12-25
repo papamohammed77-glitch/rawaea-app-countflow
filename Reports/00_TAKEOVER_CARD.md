@@ -4,20 +4,21 @@
 
 ---
 
-## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT LIVE STATE — 2026-12-25 (OWNER-DEFINED STATUS MODEL):**
-- **حالة الحساب:** `نشط / موقوف` — `count_user_accounts.status='active'/'paused'`. نشط يعني غير موقوف لأي سبب؛ موقوف يعني تم إيقافه مؤسسيًا/تشغيليًا. هذا مستقل عن الإسناد.
-- **الإتاحة التشغيلية:** `متاح / مشغول` — مشتقة من الإسنادات المفتوحة. الحساب النشط يكون مشغولًا إذا لديه إسناد Counter أو رابط Supervisor أو مهمة Recount نشطة؛ ويكون متاحًا إذا لم يبقَ له أي إسناد مفتوح في أي مشروع.
-- **عضوية المشروع:** `active / paused` فقط — `count_members.status`. لا توجد حالة `removed` لعضوية المشروع؛ قيد قاعدة البيانات يمنعها.
-- **removed:** إجراء/سجل إزالة من العملية فقط في `count_session_team_members.status='removed'` مع `removed_at`. الإسناد الأساسي يصبح `count_assignments.status='paused'`، وسجل العد محفوظ. لا يغيّر ذلك حساب المستخدم أو عضويته بالمشروع.
-- **تحرير شامل:** `count_release_member_from_project_operations` يحرر Counter/Supervisor/Recount من العمليات المفتوحة في المشروع، ويحفظ سجلات العد، ويعيد حساب الإتاحة عبر جميع المشاريع (متاح/مشغول) دون تغيير حالة الحساب أو العضوية.
-- **الأدوار:** Counter = `role_key='counter'` + `count.entry.create` + `app.counter.access`. Supervisor = `role_key='supervisor'` + `app.supervisor.access` + `team.manage` + `operation.read`.
-- **Edge Function:** `counting-provision-member` نشطة بالإصدار **18** و`verify_jwt=true`; إجراء `release_from_operations` يستدعي RPC التحرير الذري.
-- **ترحيلات Staging النهائية:** `20261225110205`, `20261225111022`, `20261225112600`, `20261225162633`, `20261225163312`, `20261225163652`, `20261225164544`, `20261225165538`. التفاصيل في `CURRENT_STATE.md`.
-- **تنظيف البيانات:** حُذفت سجلات QA_P3 التشغيلية وأُرشف المشروع؛ حُذفت ملفات CountFlow والعضويات لستة حسابات اختبار بلا بيانات تشغيلية تابعة. هويات Auth الست وجلساتها الـ19 وسجلات التدقيق السابقة محفوظة.
-- **بعد التنظيف:** 0 `count_user_accounts` rows، 2 عضوية نشطة (مالك المنصة)، 0 عضويات موقوفة، 0 عضويات `removed`، 0 إسنادات نشطة/موقوفة، 0 مهام Recount نشطة، عملية مفتوحة واحدة، و0 `count_entries`.
-- **المراجعة:** اختبار RPC التحرير نُفّذ داخل معاملة `ROLLBACK` فقط؛ لا يوجد قبول بصري مصادق عليه من Owner/Supervisor، ولا Golden QA. CI للدفعة المصدرية الحالية ينتظر commit وتشغيل البوابتين.
-- `CURRENT_STATE.md` هو رأس الحالة الحية؛ `HANDOVER_SNAPSHOT.md` وGit history تاريخيان فقط.
+## 0. G10-DIAG — LIVE STATE (2026-12-25)
+- **LAST LVE:** G10-DIAG — Full System Diagnosis (A–E).
+- **CODE HEAD DIAGNOSED:** \`0513e37cb41e1e888795e7e3e7233c86ced55f76\` on \`main\` only.
+- **NEXT STEP:** Owner decision.
+- **Scope:** قراءة الشيفرة وSupabase Staging فقط؛ لا تعديل تطبيق، لا SQL writes، لا QA fixtures، لا E2E في هذه المهمة.
+- **Account / project membership:** \`count_user_accounts.status\` و\`count_members.status\` يقتصران على active/paused. Availability غير مخزنة؛ مشتقة عالمياً من Counter/Supervisor/Recount open work. \`removed\` غير صالح لحساب المستخدم وعضوية المشروع، لكنه مستخدم أيضاً في علاقات team/client.
+- **Assignments:** صفر صفوف حالياً. يوجد UNIQUE على \`(session_id,member_id,location_id)\` فقط؛ RPC الإسناد الأساسي يمنع الإسناد إلى عملية مفتوحة أخرى، لكن RLS يسمح للمشرف المسند بإدخال مباشر لا يطبق فحص التعدد العالمي.
+- **Smart Search:** input handlers تعمل محلياً على الخيارات المحملة؛ مصدر المرشحين خالٍ حالياً من مستخدمين عاديين (عضويتان للمالك فقط، مستبعدتان) ولا توجد فرق (0).
+- **DB snapshot:** 0 accounts; 2 active owner memberships; 1 planned session; 0 assignments; 0 entries; 0 products; 26 audit rows; 8 user-audit rows; 0 import batches; 0 team rows.
+- **Duplicates / QA:** صفر تكرار في فحوص sessions/assignments/products؛ صفر QA sessions/assignments/products. مشروع QA_P3 واحد محفوظ كأرشيف بلا بيانات تشغيلية تابعة.
+- **E findings:** checksum لا يمنع إعادة إنشاء Import Batch؛ count_entries ليس append-only مطلقاً بسبب auto-link UPDATE وOwner ALL policy. لا توجد حالياً صفوف متضخمة من هذه السلوكيات.
+- **CONFLICT:** Admin يرسل \`release_from_operations\` لكن Edge v18 المنشور ومصدر main لا يحتوي الإجراء. كما أن 6 migrations مسجلة على Staging وغير موجودة في main.
+- **REPORT:** \`Reports/admin_sections15/G10_SYSTEM_DIAGNOSIS.md\`.
+- **CI/E2E:** لم ينفذ هذا التشخيص تشغيل اختبارات أو E2E.
+
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
