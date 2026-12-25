@@ -6168,3 +6168,34 @@ test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC w
  assert.match(admin.slice(rotateStart,rotateEnd),/count_rotate_session_member/);
  assert.match(admin,/هذا الحساب يدير إجراءات تدوير العدادات مباشرة/);
 });
+
+
+test("G10-FIX: Admin releases operation assignments through the atomic RPC, not the Edge action", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/db\\.rpc\\(\\s*['"]count_release_member_from_project_operations['"]/);
+ assert.doesNotMatch(admin,/action\\s*:\\s*['"]release_from_operations['"]/);
+});
+
+test("G10-FIX: both Admin import surfaces stop on committed checksum reuse and pending duplicates", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/DUPLICATE_IMPORT_BATCH/);
+ assert.match(admin,/سبق اعتماده لهذا التكليف/);
+ assert.match(admin,/سبق اعتماده لهذه العملية/);
+ assert.equal((admin.match(/maybeSingle\\(\\)/g)||[]).length>=2,true);
+});
+
+test("G10-FIX: database migrations enforce cross-operation assignments, checksum idempotency and entry audit", () => {
+ const assignment=read("database/migrations/20261225192938_countflow_global_single_open_operation_assignment_guard_g10_fix.sql");
+ const imports=read("database/migrations/20261225193213_countflow_import_batch_project_checksum_idempotency_g10_fix.sql");
+ const audit=read("database/migrations/20261225193310_countflow_count_entry_update_delete_audit_trigger_g10_fix.sql");
+ assert.match(assignment,/FOR UPDATE/);
+ assert.match(assignment,/SESSION_MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION/);
+ assert.match(assignment,/NOT EXISTS/);
+ assert.match(imports,/CREATE UNIQUE INDEX IF NOT EXISTS count_import_batches_project_checksum_live_uq/);
+ assert.match(imports,/DUPLICATE_IMPORT_BATCH/);
+ assert.match(imports,/IF v_status='committed' THEN/);
+ assert.match(audit,/CREATE TRIGGER count_entries_audit_update_delete/);
+ assert.match(audit,/entry\.updated/);
+ assert.match(audit,/entry\.deleted/);
+ assert.match(audit,/details/);
+});
