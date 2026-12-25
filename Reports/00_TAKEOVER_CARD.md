@@ -6,7 +6,7 @@
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 **CURRENT G10 FOLLOW-UP STATE (2026-12-25 — PAGINATED ROLE-AWARE USER/OPERATION ASSIGNMENT):**
-- Code/Test implementation: `d044f2e5419b9d6d79d3d870f3ee1a359bdd5143` (`main`); visible-copy safety correction is included in this follow-up.
+- Code/Test implementation: `5b50ecda4b2a73a3e0b70d73e3d3a22497ecdffd` (`main`); visible-copy safety correction is included in this follow-up.
 - Report: `Reports/TASK_G10_SMART_ASSIGNMENT_FIX_REPORT.md`.
 - Operation Edit candidates use the complete paginated `count_project_member_directory_v2` result, not the 500-row `state.members` project snapshot.
 - Supervisor = active project membership with role key `supervisor` and `app.supervisor.access`, `team.manage`, `operation.read`.

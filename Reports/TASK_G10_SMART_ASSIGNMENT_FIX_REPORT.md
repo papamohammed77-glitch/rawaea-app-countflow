@@ -1,7 +1,7 @@
 # G10 — إصلاح البحث الذكي وإسناد فريق التنفيذ — FOLLOW-UP
 
 **المستودع:** `papamohammed77-glitch/rawaea-app-countflow` — `main`  
-**Implementation commit:** `d044f2e5419b9d6d79d3d870f3ee1a359bdd5143`  
+**Implementation commit:** `5b50ecda4b2a73a3e0b70d73e3d3a22497ecdffd`  
 **قاعدة البيانات:** `rawaea-staging` (`hfzznsiprnwkpayskzhu`)  
 **الحالة:** الكود واختبارات المصدر محدثة؛ إعادة تشغيل CI مطلوبة بعد تصحيح صياغة رسالة حد القراءة.
 
