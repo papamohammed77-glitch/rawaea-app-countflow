@@ -1,57 +1,109 @@
 # CountFlow — CURRENT STATE
-
 **Updated:** 2026-12-25  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Current application/test HEAD:** `58fb3015be351415cd621604cbde5cc1581fae30`  
+**Last verified pre-final-source-push HEAD:** `e58442bc92509637e80c071fe77f8d8c466b6cd9`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
-## 1. Authoritative status model
+## 1. Owner-defined authoritative status model
 
-1. **حالة الحساب:** `نشط / موقوف` — database `count_user_accounts.status='active'/'paused'`. This answers whether the account is enabled to work. An active account can be busy or available.
-2. **الإتاحة التشغيلية:** `متاح / مشغول` — derived from an open Counter, Supervisor, or Recount assignment. It is not an account status. A stopped account is never shown as available.
-3. **العضوية بالمشروع:** `مرتبطة / موقوفة بالمشروع / غير مرتبطة بالمشروع` — database `count_members.status`. `removed` means unlinked from this project; it does not mean the account is stopped and does not automatically mean assignable.
+- **حالة الحساب (Account status):** `count_user_accounts.status='active'|'paused'` = **نشط / موقوف**. نشط يعني ليس موقوفًا لأي سبب. موقوف يعني أوقفته المؤسسة أو تعذر عليه العمل مؤقتًا/تأديبيًا. لا يُستنتج من وجود الإسناد.
+- **الإتاحة التشغيلية (Operational availability):** **متاح / مشغول**، وهي قيمة مشتقة لا عمود status للحساب. الحساب النشط يكون **مشغولًا** عند وجود Counter assignment أو Supervisor link أو Recount task نشطة على عملية مفتوحة، عبر كل المشاريع؛ ويكون **متاحًا** عند عدم وجود أي منها.
+- **عضوية المشروع (Project membership):** `count_members.status='active'|'paused'` فقط. active = عضوية مفعلة بالمشروع، paused = العضوية موقوفة بالمشروع. قيد DB يمنع `removed` هنا.
+- **إزالة من العملية (Operation removal):** `count_session_team_members.status='removed'` مع `removed_at`. هذا سجل حدث على مستوى العملية وليس حالة حساب ولا حالة عضوية مشروع. صف `count_assignments` يحتفظ بالتاريخ ويصبح `paused`.
+- **الإكمال:** `count_assignments.status='done'` يعني إتمام العمل فقط، ولا يستخدم لإزالة الشخص من عملية.
 
-**Do not conflate these dimensions.** The generic operation label `statusName('active')` means `قيد التنفيذ`, not an active account. Use account- and membership-specific labels. Do not add reasons for absence/investigation/emergency to the main account grid.
+## 2. Role contract
 
-## 2. Role rules
+- Counter / مسؤول الجرد: exact active project role `role_key='counter'` plus `count.entry.create` + `app.counter.access`.
+- Supervisor / مشرف الجرد: exact active project role `role_key='supervisor'` plus `app.supervisor.access`, `team.manage`, `operation.read`.
+- Auditor/custom/client/other roles cannot masquerade as Counter/Supervisor through overlapping permissions.
+- A paused account cannot write Counter entries even if an active project membership row exists.
 
-- **مسؤول الجرد / Counter:** exact active project role `role_key='counter'` + `count.entry.create` + `app.counter.access`.
-- **مشرف الجرد / Supervisor:** exact active project role `role_key='supervisor'` + `app.supervisor.access` + `team.manage` + `operation.read`.
-- Other roles cannot impersonate Counter/Supervisor through overlapping permissions.
-- Active Recount tasks on open operations count as busy. A Counter working in the same operation may take Recount work there; another open operation blocks the account.
+## 3. Operation release semantics
 
-## 3. UI and data footprint
+- `count_rotate_session_member(... p_action='remove')`: pauses every selected assignment slice, sets the matching operation-team snapshot to `removed` + `removed_at`, and preserves count history.
+- Owner Users Manage action `release_from_operations` calls Edge Function `counting-provision-member`, which calls the atomic DB RPC `count_release_member_from_project_operations(project_id,member_id)`.
+- The atomic RPC pauses all Counter assignments in open operations in the selected project, marks active operation snapshots removed, clears Supervisor links, and releases open Recount tasks by setting `assigned_member_id=NULL`, `status='pending'`. It retains task rows and count-entry history.
+- The release RPC does not update `count_user_accounts` or `count_members`. After release it calculates the user's global remaining work in all other projects: active account + no other open work = `available`; remaining work = `busy`; paused account = `not_applicable`.
+- Recount task assignment is separate from new-operation availability: a Counter assigned to the current operation may be assigned Recount work in that same operation, while any other open operation blocks them.
 
-- Owner account grid: six columns — name, email, role, account state, availability, manage.
-- Project membership grid: five columns — name, email, role, membership state, manage.
-- Application links and detailed project membership information are shown inside the Manage dialog, not repeated in each row.
-- `removed` is displayed as **غير مرتبطة بهذا المشروع**. It is not displayed as متاح or موقوف.
-- Removing a Counter pauses all active location slices and preserves count history. Recount tasks are displayed separately; do not pass them through the main Counter pause RPC.
-- No new reason/narrative columns or fields are required.
+## 4. Applied Staging migrations
 
-## 4. Staging database
+| Version | Migration |
+|---|---|
+| `20261225001043` | `countflow_single_active_operation_assignment_v1` |
+| `20261225002245` | `countflow_member_directory_operation_availability_v1` |
+| `20261225110205` | `countflow_operation_availability_role_contract_v1` |
+| `20261225111022` | `countflow_counter_write_active_account_guard_v1` |
+| `20261225112600` | `countflow_recount_assignment_role_availability_guard_v1` |
+| `20261225162633` | `countflow_account_membership_assignment_semantics_v2` |
+| `20261225163312` | `countflow_removed_operation_state_contract_v3` |
+| `20261225163652` | `countflow_atomic_member_release_from_operations_v1` |
+| `20261225164544` | `countflow_account_operation_status_final_contract_v4` |
+| `20261225165538` | `countflow_release_returns_global_operational_availability_v1` |
 
-Applied function-definition migrations:
-- `20261225110205_countflow_operation_availability_role_contract_v1`
-- `20261225111022_countflow_counter_write_active_account_guard_v1`
-- `20261225112600_countflow_recount_assignment_role_availability_guard_v1`
+The final v4 migration enforces the `count_members` check constraint to `active/paused` and includes exact live definitions for 17 role/availability/release functions. v5 corrects the return payload so release never reports globally available while work remains in another project. No table or column was added for account availability.
 
-Latest read-only counts: 6 active account profiles, 0 stopped; 3 active memberships, 6 removed, 0 paused; 0 active main assignments; 0 active Recount tasks; 2 open operations.
+## 5. Staging cleanup and post-cleanup counts
 
-No account, membership, assignment, or count-entry rows were changed by these migrations or the UI/documentation cleanup. Read-only inspection did not identify persistent incorrect account rows requiring deletion.
+### QA_P3 Owner Cockpit
+The test operation, test count entry, expected balance, product, two locations and QA membership were removed in dependency-safe order. The project row remains as `أرشيف QA_P3 Owner Cockpit` with `status='archived'`; physical project deletion is blocked by the audit-history reference/trigger, so the audit guard was not disabled.
+- Remaining QA_P3 sessions: 0
+- Locations/products/memberships: 0
+- Count entries/expected balances: 0
+- Audit rows retained: 6
 
-## 5. Latest verification
+### Six test Auth identities
+Six clearly named `countflow...@rawaea.com` identities were verified to have no assignments, entries, recount work, devices, presence, or other operational dependents. Their CountFlow `count_members` and `count_user_accounts` rows were deleted to remove test users from the application directory.
+- Auth identities preserved: 6
+- Auth sessions preserved: 19
+- Pre-existing user audit rows preserved: 8
+- No CountFlow profiles or memberships remain for these identities.
+They cannot enter a project in CountFlow because they have no application profile or project membership. They were not hard-deleted from Auth.
 
-- Application/test HEAD: `58fb3015be351415cd621604cbde5cc1581fae30`.
-- Both CountFlow workflows on that commit passed source validation, application-script/XLSX checks, Pages build validation, Playwright discovery, and Chromium setup.
-- Counter workflow unit/source-contract tests: **PASS**.
-- Public production Browser E2E and Counter Browser E2E: **IN PROGRESS** at the latest check; no failed step was reported yet. Do not call E2E green until both finish and results are inspected.
-- Real authenticated Owner/Supervisor acceptance: NOT RUN. Golden QA: NOT RUN.
+### Current Staging data snapshot
+| Measure | Value |
+|---|---:|
+| `count_user_accounts` rows (active / paused) | 0 / 0 |
+| Active project memberships | 2 (platform owner only) |
+| Paused project memberships | 0 |
+| Legacy `count_members.status='removed'` | 0 |
+| Active main assignments | 0 |
+| Paused main assignments | 0 |
+| Operation team snapshots marked removed | 0 |
+| Active Recount tasks | 0 |
+| Open operations | 1 |
+| Count entries | 0 |
 
-## 6. Handover
+The platform owner has two legitimate active project membership rows and intentionally no `count_user_accounts` profile; do not fabricate one.
+
+## 6. Code changes prepared for main
+
+The final source/test bundle is being committed to `main` after this handover update:
+- `countflow-admin.html`: active-only membership pickers, explicit operation-release control, distinct account vs availability labels, and cross-project global availability result messaging.
+- `functions/counting-provision-member/index.ts`: `release_from_operations` delegates to the atomic DB RPC; JWT verification is on.
+- `tests/unit/countflow-quality.test.mjs`: final account/membership/availability/release contract.
+- `tests/e2e/smoke.spec.ts`: account stopped vs active membership, operation removed snapshot, and release preservation cases.
+- Database migration SQL files v4 and v5.
+- `Reports/00_TAKEOVER_CARD.md`, this file, and the final execution report.
+- Staging Edge Function `counting-provision-member`: version **18**, ACTIVE, `verify_jwt=true`.
+
+## 7. Validation state
+
+- Staging v4/v5 migrations applied and migration ledger verified.
+- `count_members` constraint verified as active/paused only.
+- Release RPC dry-run executed with Owner JWT claim inside an explicit `ROLLBACK`; no test operation or data was committed.
+- Cleanup dependency checks returned zero dependent operational rows before deleting the six test application profiles/memberships.
+- Post-cleanup readback confirms the table counts above.
+- Latest source bundle is not yet on `main`; CI must be triggered after the source commit. Both CountFlow quality workflows and Browser E2E results must be inspected before closure.
+- Real authenticated Owner/Supervisor visual acceptance: NOT RUN.
+- Golden QA: NOT RUN.
+
+## 8. Handover rules
 
 1. Read this file and §0 of `Reports/00_TAKEOVER_CARD.md` first.
-2. `main` actual HEAD is code truth.
-3. Historical status notes are in Git history and phase reports; this file intentionally contains only the current contract, verified staging state, and next test gate.
-4. Do not delete count entries or assignment history as part of documentation cleanup.
+2. Actual `main` commit is the only code truth.
+3. `count_members.status='removed'` is invalid; do not reintroduce it.
+4. Never conflate account `نشط/موقوف` with operational `متاح/مشغول`.
+5. `removed` belongs only to operation-level removal history; count entries and audit history are preserved.

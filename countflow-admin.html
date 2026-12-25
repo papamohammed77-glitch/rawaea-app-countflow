@@ -1376,10 +1376,10 @@ const TAB_PRIMARY_FOR_VIEW=Object.freeze({
  }
  
  function clearProjectViews(){state.products=[];state.productTotal=0;state.productQuery='';state.productScrollTop=0;state.members=[];state.locations=[];state.sessions=[];state.productPage=1;state.productImportRows=[];state.productImportRowCount=0;state.productImportMapping={};state.productImportMappingId=null;if($('productImportHistory'))$('productImportHistory').innerHTML='<div class="empty">اختر تكليفاً لعرض سجل الاستيراد.</div>';if($('productImportDetails'))$('productImportDetails').innerHTML='';['itemsTable','memberTable','locationTable','sessionTable','auditTable','recentSessions'].forEach(id=>{if($(id))$(id).innerHTML='<div class="empty">سجّل أو اختر تكليفاً لعرض البيانات.</div>';});if($('projectSummary'))$('projectSummary').textContent='لا يوجد تكليف محدد.';}
-function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'قيد التنفيذ',ready:'جاهز',completed:'مكتمل',paused:'متوقف مؤقتاً',review:'قيد المراجعة',planned:'مخطط',draft:'مسودة',closed:'مغلق',archived:'مؤرشف',cancelled:'ملغى',removed:'موقوف',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',dismissed:'مستبعد',committed:'تم الاعتماد',committing:'قيد الاعتماد',failed:'لم يكتمل',processing:'جارٍ الفحص',staged:'قيد الفحص',pending:'بانتظار الاعتماد',assigned:'مسند',in_progress:'قيد التنفيذ',online:'متصل',idle:'غير نشط',offline:'غير متصل',revoked:'موقوف',waived:'تم التجاوز بتوثيق',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',info:'معلومات',computed:'تم الاحتساب',approved:'معتمد',matched:'متطابق',variance:'يوجد فرق',uncounted:'غير معدود',unexpected:'غير متوقع',no_baseline:'لا يوجد رصيد متوقع',not_started:'لم يبدأ العد',complete:'مكتمل','نشط':'نشط','موقوف':'موقوف'};return labels[key]||'غير محدد';}
+function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'قيد التنفيذ',ready:'جاهز',completed:'مكتمل',paused:'متوقف مؤقتاً',review:'قيد المراجعة',planned:'مخطط',draft:'مسودة',closed:'مغلق',archived:'مؤرشف',cancelled:'ملغى',removed:'أزيل من العملية',open:'مفتوح',acknowledged:'تم الاطلاع',resolved:'تم الحل',dismissed:'مستبعد',committed:'تم الاعتماد',committing:'قيد الاعتماد',failed:'لم يكتمل',processing:'جارٍ الفحص',staged:'قيد الفحص',pending:'بانتظار الاعتماد',assigned:'مسند',in_progress:'قيد التنفيذ',online:'متصل',idle:'غير نشط',offline:'غير متصل',revoked:'موقوف',waived:'تم التجاوز بتوثيق',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',info:'معلومات',computed:'تم الاحتساب',approved:'معتمد',matched:'متطابق',variance:'يوجد فرق',uncounted:'غير معدود',unexpected:'غير متوقع',no_baseline:'لا يوجد رصيد متوقع',not_started:'لم يبدأ العد',complete:'مكتمل','نشط':'نشط','موقوف':'موقوف'};return labels[key]||'غير محدد';}
   function accountStatusName(status){return status==='active'?'نشط':status==='paused'?'موقوف':'غير محدد';}
   function accountStatusPill(status){return '<span class="pill '+(status==='active'?'ok':'off')+'">'+accountStatusName(status)+'</span>';}
-  function membershipStatusName(status){return status==='active'?'مرتبطة':status==='paused'?'موقوفة بالمشروع':status==='removed'?'غير مرتبطة بالمشروع':'غير محددة';}
+  function membershipStatusName(status){return status==='active'?'مرتبطة':status==='paused'?'موقوفة بالمشروع':status==='removed'?'حالة عضوية غير صالحة':'غير محددة';}
   function membershipStatusPill(status){return '<span class="pill '+(status==='active'?'ok':status==='paused'?'off':'muted')+'">'+membershipStatusName(status)+'</span>';}
   function locationTypeName(s){return ({site:'موقع',store:'متجر',warehouse:'مستودع',department:'قسم',zone:'منطقة',aisle:'ممر',shelf:'رف',bin:'خانة',role:'موقع مخصص',branch:'فرع',other:'موقع آخر'})[String(s||'').toLowerCase()]||'موقع مخصص';}
   function statusPill(s){const key=String(s||'').toLowerCase(),cls=['active','ready','completed','committed','resolved','online','approved','matched','نشط'].includes(key)?'ok':['paused','review','planned','draft','pending','committing','open','processing','staged','assigned','in_progress','idle','critical','high','medium','computed','variance'].includes(key)?'warn':['closed','archived','cancelled','removed','failed','dismissed','revoked','offline','low','uncounted','unexpected','موقوف'].includes(key)?'off':'';return '<span class="pill '+cls+'">'+esc(statusName(key))+'</span>';}
@@ -1523,12 +1523,12 @@ function renderProductImportSessions(){
  function memberDirectoryRecord(member){return (state.allMembers||[]).find(row=>row.id===member?.id)||member||null;}
  function memberHasOperationAvailability(member){const full=memberDirectoryRecord(member);return Boolean(full&&Array.isArray(full.application_permissions)&&full.application_permissions.includes('count.operation.assignable'));}
  function memberHasCounterRole(member){
-  const full=memberDirectoryRecord(member);if(!full||!['active','removed'].includes(full.status))return false;
+  const full=memberDirectoryRecord(member);if(!full||full.status!=='active')return false;
   const role=(state.roles||[]).find(row=>row.id===full.role_id),grants=state.rolePermissions?.get(full.role_id),permissions=new Set(full.application_permissions||[]);
   return Boolean(role&&role.scope==='project'&&role.is_active===true&&role.role_key==='counter'&&grants instanceof Set&&grants.has('count.entry.create')&&permissions.has('app.counter.access'));
  }
  function memberHasSupervisorRole(member){
-  const full=memberDirectoryRecord(member);if(!full||!['active','removed'].includes(full.status))return false;
+  const full=memberDirectoryRecord(member);if(!full||full.status!=='active')return false;
   const role=(state.roles||[]).find(row=>row.id===full.role_id),permissions=new Set(full.application_permissions||[]);
   return Boolean(role&&role.scope==='project'&&role.is_active===true&&role.role_key==='supervisor'&&permissions.has('app.supervisor.access')&&permissions.has('team.manage')&&permissions.has('operation.read'));
  }
@@ -1727,7 +1727,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   const account=(state.allAccounts||[]).find(row=>row.user_id===member.user_id);
   if(account&&account.status!=='active')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة الحساب: موقوف. أعد تفعيل الحساب قبل إسناده إلى عملية.</p></section>';
   if(member.status==='paused')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة العضوية: موقوفة في هذا المشروع. أعد تفعيل العضوية قبل الإسناد.</p></section>';
-  if(!['active','removed'].includes(member.status))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">العضوية غير مرتبطة بحالة تسمح بالإسناد في هذا المشروع.</p></section>';
+  if(member.status!=='active')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">العضوية موقوفة في هذا المشروع. أعد تفعيلها قبل الإسناد.</p></section>';
   const isSupervisor=memberHasSupervisorRole(member),isCounter=memberHasCounterRole(member);
   if(!isSupervisor&&!isCounter)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">غير مؤهل: يلزم دور مشرف جرد بصلاحياته الكاملة، أو دور مسؤول جرد يتيح تطبيق العد وتسجيل الكميات.</p></section>';
   if(!memberHasOperationAvailability(member))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة الحساب: نشط. الإتاحة: مشغول بإسناد أو مهمة جرد مفتوحة؛ لا يمكن إسناده إلى عملية ثانية.</p></section>';
@@ -1740,7 +1740,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
  async function assignUserMembershipToOperation(memberId,sessionId){
   const member=(state.allMembers||[]).find(row=>row.id===memberId),session=(state.allSessions||[]).find(row=>row.id===sessionId);
   if(!member||!session||member.project_id!==session.project_id||!OPEN_OPERATION_STATES.has(session.status))throw new Error('MEMBER_OR_OPEN_OPERATION_NOT_FOUND');
-  if(!['active','removed'].includes(member.status)||getAccountOpenOperationAssignments(member.user_id).length||!memberHasOperationAvailability(member))throw new Error('ACCOUNT_OR_MEMBERSHIP_NOT_AVAILABLE');
+  if(member.status!=='active'||getAccountOpenOperationAssignments(member.user_id).length||!memberHasOperationAvailability(member))throw new Error('ACCOUNT_OR_MEMBERSHIP_NOT_AVAILABLE');
   if(memberHasSupervisorRole(member)){
    if(!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_PERMISSION_REQUIRED');
    const {error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:member.id});if(error)throw error;notify('تم إسناد مشرف الجرد إلى العملية.');
@@ -1763,7 +1763,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    if(!assignments.length)throw new Error('ACTIVE_ASSIGNMENT_NOT_FOUND');
    const locations=[...new Set(assignments.map(row=>row.location_id||null))];
    for(const assignedLocationId of locations){
-    const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:member.id,p_location_id:assignedLocationId,p_action:'pause',p_replacement_member_id:null});
+    const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:member.id,p_location_id:assignedLocationId,p_action:'remove',p_replacement_member_id:null});
     if(error)throw error;
    }
    notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');
@@ -1824,8 +1824,8 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    renderAccountDirectory();return;
   }
   if(filter){
-   filter.innerHTML='<option value="">كل حالات العضوية</option><option value="active">عضوية مرتبطة</option><option value="paused">عضوية موقوفة</option><option value="removed">غير مرتبطة بالمشروع</option>';
-   if(['active','paused','removed'].includes(currentStatus))filter.value=currentStatus;
+   filter.innerHTML='<option value="">كل حالات العضوية</option><option value="active">عضوية نشطة</option><option value="paused">عضوية موقوفة بالمشروع</option>';
+   if(['active','paused'].includes(currentStatus))filter.value=currentStatus;
   }
   const all=state.allMembers||[],q=$('memberSearch')?.value.trim().toLowerCase()||'',projectFilter=$('memberProjectFilter')?.value||'',statusFilter=filter?.value||'';
   $('memberTotalCount').textContent=all.length;$('memberActiveCount').textContent=all.filter(x=>x.status==='active').length;$('memberPausedCount').textContent=all.filter(x=>x.status==='paused').length;
@@ -1862,23 +1862,35 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   }
   if(target&&typeof target.focus==='function')target.focus({preventScroll:true});
  }
- async function unlinkMembership(memberId,projectId){
+ async function releaseMemberFromOperations(memberId,projectId){
   const member=(state.allMembers||[]).find(row=>row.id===memberId&&row.project_id===projectId);
   if(!member)return notify('تعذر العثور على عضوية المشروع المحددة.',true);
-  if(!(state.platformOwner||state.memberManageProjects?.has(projectId)))return notify('لا تملك صلاحية إزالة إسناد هذه العضوية.',true);
-  if(member.user_id===state.user?.id)return notify('لا يمكن فك ربط عضويتك الحالية.',true);
-  if(member.status==='removed')return notify('هذه العضوية غير مرتبطة بهذا المشروع بالفعل.');
-  const confirmed=await confirmAction('سيتم فصل العضوية عن هذا المشروع. لن تتغير حالة الحساب، وسيبقى سجل الجرد محفوظاً. متابعة؟',{title:'تأكيد فصل العضوية',confirmText:'فصل العضوية'});
+  if(!(state.platformOwner||state.memberManageProjects?.has(projectId)))return notify('لا تملك صلاحية تحرير المستخدم من عمليات المشروع.',true);
+  if(member.user_id===state.user?.id)return notify('لا يمكن تحرير حسابك الحالي من عملياته بهذه الطريقة.',true);
+  if(!['active','paused'].includes(member.status))return notify('العضوية ليست في حالة تسمح بتحرير الإسنادات.',true);
+  const confirmed=await confirmAction(
+   'سيتم تحرير المستخدم من جميع العمليات المفتوحة في هذا المشروع. ستبقى حالة الحساب وعضوية المشروع كما هما، وتُحفظ سجلات العد ومهام إعادة العد.',
+   {title:'تحرير المستخدم من العمليات',confirmText:'تحرير من العمليات'}
+  );
   if(!confirmed){restoreUserManageFocus();return false;}
   try{
-   const {data,error}=await db.functions.invoke('counting-provision-member',{body:{action:'unlink_membership',project_id:projectId,member_id:memberId}});
+   const {data,error}=await db.functions.invoke('counting-provision-member',{body:{action:'release_from_operations',project_id:projectId,member_id:memberId}});
    if(error)throw error;
-   if(!(data?.ok === true && (data.assignments_updated >= 0 || data.member_status === 'active')))throw new Error(data?.error||'لم يؤكد الخادم إزالة الإسناد.');
+   if(data?.ok!==true)throw new Error(data?.error||'لم يؤكد الخادم تحرير المستخدم من العمليات.');
    await reloadMemberViews(projectId);
-   notify('تم فصل العضوية عن المشروع. حالة الحساب مستقلة عن الارتباط بالمشروع.');
+   await loadGlobalOperations();
+   const availability=data?.availability_after_release;
+   const message=availability==='available'
+    ?'تم تحرير المستخدم من العمليات المفتوحة، وحالته التشغيلية الآن متاح.'
+    :availability==='busy'
+      ?'تم تحرير المستخدم من عمليات هذا المشروع، لكنه ما زال مشغولاً بإسناد مفتوح في مشروع آخر.'
+      :availability==='not_applicable'
+        ?'تم تحرير المستخدم من العمليات، لكن الحساب موقوف ولا يمكن تكليفه حالياً.'
+        :'تم تحرير المستخدم من العمليات المفتوحة في هذا المشروع؛ الإتاحة تُحسب من بقية الإسنادات المفتوحة.';
+   notify(message);
    restoreUserManageFocus();
    return true;
-  }catch(error){fail('تعذر فك ربط العضوية',error);restoreUserManageFocus();return false;}
+  }catch(error){fail('تعذر تحرير المستخدم من العمليات',error);restoreUserManageFocus();return false;}
  }
  async function openUserManageDialog(entityType,entityId,trigger){
   const ownerView=entityType==='account';
@@ -1905,8 +1917,8 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    const membershipCards=memberships.length?memberships.map(member=>{
     const project=state.projects.find(row=>row.id===member.project_id);
     const assignment=assignments.find(row=>row.project_id===member.project_id)||{};
-    const canManage=!isSelf&&member.status!=='removed';
-    const memberActions=canManage?'<div class="cf-user-manage-membership-actions"><button type="button" class="soft" data-manage-action="member-status" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">'+(member.status==='active'?'إيقاف العضوية':'إعادة تفعيل')+'</button><button type="button" class="soft" data-manage-action="reset-member-password" data-member-id="'+esc(member.id)+'">كلمة المرور</button><button type="button" class="danger" data-manage-action="unlink-membership" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">إزالة الإسناد</button></div>':'<span class="muted">'+(member.status==='removed'?'غير مرتبطة بهذا المشروع':'لا تتوفر إجراءات على هذه العضوية')+'</span>';
+    const canManage=!isSelf;
+    const memberActions=canManage?'<div class="cf-user-manage-membership-actions"><button type="button" class="soft" data-manage-action="member-status" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">'+(member.status==='active'?'إيقاف العضوية':'إعادة تفعيل')+'</button><button type="button" class="soft" data-manage-action="reset-member-password" data-member-id="'+esc(member.id)+'">كلمة المرور</button><button type="button" class="danger" data-manage-action="release-from-operations" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">تحرير من العمليات</button></div>':'<span class="muted">'+(member.status==='removed'?'حالة عضوية غير صالحة':'لا تتوفر إجراءات على هذه العضوية')+'</span>';
     return '<section class="cf-user-manage-membership"><div><b>'+esc(project?.name||assignment.project_name||'مشروع')+'</b><span class="sub">'+esc(project?.code||assignment.project_code||'')+' · '+esc(member.role_name||roleName(member.role,member.role_id))+' · '+esc(membershipStatusName(member.status))+' · '+Number(assignment.operation_count||0)+' عملية</span></div>'+memberActions+renderUserMembershipOperationControls(member)+'</section>';
    }).join(''):'<p class="muted">لا توجد عضويات مشاريع مرتبطة بهذا الحساب.</p>';
    const accountActions=account.missingAccountProfile?'<p class="muted">هذه الهوية لديها عضويات تشغيلية ظاهرة، لكن ملف الحساب غير موجود في دليل الحسابات. يمكنك إدارة الإسناد من العضوية دون إنشاء حساب أو تغيير هويتها.</p>':!isSelf?'<div class="cf-user-manage-action-row"><button type="button" class="soft" data-manage-action="edit-account-name">تعديل الاسم</button><button type="button" class="soft" data-manage-action="attach-project">ربط بمشروع</button><button type="button" class="soft" data-manage-action="reset-account-password">كلمة المرور</button><button type="button" class="'+(account.status==='active'?'danger':'soft')+'" data-manage-action="account-status">'+(account.status==='active'?'إيقاف الحساب':'إعادة تفعيل')+'</button></div>':'<p class="muted">هذا هو حساب مالك المنصة؛ بياناته الحساسة محمية من التعديل من دليل المستخدمين.</p>';
@@ -1916,13 +1928,13 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    const member=(state.allMembers||[]).find(row=>row.id===entityId);
    if(!member)return notify('العضوية غير موجودة ضمن نطاق البيانات المحملة.',true);
    const project=state.projects.find(row=>row.id===member.project_id);
-   const canManage=Boolean(state.memberManageProjects?.has(member.project_id)&&member.user_id!==state.user?.id&&member.status!=='removed');
+   const canManage=Boolean(state.memberManageProjects?.has(member.project_id)&&member.user_id!==state.user?.id);
    if(!canManage)return notify('لا تملك صلاحية إدارة هذه العضوية.',true);
    const allowedRoles=(state.roles||[]).filter(role=>role.scope==='project'&&role.is_active&&(role.is_system||role.client_id===project?.client_id));
    const roleOptions=allowedRoles.map(role=>'<option value="'+esc(role.id)+'" '+(role.id===member.role_id?'selected':'')+'>'+esc(role.name)+'</option>').join('');
    const roleAction=allowedRoles.length?'<div class="cf-user-manage-action-row"><select class="swal2-select" data-manage-role>'+roleOptions+'</select><button type="button" class="soft" data-manage-action="save-member-role" data-member-id="'+esc(member.id)+'">حفظ الدور</button></div>':'';
    title='إدارة العضوية';
-   html='<div class="cf-user-manage-content" dir="rtl"><div class="cf-user-manage-summary"><div><span class="muted">الاسم</span><strong>'+esc(member.display_name||'—')+'</strong></div><div><span class="muted">البريد الإلكتروني</span><strong>'+esc(member.email||'—')+'</strong></div><div><span class="muted">اسم الدخول</span><strong>'+esc(member.username||'—')+'</strong></div><div><span class="muted">المشروع</span><strong>'+esc(project?.name||'—')+' · '+esc(project?.code||'')+'</strong></div><div><span class="muted">الدور</span><strong>'+esc(member.role_name||roleName(member.role,member.role_id))+'</strong></div><div><span class="muted">حالة العضوية</span>'+membershipStatusPill(member.status)+'</div><div class="cf-user-manage-apps"><span class="muted">التطبيقات</span><div>'+accountAppLinks({application_permissions:member.application_permissions||[]})+'</div></div></div><section class="cf-user-manage-section"><h4>إجراءات العضوية</h4><div class="cf-user-manage-action-row"><button type="button" class="soft" data-manage-action="edit-member" data-member-id="'+esc(member.id)+'">تعديل الاسم</button><button type="button" class="soft" data-manage-action="reset-member-password" data-member-id="'+esc(member.id)+'">كلمة المرور</button><button type="button" class="'+(member.status==='active'?'danger':'soft')+'" data-manage-action="member-status" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">'+(member.status==='active'?'إيقاف العضوية':'إعادة تفعيل')+'</button><button type="button" class="danger" data-manage-action="unlink-membership" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">إزالة الإسناد</button></div>'+roleAction+'</section>'+renderUserMembershipOperationControls(member)+'</div>';
+   html='<div class="cf-user-manage-content" dir="rtl"><div class="cf-user-manage-summary"><div><span class="muted">الاسم</span><strong>'+esc(member.display_name||'—')+'</strong></div><div><span class="muted">البريد الإلكتروني</span><strong>'+esc(member.email||'—')+'</strong></div><div><span class="muted">اسم الدخول</span><strong>'+esc(member.username||'—')+'</strong></div><div><span class="muted">المشروع</span><strong>'+esc(project?.name||'—')+' · '+esc(project?.code||'')+'</strong></div><div><span class="muted">الدور</span><strong>'+esc(member.role_name||roleName(member.role,member.role_id))+'</strong></div><div><span class="muted">حالة العضوية</span>'+membershipStatusPill(member.status)+'</div><div class="cf-user-manage-apps"><span class="muted">التطبيقات</span><div>'+accountAppLinks({application_permissions:member.application_permissions||[]})+'</div></div></div><section class="cf-user-manage-section"><h4>إجراءات العضوية</h4><div class="cf-user-manage-action-row"><button type="button" class="soft" data-manage-action="edit-member" data-member-id="'+esc(member.id)+'">تعديل الاسم</button><button type="button" class="soft" data-manage-action="reset-member-password" data-member-id="'+esc(member.id)+'">كلمة المرور</button><button type="button" class="'+(member.status==='active'?'danger':'soft')+'" data-manage-action="member-status" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">'+(member.status==='active'?'إيقاف العضوية':'إعادة تفعيل')+'</button><button type="button" class="danger" data-manage-action="release-from-operations" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">تحرير من العمليات</button></div>'+roleAction+'</section>'+renderUserMembershipOperationControls(member)+'</div>';
   }
   userManageFocusTarget=trigger||document.activeElement;
   userManageFocusIdentity={type:entityType,id:entityId};
@@ -1951,7 +1963,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
       const selectedRole=popup.querySelector('[data-manage-role]')?.value||'';
       return runAfterClose(()=>saveMemberRole(memberId,selectedRole));
      }
-     if(action==='unlink-membership')return runAfterClose(()=>unlinkMembership(memberId,projectId));
+     if(action==='release-from-operations')return runAfterClose(()=>releaseMemberFromOperations(memberId,projectId));
      if(action==='assign-operation'){
       const sessionId=popup.querySelector('[data-member-operation-select="'+memberId+'"]')?.value||'';
       return runAfterClose(()=>assignUserMembershipToOperation(memberId,sessionId));
@@ -3274,7 +3286,7 @@ async function commitClientCatalogImport(){
   for(const account of accountRows){
    if(account.status==='active')accountCounts.active++;else if(account.status==='paused')accountCounts.paused++;else accountCounts.other++;
    const assignments=Array.isArray(account.project_assignments)?account.project_assignments:[];
-   const visibleMemberships=assignments.filter(item=>businessProjectIds.has(item.project_id)&&item.membership_status!=='removed');
+   const visibleMemberships=assignments.filter(item=>businessProjectIds.has(item.project_id));
    if(visibleMemberships.length)accountCounts.withProjectMembership++;else accountCounts.withoutProjectMembership++;
   }
   const eligibleMembershipById=new Map(),people=new Map();
@@ -3338,8 +3350,8 @@ async function commitClientCatalogImport(){
   for(const account of accountRows){
    if(!account.user_id||globalPeople.has(account.user_id))continue;
    const associations=Array.isArray(account.project_assignments)?account.project_assignments:[];
-   const hasBusinessMembership=associations.some(item=>businessProjectIds.has(item.project_id)&&item.membership_status!=='removed');
-   const hasQaOnlyMembership=!hasBusinessMembership&&associations.some(item=>excludedQaProjectIds.has(item.project_id)&&item.membership_status!=='removed');
+   const hasBusinessMembership=associations.some(item=>businessProjectIds.has(item.project_id));
+   const hasQaOnlyMembership=!hasBusinessMembership&&associations.some(item=>excludedQaProjectIds.has(item.project_id));
    if(hasQaOnlyMembership)continue;
    if(account.status!=='active'&&account.status!=='paused')continue;
    globalPeople.set(account.user_id,{id:account.user_id,active:account.status==='active',paused:account.status==='paused',accountOnly:true});
@@ -4409,7 +4421,7 @@ function operationEditFormatLocalDate(value){
 }
 function operationEditCounterCandidateEmptyMessage(projectId,query=''){
  const members=(state.allMembers||[]).filter(member=>member.project_id===projectId);
- const accountActiveMembers=members.filter(member=>['active','removed'].includes(member.status));
+ const accountActiveMembers=members.filter(member=>member.status==='active');
  const eligible=accountActiveMembers.filter(memberHasCounterRole),available=eligible.filter(memberHasOperationAvailability);
  if(!members.length)return 'لا توجد عضويات في هذا المشروع.';
  if(!accountActiveMembers.length)return 'لا يوجد مستخدم نشط بعضوية متاحة؛ الحسابات الموقوفة أو العضويات الموقوفة لا تظهر للإسناد.';
@@ -4458,7 +4470,7 @@ async function operationEditRemoveCounter(memberId){
  if(!assignments.length)throw new Error('SESSION_MEMBER_ASSIGNMENT_NOT_FOUND');
  const locations=[...new Set(assignments.map(item=>item.location_id||null))];
  for(const locationId of locations){
-  const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,p_action:'pause',p_replacement_member_id:null});
+  const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,p_action:'remove',p_replacement_member_id:null});
   if(error)throw error;
  }
  notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');await loadGlobalOperations();
@@ -4488,7 +4500,7 @@ function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,m
   });
   if(!visible.length){
    const projectId=state.operationEditSession?.project_id||state.selectedSession?.project_id;
-   const members=(state.allMembers||[]).filter(member=>member.project_id===projectId),accountActiveMembers=members.filter(member=>['active','removed'].includes(member.status));
+   const members=(state.allMembers||[]).filter(member=>member.project_id===projectId),accountActiveMembers=members.filter(member=>member.status==='active');
    const eligible=accountActiveMembers.filter(memberHasSupervisorRole),available=eligible.filter(memberHasOperationAvailability);
    const emptyMessage=selectId!=='operationEditSupervisor'||query?'لا توجد نتائج مطابقة لعبارة البحث.':
     !members.length?'لا توجد عضويات في هذا المشروع.':

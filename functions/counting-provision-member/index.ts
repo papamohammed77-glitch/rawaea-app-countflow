@@ -224,7 +224,7 @@ Deno.serve(async (req) => {
       if (targetError || !target) return reply({ error: "MEMBER_NOT_FOUND" }, 404);
       if (target.user_id === authData.user.id) return reply({ error: "CANNOT_CHANGE_OWN_MEMBERSHIP_STATUS" }, 409);
       if (target.user_id === ownerUserId) return reply({ error: "PLATFORM_OWNER_PROTECTED" }, 409);
-      if (target.status === "removed") return reply({ error: "MEMBERSHIP_REMOVED" }, 409);
+      if (!["active", "paused"].includes(target.status)) return reply({ error: "INVALID_MEMBERSHIP_STATUS" }, 409);
       if (target.status === nextStatus) return reply({ ok: true, action, member_id: target.id, status: nextStatus, unchanged: true });
       if (target.status === "active" && nextStatus === "paused") {
         const supervisorCodes = ["app.admin.access", "app.supervisor.access", "team.manage", "operation.manage"];

@@ -5783,68 +5783,88 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   assert.match(admin,/data-manage-action="remove-operation-assignment"/);
 });
 
-test("LVE availability contract separates user activation from operation assignment and restores removed memberships only on assignment", () => {
+test("LVE separates account status, operational availability, project membership, and operation removal", () => {
   const admin=read("countflow-admin.html");
-  const migration=read("database/migrations/20261225110205_countflow_operation_availability_role_contract_v1.sql");
+  const edge=read("functions/counting-provision-member/index.ts");
   const e2e=read("tests/e2e/smoke.spec.ts");
+  const finalContract=read("database/migrations/20261225164544_countflow_account_operation_status_final_contract_v4.sql");
+  const globalAvailability=read("database/migrations/20261225165538_countflow_release_returns_global_operational_availability_v1.sql");
   const writeGuard=read("database/migrations/20261225111022_countflow_counter_write_active_account_guard_v1.sql");
-
-  assert.match(writeGuard,/counting_private\.is_countflow_account_active\(target_member\.user_id\)/);
-  assert.match(writeGuard,/target_role\.role_key='counter'/);
-  assert.match(admin,/role\.role_key==='counter'/);
-  assert.match(admin,/role\.role_key==='supervisor'/);
-  assert.match(admin,/\['active','removed'\]\.includes\(full\.status\)/);
-  assert.match(admin,/for\(const assignedLocationId of locations\)/);
-  assert.match(admin,/for\(const locationId of locations\)/);
-  assert.match(admin,/openAssignments=getAccountOpenOperationAssignments\(account\.user_id\)/);
-  assert.ok(admin.includes("accountStatusPill(account.status)"));
-  assert.ok(admin.includes("membershipStatusPill(member.status)"));
-  assert.ok(admin.includes("<th>حالة الحساب</th><th>الإتاحة</th><th>الإدارة</th>"));
-  assert.ok(admin.includes("كل حالات الحساب"));
-  assert.ok(admin.includes("كل حالات العضوية"));
-  assert.doesNotMatch(admin,/التطبيقات المسموحة.*المشاريع والعضويات.*الإتاحة/);
-  assert.doesNotMatch(admin,/!member\.user_id\|\|known\.has\(member\.user_id\)\|\|member\.status==='removed'/);
-  assert.match(admin,/status:'active',application_permissions:/);
-  assert.ok(admin.includes("member.status==='removed'?'غير مرتبطة بهذا المشروع'"));
-  assert.match(admin,/!\['active','removed'\]\.includes\(member\.status\)/);
-
-  assert.match(migration,/WHEN m\.status IN \('active','removed'\)/);
-  assert.match(migration,/target_member\.status IN \('active','removed'\)/);
-  assert.match(migration,/r\.role_key='counter'/);
-  assert.match(migration,/r\.role_key='supervisor'/);
-  assert.match(migration,/app\.counter\.access/);
-  assert.match(migration,/assigned_member\.user_id/);
-  const rotationStart=migration.indexOf("CREATE OR REPLACE FUNCTION public.count_rotate_session_member");
-  const supervisorStart=migration.indexOf("CREATE OR REPLACE FUNCTION public.count_set_session_supervisor",rotationStart);
-  const rotation=migration.slice(rotationStart,supervisorStart);
-  const pauseIndex=rotation.indexOf("IF p_action='pause' THEN");
-  const resumeIndex=rotation.indexOf("IF p_action='resume' THEN");
-  const roleGuardIndex=rotation.indexOf("r.role_key='counter'");
-  assert.ok(pauseIndex>=0 && resumeIndex>pauseIndex && roleGuardIndex>resumeIndex);
-  assert.doesNotMatch(rotation.slice(0,pauseIndex),/app\.counter\.access|role_key='counter'/);
-
-  assert.match(e2e,/QA_F2_SUPERVISOR[^\n]*status: "removed"/);
-  assert.match(e2e,/isLast\|\|serial==="001"\?"removed":"active"/);
-  assert.match(e2e,/QA_F2_AUDITOR/);
-  assert.match(e2e,/QA_F2_COUNTER_STOPPED/);
-  assert.match(e2e,/\["active","removed"\]\.includes\(member\.status\)/);
-  assert.match(e2e,/member\?\.status === "removed"\) member\.status = "active"/);
   const recountMigration=read("database/migrations/20261225112600_countflow_recount_assignment_role_availability_guard_v1.sql");
+
+  assert.ok(admin.includes("accountStatusPill(account.status)"));
+  assert.ok(admin.includes("memberHasOperationAvailability"));
+  assert.ok(admin.includes("full.status!=='active'"));
+  assert.ok(!admin.includes("!['active','removed'].includes(full.status)"));
+  assert.ok(admin.includes("account.status!=='active'"));
+  assert.ok(admin.includes("مشغول"));
+  assert.ok(admin.includes("متاح"));
+
+  assert.ok(finalContract.includes("CHECK (status = ANY (ARRAY['active'::text,'paused'::text]))"));
+  assert.ok(finalContract.includes("target_member.status='active'"));
+  assert.ok(!finalContract.includes("UPDATE public.count_members SET status='active'"));
+  assert.ok(admin.includes("عضوية موقوفة بالمشروع"));
+  assert.ok(!admin.includes('<option value="removed">'));
+
+  assert.ok(admin.includes("role.role_key==='counter'"));
+  assert.ok(admin.includes("role.role_key==='supervisor'"));
+  assert.ok(writeGuard.includes("counting_private.is_countflow_account_active(target_member.user_id)"));
+  assert.ok(writeGuard.includes("target_role.role_key='counter'"));
+  assert.ok(finalContract.includes("app.counter.access"));
+  assert.ok(finalContract.includes("app.supervisor.access"));
+  assert.ok(finalContract.includes("count_mission_team_remove_impl"));
+
+  assert.ok(admin.includes('data-manage-action="release-from-operations"'));
+  assert.ok(admin.includes("action:'release_from_operations'"));
+  assert.ok(admin.includes("p_action:'remove'"));
+  assert.ok(admin.includes("removed:'أزيل من العملية'"));
+  assert.ok(finalContract.includes("p_action NOT IN ('pause','remove','resume','replace')"));
+  assert.ok(finalContract.includes("SET status='removed',removed_at=now()"));
+  assert.ok(finalContract.includes("account_status_unchanged"));
+  assert.ok(finalContract.includes("project_membership_status_unchanged"));
+
+  const releaseStart=finalContract.indexOf("CREATE OR REPLACE FUNCTION public.count_release_member_from_project_operations");
+  const releaseEnd=finalContract.indexOf("\n$function$;",releaseStart);
+  const releaseFn=finalContract.slice(releaseStart,releaseEnd);
+  assert.ok(releaseStart>=0 && releaseEnd>releaseStart);
+  assert.match(releaseFn,/UPDATE public\.count_assignments a[\s\S]*SET status='paused'/);
+  assert.match(releaseFn,/UPDATE public\.count_session_team_members stm[\s\S]*SET status='removed'/);
+  assert.match(releaseFn,/UPDATE public\.count_recount_tasks rt[\s\S]*assigned_member_id=NULL/);
+  assert.doesNotMatch(releaseFn,/UPDATE public\.count_members/);
+  assert.doesNotMatch(releaseFn,/UPDATE public\.count_user_accounts/);
+
+  assert.ok(globalAvailability.includes("v_other_open_work boolean"));
+  assert.ok(globalAvailability.includes("FROM public.count_assignments"));
+  assert.ok(globalAvailability.includes("FROM public.count_recount_tasks"));
+  assert.ok(globalAvailability.includes("WHEN v_other_open_work THEN 'busy'"));
+  assert.ok(globalAvailability.includes("ELSE 'available'"));
+  assert.ok(globalAvailability.includes("WHEN v_account_status<>'active' THEN 'not_applicable'"));
+  assert.ok(admin.includes("availability==='busy'"));
+  assert.ok(admin.includes("availability==='available'"));
+
+  assert.ok(edge.includes('action === "release_from_operations"'));
+  assert.ok(edge.includes('count_release_member_from_project_operations'));
+  assert.ok(edge.includes("TEAM_MANAGE_PERMISSION_REQUIRED"));
+  assert.ok(!edge.includes("MEMBERSHIP_REMOVED"));
+
   assert.ok(admin.includes("state.allRecountTasks=recountTasks"));
-  assert.match(admin,/role_key:'recount'/);
-  assert.match(admin,/مشغول بإعادة عد/);
-  assert.match(admin,/function memberCanRecountInSession/);
-  assert.match(admin,/busyCounterOutside/);
+  assert.ok(admin.includes("function memberCanRecountInSession"));
   assert.ok(admin.includes("memberCanRecountInSession(member,session.id)"));
-  assert.match(admin,/count_recount_tasks/);
   assert.ok(recountMigration.includes("r.role_key='counter'"));
   assert.ok(recountMigration.includes("counter_permission.permission_code='app.counter.access'"));
-  assert.ok(recountMigration.includes("m.status IN ('active','removed')"));
-  assert.match(recountMigration,/RECOUNT_ASSIGNEE_ALREADY_BUSY/);
-  assert.match(e2e,/QA_F2_COUNTER_RECOUNT_BUSY/);
-  assert.match(e2e,/busyByRecount/);
+  assert.ok(recountMigration.includes("RECOUNT_ASSIGNEE_ALREADY_BUSY"));
 
+  assert.ok(e2e.includes('QA_F2_USER_STOPPED'));
+  assert.ok(e2e.includes('status:"paused",project_assignments:[]'));
+  assert.ok(e2e.includes('snapshot.status="removed";snapshot.removed_at'));
+  assert.ok(e2e.includes('action === "release_from_operations"'));
+  assert.ok(e2e.includes('member.released_from_operations'));
+  assert.ok(e2e.includes('expect(proof.account.status).toBe("active")'));
+  assert.ok(e2e.includes('expect(proof.member.status).toBe("active")'));
+  assert.ok(e2e.includes('status: "paused"'));
+  assert.ok(e2e.includes('status: "removed"'));
 });
+
 
 test("G8 Operations UX uses one merged assignment workspace and role-scoped controls", () => {
   const admin=read("countflow-admin.html");

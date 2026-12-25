@@ -5,19 +5,19 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT LIVE STATE — 2026-12-25 (AUTHORITATIVE):**
-- **حالة الحساب:** `نشط / موقوف`. Database: `count_user_accounts.status='active'/'paused'`. Active can be either available or busy.
-- **الإتاحة التشغيلية:** `متاح / مشغول`, computed from open Counter, Supervisor, or Recount assignments. It is not account state.
-- **العضوية بالمشروع:** `مرتبطة / موقوفة بالمشروع / غير مرتبطة بالمشروع`. `count_members.status='removed'` means unlinked from the project; it does not mean account stopped or automatically assignable.
-- Do not use operational `statusName('active')` for account state; use account/membership-specific labels.
-- Counter = exact `role_key='counter'` + `count.entry.create` + `app.counter.access`. Supervisor = exact `role_key='supervisor'` + `app.supervisor.access` + `team.manage` + `operation.read`.
-- Recount contributes to busy state. A Counter working in the same operation may receive Recount tasks in that operation; another open operation blocks them.
-- Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600`. Full migration names and read-only counts are in `CURRENT_STATE.md`.
-- Account directory is intentionally compact: Owner grid six columns; project membership grid five columns. App links and project details stay in Manage dialog. No absence/investigation reason fields are placed in the main grid.
-- `CURRENT_STATE.md` is now 61 lines, down from 8,892; historical log remains available in Git history and phase reports.
-- Latest code/test HEAD `58fb3015be351415cd621604cbde5cc1581fae30`: source validation, app/XLSX validation, Pages build, Playwright discovery and Chromium setup passed; Counter unit/source-contract tests passed. Public production E2E and Counter E2E are currently in progress. Do not mark E2E complete until both workflows finish and logs/results are reviewed.
-- Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
-- Current source and live verification: `CURRENT_STATE.md`. Cleanup evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
+**CURRENT LIVE STATE — 2026-12-25 (OWNER-DEFINED STATUS MODEL):**
+- **حالة الحساب:** `نشط / موقوف` — `count_user_accounts.status='active'/'paused'`. نشط يعني غير موقوف لأي سبب؛ موقوف يعني تم إيقافه مؤسسيًا/تشغيليًا. هذا مستقل عن الإسناد.
+- **الإتاحة التشغيلية:** `متاح / مشغول` — مشتقة من الإسنادات المفتوحة. الحساب النشط يكون مشغولًا إذا لديه إسناد Counter أو رابط Supervisor أو مهمة Recount نشطة؛ ويكون متاحًا إذا لم يبقَ له أي إسناد مفتوح في أي مشروع.
+- **عضوية المشروع:** `active / paused` فقط — `count_members.status`. لا توجد حالة `removed` لعضوية المشروع؛ قيد قاعدة البيانات يمنعها.
+- **removed:** إجراء/سجل إزالة من العملية فقط في `count_session_team_members.status='removed'` مع `removed_at`. الإسناد الأساسي يصبح `count_assignments.status='paused'`، وسجل العد محفوظ. لا يغيّر ذلك حساب المستخدم أو عضويته بالمشروع.
+- **تحرير شامل:** `count_release_member_from_project_operations` يحرر Counter/Supervisor/Recount من العمليات المفتوحة في المشروع، ويحفظ سجلات العد، ويعيد حساب الإتاحة عبر جميع المشاريع (متاح/مشغول) دون تغيير حالة الحساب أو العضوية.
+- **الأدوار:** Counter = `role_key='counter'` + `count.entry.create` + `app.counter.access`. Supervisor = `role_key='supervisor'` + `app.supervisor.access` + `team.manage` + `operation.read`.
+- **Edge Function:** `counting-provision-member` نشطة بالإصدار **18** و`verify_jwt=true`; إجراء `release_from_operations` يستدعي RPC التحرير الذري.
+- **ترحيلات Staging النهائية:** `20261225110205`, `20261225111022`, `20261225112600`, `20261225162633`, `20261225163312`, `20261225163652`, `20261225164544`, `20261225165538`. التفاصيل في `CURRENT_STATE.md`.
+- **تنظيف البيانات:** حُذفت سجلات QA_P3 التشغيلية وأُرشف المشروع؛ حُذفت ملفات CountFlow والعضويات لستة حسابات اختبار بلا بيانات تشغيلية تابعة. هويات Auth الست وجلساتها الـ19 وسجلات التدقيق السابقة محفوظة.
+- **بعد التنظيف:** 0 `count_user_accounts` rows، 2 عضوية نشطة (مالك المنصة)، 0 عضويات موقوفة، 0 عضويات `removed`، 0 إسنادات نشطة/موقوفة، 0 مهام Recount نشطة، عملية مفتوحة واحدة، و0 `count_entries`.
+- **المراجعة:** اختبار RPC التحرير نُفّذ داخل معاملة `ROLLBACK` فقط؛ لا يوجد قبول بصري مصادق عليه من Owner/Supervisor، ولا Golden QA. CI للدفعة المصدرية الحالية ينتظر commit وتشغيل البوابتين.
+- `CURRENT_STATE.md` هو رأس الحالة الحية؛ `HANDOVER_SNAPSHOT.md` وGit history تاريخيان فقط.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)

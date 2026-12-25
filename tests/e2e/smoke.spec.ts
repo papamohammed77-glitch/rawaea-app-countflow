@@ -290,6 +290,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         count_members: [],
         count_sessions: [],
         count_assignments: [],
+        count_session_teams: [],
+        count_session_team_members: [],
         count_recount_tasks: [],
       },
       // Indexed identity lookups keep the 50k-row browser E2E representative of
@@ -443,8 +445,6 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
         if (name === "count_assign_member_to_session") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
-          const member = state.tables.count_members.find((row: any) => row.id === args.p_member_id);
-          if (member?.status === "removed") member.status = "active";
           const assignment = { id: "mock-direct-assignment-" + (state.tables.count_assignments.length + 1), project_id: session?.project_id, session_id: args.p_session_id, member_id: args.p_member_id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() };
           state.tables.count_assignments.push(assignment);
           if(args.p_member_id==="QA_F2_COUNTER_EXTRA_001"){
@@ -456,6 +456,14 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           const assignment = state.tables.count_assignments.find((row: any) => row.session_id === args.p_session_id && row.member_id === args.p_member_id && (row.location_id || null) === (args.p_location_id || null) && ["assigned", "active"].includes(row.status));
           if (!assignment) return { data: null, error: { message: "ASSIGNMENT_NOT_FOUND" } };
           assignment.status = "paused";
+          if(args.p_action==="remove"){
+            const team=state.tables.count_session_teams.find((row:any)=>row.session_id===args.p_session_id&&row.project_id===assignment.project_id&&row.status==="active");
+            let snapshot=state.tables.count_session_team_members.find((row:any)=>row.session_team_id===team?.id&&row.member_id===args.p_member_id);
+            if(!snapshot&&team){snapshot={id:"mock-removed-snapshot-"+args.p_member_id,project_id:assignment.project_id,session_team_id:team.id,member_id:args.p_member_id,assignment_id:assignment.id,assignment_origin:"preexisting",status:"assigned",removed_at:null};state.tables.count_session_team_members.push(snapshot);}
+            if(snapshot){snapshot.status="removed";snapshot.removed_at=new Date().toISOString();}
+          }else if(args.p_action==="pause"){
+            for(const snapshot of state.tables.count_session_team_members.filter((row:any)=>row.assignment_id===assignment.id&&["assigned","active"].includes(row.status)))snapshot.status="paused";
+          }
           if (args.p_action === "replace") {
             state.tables.count_assignments.push({ id: "mock-replacement-assignment-" + (state.tables.count_assignments.length + 1), project_id: assignment.project_id, session_id: args.p_session_id, member_id: args.p_replacement_member_id, location_id: args.p_location_id || null, status: "assigned", assigned_at: new Date().toISOString() });
             if(args.p_replacement_member_id==="QA_F2_COUNTER_C")state.tables.count_assignments.push({id:"QA_F2_SWITCH_EXTRA_LOCATION",project_id:assignment.project_id,session_id:args.p_session_id,member_id:args.p_replacement_member_id,location_id:"QA_F2_BRANCH_ALT",status:"assigned",assigned_at:new Date().toISOString()});
@@ -601,11 +609,12 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_members.push(
             { id: "QA_F2_COUNTER_B", user_id: "QA_F2_USER_B", project_id: project.id, display_name: "QA_F2_Counter_B", username: "qa_f2_counter_b", role: "counter", role_id: role.id, status: "active" },
             { id: "QA_F2_COUNTER_C", user_id: "QA_F2_USER_C", project_id: project.id, display_name: "QA_F2_Counter_C", username: "qa_f2_counter_c", role: "counter", role_id: role.id, status: "active" },
-            { id: "QA_F2_SUPERVISOR", user_id: "QA_F2_USER_SUPERVISOR", project_id: project.id, display_name: "مشرف جرد QA_F2", username: "qa_f2_supervisor", role: "supervisor", role_id: supervisorRole.id, status: "removed" },
-            { id: "QA_F2_AUDITOR", user_id: "QA_F2_USER_AUDITOR", project_id: project.id, display_name: "QA_F2_Auditor", username: "qa_f2_auditor", role: "auditor", role_id: auditorRole.id, status: "removed" },
-            { id: "QA_F2_COUNTER_STOPPED", user_id: "QA_F2_USER_STOPPED", project_id: project.id, display_name: "QA_F2_Counter_STOPPED", username: "qa_f2_counter_stopped", role: "counter", role_id: role.id, status: "paused" },
+            { id: "QA_F2_SUPERVISOR", user_id: "QA_F2_USER_SUPERVISOR", project_id: project.id, display_name: "مشرف جرد QA_F2", username: "qa_f2_supervisor", role: "supervisor", role_id: supervisorRole.id, status: "active" },
+            { id: "QA_F2_AUDITOR", user_id: "QA_F2_USER_AUDITOR", project_id: project.id, display_name: "QA_F2_Auditor", username: "qa_f2_auditor", role: "auditor", role_id: auditorRole.id, status: "active" },
+            { id: "QA_F2_COUNTER_STOPPED", user_id: "QA_F2_USER_STOPPED", project_id: project.id, display_name: "QA_F2_Counter_STOPPED", username: "qa_f2_counter_stopped", role: "counter", role_id: role.id, status: "active" },
             { id: "QA_F2_COUNTER_RECOUNT_BUSY", user_id: "QA_F2_USER_RECOUNT_BUSY", project_id: project.id, display_name: "QA_F2_Counter_Recount_Busy", username: "qa_f2_counter_recount_busy", role: "counter", role_id: role.id, status: "active" },
           );
+          state.tables.count_user_accounts.push({user_id:"QA_F2_USER_STOPPED",email:"qa_f2_stopped@example.invalid",display_name:"QA_F2_Counter_STOPPED",default_role_id:role.id,status:"paused",project_assignments:[]});
           for(let index=0;index<501;index++){
             const serial=String(index+1).padStart(3,"0"),isLast=index===500;
             state.tables.count_members.push({
@@ -614,7 +623,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               project_id:project.id,
               display_name:isLast?"QA_F2_Counter_LAST":"QA_F2_Counter_Extra_"+serial,
               username:isLast?"qa_f2_counter_last":"qa_f2_counter_extra_"+serial,
-              role:"counter",role_id:role.id,status:isLast||serial==="001"?"removed":"active",
+              role:"counter",role_id:role.id,status:"active",
             });
           }
           const team = {
@@ -744,7 +753,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               const busyRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
               const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===member.user_id),accountActive=!account||account.status==="active";
               const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
-              if(["active","removed"].includes(member.status)&&accountActive&&!busyCounter&&!busySupervisor&&!busyRecount)applicationPermissions.push("count.operation.assignable");
+              if(member.status==="active"&&accountActive&&!busyCounter&&!busySupervisor&&!busyRecount)applicationPermissions.push("count.operation.assignable");
               return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
             }),error:null};
             return {data:state.tables.count_members.map((member:any)=>{
@@ -755,8 +764,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               const busyByCounter=state.tables.count_assignments.some((assignment:any)=>memberIds.includes(assignment.member_id)&&["assigned","active"].includes(assignment.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===assignment.session_id)?.status));
               const busyBySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
               const busyByRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
+              const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===member.user_id),accountActive=!account||account.status==="active";
               const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
-              if(["active","removed"].includes(member.status)&&!busyByCounter&&!busyBySupervisor&&!busyByRecount)applicationPermissions.push("count.operation.assignable");
+              if(member.status==="active"&&accountActive&&!busyByCounter&&!busyBySupervisor&&!busyByRecount)applicationPermissions.push("count.operation.assignable");
               return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
             }),error:null};
           }
@@ -764,10 +774,6 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             const target=state.tables.count_sessions.find((session:any)=>session.id===args.p_session_id);
             if(!target)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
             target.supervisor_member_id=args.p_supervisor_member_id||null;
-            if(args.p_supervisor_member_id){
-              const member=state.tables.count_members.find((row:any)=>row.id===args.p_supervisor_member_id);
-              if(member?.status==="removed")member.status="active";
-            }
             state.rpcCalls.push({name,args});
             return {data:{supervisor_member_id:target.supervisor_member_id},error:null};
           }
@@ -945,19 +951,28 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             }, error: null };
             if (name === "count_rotate_session_member") {
               rotationCalls.push({ name, args });
+              const team=state.tables.count_session_teams.find((item:any)=>item.session_id===args.p_session_id&&item.project_id===project.id&&item.status==="active");
               if (args?.p_action === "replace") {
                 const outgoing = state.tables.count_assignments.find((row: any) => row.member_id === args.p_member_id);
                 if (outgoing) outgoing.status = "paused";
-                state.tables.count_assignments.push({
-                  id: "QA_ASSIGNMENT_2", project_id: project.id, session_id: session.id,
-                  member_id: args.p_replacement_member_id, location_id: args.p_location_id,
-                  status: "assigned", assigned_at: new Date().toISOString(),
-                });
+                for(const snapshot of state.tables.count_session_team_members.filter((row:any)=>row.session_team_id===team?.id&&row.member_id===args.p_member_id&&["assigned","active","paused"].includes(row.status))){
+                  snapshot.status="removed";snapshot.removed_at=new Date().toISOString();
+                }
+                const incoming={id:"QA_ASSIGNMENT_2",project_id:project.id,session_id:session.id,member_id:args.p_replacement_member_id,location_id:args.p_location_id,status:"assigned",assigned_at:new Date().toISOString()};
+                state.tables.count_assignments.push(incoming);
+                if(team)state.tables.count_session_team_members.push({id:"QA_F2_REPLACEMENT_SNAPSHOT",project_id:project.id,session_team_id:team.id,member_id:args.p_replacement_member_id,assignment_id:incoming.id,assignment_origin:"team_created",status:"assigned",removed_at:null});
               } else {
                 const row = state.tables.count_assignments.find((item: any) =>
                   item.session_id === args.p_session_id && item.member_id === args.p_member_id &&
-                  (item.location_id || null) === (args.p_location_id || null));
-                if (row) row.status = args.p_action === "pause" ? "paused" : "assigned";
+                  (item.location_id || null) === (args.p_location_id || null) && ["assigned","active"].includes(item.status));
+                if (row) row.status = "paused";
+                if(args?.p_action==="remove"&&team){
+                  let snapshot=state.tables.count_session_team_members.find((item:any)=>item.session_team_id===team.id&&item.member_id===args.p_member_id);
+                  if(!snapshot){snapshot={id:"QA_F2_REMOVED_SNAPSHOT_"+args.p_member_id,project_id:project.id,session_team_id:team.id,member_id:args.p_member_id,assignment_id:row?.id||null,assignment_origin:"preexisting",status:"assigned",removed_at:null};state.tables.count_session_team_members.push(snapshot);}
+                  snapshot.status="removed";snapshot.removed_at=new Date().toISOString();
+                }else if(args?.p_action==="pause"){
+                  for(const snapshot of state.tables.count_session_team_members.filter((item:any)=>item.session_team_id===team?.id&&item.member_id===args.p_member_id&&["assigned","active"].includes(item.status)))snapshot.status="paused";
+                }
               }
               return { data: { action: args?.p_action, count_history_preserved: true }, error: null };
             }
@@ -4334,42 +4349,63 @@ test("Owner defaults a new operational account to the only active project member
   await expect(page.locator("#memberCreateProjectScope")).toContainText("عضوية تشغيلية");
 });
 
-test("Owner Users Manage modal dispatches unlink_membership, closes assignments and preserves active status with NULL audit actor", async ({ page }) => {
+test("Owner Users Manage releases open operations and preserves active account, membership and count history", async ({ page }) => {
   await installMockOwnerImportSession(page);
   await page.addInitScript(() => {
     const state = (window as any).__countflowImportMock;
     const db = (window as any).__countflowMockDb;
     const projectId = "00000000-0000-4000-8000-000000000022";
     const roleId = "qa-d2-role";
+    const sessionId = "qa-d2-owner-ui-session";
+    const teamId = "qa-d2-owner-ui-session-team";
+    const memberId = "qa-d2-owner-ui-member";
+    const assignmentId = "qa-d2-owner-ui-assignment";
+    const account = {
+      user_id: "qa-d2-owner-ui-user", email: "qa.d2.user@example.invalid", display_name: "QA_D2 User",
+      default_role_id: roleId, status: "active",
+      project_assignments: [{ project_id: projectId, project_name: "QA Zara", project_code: "CF-CLIENT-QA-ZARA", membership_status: "active", membership_role_name: "مسؤول جرد QA D2", operation_count: 1 }],
+    };
+    const member = {
+      id: memberId, user_id: account.user_id, project_id: projectId,
+      display_name: account.display_name, username: "qa-d2-user", role: "counter", role_id: roleId,
+      role_name: "مسؤول جرد QA D2", status: "active", application_permissions: ["app.counter.access","count.operation.assignable"],
+    };
     state.tables.count_projects.push({
       id: projectId, client_id: "00000000-0000-4000-8000-000000000011",
       code: "CF-CLIENT-QA-ZARA", name: "QA Zara", status: "active",
       created_at: "2026-12-20T00:00:00.000Z",
     });
     state.tables.count_roles.push({
-      id: roleId, client_id: null, role_key: "qa_d2_counter", name: "مسؤول جرد QA D2",
+      id: roleId, client_id: null, role_key: "counter", name: "مسؤول جرد QA D2",
       scope: "project", is_system: true, is_active: true,
     });
-    const account = {
-      user_id: "qa-d2-owner-ui-user", email: "qa.d2.user@example.invalid", display_name: "QA_D2 User",
-      default_role_id: roleId, status: "active",
-      project_assignments: [{ project_id: projectId, project_name: "QA Zara", project_code: "CF-CLIENT-QA-ZARA", membership_status: "active", membership_role_name: "مسؤول جرد QA D2", operation_count: 0 }],
-    };
-    const member = {
-      id: "qa-d2-owner-ui-member", user_id: account.user_id, project_id: projectId,
-      display_name: account.display_name, username: "qa-d2-user", role: "counter", role_id: roleId,
-      role_name: "مسؤول جرد QA D2", status: "active", application_permissions: ["app.counter.access"],
-    };
     state.tables.count_user_accounts.push(account);
     state.tables.count_members.push(member);
+    state.tables.count_sessions.push({
+      id: sessionId, project_id: projectId, name: "QA D2 Operation", operation_code: "QA-D2-001",
+      status: "active", supervisor_member_id: null, operation_type: "full_inventory",
+    });
+    state.tables.count_session_teams.push({
+      id: teamId, project_id: projectId, session_id: sessionId, team_id: "qa-d2-team",
+      status: "active", removed_at: null,
+    });
     state.tables.count_assignments = [{
-      id: "qa-d2-owner-ui-assignment",
-      project_id: projectId,
-      session_id: "qa-d2-owner-ui-session",
-      member_id: member.id,
-      status: "assigned",
+      id: assignmentId, project_id: projectId, session_id: sessionId,
+      member_id: memberId, location_id: null, status: "assigned",
     }];
-    state.unlinkCalls = [];
+    state.tables.count_session_team_members = [{
+      id: "qa-d2-owner-ui-snapshot", project_id: projectId, session_team_id: teamId,
+      member_id: memberId, assignment_id: assignmentId, assignment_origin: "team_created",
+      status: "assigned", removed_at: null,
+    }];
+    state.tables.count_recount_tasks = [{
+      id: "qa-d2-owner-ui-recount", project_id: projectId, session_id: sessionId,
+      assigned_member_id: memberId, status: "in_progress", assigned_at: "2026-12-20T10:00:00.000Z",
+      started_at: "2026-12-20T10:05:00.000Z", created_at: "2026-12-20T09:00:00.000Z",
+      product_id: "qa-d2-product", reason: "QA release task", first_count_quantity: 10,
+      second_count_quantity: 9, variance_percent: 10,
+    }];
+    state.releaseCalls = [];
     state.auditRows = [];
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
@@ -4378,29 +4414,46 @@ test("Owner Users Manage modal dispatches unlink_membership, closes assignments 
         return { ...row, role_id: row.default_role_id, role_name: role?.name || null, role_key: role?.role_key || null };
       }), error: null };
       if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.filter((row: any) => row.user_id === account.user_id).map((row: any) => ({
-        ...row, email: account.email, role_name: state.tables.count_roles.find((role: any) => role.id === row.role_id)?.name || null,
+        ...row, email: account.email, application_permissions: ["app.counter.access","count.entry.create","count.operation.assignable"],
+        role_name: state.tables.count_roles.find((role: any) => role.id === row.role_id)?.name || null,
       })), error: null };
       return originalRpc(name, args);
     };
     const originalInvoke = db.functions.invoke.bind(db.functions);
     db.functions.invoke = async (name: string, options: any) => {
       const body = options?.body || {};
-      if (name === "counting-provision-member" && body.action === "unlink_membership") {
-        state.unlinkCalls.push({ name, body });
+      if (name === "counting-provision-member" && body.action === "release_from_operations") {
+        state.releaseCalls.push({ name, body });
         const target = state.tables.count_members.find((row: any) => row.id === body.member_id && row.project_id === body.project_id);
         if (!target) return { data: { error: "MEMBER_NOT_FOUND" }, error: null };
-        const activeAssignments = (state.tables.count_assignments || []).filter((row: any) =>
-          row.project_id === body.project_id && row.member_id === target.id && ["assigned", "active"].includes(row.status));
-        for (const assignment of activeAssignments) assignment.status = "done";
-        const assignmentsUpdated = activeAssignments.length;
+        const assignments = state.tables.count_assignments.filter((row: any) =>
+          row.project_id === body.project_id && row.member_id === target.id && ["assigned","active"].includes(row.status));
+        for (const assignment of assignments) assignment.status = "paused";
+        const snapshots = state.tables.count_session_team_members.filter((row: any) =>
+          row.project_id === body.project_id && row.member_id === target.id && ["assigned","active","paused"].includes(row.status));
+        for (const snapshot of snapshots) { snapshot.status = "removed"; snapshot.removed_at = new Date().toISOString(); }
+        const sessions = state.tables.count_sessions.filter((row: any) =>
+          row.project_id === body.project_id && row.supervisor_member_id === target.id && ["planned","active","paused","review"].includes(row.status));
+        for (const session of sessions) session.supervisor_member_id = null;
+        const recount = state.tables.count_recount_tasks.filter((row: any) =>
+          row.project_id === body.project_id && row.assigned_member_id === target.id && ["assigned","in_progress","escalated"].includes(row.status));
+        for (const task of recount) {
+          task.assigned_member_id = null; task.status = "pending"; task.assigned_at = null; task.started_at = null;
+          task.second_count_quantity = null; task.completed_at = null; task.reviewed_by = null; task.reviewed_at = null;
+        }
+        const operationCount = state.tables.count_user_accounts.find((row: any) => row.user_id === target.user_id)?.project_assignments?.find((row: any) => row.project_id === body.project_id);
+        if(operationCount)operationCount.operation_count=0;
+        const details = {
+          assignments_released: assignments.length, operation_members_removed: snapshots.length,
+          supervisor_links_removed: sessions.length, recount_tasks_released: recount.length,
+        };
         state.auditRows.push({
-          project_id: body.project_id, actor_id: null, action: "member.unlinked",
-          entity_type: "member", entity_id: target.id, details: { assignments_updated: assignmentsUpdated },
+          project_id: body.project_id, actor_id: null, action: "member.released_from_operations",
+          entity_type: "member", entity_id: target.id, details,
         });
-        const projectAssignment = account.project_assignments.find((row: any) => row.project_id === body.project_id);
-        if (projectAssignment) projectAssignment.operation_count = 0;
         return { data: {
-          ok: true, member_id: target.id, member_status: target.status, assignments_updated: assignmentsUpdated,
+          ok: true, action: "release_from_operations", member_id: target.id, project_id: body.project_id, ...details,
+          account_status_unchanged: true, project_membership_status_unchanged: true, count_entries_preserved: true,
         }, error: null };
       }
       return originalInvoke(name, options);
@@ -4413,38 +4466,39 @@ test("Owner Users Manage modal dispatches unlink_membership, closes assignments 
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator(".swal2-popup")).toContainText("QA_D2 User");
-  const unlink = page.locator('.swal2-popup [data-manage-action="unlink-membership"]');
-  await expect(unlink).toHaveCount(1);
-  await unlink.click();
-  await expect(page.locator(".swal2-popup")).toContainText("تأكيد إزالة الإسناد");
-  await expect(page.locator(".swal2-popup")).toContainText("سيتم فصل العضوية عن هذا المشروع. لن تتغير حالة الحساب، وسيبقى سجل الجرد محفوظاً. متابعة؟");
+  const release = page.locator('.swal2-popup [data-manage-action="release-from-operations"]');
+  await expect(release).toHaveCount(1);
+  await release.click();
+  await expect(page.locator(".swal2-popup")).toContainText("تحرير المستخدم من العمليات");
+  await expect(page.locator(".swal2-popup")).toContainText("ستبقى حالة الحساب وعضوية المشروع كما هما");
   await page.locator(".swal2-popup .swal2-confirm").click();
-  await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.unlinkCalls.length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.releaseCalls.length)).toBe(1);
   await expect(page.locator(".swal2-popup")).toBeHidden();
-  await expect(page.locator("#toast")).toContainText("تم فصل العضوية عن المشروع. حالة الحساب مستقلة عن الارتباط بالمشروع.");
+  await expect(page.locator("#toast")).toContainText("تم تحرير المستخدم من العمليات المفتوحة");
   const proof = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
-    const assignments = state.tables.count_assignments.filter((row: any) =>
-      row.project_id === "00000000-0000-4000-8000-000000000022" && row.member_id === "qa-d2-owner-ui-member");
     return {
-      call: state.unlinkCalls[0],
+      call: state.releaseCalls[0],
+      account: state.tables.count_user_accounts.find((row: any) => row.user_id === "qa-d2-owner-ui-user"),
       member: state.tables.count_members.find((row: any) => row.id === "qa-d2-owner-ui-member"),
-      assignments,
-      assignmentsUpdated: state.auditRows[0]?.details?.assignments_updated,
-      todayAssignments: assignments.filter((row: any) => ["assigned", "active"].includes(row.status)),
+      assignments: state.tables.count_assignments.filter((row: any) => row.member_id === "qa-d2-owner-ui-member"),
+      snapshots: state.tables.count_session_team_members.filter((row: any) => row.member_id === "qa-d2-owner-ui-member"),
+      recount: state.tables.count_recount_tasks.find((row: any) => row.id === "qa-d2-owner-ui-recount"),
       audit: state.auditRows,
     };
   });
-  expect(proof.call.body).toMatchObject({ action: "unlink_membership", member_id: "qa-d2-owner-ui-member" });
+  expect(proof.call.body).toMatchObject({ action: "release_from_operations", member_id: "qa-d2-owner-ui-member" });
+  expect(proof.account.status).toBe("active");
   expect(proof.member.status).toBe("active");
-  expect(proof.assignmentsUpdated).toBe(1);
-  expect(proof.assignments).toEqual([expect.objectContaining({ id: "qa-d2-owner-ui-assignment", status: "done" })]);
-  expect(proof.todayAssignments).toHaveLength(0);
+  expect(proof.assignments).toEqual([expect.objectContaining({ id: "qa-d2-owner-ui-assignment", status: "paused" })]);
+  expect(proof.snapshots).toEqual([expect.objectContaining({ status: "removed" })]);
+  expect(proof.recount).toMatchObject({ status: "pending", assigned_member_id: null, assigned_at: null, started_at: null });
   expect(proof.audit).toEqual([expect.objectContaining({
-    actor_id: null, action: "member.unlinked", entity_id: "qa-d2-owner-ui-member",
-    details: { assignments_updated: 1 },
+    actor_id: null, action: "member.released_from_operations", entity_id: "qa-d2-owner-ui-member",
+    details: { assignments_released: 1, operation_members_removed: 1, supervisor_links_removed: 0, recount_tasks_released: 1 },
   })]);
 });
+
 
 test("Owner creates users with no clients and no projects; the form never presents a setup prerequisite", async ({ page }) => {
   await installMockOwnerImportSession(page);
@@ -4954,12 +5008,13 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_B");
   await page.locator('[data-unified-remove="QA_F2_COUNTER_C"]').click();
   await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").map((row:any)=>row.status)))).toEqual(["paused","paused"]);
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.member_id==="QA_F2_COUNTER_C")||{}).status)).toBe("removed");
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_C")||{}).status)).toBe("active");
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_C");
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
   await expect(page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]')).toBeVisible();
   await page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]').click();
-  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_LAST")||{}).status)).toBe("active");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_LAST");
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
