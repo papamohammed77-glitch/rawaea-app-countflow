@@ -5733,7 +5733,8 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   assert.match(loader,/pageSize=500,maxRows=200000/);
   assert.match(admin,/function memberHasOperationAvailability\([\s\S]*?count\.operation\.assignable/);
   assert.match(admin,/role\.role_key==='supervisor'[\s\S]*?app\.supervisor\.access[\s\S]*?team\.manage[\s\S]*?operation\.read/);
-  assert.match(admin,/grants\.has\('count\.entry\.create'\)&&permissions\.has\('app\.counter\.access'\)/);
+  assert.match(admin,/role\.role_key==='counter'[\s\S]*?grants\.has\('count\.entry\.create'\)&&permissions\.has\('app\.counter\.access'\)/);
+  assert.match(admin,/\['active','removed'\]\.includes\(full\.status\)/);
   const candidateStart=admin.indexOf("function operationEditEligibleCounterCandidates(");
   const candidateEnd=admin.indexOf("function operationEditRenderCounterCandidates(",candidateStart);
   const candidateSource=admin.slice(candidateStart,candidateEnd);
@@ -5748,6 +5749,47 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   assert.match(admin,/async function removeUserMembershipFromOperation\([\s\S]*?count_set_session_supervisor[\s\S]*?count_rotate_session_member[\s\S]*?p_action:'pause'/);
   assert.match(admin,/data-manage-action="assign-operation"/);
   assert.match(admin,/data-manage-action="remove-operation-assignment"/);
+});
+
+test("LVE availability contract separates user activation from operation assignment and restores removed memberships only on assignment", () => {
+  const admin=read("countflow-admin.html");
+  const migration=read("database/migrations/20261225110205_countflow_operation_availability_role_contract_v1.sql");
+  const e2e=read("tests/e2e/smoke.spec.ts");
+
+  assert.match(admin,/role\.role_key==='counter'/);
+  assert.match(admin,/role\.role_key==='supervisor'/);
+  assert.match(admin,/\['active','removed'\]\.includes\(full\.status\)/);
+  assert.match(admin,/for\(const assignedLocationId of locations\)/);
+  assert.match(admin,/for\(const locationId of locations\)/);
+  assert.match(admin,/openAssignments=getAccountOpenOperationAssignments\(account\.user_id\)/);
+  assert.match(admin,/'مشغول':'متاح'/);
+  assert.match(admin,/'نشط':'موقوف'/);
+  assert.doesNotMatch(admin,/!member\.user_id\|\|known\.has\(member\.user_id\)\|\|member\.status==='removed'/);
+  assert.match(admin,/status:members\.some\(member=>\['active','removed'\]\.includes\(member\.status\)\)\?'active':'paused'/);
+  assert.match(admin,/member\.status==='removed'\?'متاحة للإسناد'/);
+  assert.match(admin,/!\['active','removed'\]\.includes\(member\.status\)/);
+
+  assert.match(migration,/WHEN m\.status IN \('active','removed'\)/);
+  assert.match(migration,/target_member\.status IN \('active','removed'\)/);
+  assert.match(migration,/r\.role_key='counter'/);
+  assert.match(migration,/r\.role_key='supervisor'/);
+  assert.match(migration,/app\.counter\.access/);
+  assert.match(migration,/assigned_member\.user_id/);
+  const rotationStart=migration.indexOf("CREATE OR REPLACE FUNCTION public.count_rotate_session_member");
+  const supervisorStart=migration.indexOf("CREATE OR REPLACE FUNCTION public.count_set_session_supervisor",rotationStart);
+  const rotation=migration.slice(rotationStart,supervisorStart);
+  const pauseIndex=rotation.indexOf("IF p_action='pause' THEN");
+  const resumeIndex=rotation.indexOf("IF p_action='resume' THEN");
+  const roleGuardIndex=rotation.indexOf("r.role_key='counter'");
+  assert.ok(pauseIndex>=0 && resumeIndex>pauseIndex && roleGuardIndex>resumeIndex);
+  assert.doesNotMatch(rotation.slice(0,pauseIndex),/app\.counter\.access|role_key='counter'/);
+
+  assert.match(e2e,/QA_F2_SUPERVISOR[^\n]*status: "removed"/);
+  assert.match(e2e,/isLast\|\|serial==="001"\?"removed":"active"/);
+  assert.match(e2e,/QA_F2_AUDITOR/);
+  assert.match(e2e,/QA_F2_COUNTER_STOPPED/);
+  assert.match(e2e,/\["active","removed"\]\.includes\(member\.status\)/);
+  assert.match(e2e,/member\?\.status === "removed"\) member\.status = "active"/);
 });
 
 test("G8 Operations UX uses one merged assignment workspace and role-scoped controls", () => {

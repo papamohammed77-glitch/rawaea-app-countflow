@@ -1,3 +1,25 @@
+## 2026-12-25 — LVE — User activation/availability separation + strict functional roles — IMPLEMENTED / CI RECHECK PENDING
+- Baseline: `main` G10 head `11bec213cf4b7ad2780f61d381951aa4282025bd`. Implementation and report will be recorded in the immediate main commit and pointer-sync.
+- Correct business contract from Owner:
+  - User/account state: **نشط / موقوف**.
+  - Operation availability: **متاح / مشغول**. Busy means a Counter has an assigned/active assignment, or a Supervisor link, on any open operation across all projects.
+  - An active account with `count_members.status='removed'` is available if not busy. It is eligible in role-specific search, and its project membership becomes `active` only when an operation assignment succeeds. `paused` and account-stopped users are not eligible.
+  - Counter must have exact functional role `role_key='counter'` plus `count.entry.create` and `app.counter.access`. Supervisor must have exact `role_key='supervisor'` plus `app.supervisor.access`, `team.manage`, and `operation.read`. Other role keys are excluded.
+- Root cause corrected:
+  - Directory RPC only emitted `count.operation.assignable` for `m.status='active'`; direct Counter and Supervisor RPCs rejected `removed`.
+  - Counter guards accepted any non-Supervisor role with some matching permissions instead of requiring the Counter functional role.
+  - Users tab synthetic account rows omitted removed memberships; UI conflated a removed project link with a stopped user.
+  - Removing a Counter from Users/Operation Edit paused only one location assignment slice.
+- Database: applied migration `20261225110205_countflow_operation_availability_role_contract_v1` on Staging. Replaced 10 existing function definitions: paginated member directory, direct Counter assignment, Supervisor assignment, Counter resume/replace, team roster add, team-to-operation assignment, project count-capable directory, counter-assignment authorization helper, and Supervisor-app mission candidate/add functions. Pause path in `count_rotate_session_member` remains role-independent so legacy/invalid assignments can be safely paused. Successful assignment reactivates only the selected removed project membership. No new tables/columns/RLS/GRANTs and no direct member/account DML in the migration.
+- Staging after-migration readback: 6 active accounts, 0 stopped accounts, 3 active memberships, 6 removed memberships, 0 paused memberships, 0 active assignments, 2 open operations. Same counts as before migration; no existing removed membership was reactivated by the migration.
+- UI: Counter and Supervisor helpers accept active/removed membership states but enforce exact role keys and the dynamic account-wide availability marker. Users tab now includes missing-profile removed memberships, labels account state separately from operation availability, and allows role-specific assignment from Users Manage. Counter removal pauses all active location slices, not just the first.
+- E2E fixture: 501st Counter and first Extra Counter start with removed memberships; Supervisor starts removed; a paused Counter and an Auditor granted counter-like permission prove exclusion. Test mocks restore removed membership to active only after successful assignment. Count history remains paused after removal.
+- Validation: SQL migration applied successfully; migration ledger contains version `20261225110205`; post-migration function readback confirms removed eligibility and strict roles; counts unchanged. Browser/unit workflows are triggered by the main commit and must be checked before closure.
+- Real authenticated Owner/Supervisor CLICK_OK: NOT RUN. Golden QA: NOT RUN. QA_P3/QA_G8 untouched.
+- Report: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
+
+---
+
 ## 2026-12-25 — G10 FOLLOW-UP — Paginated role-aware assignment + Users tab — IMPLEMENTED / CI RECHECK PENDING
 - Implementation commit: `5b50ecda4b2a73a3e0b70d73e3d3a22497ecdffd` on `main`; this follow-up corrects the user-facing safe-limit message without changing the internal read cap.
 - Root cause: Operation Edit Counter search used the project-level `state.members` snapshot limited to 500 and ignored `count.operation.assignable`; Supervisor selection did not require the Supervisor role key or account-wide availability. Users Manage showed `count_user_accounts` rows only, hiding active memberships missing account-profile rows and offering no same-screen operation assignment.

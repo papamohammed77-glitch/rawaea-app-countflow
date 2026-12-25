@@ -432,6 +432,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
         if (name === "count_assign_member_to_session") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          const member = state.tables.count_members.find((row: any) => row.id === args.p_member_id);
+          if (member?.status === "removed") member.status = "active";
           const assignment = { id: "mock-direct-assignment-" + (state.tables.count_assignments.length + 1), project_id: session?.project_id, session_id: args.p_session_id, member_id: args.p_member_id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() };
           state.tables.count_assignments.push(assignment);
           return { data: assignment, error: null };
@@ -565,6 +567,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             name: "QA_F2_Supervisor_Role", description: "", scope: "project",
             is_system: true, is_active: true,
           };
+          const auditorRole = {
+            id: "QA_F2_AUDITOR_ROLE", client_id: null, role_key: "auditor",
+            name: "QA_F2_Auditor_Role", description: "", scope: "project",
+            is_system: true, is_active: true,
+          };
           const branch = {
             id: "QA_F2_BRANCH_ID", project_id: project.id, parent_id: null,
             code: "QA_F2_BRANCH", name: "QA_F2_Branch", location_type: "branch", sort_order: 1,
@@ -577,7 +584,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_members.push(
             { id: "QA_F2_COUNTER_B", user_id: "QA_F2_USER_B", project_id: project.id, display_name: "QA_F2_Counter_B", username: "qa_f2_counter_b", role: "counter", role_id: role.id, status: "active" },
             { id: "QA_F2_COUNTER_C", user_id: "QA_F2_USER_C", project_id: project.id, display_name: "QA_F2_Counter_C", username: "qa_f2_counter_c", role: "counter", role_id: role.id, status: "active" },
-            { id: "QA_F2_SUPERVISOR", user_id: "QA_F2_USER_SUPERVISOR", project_id: project.id, display_name: "مشرف جرد QA_F2", username: "qa_f2_supervisor", role: "supervisor", role_id: supervisorRole.id, status: "active" },
+            { id: "QA_F2_SUPERVISOR", user_id: "QA_F2_USER_SUPERVISOR", project_id: project.id, display_name: "مشرف جرد QA_F2", username: "qa_f2_supervisor", role: "supervisor", role_id: supervisorRole.id, status: "removed" },
+            { id: "QA_F2_AUDITOR", user_id: "QA_F2_USER_AUDITOR", project_id: project.id, display_name: "QA_F2_Auditor", username: "qa_f2_auditor", role: "auditor", role_id: auditorRole.id, status: "removed" },
+            { id: "QA_F2_COUNTER_STOPPED", user_id: "QA_F2_USER_STOPPED", project_id: project.id, display_name: "QA_F2_Counter_STOPPED", username: "qa_f2_counter_stopped", role: "counter", role_id: role.id, status: "paused" },
           );
           for(let index=0;index<501;index++){
             const serial=String(index+1).padStart(3,"0"),isLast=index===500;
@@ -587,7 +596,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               project_id:project.id,
               display_name:isLast?"QA_F2_Counter_LAST":"QA_F2_Counter_Extra_"+serial,
               username:isLast?"qa_f2_counter_last":"qa_f2_counter_extra_"+serial,
-              role:"counter",role_id:role.id,status:"active",
+              role:"counter",role_id:role.id,status:isLast||serial==="001"?"removed":"active",
             });
           }
           const team = {
@@ -610,7 +619,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             member_id: member.id, location_id: branch.id, status: "active",
             assigned_at: "2026-12-03T08:20:00.000Z",
           };
-          state.tables.count_roles = [role,supervisorRole];
+          state.tables.count_roles = [role,supervisorRole,auditorRole];
           state.tables.count_permissions = [{
             code: "count.entry.create", name: "تسجيل العد",
             permission_group: "counting", scope: "project", description: "", is_sensitive: false,
@@ -621,6 +630,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             { role_id: supervisorRole.id, permission_code: "app.supervisor.access" },
             { role_id: supervisorRole.id, permission_code: "team.manage" },
             { role_id: supervisorRole.id, permission_code: "operation.read" },
+            { role_id: supervisorRole.id, permission_code: "count.entry.create" },
+            { role_id: auditorRole.id, permission_code: "app.counter.access" },
+            { role_id: auditorRole.id, permission_code: "count.entry.create" },
           ];
           state.tables.count_locations = [branch];
           state.tables.count_teams = [team];
@@ -708,7 +720,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               const busyByCounter=state.tables.count_assignments.some((assignment:any)=>memberIds.includes(assignment.member_id)&&["assigned","active"].includes(assignment.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===assignment.session_id)?.status));
               const busyBySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
               const applicationPermissions=grants.filter((code:string)=>code!=="count.entry.create");
-              if(member.status==="active"&&!busyByCounter&&!busyBySupervisor)applicationPermissions.push("count.operation.assignable");
+              if(["active","removed"].includes(member.status)&&!busyByCounter&&!busyBySupervisor)applicationPermissions.push("count.operation.assignable");
               return {...member,email:(member.username||"qa.user")+"@example.invalid",role_name:roleRow?.name||member.role,application_permissions:applicationPermissions};
             }),error:null};
           }
@@ -716,6 +728,10 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             const target=state.tables.count_sessions.find((session:any)=>session.id===args.p_session_id);
             if(!target)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
             target.supervisor_member_id=args.p_supervisor_member_id||null;
+            if(args.p_supervisor_member_id){
+              const member=state.tables.count_members.find((row:any)=>row.id===args.p_supervisor_member_id);
+              if(member?.status==="removed")member.status="active";
+            }
             state.rpcCalls.push({name,args});
             return {data:{supervisor_member_id:target.supervisor_member_id},error:null};
           }
@@ -4847,6 +4863,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("فريق QA_F2_Team");
   await expect(page.locator("#operationEditUnifiedCounterCount")).toHaveText("١");
+  await expect(page.locator('#operationEditSupervisor option[value="QA_F2_SUPERVISOR"]')).toHaveCount(1);
   await page.locator("#operationEditTabImport").click();
   await expect(page.locator("#operationEditSubtabPanelImport")).toBeVisible();
   await expect(page.locator("#operationEditPageBackImport")).toBeVisible();
@@ -4864,6 +4881,10 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTabAdvanced")).toBeDisabled();
   await expect(page.locator("#operationEditAddCounter")).toBeEnabled();
   await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Auditor");
+  await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
+  await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_STOPPED");
+  await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_B");
   await page.locator('[data-unified-add="QA_F2_COUNTER_B"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_B");
@@ -4878,6 +4899,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
   await expect(page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]')).toBeVisible();
   await page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_LAST")||{}).status)).toBe("active");
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_LAST");
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
@@ -4897,6 +4919,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await supervisorPicker.selectOption("00000000-0000-4000-8000-000000000141");
   await page.locator('.swal2-popup [data-manage-action="assign-operation"][data-member-id="QA_F2_SUPERVISOR"]').click();
   await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_sessions.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000141")||{}).supervisor_member_id)).toBe("QA_F2_SUPERVISOR");
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_SUPERVISOR")||{}).status)).toBe("active");
   await page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"] td').first().click();
   await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_SUPERVISOR"]')).toBeVisible();
   await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_SUPERVISOR"]').click();
@@ -4907,6 +4930,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(counterPicker).toBeVisible();
   await counterPicker.selectOption("00000000-0000-4000-8000-000000000141");
   await page.locator('.swal2-popup [data-manage-action="assign-operation"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_EXTRA_001")||{}).status)).toBe("active");
   await page.locator('[data-user-row="QA_F2_USER_EXTRA_001"] td').first().click();
   await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]')).toBeVisible();
   await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').click();

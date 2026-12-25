@@ -5,20 +5,18 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G10 FOLLOW-UP STATE (2026-12-25 — PAGINATED ROLE-AWARE USER/OPERATION ASSIGNMENT):**
-- Code/Test implementation: `5b50ecda4b2a73a3e0b70d73e3d3a22497ecdffd` (`main`); visible-copy safety correction is included in this follow-up.
-- Report: `Reports/TASK_G10_SMART_ASSIGNMENT_FIX_REPORT.md`.
-- Operation Edit candidates use the complete paginated `count_project_member_directory_v2` result, not the 500-row `state.members` project snapshot.
-- Supervisor = active project membership with role key `supervisor` and `app.supervisor.access`, `team.manage`, `operation.read`.
-- Counter / مسؤول الجرد = active project membership, non-Supervisor role, `app.counter.access` and `count.entry.create`.
-- Both roles require account-wide `count.operation.assignable`; busy users are not shown across open operations in any project.
-- Users Manage displays real active memberships even if the account-profile row is absent, and supports add/remove using existing assignment RPCs. Counter removal pauses the assignment; Supervisor removal clears only its link. Count history is retained.
-- No schema / RLS / GRANT / Auth / Storage writes and no new tables or RPCs in this follow-up.
-- Staging audit (read-only): 6 active account profiles; 9 project memberships (3 active Supervisor, 6 removed); 0 active Counter memberships; all 6 account profiles are linked only to removed memberships; 3 active Supervisor memberships have no account-profile row; 0 teams, 0 team-member rows, 0 assignments; 2 open operations. Removed memberships were not reactivated.
-- Initial validation: G10 source-contract test passed; CI source gate had one failure caused by internal row-cap text in a user-facing message. The text is corrected; both workflows must be rechecked on this follow-up.
-- Real authenticated Owner/Supervisor CLICK_OK: NOT RUN. Browser E2E is mock-based.
-- Golden QA: NOT RUN. QA_P3 and QA_G8 untouched.
-- NEXT STEP: validate both CI workflows, then owner visual acceptance; do not reactivate removed memberships without explicit Owner authorization.
+**CURRENT LVE STATE (2026-12-25 — USER AVAILABILITY + FUNCTIONAL ROLE CONTRACT):**
+- Main implementation is based on G10 head `11bec213cf4b7ad2780f61d381951aa4282025bd`; this LVE changes only existing CountFlow UI/tests/RPC definitions and documentation.
+- User state and operation availability are separate: account status is **نشط / موقوف**; operation availability is **متاح / مشغول**. A user is busy only while an open operation has an assigned/active Counter assignment or Supervisor link across any project.
+- An active account with project membership status `removed` is available if it has no open operation assignment. It appears in eligible pickers; the membership is set back to `active` only after a successful assignment so the user can enter the assigned app. A stopped account or `paused` membership is not eligible.
+- Role keys are strict: Counter = `role_key='counter'` (مسؤول الجرد) plus `count.entry.create` + `app.counter.access`; Supervisor = `role_key='supervisor'` plus `app.supervisor.access`, `team.manage`, `operation.read`. Auditor/custom/client roles are never substituted for Counter.
+- Removal of an operation assignment pauses every active location slice, retains count history, and returns the user to available state after the last open assignment is paused. Supervisor removal clears only the Supervisor link.
+- Applied Staging migration: `20261225110205_countflow_operation_availability_role_contract_v1`. It replaces 10 existing function definitions, adds no tables/columns/RLS/GRANTs, and does not mutate membership/user rows during migration.
+- Staging verification after migration: 6 active account profiles; 0 stopped account profiles; 3 active and 6 removed project memberships; 0 paused memberships; 0 active assignments; 2 open operations. Counts are unchanged from the pre-migration read-only audit. Removed memberships have not been reactivated by the migration.
+- Unit/Browser E2E source fixtures now cover removed Supervisor/Counter availability, reactivation on successful assignment, exclusion of stopped memberships and wrong functional roles, and global busy state; CI is pending after main push.
+- Real authenticated Owner/Supervisor CLICK_OK and persistent Golden QA: NOT RUN. No production account, count entry, or QA fixture was modified for this task.
+- Detailed evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
+- Next: verify both GitHub Actions workflows, inspect all E2E outcomes, and perform a real Owner visual acceptance only if protected test credentials and live production acceptance are available.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
