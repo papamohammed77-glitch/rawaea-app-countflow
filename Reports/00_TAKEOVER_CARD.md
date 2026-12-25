@@ -1,20 +1,23 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.1 — READ THIS FIRST before any task.
+**Version:** 3.2 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT LVE STATE (2026-12-25 — USER AVAILABILITY + FUNCTIONAL ROLE CONTRACT):**
-- Primary application/test commit: `d09f29ba357c40f789d58ef1720e1276789f18f8` on `main`; the security and E2E follow-up is committed separately.
-- Account state = **نشط / موقوف**; operation availability = **متاح / مشغول**. A user is busy while assigned or linked to any open operation across projects.
-- Active account + `removed` project membership + no open assignment = available candidate. Successful assignment alone restores that membership to `active`. A stopped account or `paused` membership is ineligible.
-- Counter exact role = `role_key='counter'` plus `count.entry.create` and `app.counter.access`. Supervisor exact role = `role_key='supervisor'` plus `app.supervisor.access`, `team.manage`, and `operation.read`. Other roles cannot impersonate these through overlapping permissions.
-- Applied Staging migrations: `20261225110205_countflow_operation_availability_role_contract_v1` and `20261225111022_countflow_counter_write_active_account_guard_v1`.
-- First CI on primary commit: 344/345 source/unit tests passed; the single failure was an Arabic label assertion mismatch. Browser E2E steps were skipped because the source gate failed. The follow-up fixes the assertion and adds multi-location removal coverage.
-- No account/membership/assignment/count-entry rows were changed by either migration. Pre/post first-migration Staging counts stayed 6 active accounts, 0 stopped, 3 active memberships, 6 removed, 0 paused, 0 active assignments, 2 open operations.
-- Detailed evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
-- Real authenticated Owner/Supervisor acceptance: NOT RUN. Golden QA: NOT RUN. Browser fixtures remain mocked, not live authenticated proof.
+**CURRENT LIVE STATE — 2026-12-25 (AUTHORITATIVE):**
+- **حالة الحساب:** `نشط / موقوف`. An active account can be busy or available. Database: `count_user_accounts.status='active'/'paused'`.
+- **الإتاحة التشغيلية:** `متاح / مشغول`. Busy is based on open Counter, Supervisor, or Recount assignments. It is not an account state.
+- **العضوية بالمشروع:** `مرتبطة / موقوفة بالمشروع / غير مرتبطة بالمشروع`. `count_members.status='removed'` means unlinked from that project, not stopped and not automatically available.
+- Never translate operation `active` using the account label. Use dedicated account and membership status renderers.
+- Counter = exact `role_key='counter'` + `count.entry.create` + `app.counter.access`. Supervisor = exact `role_key='supervisor'` + `app.supervisor.access` + `team.manage` + `operation.read`.
+- Recount is included in busy calculation. Same-operation Counter can be assigned a Recount task within that same operation; another open operation blocks them.
+- Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600` (full names in CURRENT_STATE.md). No account/member/assignment/count-entry rows changed by these migrations.
+- Staging readback: 6 active accounts, 0 stopped, 3 active memberships, 6 removed, 0 paused, 0 active main assignments, 0 active Recount tasks, 2 open operations.
+- Directory is intentionally compact: account list 6 essential columns; app/project details appear only when opening Manage. No unnecessary reason/narrative fields are added to the main grid.
+- Last verified CI on baseline `196380aaa1c093806e13cfeb0e57bc72eaecb11e`: both CountFlow workflows FAILED source/unit gates (342/345 passed; stale assertions #310/#311/#325). Browser E2E is not green/verified. Rerun after this cleanup.
+- Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
+- Live current state: `CURRENT_STATE.md`. Detailed cleanup report: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)

@@ -5467,7 +5467,7 @@ test("Admin global refresh keeps the last committed snapshot until a complete re
  assert.match(loader,/const loadSnapshot=async\(\)=>\{/);
  assert.match(loader,/const nextAssignments=\[\],nextAssignmentCounts=\{\}/);
  assert.match(loader,/nextAssignments\.push\(\.\.\.page\)/);
- assert.match(loader,/state\.allAssignments=nextAssignments;state\.assignmentCounts=nextAssignmentCounts/);
+ assert.match(loader,/state\.allAssignments=nextAssignments;state\.allRecountTasks=recountTasks;state\.assignmentCounts=nextAssignmentCounts/);
  assert.match(loader,/if\(state\.globalOperationsLoaded\)return await loadSnapshot\(\)/);
  assert.match(loader,/return await withTableSkeletons\(\[\['memberTable',5,6\],\['operationsTable',6,9\]\],loadSnapshot\)/);
  assert.match(admin,/function handleGlobalRefreshFailure\(error\)/);
@@ -5489,7 +5489,7 @@ test("Owner account-directory failure cannot block Operations or leak zero-accou
  assert.match(accountRequest,/db\.rpc\('count_user_directory'\)/);
  assert.match(accountRequest,/if\(result\.error\)return \{rows:state\.allAccounts\|\|\[\],ready:false,error:result\.error\}/);
  assert.match(accountRequest,/catch\(error=>\(\{rows:state\.allAccounts\|\|\[\],ready:false,error\}\)\)/);
- assert.match(loader,/const \[memberRows,sessions,accountResult,teams,teamMembers,sessionTeamLinks\]=await Promise\.all/);
+ assert.match(loader,/const \[memberRows,sessions,accountResult,teams,teamMembers,sessionTeamLinks,recountTasks\]=await Promise\.all/);
  assert.match(loader,/loadGlobalRows\('count_session_teams','id,project_id,session_id,team_id,status,created_at,removed_at',teamProjectIds,'created_at'\)/);
  assert.match(loader,/nextOperationTeamCounts/);
  assert.match(loader,/loadGlobalRows\('count_sessions'/);
@@ -5765,11 +5765,15 @@ test("LVE availability contract separates user activation from operation assignm
   assert.match(admin,/for\(const assignedLocationId of locations\)/);
   assert.match(admin,/for\(const locationId of locations\)/);
   assert.match(admin,/openAssignments=getAccountOpenOperationAssignments\(account\.user_id\)/);
-  assert.match(admin,/'مشغول':'متاح'/);
-  assert.match(admin,/'نشط':'موقوف'/);
+  assert.ok(admin.includes("accountStatusPill(account.status)"));
+  assert.ok(admin.includes("membershipStatusPill(member.status)"));
+  assert.ok(admin.includes("<th>حالة الحساب</th><th>الإتاحة</th><th>الإدارة</th>"));
+  assert.ok(admin.includes("كل حالات الحساب"));
+  assert.ok(admin.includes("كل حالات العضوية"));
+  assert.doesNotMatch(admin,/التطبيقات المسموحة.*المشاريع والعضويات.*الإتاحة/);
   assert.doesNotMatch(admin,/!member\.user_id\|\|known\.has\(member\.user_id\)\|\|member\.status==='removed'/);
   assert.match(admin,/status:'active',application_permissions:/);
-  assert.match(admin,/member\.status==='removed'\?'العضوية متاحة للإسناد'/);
+  assert.ok(admin.includes("member.status==='removed'?'غير مرتبطة بهذا المشروع'"));
   assert.match(admin,/!\['active','removed'\]\.includes\(member\.status\)/);
 
   assert.match(migration,/WHEN m\.status IN \('active','removed'\)/);
@@ -5794,16 +5798,16 @@ test("LVE availability contract separates user activation from operation assignm
   assert.match(e2e,/\["active","removed"\]\.includes\(member\.status\)/);
   assert.match(e2e,/member\?\.status === "removed"\) member\.status = "active"/);
   const recountMigration=read("database/migrations/20261225112600_countflow_recount_assignment_role_availability_guard_v1.sql");
-  assert.match(admin,/state\\.allRecountTasks=recountTasks/);
+  assert.ok(admin.includes("state.allRecountTasks=recountTasks"));
   assert.match(admin,/role_key:'recount'/);
   assert.match(admin,/مشغول بإعادة عد/);
   assert.match(admin,/function memberCanRecountInSession/);
   assert.match(admin,/busyCounterOutside/);
-  assert.match(admin,/memberCanRecountInSession\\(member,session\\.id\\)/);
+  assert.ok(admin.includes("memberCanRecountInSession(member,session.id)"));
   assert.match(admin,/count_recount_tasks/);
-  assert.match(recountMigration,/r\\.role_key='counter'/);
-  assert.match(recountMigration,/counter_permission\\.permission_code='app.counter.access'/);
-  assert.match(recountMigration,/m\\.status IN/);
+  assert.ok(recountMigration.includes("r.role_key='counter'"));
+  assert.ok(recountMigration.includes("counter_permission.permission_code='app.counter.access'"));
+  assert.ok(recountMigration.includes("m.status IN ('active','removed')"));
   assert.match(recountMigration,/RECOUNT_ASSIGNEE_ALREADY_BUSY/);
   assert.match(e2e,/QA_F2_COUNTER_RECOUNT_BUSY/);
   assert.match(e2e,/busyByRecount/);
