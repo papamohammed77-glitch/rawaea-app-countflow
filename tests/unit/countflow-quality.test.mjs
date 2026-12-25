@@ -5732,7 +5732,7 @@ test("G8 unified team roster combines linked-team and direct counter assignments
   assert.match(admin,/count_assign_member_to_session/);
   assert.match(admin,/count_rotate_session_member/);
   assert.match(admin,/count_set_session_supervisor/);
-  assert.match(admin,/const canEditAssignments=\['planned','active','paused','review'\]\.includes\(session\.status\)/);
+  assert.match(admin,/state\.operationEditMode&&\['planned','active','paused','review'\]\.includes\(session\.status\)/);
   assert.match(admin,/filter\(row=>!teamAssignmentIds\.has\(row\.id\)&&\['assigned','active'\]\.includes\(row\.status\)\)/);
   assert.match(admin,/filter\(row=>\['assigned','active','paused'\]\.includes\(row\.status\)\)\.map\(row=>row\.assignment_id\)/);
   assert.match(admin,/data-unified-remove=/);
