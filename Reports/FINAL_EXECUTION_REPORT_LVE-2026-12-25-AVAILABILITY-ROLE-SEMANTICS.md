@@ -97,3 +97,15 @@ Readback confirms the migration version is present and the deployed function def
 ## 7. Acceptance criteria for closure
 
 Close this LVE only after both `CountFlow quality gate` and `CountFlow Counter Quality` finish successfully on the implementation commit, inspect Browser E2E outcomes (including skips), and confirm the final commit/documentation SHA. Any failed E2E must be fixed and rerun; a mock-based browser result must not be described as a real authenticated Staging RPC test.
+
+## 8. Security follow-up and CI diagnosis
+
+**Applied migration:** `20261225111022_countflow_counter_write_active_account_guard_v1`.
+
+It updates `counting_private.can_write_counter_assignment` so Counter entry writes require both an active project membership and `counting_private.is_countflow_account_active(target_member.user_id)`, in addition to the exact Counter role and its two permissions. A stopped account cannot write while a membership row remains active.
+
+The first CI attempt on `d09f29ba357c40f789d58ef1720e1276789f18f8` completed with 344/345 source/unit tests passing. The one failure was a source-contract assertion whose expected Arabic membership label omitted the word «العضوية». Both Browser E2E suites were skipped because the source gate failed first. The follow-up corrects that assertion and adds explicit multi-location removal coverage to both Operation Edit and Users Manage.
+
+The no-profile synthetic account projection is corrected: the authoritative account-state helper treats a missing `count_user_accounts` row as active, so its display-only synthetic account now shows `نشط` regardless of project-membership state. Membership state continues to control assignment eligibility.
+
+**Follow-up CI is required for final closure.** Real authenticated Owner/Supervisor RPC acceptance and production visual validation remain not run; the browser suite uses mocked QA fixtures.

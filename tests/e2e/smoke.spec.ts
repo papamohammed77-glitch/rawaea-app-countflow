@@ -436,13 +436,19 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           if (member?.status === "removed") member.status = "active";
           const assignment = { id: "mock-direct-assignment-" + (state.tables.count_assignments.length + 1), project_id: session?.project_id, session_id: args.p_session_id, member_id: args.p_member_id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() };
           state.tables.count_assignments.push(assignment);
+          if(args.p_member_id==="QA_F2_COUNTER_EXTRA_001"){
+            state.tables.count_assignments.push({id:"QA_F2_USER_ASSIGNMENT_EXTRA_LOCATION",project_id:session?.project_id,session_id:args.p_session_id,member_id:args.p_member_id,location_id:"QA_F2_BRANCH_ALT",status:"assigned",assigned_at:new Date().toISOString()});
+          }
           return { data: assignment, error: null };
         }
         if (name === "count_rotate_session_member") {
           const assignment = state.tables.count_assignments.find((row: any) => row.session_id === args.p_session_id && row.member_id === args.p_member_id && (row.location_id || null) === (args.p_location_id || null) && ["assigned", "active"].includes(row.status));
           if (!assignment) return { data: null, error: { message: "ASSIGNMENT_NOT_FOUND" } };
           assignment.status = "paused";
-          if (args.p_action === "replace") state.tables.count_assignments.push({ id: "mock-replacement-assignment-" + (state.tables.count_assignments.length + 1), project_id: assignment.project_id, session_id: args.p_session_id, member_id: args.p_replacement_member_id, location_id: args.p_location_id || null, status: "assigned", assigned_at: new Date().toISOString() });
+          if (args.p_action === "replace") {
+            state.tables.count_assignments.push({ id: "mock-replacement-assignment-" + (state.tables.count_assignments.length + 1), project_id: assignment.project_id, session_id: args.p_session_id, member_id: args.p_replacement_member_id, location_id: args.p_location_id || null, status: "assigned", assigned_at: new Date().toISOString() });
+            if(args.p_replacement_member_id==="QA_F2_COUNTER_C")state.tables.count_assignments.push({id:"QA_F2_SWITCH_EXTRA_LOCATION",project_id:assignment.project_id,session_id:args.p_session_id,member_id:args.p_replacement_member_id,location_id:"QA_F2_BRANCH_ALT",status:"assigned",assigned_at:new Date().toISOString()});
+          }
           return { data: { action: args.p_action, count_history_preserved: true }, error: null };
         }
         if (name === "count_is_platform_owner") return { data: true, error: null };
@@ -4894,6 +4900,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_C");
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_B");
   await page.locator('[data-unified-remove="QA_F2_COUNTER_C"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").map((row:any)=>row.status)))).toEqual(["paused","paused"]);
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_C");
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
@@ -4932,8 +4939,8 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator('.swal2-popup [data-manage-action="assign-operation"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').click();
   await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_EXTRA_001")||{}).status)).toBe("active");
   await page.locator('[data-user-row="QA_F2_USER_EXTRA_001"] td').first().click();
-  await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]')).toBeVisible();
-  await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').click();
+  await expect(page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').first()).toBeVisible();
+  await page.locator('.swal2-popup [data-manage-action="remove-operation-assignment"][data-member-id="QA_F2_COUNTER_EXTRA_001"]').first().click();
 
   // Remove the Counter assigned in Operation Edit from the Users tab; history is paused, not deleted.
   await page.locator('[data-user-row="QA_F2_USER_LAST"] td').first().click();
@@ -4946,7 +4953,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
     last:(window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_LAST").map((row:any)=>row.status),
   }));
   expect(userAssignmentHistory.supervisor).toBeNull();
-  expect(userAssignmentHistory.counter).toEqual(["paused"]);
+  expect(userAssignmentHistory.counter).toEqual(["paused","paused"]);
   expect(userAssignmentHistory.last).toEqual(["paused"]);
 
   await page.locator("#newOperationButton").click();

@@ -1,3 +1,14 @@
+## 2026-12-25 — LVE FOLLOW-UP — stopped-account write guard + multi-location E2E — SOURCE FIX PUSHED / CI PENDING
+- Primary implementation: `d09f29ba357c40f789d58ef1720e1276789f18f8`.
+- Follow-up scope: correct no-profile synthetic account state to `نشط` independently of membership status; fix the Arabic label assertion that caused 344/345 unit test pass; add migration v2 to source; expand browser fixtures so both Operation Edit and Users Manage pause two active location slices for one Counter and preserve both rows.
+- Applied Staging migration: `20261225111022_countflow_counter_write_active_account_guard_v1`; `counting_private.can_write_counter_assignment` now checks `counting_private.is_countflow_account_active(target_member.user_id)` in addition to active membership and exact Counter role/permissions.
+- First CI on primary commit failed only one new LVE unit assertion: expected the removed-membership display string without the leading Arabic word «العضوية». 344/345 tests passed. Public production Browser E2E and Counter Browser E2E were skipped because source/unit validation failed first.
+- The follow-up updates the assertion and adds tests/fixtures for two active location slices. Its CI must be inspected before calling this task complete.
+- No persistent Staging member, account, assignment, or count-entry rows have been modified. The two migrations are function-definition-only.
+- Latest report: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
+
+---
+
 ## 2026-12-25 — LVE — User activation/availability separation + strict functional roles — IMPLEMENTED / CI RECHECK PENDING
 - Baseline: `main` G10 head `11bec213cf4b7ad2780f61d381951aa4282025bd`. Implementation and report will be recorded in the immediate main commit and pointer-sync.
 - Correct business contract from Owner:

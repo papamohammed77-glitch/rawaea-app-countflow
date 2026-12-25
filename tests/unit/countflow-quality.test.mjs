@@ -5755,7 +5755,10 @@ test("LVE availability contract separates user activation from operation assignm
   const admin=read("countflow-admin.html");
   const migration=read("database/migrations/20261225110205_countflow_operation_availability_role_contract_v1.sql");
   const e2e=read("tests/e2e/smoke.spec.ts");
+  const writeGuard=read("database/migrations/20261225111022_countflow_counter_write_active_account_guard_v1.sql");
 
+  assert.match(writeGuard,/counting_private\.is_countflow_account_active\(target_member\.user_id\)/);
+  assert.match(writeGuard,/target_role\.role_key='counter'/);
   assert.match(admin,/role\.role_key==='counter'/);
   assert.match(admin,/role\.role_key==='supervisor'/);
   assert.match(admin,/\['active','removed'\]\.includes\(full\.status\)/);
@@ -5765,8 +5768,8 @@ test("LVE availability contract separates user activation from operation assignm
   assert.match(admin,/'مشغول':'متاح'/);
   assert.match(admin,/'نشط':'موقوف'/);
   assert.doesNotMatch(admin,/!member\.user_id\|\|known\.has\(member\.user_id\)\|\|member\.status==='removed'/);
-  assert.match(admin,/status:members\.some\(member=>\['active','removed'\]\.includes\(member\.status\)\)\?'active':'paused'/);
-  assert.match(admin,/member\.status==='removed'\?'متاحة للإسناد'/);
+  assert.match(admin,/status:'active',application_permissions:/);
+  assert.match(admin,/member\.status==='removed'\?'العضوية متاحة للإسناد'/);
   assert.match(admin,/!\['active','removed'\]\.includes\(member\.status\)/);
 
   assert.match(migration,/WHEN m\.status IN \('active','removed'\)/);

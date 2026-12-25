@@ -1748,7 +1748,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   for(const member of state.allMembers||[]){if(!member.user_id||known.has(member.user_id))continue;if(!groups.has(member.user_id))groups.set(member.user_id,[]);groups.get(member.user_id).push(member);}
   for(const [userId,members] of groups){
    const first=members[0],names=[...new Set(members.map(member=>member.role_name||roleName(member.role,member.role_id)))];
-   accounts.push({user_id:userId,email:first.email||'',display_name:first.display_name||first.username||'عضو بدون ملف حساب',role_id:first.role_id||null,role_key:members.length===1?first.role:null,role_name:names.join(' / '),status:members.some(member=>['active','removed'].includes(member.status))?'active':'paused',application_permissions:[...new Set(members.flatMap(member=>member.application_permissions||[]))],project_assignments:members.map(member=>{
+   accounts.push({user_id:userId,email:first.email||'',display_name:first.display_name||first.username||'عضو بدون ملف حساب',role_id:first.role_id||null,role_key:members.length===1?first.role:null,role_name:names.join(' / '),status:'active',application_permissions:[...new Set(members.flatMap(member=>member.application_permissions||[]))],project_assignments:members.map(member=>{
     const project=(state.projects||[]).find(row=>row.id===member.project_id);
     return {project_id:member.project_id,project_name:project?.name||'مشروع',project_code:project?.code||'',membership_status:member.status,membership_role_name:member.role_name||roleName(member.role,member.role_id),operation_count:getAccountOpenOperationAssignments(userId).filter(row=>row.member_id===member.id).length};
    }),missingAccountProfile:true});
