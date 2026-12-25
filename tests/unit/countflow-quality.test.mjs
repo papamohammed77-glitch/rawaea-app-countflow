@@ -5770,7 +5770,9 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   assert.match(loader,/pageSize=500,maxRows=200000/);
   assert.match(admin,/function memberHasOperationAvailability\([\s\S]*?count\.operation\.assignable/);
   assert.match(admin,/roleKey===?'supervisor'[\s\S]*?app\.supervisor\.access[\s\S]*?team\.manage[\s\S]*?operation\.read/);
-  assert.match(admin,/roleKey===?'counter'[\s\S]*?countCreateGranted[\s\S]*?count\.entry\.create[\s\S]*?permissions\.has\('app\.counter\.access'\)/);
+  assert.match(admin,/const roleKey=role\?\.role_key\|\|full\.role_key\|\|full\.role/);
+  assert.match(admin,/const countCreateGranted=[\s\S]*?count\.entry\.create/);
+  assert.match(admin,/roleKey==='counter'[\s\S]*?countCreateGranted&&permissions\.has\('app\.counter\.access'\)/);
   assert.match(admin,/operationEditEnsureProjectMembersLoaded[\s\S]*?count_project_member_directory_v2/);
   assert.match(admin,/full\.status!=='active'/);
   const candidateStart=admin.indexOf("function operationEditEligibleCounterCandidates(");
