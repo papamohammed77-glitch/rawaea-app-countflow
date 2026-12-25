@@ -2029,7 +2029,7 @@ test("Account state, project membership, and client lifecycle labels remain inde
  assert.ok(memberStart>=0&&memberEnd>memberStart);
  const memberView=admin.slice(memberStart,memberEnd);
  assert.match(memberView,/membershipStatusPill\(x\.status\)/);
- assert.match(memberView,/<th>العضوية بالمشروع<\\/th><th>الإدارة<\\/th>/);
+ assert.ok(memberView.includes("<th>العضوية بالمشروع</th><th>الإدارة</th>"));
  assert.doesNotMatch(memberView,/التطبيقات المسموحة|accountAppLinks\\(/);
  assert.doesNotMatch(memberView,/clientStatusPill/);
  assert.doesNotMatch(memberView,/statusPill\(x\.status\)/);

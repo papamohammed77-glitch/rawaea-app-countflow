@@ -15,7 +15,7 @@
 - Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600`. Full migration names and read-only counts are in `CURRENT_STATE.md`.
 - Account directory is intentionally compact: Owner grid six columns; project membership grid five columns. App links and project details stay in Manage dialog. No absence/investigation reason fields are placed in the main grid.
 - `CURRENT_STATE.md` is now 61 lines, down from 8,892; historical log remains available in Git history and phase reports.
-- Latest CI on `c7672aa3958feb5b2df6a06c82b8c978190bf6e2`: both CountFlow workflows failed source/unit validation, 343/345 passed. The two failures were stale tests expecting app links in dense tables (#110/#241); source/UI behavior is intentional. Browser E2E did not run. A test follow-up is being prepared; rerun both workflows.
+- Latest CI attempts: `c7672aa` had two stale table assertions (#110/#241; 343/345 passed). Follow-up `b6cc5c5` stopped at test-module parsing because one newly-authored regex escaped the closing HTML slash incorrectly; no unit or Browser E2E tests ran. A string-based assertion now replaces that regex; rerun both workflows on the next commit.
 - Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
 - Current source and live verification: `CURRENT_STATE.md`. Cleanup evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 ---

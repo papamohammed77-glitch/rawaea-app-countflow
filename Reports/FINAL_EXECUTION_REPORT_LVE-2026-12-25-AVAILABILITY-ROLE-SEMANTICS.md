@@ -66,3 +66,8 @@ The compact directory change was pushed in `c7672aa3958feb5b2df6a06c82b8c978190b
 The follow-up changes only test assertions to protect the simplified grid and its Manage-dialog detail behavior. The latest UI source also removes application-link cells from the project membership grid and changes the final remaining `removed` message from «مفكوكة» to «غير مرتبطة بهذا المشروع». No database schema or data rows are changed by this follow-up.
 
 **CI after this test follow-up remains pending.** Both workflows must rerun successfully, and Browser E2E must be executed/reviewed before claiming closure.
+
+
+## 6. Latest CI follow-up — test module parse correction
+
+After the two stale assertions were updated to match the compact directory, the next workflow run on `b6cc5c5ef33735a07b6cf91873428c1d828430e9` failed before executing tests: one new regex intended to match the literal `</th>` contained an incorrectly escaped slash and Node reported `SyntaxError: Invalid regular expression flags`. No application or database code failed in this run, but no unit tests or Browser E2E ran. The assertion is now a direct string inclusion check. The follow-up commit must rerun both workflows; no E2E pass is claimed.
