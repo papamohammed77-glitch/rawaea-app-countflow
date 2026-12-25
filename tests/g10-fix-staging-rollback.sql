@@ -12,6 +12,7 @@ DO $qa$
 DECLARE
   v_counter_user uuid := '3afd644c-a491-409b-93c0-e5fe47e05d1d';
   v_supervisor_user uuid := 'a720bfc2-b3de-4aa6-8020-1b8ba48ed295';
+  v_supervisor_user_b uuid := 'f99e12a4-c059-47d4-9174-f523042e3799';
   v_counter_role uuid := '8bce631e-2822-4041-acea-5745526c853f';
   v_supervisor_role uuid := '063c74e2-5ca0-41ff-b617-0ae031bf2083';
   v_member_b uuid; v_member_a uuid; v_supervisor_b uuid; v_supervisor_a uuid;
@@ -19,7 +20,8 @@ DECLARE
 BEGIN
   INSERT INTO public.count_user_accounts(user_id,display_name,default_role_id,status,created_by,updated_by)
   VALUES (v_counter_user,'QA_G10FIX Counter',v_counter_role,'active','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c'),
-         (v_supervisor_user,'QA_G10FIX Supervisor',v_supervisor_role,'active','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c');
+         (v_supervisor_user,'QA_G10FIX Supervisor A',v_supervisor_role,'active','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c'),
+         (v_supervisor_user_b,'QA_G10FIX Supervisor B',v_supervisor_role,'active','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c');
   INSERT INTO public.count_members(project_id,user_id,display_name,username,role,status,role_id)
   VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a',v_counter_user,'QA_G10FIX Counter','qa_g10fix_counter_b','counter','active',v_counter_role)
   RETURNING id INTO v_member_b;
@@ -27,7 +29,7 @@ BEGIN
   VALUES ('46a64b12-a436-47da-bf8c-0a8de27fbd2b',v_counter_user,'QA_G10FIX Counter','qa_g10fix_counter_a','counter','active',v_counter_role)
   RETURNING id INTO v_member_a;
   INSERT INTO public.count_members(project_id,user_id,display_name,username,role,status,role_id)
-  VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a',v_supervisor_user,'QA_G10FIX Supervisor','qa_g10fix_supervisor_b','supervisor','active',v_supervisor_role)
+  VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a',v_supervisor_user_b,'QA_G10FIX Supervisor B','qa_g10fix_supervisor_b','supervisor','active',v_supervisor_role)
   RETURNING id INTO v_supervisor_b;
   INSERT INTO public.count_members(project_id,user_id,display_name,username,role,status,role_id)
   VALUES ('46a64b12-a436-47da-bf8c-0a8de27fbd2b',v_supervisor_user,'QA_G10FIX Supervisor','qa_g10fix_supervisor_a','supervisor','active',v_supervisor_role)
