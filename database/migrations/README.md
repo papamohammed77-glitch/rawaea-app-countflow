@@ -734,3 +734,26 @@ The first migration was applied with a manually reconstructed function body whos
 **Verified final state after v2:** two query aliases use \`cm\`; no \`TG_SCHEMA\` remains; owner = \`postgres\`; ACL = \`{postgres=X/postgres,service_role=X/postgres}\`; \`SECURITY DEFINER\` remains enabled; \`search_path\` remains empty; all registered broadcast triggers remain enabled. No trigger was disabled, no RLS policy or table privilege was weakened, and no schema/table was added.
 
 The trigger fix unblocked the assignment INSERT path and was exercised by the Task B-closure Golden QA. The QA fixture used two existing active Counter identities, and the complete fixture was subsequently removed with a zero-row proof. Details are in \`Reports/TASK_B_CLOSURE_REPORT.md\`.
+
+
+## 2026-12-25 — Restore six applied operation-availability migration sources
+
+The following SQL files were restored verbatim from the already-applied
+`supabase_migrations.schema_migrations.statements[1]` values on
+`rawaea-staging` (`hfzznsiprnwkpayskzhu`). Each version/name pair was
+matched to the live ledger before writing the Git source:
+
+| Version | Applied migration | Restored source |
+|---|---|---|
+| `20261225001043` | `countflow_single_active_operation_assignment_v1` | `20261225001043_countflow_single_active_operation_assignment_v1.sql` |
+| `20261225002245` | `countflow_member_directory_operation_availability_v1` | `20261225002245_countflow_member_directory_operation_availability_v1.sql` |
+| `20261225162633` | `countflow_account_membership_assignment_semantics_v2` | `20261225162633_countflow_account_membership_assignment_semantics_v2.sql` |
+| `20261225163312` | `countflow_removed_operation_state_contract_v3` | `20261225163312_countflow_removed_operation_state_contract_v3.sql` |
+| `20261225163652` | `countflow_atomic_member_release_from_operations_v1` | `20261225163652_countflow_atomic_member_release_from_operations_v1.sql` |
+| `20261225171957` | `countflow_member_directory_separate_account_membership_availability_v5` | `20261225171957_countflow_member_directory_separate_account_membership_availability_v5.sql` |
+
+**Recovery only:** these are exact source restorations for migrations already
+applied on Staging. They were not applied or replayed during this recovery.
+The Git reconciliation does not claim that the entire historical ledger is a
+complete clean-install migration baseline; previously documented consolidated
+or missing historical entries remain separate work.
