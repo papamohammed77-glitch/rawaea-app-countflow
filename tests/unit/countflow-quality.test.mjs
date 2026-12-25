@@ -4204,6 +4204,9 @@ test("owner account directory keeps the grid compact and defers app/project deta
   assert.ok(manageStart>=0&&manageEnd>manageStart);
   const manage=admin.slice(manageStart,manageEnd);
   assert.ok(manage.includes("accountAppLinks(account)"));
+  assert.ok(manage.includes("const activeMemberships=memberships.filter(row=>row.status==='active')"));
+  assert.ok(manage.includes("const operationalAccessDisplay="));
+  assert.ok(manage.includes("لا يملك وصولاً تشغيلياً"));
   assert.ok(manage.includes("accountStatusPill(account.status)"));
   assert.ok(manage.includes("membershipStatusPill(member.status)"));
   assert.ok(manage.includes("غير مرتبطة بهذا المشروع"));

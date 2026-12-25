@@ -1682,7 +1682,7 @@ function canSetOperationSupervisor(projectId){
   else if(supervisorEntryOnly)links.push('<a class="link" href="./Countflow-supervisor.html" target="_blank">تطبيق المشرف (دخول الحساب فقط)</a>');
   if(codes.has('app.counter.access'))links.push('<a class="link" href="./countflow.html" target="_blank">تطبيق العد</a>');
   if(codes.has('app.monitoring.access'))links.push('<a class="link" href="./countflow-control.html" target="_blank">تطبيق المراقبة</a>');
-  return links.join(' · ')||'—';
+  return links.join(' · ')||'<span class="muted">لا توجد تطبيقات مرتبطة</span>';
  }
 const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
  function getAccountOpenOperationAssignments(userId){
@@ -1865,7 +1865,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   if(!(state.platformOwner||state.memberManageProjects?.has(projectId)))return notify('لا تملك صلاحية إزالة إسناد هذه العضوية.',true);
   if(member.user_id===state.user?.id)return notify('لا يمكن فك ربط عضويتك الحالية.',true);
   if(member.status==='removed')return notify('هذه العضوية غير مرتبطة بهذا المشروع بالفعل.');
-  const confirmed=await confirmAction('سيتم إزالة إسناد العضو من هذا المشروع. العضو يبقى نشطاً في حسابه. متابعة؟',{title:'تأكيد إزالة الإسناد',confirmText:'إزالة الإسناد'});
+  const confirmed=await confirmAction('سيتم فصل العضوية عن هذا المشروع. لن تتغير حالة الحساب، وسيبقى سجل الجرد محفوظاً. متابعة؟',{title:'تأكيد فصل العضوية',confirmText:'فصل العضوية'});
   if(!confirmed){restoreUserManageFocus();return false;}
   try{
    const {data,error}=await db.functions.invoke('counting-provision-member',{body:{action:'unlink_membership',project_id:projectId,member_id:memberId}});
@@ -1887,6 +1887,15 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    const isSelf=account.user_id===state.user?.id;
    const assignments=Array.isArray(account.project_assignments)?account.project_assignments:[];
    const memberships=(state.allMembers||[]).filter(row=>row.user_id===account.user_id);
+   const activeMemberships=memberships.filter(row=>row.status==='active');
+   const defaultRole=state.roles.find(role=>role.id===account.role_id);
+   const accountPermissions=new Set(account.application_permissions||[]);
+   const supervisorEntryOnly=account.status==='active'&&defaultRole?.is_active&&defaultRole.scope==='project'&&defaultRole.client_id===null&&state.rolePermissions.get(defaultRole.id)?.has('app.supervisor.access')&&!accountPermissions.has('app.supervisor.access');
+   const operationalAccessDisplay=account.status!=='active'
+    ?'<span class="muted">الحساب موقوف؛ لا يتاح دخول التطبيقات.</span>'
+    :(activeMemberships.length||supervisorEntryOnly)
+      ?accountAppLinks(account)
+      :'<span class="muted">لا يملك وصولاً تشغيلياً</span>';
    const globalRoles=(state.roles||[]).filter(role=>role.scope==='project'&&role.client_id===null&&role.is_active);
    const defaultRoleOptions='<option value="">بدون دور افتراضي</option>'+globalRoles.map(role=>'<option value="'+esc(role.id)+'" '+(role.id===account.role_id?'selected':'')+'>'+esc(role.name)+'</option>').join('');
    const defaultRoleAction=!account.missingAccountProfile&&!isSelf&&globalRoles.length?'<div class="cf-user-manage-action-row"><select class="swal2-select" data-default-role>'+defaultRoleOptions+'</select><button type="button" class="soft" data-manage-action="save-default-role">حفظ الدور الافتراضي</button></div>':'';
@@ -1899,7 +1908,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    }).join(''):'<p class="muted">لا توجد عضويات مشاريع مرتبطة بهذا الحساب.</p>';
    const accountActions=account.missingAccountProfile?'<p class="muted">هذه الهوية لديها عضويات تشغيلية ظاهرة، لكن ملف الحساب غير موجود في دليل الحسابات. يمكنك إدارة الإسناد من العضوية دون إنشاء حساب أو تغيير هويتها.</p>':!isSelf?'<div class="cf-user-manage-action-row"><button type="button" class="soft" data-manage-action="edit-account-name">تعديل الاسم</button><button type="button" class="soft" data-manage-action="attach-project">ربط بمشروع</button><button type="button" class="soft" data-manage-action="reset-account-password">كلمة المرور</button><button type="button" class="'+(account.status==='active'?'danger':'soft')+'" data-manage-action="account-status">'+(account.status==='active'?'إيقاف الحساب':'إعادة تفعيل')+'</button></div>':'<p class="muted">هذا هو حساب مالك المنصة؛ بياناته الحساسة محمية من التعديل من دليل المستخدمين.</p>';
    title='إدارة المستخدم';
-   html='<div class="cf-user-manage-content" dir="rtl"><div class="cf-user-manage-summary"><div><span class="muted">الاسم</span><strong>'+esc(account.display_name||'—')+'</strong></div><div><span class="muted">البريد الإلكتروني</span><strong>'+esc(account.email||'—')+'</strong></div><div><span class="muted">الدور الافتراضي</span><strong>'+esc(account.role_name||'—')+'</strong></div><div><span class="muted">حالة الحساب</span>'+accountStatusPill(account.status)+'</div><div class="cf-user-manage-apps"><span class="muted">التطبيقات</span><div>'+(account.status==='active'?accountAppLinks(account):'<span class="muted">الحساب متوقف؛ لا يتاح دخول التطبيقات.</span>')+'</div></div></div><section class="cf-user-manage-section"><h4>إجراءات الحساب</h4>'+accountActions+defaultRoleAction+'</section><section class="cf-user-manage-section"><h4>المشاريع والعضويات</h4><div class="cf-user-manage-memberships">'+membershipCards+'</div></section></div>';
+   html='<div class="cf-user-manage-content" dir="rtl"><div class="cf-user-manage-summary"><div><span class="muted">الاسم</span><strong>'+esc(account.display_name||'—')+'</strong></div><div><span class="muted">البريد الإلكتروني</span><strong>'+esc(account.email||'—')+'</strong></div><div><span class="muted">الدور الافتراضي</span><strong>'+esc(account.role_name||'—')+'</strong></div><div><span class="muted">حالة الحساب</span>'+accountStatusPill(account.status)+'</div><div class="cf-user-manage-apps"><span class="muted">الوصول التشغيلي</span><div>'+operationalAccessDisplay+'</div></div></div><section class="cf-user-manage-section"><h4>إجراءات الحساب</h4>'+accountActions+defaultRoleAction+'</section><section class="cf-user-manage-section"><h4>المشاريع والعضويات</h4><div class="cf-user-manage-memberships">'+membershipCards+'</div></section></div>';
   }else{
    const member=(state.allMembers||[]).find(row=>row.id===entityId);
    if(!member)return notify('العضوية غير موجودة ضمن نطاق البيانات المحملة.',true);

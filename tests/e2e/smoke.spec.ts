@@ -134,10 +134,20 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
         const project = state.tables.count_projects.find((row: any) => row.id === args?.p_project_id);
         return { data: state.tables.count_roles.filter((role: any) => role.scope === "project" && role.is_active !== false && (role.is_system || role.client_id === null || role.client_id === project?.client_id)), error: null };
       }
-      if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => ({
-        ...member, email: member.email || "qa.user@example.invalid", role_name: state.tables.count_roles.find((role: any) => role.id === member.role_id)?.name || member.role,
-        application_permissions: state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code),
-      })), error: null };
+      if (name === "count_project_member_directory_v2") return { data: state.tables.count_members.map((member: any) => {
+        const role=state.tables.count_roles.find((item:any)=>item.id===member.role_id);
+        const grants=state.tables.count_role_permissions.filter((grant:any)=>grant.role_id===member.role_id).map((grant:any)=>grant.permission_code);
+        const memberIds=state.tables.count_members.filter((row:any)=>row.user_id===member.user_id).map((row:any)=>row.id);
+        const openStatuses=["planned","active","paused","review"];
+        const busyByCounter=state.tables.count_assignments.some((assignment:any)=>memberIds.includes(assignment.member_id)&&["assigned","active"].includes(assignment.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===assignment.session_id)?.status));
+        const busyBySupervisor=state.tables.count_sessions.some((session:any)=>openStatuses.includes(session.status)&&memberIds.includes(session.supervisor_member_id));
+        const busyByRecount=(state.tables.count_recount_tasks||[]).some((task:any)=>memberIds.includes(task.assigned_member_id)&&["assigned","in_progress","escalated"].includes(task.status)&&openStatuses.includes(state.tables.count_sessions.find((session:any)=>session.id===task.session_id)?.status));
+        const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===member.user_id);
+        const accountActive=!account||account.status==="active";
+        const application_permissions=[...grants];
+        if(["active","removed"].includes(member.status)&&accountActive&&!busyByCounter&&!busyBySupervisor&&!busyByRecount)application_permissions.push("count.operation.assignable");
+        return {...member,email:member.email||"qa.user@example.invalid",role_name:role?.name||member.role,application_permissions};
+      }), error: null };
       if (name === "count_user_directory") return { data: state.tables.count_user_accounts.map((account: any) => {
         const role = state.tables.count_roles.find((item: any) => item.id === account.default_role_id);
         return {
@@ -793,6 +803,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             project_id: project.id, display_name: "سارة البديلة", username: "sara.counter",
             role: "counter", role_id: "mock-counter-role", status: "active",
           };
+          state.tables.count_user_accounts.push({
+            user_id: replacement.user_id, email: "sara.counter@example.invalid", display_name: replacement.display_name,
+            default_role_id: "mock-counter-role", status: "active",
+            project_assignments: [{ project_id: project.id, project_name: project.name, project_code: project.code, membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 0 }]
+          });
           const location = {
             id: "00000000-0000-4000-8000-000000000181", project_id: project.id,
             code: "QA-BR-01", name: "فرع QA", location_type: "branch", parent_id: null, sort_order: 1,
@@ -4224,7 +4239,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   expect(provision.body.display_name).toBe("أحمد محمد");
   expect(provision.body.role_id).toBe(savedRole.role.id);
   expect(await page.locator("#memberTable")).toContainText("أحمد محمد");
-  await expect(page.locator("#memberTable")).toContainText("لا يملك وصولاً تشغيلياً");
+  await expect(page.locator("#memberTable")).not.toContainText("لا يملك وصولاً تشغيلياً");
 
   const accountId = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
@@ -4245,6 +4260,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await accountRow.locator("td").first().click();
   await expect(page.locator(".swal2-popup")).toBeVisible();
   await expect(page.locator(".swal2-popup")).toContainText("ahmed.qa@example.invalid");
+  await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("لا يملك وصولاً تشغيلياً");
   await expect(page.locator(".swal2-popup [data-manage-action='attach-project']")).toHaveText(/ربط بمشروع/);
   await page.locator(".swal2-popup .swal2-cancel").click();
   await page.locator('[data-user-manage="' + accountId + '"]').click();
@@ -4401,11 +4417,11 @@ test("Owner Users Manage modal dispatches unlink_membership, closes assignments 
   await expect(unlink).toHaveCount(1);
   await unlink.click();
   await expect(page.locator(".swal2-popup")).toContainText("تأكيد إزالة الإسناد");
-  await expect(page.locator(".swal2-popup")).toContainText("سيتم إزالة إسناد العضو من هذا المشروع. العضو يبقى نشطاً في حسابه. متابعة؟");
+  await expect(page.locator(".swal2-popup")).toContainText("سيتم فصل العضوية عن هذا المشروع. لن تتغير حالة الحساب، وسيبقى سجل الجرد محفوظاً. متابعة؟");
   await page.locator(".swal2-popup .swal2-confirm").click();
   await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.unlinkCalls.length)).toBe(1);
   await expect(page.locator(".swal2-popup")).toBeHidden();
-  await expect(page.locator("#toast")).toContainText("تمت إزالة الإسناد من المشروع. العضو نشط ويمكنه الدخول للتطبيق بدون عمليات.");
+  await expect(page.locator("#toast")).toContainText("تم فصل العضوية عن المشروع. حالة الحساب مستقلة عن الارتباط بالمشروع.");
   const proof = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
     const assignments = state.tables.count_assignments.filter((row: any) =>
@@ -4499,7 +4515,10 @@ test("Owner creates users with no clients and no projects; the form never presen
   expect(result.projects).toBe(0);
   expect(result.members).toBe(0);
   await expect(page.locator("#memberTable")).toContainText("سارة محمد");
-  await expect(page.locator("#memberTable")).toContainText("لا يملك وصولاً تشغيلياً");
+  await expect(page.locator("#memberTable")).not.toContainText("لا يملك وصولاً تشغيلياً");
+  await page.locator('[data-user-manage="mock-sara-account"]').click();
+  await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("لا يملك وصولاً تشغيلياً");
+  await page.locator(".swal2-popup .swal2-cancel").click();
 });
 
 test("monitor-only project member sees the Admin monitoring screen and no session mutation controls", async ({ page }) => {
@@ -4813,7 +4832,7 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await expect(page.locator("#sessionWorkflowContent [data-session-action='reconcile']")).toBeVisible();
   await expect(page.locator("#sessionWorkflowContent [data-session-action='approve']")).toBeVisible();
   await expect(page.locator("#sessionWorkflowContent [data-session-action='generate-recounts']")).toBeVisible();
-  await expect(page.locator("#sessionWorkflowContent [data-task-assign]")).toBeVisible();
+  await expect(page.locator("#sessionWorkflowContent [data-task-assign]").first()).toBeVisible();
   await expect(page.locator("#sessionWorkflowContent [data-task-review]")).toHaveCount(3);
   await expect(page.locator("#sessionWorkflowContent [data-alert-action]")).toHaveCount(2);
   await expect(page.locator("#sessionWorkflowContent [data-device-waive]")).toBeVisible();
