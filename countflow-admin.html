@@ -4736,6 +4736,7 @@ async function openOperationEdit(sessionId){
   state.operationEditCurrentMembers=new Set(currentMembers);
   state.operationEditTeamSnapshot=new Set(currentTeams);
   state.operationEditMemberSnapshot=new Set(currentMembers);
+  const canEditAssignments=['planned','active','paused','review'].includes(session.status);
    const client=(state.clients||[]).find(row=>row.id===project.client_id);
    $('operationEditClientName').textContent='العميل: '+(client?.name||project.name||'—')+(client?.code?' · '+client.code:'');
   operationEditSetField('operationEditsessionName',session.name||'');
