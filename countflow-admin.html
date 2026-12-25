@@ -4561,14 +4561,23 @@ function operationEditFormatLocalDate(value){
  if(!list.length){host.innerHTML=supervisorMarkup+'<div class="empty">لا يوجد مسؤولو جرد مسندون حالياً. أضف مسؤول جرد مؤهلاً أو اربط فريقاً.</div>';return;}
  host.innerHTML=supervisorMarkup+'<table><thead><tr><th>مسؤول الجرد</th><th>مصدر الإسناد</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>'+list.map(row=>'<tr><td><b>'+esc(row.display_name||row.username||'عضو')+'</b><span class="sub">'+esc(row.username||'')+'</span></td><td><span class="pill">'+esc(row.source_label||'مباشر')+'</span></td><td>'+esc(row.status_label||'مسند')+'</td><td><div class="actions"><button type="button" class="soft" data-unified-switch="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>🔄 تبديل</button><button type="button" class="danger" data-unified-remove="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>× إزالة</button></div></td></tr>').join('')+'</tbody></table>';
  host.querySelectorAll('[data-unified-remove]').forEach(button=>button.onclick=()=>operationEditRemoveCounter(button.dataset.unifiedRemove).catch(error=>fail('تعذر إزالة إسناد مسؤول الجرد',error)));
- host.querySelectorAll('[data-unified-switch]').forEach(button=>button.onclick=()=>operationEditOpenSwitch(button.dataset.unifiedSwitch));
+ host.querySelectorAll('[data-unified-switch]').forEach(button=>button.onclick=()=>operationEditOpenSwitch(button.dataset.unifiedSwitch).catch(error=>fail('تعذر تحميل المرشحين المؤهلين للتبديل',error)));
+}
+async function operationEditEnsureProjectMembersLoaded(projectId){
+ const inScope=()=>state.platformOwner||!state.projectRoleMode||(state.teamScopeProjectIds||[]).includes(projectId);
+ if(!state.globalOperationsLoaded||!inScope())await loadGlobalOperations();
+ if(!state.globalOperationsLoaded)throw new Error('PROJECT_MEMBER_DIRECTORY_NOT_LOADED');
+ if(!inScope())throw new Error('PROJECT_MEMBER_DIRECTORY_OUT_OF_SCOPE');
+ if(!Array.isArray(state.allMembers))throw new Error('PROJECT_MEMBER_DIRECTORY_INVALID');
+ return state.allMembers.filter(member=>member.project_id===projectId);
 }
 function operationEditCounterCandidateEmptyMessage(projectId,query=''){
+ if(!state.globalOperationsLoaded||(!state.platformOwner&&state.projectRoleMode&&!(state.teamScopeProjectIds||[]).includes(projectId)))return 'جار تحميل دليل أعضاء المشروع المؤهلين…';
  const members=(state.allMembers||[]).filter(member=>member.project_id===projectId);
  const accountActiveMembers=members.filter(member=>member.status==='active');
  const eligible=accountActiveMembers.filter(memberHasCounterRole),available=eligible.filter(memberHasOperationAvailability);
- if(!members.length)return 'لا توجد عضويات في هذا المشروع.';
- if(!accountActiveMembers.length)return 'لا يوجد مستخدم نشط بعضوية متاحة؛ الحسابات الموقوفة أو العضويات الموقوفة لا تظهر للإسناد.';
+ if(!members.length)return 'لا توجد عضويات نشطة في هذا المشروع حتى الآن. أضف أعضاءً إلى المشروع أولاً.';
+ if(!accountActiveMembers.length)return 'لا توجد عضوية مشروع نشطة مؤهلة للإسناد؛ العضويات الموقوفة لا تظهر ضمن المرشحين.';
  if(!eligible.length)return 'لا توجد عضوية بدور «مسؤول الجرد» في هذا المشروع. الأدوار الوظيفية الأخرى لا تظهر في قائمة العدادين.';
  if(!available.length)return 'مسؤولو الجرد المؤهلون مشغولون بعمليات جرد مفتوحة أخرى.';
  return query?'لا توجد نتائج تطابق عبارة البحث.':'لا توجد نتائج متاحة.';
@@ -4587,14 +4596,16 @@ function operationEditRenderCounterCandidates(targetId,inputId,kind,excludeMembe
  host.innerHTML=rows.length?rows.map(member=>'<button type="button" class="cf-assignment-option" data-'+kind+'="'+esc(member.id)+'"><span class="cf-assignment-option-main"><strong>'+esc(member.display_name||member.username||'مسؤول جرد')+'</strong><small>'+esc(member.username||'')+'</small></span></button>').join(''):'<div class="cf-assignment-empty">'+esc(emptyMessage)+'</div>';
  host.querySelectorAll('[data-'+kind+']').forEach(button=>button.onclick=()=>{const memberId=button.getAttribute('data-'+kind);if(kind==='unified-add')operationEditAddCounter(memberId).catch(error=>fail('تعذر إضافة مسؤول الجرد',error));else operationEditReplaceCounter(excludeMemberId,memberId).catch(error=>fail('تعذر تبديل مسؤول الجرد',error));});
 }
-function operationEditOpenAddCounter(){
+async function operationEditOpenAddCounter(){
  const session=state.operationEditSession;if(!operationEditCanManageCounterRows())return notify('افتح وضع التعديل أولاً.',true);
  if(!operationEditCanAssignTeam(session.project_id))return notify('إضافة عداد تتطلب صلاحيات إدارة الفريق والعملية في المشروع.',true);
+ await operationEditEnsureProjectMembersLoaded(session.project_id);
  $('operationEditSwitchPanel').classList.add('hidden');$('operationEditAddCounterPanel').classList.remove('hidden');$('operationEditUnifiedCounterSearch').value='';
  operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add');$('operationEditUnifiedCounterSearch').focus();
 }
-function operationEditOpenSwitch(memberId){
+async function operationEditOpenSwitch(memberId){
  const row=(state.operationUnifiedCounterRows||[]).find(item=>item.member_id===memberId);if(!row||!operationEditCanManageCounterRows())return notify('العداد غير موجود في قائمة العملية أو لا تملك صلاحية التبديل.',true);
+ await operationEditEnsureProjectMembersLoaded(state.operationEditSession.project_id);
  state.operationEditSwitchMemberId=memberId;$('operationEditAddCounterPanel').classList.add('hidden');$('operationEditSwitchPanel').classList.remove('hidden');
  $('operationEditSwitchCurrent').textContent='العداد الحالي: '+(row.display_name||row.username||'عداد')+' · '+(row.source_label||'مباشر');$('operationEditSwitchSearch').value='';
  operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',memberId);$('operationEditSwitchSearch').focus();
@@ -4604,7 +4615,7 @@ async function operationEditAddCounter(memberId){
  if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
  if(!operationEditEligibleCounterCandidates().some(member=>member.id===memberId))throw new Error('SESSION_MEMBER_NOT_COUNT_CAPABLE');
  const {error}=await db.rpc('count_assign_member_to_session',{p_session_id:session.id,p_member_id:memberId});if(error)throw error;
- notify('تم إسناد مسؤول الجرد إلى العملية.');$('operationEditAddCounterPanel').classList.add('hidden');await loadGlobalOperations();
+ notify('تم إسناد مسؤول الجرد إلى العملية.');$('operationEditAddCounterPanel').classList.add('hidden');await operationEditRefreshAssignmentState();
 }
 async function operationEditRemoveCounter(memberId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
@@ -4617,15 +4628,25 @@ async function operationEditRemoveCounter(memberId){
   const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,p_action:'remove',p_replacement_member_id:null});
   if(error)throw error;
  }
- notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');await loadGlobalOperations();
+ notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');await operationEditRefreshAssignmentState();
 }
 async function operationEditReplaceCounter(outgoingMemberId,incomingMemberId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
  const row=(state.operationUnifiedCounterRows||[]).find(item=>item.member_id===outgoingMemberId);if(!row)throw new Error('OUTGOING_ASSIGNMENT_NOT_FOUND');
+ await operationEditEnsureProjectMembersLoaded(session.project_id);
  const member=operationEditEligibleCounterCandidates(outgoingMemberId).find(item=>item.id===incomingMemberId);if(!member)throw new Error('REPLACEMENT_MEMBER_MUST_BE_ACTIVE_AND_COUNT_CAPABLE');
  if(!await confirmAction('سيتم تبديل '+(row.display_name||row.username||'العداد')+' بالعداد '+(member.display_name||member.username||'الجديد')+'، مع الاحتفاظ بتاريخ العد. متابعة؟',{title:'تبديل العداد',confirmText:'تبديل'}))return;
- const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:outgoingMemberId,p_location_id:row.location_id||null,p_action:'replace',p_replacement_member_id:incomingMemberId});if(error)throw error;
- notify('تم تبديل مسؤول الجرد عبر إجراء واحد مع الاحتفاظ بالتاريخ.');$('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;await loadGlobalOperations();
+ const {data:assignments,error:assignmentError}=await db.from('count_assignments').select('id,location_id,status')
+  .eq('session_id',session.id).eq('member_id',outgoingMemberId).in('status',['assigned','active']);
+ if(assignmentError)throw assignmentError;
+ const locationIds=[...new Set((assignments||[]).map(item=>item.location_id||null))];
+ if(!locationIds.length)throw new Error('ACTIVE_ASSIGNMENT_NOT_FOUND');
+ for(const locationId of locationIds){
+  const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:outgoingMemberId,p_location_id:locationId,p_action:'replace',p_replacement_member_id:incomingMemberId});
+  if(error)throw error;
+ }
+ notify('تم تبديل مسؤول الجرد في جميع مواقع الإسناد مع الاحتفاظ بتاريخ العد.');
+ $('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;await operationEditRefreshAssignmentState();
 }
 function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode){
   const search=$(searchId),results=$(resultsId),selectedBox=$(selectedId),select=$(selectId);
@@ -4689,7 +4710,7 @@ async function openOperationEdit(sessionId){
   state.operationEditAssignedSupervisor=assignedSupervisor;
   state.project=project;if($('projectPicker'))$('projectPicker').value=project.id;
   try{
-   await loadProjectData();await loadTeams(project.id,{skipPlatformKpi:true});
+   await loadProjectData();await operationEditEnsureProjectMembersLoaded(project.id);await loadTeams(project.id,{skipPlatformKpi:true});
    const refreshedSession=(state.sessions||[]).find(row=>row.id===session.id);
    if(!refreshedSession)throw new Error('OPERATION_REFRESH_NOT_FOUND');
    session={...session,...refreshedSession};
@@ -6941,10 +6962,17 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
   $('operationEditMode').onclick=()=>operationEditSetMode(true);
   operationEditBindSubtabs();
    $('operationEditCancelMode').onclick=()=>{$('operationEditBack').click();};
-   $('operationEditUnifiedCounterSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add'));
-   $('operationEditSwitchSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId));
-   $('operationEditAddCounter').onclick=operationEditOpenAddCounter;
+   $('operationEditUnifiedCounterSearch').addEventListener('input',()=>{
+    if(state.operationEditAddCounterSearchTimer)clearTimeout(state.operationEditAddCounterSearchTimer);
+    state.operationEditAddCounterSearchTimer=setTimeout(()=>operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add'),260);
+   });
+   $('operationEditSwitchSearch').addEventListener('input',()=>{
+    if(state.operationEditSwitchSearchTimer)clearTimeout(state.operationEditSwitchSearchTimer);
+    state.operationEditSwitchSearchTimer=setTimeout(()=>operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId),260);
+   });
+   $('operationEditAddCounter').onclick=()=>operationEditOpenAddCounter().catch(error=>fail('تعذر تحميل أعضاء المشروع المؤهلين',error));
    $('operationEditSwitchCancel').onclick=()=>{$('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;};
+
    $('operationEditSupervisorOpenCandidates').onclick=()=>{
     if(!state.operationEditMode)return notify('افتح وضع التعديل أولاً لإدارة المشرف.',true);
     state.operationEditSupervisorPickerOpen=true;operationEditRenderSupervisorAssignment();$('operationEditSupervisorSearch').focus();
