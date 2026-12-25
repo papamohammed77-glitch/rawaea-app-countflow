@@ -2611,7 +2611,7 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(admin, /count_team_unassign_from_session/);
   assert.match(admin, /count_assign_member_to_session/);
   assert.match(admin, /count_rotate_session_member/);
-  assert.match(admin, /p_action:'pause'/);
+  assert.match(admin, /p_action:'remove'/);
   assert.match(admin, /p_action:'replace'/);
   assert.match(admin, /p_replacement_member_id/);
   assert.match(admin, /'count_assignments','count_teams','count_team_members','count_session_teams','count_session_team_members'/);
@@ -4170,7 +4170,7 @@ test("Users rows expose a single Manage entry point and permission-scoped unifie
   assert.ok(admin.includes("async function openUserManageDialog(entityType,entityId,trigger)"));
   assert.ok(admin.includes("if(ownerView&&!state.platformOwner)"));
   assert.ok(admin.includes("if(!canManage)return notify"));
-  for (const action of ["edit-account-name","attach-project","reset-account-password","account-status","save-default-role","member-status","unlink-membership","edit-member","reset-member-password","save-member-role"]) {
+  for (const action of ["edit-account-name","attach-project","reset-account-password","account-status","save-default-role","member-status","release-from-operations","edit-member","reset-member-password","save-member-role"]) {
     assert.ok(admin.includes('data-manage-action="'+action+'"'), "missing modal action: "+action);
   }
   for (const label of ["إدارة","تعديل الاسم","ربط بمشروع","كلمة المرور","إيقاف الحساب","إعادة تفعيل","إيقاف العضوية","حفظ الدور الافتراضي","إزالة الإسناد"]) {
@@ -4212,7 +4212,7 @@ test("owner account directory keeps the grid compact and defers app/project deta
   assert.ok(manage.includes("لا يملك وصولاً تشغيلياً"));
   assert.ok(manage.includes("accountStatusPill(account.status)"));
   assert.ok(manage.includes("membershipStatusPill(member.status)"));
-  assert.ok(manage.includes("غير مرتبطة بهذا المشروع"));
+  assert.ok(manage.includes("لا توجد عضويات مشاريع مرتبطة بهذا الحساب."));
 
   const formStart=admin.indexOf("async function openMemberCreateDialog(accountId=null)");
   const formEnd=admin.indexOf("async function loadRoleCatalog()",formStart);
@@ -5695,7 +5695,7 @@ test("G8 merged Edit page keeps guarded updates, unified counter roster and safe
   assert.match(admin,/count_team_unassign_from_session/);
   assert.match(admin,/count_assign_member_to_session/);
   assert.match(admin,/count_rotate_session_member/);
-  assert.match(admin,/p_action:'pause'/);
+  assert.match(admin,/p_action:'remove'/);
   assert.match(admin,/p_action:'replace'/);
   assert.match(admin,/p_replacement_member_id/);
   assert.match(admin,/count_delete_operation_v1/);
@@ -5766,7 +5766,7 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   assert.match(admin,/function memberHasOperationAvailability\([\s\S]*?count\.operation\.assignable/);
   assert.match(admin,/role\.role_key==='supervisor'[\s\S]*?app\.supervisor\.access[\s\S]*?team\.manage[\s\S]*?operation\.read/);
   assert.match(admin,/role\.role_key==='counter'[\s\S]*?grants\.has\('count\.entry\.create'\)&&permissions\.has\('app\.counter\.access'\)/);
-  assert.match(admin,/\['active','removed'\]\.includes\(full\.status\)/);
+  assert.match(admin,/full\.status!=='active'/);
   const candidateStart=admin.indexOf("function operationEditEligibleCounterCandidates(");
   const candidateEnd=admin.indexOf("function operationEditRenderCounterCandidates(",candidateStart);
   const candidateSource=admin.slice(candidateStart,candidateEnd);
@@ -5815,7 +5815,7 @@ test("LVE separates account status, operational availability, project membership
   assert.ok(finalContract.includes("count_mission_team_remove_impl"));
 
   assert.ok(admin.includes('data-manage-action="release-from-operations"'));
-  assert.ok(admin.includes("action:'release_from_operations'"));
+  assert.ok(admin.includes("db.rpc('count_release_member_from_project_operations'"));\n  assert.ok(!admin.includes("action:'release_from_operations'"));
   assert.ok(admin.includes("p_action:'remove'"));
   assert.ok(admin.includes("removed:'أزيل من العملية'"));
   assert.ok(finalContract.includes("p_action NOT IN ('pause','remove','resume','replace')"));
@@ -5842,8 +5842,8 @@ test("LVE separates account status, operational availability, project membership
   assert.ok(admin.includes("availability==='busy'"));
   assert.ok(admin.includes("availability==='available'"));
 
-  assert.ok(edge.includes('action === "release_from_operations"'));
-  assert.ok(edge.includes('count_release_member_from_project_operations'));
+  assert.ok(!edge.includes('action === "release_from_operations"'));
+  assert.ok(!edge.includes('count_release_member_from_project_operations'));
   assert.ok(edge.includes("TEAM_MANAGE_PERMISSION_REQUIRED"));
   assert.ok(!edge.includes("MEMBERSHIP_REMOVED"));
 
@@ -5857,7 +5857,7 @@ test("LVE separates account status, operational availability, project membership
   assert.ok(e2e.includes('QA_F2_USER_STOPPED'));
   assert.ok(e2e.includes('status:"paused",project_assignments:[]'));
   assert.ok(e2e.includes('snapshot.status="removed";snapshot.removed_at'));
-  assert.ok(e2e.includes('action === "release_from_operations"'));
+  assert.ok(e2e.includes('count_release_member_from_project_operations'));
   assert.ok(e2e.includes('member.released_from_operations'));
   assert.ok(e2e.includes('expect(proof.account.status).toBe("active")'));
   assert.ok(e2e.includes('expect(proof.member.status).toBe("active")'));

@@ -4417,46 +4417,43 @@ test("Owner Users Manage releases open operations and preserves active account, 
         ...row, email: account.email, application_permissions: ["app.counter.access","count.entry.create","count.operation.assignable"],
         role_name: state.tables.count_roles.find((role: any) => role.id === row.role_id)?.name || null,
       })), error: null };
-      return originalRpc(name, args);
-    };
-    const originalInvoke = db.functions.invoke.bind(db.functions);
-    db.functions.invoke = async (name: string, options: any) => {
-      const body = options?.body || {};
-      if (name === "counting-provision-member" && body.action === "release_from_operations") {
-        state.releaseCalls.push({ name, body });
-        const target = state.tables.count_members.find((row: any) => row.id === body.member_id && row.project_id === body.project_id);
-        if (!target) return { data: { error: "MEMBER_NOT_FOUND" }, error: null };
+      if (name === "count_release_member_from_project_operations") {
+        state.releaseCalls.push({ name, args });
+        const target = state.tables.count_members.find((row: any) => row.id === args.p_member_id && row.project_id === args.p_project_id);
+        if (!target) return { data: null, error: { message: "MEMBER_NOT_FOUND" } };
         const assignments = state.tables.count_assignments.filter((row: any) =>
-          row.project_id === body.project_id && row.member_id === target.id && ["assigned","active"].includes(row.status));
+          row.project_id === args.p_project_id && row.member_id === target.id && ["assigned","active"].includes(row.status));
         for (const assignment of assignments) assignment.status = "paused";
         const snapshots = state.tables.count_session_team_members.filter((row: any) =>
-          row.project_id === body.project_id && row.member_id === target.id && ["assigned","active","paused"].includes(row.status));
+          row.project_id === args.p_project_id && row.member_id === target.id && ["assigned","active","paused"].includes(row.status));
         for (const snapshot of snapshots) { snapshot.status = "removed"; snapshot.removed_at = new Date().toISOString(); }
         const sessions = state.tables.count_sessions.filter((row: any) =>
-          row.project_id === body.project_id && row.supervisor_member_id === target.id && ["planned","active","paused","review"].includes(row.status));
+          row.project_id === args.p_project_id && row.supervisor_member_id === target.id && ["planned","active","paused","review"].includes(row.status));
         for (const session of sessions) session.supervisor_member_id = null;
         const recount = state.tables.count_recount_tasks.filter((row: any) =>
-          row.project_id === body.project_id && row.assigned_member_id === target.id && ["assigned","in_progress","escalated"].includes(row.status));
+          row.project_id === args.p_project_id && row.assigned_member_id === target.id && ["assigned","in_progress","escalated"].includes(row.status));
         for (const task of recount) {
           task.assigned_member_id = null; task.status = "pending"; task.assigned_at = null; task.started_at = null;
           task.second_count_quantity = null; task.completed_at = null; task.reviewed_by = null; task.reviewed_at = null;
         }
-        const operationCount = state.tables.count_user_accounts.find((row: any) => row.user_id === target.user_id)?.project_assignments?.find((row: any) => row.project_id === body.project_id);
+        const operationCount = state.tables.count_user_accounts.find((row: any) => row.user_id === target.user_id)?.project_assignments?.find((row: any) => row.project_id === args.p_project_id);
         if(operationCount)operationCount.operation_count=0;
         const details = {
           assignments_released: assignments.length, operation_members_removed: snapshots.length,
           supervisor_links_removed: sessions.length, recount_tasks_released: recount.length,
         };
         state.auditRows.push({
-          project_id: body.project_id, actor_id: null, action: "member.released_from_operations",
+          project_id: args.p_project_id, actor_id: null, action: "member.released_from_operations",
           entity_type: "member", entity_id: target.id, details,
         });
         return { data: {
-          ok: true, action: "release_from_operations", member_id: target.id, project_id: body.project_id, ...details,
-          account_status_unchanged: true, project_membership_status_unchanged: true, count_entries_preserved: true,
+          project_id: args.p_project_id, member_id: target.id,
+          ...details, account_status: "active", account_status_unchanged: true,
+          project_membership_status_unchanged: true, count_entries_preserved: true,
+          availability_after_release: "available",
         }, error: null };
       }
-      return originalInvoke(name, options);
+      return originalRpc(name, args);
     };
   });
   await page.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -4487,7 +4484,7 @@ test("Owner Users Manage releases open operations and preserves active account, 
       audit: state.auditRows,
     };
   });
-  expect(proof.call.body).toMatchObject({ action: "release_from_operations", member_id: "qa-d2-owner-ui-member" });
+  expect(proof.call.args).toMatchObject({ p_project_id: "00000000-0000-4000-8000-000000000022", p_member_id: "qa-d2-owner-ui-member" });
   expect(proof.account.status).toBe("active");
   expect(proof.member.status).toBe("active");
   expect(proof.assignments).toEqual([expect.objectContaining({ id: "qa-d2-owner-ui-assignment", status: "paused" })]);
