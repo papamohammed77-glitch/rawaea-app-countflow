@@ -1530,13 +1530,16 @@ function renderProductImportSessions(){
  function memberHasOperationAvailability(member){const full=memberDirectoryRecord(member);return Boolean(full&&Array.isArray(full.application_permissions)&&full.application_permissions.includes('count.operation.assignable'));}
  function memberHasCounterRole(member){
   const full=memberDirectoryRecord(member);if(!full||full.status!=='active')return false;
-  const role=(state.roles||[]).find(row=>row.id===full.role_id),grants=state.rolePermissions?.get(full.role_id),permissions=new Set(full.application_permissions||[]);
-  return Boolean(role&&role.scope==='project'&&role.is_active===true&&role.role_key==='counter'&&grants instanceof Set&&grants.has('count.entry.create')&&permissions.has('app.counter.access'));
+  const role=(state.roles||[]).find(row=>row.id===full.role_id),permissions=new Set(full.application_permissions||[]);
+  const roleKey=role?.role_key||full.role_key||full.role;
+  const countCreateGranted=state.rolePermissions?.get(full.role_id)?.has('count.entry.create')===true||permissions.has('count.entry.create');
+  return Boolean(roleKey==='counter'&&role?.scope!=='client'&&role?.is_active!==false&&countCreateGranted&&permissions.has('app.counter.access'));
  }
  function memberHasSupervisorRole(member){
   const full=memberDirectoryRecord(member);if(!full||full.status!=='active')return false;
   const role=(state.roles||[]).find(row=>row.id===full.role_id),permissions=new Set(full.application_permissions||[]);
-  return Boolean(role&&role.scope==='project'&&role.is_active===true&&role.role_key==='supervisor'&&permissions.has('app.supervisor.access')&&permissions.has('team.manage')&&permissions.has('operation.read'));
+  const roleKey=role?.role_key||full.role_key||full.role;
+  return Boolean(roleKey==='supervisor'&&role?.scope!=='client'&&role?.is_active!==false&&permissions.has('app.supervisor.access')&&permissions.has('team.manage')&&permissions.has('operation.read'));
  }
  function memberCanCount(member){return memberHasCounterRole(member)&&memberHasOperationAvailability(member);}
  function memberCanRecountInSession(member,sessionId){
@@ -4390,8 +4393,9 @@ function operationEditSyncSupervisorSelect(session=state.operationEditSession||s
  const currentId=session?.supervisor_member_id||'';
  const current=operationEditSupervisorProjectMembers().find(member=>member.id===currentId)
   ||(state.members||[]).find(member=>member.project_id===session?.project_id&&member.id===currentId);
+ const currentFallback=currentId&&!current?'<option value="'+esc(currentId)+'" disabled>المشرف الحالي خارج دليل المرشحين الحالي</option>':'';
  select.innerHTML='<option value="">لا يوجد مشرف محدد</option>'+
-  (current?'<option value="'+esc(current.id)+'">'+esc(current.display_name||current.username||'المشرف الحالي')+'</option>':'');
+  (current?'<option value="'+esc(current.id)+'">'+esc(current.display_name||current.username||'المشرف الحالي')+'</option>':currentFallback);
  select.value=currentId;select.disabled=true;
 }
 function operationEditSupervisorCandidates(query=''){
@@ -4403,11 +4407,13 @@ function operationEditSupervisorCandidates(query=''){
  ).sort((a,b)=>String(a.display_name||a.username||'').localeCompare(String(b.display_name||b.username||''),'ar',{numeric:true,sensitivity:'base'}));
 }
 function operationEditSupervisorEmptyMessage(query=''){
+ const session=state.operationEditSession||state.selectedSession;
+ const loaded=state.operationEditMemberDirectoryLoadedProjects instanceof Set&&state.operationEditMemberDirectoryLoadedProjects.has(session?.project_id);
+ if(!loaded)return 'جار تحميل دليل أعضاء المشروع…';
  const members=operationEditSupervisorProjectMembers();
  const active=members.filter(member=>member.status==='active');
  const eligible=active.filter(memberHasSupervisorRole);
  const available=eligible.filter(memberHasOperationAvailability);
- if(!state.globalOperationsLoaded)return 'جار تحميل دليل أعضاء المشروع…';
  if(!members.length)return 'لا توجد عضويات مشاريع في هذا المشروع بعد. أضف مشرفاً بعضوية مشروع أولاً.';
  if(!active.length)return 'لا توجد عضوية مشروع نشطة مؤهلة للإسناد.';
  if(!eligible.length)return 'لا يوجد عضو بدور «مشرف الجرد» وصلاحياته المطلوبة في هذا المشروع.';
@@ -4564,15 +4570,26 @@ function operationEditFormatLocalDate(value){
  host.querySelectorAll('[data-unified-switch]').forEach(button=>button.onclick=()=>operationEditOpenSwitch(button.dataset.unifiedSwitch).catch(error=>fail('تعذر تحميل المرشحين المؤهلين للتبديل',error)));
 }
 async function operationEditEnsureProjectMembersLoaded(projectId){
- const inScope=()=>state.platformOwner||!state.projectRoleMode||(state.teamScopeProjectIds||[]).includes(projectId);
- if(!state.globalOperationsLoaded||!inScope())await loadGlobalOperations();
- if(!state.globalOperationsLoaded)throw new Error('PROJECT_MEMBER_DIRECTORY_NOT_LOADED');
- if(!inScope())throw new Error('PROJECT_MEMBER_DIRECTORY_OUT_OF_SCOPE');
- if(!Array.isArray(state.allMembers))throw new Error('PROJECT_MEMBER_DIRECTORY_INVALID');
- return state.allMembers.filter(member=>member.project_id===projectId);
+ if(!projectId)throw new Error('PROJECT_REQUIRED');
+ const members=[];
+ const pageSize=1000;
+ for(let offset=0;offset<200000;offset+=pageSize){
+  const request=db.rpc('count_project_member_directory_v2',{p_project_ids:[projectId]});
+  const canRange=typeof request?.range==='function';
+  const response=canRange?await request.range(offset,offset+pageSize-1):await request;
+  if(response.error)throw response.error;
+  const batch=response.data||[];
+  members.push(...batch);
+  if(!canRange||batch.length<pageSize)break;
+ }
+ const existing=(state.allMembers||[]).filter(member=>member.project_id!==projectId);
+ state.allMembers=[...existing,...members];
+ if(!(state.operationEditMemberDirectoryLoadedProjects instanceof Set))state.operationEditMemberDirectoryLoadedProjects=new Set();
+ state.operationEditMemberDirectoryLoadedProjects.add(projectId);
+ return members;
 }
 function operationEditCounterCandidateEmptyMessage(projectId,query=''){
- if(!state.globalOperationsLoaded||(!state.platformOwner&&state.projectRoleMode&&!(state.teamScopeProjectIds||[]).includes(projectId)))return 'جار تحميل دليل أعضاء المشروع المؤهلين…';
+ if(!(state.operationEditMemberDirectoryLoadedProjects instanceof Set&&state.operationEditMemberDirectoryLoadedProjects.has(projectId)))return 'جار تحميل دليل أعضاء المشروع المؤهلين…';
  const members=(state.allMembers||[]).filter(member=>member.project_id===projectId);
  const accountActiveMembers=members.filter(member=>member.status==='active');
  const eligible=accountActiveMembers.filter(memberHasCounterRole),available=eligible.filter(memberHasOperationAvailability);

@@ -6211,6 +6211,15 @@ test("G11: team picker has a team-specific empty state and does not mislabel mem
  assert.ok(admin.includes("teamScopeReady"));
  assert.ok(admin.includes("لا توجد فرق مطابقة لعبارة البحث"));
 });
+test("G11: project member directory exposes count creation permission for eligible Counter selection", () => {
+ const admin=read("countflow-admin.html");
+ const migration=read("database/migrations/20261225205823_count_project_member_directory_include_counter_create_permission_g11.sql");
+ assert.ok(admin.includes("role?.role_key||full.role_key||full.role"));
+ assert.ok(admin.includes("permissions.has('count.entry.create')"));
+ assert.ok(admin.includes("count_project_member_directory_v2"));
+ assert.ok(migration.includes("'count.entry.create','operation.read'"));
+});
+
 test("G11: counter add, switch and remove load eligible project members and preserve all assignment slices", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("operationEditEnsureProjectMembersLoaded"));
