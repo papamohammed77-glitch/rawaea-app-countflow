@@ -5453,6 +5453,8 @@ test("G11 Owner Operations Edit and Users tab run the full Supervisor/Counter as
   await page.locator('.side .nav[data-tab="operations"]').click();
   await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
+  await page.locator("#operationEditMode").click();
+  await expect(page.locator("#operationEditSupervisorOpenCandidates")).toBeEnabled();
 
   await page.locator("#operationEditSupervisorOpenCandidates").click();
   await page.locator("#operationEditSupervisorSearch").fill("مشرف QA");
