@@ -76,3 +76,16 @@ After the two stale assertions were updated to match the compact directory, the 
 ## 7. CI parser correction follow-up
 
 The run after the compact directory test updates (`5aabeb8166723ef7c4ed0cf1e9963cb371c07555`) failed before executing tests: one new negative assertion represented `accountAppLinks(` with an incorrectly over-escaped regex, producing an unterminated group. The preceding follow-up (`b6cc5c5`) had the same class of issue on an HTML closing-tag slash. These were test-source syntax problems; application validation and unit assertions did not execute, and Browser E2E was not reached. The source test now replaces both fragile regexes with direct string checks. Both workflows must be rerun before closure.
+
+
+## 8. Latest CI diagnosis and test-boundary correction
+
+The two latest CI runs on `7f239b66cdc19948ed295d018fe2c4b881f19029`:
+- `CountFlow quality gate`: run `51812234982`
+- `CountFlow Counter Quality`: run `51812234969`
+
+Both completed source/unit validation with 343/345 passing. The same two tests failed:
+- #110 sliced from `renderMembers()` to `function roleName()`, which included later Manage functions; the negative app-link assertion therefore checked beyond the actual table rendering.
+- #241 looked for `restoreUserManageFocus` after `openUserManageDialog`, but the focus restoration helper is defined before the dialog function.
+
+The corrected tests now slice the project-member view to the next function `saveAccountRole()`, and slice the Manage dialog to `openAccountEditDialog()`. Application UI is unchanged by this correction. Browser E2E did not run in either failed workflow; rerun both workflows on the next commit and inspect all E2E results before closure.

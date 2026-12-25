@@ -2025,7 +2025,7 @@ test("Client and manager status labels use customer lifecycle language instead o
 test("Account state, project membership, and client lifecycle labels remain independent", () => {
  const admin=read("countflow-admin.html");
  const memberStart=admin.indexOf("function renderMembers()");
- const memberEnd=admin.indexOf("function roleName(",memberStart);
+ const memberEnd=admin.indexOf("async function saveAccountRole(",memberStart);
  assert.ok(memberStart>=0&&memberEnd>memberStart);
  const memberView=admin.slice(memberStart,memberEnd);
  assert.match(memberView,/membershipStatusPill\(x\.status\)/);
@@ -2034,7 +2034,9 @@ test("Account state, project membership, and client lifecycle labels remain inde
  assert.ok(!memberView.includes("accountAppLinks("));
  assert.doesNotMatch(memberView,/clientStatusPill/);
  assert.doesNotMatch(memberView,/statusPill\(x\.status\)/);
- const accountManage=admin.slice(admin.indexOf("async function openUserManageDialog"),admin.indexOf("function restoreUserManageFocus"));
+ const accountManageStart=admin.indexOf("async function openUserManageDialog");
+ const accountManageEnd=admin.indexOf("async function openAccountEditDialog",accountManageStart);
+ const accountManage=admin.slice(accountManageStart,accountManageEnd);
  assert.match(accountManage,/accountStatusPill\(account\.status\)/);
  assert.match(accountManage,/membershipStatusPill\(member\.status\)/);
  const clientStart=admin.indexOf("async function loadClientDirectory()");
@@ -4198,7 +4200,7 @@ test("owner account directory keeps the grid compact and defers app/project deta
   assert.ok(!directory.includes("memberCustomCount"));
 
   const manageStart=admin.indexOf("async function openUserManageDialog");
-  const manageEnd=admin.indexOf("function restoreUserManageFocus",manageStart);
+  const manageEnd=admin.indexOf("async function openAccountEditDialog",manageStart);
   assert.ok(manageStart>=0&&manageEnd>manageStart);
   const manage=admin.slice(manageStart,manageEnd);
   assert.ok(manage.includes("accountAppLinks(account)"));
