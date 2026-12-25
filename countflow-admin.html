@@ -1874,9 +1874,9 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   );
   if(!confirmed){restoreUserManageFocus();return false;}
   try{
-   const {data,error}=await db.functions.invoke('counting-provision-member',{body:{action:'release_from_operations',project_id:projectId,member_id:memberId}});
+   const {data,error}=await db.rpc('count_release_member_from_project_operations',{p_project_id:projectId,p_member_id:memberId});
    if(error)throw error;
-   if(data?.ok!==true)throw new Error(data?.error||'لم يؤكد الخادم تحرير المستخدم من العمليات.');
+   if(!data||data.project_id!==projectId||data.member_id!==memberId)throw new Error('استجابة تحرير العمليات غير مكتملة أو لا تطابق العضو المحدد.');
    await reloadMemberViews(projectId);
    await loadGlobalOperations();
    const availability=data?.availability_after_release;
