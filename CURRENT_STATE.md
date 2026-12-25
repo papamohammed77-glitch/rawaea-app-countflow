@@ -1,3 +1,18 @@
+## 2026-12-25 — G10 Assignment Fix — Role-aware search + global availability — PENDING / NOT VERIFIED
+- Code/Test HEAD: `595066c05e2b3f7d152a9ca39ad86daf13695812` on `main`.
+- Users and Operations Edit use the same account-wide availability marker; it is refreshed from `count_project_member_directory_v2` with the operation and assignment snapshot.
+- Counter = active non-Supervisor project member with `count.entry.create`; Supervisor = actual active supervisor role with the three required permissions.
+- Project membership list is paginated; Counter/Team/Supervisor search excludes users busy on another open operation.
+- Add/remove from Users and Operations reuse existing RPCs; no count history is deleted.
+- Server-side assignment guards cover Supervisor, individual Counter, team, replace and resume across project memberships of the same auth user.
+- Staging migrations `20261225001043` and `20261225002245` applied; no new tables/columns/policies/grants.
+- CI runs: CountFlow quality gate 51657450940 completed/success; CountFlow Counter Quality 51657450877 completed/success.
+- Authenticated live Owner/Supervisor acceptance: NOT RUN. Automated Browser E2E uses mocks; no persistent QA fixture.
+- QA_P3/QA_G8 untouched; no removed memberships reactivated.
+- Report: `Reports/TASK_G10_SMART_ASSIGNMENT_FIX_REPORT.md`.
+
+---
+
 ## 2026-12-24 — G9 NAV-FIX — Independent section pages + Back navigation — CODE / E2E / CI VERIFIED
 - LAST LVE: G9 NAV-FIX — change Operation Edit from in-place panels to section-home navigation with independent pages.
 - Validated code/test HEAD: `cb39d9dfba684885ec652905b91cbbc6b8333cf7` (`main`). UI architecture commit: `ef2d6d70539d323d4c9aae68b9a32e5acdd19c47`; KPI legacy-E2E adaptation: `cb39d9dfba684885ec652905b91cbbc6b8333cf7`.

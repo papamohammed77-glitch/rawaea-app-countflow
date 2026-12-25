@@ -5,26 +5,23 @@
 ---
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
-**CURRENT G9 NAV-FIX STATE (2026-12-24 — SECTION PAGES + BACK NAVIGATION — CI PASS):**
-- Validated code/test HEAD: `cb39d9dfba684885ec652905b91cbbc6b8333cf7` (`main`). UI architecture commit `ef2d6d70539d323d4c9aae68b9a32e5acdd19c47`; KPI E2E adaptation commit `cb39d9dfba684885ec652905b91cbbc6b8333cf7`.
-- Last LVE: G9 NAV-FIX — independent Operation Edit section pages and explicit Back navigation.
-- Final report: `Reports/TASK_G9_SECTION_PAGES_NAVIGATION_REPORT.md`.
-- Required UX: Operation Edit opens at a section home with six choices. Each choice opens a separate in-app page/screen; a Back button at the top returns to the home. No new browser tabs/windows.
-- Six pages: KPI, Workflow, Import, Reconciliation/Export, Advanced Settings, and Delete/Danger. Each has an independent region and its own top Back button.
-- Common basic data, Supervisor, and unified team/counter management remain on the home. All pages remain within the existing live form/DOM; Back does not reload, so unsaved values remain intact.
-- The navigation is a responsive, sticky section menu: 3 desktop columns / 2 at ≤760px / 1 at ≤380px. Old in-place operation tablist/tab semantics are removed; role gates and content IDs are retained.
-- Keyboard: arrows/Home/End move focus; activation opens the page; Back returns to home and restores focus.
-- Owner field unlock and Advanced visible-section fixes remain intact. Existing RPC/save contracts and operation/supervisor/team permissions are unchanged.
-- Unit/Source: 343 PASS / 0 FAIL / 0 SKIP in each workflow.
-- Counter Quality run `51656881514`: SUCCESS — Browser 64 PASS / 6 SKIP.
-- Quality Gate run `51656881418`: SUCCESS — Browser 65 PASS / 5 SKIP; Cloudflare Pages main-commit parity check PASS.
-- New Owner page-flow E2E passed in both: all six pages + six Back buttons, return to home, preserved unsaved fields, Advanced editing, save and value checks.
-- Initial UI commit `ef2d6d7` CI found a legacy KPI modal test that expected its button on the home. Test now opens the KPI page first; corrected test head `cb39d9d` passed both workflows. Initial runs are retained for audit: #51656416885 / #51656416870.
-- Golden QA NOT RUN; no persistent QA fixtures created. QA_P3 and QA_G8 untouched.
-- Real authenticated Owner CLICK_OK NOT RUN; automated Owner/navigation/save tests use an in-memory mock. Real Supervisor login NOT VERIFIED.
-- DB/Auth/Storage: no DDL/DML/migration/RLS/GRANT/RPC-definition/permission writes; no new tables or RPCs.
-- G8 remains PARTIAL; this G9 navigation change does not close G8.
-- NEXT STEP: Owner visual `CLICK_OK` on the actual authenticated workspace; handle G8 separately.
+**CURRENT G10 ASSIGNMENT-FIX STATE (2026-12-25 — ROLE-AWARE SEARCH + ACCOUNT-WIDE AVAILABILITY):**
+- Code/Test HEAD: `595066c05e2b3f7d152a9ca39ad86daf13695812` (`main`).
+- Report: `Reports/TASK_G10_SMART_ASSIGNMENT_FIX_REPORT.md`.
+- Roles are strict: Supervisor = active project `supervisor` + `app.supervisor.access` + `team.manage` + `operation.read`; Counter/مسؤول الجرد = active project role with `count.entry.create`, never Supervisor.
+- Both Users Manage and Operations Edit use the same account-wide availability marker `count.operation.assignable`; the marker exposes availability only, not hidden operation details.
+- Project members are paginated; busy accounts are filtered across open operations in all projects.
+- Existing assignment RPCs enforce one active open operation per auth user for Supervisor, direct Counter, Team, replacement and resume paths.
+- Add/remove from Users and Operations preserve count history; Counter removal pauses assignment, Supervisor removal clears only its link.
+- Migrations applied on `rawaea-staging`: `20261225001043` and `20261225002245`. No new table/column/RLS/GRANT; no Auth/account data changes.
+- Unit/Browser E2E/CI status: **PENDING / NOT VERIFIED**. See the report for run evidence and known limits.
+- Real authenticated Owner/Supervisor CLICK_OK: NOT RUN. Browser E2E role flows use mocks.
+- Golden QA: NOT RUN. QA_P3 and QA_G8 untouched.
+- Live project sample has no active Counter/Supervisor candidates in its customer project; removed examples were not reactivated.
+- NEXT STEP: inspect both CI workflows and execute Owner visual acceptance; do not re-enable removed memberships without explicit user authorization.
+
+---
+
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
