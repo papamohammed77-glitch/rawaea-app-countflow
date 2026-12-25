@@ -1724,10 +1724,13 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    return '<section class="cf-user-manage-section"><h4>العمليات المسندة حالياً</h4>'+rows+'</section>';
   }
   if(current.length){const row=current[0];return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">الحساب مرتبط بالفعل بعملية مفتوحة أخرى: '+esc(row.session.name||'عملية')+' · '+esc(row.session.operation_code||'')+'؛ لا يمكن إسناده إلى عملية ثانية.</p></section>';}
-  if(!['active','removed'].includes(member.status))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">لا يمكن الإسناد: حالة المستخدم موقوف أو عضويته موقوفة في هذا المشروع.</p></section>';
+  const account=(state.allAccounts||[]).find(row=>row.user_id===member.user_id);
+  if(account&&account.status!=='active')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة الحساب: موقوف. أعد تفعيل الحساب قبل إسناده إلى عملية.</p></section>';
+  if(member.status==='paused')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة العضوية: موقوفة في هذا المشروع. أعد تفعيل العضوية قبل الإسناد.</p></section>';
+  if(!['active','removed'].includes(member.status))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">العضوية غير مرتبطة بحالة تسمح بالإسناد في هذا المشروع.</p></section>';
   const isSupervisor=memberHasSupervisorRole(member),isCounter=memberHasCounterRole(member);
   if(!isSupervisor&&!isCounter)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">غير مؤهل: يلزم دور مشرف جرد بصلاحياته الكاملة، أو دور مسؤول جرد يتيح تطبيق العد وتسجيل الكميات.</p></section>';
-  if(!memberHasOperationAvailability(member))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">الحساب غير متاح حالياً؛ إما أنه مرتبط بعملية مفتوحة أو أن حالة الحساب لا تسمح بالإسناد.</p></section>';
+  if(!memberHasOperationAvailability(member))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة الحساب: نشط. الإتاحة: مشغول بإسناد أو مهمة جرد مفتوحة؛ لا يمكن إسناده إلى عملية ثانية.</p></section>';
   if(isSupervisor&&!canManageSupervisor||isCounter&&!canManageCounter)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">لا تملك صلاحية إدارة إسناد هذا الدور في المشروع.</p></section>';
   const operations=(state.allSessions||[]).filter(session=>session.project_id===member.project_id&&OPEN_OPERATION_STATES.has(session.status)&&(!isSupervisor||!session.supervisor_member_id)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar',{numeric:true,sensitivity:'base'}));
   if(!operations.length)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">لا توجد عمليات مفتوحة في هذا المشروع يمكن الإسناد إليها.</p></section>';
@@ -1830,7 +1833,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   $('memberTable').innerHTML=rows.length?'<table><thead><tr><th>الاسم</th><th>البريد الإلكتروني</th><th>الدور</th><th>العضوية بالمشروع</th><th>الإدارة</th></tr></thead><tbody>'+rows.map(x=>{
    const self=state.user?.id===x.user_id,manage=Boolean(state.memberManageProjects?.has(x.project_id)&&!self&&x.status!=='removed');
    const roleCell=esc(x.role_name||roleName(x.role,x.role_id));
-   const actions=self?'الحساب الحالي':x.status==='removed'?'غير مرتبط بالمشروع':manage?'<button type="button" class="soft cf-user-manage-button" data-member-manage="'+esc(x.id)+'" aria-label="إدارة عضوية '+esc(x.display_name||x.username||'المستخدم')+'"><i class="fa-solid fa-eye" aria-hidden="true"></i> إدارة</button>':'—';
+   const actions=self?'الحساب الحالي':x.status==='removed'?'غير مرتبطة بالمشروع':manage?'<button type="button" class="soft cf-user-manage-button" data-member-manage="'+esc(x.id)+'" aria-label="إدارة عضوية '+esc(x.display_name||x.username||'المستخدم')+'"><i class="fa-solid fa-eye" aria-hidden="true"></i> إدارة</button>':'—';
    return '<tr><td><b>'+esc(x.display_name)+'</b></td><td>'+esc(x.email||'—')+'</td><td>'+roleCell+'</td><td>'+membershipStatusPill(x.status)+'</td><td>'+actions+'</td></tr>';
   }).join('')+'</tbody></table>':'<div class="empty">لا توجد عضويات ضمن نطاق الصلاحيات الحالي.</div>';
   $('memberTable').querySelectorAll('[data-member-manage]').forEach(button=>button.addEventListener('click',event=>{
