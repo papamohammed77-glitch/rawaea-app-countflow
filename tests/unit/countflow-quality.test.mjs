@@ -6172,6 +6172,41 @@ test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC w
 
 
 
+
+test("G11: Operations Edit exposes direct Supervisor candidates from project membership and debounces the picker", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("operationEditSupervisorOpenCandidates"));
+ assert.ok(admin.includes("operationEditSupervisorProjectMembers"));
+ assert.ok(admin.includes("memberCanSupervise(member)"));
+ assert.ok(admin.includes("count_set_session_supervisor"));
+ assert.ok(admin.includes("operationEditSupervisorSearchTimer"));
+ assert.ok(admin.includes("setTimeout(()=>operationEditRenderSupervisorAssignment(),260)"));
+ assert.ok(admin.includes("لا توجد عضويات مشاريع في هذا المشروع بعد"));
+ assert.ok(admin.includes("لا توجد نتائج مطابقة لعبارة البحث"));
+});
+
+test("G11: counter add, switch and remove load eligible project members and preserve all assignment slices", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("operationEditEnsureProjectMembersLoaded"));
+ assert.ok(admin.includes("await operationEditEnsureProjectMembersLoaded(session.project_id)"));
+ assert.ok(admin.includes("memberCanCount(member)"));
+ assert.ok(admin.includes("operationEditAddCounterSearchTimer"));
+ assert.ok(admin.includes("operationEditSwitchSearchTimer"));
+ assert.ok(admin.includes("p_action:'remove'"));
+ assert.ok(admin.includes("p_action:'replace'"));
+ assert.ok(admin.includes("const locationIds=[...new Set((assignments||[]).map(item=>item.location_id||null))]"));
+});
+
+test("G11: Users tab retains the same Supervisor/Counter assignment and removal RPC lifecycle", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("async function assignUserMembershipToOperation"));
+ assert.ok(admin.includes("count_set_session_supervisor"));
+ assert.ok(admin.includes("count_assign_member_to_session"));
+ assert.ok(admin.includes("async function removeUserMembershipFromOperation"));
+ assert.ok(admin.includes("count_rotate_session_member"));
+ assert.ok(admin.includes("availability_after_release"));
+});
+
 test("G10-FIX: Admin releases operation assignments through the atomic RPC, not the Edge action", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("db.rpc('count_release_member_from_project_operations'"));

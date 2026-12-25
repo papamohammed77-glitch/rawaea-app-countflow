@@ -4546,7 +4546,9 @@ test("Owner creates users with no clients and no projects; the form never presen
   await expect(page.locator("#memberCreateFields")).toBeVisible();
   await page.waitForFunction(() => Boolean((window as any).Swal?.fire));
   await page.evaluate(() => {
-    const swal = (window as any).Swal;
+    const target = window as any;
+    const swal = target.Swal;
+    target.__g11OriginalSwalFire = swal.fire.bind(swal);
     swal.fire = async () => ({ isConfirmed: true, value: true });
   });
   await page.locator("#memberName").fill("سارة محمد");
@@ -4567,6 +4569,13 @@ test("Owner creates users with no clients and no projects; the form never presen
   expect(result.members).toBe(0);
   await expect(page.locator("#memberTable")).toContainText("سارة محمد");
   await expect(page.locator("#memberTable")).not.toContainText("لا يملك وصولاً تشغيلياً");
+  await page.evaluate(() => {
+    const target = window as any;
+    if (target.__g11OriginalSwalFire) {
+      target.Swal.fire = target.__g11OriginalSwalFire;
+      delete target.__g11OriginalSwalFire;
+    }
+  });
   await page.locator('[data-user-manage="mock-sara-account"]').click();
   await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("لا يملك وصولاً تشغيلياً");
   await page.locator(".swal2-popup .swal2-cancel").click();
@@ -4831,6 +4840,7 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
   await expect(page.locator("#operationEditTeamRoster")).toContainText("علي العداد");
   await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000192"]').click();
   await page.locator("#operationEditSwitchSearch").fill("سارة البديلة");
+  await expect(page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000194"]')).toBeVisible({timeout:10000});
   await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000194"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
   await page.locator('[data-unified-remove="00000000-0000-4000-8000-000000000194"]').click();
@@ -4840,7 +4850,7 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
     rpc:(window as any).__countflowImportMock.rpcCalls
   }));
   expect(calls.rotations.some((call:any)=>call.name==="count_rotate_session_member"&&call.args?.p_action==="replace")).toBe(true);
-  expect(calls.rotations.some((call:any)=>call.name==="count_rotate_session_member"&&call.args?.p_action==="pause")).toBe(true);
+  expect(calls.rotations.some((call:any)=>call.name==="count_rotate_session_member"&&call.args?.p_action==="remove")).toBe(true);
   expect(calls.rpc.some((call:any)=>call.name==="count_assign_member_to_session")).toBe(false);
 });
 
