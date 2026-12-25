@@ -2621,7 +2621,18 @@ async function commitClientCatalogImport(){
   try{
    const checksum=await hashFileInChunks(file);state.productImportChecksum=checksum;
    const {data:batchId,error:createError}=await db.rpc('count_create_import_batch',{p_project_id:projectId,p_session_id:sessionId,p_source_name:file.name,p_source_format:state.productImportSourceFormat,p_source_checksum:checksum});
-   if(createError)throw createError;
+   if(createError){
+    if(String(createError.message||'').includes('DUPLICATE_IMPORT_BATCH'))throw new Error('يوجد بالفعل استيراد لنفس الملف في حالة قيد التنفيذ لهذا التكليف. راجع سجل الاستيراد واستكمل الدفعة الحالية.');
+    throw createError;
+   }
+   const {data:batchState,error:batchStateError}=await db.from('count_import_batches').select('status').eq('id',batchId).eq('project_id',projectId).maybeSingle();
+   if(batchStateError)throw batchStateError;
+   if(batchState?.status==='committed'){
+    notify('هذا الملف سبق اعتماده لهذا التكليف؛ لم يتم إنشاء دفعة مكررة.');
+    await loadProductImportHistory();
+    return;
+   }
+   if(!batchState||batchState.status!=='uploading')throw new Error('حالة دفعة الاستيراد غير متوقعة؛ راجع سجل الاستيراد قبل المتابعة.');
    const {error:mappingError}=await db.from('count_import_batches').update({mapping_id:state.productImportMappingId,metadata:{column_mapping:state.productImportMapping,headers:state.productImportHeaders,import_surface:'countflow-admin',checksum_algorithm:'sha256-chain-v1'}}).eq('id',batchId).eq('project_id',projectId);
    if(mappingError)throw mappingError;
    let stagedAccepted=0,stagedRejected=0,processed=0,parseErrors=0;
@@ -3950,7 +3961,18 @@ async function loadOperationMetrics(){
     const {data:batchId,error:createError}=await db.rpc('count_create_import_batch',{
      p_project_id:p.id,p_session_id:s.id,p_source_name:file.name,p_source_format:state.operationImportFormat,p_source_checksum:checksum
     });
-    if(createError)throw createError;
+    if(createError){
+     if(String(createError.message||'').includes('DUPLICATE_IMPORT_BATCH'))throw new Error('يوجد بالفعل استيراد لنفس الملف في حالة قيد التنفيذ لهذه العملية. راجع سجل الاستيراد واستكمل الدفعة الحالية.');
+     throw createError;
+    }
+    const {data:batchState,error:batchStateError}=await db.from('count_import_batches').select('status').eq('id',batchId).eq('project_id',p.id).maybeSingle();
+    if(batchStateError)throw batchStateError;
+    if(batchState?.status==='committed'){
+     notify('هذا الملف سبق اعتماده لهذه العملية؛ لم يتم إنشاء دفعة مكررة.');
+     await loadOperationImportHistory();
+     return;
+    }
+    if(!batchState||batchState.status!=='uploading')throw new Error('حالة دفعة الاستيراد غير متوقعة؛ راجع سجل الاستيراد قبل المتابعة.');
     let stagedAccepted=0,stagedRejected=0,processed=0;
     const stage=async items=>{
      if(!items.length)return;
