@@ -1,9 +1,18 @@
-# CountFlow — CURRENT STATE
+## 2026-12-25 — Account-state clarity + compact Users grids — SOURCE CLEANUP / CI TEST FIX PENDING
+- Semantics: account state = **نشط / موقوف**; operation availability = **متاح / مشغول**; project membership = **مرتبطة / موقوفة بالمشروع / غير مرتبطة بالمشروع**. An active account can be busy. `removed` is project unlink, not an account stop.
+- Code has dedicated account/membership labels. Do not use operation `statusName('active')` (قيد التنفيذ) for account state.
+- Owner account grid is six columns: name, email, role, account state, availability, manage. Project membership grid is five columns: name, email, role, membership status, manage. App links and project-level details remain inside the Manage dialog.
+- Removed account directory custom-role count tile and removed app-links cells from project membership rows. No reason field or narrative clutter added.
+- Removed membership labels now say `غير مرتبطة بهذا المشروع`, never `موقوف` or `متاح`. Account stop/reactivation and project membership lifecycle are separate controls.
+- Documentation: `CURRENT_STATE.md` reduced from 790,243 characters / 8,892 lines / 933 headings to 4,709 characters / 61 lines / 7 headings. Previous text remains in Git history. `Reports/00_TAKEOVER_CARD.md` §0 updated to the current single status model.
+- Last CI on baseline `c7672aa3958feb5b2df6a06c82b8c978190bf6e2`: 343/345 unit/source tests passed; two remaining assertions expected the removed app-links table cells (#110, #241). Browser E2E did not run. A test-only follow-up now asserts the compact grid and on-demand Manage dialog; rerun both CI workflows.
+- Staging read-only facts unchanged: 6 active accounts, 0 stopped; 3 active memberships, 6 removed, 0 paused; 0 active main assignments, 0 active recount tasks, 2 open operations. No database rows were modified by the cleanup.
+- Existing Staging function-definition migrations remain applied: `20261225110205_countflow_operation_availability_role_contract_v1`, `20261225111022_countflow_counter_write_active_account_guard_v1`, `20261225112600_countflow_recount_assignment_role_availability_guard_v1`.
+- Real authenticated Owner/Supervisor acceptance: NOT RUN. Golden QA: NOT RUN.
+- The only source/test follow-up pending is commit + verify CI on `main`.
+- Report: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 
-**Updated:** 2026-12-25  
-**Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
-**Branch:** `main` only  
-**Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
+---
 
 ## 1. Single status model — authoritative
 

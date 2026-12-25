@@ -1864,7 +1864,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   if(!member)return notify('تعذر العثور على عضوية المشروع المحددة.',true);
   if(!(state.platformOwner||state.memberManageProjects?.has(projectId)))return notify('لا تملك صلاحية إزالة إسناد هذه العضوية.',true);
   if(member.user_id===state.user?.id)return notify('لا يمكن فك ربط عضويتك الحالية.',true);
-  if(member.status==='removed')return notify('هذه العضوية مفكوكة بالفعل.');
+  if(member.status==='removed')return notify('هذه العضوية غير مرتبطة بهذا المشروع بالفعل.');
   const confirmed=await confirmAction('سيتم إزالة إسناد العضو من هذا المشروع. العضو يبقى نشطاً في حسابه. متابعة؟',{title:'تأكيد إزالة الإسناد',confirmText:'إزالة الإسناد'});
   if(!confirmed){restoreUserManageFocus();return false;}
   try{

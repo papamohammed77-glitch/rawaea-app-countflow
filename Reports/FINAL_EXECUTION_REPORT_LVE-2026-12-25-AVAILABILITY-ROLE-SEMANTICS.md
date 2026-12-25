@@ -55,3 +55,14 @@ Latest inspected runs on baseline `196380aaa1c093806e13cfeb0e57bc72eaecb11e`:
 - Real authenticated Owner/Supervisor acceptance and Golden QA remain NOT RUN.
 
 No closure claim is made until both workflows pass and the actual browser test outcomes are inspected.
+
+
+## 5. Follow-up CI diagnosis for compact Users directory
+
+The compact directory change was pushed in `c7672aa3958feb5b2df6a06c82b8c978190bf6e2`. Both CI workflows stopped during unit/source validation, before Browser E2E. The source suite reported 343/345 passing; failures were two stale expectations:
+- #110 expected generic operation status rendering in project membership rows. The new intended contract uses `membershipStatusPill` and keeps account state / client lifecycle labels independent.
+- #241 expected effective application links in the account-directory grid. The new intended UX moves those links to the on-demand Manage dialog, while the grid is six essential columns.
+
+The follow-up changes only test assertions to protect the simplified grid and its Manage-dialog detail behavior. The latest UI source also removes application-link cells from the project membership grid and changes the final remaining `removed` message from «مفكوكة» to «غير مرتبطة بهذا المشروع». No database schema or data rows are changed by this follow-up.
+
+**CI after this test follow-up remains pending.** Both workflows must rerun successfully, and Browser E2E must be executed/reviewed before claiming closure.

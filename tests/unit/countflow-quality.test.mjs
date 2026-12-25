@@ -2022,19 +2022,25 @@ test("Client and manager status labels use customer lifecycle language instead o
 });
 
 
-test("Client lifecycle labels remain isolated from project-member status rendering", () => {
+test("Account state, project membership, and client lifecycle labels remain independent", () => {
  const admin=read("countflow-admin.html");
  const memberStart=admin.indexOf("function renderMembers()");
  const memberEnd=admin.indexOf("function roleName(",memberStart);
  assert.ok(memberStart>=0&&memberEnd>memberStart);
- assert.match(admin.slice(memberStart,memberEnd),/statusPill\(x\.status\)/);
- assert.doesNotMatch(admin.slice(memberStart,memberEnd),/clientStatusPill/);
+ const memberView=admin.slice(memberStart,memberEnd);
+ assert.match(memberView,/membershipStatusPill\(x\.status\)/);
+ assert.match(memberView,/<th>العضوية بالمشروع<\\/th><th>الإدارة<\\/th>/);
+ assert.doesNotMatch(memberView,/التطبيقات المسموحة|accountAppLinks\\(/);
+ assert.doesNotMatch(memberView,/clientStatusPill/);
+ assert.doesNotMatch(memberView,/statusPill\(x\.status\)/);
+ const accountManage=admin.slice(admin.indexOf("async function openUserManageDialog"),admin.indexOf("function restoreUserManageFocus"));
+ assert.match(accountManage,/accountStatusPill\(account\.status\)/);
+ assert.match(accountManage,/membershipStatusPill\(member\.status\)/);
  const clientStart=admin.indexOf("async function loadClientDirectory()");
  const clientEnd=admin.indexOf("function openClientModal",clientStart);
  assert.ok(clientStart>=0&&clientEnd>clientStart);
  assert.match(admin.slice(clientStart,clientEnd),/clientStatusPill\(client\.status\)/);
 });
-
 
 test("All assistants are governed by the user-first engineering protocol and preserve CountFlow product scope boundaries", () => {
  const protocol=read("USER_FIRST_ENGINEERING_PROTOCOL.md");
@@ -4170,22 +4176,39 @@ test("Users rows expose a single Manage entry point and permission-scoped unifie
   assert.match(admin, /function restoreUserManageFocus\(/);
 });
 
-test("owner account directory exposes only effective app access from active project memberships", () => {
-  const admin = read("countflow-admin.html");
-  const start = admin.indexOf("function renderAccountDirectory()");
-  const end = admin.indexOf("function renderMembers()", start);
-  assert.ok(start >= 0 && end > start);
-  const directory = admin.slice(start, end);
-  assert.ok(directory.includes("activeMemberships=assignments.filter(p=>p.membership_status==='active')"));
-  assert.ok(directory.includes("لا يوجد دخول تشغيلي"));
+test("owner account directory keeps the grid compact and defers app/project details to Manage", () => {
+  const admin=read("countflow-admin.html");
+  const start=admin.indexOf("function renderAccountDirectory()");
+  const end=admin.indexOf("function renderMembers()",start);
+  assert.ok(start>=0&&end>start);
+  const directory=admin.slice(start,end);
+
+  assert.ok(directory.includes("<th>حالة الحساب</th><th>الإتاحة</th><th>الإدارة</th>"));
+  assert.ok(directory.includes("accountStatusPill(account.status)"));
+  assert.ok(directory.includes("getAccountOpenOperationAssignments(account.user_id)"));
+  assert.ok(directory.includes("'مشغول'"));
+  assert.ok(directory.includes("'متاح'"));
   assert.ok(directory.includes("data-user-manage="));
   assert.ok(directory.includes("data-user-row="));
   assert.ok(directory.includes("openUserManageDialog("));
+  assert.doesNotMatch(directory,/activeMemberships=assignments\.filter/);
+  assert.doesNotMatch(directory,/accountAppLinks\(account\)/);
+  assert.doesNotMatch(directory,/التطبيقات المسموحة|المشاريع والعضويات/);
+  assert.ok(!directory.includes("memberCustomCount"));
 
-  const formStart = admin.indexOf("async function openMemberCreateDialog(accountId=null)");
-  const formEnd = admin.indexOf("async function loadRoleCatalog()", formStart);
-  assert.ok(formStart >= 0 && formEnd > formStart);
-  const form = admin.slice(formStart, formEnd);
+  const manageStart=admin.indexOf("async function openUserManageDialog");
+  const manageEnd=admin.indexOf("function restoreUserManageFocus",manageStart);
+  assert.ok(manageStart>=0&&manageEnd>manageStart);
+  const manage=admin.slice(manageStart,manageEnd);
+  assert.ok(manage.includes("accountAppLinks(account)"));
+  assert.ok(manage.includes("accountStatusPill(account.status)"));
+  assert.ok(manage.includes("membershipStatusPill(member.status)"));
+  assert.ok(manage.includes("غير مرتبطة بالمشروع"));
+
+  const formStart=admin.indexOf("async function openMemberCreateDialog(accountId=null)");
+  const formEnd=admin.indexOf("async function loadRoleCatalog()",formStart);
+  assert.ok(formStart>=0&&formEnd>formStart);
+  const form=admin.slice(formStart,formEnd);
   assert.ok(form.includes("activeProjects=projects.filter(project=>project.status==='active')"));
   assert.ok(form.includes("activeProjects.length===1"));
   assert.ok(form.includes("حساب مستقل"));

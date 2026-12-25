@@ -6,18 +6,18 @@
 
 ## 0. LIVE STATE (MUST be updated at the end of EVERY commit)
 **CURRENT LIVE STATE — 2026-12-25 (AUTHORITATIVE):**
-- **حالة الحساب:** `نشط / موقوف`. An active account can be busy or available. Database: `count_user_accounts.status='active'/'paused'`.
-- **الإتاحة التشغيلية:** `متاح / مشغول`. Busy is based on open Counter, Supervisor, or Recount assignments. It is not an account state.
-- **العضوية بالمشروع:** `مرتبطة / موقوفة بالمشروع / غير مرتبطة بالمشروع`. `count_members.status='removed'` means unlinked from that project, not stopped and not automatically available.
-- Never translate operation `active` using the account label. Use dedicated account and membership status renderers.
+- **حالة الحساب:** `نشط / موقوف`. Database: `count_user_accounts.status='active'/'paused'`. Active can be either available or busy.
+- **الإتاحة التشغيلية:** `متاح / مشغول`, computed from open Counter, Supervisor, or Recount assignments. It is not account state.
+- **العضوية بالمشروع:** `مرتبطة / موقوفة بالمشروع / غير مرتبطة بالمشروع`. `count_members.status='removed'` means unlinked from the project; it does not mean account stopped or automatically assignable.
+- Do not use operational `statusName('active')` for account state; use account/membership-specific labels.
 - Counter = exact `role_key='counter'` + `count.entry.create` + `app.counter.access`. Supervisor = exact `role_key='supervisor'` + `app.supervisor.access` + `team.manage` + `operation.read`.
-- Recount is included in busy calculation. Same-operation Counter can be assigned a Recount task within that same operation; another open operation blocks them.
-- Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600` (full names in CURRENT_STATE.md). No account/member/assignment/count-entry rows changed by these migrations.
-- Staging readback: 6 active accounts, 0 stopped, 3 active memberships, 6 removed, 0 paused, 0 active main assignments, 0 active Recount tasks, 2 open operations.
-- Directory is intentionally compact: account list 6 essential columns; app/project details appear only when opening Manage. No unnecessary reason/narrative fields are added to the main grid.
-- Last verified CI on baseline `196380aaa1c093806e13cfeb0e57bc72eaecb11e`: both CountFlow workflows FAILED source/unit gates (342/345 passed; stale assertions #310/#311/#325). Browser E2E is not green/verified. Rerun after this cleanup.
+- Recount contributes to busy state. A Counter working in the same operation may receive Recount tasks in that operation; another open operation blocks them.
+- Applied Staging migrations: `20261225110205`, `20261225111022`, `20261225112600`. Full migration names and read-only counts are in `CURRENT_STATE.md`.
+- Account directory is intentionally compact: Owner grid six columns; project membership grid five columns. App links and project details stay in Manage dialog. No absence/investigation reason fields are placed in the main grid.
+- `CURRENT_STATE.md` is now 61 lines, down from 8,892; historical log remains available in Git history and phase reports.
+- Latest CI on `c7672aa3958feb5b2df6a06c82b8c978190bf6e2`: both CountFlow workflows failed source/unit validation, 343/345 passed. The two failures were stale tests expecting app links in dense tables (#110/#241); source/UI behavior is intentional. Browser E2E did not run. A test follow-up is being prepared; rerun both workflows.
 - Real authenticated Owner/Supervisor acceptance and Golden QA: NOT RUN.
-- Live current state: `CURRENT_STATE.md`. Detailed cleanup report: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
+- Current source and live verification: `CURRENT_STATE.md`. Cleanup evidence: `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-25-AVAILABILITY-ROLE-SEMANTICS.md`.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
