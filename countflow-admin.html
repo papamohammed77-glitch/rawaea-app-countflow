@@ -947,13 +947,19 @@
       <section id="operationEditTeamManagement" class="panel cf-operation-edit-section cf-operation-edit-team-management">
        <div class="headrow"><div><h3>فريق التنفيذ والإسناد</h3><p class="hint">حدد مشرفاً مسؤولاً، ثم اربط الفرق وأضف العدادات المباشرين عند الحاجة.</p></div></div>
        <div class="field full cf-operation-edit-supervisor">
-        <label for="operationEditSupervisorSearch">المشرف المسؤول عن العملية</label>
-        <input id="operationEditSupervisorSearch" type="search" autocomplete="off" placeholder="ابحث باسم المشرف أو اسم المستخدم…">
+        <label>المشرف المسؤول عن العملية</label>
         <div id="operationEditSupervisorSelected" class="cf-assignment-selected" aria-live="polite"></div>
-        <div id="operationEditSupervisorResults" class="cf-assignment-results" role="radiogroup" aria-label="المشرفون المؤهلون"></div>
+        <div class="actions">
+         <button id="operationEditSupervisorOpenCandidates" type="button" class="soft">＋ تعيين مشرف</button>
+         <button id="operationEditClearSupervisor" type="button" class="danger">× إزالة المشرف</button>
+        </div>
+        <div id="operationEditSupervisorPicker" class="panel hidden" style="margin-top:10px">
+         <div class="field"><label for="operationEditSupervisorSearch">أعضاء المشروع المؤهلون للإشراف</label><input id="operationEditSupervisorSearch" type="search" autocomplete="off" placeholder="ابحث باسم المشرف أو اسم المستخدم…"></div>
+         <div id="operationEditSupervisorResults" class="cf-assignment-results" role="list" aria-label="المشرفون المؤهلون"></div>
+         <div class="actions"><button id="operationEditSupervisorPickerClose" type="button" class="soft">إغلاق القائمة</button></div>
+        </div>
         <select id="operationEditSupervisor" hidden aria-hidden="true"><option value="">لا يوجد مشرف محدد</option></select>
-        <div class="actions"><button id="operationEditClearSupervisor" type="button" class="soft">إلغاء تكليف المشرف</button></div>
-        <small id="operationEditSupervisorStatus" class="hint" role="status" aria-live="polite">اختر مشرفاً نشطاً أو اترك الاختيار فارغاً لإلغاء التكليف عند الحفظ.</small>
+        <small id="operationEditSupervisorStatus" class="hint" role="status" aria-live="polite">لا يوجد مشرف محدد لهذه العملية.</small>
        </div>
        <div class="cf-operation-unified-counters">
 <div class="headrow"><div><h3>العدادون المسندون للعملية</h3><p class="hint">قائمة واحدة تجمع العدادات القادمة من الفرق والإسناد المباشر.</p></div><span id="operationEditUnifiedCounterCount" class="pill">0</span></div>
@@ -4374,6 +4380,117 @@ function operationEditCanManageCounterRows(){
  return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)
   &&(operationEditCanAssignTeam(session.project_id)||state.operationEditAssignedSupervisor));
 }
+
+function operationEditSupervisorProjectMembers(){
+ const session=state.operationEditSession||state.selectedSession;
+ return session?(state.allMembers||[]).filter(member=>member.project_id===session.project_id):[];
+}
+function operationEditSyncSupervisorSelect(session=state.operationEditSession||state.selectedSession){
+ const select=$('operationEditSupervisor');if(!select)return;
+ const currentId=session?.supervisor_member_id||'';
+ const current=operationEditSupervisorProjectMembers().find(member=>member.id===currentId)
+  ||(state.members||[]).find(member=>member.project_id===session?.project_id&&member.id===currentId);
+ select.innerHTML='<option value="">لا يوجد مشرف محدد</option>'+
+  (current?'<option value="'+esc(current.id)+'">'+esc(current.display_name||current.username||'المشرف الحالي')+'</option>':'');
+ select.value=currentId;select.disabled=true;
+}
+function operationEditSupervisorCandidates(query=''){
+ const session=state.operationEditSession;if(!session)return [];
+ const currentId=session.supervisor_member_id||null;
+ return operationEditSupervisorProjectMembers().filter(member=>
+  member.id!==currentId&&memberCanSupervise(member)&&
+  (!query||[member.display_name,member.username,member.email].some(value=>String(value||'').toLocaleLowerCase('ar').includes(query)))
+ ).sort((a,b)=>String(a.display_name||a.username||'').localeCompare(String(b.display_name||b.username||''),'ar',{numeric:true,sensitivity:'base'}));
+}
+function operationEditSupervisorEmptyMessage(query=''){
+ const members=operationEditSupervisorProjectMembers();
+ const active=members.filter(member=>member.status==='active');
+ const eligible=active.filter(memberHasSupervisorRole);
+ const available=eligible.filter(memberHasOperationAvailability);
+ if(!state.globalOperationsLoaded)return 'جار تحميل دليل أعضاء المشروع…';
+ if(!members.length)return 'لا توجد عضويات مشاريع في هذا المشروع بعد. أضف مشرفاً بعضوية مشروع أولاً.';
+ if(!active.length)return 'لا توجد عضوية مشروع نشطة مؤهلة للإسناد.';
+ if(!eligible.length)return 'لا يوجد عضو بدور «مشرف الجرد» وصلاحياته المطلوبة في هذا المشروع.';
+ if(!available.length)return 'المشرفون المؤهلون مشغولون في عمليات مفتوحة أخرى.';
+ return query?'لا توجد نتائج مطابقة لعبارة البحث.':'لا توجد نتائج مطابقة.';
+}
+function operationEditRenderSupervisorAssignment(){
+ const session=state.operationEditSession||state.selectedSession;
+ const selected=$('operationEditSupervisorSelected'),results=$('operationEditSupervisorResults');
+ const panel=$('operationEditSupervisorPicker'),openButton=$('operationEditSupervisorOpenCandidates'),removeButton=$('operationEditClearSupervisor');
+ if(!session||!selected||!results||!panel||!openButton||!removeButton)return;
+ const currentId=session.supervisor_member_id||null;
+ const current=operationEditSupervisorProjectMembers().find(member=>member.id===currentId)
+  ||(state.members||[]).find(member=>member.project_id===session.project_id&&member.id===currentId);
+ const canManage=Boolean(state.operationEditMode&&['planned','active','paused','review'].includes(session.status)&&canSetOperationSupervisor(session.project_id));
+ selected.innerHTML=current
+  ?'<div class="cf-assignment-chip"><span><b>'+esc(current.display_name||current.username||'المشرف الحالي')+'</b><small>'+esc(current.username||'')+' · مشرف الجرد مسند</small></span><span class="pill ok">مسند</span></div>'
+  :'<span class="hint">لا يوجد مشرف محدد لهذه العملية.</span>';
+ openButton.textContent=currentId?'تغيير المشرف':'＋ تعيين مشرف';
+ openButton.disabled=!canManage;removeButton.disabled=!canManage||!currentId;removeButton.hidden=!currentId;
+ panel.classList.toggle('hidden',state.operationEditSupervisorPickerOpen!==true||!canManage);
+ const query=String($('operationEditSupervisorSearch')?.value||'').trim().toLocaleLowerCase('ar');
+ const rows=operationEditSupervisorCandidates(query).slice(0,50);
+ results.innerHTML=rows.length?rows.map(member=>
+  '<button type="button" class="cf-assignment-option" data-operation-supervisor-candidate="'+esc(member.id)+'">'+
+   '<span class="cf-assignment-option-main"><strong>'+esc(member.display_name||member.username||'مشرف جرد')+'</strong>'+
+   '<small>'+esc(member.username||member.email||'')+'</small></span><span class="pill">＋ '+(currentId?'تغيير':'تعيين')+'</span></button>'
+ ).join():'<div class="cf-assignment-empty">'+esc(operationEditSupervisorEmptyMessage(query))+'</div>';
+ results.querySelectorAll('[data-operation-supervisor-candidate]').forEach(button=>{
+  button.onclick=()=>operationEditSetSupervisor(button.dataset.operationSupervisorCandidate).catch(error=>fail('تعذر إسناد المشرف',error));
+ });
+ $('operationEditSupervisorStatus').textContent=current
+  ?'المشرف الحالي: '+(current.display_name||current.username||'مشرف جرد')+'؛ يمكنك تغييره أو إزالته مباشرة.'
+  :'لا يوجد مشرف مسند. اختر عضواً مؤهلاً من عضويات المشروع.';
+}
+async function operationEditRefreshAssignmentState(){
+ await loadGlobalOperations();
+ const sessionId=state.operationEditSession?.id;
+ const fresh=(state.allSessions||[]).find(row=>row.id===sessionId);
+ if(fresh){
+  Object.assign(state.operationEditSession,fresh);
+  if(state.selectedSession?.id===sessionId)Object.assign(state.selectedSession,fresh);
+ }
+ operationEditSyncSupervisorSelect(state.operationEditSession);
+ operationEditRenderSupervisorAssignment();
+ if($('operationEditAddCounterPanel')&&!$('operationEditAddCounterPanel').classList.contains('hidden'))
+  operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add');
+ if($('operationEditSwitchPanel')&&!$('operationEditSwitchPanel').classList.contains('hidden'))
+  operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId);
+}
+async function operationEditSetSupervisor(memberId){
+ const session=state.operationEditSession;
+ if(!session||!state.operationEditMode||!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_PERMISSION_REQUIRED');
+ const candidate=operationEditSupervisorProjectMembers().find(member=>member.id===memberId&&memberCanSupervise(member));
+ if(!candidate)throw new Error('SUPERVISOR_MEMBER_NOT_ELIGIBLE');
+ if(session.supervisor_member_id===memberId)return;
+ const {data,error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:memberId});
+ if(error)throw error;
+ session.supervisor_member_id=data?.supervisor_member_id??memberId;
+ if(state.selectedSession?.id===session.id)state.selectedSession.supervisor_member_id=session.supervisor_member_id;
+ for(const row of [state.allSessions,state.sessions]){
+  const cached=(row||[]).find(item=>item.id===session.id);if(cached)cached.supervisor_member_id=session.supervisor_member_id;
+ }
+ $('operationEditSupervisor').value=session.supervisor_member_id||'';
+ state.operationEditSupervisorPickerOpen=false;$('operationEditSupervisorSearch').value='';
+ await operationEditRefreshAssignmentState();
+ notify('تم إسناد مشرف العملية بنجاح.');
+}
+async function operationEditRemoveSupervisor(){
+ const session=state.operationEditSession;
+ if(!session?.supervisor_member_id||!state.operationEditMode||!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_NOT_REMOVABLE');
+ if(!await confirmAction('سيتم إزالة المشرف من هذه العملية مع الاحتفاظ بتاريخ الإسناد. إذا لم يكن لديه عمل مفتوح آخر فستعود إتاحته إلى «متاح».',{title:'إزالة مشرف العملية',confirmText:'× إزالة المشرف'}))return;
+ const {error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:null});
+ if(error)throw error;
+ session.supervisor_member_id=null;
+ if(state.selectedSession?.id===session.id)state.selectedSession.supervisor_member_id=null;
+ for(const row of [state.allSessions,state.sessions]){
+  const cached=(row||[]).find(item=>item.id===session.id);if(cached)cached.supervisor_member_id=null;
+ }
+ state.operationEditSupervisorPickerOpen=false;$('operationEditSupervisorSearch').value='';
+ await operationEditRefreshAssignmentState();
+ notify('تم إزالة المشرف من العملية. الإتاحة التشغيلية أُعيد حسابها من جميع العمليات المفتوحة.');
+}
 function operationEditSetMode(editing){
  const session=state.operationEditSession;if(!session)return;
  const owner=Boolean(state.platformOwner),planned=session.status==='planned',assignable=['planned','active','paused','review'].includes(session.status);
@@ -4392,7 +4509,8 @@ function operationEditSetMode(editing){
   }
  });
  $('operationEditSupervisorSearch').disabled=!active||!canEditSupervisor||!assignable;
- $('operationEditClearSupervisor').disabled=!active||!canEditSupervisor||!assignable||!$('operationEditSupervisor').value;
+ $('operationEditSupervisorOpenCandidates').disabled=!active||!canEditSupervisor||!assignable;
+ $('operationEditClearSupervisor').disabled=!active||!canEditSupervisor||!assignable||!state.operationEditSession.supervisor_member_id;
  $('operationEditTeamsSearch').disabled=!active||!canEditTeams||!assignable;
  $('operationEditsessionTeams').disabled=!active||!canEditTeams||!assignable;
  const editButton=$('operationEditMode');
@@ -4410,8 +4528,12 @@ function operationEditSetMode(editing){
  $('operationEditDangerZone').classList.toggle('hidden',!owner||session.status!=='planned');
  $('operationEditoperationCreateAdvanced').classList.toggle('hidden',!owner||!planned);
  $('operationEditForm').querySelector('.cf-operation-edit-actions')?.classList.add('hidden');
- if(!active){$('operationEditAddCounterPanel').classList.add('hidden');$('operationEditSwitchPanel').classList.add('hidden');}
+ if(!active){
+  $('operationEditAddCounterPanel').classList.add('hidden');$('operationEditSwitchPanel').classList.add('hidden');
+  state.operationEditSupervisorPickerOpen=false;$('operationEditSupervisorPicker').classList.add('hidden');
+ }
  operationEditRenderUnifiedCounters(state.operationUnifiedCounterRows||[]);
+ operationEditRenderSupervisorAssignment();
 }
 function operationEditFormatLocalDate(value){
   if(!value)return '';
@@ -4546,7 +4668,7 @@ function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,m
   });
  }
  function operationEditRenderAllSmartPickers(){
-  operationEditRenderSmartPicker('operationEditSupervisorSearch','operationEditSupervisorResults','operationEditSupervisorSelected','operationEditSupervisor','single');
+  operationEditRenderSupervisorAssignment();
   operationEditRenderSmartPicker('operationEditTeamsSearch','operationEditTeamsResults','operationEditTeamsSelected','operationEditsessionTeams','multiple');
  }
  function operationEditPopulateSelectableRows(projectId,selectedTeams){
@@ -4608,26 +4730,10 @@ async function openOperationEdit(sessionId){
   operationEditSetField('operationEditsessionRequireImages',session.require_images===true);
   operationEditSetField('operationEditsessionAllowUnknown',session.allow_unknown_products!==false);
   operationEditPopulateSelectableRows(project.id,currentTeams);
-  const supervisorSelect=$('operationEditSupervisor');
-  const supervisorCandidates=(state.allMembers||[]).filter(member=>member.project_id===project.id&&memberCanSupervise(member));
-  const hasCurrentSupervisor=supervisorCandidates.some(member=>member.id===session.supervisor_member_id);
-  const unavailableCurrentSupervisor=session.supervisor_member_id&&!hasCurrentSupervisor
-   ?'<option value="'+esc(session.supervisor_member_id)+'" disabled>المشرف الحالي غير متاح أو لم تعد عضويته مؤهلة</option>':'';
-  supervisorSelect.innerHTML='<option value="">لا يوجد مشرف محدد</option>'+unavailableCurrentSupervisor+supervisorCandidates.map(member=>'<option value="'+esc(member.id)+'">'+esc(member.display_name||member.username||'مشرف')+' · '+esc(member.username||'')+'</option>').join('');
-  supervisorSelect.value=session.supervisor_member_id||'';
-  const canEditAssignments=['planned','active','paused','review'].includes(session.status);
-  supervisorSelect.disabled=!canSetOperationSupervisor(project.id)||!canEditAssignments;
-  const updateSupervisorEditStatus=()=>{
-   const selectedId=supervisorSelect.value||null;
-   const selectedMember=(state.allMembers||[]).find(member=>member.id===selectedId);
-   $('operationEditSupervisorStatus').textContent=selectedId
-    ?'سيتم إسناد العملية إلى: '+(selectedMember?.display_name||selectedMember?.username||'المشرف المحدد')+' عند حفظ التعديلات.'
-    :(session.supervisor_member_id?'سيتم إلغاء تكليف المشرف الحالي عند حفظ التعديلات.':'لا يوجد مشرف محدد لهذه العملية.');
-   $('operationEditClearSupervisor').disabled=!canSetOperationSupervisor(project.id)||!canEditAssignments||!selectedId;
-  };
-  supervisorSelect.onchange=updateSupervisorEditStatus;
-  $('operationEditClearSupervisor').onclick=()=>{supervisorSelect.value='';updateSupervisorEditStatus();};
-  updateSupervisorEditStatus();
+  operationEditSyncSupervisorSelect(session);
+  state.operationEditSupervisorPickerOpen=false;
+  $('operationEditSupervisorPicker').classList.add('hidden');
+  $('operationEditSupervisorSearch').value='';
   operationEditRenderAllSmartPickers();
   const canManageTeam=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id));
   $('operationEditsessionTeams').disabled=!canManageTeam||!canEditAssignments;
@@ -6839,9 +6945,24 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
    $('operationEditSwitchSearch').addEventListener('input',()=>operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId));
    $('operationEditAddCounter').onclick=operationEditOpenAddCounter;
    $('operationEditSwitchCancel').onclick=()=>{$('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;};
+   $('operationEditSupervisorOpenCandidates').onclick=()=>{
+    if(!state.operationEditMode)return notify('افتح وضع التعديل أولاً لإدارة المشرف.',true);
+    state.operationEditSupervisorPickerOpen=true;operationEditRenderSupervisorAssignment();$('operationEditSupervisorSearch').focus();
+   };
+   $('operationEditSupervisorPickerClose').onclick=()=>{
+    state.operationEditSupervisorPickerOpen=false;$('operationEditSupervisorSearch').value='';operationEditRenderSupervisorAssignment();
+   };
+   $('operationEditClearSupervisor').onclick=()=>operationEditRemoveSupervisor().catch(error=>fail('تعذر إزالة مشرف العملية',error));
    $('operationEditForm').addEventListener('submit',saveOperationEdit);
-  $('operationEditSupervisorSearch').addEventListener('input',operationEditRenderAllSmartPickers);
-  $('operationEditTeamsSearch').addEventListener('input',operationEditRenderAllSmartPickers);
+  $('operationEditSupervisorSearch').addEventListener('input',()=>{
+   state.operationEditSupervisorPickerOpen=true;
+   if(state.operationEditSupervisorSearchTimer)clearTimeout(state.operationEditSupervisorSearchTimer);
+   state.operationEditSupervisorSearchTimer=setTimeout(()=>operationEditRenderSupervisorAssignment(),260);
+  });
+  $('operationEditTeamsSearch').addEventListener('input',()=>{
+   if(state.operationEditTeamsSearchTimer)clearTimeout(state.operationEditTeamsSearchTimer);
+   state.operationEditTeamsSearchTimer=setTimeout(()=>operationEditRenderAllSmartPickers(),260);
+  });
   $('operationEditDelete').onclick=deleteOperationEdit;
   $('operationPreviewCamera').onclick=()=>{if(state.operationPreviewScannerActive)stopOperationPreviewScanner();else startOperationPreviewScanner();};
   $('operationPreviewCameraStop').onclick=stopOperationPreviewScanner;
