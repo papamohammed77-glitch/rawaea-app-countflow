@@ -6185,6 +6185,13 @@ test("G11: Operations Edit exposes direct Supervisor candidates from project mem
  assert.ok(admin.includes("لا توجد نتائج مطابقة لعبارة البحث"));
 });
 
+test("G11: team picker has a team-specific empty state and does not mislabel member availability", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("لا توجد فرق نشطة مسجلة في هذا المشروع"));
+ assert.ok(admin.includes("لا توجد فرق متاحة للربط بهذه العملية"));
+ assert.ok(admin.includes("teamScopeReady"));
+ assert.ok(admin.includes("لا توجد فرق مطابقة لعبارة البحث"));
+});
 test("G11: counter add, switch and remove load eligible project members and preserve all assignment slices", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("operationEditEnsureProjectMembersLoaded"));

@@ -4665,14 +4665,16 @@ function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,m
   });
   if(!visible.length){
    const projectId=state.operationEditSession?.project_id||state.selectedSession?.project_id;
-   const members=(state.allMembers||[]).filter(member=>member.project_id===projectId),accountActiveMembers=members.filter(member=>member.status==='active');
-   const eligible=accountActiveMembers.filter(memberHasSupervisorRole),available=eligible.filter(memberHasOperationAvailability);
-   const emptyMessage=selectId!=='operationEditSupervisor'||query?'لا توجد نتائج مطابقة لعبارة البحث.':
-    !members.length?'لا توجد عضويات في هذا المشروع.':
-    !accountActiveMembers.length?'لا يوجد مشرف حسابه نشط وعضويته متاحة للإسناد في هذا المشروع.':
-    !eligible.length?'لا توجد عضوية بدور «مشرف الجرد» بالصلاحيات المطلوبة في هذا المشروع.':
-    !available.length?'مشرفو الجرد المؤهلون مشغولون بعمليات جرد مفتوحة أخرى.':'لا توجد نتائج متاحة.';
-   results.innerHTML='<div class="cf-assignment-empty">'+esc(emptyMessage)+'</div>';return;
+   const projectTeams=(state.teamRows||[]).filter(team=>team.project_id===projectId&&team.status==='active');
+   const teamScopeReady=Boolean(state.globalOperationsLoaded&&
+    (state.platformOwner||!state.projectRoleMode||(state.teamScopeProjectIds||[]).includes(projectId)));
+   const emptyMessage=selectId==='operationEditsessionTeams'
+    ?!teamScopeReady?'جار تحميل فرق المشروع…'
+     :query?'لا توجد فرق مطابقة لعبارة البحث.'
+     :!projectTeams.length?'لا توجد فرق نشطة مسجلة في هذا المشروع؛ يمكنك إسناد العدادات مباشرة أو إنشاء فريق أولاً.'
+     :'لا توجد فرق متاحة للربط بهذه العملية.'
+    :query?'لا توجد نتائج مطابقة لعبارة البحث.':'لا توجد نتائج متاحة.';
+   results.innerHTML='<div class="cf-assignment-empty" role="status">'+esc(emptyMessage)+'</div>';return;
   }
   const maxResults=40,shown=visible.slice(0,maxResults);
   const inputType=mode==='single'?'radio':'checkbox';
