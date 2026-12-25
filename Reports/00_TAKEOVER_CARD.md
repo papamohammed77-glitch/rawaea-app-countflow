@@ -42,6 +42,8 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 5. Direct sync — no approval cycle.
 6. Privacy: Counter = own data · Supervisor = own project · Owner = all.
 7. Owner = absolute authority (CRUD + correction).
+
+   **Status semantics:** `removed` is a relationship-removal event, not an account or project-membership status. Operation removal marks the applicable team snapshot `removed` + `removed_at`; the historical `count_assignments` row remains `paused`. Effective availability is recalculated globally and is `متاح` only when no other open-operation Counter, Supervisor or Recount work remains.
 8. Target = variances (Expected vs Counted vs Diff).
 9. 5 tabs per app (Admin: Overview, Clients, Operations, Items, Users&Roles; Counter: Today, Count, My Log, Completed, Account).
 10. Simple & stunning UX (compete with SAP/Odoo) — no visible complexity for Counter.
