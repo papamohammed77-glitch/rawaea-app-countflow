@@ -5723,6 +5723,8 @@ test("G8 unified team roster combines linked-team and direct counter assignments
   assert.ok(admin.includes("operationEditSetSupervisor(memberId)"));
   assert.ok(admin.includes("operationEditRemoveSupervisor()"));
   assert.ok(admin.includes("operationEditSupervisorPickerClose"));
+ assert.ok(admin.includes("مشرف مسند حالياً"));
+ assert.ok(admin.includes("العضوية الحالية غير موجودة ضمن المرشحين النشطين"));
   assert.match(admin,/id="operationEditsessionTeams"[^>]*multiple/);
   assert.match(admin,/id="operationEditTeamRoster"/);
   assert.match(admin,/function operationEditRenderUnifiedCounters/);

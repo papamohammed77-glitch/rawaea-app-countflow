@@ -4431,7 +4431,9 @@ function operationEditRenderSupervisorAssignment(){
  const canManage=Boolean(state.operationEditMode&&['planned','active','paused','review'].includes(session.status)&&canSetOperationSupervisor(session.project_id));
  selected.innerHTML=current
   ?'<div class="cf-assignment-chip"><span><b>'+esc(current.display_name||current.username||'المشرف الحالي')+'</b><small>'+esc(current.username||'')+' · مشرف الجرد مسند</small></span><span class="pill ok">مسند</span></div>'
-  :'<span class="hint">لا يوجد مشرف محدد لهذه العملية.</span>';
+  :currentId
+   ?'<div class="cf-assignment-chip"><span><b>مشرف مسند حالياً</b><small>العضوية الحالية غير موجودة ضمن المرشحين النشطين في دليل هذا المشروع.</small></span><span class="pill warn">سجل حالي</span></div>'
+   :'<span class="hint">لا يوجد مشرف محدد لهذه العملية.</span>';
  openButton.textContent=currentId?'تغيير المشرف':'＋ تعيين مشرف';
  openButton.disabled=!canManage;removeButton.disabled=!canManage||!currentId;removeButton.hidden=!currentId;
  panel.classList.toggle('hidden',state.operationEditSupervisorPickerOpen!==true||!canManage);
