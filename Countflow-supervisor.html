@@ -37,11 +37,11 @@ window.CF_SUPABASE_READY=(async function(){
 <section id="login" class="panel login"><h2>دخول مشرف الجرد</h2><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" id="loginBtn" style="width:100%">تسجيل الدخول</button><button id="loginLogoutBtn" type="button" class="soft" style="display:none;width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
 <!-- Developer architecture: project identity is the security boundary; a session becomes active only after explicit selection. -->
  <section id="app" class="hidden">
-<div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><h3>لا توجد عضوية مشروع نشطة</h3><p>هذا الحساب لديه صلاحية مشرف على مستوى المنصة، لكنه غير مرتبط بعضوية تكليف نشطة. لن تظهر بيانات أي مشروع حتى يربطه المالك بتكليف.</p></div>
 <div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">لا توجد عملية محددة</option></select></div></div>
 
 <div class="tabs nav-tabs" role="tablist" aria-label="أقسام مشرف الجرد" aria-orientation="horizontal"><button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> اليوم</button><button id="tabBtn-operations" data-tab="operations" role="tab" aria-selected="false" aria-controls="tab-operations" tabindex="-1"><i class="fa-solid fa-list-check" aria-hidden="true"></i> العمليات</button><button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1"><i class="fa-solid fa-people-group" aria-hidden="true"></i> الفريق</button><button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> مؤشرات الأداء</button></div>
 <div id="tab-today" role="tabpanel" aria-labelledby="tabBtn-today" tabindex="0">
+ <div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><p>لا توجد عمليات مسندة إليك حاليًا. ستظهر مهامك هنا عند إسنادها إليك.</p></div>
  <div class="panel"><div class="row"><b class="grow">العملية المحددة</b><span class="pill" id="selectedOperationStatus">لا توجد عملية</span></div><div id="selectedOperationSummary" class="muted mini">لا توجد عملية محددة.</div></div>
  <div class="panel"><div class="row"><b class="grow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> عمليات اليوم والجارية</b><span class="pill" id="todayCount">0</span></div><div id="todayOperations" class="op-grid"><div class="heat-empty">لا توجد عمليات اليوم أو عمليات جارية.</div></div></div>
  <div class="panel"><div class="row"><b class="grow">تقدم العملية</b><strong id="progressText">0 / 0</strong></div><div class="bar"><i id="progressBar" style="width:0%"></i></div><small class="muted" id="progressHint"></small></div>
@@ -136,6 +136,18 @@ async function auth(){
  }
  const s=authState?.session;if(!s){$('loginLogoutBtn').classList.add('hidden');return;}
  user=s.user;
+ const {data:accountRow,error:accountError}=await sb.from('count_user_accounts').select('status').eq('user_id',user.id).maybeSingle();
+ if(accountError){
+  console.error('[CountFlow Supervisor] account-status lookup failed',{code:accountError.code||null,message:accountError.message||String(accountError)});
+  $('loginError').textContent='تعذر التحقق من حالة الحساب. لم يتم فتح التطبيق حتى تكتمل المراجعة؛ أعد المحاولة.';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
+  return;
+ }
+ if(accountRow?.status!=='active'){
+  $('loginError').textContent='هذا الحساب موقوف';
+  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
+  return;
+ }
  const {data:supervisors,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'});
  if(error){
   console.error('[CountFlow Supervisor] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
@@ -145,19 +157,6 @@ async function auth(){
  }
  const allowedSupervisors=(Array.isArray(supervisors)?supervisors:[]).filter(x=>x&&x.id&&x.project_id&&x.status==='active');
  if(!allowedSupervisors.length){
-  const {data:accountSupervisorAccess,error:accountRoleError}=await sb.rpc('count_my_account_app_role',{p_permission_code:'app.supervisor.access'});
-  if(accountRoleError){
-   console.error('[CountFlow Supervisor] account role fallback lookup failed',{code:accountRoleError.code||null,message:accountRoleError.message||String(accountRoleError)});
-   $('loginError').textContent='تم التحقق من الدخول، لكن تعذر التحقق من صلاحية حساب المشرف حالياً. لم يتم تسجيل خروجك؛ أعد المحاولة.';
-   $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
-   return;
-  }
-  if(accountSupervisorAccess!==true){
-   console.info('[CountFlow Supervisor] authenticated account has no supervisor permission');
-   $('loginError').textContent='هذا الحساب لا يملك صلاحية مشرف الجرد.';
-   $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
-   return;
-  }
   supervisorMemberships=[];member=null;
   $('loginError').textContent='';$('loginLogoutBtn').classList.add('hidden');
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
@@ -172,6 +171,7 @@ async function auth(){
   return;
  }
  supervisorMemberships=allowedSupervisors;
+ setSupervisorNoMembershipView(false);
  const allowedProjectIds=[...new Set(allowedSupervisors.map(x=>x.project_id).filter(Boolean))];
  if(!allowedProjectIds.length){
   $('loginError').textContent='لا توجد ملفات تكليف مرتبطة بعضوية مشرف نشطة.';
@@ -194,10 +194,10 @@ async function auth(){
 }
 function setSupervisorNoMembershipView(enabled){
  const active=!!enabled;
- $('supervisorNoMembership').classList.toggle('hidden',!active);
- $('projectSelect')?.closest('.panel')?.classList.toggle('hidden',active);
- document.querySelector('.nav-tabs')?.classList.toggle('hidden',active);
- ['tab-today','tab-operations','tab-team','tab-kpis'].forEach(id=>$(id)?.classList.toggle('hidden',active));
+ $('supervisorNoMembership')?.classList.toggle('hidden',!active);
+ // Assignment controls stay disabled by the empty-workspace branch; navigation remains available.
+ document.querySelector('.nav-tabs')?.classList.remove('hidden');
+ ['tab-today','tab-operations','tab-team','tab-kpis'].forEach(id=>$(id)?.classList.remove('hidden'));
 }
 async function loadProjects(preferredProjectId=null){
  const allowedProjectIds=[...new Set((supervisorMemberships||[]).filter(x=>x.status==='active').map(x=>x.project_id).filter(Boolean))];
