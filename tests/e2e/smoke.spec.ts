@@ -1361,15 +1361,15 @@ async function expectCounterLoggedIn(page: Page, timeout = 15000) {
   }
 }
 
-async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none", accountRoleAccess = false) {
+async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none", accountRoleAccess = false, accountStatus: "active" | "paused" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
-  await page.addInitScript((options: { membershipMode: "none" | "error" | "transient-error"; accountRoleAccess: boolean }) => {
-    const { membershipMode, accountRoleAccess } = options;
+  await page.addInitScript((options: { membershipMode: "none" | "error" | "transient-error"; accountRoleAccess: boolean; accountStatus: "active" | "paused" }) => {
+    const { membershipMode, accountRoleAccess, accountStatus } = options;
     const user = {
       id: "qa-no-membership-user",
       email: "qa.unlinked@example.invalid",
@@ -1378,15 +1378,15 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
     };
     let authSession: any = null;
     const state = { signOutCount: 0, sessionActive: false, membershipCalls: [] as string[], accountRoleCalls: [] as string[] };
-    const query = () => {
+    const query = (table: string) => {
       const builder: any = {};
       for (const method of [
         "select", "insert", "upsert", "update", "delete", "eq", "neq", "gt", "gte",
         "lt", "lte", "is", "in", "not", "or", "filter", "order", "range", "limit",
         "match", "contains", "overlaps", "textSearch",
       ]) builder[method] = () => builder;
-      builder.maybeSingle = async () => ({ data: null, error: null });
-      builder.single = async () => ({ data: null, error: null });
+      builder.maybeSingle = async () => ({ data: table === "count_user_accounts" ? { status: accountStatus } : null, error: null });
+      builder.single = async () => ({ data: table === "count_user_accounts" ? { status: accountStatus } : null, error: null });
       builder.then = (resolve: any, reject: any) => Promise.resolve({ data: [], error: null, count: 0 }).then(resolve, reject);
       return builder;
     };
@@ -1432,10 +1432,10 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
     };
     (window as any).__countflowNoMembershipDb = db;
     (window as any).__countflowNoMembershipState = state;
-  }, { membershipMode, accountRoleAccess });
+  }, { membershipMode, accountRoleAccess, accountStatus });
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active", accountStatus: "active" | "paused" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -1533,7 +1533,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     };
     const tables: Record<string, any[]> = {
       count_projects: projectVisibility === "hidden" ? [] : [project], count_sessions: [session], count_members: [member],
-      count_user_accounts: [{ user_id: user.id, status: "active" }],
+      count_user_accounts: [{ user_id: user.id, status: accountStatus }],
       count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [],
       count_assignments: assignmentMode === "assigned" ? [
         { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
@@ -1843,6 +1843,46 @@ test("Supervisor recovers from a transient membership lookup failure using the e
   expect(state.signOutCount).toBe(0);
 });
 
+test("Paused Supervisor account is blocked by account status before membership lookup", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none", false, "paused");
+  await page.goto("/Countflow-supervisor.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+  await expect(page.locator("#login")).toBeVisible();
+  await expect(page.locator("#loginError")).toContainText("هذا الحساب موقوف");
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.membershipCalls).toHaveLength(0);
+  expect(state.signOutCount).toBe(0);
+});
+
+test("Paused Counter account is blocked by account status before membership lookup", async ({ page }) => {
+  await installMockCounterSession(page, 0, "none", "none", "hidden", "planned", "active", "paused");
+  await page.goto("/countflow.html");
+  await page.locator("#email").fill("qa.counter@example.invalid");
+  await page.locator("#password").fill("qa-counter-password");
+  await page.locator("#loginBtn").click();
+  await expect(page.locator("#loginError")).toContainText("هذا الحساب موقوف");
+  await expect(page.locator("#todayView")).toBeHidden();
+  const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
+  expect(state.signOutCount).toBe(0);
+});
+
+test("Paused Monitoring account is blocked by account status before membership lookup", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none", false, "paused");
+  await page.goto("/countflow-control.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginButton").click();
+  await expect(page.locator("#loginPanel")).toBeVisible();
+  await expect(page.locator("#loginError")).toContainText("هذا الحساب موقوف");
+  await expect(page.locator("#appPanel")).toBeHidden();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.membershipCalls).toHaveLength(0);
+  expect(state.signOutCount).toBe(0);
+});
+
+
 test("Supervisor keeps a usable recovery screen when both Supabase CDN hosts are unavailable", async ({ page }) => {
   await installMockNoMembershipApp(page, "none");
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", route => route.abort());
@@ -1866,23 +1906,32 @@ test("Supervisor falls back to the secondary Supabase CDN when the primary scrip
   await expect(page.locator("#loginError")).toBeEmpty();
 });
 
-test("Supervisor does not sign out an account that has not been linked to an active project membership", async ({ page }) => {
+test("Supervisor opens an empty workspace for any active account without membership or default role", async ({ page }) => {
   await installMockNoMembershipApp(page);
   await page.goto("/Countflow-supervisor.html");
   await page.locator("#email").fill("qa.unlinked@example.invalid");
   await page.locator("#password").fill("qa-unlinked-password");
   await page.locator("#loginBtn").click();
 
-  await expect(page.locator("#login")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("هذا الحساب لا يملك صلاحية مشرف الجرد.");
-  await expect(page.locator("#loginLogoutBtn")).toBeVisible();
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#supervisorNoMembership")).toBeVisible();
+  await expect(page.locator("#supervisorNoMembership")).toContainText("لا توجد عمليات مسندة إليك حاليًا");
+  await expect(page.locator(".nav-tabs")).toBeVisible();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await expect(page.locator("#tab-team")).toBeVisible();
+  await expect(page.locator("#tab-kpis")).toBeVisible();
+  await expect(page.locator("#projectSelect")).toBeVisible();
+  await expect(page.locator("#projectSelect")).toBeDisabled();
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
   expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
+  expect(state.accountRoleCalls).toHaveLength(0);
 });
 
-test("Supervisor account-level role opens a restricted shell without exposing unassigned project data", async ({ page }) => {
+test("Supervisor account-level role opens all tabs without exposing unassigned project data", async ({ page }) => {
   await installMockNoMembershipApp(page, "none", true);
   await page.goto("/Countflow-supervisor.html");
   await page.locator("#email").fill("qa.unlinked@example.invalid");
@@ -1892,21 +1941,22 @@ test("Supervisor account-level role opens a restricted shell without exposing un
   await expect(page.locator("#login")).toBeHidden();
   await expect(page.locator("#app")).toBeVisible();
   await expect(page.locator("#supervisorNoMembership")).toBeVisible();
-  await expect(page.locator("#supervisorNoMembership")).toContainText("غير مرتبط بعضوية تكليف نشطة");
-  await expect(page.locator(".nav-tabs")).toBeHidden();
-  await expect(page.locator("#tab-today")).toBeHidden();
-  await expect(page.locator("#tab-operations")).toBeHidden();
-  await expect(page.locator("#tab-team")).toBeHidden();
-  await expect(page.locator("#tab-kpis")).toBeHidden();
-  await expect(page.locator("#tabBtn-today")).toBeHidden();
-  await expect(page.locator("#projectSelect")).toBeHidden();
+  await expect(page.locator("#supervisorNoMembership")).toContainText("لا توجد عمليات مسندة إليك حاليًا");
+  await expect(page.locator(".nav-tabs")).toBeVisible();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await expect(page.locator("#tab-team")).toBeVisible();
+  await expect(page.locator("#tab-kpis")).toBeVisible();
+  await expect(page.locator("#tabBtn-today")).toBeVisible();
+  await expect(page.locator("#projectSelect")).toBeVisible();
+  await expect(page.locator("#projectSelect")).toBeDisabled();
   await expect(page.locator("#logout")).toBeVisible();
 
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
   expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
-  expect(state.accountRoleCalls).toEqual(["count_my_account_app_role"]);
+  expect(state.accountRoleCalls).toEqual([]);
 });
 
 test("Monitoring app keeps the session and explains the required membership instead of silently signing out", async ({ page }) => {
@@ -1917,13 +1967,15 @@ test("Monitoring app keeps the session and explains the required membership inst
   await page.locator("#loginButton").click();
 
   await expect(page.locator("#loginPanel")).toBeHidden();
-  await expect(page.locator("#noAccessPanel")).toBeVisible();
-  await expect(page.locator("#noAccessMessage")).toContainText("غير مرتبط بعضوية مشروع نشطة");
+  await expect(page.locator("#appPanel")).toBeVisible();
+  await expect(page.locator("#noAccessPanel")).toBeHidden();
+  await expect(page.locator("#projectSelect")).toBeDisabled();
+  await expect(page.locator("#sessionRows")).toContainText("لا توجد عمليات مسندة إليك حاليًا");
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
   expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
-  await page.locator("#noAccessLogout").click();
+  await page.locator("#logout").click();
   const afterLogout = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(afterLogout.sessionActive).toBe(false);
   expect(afterLogout.signOutCount).toBe(1);
@@ -1937,14 +1989,15 @@ test("Monitoring app retains the session and exposes explicit logout when member
   await page.locator("#password").fill("qa-unlinked-password");
   await page.locator("#loginButton").click();
 
-  await expect(page.locator("#loginPanel")).toBeVisible();
-  await expect(page.locator("#loginError")).toContainText("تعذر تحميل البيانات");
-  await expect(page.locator("#loginLogout")).toBeVisible();
+  await expect(page.locator("#loginPanel")).toBeHidden();
+  await expect(page.locator("#appPanel")).toBeVisible();
+  await expect(page.locator("#sessionRows")).toContainText("تعذر تحميل الإسنادات حاليًا");
+  await expect(page.locator("#logout")).toBeVisible();
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(state.sessionActive).toBe(true);
   expect(state.signOutCount).toBe(0);
   expect(state.membershipCalls).toEqual(["count_my_project_app_memberships"]);
-  await page.locator("#loginLogout").click();
+  await page.locator("#logout").click();
   const afterLogout = await page.evaluate(() => (window as any).__countflowNoMembershipState);
   expect(afterLogout.sessionActive).toBe(false);
   expect(afterLogout.signOutCount).toBe(1);
@@ -4275,7 +4328,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   await accountRow.locator("td").first().click();
   await expect(page.locator(".swal2-popup")).toBeVisible();
   await expect(page.locator(".swal2-popup")).toContainText("ahmed.qa@example.invalid");
-  await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("لا يملك وصولاً تشغيلياً");
+  await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("الحساب نشط ويمكنه تسجيل الدخول");
   await expect(page.locator(".swal2-popup [data-manage-action='attach-project']")).toHaveText(/ربط بمشروع/);
   await page.locator(".swal2-popup .swal2-cancel").click();
   await page.locator('[data-user-manage="' + accountId + '"]').click();
@@ -4330,7 +4383,7 @@ test("roles and users E2E edits a functional role from its row, then manages cus
   expect(deletion.grants).toHaveLength(0);
 });
 
-test("Owner defaults a new operational account to the only active project membership", async ({ page }) => {
+test("Owner creates a new operational account without showing project linking in the create modal", async ({ page }) => {
   await installMockOwnerPermissionWorkspace(page);
   await page.addInitScript(() => {
     const state = (window as any).__countflowImportMock;
@@ -4344,9 +4397,10 @@ test("Owner defaults a new operational account to the only active project member
   await page.locator('.side .nav[data-tab="members"]').click();
   await page.locator("#memberCreateOpen").click();
   await expect(page.locator("#memberCreateModal")).toBeVisible();
-  await expect(page.locator("#memberCreateProject")).toHaveValue("00000000-0000-4000-8000-000000000021");
-  await expect(page.locator("#memberCreateProjectHelp")).toContainText("عضوية");
-  await expect(page.locator("#memberCreateProjectScope")).toContainText("عضوية تشغيلية");
+  await expect(page.locator("#memberCreateProjectField")).toBeHidden();
+  await expect(page.locator("#memberCreateProject")).toHaveValue("");
+  await expect(page.locator("#memberCreateProjectScope")).toContainText("سيُنشأ الحساب نشطًا");
+  await expect(page.locator("#memberCreateSubmit")).toBeEnabled();
 });
 
 test("Owner Users Manage releases open operations and preserves active account, membership and count history", async ({ page }) => {
@@ -4577,7 +4631,7 @@ test("Owner creates users with no clients and no projects; the form never presen
     }
   });
   await page.locator('[data-user-manage="mock-sara-account"]').click();
-  await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("لا يملك وصولاً تشغيلياً");
+  await expect(page.locator(".swal2-popup .cf-user-manage-apps")).toContainText("الحساب نشط ويمكنه تسجيل الدخول");
   await page.locator(".swal2-popup .swal2-cancel").click();
 });
 
