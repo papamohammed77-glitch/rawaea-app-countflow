@@ -1957,7 +1957,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    const supervisorEntryOnly=account.status==='active'&&defaultRole?.is_active&&defaultRole.scope==='project'&&defaultRole.client_id===null&&state.rolePermissions.get(defaultRole.id)?.has('app.supervisor.access')&&!accountPermissions.has('app.supervisor.access');
    const operationalAccessDisplay=account.status!=='active'
     ?'<span class="muted">هذا الحساب موقوف.</span>'
-    :accountAppLinks(account)||'<span class="muted">الحساب نشط ويمكنه تسجيل الدخول؛ لا توجد صلاحيات تطبيق محددة في الدور الحالي.</span>';
+    :'<span class="muted">الحساب نشط ويمكنه تسجيل الدخول.</span>'+(accountAppLinks(account)||'<span class="muted">لا توجد صلاحيات تطبيق محددة في الدور الحالي.</span>');
    const globalRoles=(state.roles||[]).filter(role=>role.scope==='project'&&role.client_id===null&&role.is_active);
    const defaultRoleOptions='<option value="">بدون دور افتراضي</option>'+globalRoles.map(role=>'<option value="'+esc(role.id)+'" '+(role.id===account.role_id?'selected':'')+'>'+esc(role.name)+'</option>').join('');
    const defaultRoleAction=!account.missingAccountProfile&&!isSelf&&globalRoles.length?'<div class="cf-user-manage-action-row"><select class="swal2-select" data-default-role>'+defaultRoleOptions+'</select><button type="button" class="soft" data-manage-action="save-default-role">حفظ الدور الافتراضي</button></div>':'';
