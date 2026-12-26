@@ -1,13 +1,30 @@
 # CountFlow — CURRENT STATE
-**Updated:** 2026-12-25  
+**Updated:** 2026-12-26  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit:** `d1b2c83b309cb74eccb14174d92a7c71f6d82876`  
+**Last application/test commit:** `db9543359bcc33e674523140d3ccc63942a8b657`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
-## 0. G10-FIX — CURRENT VERIFIED STATE
-- **LAST LVE:** G10-FIX — System Fixes (release RPC, global assignment guards, import dedup, entry audit, removed semantics, migration source sync).
-- **NEXT STEP:** Owner review / CLICK_OK after considering the two remaining browser-suite failures below.
+
+## 0. G12-READ — CURRENT VERIFIED STATE
+- **LAST LVE:** G12-READ — Account Creation & App Access (READ-ONLY comprehension).
+- **SOURCE HEAD:** db9543359bcc33e674523140d3ccc63942a8b657 on main. This task changes documentation only.
+- **NEXT STEP:** Owner review of the comprehension report; no app implementation is included or implied.
+- **Create account:** Admin permits owner account-first creation without project_id. Edge inserts count_user_accounts with status active and no count_members row. UI adds a false confirm gate and false no-app-access language.
+- **Users edit:** attach-project remains available in account Manage and reuses the existing account; keep this path.
+- **Supervisor:** account-level role fallback is present, but no-membership branch hides project selector, nav and all four tabs. G3-FIX's full-shell/empty-Today behavior regressed in d1a0d5bd7212f3c2e40e5ad0b82e017b5034ff9c.
+- **Counter:** active account with no active membership enters activateEmptyCounterWorkspace; Today is empty and write controls remain locked. Paused accounts are blocked.
+- **Operations Edit:** Supervisor/Counter candidate pickers load count_members via count_project_member_directory_v2, not the account directory. RPCs count_set_session_supervisor(session_id, supervisor_member_id) and count_assign_member_to_session(session_id, member_id) require an existing active project member; they do not create membership.
+- **G10 C5:** removed is an operation relationship event, not account or project-membership status. Historical count_assignments remains paused; global availability is derived.
+- **Staging SELECT at this read:** count_user_accounts=2 active; count_members=2 active; count_sessions=1 planned with supervisor_member_id NULL; count_assignments=0. Aggregate snapshot; it does not identify the Owner's exact UI record.
+- **Evidence:** CODE VERIFIED for current source; DATABASE VERIFIED for live Staging function definitions, RPC signatures, status constraints and recount-task supervisor SELECT policy. Real JWT browser acceptance remains UNKNOWN.
+- **No writes:** no application source, migration, SQL mutation, RLS, RPC, Edge, QA or test execution occurred.
+- **Report:** Reports/admin_sections16/G12_READ_COMPREHENSION.md.
+---
+
+## Historical baseline — G10-FIX (2026-12-25; superseded for G12 account/access facts)
+- **BASELINE LVE:** G10-FIX — System Fixes (release RPC, global assignment guards, import dedup, entry audit, removed semantics, migration source sync).
+- **NEXT STEP AT G10 BASELINE:** Owner review / CLICK_OK after considering the two remaining browser-suite failures below.
 - **Report:** `Reports/TASK_G10_FIX_SYSTEM_REPORT.md`.
 - **C1 — PASS:** Admin now calls `count_release_member_from_project_operations(p_project_id,p_member_id)` directly. Edge v18 was not changed. Direct release preserves account + project-membership state, pauses assignment history, marks relationship snapshot removed, returns effective availability and audits the event.
 - **C2 — PASS:** global open-operation exclusion is enforced by the assignment RLS helper + BEFORE assignment trigger, the direct Supervisor session-update trigger, and the Recount assignment RPC locks. Auth identity rows are serialized with `FOR UPDATE`. This intentionally replaces the proposed global `member_id` partial unique index: it would break legitimate multi-location slices within the same operation and count `paused` as occupied.

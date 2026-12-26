@@ -4,22 +4,23 @@
 
 ---
 
-## 0. G10-FIX — LIVE STATE (2026-12-25)
-- **LAST LVE:** G10-FIX — System Fixes (C1–C6).
-- **CODE / TEST HEAD:** `d1b2c83b309cb74eccb14174d92a7c71f6d82876` on `main`.
-- **NEXT STEP:** Owner review / CLICK_OK, with the two outstanding browser failures acknowledged.
-- **C1 PASS:** Admin invokes `count_release_member_from_project_operations` directly; Edge v18 untouched. Release pauses assignment history, removes operation relationship snapshot, preserves account + project membership and logs the event.
-- **C2 PASS:** Auth-row locks + assignment trigger + RLS helper + direct Supervisor session trigger + Recount RPC locks enforce one open operation globally across Counter/Supervisor/Recount. No global UNIQUE(member_id) index: it would break same-operation multi-location slices and treat paused as busy.
-- **C3 PASS:** project-scoped checksum dedup; committed returns same batch; non-terminal duplicate rejects; failed/cancelled permits retry.
-- **C4 PASS:** Owner ALL remains on entries; UPDATE/DELETE after-trigger writes before/after audit rows.
-- **C5 PASS:** `removed` is relationship removal event only; account and project membership remain active/paused; assignment history remains paused.
-- **C6 PASS:** 15 CountFlow migrations dated Dec 25 on Staging have source files on main (6 original sources restored from live ledger + 4 G10 migrations + 5 existing original sources).
-- **QA:** C1, C2 Counter, C2 direct Supervisor, C3, C4 rollback tests PASS; all QA accounts, memberships, sessions, assignments, entries, batches, devices and audit rows = 0.
-- **CI:** source/unit/script checks 348 PASS / 0 FAIL. Public E2E 63 PASS / 2 FAIL / 6 SKIP. Counter E2E 62 PASS / 2 FAIL / 6 SKIP. Direct release browser flow passed. CI overall FAIL due two existing out-of-scope user-management/search failures; see report.
-- **Open browser issues:** user-management dialog missing expected `.cf-user-manage-apps` element; operation switch search does not surface «سارة البديلة». Smart Search UI changes were explicitly excluded from G10-FIX.
-- **REPORT:** `Reports/TASK_G10_FIX_SYSTEM_REPORT.md`.
-- **STAGING SNAPSHOT:** 0 account profiles; 2 Owner memberships; 1 planned session; 0 assignments/entries/products/import batches/teams; 26 count audit rows; 8 user audit rows.
-- **No real authenticated Owner visual acceptance in Staging is claimed.**
+## 0. G12-READ — LIVE STATE (2026-12-26)
+- **LAST LVE:** G12-READ — Account Creation & App Access comprehension (READ-ONLY).
+- **CODE / TEST HEAD:** db9543359bcc33e674523140d3ccc63942a8b657 on main; G12 commit is documentation-only.
+- **NEXT STEP:** Owner review of Reports/admin_sections16/G12_READ_COMPREHENSION.md. No implementation has been approved by this READ task.
+- **CONFIRMED:** new-account creation without project_id is supported by counting-provision-member account-first path and writes count_user_accounts.status=active; no count_members row is created in that path.
+- **CONFLICT:** Admin create modal still presents a false no-app-access confirmation gate and post-save wording; remove from new-account mode while preserving Users → Manage → attach-project.
+- **REGRESSION:** Supervisor account-level role fallback remains, but setSupervisorNoMembershipView hides all four tabs when no project membership. G3-FIX full-shell behavior was overwritten by d1a0d5b.
+- **COUNTER:** no-membership fallback still opens empty Today via activateEmptyCounterWorkspace; write controls remain unavailable without an authorized membership/assignment.
+- **G11 GAP:** Operations Edit candidates are loaded from count_project_member_directory_v2 / state.allMembers (project memberships only), not count_user_directory / state.allAccounts. Existing Supervisor/Counter assignment RPCs require an active member_id and do not create membership.
+- **USERS EDIT:** existing-account attach-project path remains present and reuses the account; retain it.
+- **G10 C5:** removed is relationship-removal history only; account and membership status remain unchanged; assignment history stays paused; availability remains global/derived.
+- **STAGING SELECT SNAPSHOT:** 2 active count_user_accounts; 2 active count_members; 1 planned session with supervisor_member_id NULL; 0 count_assignments. Aggregate only; not matched to the Owner's particular account/session.
+- **DB VERIFIED:** current function signatures/definitions, status constraints, count_my_account_app_role, count_my_project_app_memberships and Supervisor recount-task SELECT policy were inspected read-only.
+- **NOT FOUND:** no current E2E asserts the agreed full-tab empty-Supervisor shell; the test at smoke.spec.ts:1885–1903 asserts the restricted shell instead.
+- **UNKNOWN:** real authenticated Owner/Supervisor/Counter browser login and the exact session/account the Owner saw were not verified in this task.
+- **SAFETY:** no application code, migrations, DB data, RLS, RPC, Edge, QA rows, or tests changed/executed.
+- **REPORT:** Reports/admin_sections16/G12_READ_COMPREHENSION.md.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
