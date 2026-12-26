@@ -107,23 +107,33 @@
  async function acceptUser(user){
   state.user=user;
   $('loginLogout').classList.add('hidden');
+  const {data:accountRow,error:accountError}=await sb.from('count_user_accounts').select('status').eq('user_id',user.id).maybeSingle();
+  if(accountError)throw accountError;
+  if(accountRow?.status!=='active'){
+   $('loginError').textContent='هذا الحساب موقوف';$('loginLogout').classList.remove('hidden');return;
+  }
   const {data:members,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.monitoring.access'});
   if(error){
-   console.error('[CountFlow Control] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
-   throw error;
+   console.warn('[CountFlow Control] membership lookup failed; opening empty workspace',{code:error.code||null,message:error.message||String(error)});
+   state.memberships=[];state.projects=[];state.project=null;state.session=null;
+   $('userName').textContent=user.user_metadata?.counting_display_name||user.email||'مراجع';
+   $('loginPanel').classList.add('hidden');$('noAccessPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logout').classList.remove('hidden');
+   $('projectSelect').innerHTML='<option value="">تعذر تحميل الإسنادات حاليًا</option>';$('projectSelect').disabled=true;
+   $('sessionRows').innerHTML='<div class="empty">تعذر تحميل الإسنادات حاليًا؛ لا توجد بيانات تشغيلية معروضة. أعد المحاولة.</div>';$('sessionCount').textContent='0 عملية';$('sessionMonitor').classList.add('hidden');return;
   }
   state.memberships=(Array.isArray(members)?members:[]).filter(m=>m&&m.id&&m.project_id&&m.status==='active');
+  $('userName').textContent=state.memberships[0]?.display_name||user.user_metadata?.counting_display_name||user.email||'مراجع';
+  $('loginPanel').classList.add('hidden');$('noAccessPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logout').classList.remove('hidden');
   if(!state.memberships.length){
-   console.info('[CountFlow Control] authenticated account has no active project membership for app.monitoring.access');
-   $('noAccessMessage').textContent='تم تسجيل الدخول بنجاح، لكن الحساب غير مرتبط بعضوية مشروع نشطة تمنحه صلاحية تطبيق المراقبة. من النظام الأم افتح المستخدمين، ثم اختر «ربط بتكليف» وحدد التكليف ودور المراقب / المراجع. لم يتم تسجيل خروجك.';
-   $('loginPanel').classList.add('hidden');$('appPanel').classList.add('hidden');$('noAccessPanel').classList.remove('hidden');return;
+   state.projects=[];state.project=null;state.session=null;
+   $('projectSelect').innerHTML='<option value="">لا توجد عمليات مسندة إليك حاليًا</option>';$('projectSelect').disabled=true;
+   $('sessionRows').innerHTML='<div class="empty">لا توجد عمليات مسندة إليك حاليًا. ستظهر العمليات هنا عند إسنادها إليك.</div>';$('sessionCount').textContent='0 عملية';$('sessionMonitor').classList.add('hidden');return;
   }
   const ids=[...new Set(state.memberships.map(x=>x.project_id))];
   const {data:projects,error:projectError}=await sb.from('count_projects').select('id,name,code,status,created_at').in('id',ids).order('created_at',{ascending:false});
   if(projectError)throw projectError;
   state.projects=projects||[];
-  $('userName').textContent=state.memberships[0].display_name||user.email||'مراجع';
-  $('loginPanel').classList.add('hidden');$('noAccessPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');$('logout').classList.remove('hidden');
+  $('projectSelect').disabled=false;
   $('projectSelect').innerHTML=state.projects.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.code)+'</option>').join('');
   if(!state.projects.length){$('sessionRows').innerHTML='<div class="empty">لا توجد جهات نشطة مرتبطة بعضويتك.</div>';return}
   await chooseProject(state.projects[0].id);

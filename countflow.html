@@ -1173,16 +1173,15 @@ async function boot(){
   $('loginLogoutBtn').classList.remove('hidden');
   return;
  }
- if(accountRow?.status==='paused'){
-  $('loginError').textContent='هذا الحساب متوقف حالياً. تواصل مع مالك المنصة لإعادة تفعيله قبل استخدام تطبيق العد.';
+ if(accountRow?.status!=='active'){
+  $('loginError').textContent='هذا الحساب موقوف';
   $('loginLogoutBtn').classList.remove('hidden');
   return;
  }
  const {data:members,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.counter.access'});
  if(error){
-  console.error('[CountFlow Counter] membership lookup failed',{code:error.code||null,message:error.message||String(error.message)});
-  $('loginError').textContent='تم التحقق من الدخول، لكن تعذر قراءة إسنادات العمليات حالياً. لم نفتح أي عملية؛ حاول مجدداً بعد استقرار الاتصال.';
-  $('loginLogoutBtn').classList.remove('hidden');
+  console.error('[CountFlow Counter] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
+  await activateEmptyCounterWorkspace('تعذر تحميل الإسنادات حاليًا؛ لم نعرض أي بيانات تشغيلية. أعد المحاولة بعد استقرار الاتصال.');
   return;
  }
  const allowedMemberships=(Array.isArray(members)?members:[])
