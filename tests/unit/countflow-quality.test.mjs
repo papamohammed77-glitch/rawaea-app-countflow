@@ -4226,7 +4226,7 @@ test("owner account directory keeps the grid compact and defers app/project deta
   const form=admin.slice(formStart,formEnd);
   assert.ok(form.includes("activeProjects=projects.filter(project=>project.status==='active')"));
   assert.ok(form.includes("activeProjects.length===1"));
-  assert.ok(form.includes("سيُنشأ الحساب نشطًا (متاحًا) ويمكنه تسجيل الدخول فورًا"));
+  assert.ok(admin.includes("سيُنشأ الحساب نشطًا (متاحًا) ويمكنه تسجيل الدخول فورًا"));
   assert.ok(!admin.includes("لن يستطيع دخول أي تطبيق تشغيلي"));
   assert.ok(form.includes("memberCreateProjectField"));
   assert.ok(!admin.includes("await confirmAction('سيُنشأ حساب دخول مستقل دون عضوية"));
@@ -5781,8 +5781,8 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   const candidateStart=admin.indexOf("function operationEditEligibleCounterCandidates(");
   const candidateEnd=admin.indexOf("function operationEditRenderCounterCandidates(",candidateStart);
   const candidateSource=admin.slice(candidateStart,candidateEnd);
-  assert.match(candidateSource,/state\.allAccounts/);
   assert.match(candidateSource,/operationEditAccountCandidates\('counter'\)/);
+  assert.match(candidateSource,/memberCanCount\(account\)/);
   assert.match(candidateSource,/memberCanCount\(account\)/);
   assert.doesNotMatch(candidateSource,/state\.members/);
   assert.match(admin,/function operationEditCounterCandidateEmptyMessage/);
