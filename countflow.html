@@ -1142,6 +1142,7 @@ function showCounterBootFailure(error){
  $('loginError').textContent='تعذر تشغيل تطبيق مسؤول الجرد بسبب مشكلة في التهيئة أو الاتصال. احتفظنا بجلسة الدخول ولم نسجل خروجك. أعد المحاولة، وإذا استمرت المشكلة استخدم «تبديل الحساب / تسجيل الخروج» ثم حاول مجدداً.';
  $('loginLogoutBtn').classList.remove('hidden');
 }
+// P1: active accounts enter without membership; keep the workspace empty and all count writes locked.
 async function activateEmptyCounterWorkspace(message='لا توجد عمليات مسندة إليك حالياً'){
  if(memberChannel){await sb.removeChannel(memberChannel).catch(()=>{});memberChannel=null}
  cameraStop();resetShelfPhotoDraft();
