@@ -5554,7 +5554,11 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
         if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
         const member = ensureMember(args.p_user_id);
         const incomingAssignments: any[] = [];
-        for (const locationId of args.p_location_ids || []) {
+        const locationIds = [...new Set(state.tables.count_assignments
+          .filter((row: any) => row.session_id === target.id && row.member_id === args.p_outgoing_member_id && ["assigned", "active"].includes(row.status))
+          .map((row: any) => row.location_id || null))];
+        if (!locationIds.length) return { data: null, error: { message: "ACTIVE_ASSIGNMENT_NOT_FOUND" } };
+        for (const locationId of locationIds) {
           const outgoing = state.tables.count_assignments.find((row: any) => row.session_id === target.id && row.member_id === args.p_outgoing_member_id && (row.location_id || null) === (locationId || null) && ["assigned", "active"].includes(row.status));
           if (!outgoing) return { data: null, error: { message: "ASSIGNMENT_NOT_FOUND" } };
           outgoing.status = "paused";
