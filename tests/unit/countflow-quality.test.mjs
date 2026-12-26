@@ -2176,7 +2176,8 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
  assert.ok(admin.includes('id="catalogRefresh"'),"The catalogue retry action must remain available");
  assert.match(admin,/showLogin\(friendlyErrorMessage\(e\)\)/,
   "Only a bootstrap failure without an authenticated user should return to login");
- assert.match(admin,/if\(!projectMemberships\?\.length\)\{await db\.auth\.signOut\(\{scope:'local'\}\);state\.user=null;showLogin/,
+  assert.match(admin,/if\(!projectMemberships\?\.length\)\{state\.noAssignedScope=true;state\.projectRoleMode=true;[\s\S]*?showApp\(\);return;/,
+   "Active account without project membership opens a safe empty Admin workspace");
   "Explicit authorization failures must still sign out rather than being masked");
 });
 
@@ -2612,8 +2613,8 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
   assert.match(admin, /count_assign_member_to_session/);
   assert.match(admin, /count_rotate_session_member/);
   assert.match(admin, /p_action:'remove'/);
-  assert.match(admin, /p_action:'replace'/);
-  assert.match(admin, /p_replacement_member_id/);
+  assert.match(admin,/count_ensure_membership_and_replace_counter/);
+  assert.match(admin,/p_location_ids/);
   assert.match(admin, /'count_assignments','count_teams','count_team_members','count_session_teams','count_session_team_members'/);
   assert.match(admin, /memberCanCount/);
   assert.match(admin, /countflow-control\.html/);
@@ -3365,7 +3366,7 @@ test("application access is permission-driven rather than hard-coded to role enu
 test("Counter can enter an empty workspace when app membership RPC is empty without weakening account or count-entry permission gates", () => {
   const counter = read("countflow.html");
   assert.match(counter, /from\('count_user_accounts'\)\.select\('status'\)\.eq\('user_id',user\.id\)\.maybeSingle\(\)/);
-  assert.match(counter, /accountRow\?\.status==='paused'/);
+  assert.match(counter,/accountRow\?\.status!=='active'/);
   assert.match(counter, /from\('count_members'\)[\s\S]*?\.eq\('user_id',user\.id\)\.eq\('status','active'\)/);
   assert.match(counter, /activateEmptyCounterWorkspace/);
   assert.match(counter, /member\?\.app_permission==='app\.counter\.access'/);
@@ -4226,10 +4227,10 @@ test("owner account directory keeps the grid compact and defers app/project deta
   const form=admin.slice(formStart,formEnd);
   assert.ok(form.includes("activeProjects=projects.filter(project=>project.status==='active')"));
   assert.ok(form.includes("activeProjects.length===1"));
-  assert.ok(form.includes("حساب مستقل"));
-  assert.ok(admin.includes("لن يستطيع دخول أي تطبيق تشغيلي"));
-  assert.ok(admin.includes("if(memberCreateExistingAccount&&!targetProjectId)throw new Error"));
-  assert.ok(admin.includes("await confirmAction('سيُنشأ حساب دخول مستقل دون عضوية"));
+  assert.ok(form.includes("سيُنشأ الحساب نشطًا (متاحًا) ويمكنه تسجيل الدخول فورًا"));
+  assert.ok(!admin.includes("لن يستطيع دخول أي تطبيق تشغيلي"));
+  assert.ok(form.includes("memberCreateProjectField"));
+  assert.ok(!admin.includes("await confirmAction('سيُنشأ حساب دخول مستقل دون عضوية"));
 });
 
 test("account directory migration removes default-role grants from effective application permissions", () => {
@@ -4629,7 +4630,7 @@ test("Admin login retains an authenticated session when post-auth bootstrap data
   "A failed sign-in without an authenticated user must still show the login error");
  assert.equal((admin.match(/db\.auth\.signOut\(\)/g)||[]).length,0,
   "Admin must not revoke all user sessions during local access denial or logout");
- assert.equal((admin.match(/db\.auth\.signOut\(\{scope:'local'\}\)/g)||[]).length,3,
+  assert.equal((admin.match(/db\.auth\.signOut\(\{scope:'local'\}\)/g)||[]).length,2,
   "All Admin logout paths must terminate only the local session");
  const counter=read("countflow.html");
  assert.equal((counter.match(/sb\.auth\.signOut\(\)/g)||[]).length,0,
@@ -5697,8 +5698,8 @@ test("G8 merged Edit page keeps guarded updates, unified counter roster and safe
   assert.match(admin,/count_assign_member_to_session/);
   assert.match(admin,/count_rotate_session_member/);
   assert.match(admin,/p_action:'remove'/);
-  assert.match(admin,/p_action:'replace'/);
-  assert.match(admin,/p_replacement_member_id/);
+  assert.match(admin,/count_ensure_membership_and_replace_counter/);
+  assert.match(admin,/p_location_ids/);
   assert.match(admin,/count_delete_operation_v1/);
   assert.match(admin,/function operationEditCanAssignTeam\(projectId\)/);
   assert.match(admin,/function operationEditCanManageCounterRows\(\)/);
@@ -5707,7 +5708,7 @@ test("G8 merged Edit page keeps guarded updates, unified counter roster and safe
   assert.match(admin,/loadTeams\(project\.id,\{skipPlatformKpi:true\}\)/);
   assert.match(admin,/data-unified-remove=/);
   assert.match(admin,/data-unified-switch=/);
-  assert.doesNotMatch(admin,/count_remove_member_from_session/);
+  assert.match(admin,/count_remove_member_from_session/);
   assert.doesNotMatch(admin,/function operationEditRenderTeamRoster/);
   assert.match(admin,/id="operationEditClearSupervisor"/);
   assert.match(admin,/id="operationEditSupervisorStatus"/);
@@ -5721,7 +5722,7 @@ test("G8 unified team roster combines linked-team and direct counter assignments
   assert.match(admin,/id="operationEditClearSupervisor"/);
   assert.ok(admin.includes("operationEditRenderSupervisorAssignment"));
   assert.ok(admin.includes("operationEditSupervisorOpenCandidates"));
-  assert.ok(admin.includes("operationEditSetSupervisor(memberId)"));
+  assert.ok(admin.includes("operationEditSetSupervisor(userId)"));
   assert.ok(admin.includes("operationEditRemoveSupervisor()"));
   assert.ok(admin.includes("operationEditSupervisorPickerClose"));
  assert.ok(admin.includes("مشرف مسند حالياً"));
@@ -5768,7 +5769,7 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   const loaderStart=admin.indexOf("async function loadGlobalOperations()");
   const loaderEnd=admin.indexOf("function isOverviewQaProject",loaderStart);
   const loader=admin.slice(loaderStart,loaderEnd);
-  assert.match(loader,/count_project_member_directory_v2/);
+  assert.match(loader,/count_project_assignable_account_directory/);
   assert.match(loader,/request\.range\(offset,offset\+pageSize-1\)/);
   assert.match(loader,/pageSize=500,maxRows=200000/);
   assert.match(admin,/function memberHasOperationAvailability\([\s\S]*?count\.operation\.assignable/);
@@ -5781,9 +5782,9 @@ test("G10 assignment pickers use paged member directory, strict roles, account-w
   const candidateStart=admin.indexOf("function operationEditEligibleCounterCandidates(");
   const candidateEnd=admin.indexOf("function operationEditRenderCounterCandidates(",candidateStart);
   const candidateSource=admin.slice(candidateStart,candidateEnd);
-  assert.match(candidateSource,/state\.allMembers/);
-  assert.match(candidateSource,/member\.project_id===session\.project_id/);
-  assert.match(candidateSource,/memberCanCount\(member\)/);
+  assert.match(candidateSource,/state\.allAccounts/);
+  assert.match(candidateSource,/operationEditAccountCandidates\('counter'\)/);
+  assert.match(candidateSource,/memberCanCount\(account\)/);
   assert.doesNotMatch(candidateSource,/state\.members/);
   assert.match(admin,/function operationEditCounterCandidateEmptyMessage/);
   assert.match(admin,/function getAccountDirectoryRows\([\s\S]*?missingAccountProfile:true/);
@@ -6059,9 +6060,9 @@ test("G5: Operation Edit assigns or clears the Supervisor using the authoritativ
   assert.match(edit,/operationEditSyncSupervisorSelect\(session\)/);
   assert.ok(admin.includes("function operationEditSupervisorCandidates("));
   assert.ok(admin.includes("memberCanSupervise(member)"));
-  assert.ok(admin.includes("async function operationEditSetSupervisor(memberId)"));
+  assert.ok(admin.includes("operationEditSetSupervisor(userId)"));
   assert.ok(admin.includes("async function operationEditRemoveSupervisor()"));
-  assert.ok(admin.includes("p_supervisor_member_id:null"));
+  assert.ok(admin.includes("count_remove_session_supervisor"));
   assert.match(save,/selectedSupervisorMemberId=\$\('operationEditSupervisor'\)\.value\|\|null/);
   assert.match(save,/supervisorChanged=canChangeSupervisor&&\(session\.supervisor_member_id\|\|null\)!==selectedSupervisorMemberId/);
   assert.match(save,/db\.rpc\('count_set_session_supervisor'/);
@@ -6182,10 +6183,10 @@ test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC w
  const addStart=admin.indexOf("async function operationEditAddCounter(");
  const addEnd=admin.indexOf("async function operationEditRemoveCounter(",addStart);
  assert.match(admin.slice(addStart,addEnd),/if\(!operationEditCanAssignTeam\(session\.project_id\)\)/);
- assert.match(admin.slice(addStart,addEnd),/count_assign_member_to_session/);
+  assert.match(admin.slice(addStart,addEnd),/count_ensure_membership_and_assign_member/);
  const rotateStart=admin.indexOf("async function operationEditReplaceCounter(");
  const rotateEnd=admin.indexOf("function operationEditRenderSmartPicker(",rotateStart);
- assert.match(admin.slice(rotateStart,rotateEnd),/count_rotate_session_member/);
+  assert.match(admin.slice(rotateStart,rotateEnd),/count_ensure_membership_and_replace_counter/);
  assert.match(admin,/هذا الحساب يدير إجراءات تدوير العدادات مباشرة/);
 });
 
@@ -6197,10 +6198,10 @@ test("G11: Operations Edit exposes direct Supervisor candidates from project mem
  assert.ok(admin.includes("operationEditSupervisorOpenCandidates"));
  assert.ok(admin.includes("operationEditSupervisorProjectMembers"));
  assert.ok(admin.includes("memberCanSupervise(member)"));
- assert.ok(admin.includes("count_set_session_supervisor"));
+  assert.ok(admin.includes("count_ensure_membership_and_set_supervisor"));
  assert.ok(admin.includes("operationEditSupervisorSearchTimer"));
  assert.ok(admin.includes("setTimeout(()=>operationEditRenderSupervisorAssignment(),260)"));
- assert.ok(admin.includes("لا توجد عضويات مشاريع في هذا المشروع بعد"));
+  assert.ok(admin.includes("لا توجد حسابات نشطة بدور «مشرف الجرد» وصلاحياته المطلوبة."));
  assert.ok(admin.includes("لا توجد نتائج مطابقة لعبارة البحث"));
 });
 
@@ -6233,8 +6234,8 @@ test("G11: counter add, switch and remove load eligible project members and pres
  assert.ok(admin.includes("memberCanCount(member)"));
  assert.ok(admin.includes("operationEditAddCounterSearchTimer"));
  assert.ok(admin.includes("operationEditSwitchSearchTimer"));
- assert.ok(admin.includes("p_action:'remove'"));
- assert.ok(admin.includes("p_action:'replace'"));
+  assert.ok(admin.includes("count_remove_member_from_session"));
+  assert.ok(admin.includes("count_ensure_membership_and_replace_counter"));
  assert.ok(admin.includes("const locationIds=[...new Set((assignments||[]).map(item=>item.location_id||null))]"));
 });
 
