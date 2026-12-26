@@ -4689,68 +4689,13 @@ async function operationEditReplaceCounter(outgoingMemberId,incomingUserId){
  await loadGlobalOperations();
  const account=operationEditEligibleCounterCandidates(outgoingMemberId).find(item=>item.user_id===incomingUserId);if(!account)throw new Error('REPLACEMENT_ACCOUNT_MUST_BE_ACTIVE_AND_COUNT_CAPABLE');
  if(!await confirmAction('سيتم تبديل '+(row.display_name||row.username||'العداد')+' بالعداد '+(account.display_name||account.email||'الجديد')+'، مع الاحتفاظ بتاريخ العد. متابعة؟',{title:'تبديل العداد',confirmText:'تبديل'}))return;
- const {data:assignments,error:assignmentError}=await db.from('count_assignments').select('id,location_id,status')
-  .eq('session_id',session.id).eq('member_id',outgoingMemberId).in('status',['assigned','active']);
- if(assignmentError)throw assignmentError;
- const locationIds=[...new Set((assignments||[]).map(item=>item.location_id||null))];
- if(!locationIds.length)throw new Error('ACTIVE_ASSIGNMENT_NOT_FOUND');
+ // The server locks the session and derives all active assignment locations atomically.
  const {error}=await db.rpc('count_ensure_membership_and_replace_counter',{
-  p_session_id:session.id,p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:locationIds
+  p_session_id:session.id,p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:[]
  });
  if(error)throw error;
  notify('تم تبديل مسؤول الجرد في جميع مواقع الإسناد مع الاحتفاظ بتاريخ العد.');
- $('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;await operationEditRefreshAssignmentState();
-}
-function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode){
-  const search=$(searchId),results=$(resultsId),selectedBox=$(selectedId),select=$(selectId);
-  if(!search||!results||!selectedBox||!select)return;
-  const query=(search.value||'').trim().toLocaleLowerCase('ar');
-  const options=[...select.options].filter(option=>option.value).sort((a,b)=>a.textContent.trim().localeCompare(b.textContent.trim(),'ar',{numeric:true,sensitivity:'base'}));
-  const selected=options.filter(option=>option.selected);
-  const visible=options.filter(option=>!option.disabled&&(!query||option.textContent.toLocaleLowerCase('ar').includes(query)));
-  selectedBox.innerHTML=selected.length?selected.map(option=>'<button type="button" class="cf-assignment-chip" data-assignment-remove="'+esc(option.value)+'" aria-label="إزالة '+esc(option.textContent.trim())+'"><span>'+esc(option.textContent.trim())+'</span><span aria-hidden="true">×</span></button>').join():'<span class="hint">لا يوجد اختيار حالي.</span>';
-  selectedBox.querySelectorAll('[data-assignment-remove]').forEach(button=>button.onclick=()=>{
-   const option=[...select.options].find(row=>row.value===button.dataset.assignmentRemove);
-   if(!option)return;
-   if(mode==='single')select.value='';else option.selected=false;
-   operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode);
-   if(mode==='single')select.dispatchEvent(new Event('change',{bubbles:true}));
-  });
-  if(!visible.length){
-   const projectId=state.operationEditSession?.project_id||state.selectedSession?.project_id;
-   const projectTeams=(state.teamRows||[]).filter(team=>team.project_id===projectId&&team.status==='active');
-   const teamScopeReady=Boolean(state.globalOperationsLoaded&&
-    (state.platformOwner||!state.projectRoleMode||(state.teamScopeProjectIds||[]).includes(projectId)));
-   const emptyMessage=selectId==='operationEditsessionTeams'
-    ?!teamScopeReady?'جار تحميل فرق المشروع…'
-     :query?'لا توجد فرق مطابقة لعبارة البحث.'
-     :!projectTeams.length?'لا توجد فرق نشطة مسجلة في هذا المشروع؛ يمكنك إسناد العدادات مباشرة أو إنشاء فريق أولاً.'
-     :'لا توجد فرق متاحة للربط بهذه العملية.'
-    :query?'لا توجد نتائج مطابقة لعبارة البحث.':'لا توجد نتائج متاحة.';
-   results.innerHTML='<div class="cf-assignment-empty" role="status">'+esc(emptyMessage)+'</div>';return;
-  }
-  const maxResults=40,shown=visible.slice(0,maxResults);
-  const inputType=mode==='single'?'radio':'checkbox';
-  const inputName=mode==='single'?'operationEditSupervisorChoice':resultsId+'Choice';
-  results.innerHTML=shown.map(option=>{
-   const checked=option.selected?' checked':'',disabled=option.disabled?' disabled':'';
-   return '<label class="cf-assignment-option"><input type="'+inputType+'" name="'+inputName+'" value="'+esc(option.value)+'"'+checked+disabled+'><span class="cf-assignment-option-main"><strong>'+esc(option.textContent.trim())+'</strong></span></label>';
-  }).join()+(visible.length>maxResults?'<div class="cf-assignment-empty">تظهر أول '+maxResults.toLocaleString('ar-EG')+' نتيجة من '+visible.length.toLocaleString('ar-EG')+'؛ أضف حروفاً للبحث لتضييق النتائج.</div>':'');
-  results.querySelectorAll('input').forEach(input=>input.onchange=()=>{
-   if(mode==='single')select.value=input.value;
-   else{const option=[...select.options].find(row=>row.value===input.value);if(option)option.selected=input.checked;}
-   operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode);
-   if(mode==='single')select.dispatchEvent(new Event('change',{bubbles:true}));
-  });
- }
- function operationEditRenderAllSmartPickers(){
-  operationEditRenderSupervisorAssignment();
-  operationEditRenderSmartPicker('operationEditTeamsSearch','operationEditTeamsResults','operationEditTeamsSelected','operationEditsessionTeams','multiple');
- }
- function operationEditPopulateSelectableRows(projectId,selectedTeams){
- const teams=(state.teamRows||[]).filter(row=>row.project_id===projectId),available=teams.filter(row=>row.status==='active'||selectedTeams.has(row.team_id));
- $('operationEditsessionTeams').innerHTML=available.length?available.map(row=>'<option value="'+esc(row.team_id)+'" '+(selectedTeams.has(row.team_id)?'selected':'')+'>'+esc(row.team_name)+' · '+esc(row.team_code||'')+' · '+Number(row.active_members||0)+' عضو'+(row.status==='active'?'':' · تاريخي')+'</option>').join():'<option value="" disabled>لا توجد فرق متاحة</option>';
- $('operationEditsessionTeams').disabled=!operationEditCanAssignTeam(projectId);operationEditRenderAllSmartPickers();
+ await operationEditRefreshAssignmentState();
 }
 async function openOperationEdit(sessionId){
   let session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId);
