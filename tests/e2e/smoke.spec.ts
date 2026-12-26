@@ -1478,8 +1478,9 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var container=document.createElement("div");container.className="swal2-container swal2-center swal2-backdrop-show";container.style.cssText="position:fixed;inset:0;display:grid;place-items:center;z-index:1300;pointer-events:auto;visibility:visible;opacity:1";var popup=document.createElement("div");popup.className="swal2-popup swal2-modal swal2-show";popup.style.cssText="display:flex;visibility:visible;opacity:1";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){container.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);container.appendChild(popup);document.body.appendChild(container);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked"; accountStatus: "active" | "paused" }) => {
     const seedEntries = options.seedEntries;
+    const accountStatus = options.accountStatus;
     const membershipMode = options.membershipMode;
     const assignmentMode = options.assignmentMode;
     const projectVisibility = options.projectVisibility;
@@ -1800,7 +1801,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     (window as any).__countflowMockCalls = calls;
     (window as any).__countflowMockQueryCalls = queryCalls;
     (window as any).__countflowMockAuthState = authState;
-  }, { seedEntries, membershipMode, assignmentMode, projectVisibility, sessionStatus, deviceStatus });
+  }, { seedEntries, membershipMode, assignmentMode, projectVisibility, sessionStatus, deviceStatus, accountStatus });
 }
 
 async function selectCounterSiteAndShelf(page: Page, shelfCode = "QA_LOC_A1") {
