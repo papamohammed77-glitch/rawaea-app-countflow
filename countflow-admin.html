@@ -1531,6 +1531,38 @@ function renderProductImportSessions(){
 }
 
  function memberDirectoryRecord(member){return (state.allMembers||[]).find(row=>row.id===member?.id)||member||null;}
+ function operationEditAccountCandidates(roleKey){
+  const session=state.operationEditSession||state.selectedSession;if(!session)return [];
+  return (state.allAccounts||[]).filter(account=>{
+   if(account.status!=='active'||!account.user_id)return false;
+   const memberships=Array.isArray(account.project_assignments)?account.project_assignments:[];
+   const target=memberships.find(item=>item.project_id===session.project_id);
+   if(target&&target.membership_status!=='active')return false;
+   const currentMember=(state.allMembers||[]).find(item=>item.user_id===account.user_id&&item.project_id===session.project_id);
+   if(currentMember&&currentMember.status!=='active')return false;
+   const roleId=target?.membership_role_id||account.role_id;
+   const roleKeyForProject=target?.membership_role_key||account.role_key;
+   const role=(state.roles||[]).find(item=>item.id===roleId);
+   if(roleKeyForProject!==roleKey||role?.scope==='client'||role?.is_active===false)return false;
+   return true;
+  }).map(account=>{
+   const memberships=Array.isArray(account.project_assignments)?account.project_assignments:[];
+   const target=memberships.find(item=>item.project_id===session.project_id);
+   const currentMember=(state.allMembers||[]).find(item=>item.user_id===account.user_id&&item.project_id===session.project_id);
+   const roleId=target?.membership_role_id||account.role_id;
+   const roleKeyForProject=target?.membership_role_key||account.role_key;
+   let rolePermissions=target?.application_permissions;
+   if(!target)rolePermissions=state.rolePermissions?.get(roleId)?[...state.rolePermissions.get(roleId)]:(memberships.length===0?account.application_permissions:[]);
+   rolePermissions=Array.isArray(rolePermissions)?rolePermissions:[];
+   const assignable=(account.application_permissions||[]).includes('count.operation.assignable');
+   return {
+    ...account,id:account.user_id,user_id:account.user_id,member_id:currentMember?.id||null,
+    project_id:session.project_id,role_id:roleId,role_key:roleKeyForProject,role:roleKeyForProject,
+    application_permissions:[...new Set([...rolePermissions,...(assignable?['count.operation.assignable']:[])])],
+    status:account.status,account_candidate:true
+   };
+  });
+ }
  function memberHasOperationAvailability(member){const full=memberDirectoryRecord(member);return Boolean(full&&Array.isArray(full.application_permissions)&&full.application_permissions.includes('count.operation.assignable'));}
  function memberHasCounterRole(member){
   const full=memberDirectoryRecord(member);if(!full||full.status!=='active')return false;
@@ -3078,12 +3110,13 @@ async function commitClientCatalogImport(){
   }
   try{
    const loadSnapshot=async()=>{
-    const accountRequest=platformOwner
-     ?db.rpc('count_user_directory').then(result=>{
-       if(result.error)return {rows:state.allAccounts||[],ready:false,error:result.error};
-       return {rows:result.data||[],ready:true,error:null};
-      }).catch(error=>({rows:state.allAccounts||[],ready:false,error}))
-     :Promise.resolve({rows:[],ready:false,error:null});
+    const accountRequest=(platformOwner
+     ?db.rpc('count_user_directory')
+     :ids.length?db.rpc('count_project_assignable_account_directory',{p_project_ids:ids}):Promise.resolve({data:[],error:null})
+    ).then(result=>{
+      if(result.error)return {rows:state.allAccounts||[],ready:false,error:result.error};
+      return {rows:result.data||[],ready:true,error:null};
+     }).catch(error=>({rows:state.allAccounts||[],ready:false,error}));
     if(!ids.length){
      const accountResult=await accountRequest;
      if(!isCurrent())return false;
@@ -4402,25 +4435,22 @@ function operationEditSyncSupervisorSelect(session=state.operationEditSession||s
 }
 function operationEditSupervisorCandidates(query=''){
  const session=state.operationEditSession;if(!session)return [];
- const currentId=session.supervisor_member_id||null;
- return operationEditSupervisorProjectMembers().filter(member=>
-  member.id!==currentId&&memberCanSupervise(member)&&
-  (!query||[member.display_name,member.username,member.email].some(value=>String(value||'').toLocaleLowerCase('ar').includes(query)))
- ).sort((a,b)=>String(a.display_name||a.username||'').localeCompare(String(b.display_name||b.username||''),'ar',{numeric:true,sensitivity:'base'}));
+ const current=(state.allMembers||[]).find(member=>member.id===session.supervisor_member_id);
+ const currentUserId=current?.user_id||null;
+ return operationEditAccountCandidates('supervisor').filter(account=>
+  account.user_id!==currentUserId&&memberCanSupervise(account)&&
+  (!query||[account.display_name,account.email,account.username].some(value=>String(value||'').toLocaleLowerCase('ar').includes(query)))
+ ).sort((a,b)=>String(a.display_name||a.email||'').localeCompare(String(b.display_name||b.email||''),'ar',{numeric:true,sensitivity:'base'}));
 }
 function operationEditSupervisorEmptyMessage(query=''){
- const session=state.operationEditSession||state.selectedSession;
- const loaded=state.operationEditMemberDirectoryLoadedProjects instanceof Set&&state.operationEditMemberDirectoryLoadedProjects.has(session?.project_id);
- if(!loaded)return 'جار تحميل دليل أعضاء المشروع…';
- const members=operationEditSupervisorProjectMembers();
- const active=members.filter(member=>member.status==='active');
- const eligible=active.filter(memberHasSupervisorRole);
+ if(!state.accountDirectoryReady)return 'جار تحميل دليل الحسابات المؤهلة…';
+ const accounts=(state.allAccounts||[]).filter(account=>account.status==='active');
+ const eligible=operationEditAccountCandidates('supervisor').filter(memberHasSupervisorRole);
  const available=eligible.filter(memberHasOperationAvailability);
- if(!members.length)return 'لا توجد عضويات مشاريع في هذا المشروع بعد. أضف مشرفاً بعضوية مشروع أولاً.';
- if(!active.length)return 'لا توجد عضوية مشروع نشطة مؤهلة للإسناد.';
- if(!eligible.length)return 'لا يوجد عضو بدور «مشرف الجرد» وصلاحياته المطلوبة في هذا المشروع.';
+ if(!accounts.length)return 'لا توجد حسابات نشطة في دليل المستخدمين.';
+ if(!eligible.length)return 'لا توجد حسابات نشطة بدور «مشرف الجرد» وصلاحياته المطلوبة.';
  if(!available.length)return 'المشرفون المؤهلون مشغولون في عمليات مفتوحة أخرى.';
- return query?'لا توجد نتائج مطابقة لعبارة البحث.':'لا توجد نتائج مطابقة.';
+ return query?'لا توجد نتائج مطابقة لعبارة البحث.':'لا توجد حسابات متاحة مطابقة.';
 }
 function operationEditRenderSupervisorAssignment(){
  const session=state.operationEditSession||state.selectedSession;
@@ -4451,7 +4481,7 @@ function operationEditRenderSupervisorAssignment(){
  });
  $('operationEditSupervisorStatus').textContent=current
   ?'المشرف الحالي: '+(current.display_name||current.username||'مشرف جرد')+'؛ يمكنك تغييره أو إزالته مباشرة.'
-  :'لا يوجد مشرف مسند. اختر عضواً مؤهلاً من عضويات المشروع.';
+  :'لا يوجد مشرف مسند. اختر حسابًا نشطًا مؤهلاً من دليل المستخدمين.';
 }
 async function operationEditRefreshAssignmentState(){
  await loadGlobalOperations();
@@ -4468,15 +4498,14 @@ async function operationEditRefreshAssignmentState(){
  if($('operationEditSwitchPanel')&&!$('operationEditSwitchPanel').classList.contains('hidden'))
   operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',state.operationEditSwitchMemberId);
 }
-async function operationEditSetSupervisor(memberId){
+async function operationEditSetSupervisor(userId){
  const session=state.operationEditSession;
  if(!session||!state.operationEditMode||!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_PERMISSION_REQUIRED');
- const candidate=operationEditSupervisorProjectMembers().find(member=>member.id===memberId&&memberCanSupervise(member));
- if(!candidate)throw new Error('SUPERVISOR_MEMBER_NOT_ELIGIBLE');
- if(session.supervisor_member_id===memberId)return;
- const {data,error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:memberId});
+ const candidate=operationEditAccountCandidates('supervisor').find(account=>account.user_id===userId&&memberCanSupervise(account));
+ if(!candidate)throw new Error('SUPERVISOR_ACCOUNT_NOT_ELIGIBLE');
+ const {data,error}=await db.rpc('count_ensure_membership_and_set_supervisor',{p_session_id:session.id,p_user_id:userId});
  if(error)throw error;
- session.supervisor_member_id=data?.supervisor_member_id??memberId;
+ session.supervisor_member_id=data?.supervisor_member_id??data?.member_id??null;
  if(state.selectedSession?.id===session.id)state.selectedSession.supervisor_member_id=session.supervisor_member_id;
  for(const row of [state.allSessions,state.sessions]){
   const cached=(row||[]).find(item=>item.id===session.id);if(cached)cached.supervisor_member_id=session.supervisor_member_id;
@@ -4593,21 +4622,22 @@ async function operationEditEnsureProjectMembersLoaded(projectId){
  return members;
 }
 function operationEditCounterCandidateEmptyMessage(projectId,query=''){
- if(!(state.operationEditMemberDirectoryLoadedProjects instanceof Set&&state.operationEditMemberDirectoryLoadedProjects.has(projectId)))return 'جار تحميل دليل أعضاء المشروع المؤهلين…';
- const members=(state.allMembers||[]).filter(member=>member.project_id===projectId);
- const accountActiveMembers=members.filter(member=>member.status==='active');
- const eligible=accountActiveMembers.filter(memberHasCounterRole),available=eligible.filter(memberHasOperationAvailability);
- if(!members.length)return 'لا توجد عضويات نشطة في هذا المشروع حتى الآن. أضف أعضاءً إلى المشروع أولاً.';
- if(!accountActiveMembers.length)return 'لا توجد عضوية مشروع نشطة مؤهلة للإسناد؛ العضويات الموقوفة لا تظهر ضمن المرشحين.';
- if(!eligible.length)return 'لا توجد عضوية بدور «مسؤول الجرد» في هذا المشروع. الأدوار الوظيفية الأخرى لا تظهر في قائمة العدادين.';
+ if(!state.accountDirectoryReady)return 'جار تحميل دليل الحسابات المؤهلة…';
+ const accounts=(state.allAccounts||[]).filter(account=>account.status==='active');
+ const eligible=operationEditAccountCandidates('counter').filter(memberHasCounterRole),available=eligible.filter(memberHasOperationAvailability);
+ if(!accounts.length)return 'لا توجد حسابات نشطة في دليل المستخدمين.';
+ if(!eligible.length)return 'لا توجد حسابات نشطة بدور «مسؤول الجرد» وصلاحياته المطلوبة.';
  if(!available.length)return 'مسؤولو الجرد المؤهلون مشغولون بعمليات جرد مفتوحة أخرى.';
- return query?'لا توجد نتائج تطابق عبارة البحث.':'لا توجد نتائج متاحة.';
+ return query?'لا توجد نتائج تطابق عبارة البحث.':'لا توجد حسابات متاحة مطابقة.';
 }
 function operationEditEligibleCounterCandidates(excludeMemberId=null){
  const session=state.operationEditSession;if(!session)return [];
- const current=new Set((state.operationUnifiedCounterRows||[]).map(row=>row.member_id));
+ const currentMemberIds=new Set((state.operationUnifiedCounterRows||[]).map(row=>row.member_id));
+ const currentUserIds=new Set((state.allMembers||[]).filter(member=>currentMemberIds.has(member.id)).map(member=>member.user_id));
  const supervisorUserId=(state.allMembers||[]).find(member=>member.id===session.supervisor_member_id)?.user_id||null;
- return (state.allMembers||[]).filter(member=>member.project_id===session.project_id&&memberCanCount(member)&&member.id!==excludeMemberId&&!current.has(member.id)&&(!supervisorUserId||member.user_id!==supervisorUserId));
+ const outgoingUserId=(state.allMembers||[]).find(member=>member.id===excludeMemberId)?.user_id||null;
+ return operationEditAccountCandidates('counter').filter(account=>memberCanCount(account)
+  &&account.user_id!==outgoingUserId&&!currentUserIds.has(account.user_id)&&account.user_id!==supervisorUserId);
 }
 function operationEditRenderCounterCandidates(targetId,inputId,kind,excludeMemberId=null){
  const host=$(targetId),query=String($(inputId)?.value||'').trim().toLocaleLowerCase('ar');if(!host)return;
@@ -4621,21 +4651,23 @@ async function operationEditOpenAddCounter(){
  const session=state.operationEditSession;if(!operationEditCanManageCounterRows())return notify('افتح وضع التعديل أولاً.',true);
  if(!operationEditCanAssignTeam(session.project_id))return notify('إضافة عداد تتطلب صلاحيات إدارة الفريق والعملية في المشروع.',true);
  await operationEditEnsureProjectMembersLoaded(session.project_id);
+ await loadGlobalOperations();
  $('operationEditSwitchPanel').classList.add('hidden');$('operationEditAddCounterPanel').classList.remove('hidden');$('operationEditUnifiedCounterSearch').value='';
  operationEditRenderCounterCandidates('operationEditUnifiedCounterResults','operationEditUnifiedCounterSearch','unified-add');$('operationEditUnifiedCounterSearch').focus();
 }
 async function operationEditOpenSwitch(memberId){
  const row=(state.operationUnifiedCounterRows||[]).find(item=>item.member_id===memberId);if(!row||!operationEditCanManageCounterRows())return notify('العداد غير موجود في قائمة العملية أو لا تملك صلاحية التبديل.',true);
  await operationEditEnsureProjectMembersLoaded(state.operationEditSession.project_id);
+ await loadGlobalOperations();
  state.operationEditSwitchMemberId=memberId;$('operationEditAddCounterPanel').classList.add('hidden');$('operationEditSwitchPanel').classList.remove('hidden');
  $('operationEditSwitchCurrent').textContent='العداد الحالي: '+(row.display_name||row.username||'عداد')+' · '+(row.source_label||'مباشر');$('operationEditSwitchSearch').value='';
  operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',memberId);$('operationEditSwitchSearch').focus();
 }
-async function operationEditAddCounter(memberId){
+async function operationEditAddCounter(userId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
  if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
- if(!operationEditEligibleCounterCandidates().some(member=>member.id===memberId))throw new Error('SESSION_MEMBER_NOT_COUNT_CAPABLE');
- const {error}=await db.rpc('count_assign_member_to_session',{p_session_id:session.id,p_member_id:memberId});if(error)throw error;
+ if(!operationEditEligibleCounterCandidates().some(account=>account.user_id===userId))throw new Error('ACCOUNT_NOT_COUNT_CAPABLE');
+ const {error}=await db.rpc('count_ensure_membership_and_assign_member',{p_session_id:session.id,p_user_id:userId});if(error)throw error;
  notify('تم إسناد مسؤول الجرد إلى العملية.');$('operationEditAddCounterPanel').classList.add('hidden');await operationEditRefreshAssignmentState();
 }
 async function operationEditRemoveCounter(memberId){
@@ -4651,21 +4683,22 @@ async function operationEditRemoveCounter(memberId){
  }
  notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');await operationEditRefreshAssignmentState();
 }
-async function operationEditReplaceCounter(outgoingMemberId,incomingMemberId){
+async function operationEditReplaceCounter(outgoingMemberId,incomingUserId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
  const row=(state.operationUnifiedCounterRows||[]).find(item=>item.member_id===outgoingMemberId);if(!row)throw new Error('OUTGOING_ASSIGNMENT_NOT_FOUND');
  await operationEditEnsureProjectMembersLoaded(session.project_id);
- const member=operationEditEligibleCounterCandidates(outgoingMemberId).find(item=>item.id===incomingMemberId);if(!member)throw new Error('REPLACEMENT_MEMBER_MUST_BE_ACTIVE_AND_COUNT_CAPABLE');
- if(!await confirmAction('سيتم تبديل '+(row.display_name||row.username||'العداد')+' بالعداد '+(member.display_name||member.username||'الجديد')+'، مع الاحتفاظ بتاريخ العد. متابعة؟',{title:'تبديل العداد',confirmText:'تبديل'}))return;
+ await loadGlobalOperations();
+ const account=operationEditEligibleCounterCandidates(outgoingMemberId).find(item=>item.user_id===incomingUserId);if(!account)throw new Error('REPLACEMENT_ACCOUNT_MUST_BE_ACTIVE_AND_COUNT_CAPABLE');
+ if(!await confirmAction('سيتم تبديل '+(row.display_name||row.username||'العداد')+' بالعداد '+(account.display_name||account.email||'الجديد')+'، مع الاحتفاظ بتاريخ العد. متابعة؟',{title:'تبديل العداد',confirmText:'تبديل'}))return;
  const {data:assignments,error:assignmentError}=await db.from('count_assignments').select('id,location_id,status')
   .eq('session_id',session.id).eq('member_id',outgoingMemberId).in('status',['assigned','active']);
  if(assignmentError)throw assignmentError;
  const locationIds=[...new Set((assignments||[]).map(item=>item.location_id||null))];
  if(!locationIds.length)throw new Error('ACTIVE_ASSIGNMENT_NOT_FOUND');
- for(const locationId of locationIds){
-  const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:outgoingMemberId,p_location_id:locationId,p_action:'replace',p_replacement_member_id:incomingMemberId});
-  if(error)throw error;
- }
+ const {error}=await db.rpc('count_ensure_membership_and_replace_counter',{
+  p_session_id:session.id,p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:locationIds
+ });
+ if(error)throw error;
  notify('تم تبديل مسؤول الجرد في جميع مواقع الإسناد مع الاحتفاظ بتاريخ العد.');
  $('operationEditSwitchPanel').classList.add('hidden');state.operationEditSwitchMemberId=null;await operationEditRefreshAssignmentState();
 }
