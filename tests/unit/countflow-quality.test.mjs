@@ -6287,3 +6287,15 @@ test("G10-FIX: database migrations enforce cross-operation assignments, checksum
  assert.ok(crossAssignment.includes("auth.users u WHERE u.id=v_user_id FOR UPDATE"));
  assert.ok(crossAssignment.includes("auth.users u WHERE u.id=v_member_user_id FOR UPDATE"));
 });
+
+test("G12 Supervisor mission removal preserves assignment history as paused and audits the relationship event", () => {
+ const migration=read("database/migrations/20261226233907_countflow_supervisor_mission_remove_preserve_history_v1.sql");
+ const supervisor=read("Countflow-supervisor.html");
+ assert.match(migration,/UPDATE public\\.count_assignments a\\s+SET status='paused'/);
+ assert.doesNotMatch(migration,/DELETE\\s+FROM public\\.count_assignments/);
+ assert.match(migration,/UPDATE public\\.count_session_team_members stm\\s+SET status='removed'/);
+ assert.ok(migration.includes("'operation.counter.removed'"));
+ assert.ok(migration.includes("assignment_history_preserved"));
+ assert.ok(supervisor.includes("count_mission_team_remove"));
+ assert.match(supervisor,/item\\.statuses\\.some\\(status=>\\['assigned','active'\\]\\.includes\\(status\\)\\)/);
+});
