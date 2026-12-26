@@ -5899,7 +5899,7 @@ test("G8 Operations UX uses one merged assignment workspace and role-scoped cont
   assert.ok(admin.indexOf('id="operationEditTeamManagement"')<admin.indexOf('id="operationEditoperationCreateAdvanced"'));
   assert.match(admin,/classList\.toggle\('hidden',assignmentOnly\)/);
   assert.match(admin,/data-unified-remove=/);
-  assert.match(admin,/const maxResults=40/);
+  assert.match(admin,/\.slice\(0,50\)/);
   assert.doesNotMatch(admin,/id="operationAddSupervisor"|id="operationAssignTeam"/);
 });
 
@@ -6226,8 +6226,9 @@ test("G11: project member directory exposes count creation permission for eligib
  assert.ok(migration.includes("'count.entry.create','operation.read'"));
 });
 
-test("G11: counter add, switch and remove load eligible project members and preserve all assignment slices", () => {
+test("G11/G12: counter add uses eligible accounts and replacement scope is derived atomically by the database", () => {
  const admin=read("countflow-admin.html");
+ const replacementMigration=read("database/migrations/20261227000400_countflow_g12_atomic_replace_scope_v1.sql");
  assert.ok(admin.includes("operationEditEnsureProjectMembersLoaded"));
  assert.ok(admin.includes("await operationEditEnsureProjectMembersLoaded(session.project_id)"));
  assert.ok(admin.includes("memberCanCount(member)"));
@@ -6235,7 +6236,11 @@ test("G11: counter add, switch and remove load eligible project members and pres
  assert.ok(admin.includes("operationEditSwitchSearchTimer"));
   assert.ok(admin.includes("count_remove_member_from_session"));
   assert.ok(admin.includes("count_ensure_membership_and_replace_counter"));
- assert.ok(admin.includes("const locationIds=[...new Set((assignments||[]).map(item=>item.location_id||null))]"));
+ assert.match(admin,/operationEditAccountCandidates\('counter'\)/);
+ assert.match(admin,/memberCanCount\(account\)/);
+ assert.ok(admin.includes("p_location_ids:[]"));
+ assert.match(replacementMigration,/FOR v_location_id IN[\s\S]*SELECT DISTINCT a\.location_id/);
+ assert.ok(replacementMigration.includes("count_rotate_session_member"));
 });
 
 test("G11: Users tab retains the same Supervisor/Counter assignment and removal RPC lifecycle", () => {
