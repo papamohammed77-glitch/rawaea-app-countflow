@@ -1727,7 +1727,7 @@ function canSetOperationSupervisor(projectId){
   else if(supervisorEntryOnly)links.push('<a class="link" href="./Countflow-supervisor.html" target="_blank">تطبيق المشرف (دخول الحساب فقط)</a>');
   if(codes.has('app.counter.access'))links.push('<a class="link" href="./countflow.html" target="_blank">تطبيق العد</a>');
   if(codes.has('app.monitoring.access'))links.push('<a class="link" href="./countflow-control.html" target="_blank">تطبيق المراقبة</a>');
-  return links.join(' · ')||'<span class="muted">لا توجد تطبيقات مرتبطة</span>';
+  return links.join(' · ')||(account.status==='active'?'<span class="muted">الحساب نشط ويمكنه تسجيل الدخول؛ لا توجد صلاحيات تطبيق محددة في الدور الحالي.</span>':'<span class="muted">هذا الحساب موقوف.</span>');
  }
 const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
  function getAccountOpenOperationAssignments(userId){
@@ -4519,7 +4519,7 @@ async function operationEditRemoveSupervisor(){
  const session=state.operationEditSession;
  if(!session?.supervisor_member_id||!state.operationEditMode||!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_NOT_REMOVABLE');
  if(!await confirmAction('سيتم إزالة المشرف من هذه العملية مع الاحتفاظ بتاريخ الإسناد. إذا لم يكن لديه عمل مفتوح آخر فستعود إتاحته إلى «متاح».',{title:'إزالة مشرف العملية',confirmText:'× إزالة المشرف'}))return;
- const {error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:null});
+ const {error}=await db.rpc('count_remove_session_supervisor',{p_session_id:session.id});
  if(error)throw error;
  session.supervisor_member_id=null;
  if(state.selectedSession?.id===session.id)state.selectedSession.supervisor_member_id=null;
@@ -4674,13 +4674,8 @@ async function operationEditRemoveCounter(memberId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
  const row=(state.operationUnifiedCounterRows||[]).find(item=>item.member_id===memberId);if(!row)throw new Error('SESSION_MEMBER_ASSIGNMENT_NOT_FOUND');
  if(!await confirmAction('سيتم إيقاف جميع إسنادات '+(row.display_name||row.username||'العداد')+' من هذه العملية مع الاحتفاظ بسجل العد. متابعة؟',{title:'إزالة العداد من العملية',confirmText:'إزالة الإسناد'}))return;
- const assignments=(state.allAssignments||[]).filter(item=>item.session_id===session.id&&item.member_id===memberId&&['assigned','active'].includes(item.status));
- if(!assignments.length)throw new Error('SESSION_MEMBER_ASSIGNMENT_NOT_FOUND');
- const locations=[...new Set(assignments.map(item=>item.location_id||null))];
- for(const locationId of locations){
-  const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,p_action:'remove',p_replacement_member_id:null});
-  if(error)throw error;
- }
+ const {error}=await db.rpc('count_remove_member_from_session',{p_session_id:session.id,p_member_id:memberId});
+ if(error)throw error;
  notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');await operationEditRefreshAssignmentState();
 }
 async function operationEditReplaceCounter(outgoingMemberId,incomingUserId){
