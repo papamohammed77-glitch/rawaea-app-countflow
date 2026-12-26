@@ -2178,7 +2178,6 @@ test("Catalogue bootstrap failures do not discard a valid authenticated session"
   "Only a bootstrap failure without an authenticated user should return to login");
   assert.match(admin,/if\(!projectMemberships\?\.length\)\{state\.noAssignedScope=true;state\.projectRoleMode=true;[\s\S]*?showApp\(\);return;/,
    "Active account without project membership opens a safe empty Admin workspace");
-  "Explicit authorization failures must still sign out rather than being masked");
 });
 
 test("Items workspace uses one table, one editor and one Import entry point", () => {
