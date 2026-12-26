@@ -3443,27 +3443,31 @@ test("permission-driven session RPC and RLS migrations preserve owner bypass and
   assert.ok(readScope.includes("counting_private.has_project_permission(project_id,'operation.manage')"));
 });
 
-test("user and role editors provide account-first creation with optional project association", () => {
-  const admin = read("countflow-admin.html");
-  for (const id of ["roleManagementPanel", "memberCreateModal"]) {
-    assert.match(admin, new RegExp('id="' + id + '" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true"'));
+test("user and role editors hide project assignment from fresh account creation", () => {
+  const admin=read("countflow-admin.html");
+  for(const id of ["roleManagementPanel","memberCreateModal"]) {
+    assert.match(admin,new RegExp('id="'+id+'" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true"'));
   }
-  assert.match(admin, /function openWorkspaceDialog\(/);
-  assert.match(admin, /function closeWorkspaceDialog\(/);
-  assert.match(admin, /function syncRoleScopeGuidance\(/);
-  assert.match(admin, /roleClientScope.*عام — لجميع العملاء والتكليفات/s);
-  assert.match(admin, /الدور عام ومستقل عن أي عميل أو تكليف/);
-  assert.match(admin, /client_id:roleClientId\|\|null/);
-  assert.match(admin, /id="memberCreateProject"/);
-  assert.match(admin, /ربط بتكليف \(اختياري\)/);
-  assert.match(admin, /إنشاء الحساب دون ربط حالي/);
-  assert.match(admin, /حساب مستقل بلا عضوية مشروع/);
-  assert.match(admin, /لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة/);
-  assert.match(admin, /count_user_directory/);
-  assert.match(admin, /function renderAccountDirectory\(/);
-  assert.match(admin, /data-user-manage=/);
-  assert.match(admin, /openWorkspaceDialog\('memberCreateModal','memberName'\)/);
-  assert.match(admin, /openWorkspaceDialog\('roleManagementPanel',mode==='system'\?'rolePermissionOptions':'customRoleName'\)/);
+  assert.match(admin,/function openWorkspaceDialog\(/);
+  assert.match(admin,/function closeWorkspaceDialog\(/);
+  assert.match(admin,/function syncRoleScopeGuidance\(/);
+  assert.match(admin,/roleClientScope.*عام — لجميع العملاء والتكليفات/s);
+  assert.match(admin,/الدور عام ومستقل عن أي عميل أو تكليف/);
+  assert.match(admin,/client_id:roleClientId\|\|null/);
+  assert.match(admin,/id="memberCreateProjectField" class="field full hidden"/);
+  assert.match(admin,/id="memberCreateProject"/);
+  assert.match(admin,/memberCreateProjectField.*classList\.toggle\('hidden',!memberCreateExistingAccount\)/);
+  assert.doesNotMatch(admin,/ربط بتكليف \(اختياري\)/);
+  assert.doesNotMatch(admin,/إنشاء الحساب دون ربط حالي/);
+  assert.doesNotMatch(admin,/حساب مستقل بلا عضوية مشروع/);
+  assert.doesNotMatch(admin,/لن يستطيع دخول أي تطبيق تشغيلي حتى يتم ربطه لاحقاً بعضوية نشطة/);
+  assert.match(admin,/سيُنشأ الحساب نشطًا \(متاحًا\) ويمكنه تسجيل الدخول فورًا/);
+  assert.match(admin,/لا توجد صلاحيات تطبيق محددة في الدور الحالي/);
+  assert.match(admin,/count_user_directory/);
+  assert.match(admin,/function renderAccountDirectory\(/);
+  assert.match(admin,/data-user-manage=/);
+  assert.match(admin,/openWorkspaceDialog\('memberCreateModal','memberName'\)/);
+  assert.match(admin,/openWorkspaceDialog\('roleManagementPanel',mode==='system'\?'rolePermissionOptions':'customRoleName'\)/);
 });
 
 test("Owner can create and manage a standalone account when there are no clients or projects", () => {
@@ -4113,42 +4117,43 @@ test("Playwright Counter login helpers assert the Today-first route and never re
 });
 
 
-test("field apps preserve authentication and show concise authorization state when project membership is absent", () => {
+test("field apps gate entry by account status and render empty workspaces without assignments", () => {
   const counter = read("countflow.html");
   const supervisor = read("Countflow-supervisor.html");
   const monitoring = read("countflow-control.html");
 
-  const counterBootStart = counter.indexOf("async function boot(){");
-  const counterBootEnd = counter.indexOf("function renderLocationNavigation()", counterBootStart);
-  assert.ok(counterBootStart >= 0 && counterBootEnd > counterBootStart);
-  const counterBoot = counter.slice(counterBootStart, counterBootEnd);
+  const counterStart=counter.indexOf("async function boot(){");
+  const counterEnd=counter.indexOf("function renderLocationNavigation()",counterStart);
+  assert.ok(counterStart>=0&&counterEnd>counterStart);
+  const counterBoot=counter.slice(counterStart,counterEnd);
+  assert.ok(counterBoot.includes("count_user_accounts"));
+  assert.ok(counterBoot.includes("accountRow?.status!=='active'"));
   assert.ok(counterBoot.includes("count_my_project_app_memberships"));
   assert.ok(counterBoot.includes("activateEmptyCounterWorkspace"));
-  assert.ok(counter.includes("لا توجد عمليات مسندة إليك حالياً"));
-  assert.ok(counterBoot.includes("accountRow?.status==='paused'"));
-  assert.ok(counterBoot.includes("loginLogoutBtn"));
   assert.ok(!counterBoot.includes("await sb.auth.signOut()"));
 
-  const supervisorStart = supervisor.indexOf("async function auth(){");
-  const supervisorEnd = supervisor.indexOf("async function loadProjects(", supervisorStart);
-  assert.ok(supervisorStart >= 0 && supervisorEnd > supervisorStart);
-  const supervisorAuth = supervisor.slice(supervisorStart, supervisorEnd);
+  const supervisorStart=supervisor.indexOf("async function auth(){");
+  const supervisorEnd=supervisor.indexOf("async function loadProjects(",supervisorStart);
+  assert.ok(supervisorStart>=0&&supervisorEnd>supervisorStart);
+  const supervisorAuth=supervisor.slice(supervisorStart,supervisorEnd);
+  assert.ok(supervisorAuth.includes("count_user_accounts"));
+  assert.ok(supervisorAuth.includes("accountRow?.status!=='active'"));
   assert.ok(supervisorAuth.includes("count_my_project_app_memberships"));
-  assert.ok(supervisorAuth.includes("count_my_account_app_role"));
-  assert.ok(supervisorAuth.includes("accountSupervisorAccess!==true"), "Only accounts without Supervisor permission are denied");
-  assert.ok(supervisorAuth.includes("supervisorMemberships=[];member=null"), "Account-level Supervisor login must not require a project member row");
-  assert.ok(supervisorAuth.includes("await loadProjects()"), "No-assignment login still loads the empty app workspace");
-  assert.ok(supervisorAuth.includes("member=allowedSupervisors[0]"), "Assigned Supervisor login retains its first active membership");
-  assert.ok(!supervisorAuth.includes("querySelectorAll(':scope > *')"), "No-assignment login must not hide the app tabs");
+  assert.ok(!supervisorAuth.includes("count_my_account_app_role"));
+  assert.ok(supervisorAuth.includes("supervisorMemberships=[];member=null"));
+  assert.ok(supervisorAuth.includes("await loadProjects()"));
   assert.ok(!supervisorAuth.includes("await sb.auth.signOut()"));
+  assert.ok(supervisor.includes("document.querySelector('.nav-tabs')?.classList.remove('hidden')"));
+  assert.ok(supervisor.includes("لا توجد عمليات مسندة إليك حاليًا"));
 
-  const monitorStart = monitoring.indexOf("async function acceptUser(user){");
-  const monitorEnd = monitoring.indexOf("async function authenticate()", monitorStart);
-  assert.ok(monitorStart >= 0 && monitorEnd > monitorStart);
-  const monitorAuth = monitoring.slice(monitorStart, monitorEnd);
+  const monitorStart=monitoring.indexOf("async function acceptUser(user){");
+  const monitorEnd=monitoring.indexOf("async function authenticate()",monitorStart);
+  assert.ok(monitorStart>=0&&monitorEnd>monitorStart);
+  const monitorAuth=monitoring.slice(monitorStart,monitorEnd);
+  assert.ok(monitorAuth.includes("count_user_accounts"));
+  assert.ok(monitorAuth.includes("accountRow?.status!=='active'"));
   assert.ok(monitorAuth.includes("count_my_project_app_memberships"));
-  assert.ok(monitorAuth.includes("noAccessMessage"));
-  assert.ok(monitorAuth.includes("status==='active'"));
+  assert.ok(monitorAuth.includes("لا توجد عمليات مسندة إليك حاليًا"));
   assert.ok(!monitorAuth.includes("sb.auth.signOut"));
 });
 
@@ -4209,7 +4214,8 @@ test("owner account directory keeps the grid compact and defers app/project deta
   assert.ok(admin.includes("حالة الحساب: موقوف."));
   assert.ok(admin.includes("حالة العضوية: موقوفة في هذا المشروع."));
   assert.ok(admin.includes("حالة الحساب: نشط. الإتاحة: مشغول"));
-  assert.ok(manage.includes("لا يملك وصولاً تشغيلياً"));
+  assert.ok(!manage.includes("لا يملك وصولاً تشغيلياً"));
+  assert.ok(manage.includes("الحساب نشط ويمكنه تسجيل الدخول"));
   assert.ok(manage.includes("accountStatusPill(account.status)"));
   assert.ok(manage.includes("membershipStatusPill(member.status)"));
   assert.ok(manage.includes("لا توجد عضويات مشاريع مرتبطة بهذا الحساب."));
@@ -4582,21 +4588,16 @@ test("Supervisor Playwright mock defines the database alias inside its owner-wor
   assert.ok(fixture.includes("db.rpc = async (name: string, args: any) =>"), "The mock must override the scoped RPC handler");
 });
 
-test("Supervisor account-level role permits full app login with all tabs and an empty Today without membership", () => {
-  const supervisor = read("Countflow-supervisor.html");
-  const migration = read("database/migrations/20261208192055_countflow_supervisor_account_role_entry_without_membership_v1.sql");
-  assert.ok(supervisor.includes("count_my_account_app_role"), "Supervisor must verify the active account's default-role app grant");
-  assert.ok(!supervisor.includes("id!=='supervisorNoMembership'"), "No-assignment mode must not hide application tabs");
-  assert.ok(supervisor.includes("لا توجد مهام مسندة إليك حالياً"), "Today must render the approved empty assignment state");
-  assert.ok(supervisor.includes("$('app').classList.remove('hidden')"), "The Supervisor app shell stays visible");
-  assert.match(migration, /ua\.status\s*=\s*'active'/);
-  assert.match(migration, /r\.role_key\s*=\s*'supervisor'/);
-  assert.match(migration, /app\.supervisor\.access/);
-  assert.match(migration, /team\.manage/);
-  assert.match(migration, /operation\.read|operation\.manage/);
-  assert.match(migration, /REVOKE ALL ON FUNCTION public\.count_my_account_app_role/);
-  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.count_my_account_app_role/);
-  assert.doesNotMatch(migration, /INSERT INTO public\.count_members|UPDATE public\.count_members|DELETE FROM public\.count_members/i);
+test("Supervisor app entry is status-only and preserves the full empty workspace without membership", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  assert.ok(supervisor.includes("count_user_accounts"));
+  assert.ok(supervisor.includes("accountRow?.status!=='active'"));
+  assert.ok(!supervisor.includes("count_my_account_app_role"));
+  assert.ok(supervisor.includes("لا توجد عمليات مسندة إليك حاليًا"));
+  assert.ok(supervisor.includes("document.querySelector('.nav-tabs')?.classList.remove('hidden')"));
+  assert.ok(supervisor.includes("['tab-today','tab-operations','tab-team','tab-kpis'].forEach(id=>$(id)?.classList.remove('hidden'))"));
+  assert.ok(supervisor.includes("supervisorMemberships=[];member=null"));
+  assert.ok(supervisor.includes("await loadProjects()"));
 });
 
 test("Supervisor startup retries its Supabase CDN dependency and reuses the existing session after transient lookup failures", () => {
@@ -5953,17 +5954,17 @@ test("G2 Preview RPC keeps expected and duplicate location totals global while c
 
 const g3SupervisorSource = read("Countflow-supervisor.html");
 
-test("G3-FIX: account-level Supervisor can enter without a project assignment", () => {
-  const authStart = g3SupervisorSource.indexOf("async function auth()");
-  const projectStart = g3SupervisorSource.indexOf("async function loadProjects(");
-  assert.ok(authStart >= 0 && projectStart > authStart);
-  const authBlock = g3SupervisorSource.slice(authStart, projectStart);
-  assert.match(authBlock, /count_my_account_app_role/);
-  assert.match(authBlock, /accountSupervisorAccess!==true/);
-  assert.match(authBlock, /supervisorMemberships=\[\];member=null/);
-  assert.match(authBlock, /await loadProjects\(\)/);
-  assert.doesNotMatch(authBlock, /querySelectorAll\(':scope > \*'\)/);
-  assert.match(authBlock, /\$\('app'\)\.classList\.remove\('hidden'\)/);
+test("G3-FIX: active Supervisor account enters without membership; no assignment is not an app gate", () => {
+  const authStart=g3SupervisorSource.indexOf("async function auth()");
+  const projectStart=g3SupervisorSource.indexOf("async function loadProjects(");
+  assert.ok(authStart>=0&&projectStart>authStart);
+  const authBlock=g3SupervisorSource.slice(authStart,projectStart);
+  assert.match(authBlock,/accountRow\?\.status!=='active'/);
+  assert.doesNotMatch(authBlock,/count_my_account_app_role|accountSupervisorAccess/);
+  assert.match(authBlock,/supervisorMemberships=\[\];member=null/);
+  assert.match(authBlock,/await loadProjects\(\)/);
+  assert.doesNotMatch(authBlock,/querySelectorAll\(':scope > \*'\)/);
+  assert.match(authBlock,/\$\('app'\)\.classList\.remove\('hidden'\)/);
 });
 
 test("G3-FIX: no-assignment Supervisor state retains tabs and renders the Today empty state", () => {
