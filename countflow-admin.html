@@ -1552,7 +1552,11 @@ function renderProductImportSessions(){
    const roleId=target?.membership_role_id||account.role_id;
    const roleKeyForProject=target?.membership_role_key||account.role_key;
    let rolePermissions=target?.application_permissions;
-   if(!target)rolePermissions=state.rolePermissions?.get(roleId)?[...state.rolePermissions.get(roleId)]:(memberships.length===0?account.application_permissions:[]);
+   if(!target){
+    const defaultRolePermissions=memberships.find(item=>Array.isArray(item.default_role_permissions))?.default_role_permissions;
+    rolePermissions=state.rolePermissions?.get(roleId)?[...state.rolePermissions.get(roleId)]
+     :(Array.isArray(defaultRolePermissions)?defaultRolePermissions:(memberships.length===0?account.application_permissions:[]));
+   }
    rolePermissions=Array.isArray(rolePermissions)?rolePermissions:[];
    const assignable=(account.application_permissions||[]).includes('count.operation.assignable');
    return {

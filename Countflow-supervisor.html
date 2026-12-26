@@ -150,14 +150,20 @@ async function auth(){
  }
  const {data:supervisors,error}=await sb.rpc('count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'});
  if(error){
-  console.error('[CountFlow Supervisor] membership lookup failed',{code:error.code||null,message:error.message||String(error)});
-  $('loginError').textContent='تم التحقق من الدخول، لكن تعذر التحقق من عضوية المشرف حالياً. لم يتم تسجيل خروجك؛ تحقق من الاتصال وحاول مجدداً.';
-  $('loginLogoutBtn').classList.remove('hidden');$('loginLogoutBtn').style.display='inline-flex';
+  console.warn('[CountFlow Supervisor] membership lookup failed; keeping an empty authenticated workspace',{code:error.code||null,message:error.message||String(error)});
+  supervisorMemberships=[];member=null;project=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];locationRows=[];
+  $('loginError').textContent='';$('loginLogoutBtn').classList.add('hidden');
+  $('login').classList.add('hidden');$('app').classList.remove('hidden');
+  setSupervisorNoMembershipView(true);
+  $('supervisorNoMembership').textContent='تعذر تحميل الإسنادات حاليًا؛ لم يتم عرض أي بيانات تشغيلية. ستظهر المهام بعد نجاح المزامنة.';
+  $('who').textContent=user.user_metadata?.counting_display_name||user.email||'مشرف الجرد';
+  $('logout').style.display='inline-flex';
+  try{await subscribe();await loadProjects()}catch(bootstrapError){console.warn('[CountFlow Supervisor] empty-workspace bootstrap failed',bootstrapError);}
   return;
  }
  const allowedSupervisors=(Array.isArray(supervisors)?supervisors:[]).filter(x=>x&&x.id&&x.project_id&&x.status==='active');
  if(!allowedSupervisors.length){
-  supervisorMemberships=[];member=null;
+  supervisorMemberships=[];member=null;project=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];locationRows=[];
   $('loginError').textContent='';$('loginLogoutBtn').classList.add('hidden');
   $('login').classList.add('hidden');$('app').classList.remove('hidden');
   setSupervisorNoMembershipView(true);
