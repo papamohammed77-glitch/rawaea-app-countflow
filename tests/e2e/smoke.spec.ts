@@ -5468,7 +5468,7 @@ test("Admin Operations ledger shows completed and cancelled sessions and filters
 });
 
 
-test("G11 Owner Operations Edit and Users tab run the full Supervisor/Counter assignment lifecycle", async ({ page }) => {
+test("G12 Owner assigns accounts without memberships from Operations, removes them, then reassigns from Users", async ({ page }) => {
   test.setTimeout(120000);
   await installMockOwnerImportSession(page, true, true);
   await page.addInitScript(() => {
@@ -5481,17 +5481,104 @@ test("G11 Owner Operations Edit and Users tab run the full Supervisor/Counter as
     state.tables.count_session_teams = [];
     state.tables.count_session_team_members = [];
     state.tables.count_team_members = [];
-    state.tables.count_members.push({
-      id: "QA_G11_SUPERVISOR_B", user_id: "00000000-0000-4000-8000-000000000201",
-      project_id: session.project_id, display_name: "مشرف بديل QA", username: "qa_g11_supervisor_b",
-      role: "supervisor", role_id: "mock-supervisor-role", status: "active",
-    }, {
-      id: "QA_G11_COUNTER_C", user_id: "00000000-0000-4000-8000-000000000202",
-      project_id: session.project_id, display_name: "عداد ثالث QA", username: "qa_g11_counter_c",
-      role: "counter", role_id: "mock-counter-role", status: "active",
-    });
+    const makeAccount = (userId: string, displayName: string, email: string, roleId: string) => {
+      if (!state.tables.count_user_accounts.some((row: any) => row.user_id === userId)) state.tables.count_user_accounts.push({
+        user_id: userId, email, display_name: displayName, default_role_id: roleId,
+        status: "active", project_assignments: [],
+      });
+    };
+    makeAccount("00000000-0000-4000-8000-000000000193", "علي العداد", "ali.counter@example.invalid", "mock-counter-role");
+    makeAccount("00000000-0000-4000-8000-000000000197", "مشرف QA", "supervisor@example.invalid", "mock-supervisor-role");
+    makeAccount("00000000-0000-4000-8000-000000000195", "سارة البديلة", "sara.counter@example.invalid", "mock-counter-role");
+    makeAccount("00000000-0000-4000-8000-000000000201", "مشرف بديل QA", "qa_g12_supervisor@example.invalid", "mock-supervisor-role");
+    makeAccount("00000000-0000-4000-8000-000000000202", "عداد ثالث QA", "qa_g12_counter@example.invalid", "mock-counter-role");
     const originalRpc = db.rpc.bind(db);
+    const ensureMember = (userId: string) => {
+      const account = state.tables.count_user_accounts.find((row: any) => row.user_id === userId);
+      if (!account || account.status !== "active") throw new Error("TARGET_ACCOUNT_NOT_ACTIVE");
+      const existing = state.tables.count_members.find((row: any) => row.user_id === userId && row.project_id === session.project_id);
+      if (existing) return existing;
+      const role = state.tables.count_roles.find((row: any) => row.id === account.default_role_id);
+      const memberId = userId === "00000000-0000-4000-8000-000000000201" ? "QA_G11_SUPERVISOR_B"
+        : userId === "00000000-0000-4000-8000-000000000202" ? "QA_G11_COUNTER_C"
+        : "QA_G12_MEMBER_" + userId;
+      const member = { id: memberId, user_id: userId, project_id: session.project_id,
+        display_name: account.display_name, username: account.email?.split("@")[0] || userId,
+        role: role?.role_key, role_id: account.default_role_id, status: "active" };
+      state.tables.count_members.push(member);
+      account.project_assignments = [...(account.project_assignments || []), {
+        project_id: session.project_id, project_name: "Supervisor Workflow", project_code: "SUP-01",
+        membership_status: "active", membership_role_id: account.default_role_id,
+        membership_role_key: role?.role_key, membership_role_name: role?.name,
+        application_permissions: state.tables.count_role_permissions.filter((row: any) => row.role_id === account.default_role_id).map((row: any) => row.permission_code),
+        operation_count: 1 }];
+      return member;
+    };
     db.rpc = async (name: string, args: any) => {
+      if (name === "count_user_directory") {
+        const openStatuses = ["planned", "active", "paused", "review"];
+        return { data: state.tables.count_user_accounts.map((account: any) => {
+          const role = state.tables.count_roles.find((row: any) => row.id === account.default_role_id);
+          const members = state.tables.count_members.filter((row: any) => row.user_id === account.user_id);
+          const memberIds = members.map((row: any) => row.id);
+          const permissions = [...state.tables.count_role_permissions.filter((row: any) => row.role_id === account.default_role_id).map((row: any) => row.permission_code)];
+          const busyCounter = state.tables.count_assignments.some((row: any) => memberIds.includes(row.member_id) && ["assigned", "active"].includes(row.status) && openStatuses.includes(state.tables.count_sessions.find((x: any) => x.id === row.session_id)?.status));
+          const busySupervisor = state.tables.count_sessions.some((row: any) => memberIds.includes(row.supervisor_member_id) && openStatuses.includes(row.status));
+          if (account.status === "active" && !busyCounter && !busySupervisor && (permissions.includes("app.counter.access") || permissions.includes("app.supervisor.access"))) permissions.push("count.operation.assignable");
+          const projectAssignments = members.map((member: any) => {
+            const memberRole = state.tables.count_roles.find((row: any) => row.id === member.role_id);
+            return { project_id: member.project_id, project_name: "Supervisor Workflow", project_code: "SUP-01", membership_status: member.status, membership_role_id: member.role_id, membership_role_key: memberRole?.role_key, membership_role_name: memberRole?.name, application_permissions: state.tables.count_role_permissions.filter((row: any) => row.role_id === member.role_id).map((row: any) => row.permission_code), operation_count: 1 };
+          });
+          return { ...account, role_id: account.default_role_id, role_key: role?.role_key, role_name: role?.name, application_permissions: permissions, project_assignments: projectAssignments };
+        }), error: null };
+      }
+      if (name === "count_ensure_membership_and_set_supervisor") {
+        const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const member = ensureMember(args.p_user_id);
+        const previous = target.supervisor_member_id || null; target.supervisor_member_id = member.id;
+        state.rpcCalls.push({ name, args, member_id: member.id });
+        return { data: { session_id: target.id, member_id: member.id, supervisor_member_id: member.id, previous_supervisor_member_id: previous }, error: null };
+      }
+      if (name === "count_ensure_membership_and_assign_member") {
+        const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const member = ensureMember(args.p_user_id);
+        const assignmentId = "QA_G12_ASSIGNMENT_" + member.id;
+        if (!state.tables.count_assignments.some((row: any) => row.id === assignmentId && ["assigned", "active"].includes(row.status))) state.tables.count_assignments.push({ id: assignmentId, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() });
+        state.rpcCalls.push({ name, args, member_id: member.id });
+        return { data: { member_id: member.id, assignment_id: assignmentId }, error: null };
+      }
+      if (name === "count_ensure_membership_and_replace_counter") {
+        const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const member = ensureMember(args.p_user_id);
+        const incomingAssignments: any[] = [];
+        for (const locationId of args.p_location_ids || []) {
+          const outgoing = state.tables.count_assignments.find((row: any) => row.session_id === target.id && row.member_id === args.p_outgoing_member_id && (row.location_id || null) === (locationId || null) && ["assigned", "active"].includes(row.status));
+          if (!outgoing) return { data: null, error: { message: "ASSIGNMENT_NOT_FOUND" } };
+          outgoing.status = "paused";
+          const replacement = { id: "QA_G12_REPLACEMENT_" + member.id + "_" + incomingAssignments.length, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: locationId || null, status: "assigned", assigned_at: new Date().toISOString() };
+          state.tables.count_assignments.push(replacement); incomingAssignments.push(replacement);
+        }
+        state.rpcCalls.push({ name, args, member_id: member.id });
+        return { data: { member_id: member.id, replacements: incomingAssignments }, error: null };
+      }
+      if (name === "count_remove_member_from_session") {
+        const matching = state.tables.count_assignments.filter((row: any) => row.session_id === args.p_session_id && row.member_id === args.p_member_id && ["assigned", "active"].includes(row.status));
+        if (!matching.length) return { data: null, error: { message: "SESSION_MEMBER_ASSIGNMENT_NOT_FOUND" } };
+        for (const row of matching) row.status = "paused";
+        for (const snapshot of state.tables.count_session_team_members.filter((row: any) => row.project_id === session.project_id && row.member_id === args.p_member_id && ["assigned", "active", "paused"].includes(row.status))) { snapshot.status = "removed"; snapshot.removed_at = new Date().toISOString(); }
+        state.rpcCalls.push({ name, args, removed_assignment_count: matching.length });
+        return { data: { removed: true, removed_assignment_count: matching.length }, error: null };
+      }
+      if (name === "count_remove_session_supervisor") {
+        const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+        if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+        const previous = target.supervisor_member_id || null; target.supervisor_member_id = null;
+        state.rpcCalls.push({ name, args, previous_supervisor_member_id: previous });
+        return { data: { removed: Boolean(previous), previous_supervisor_member_id: previous }, error: null };
+      }
       if (name === "count_set_session_supervisor") {
         const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
         if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
@@ -5560,32 +5647,32 @@ test("G11 Owner Operations Edit and Users tab run the full Supervisor/Counter as
 
   await page.locator("#operationEditSupervisorOpenCandidates").click();
   await page.locator("#operationEditSupervisorSearch").fill("مشرف QA");
-  await expect(page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000198"]')).toBeVisible({ timeout: 10000 });
-  await page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000198"]').click();
+  await expect(page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000197"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000197"]').click();
   await expect(page.locator("#operationEditSupervisorSelected")).toContainText("مشرف QA");
 
   await page.locator("#operationEditSupervisorOpenCandidates").click();
   await page.locator("#operationEditSupervisorSearch").fill("مشرف بديل QA");
-  await expect(page.locator('[data-operation-supervisor-candidate="QA_G11_SUPERVISOR_B"]')).toBeVisible({ timeout: 10000 });
-  await page.locator('[data-operation-supervisor-candidate="QA_G11_SUPERVISOR_B"]').click();
+  await expect(page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000201"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-operation-supervisor-candidate="00000000-0000-4000-8000-000000000201"]').click();
   await expect(page.locator("#operationEditSupervisorSelected")).toContainText("مشرف بديل QA");
 
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("علي العداد");
-  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000192"]')).toBeVisible({ timeout: 10000 });
-  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000192"]').click();
+  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000193"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000193"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("علي العداد");
 
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("سارة البديلة");
-  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000194"]')).toBeVisible({ timeout: 10000 });
-  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000194"]').click();
+  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000195"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000195"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("سارة البديلة");
 
   await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000192"]').click();
   await page.locator("#operationEditSwitchSearch").fill("عداد ثالث QA");
-  await expect(page.locator('[data-unified-switch="QA_G11_COUNTER_C"]')).toBeVisible({ timeout: 10000 });
-  await page.locator('[data-unified-switch="QA_G11_COUNTER_C"]').click();
+  await expect(page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000202"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-switch="00000000-0000-4000-8000-000000000202"]').click();
   await expect(page.locator(".swal2-popup .swal2-confirm")).toBeVisible();
   await page.locator(".swal2-popup .swal2-confirm").click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("عداد ثالث QA");
