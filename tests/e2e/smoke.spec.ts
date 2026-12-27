@@ -1483,6 +1483,25 @@ test("Supervisor mission team removes and adds counters without losing history a
       {id:"QA_G15_PAUSED_NULL_HISTORY",project_id:projectId,session_id:session.id,member_id:nullHistoryMember,
         location_id:null,status:"paused",assigned_at:new Date(now-600000).toISOString()},
     );
+    // Over 200 distinct assigned counters force member-id filters into bounded batches.
+    for(let index=0;index<205;index++){
+      const serial=String(index+1).padStart(3,"0"),userId="QA_G15_SCALE_USER_"+serial,memberId="QA_G15_SCALE_MEMBER_"+serial;
+      const displayName="عداد نطاق "+serial;
+      state.tables.count_members.push({
+        id:memberId,user_id:userId,project_id:projectId,display_name:displayName,
+        username:"qa-g15-scale-"+serial,role:"counter",role_id:"mock-counter-role",status:"active",
+      });
+      state.tables.count_user_accounts.push({
+        user_id:userId,email:"qa-g15-scale-"+serial+"@example.invalid",display_name:displayName,
+        default_role_id:"mock-counter-role",status:"active",application_permissions:["app.counter.access","count.entry.create"],
+        project_assignments:[{project_id:projectId,membership_status:"active",membership_role_id:"mock-counter-role",
+          membership_role_key:"counter",application_permissions:["app.counter.access","count.entry.create"]}],
+      });
+      state.tables.count_assignments.push({
+        id:"QA_G15_SCALE_ASSIGNMENT_"+serial,project_id:projectId,session_id:session.id,
+        member_id:memberId,location_id:siteId,status:"assigned",assigned_at:new Date(now-300000+index).toISOString(),
+      });
+    }
     const presence=(deviceId:string,pending:number,reportedAge:number)=>{
       const reported=new Date(now-reportedAge).toISOString();
       return {project_id:projectId,session_id:session.id,member_id:primary.id,device_id:deviceId,
@@ -1606,6 +1625,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   expect(lifecycle.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
   await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#membersList")).toContainText("عداد نطاق 205");
   await expect(page.locator("#teamPulse")).toContainText("عملية تنتظر المزامنة");
   await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
   await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
