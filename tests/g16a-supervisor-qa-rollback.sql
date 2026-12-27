@@ -47,6 +47,14 @@ VALUES ('a1600000-0000-4000-8000-000000000010','5086b36c-ee5d-44ae-83e0-50b76c26
 INSERT INTO public.count_presence(project_id,session_id,member_id,device_id,presence_state,last_seen_at,pending_queue_count,queue_reported_at,acknowledged_lifecycle_version)
 VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a','a1600000-0000-4000-8000-000000000002',
  'a1600000-0000-4000-8000-000000000030','QA_G16A_DEVICE_4857','online',now(),3,now(),0);
+INSERT INTO public.count_pending_intakes(
+ id,project_id,session_id,member_id,device_id,client_event_id,scan_kind,scan_code,counted_at,quantity,unit,note
+) VALUES (
+ 'a1600000-0000-4000-8000-000000000060','5086b36c-ee5d-44ae-83e0-50b76c26029a',
+ 'a1600000-0000-4000-8000-000000000002','a1600000-0000-4000-8000-000000000030',
+ 'QA_G16A_DEVICE_4857','a1600000-0000-4000-8000-000000000061','product',
+ 'QA_G16A_LEGACY_PENDING_ITEM',now(),2,'piece','QA_G16A D4 privacy fixture'
+);
 
 -- D3, Today read visibility and server analytics, as Supervisor A.
 SELECT set_config('request.jwt.claim.sub','8a4ed15b-f947-438e-8679-08a4a9874b96',true);
@@ -61,6 +69,9 @@ BEGIN
  END IF;
  IF NOT counting_private.can_read_supervisor_session('a1600000-0000-4000-8000-000000000001') THEN
   RAISE EXCEPTION 'G16A_D3_READ_HELPER_DENIED_NULL_SUPERVISOR';
+ END IF;
+ IF counting_private.can_read_supervisor_session('a1600000-0000-4000-8000-000000000003') THEN
+  RAISE EXCEPTION 'G16A_D3_SUPERVISOR_CAN_READ_ANOTHER_SUPERVISOR_SESSION';
  END IF;
  SELECT count(*) INTO v_visible FROM public.count_sessions WHERE id='a1600000-0000-4000-8000-000000000001';
  IF v_visible<>1 THEN RAISE EXCEPTION 'G16A_D3_SESSION_RLS_NOT_VISIBLE:%',v_visible; END IF;
@@ -127,6 +138,17 @@ $d1d2d5$;
 
 -- Confirm database audit writes with the database owner context (not Supervisor's RLS view).
 RESET ROLE;
+SELECT set_config('request.jwt.claim.sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',true);
+SELECT set_config('request.jwt.claims','{"sub":"19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c","role":"authenticated"}',true);
+DO $owner_d4$
+DECLARE v_pending integer;
+BEGIN
+ SELECT count(*) INTO v_pending FROM public.count_pending_intakes
+ WHERE id='a1600000-0000-4000-8000-000000000060';
+ IF v_pending<>1 THEN RAISE EXCEPTION 'G16A_D4_OWNER_CANNOT_READ_PENDING_INTAKE:%',v_pending; END IF;
+END;
+$owner_d4$;
+
 DO $audit$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM public.count_audit_log
@@ -173,7 +195,11 @@ $c2$;
 
 -- D4: no Supervisor select branch remains; Owner read access remains.
 DO $d4$
+DECLARE v_pending integer;
 BEGIN
+ SELECT count(*) INTO v_pending FROM public.count_pending_intakes
+ WHERE id='a1600000-0000-4000-8000-000000000060';
+ IF v_pending<>0 THEN RAISE EXCEPTION 'G16A_D4_SUPERVISOR_CAN_READ_PENDING_INTAKE:%',v_pending; END IF;
  IF EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public'
   AND tablename IN ('count_pending_intakes','count_pending_intake_resolutions')
   AND cmd='SELECT' AND qual LIKE '%is_assigned_session_supervisor%') THEN
