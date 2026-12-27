@@ -493,10 +493,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           return { data: { action: args.p_action, count_history_preserved: true }, error: null };
         }
         if (name === "count_is_platform_owner") return { data: true, error: null };
-        if (name === "count_user_directory") {
+        if (name === "count_user_directory" || name === "count_project_assignable_account_directory") {
+          const projectIds = Array.isArray(args?.p_project_ids) ? args.p_project_ids : [];
           const openStatuses = ["planned","active","paused","review"];
           const accounts = (state.tables.count_user_accounts || []).filter((account: any) => account.user_id !== "00000000-0000-4000-8000-000000000001");
-          return { data: accounts.map((account: any) => {
+          const rows = accounts.map((account: any) => {
             const defaultRole = state.tables.count_roles.find((role: any) => role.id === account.default_role_id);
             const memberships = state.tables.count_members.filter((member: any) => member.user_id === account.user_id);
             const memberIds = memberships.map((member: any) => member.id);
@@ -535,7 +536,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               });
             return { ...account, role_id: account.default_role_id, role_key: defaultRole?.role_key || null,
               role_name: defaultRole?.name || null, application_permissions: [...permissions], project_assignments: projectAssignments };
-          }), error: null };
+          });
+          const scopedRows = name === "count_project_assignable_account_directory"
+            ? rows.filter((row: any) => projectIds.length > 0 && row.status === "active" && (row.application_permissions || []).includes("count.operation.assignable"))
+            : rows;
+          return { data: scopedRows, error: null };
         }
         if (name === "count_project_member_directory_v2") {
           const projectIds = Array.isArray(args?.p_project_ids) ? args.p_project_ids : [];
