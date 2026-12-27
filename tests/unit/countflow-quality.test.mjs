@@ -479,7 +479,6 @@ test("Supervisor mission team candidate migration excludes every retained paused
 test("Supervisor mission-team candidates preserve safe NULL-scope reactivation and block paused location history", () => {
   const migration = read("database/migrations/20261227194500_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql");
   assert.ok(migration.includes("a.status IN ('assigned','active','done') OR (a.status='paused' AND a.location_id IS NOT NULL)"));
-  assert.match(migration, /a\.status IN \\('assigned','active','done'\\) OR \\(a\.status='paused' AND a\.location_id IS NOT NULL\\)/);
   assert.match(migration, /G15_SCOPE_REACTIVATION_FILTER_NOT_INSTALLED/);
   assert.match(migration, /has_function_privilege\('authenticated'/);
   assert.doesNotMatch(migration, /CREATE\s+TABLE|ALTER\s+TABLE|CREATE\s+INDEX|CREATE\s+TRIGGER|CREATE\s+POLICY/i);
@@ -2204,7 +2203,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261227-5/);
+ assert.match(sw, /countflow-sw-20261227-6/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2748,7 +2747,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261227-5/);
+  assert.match(serviceWorker, /countflow-sw-20261227-6/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -4340,7 +4339,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261227-5"));
+  assert.ok(worker.includes("countflow-sw-20261227-6"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
@@ -4454,7 +4453,7 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
- assert.ok(worker.includes('countflow-sw-20261227-5'));
+ assert.ok(worker.includes('countflow-sw-20261227-6'));
  assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
  assert.ok(worker.includes('var CF_LAZY_CDN'));
  assert.ok(worker.includes('CF_LAZY_CDN.indexOf(url.href)'));
