@@ -1531,7 +1531,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   const primaryRow=page.locator('[data-mission-member-row="00000000-0000-4000-8000-000000000192"]');
   await primaryRow.locator("[data-request-mission-remove]").click();
   await primaryRow.locator("[data-confirm-mission-remove]").click();
-  await expect(page.locator("#missionTeamDialog")).toContainText("راحة");
+  await expect(page.locator("#missionTeamDialog")).toContainText("متوقفة مؤقتاً");
   await page.locator("#missionTeamSearch").fill("محمود البديل");
   const candidates=page.locator("#missionTeamCandidate option");
   await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
@@ -1683,6 +1683,8 @@ test("Supervisor product variance opens all locations with effective counts, var
     };
   });
   await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await page.locator('[data-tab="today"]').click();
   await expect(page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]')).toBeVisible();
   await page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]').click();
   await expect(page.locator("#qa-swal-modal")).toContainText("كوكاكولا 400 مل");
