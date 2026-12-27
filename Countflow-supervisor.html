@@ -58,6 +58,15 @@ window.CF_SUPABASE_READY=(async function(){
   <div id="operationMonitorMeta" class="muted mini" style="margin-bottom:10px"></div>
   <div id="operationMonitorSummary" class="kpi-grid"><div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div></div>
  </section>
+ <section class="panel" id="supervisorVarianceLedgerPanel" aria-live="polite">
+  <div class="row"><div class="grow"><b>سجل العد والفروقات</b><small class="muted" style="display:block">عرض مباشر للقراءة فقط — مقيّد بالعملية المحددة وصلاحيات المشرف.</small></div><span id="supervisorVarianceCount" class="pill">0</span><small id="supervisorVarianceUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshSupervisorVariance" type="button">تحديث السجل</button></div>
+  <div class="heat-toolbar" style="margin-top:10px">
+   <input id="supervisorVarianceSearch" type="search" placeholder="بحث بالباركود أو اسم الصنف" aria-label="بحث سجل الفروقات">
+   <select id="supervisorVarianceStatus" aria-label="حالة سجل الفروقات"><option value="all">كل الأصناف</option><option value="counted">تم عدّها</option><option value="uncounted">لم تُعدّ</option><option value="duplicate">متعددة المواقع</option></select>
+  </div>
+  <div id="supervisorVarianceTable" class="scroll" aria-live="polite"><div class="heat-empty">اختر عملية لعرض سجل العد والفروقات.</div></div>
+  <div class="row" style="justify-content:space-between;margin-top:10px"><small id="supervisorVariancePageInfo" class="muted">—</small><div class="row"><button class="soft" id="supervisorVariancePrev" type="button" disabled>السابق</button><button class="soft" id="supervisorVarianceNext" type="button" disabled>التالي</button></div></div>
+ </section>
  <div class="panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></div>
 </div>
 <div id="tab-team" class="hidden" role="tabpanel" aria-labelledby="tabBtn-team" tabindex="0">
@@ -246,9 +255,10 @@ async function loadAll(){
 }
 function activeSupervisorTab(){return document.querySelector('.nav-tabs [data-tab][aria-selected="true"]')?.dataset.tab||'today'}
 async function loadSupervisorTab(tab=activeSupervisorTab()){
+ if(tab!=='operations')stopSupervisorVariancePolling();
  if(!project){
   if(tab==='today'){await loadLive();return}
-  if(tab==='operations'){renderOperationLists();await loadOperationMonitorSummary();return}
+  if(tab==='operations'){stopSupervisorVariancePolling();renderOperationLists();await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()]);return}
   if(tab==='team'){
    $('assignmentList').innerHTML='<div class="heat-empty">لا توجد عمليات لعرض الفريق.</div>';$('membersList').innerHTML='<div class="heat-empty">لا توجد عمليات لعرض الفريق.</div>';
    $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق لعرضه.</div>';$('shelfImagesList').innerHTML='<div class="heat-empty">لا توجد عمليات.</div>';
@@ -258,7 +268,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   return;
  }
  if(tab==='today'){await loadLive();return}
- if(tab==='operations'){renderOperationLists();await loadOperationMonitorSummary();return}
+ if(tab==='operations'){renderOperationLists();await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()]);startSupervisorVariancePolling();return}
  if(tab==='team'){
   assignmentRows=[];
   $('assignmentList').innerHTML='<div class="heat-empty">جار تحميل توزيع الفريق…</div>';
@@ -370,6 +380,86 @@ async function loadOperationMonitorSummary(){
   console.warn('[CountFlow Supervisor] operation monitor summary failed',error);
   box.innerHTML='<div class="heat-empty">تعذر تحميل ملخص متابعة العملية. تحقق من الاتصال والصلاحية ثم أعد المحاولة.</div>';
   if(updated)updated.textContent='تعذر التحديث';
+ }
+}
+let supervisorVariancePage=0,supervisorVarianceRequest=0,supervisorVariancePollTimer=null,supervisorVarianceSearchTimer=null;
+const supervisorVariancePageSize=500;
+function stopSupervisorVariancePolling(){
+ if(supervisorVariancePollTimer){clearInterval(supervisorVariancePollTimer);supervisorVariancePollTimer=null;}
+}
+function startSupervisorVariancePolling(){
+ stopSupervisorVariancePolling();
+ if(!project||!session||!['planned','active','paused','review'].includes(session.status))return;
+ supervisorVariancePollTimer=setInterval(()=>{
+  if(!document.hidden&&activeSupervisorTab()==='operations')
+   loadSupervisorVarianceLedger(true).catch(error=>console.warn('[CountFlow Supervisor] live ledger poll failed',error));
+ },3000);
+}
+function supervisorVarianceLocationLabels(locationRowsForProduct){
+ const locationMap=new Map(locationRows.map(row=>[String(row.id),row]));
+ const branchLabels=new Set(),shelfLabels=new Set();
+ for(const item of Array.isArray(locationRowsForProduct)?locationRowsForProduct:[]){
+  let current=locationMap.get(String(item.location_id||''));const visited=new Set();
+  while(current&&!visited.has(String(current.id))){
+   visited.add(String(current.id));
+   const label=[current.code,current.name].filter(Boolean).join(' · ');
+   if(current.location_type==='branch'&&label)branchLabels.add(label);
+   if(current.location_type==='shelf'&&label)shelfLabels.add(label);
+   current=locationMap.get(String(current.parent_id||''))||null;
+  }
+  if(!current&&item.location_name&&!branchLabels.size)branchLabels.add(String(item.location_name));
+ }
+ return {branch:[...branchLabels].join(' / ')||'—',shelf:[...shelfLabels].join(' / ')||'—'};
+}
+function supervisorVarianceNumber(value){
+ const number=Number(value);
+ return Number.isFinite(number)?number.toLocaleString('ar-EG',{maximumFractionDigits:3}):'—';
+}
+async function loadSupervisorVarianceLedger(quiet=false){
+ const host=$('supervisorVarianceTable'),meta=$('supervisorVarianceUpdated');
+ if(!host)return;
+ if(!project||!session){
+  host.innerHTML='<div class="heat-empty">اختر عملية لعرض سجل العد والفروقات.</div>';
+  $('supervisorVarianceCount').textContent='0';$('supervisorVariancePageInfo').textContent='—';
+  $('supervisorVariancePrev').disabled=true;$('supervisorVarianceNext').disabled=true;
+  if(meta)meta.textContent='بانتظار اختيار عملية';return;
+ }
+ const request=++supervisorVarianceRequest,sessionId=session.id,projectId=project.id;
+ const status=$('supervisorVarianceStatus')?.value||'all';
+ const search=String($('supervisorVarianceSearch')?.value||'').trim().slice(0,80);
+ if(!quiet)host.innerHTML='<div class="heat-empty">جار تحميل سجل الفروقات…</div>';
+ try{
+  const {data,error}=await sb.rpc('count_operation_live_variance',{
+   p_session_id:sessionId,p_branch_id:null,p_shelf_id:null,p_status:status,
+   p_search:search||null,p_limit:supervisorVariancePageSize,p_offset:supervisorVariancePage*supervisorVariancePageSize
+  });
+  if(error)throw error;
+  if(request!==supervisorVarianceRequest||session?.id!==sessionId||project?.id!==projectId)return;
+  const rows=Array.isArray(data)?data:[];
+  $('supervisorVarianceCount').textContent=rows.length.toLocaleString('ar-EG')+(rows.length===supervisorVariancePageSize?'+':'');
+  const body=rows.map(row=>{
+   const locations=Array.isArray(row.counted_by_location)?row.counted_by_location:[];
+   const locationLabels=supervisorVarianceLocationLabels(locations);
+   const image=row.image_url?'<img src="'+esc(row.image_url)+'" alt="'+esc(row.product_name||'صورة الصنف')+'" loading="lazy" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:#f3f6f8">':'—';
+   const expected=row.expected===null||row.expected===undefined?'—':supervisorVarianceNumber(row.expected);
+   const counted=row.counted_total===null||row.counted_total===undefined?'—':supervisorVarianceNumber(row.counted_total);
+   const variance=row.variance===null||row.variance===undefined?'—':(Number(row.variance)>0?'+':'')+supervisorVarianceNumber(row.variance);
+   return '<tr><td>'+esc(locationLabels.branch)+'</td><td>'+esc(locationLabels.shelf)+'</td><td>'+esc(row.barcode||'—')+'</td><td><b>'+esc(row.product_name||'—')+'</b></td><td>'+image+'</td><td>'+esc(row.unit_name||'—')+'</td><td>'+expected+'</td><td>'+counted+'</td><td>'+variance+'</td><td>'+Number(row.locations_count||0).toLocaleString('ar-EG')+'</td><td>'+esc(row.notes||'—')+'</td></tr>';
+  }).join('');
+  const empty=search?'لا توجد أصناف تطابق البحث في هذه العملية.':status==='uncounted'?'لا توجد أصناف ذات رصيد دفتري غير معدودة.':status==='counted'?'لا توجد أصناف معدودة في هذه العملية.':'لا توجد أصناف في السجل بعد؛ لم يُحمّل رصيد مرجعي أو تُسجّل عمليات عد.';
+  host.innerHTML=rows.length
+   ?'<table class="cf-operation-preview-table" aria-label="سجل العد والفروقات"><thead><tr><th>فرع</th><th>رف</th><th>باركود</th><th>صنف</th><th>صورة</th><th>وحدة</th><th>متوقع</th><th>معدود</th><th>فرق</th><th>عدد المواقع</th><th>ملاحظات</th></tr></thead><tbody>'+body+'</tbody></table>'
+   :'<div class="heat-empty">'+empty+'</div>';
+  $('supervisorVariancePageInfo').textContent='الصفحة '+(supervisorVariancePage+1)+' · '+rows.length.toLocaleString('ar-EG')+' صنف في هذه الصفحة';
+  $('supervisorVariancePrev').disabled=supervisorVariancePage===0;
+  $('supervisorVarianceNext').disabled=rows.length<supervisorVariancePageSize;
+  if(meta)meta.textContent='مباشر · آخر تحديث '+new Date().toLocaleTimeString('ar-EG')+' · للقراءة فقط';
+ }catch(error){
+  console.warn('[CountFlow Supervisor] live variance ledger failed',error);
+  host.innerHTML='<div class="heat-empty">تعذر تحميل سجل الفروقات. تحقق من اتصال العملية وصلاحية القراءة ثم أعد المحاولة.</div>';
+  $('supervisorVariancePrev').disabled=true;$('supervisorVarianceNext').disabled=true;
+  if(meta)meta.textContent='تعذر تحديث السجل';
+  if(!quiet)toast('تعذر تحميل سجل العد والفروقات.',true);
  }
 }
 async function loadMembers(){
@@ -1418,7 +1508,12 @@ $('assignmentList').addEventListener('click',event=>{
  if(resume){rotationContext={memberId:resume.dataset.resumeAssignment,locationId:resume.dataset.locationId||null};runRotation('resume')}
 });
 $('closeRotation').onclick=closeRotationModal;$('rotationModal').addEventListener('click',event=>{if(event.target===$('rotationModal'))closeRotationModal()});
-$('confirmRotation').onclick=()=>runRotation('replace');$('pauseOnly').onclick=()=>runRotation('pause');$('refreshKpis').onclick=loadKpis;$('refreshOperationMonitor').onclick=loadOperationMonitorSummary;
+$('confirmRotation').onclick=()=>runRotation('replace');$('pauseOnly').onclick=()=>runRotation('pause');$('refreshKpis').onclick=loadKpis;$('refreshOperationMonitor').onclick=async()=>{await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()])};
+$('refreshSupervisorVariance').onclick=()=>loadSupervisorVarianceLedger();
+$('supervisorVariancePrev').onclick=()=>{if(supervisorVariancePage>0){supervisorVariancePage--;loadSupervisorVarianceLedger()}};
+$('supervisorVarianceNext').onclick=()=>{supervisorVariancePage++;loadSupervisorVarianceLedger()};
+$('supervisorVarianceStatus').onchange=()=>{supervisorVariancePage=0;loadSupervisorVarianceLedger()};
+$('supervisorVarianceSearch').oninput=()=>{supervisorVariancePage=0;clearTimeout(supervisorVarianceSearchTimer);supervisorVarianceSearchTimer=setTimeout(()=>loadSupervisorVarianceLedger(),250)};
 const installController=window.CF_Core.createInstallController(state=>{$('installApp').style.display=state.installed?'none':'inline-flex';$('installApp').disabled=false});
 $('installApp').onclick=async()=>{
  try{const choice=await installController.prompt();if(choice){toast(choice.outcome==='accepted'?'تم تثبيت التطبيق.':'لم يكتمل التثبيت.');return}
