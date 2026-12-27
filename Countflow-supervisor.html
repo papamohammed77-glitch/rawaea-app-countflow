@@ -53,6 +53,10 @@ window.CF_SUPABASE_READY=(async function(){
 </div>
 <div id="tab-operations" class="hidden" role="tabpanel" aria-labelledby="tabBtn-operations" tabindex="0">
  <div class="panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></div>
+ <section class="panel" id="operationMonitorPanel" aria-live="polite">
+  <div class="row"><div class="grow"><b>متابعة العملية المحددة</b><small class="muted" style="display:block">التغطية، نشاط العدّ، الحضور، المزامنة والتنبيهات في لوحة واحدة.</small></div><small id="operationMonitorUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshOperationMonitor" type="button">تحديث</button></div>
+  <div id="operationMonitorSummary" class="kpi-grid"><div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div></div>
+ </section>
 </div>
 <div id="tab-team" class="hidden" role="tabpanel" aria-labelledby="tabBtn-team" tabindex="0">
  <div class="panel"><div class="row"><b class="grow">الفريق في العملية المحددة</b><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div><div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div></div>
@@ -248,7 +252,7 @@ function activeSupervisorTab(){return document.querySelector('.nav-tabs [data-ta
 async function loadSupervisorTab(tab=activeSupervisorTab()){
  if(!project){
   if(tab==='today'){await loadLive();return}
-  if(tab==='operations'){renderOperationLists();return}
+  if(tab==='operations'){renderOperationLists();await loadOperationMonitorSummary();return}
   if(tab==='team'){
    $('assignmentList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';$('membersList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';
    $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق لعرضه.</div>';$('shelfImagesList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';
@@ -258,7 +262,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   return;
  }
  if(tab==='today'){await loadLive();return}
- if(tab==='operations'){renderOperationLists();return}
+ if(tab==='operations'){renderOperationLists();await loadOperationMonitorSummary();return}
  if(tab==='team'){
   assignmentRows=[];
   $('assignmentList').innerHTML='<div class="heat-empty">جار تحميل توزيع الفريق…</div>';
@@ -281,6 +285,71 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   await Promise.all([loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return;
  }
  if(tab==='kpis'){await Promise.all([loadMembers(),loadLive(),loadKpis(),loadAlerts()]);return}
+}
+async function loadOperationMonitorSummary(){
+ const box=$('operationMonitorSummary'),updated=$('operationMonitorUpdated');
+ if(!box)return;
+ if(!project||!session){
+  box.innerHTML='<div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div>';
+  if(updated)updated.textContent='بانتظار اختيار عملية';
+  return;
+ }
+ const projectId=project.id,sessionId=session.id;
+ box.innerHTML='<div class="heat-empty">جار تحديث بيانات متابعة العملية…</div>';
+ try{
+  const [kpiResult,assignmentResult,presenceResult,alertResult]=await Promise.all([
+   sb.rpc('count_session_kpis',{p_session_id:sessionId}),
+   sb.from('count_assignments').select('member_id,status').eq('project_id',projectId).eq('session_id',sessionId).in('status',['assigned','active','paused','done']).limit(2000),
+   sb.from('count_presence').select('member_id,device_id,presence_state,last_seen_at,pending_queue_count,queue_reported_at,queue_resolution').eq('project_id',projectId).eq('session_id',sessionId).order('last_seen_at',{ascending:false}).limit(500),
+   sb.from('count_alerts').select('id,severity,status').eq('project_id',projectId).eq('session_id',sessionId).order('created_at',{ascending:false}).limit(100)
+  ]);
+  if(session?.id!==sessionId||project?.id!==projectId)return;
+  if(kpiResult.error)throw kpiResult.error;
+  if(assignmentResult.error)throw assignmentResult.error;
+  if(presenceResult.error)throw presenceResult.error;
+  if(alertResult.error)throw alertResult.error;
+  const assignments=assignmentResult.data||[],presenceRows=presenceResult.data||[],alerts=alertResult.data||[];
+  const memberIds=[...new Set(assignments.map(row=>String(row.member_id||'')).filter(Boolean))];
+  const deviceResult=memberIds.length
+   ?await sb.from('count_devices').select('id,member_id,device_id,status,last_seen_at').eq('project_id',projectId).in('member_id',memberIds).limit(500)
+   :{data:[],error:null};
+  if(deviceResult.error)throw deviceResult.error;
+  if(session?.id!==sessionId||project?.id!==projectId)return;
+  const latestPresence=new Map(),timestamp=value=>{const n=new Date(value||0).getTime();return Number.isFinite(n)?n:0;};
+  for(const row of presenceRows){
+   const key=String(row.member_id)+'|'+String(row.device_id||''),previous=latestPresence.get(key);
+   if(!previous||timestamp(row.last_seen_at)>timestamp(previous.last_seen_at))latestPresence.set(key,row);
+  }
+  const now=Date.now(),activeMemberIds=new Set(assignments.filter(row=>['assigned','active'].includes(row.status)).map(row=>String(row.member_id)));
+  const onlinePresence=new Set(presenceRows.filter(row=>row.presence_state==='online'&&now-timestamp(row.last_seen_at)<=90000).map(row=>String(row.member_id)));
+  const kpi=kpiResult.data||{},expected=Number(kpi.expected_positions||0),counted=Number(kpi.counted_positions||0);
+  const totalProducts=Number(kpi.total_products||0),countedProducts=Number(kpi.counted_products||0);
+  const coverage=expected>0?counted/expected*100:(totalProducts>0?countedProducts/totalProducts*100:0);
+  const pendingRows=presenceRows.filter(row=>Number(row.pending_queue_count||0)>0);
+  const pendingTotal=pendingRows.reduce((total,row)=>total+Math.max(0,Number(row.pending_queue_count)||0),0);
+  const devices=(deviceResult.data||[]).filter(row=>row.status==='active');
+  const staleDeviceCount=devices.filter(device=>{
+   const state=latestPresence.get(String(device.member_id)+'|'+String(device.device_id||''));
+   return !state||!state.queue_reported_at||now-timestamp(state.queue_reported_at)>90000;
+  }).length;
+  const unresolved=alerts.filter(row=>row.status!=='resolved');
+  const highAlerts=unresolved.filter(row=>['critical','high'].includes(row.severity)).length;
+  const stats=[
+   ['تغطية العملية',coverage.toFixed(1)+'%',expected>0?counted.toLocaleString('ar-EG')+' / '+expected.toLocaleString('ar-EG')+' موضع':'تغطية الأصناف النشطة'],
+   ['عمليات العدّ',Number(kpi.count_events||0).toLocaleString('ar-EG'),'إجمالي عمليات العدّ المسجلة'],
+   ['نشاط آخر دقيقة',Number(kpi.events_last_minute||0).toLocaleString('ar-EG'),'عمليات عدّ حديثة'],
+   ['العدّادون المتصلون',onlinePresence.size.toLocaleString('ar-EG')+' / '+activeMemberIds.size.toLocaleString('ar-EG'),'من أصحاب الإسناد النشط'],
+   ['عمليات تنتظر المزامنة',pendingTotal.toLocaleString('ar-EG'),pendingRows.length.toLocaleString('ar-EG')+' جهاز لديه طابور'],
+   ['أجهزة بلا تقرير مزامنة حديث',staleDeviceCount.toLocaleString('ar-EG'),devices.length.toLocaleString('ar-EG')+' جهاز نشط مسجل'],
+   ['تنبيهات غير محلولة',unresolved.length.toLocaleString('ar-EG'),highAlerts.toLocaleString('ar-EG')+' تنبيه حرج أو مرتفع']
+  ];
+  box.innerHTML=stats.map(item=>'<div class="kpi-card"><small class="muted">'+esc(item[0])+'</small><strong>'+esc(item[1])+'</strong><small class="muted">'+esc(item[2])+'</small></div>').join('');
+  if(updated)updated.textContent='آخر تحديث '+new Date().toLocaleTimeString('ar-EG');
+ }catch(error){
+  console.warn('[CountFlow Supervisor] operation monitor summary failed',error);
+  box.innerHTML='<div class="heat-empty">تعذر تحميل ملخص متابعة العملية. تحقق من الاتصال والصلاحية ثم أعد المحاولة.</div>';
+  if(updated)updated.textContent='تعذر التحديث';
+ }
 }
 async function loadMembers(){
  if(!session){projectMembers=[];$('activeMembers').textContent='0';renderAssignedRoster();return}
@@ -1235,7 +1304,7 @@ $('assignmentList').addEventListener('click',event=>{
  if(resume){rotationContext={memberId:resume.dataset.resumeAssignment,locationId:resume.dataset.locationId||null};runRotation('resume')}
 });
 $('closeRotation').onclick=closeRotationModal;$('rotationModal').addEventListener('click',event=>{if(event.target===$('rotationModal'))closeRotationModal()});
-$('confirmRotation').onclick=()=>runRotation('replace');$('pauseOnly').onclick=()=>runRotation('pause');$('refreshKpis').onclick=loadKpis;
+$('confirmRotation').onclick=()=>runRotation('replace');$('pauseOnly').onclick=()=>runRotation('pause');$('refreshKpis').onclick=loadKpis;$('refreshOperationMonitor').onclick=loadOperationMonitorSummary;
 const installController=window.CF_Core.createInstallController(state=>{$('installApp').style.display=state.installed?'none':'inline-flex';$('installApp').disabled=false});
 $('installApp').onclick=async()=>{
  try{const choice=await installController.prompt();if(choice){toast(choice.outcome==='accepted'?'تم تثبيت التطبيق.':'لم يكتمل التثبيت.');return}
