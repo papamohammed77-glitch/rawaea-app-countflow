@@ -6172,7 +6172,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
   expect(userReplacement.outgoingMemberId).toBe(counterAMemberId);
   expect(userReplacement.incomingMemberId).toBeTruthy();
   await verifyAssignedSummary(userIds.counterC);
-  const replacementProof = await page.evaluate((outgoingMemberId: string,incomingMemberId: string) => {
+  const replacementProof = await page.evaluate(({outgoingMemberId,incomingMemberId}: {outgoingMemberId:string,incomingMemberId:string}) => {
     const state = (window as any).__countflowImportMock;
     const sessionId = "00000000-0000-4000-8000-000000000141";
     return {
@@ -6180,7 +6180,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
       incomingLocations: state.tables.count_assignments.filter((row: any) => row.session_id===sessionId&&row.member_id===incomingMemberId&&["assigned","active"].includes(row.status)).map((row: any) => row.location_id).sort(),
       replaceCalls: state.rpcCalls.filter((call: any) => call.name==="count_ensure_membership_and_replace_counter"&&call.args.p_outgoing_member_id===outgoingMemberId&&call.args.p_user_id==="00000000-0000-4000-8000-000000000204"),
     };
-  },userReplacement.outgoingMemberId,userReplacement.incomingMemberId);
+  },{outgoingMemberId:userReplacement.outgoingMemberId,incomingMemberId:userReplacement.incomingMemberId});
   expect(replacementProof.outgoingStatuses).toEqual(["paused","paused"]);
   expect(replacementProof.incomingLocations).toEqual(["QA_G13_BRANCH_ALT",null].sort());
   expect(replacementProof.replaceCalls).toHaveLength(1);
