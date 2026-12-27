@@ -4514,7 +4514,12 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
  const supervisor=read("Countflow-supervisor.html");
  assert.match(supervisor,/function supervisorLocationDescendantOrSelf\(/);
  assert.match(supervisor,/function supervisorAssignmentScopesOverlap\(/);
- assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId\|\|null,a\.location_id\|\|null\)/);
+ // G16 D2 candidates are platform accounts keyed by user_id, not project member IDs.
+ assert.match(supervisor,/function replacementCandidates\(memberId\)[\s\S]*?candidate\.user_id/);
+ assert.ok(supervisor.includes("candidates.map(x=>'<option value="'+esc(x.user_id)+'">"));
+ // Replacement creates/reactivates the target membership and replaces all active scopes atomically.
+ assert.ok(supervisor.includes("sb.rpc('count_ensure_membership_and_replace_counter'"));
+ assert.ok(supervisor.includes("p_outgoing_member_id:rotationContext.memberId,p_user_id:replacement"));
  assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId,row\.location_id\|\|null\)/);
  assert.match(supervisor,/\['assigned','active','paused','done'\]/);
 });
