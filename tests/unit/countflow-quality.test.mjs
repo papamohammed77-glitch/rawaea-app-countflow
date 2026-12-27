@@ -482,7 +482,7 @@ test("Supervisor mission-team candidates preserve safe NULL-scope reactivation a
   assert.match(migration, /a\.status IN \\('assigned','active','done'\\) OR \\(a\.status='paused' AND a\.location_id IS NOT NULL\\)/);
   assert.match(migration, /G15_SCOPE_REACTIVATION_FILTER_NOT_INSTALLED/);
   assert.match(migration, /has_function_privilege\('authenticated'/);
-  assert.doesNotMatch(migration, /CREATE\\s+TABLE|ALTER\\s+TABLE|CREATE\\s+INDEX|CREATE\\s+TRIGGER|CREATE\\s+POLICY/i);
+  assert.doesNotMatch(migration, /CREATE\s+TABLE|ALTER\s+TABLE|CREATE\s+INDEX|CREATE\s+TRIGGER|CREATE\s+POLICY/i);
 
   const e2e = read("tests/e2e/smoke.spec.ts");
   assert.ok(e2e.includes("QA_G15_PAUSED_NULL_HISTORY"), "E2E must include a retained NULL-scope paused row");
@@ -1359,7 +1359,7 @@ test("Control portal, Pages build, and Service Worker include the separate revie
   assert.ok(build.includes("Countflow-supervisor.html countflow-control.html countflow-core.js"));
   assert.ok(sw.includes("'./countflow-control.html'"), "Service Worker shell must precache Control");
   assert.ok(sw.includes("'./Countflow-supervisor.html'"), "Service Worker shell must precache Supervisor");
-  assert.match(sw, /var CF_SW_BUILD = 'countflow-sw-20261227-5'/, "Supervisor release must invalidate prior installed shell caches");
+  assert.match(sw, /var CF_SW_BUILD = 'countflow-sw-20261227-6'/, "Supervisor release must invalidate prior installed shell caches");
   assert.match(sw, /var CF_SW_BUILD = 'countflow-sw-\d{8}-\d+';/, "Service Worker cache must carry a dated build version");
 });
 
