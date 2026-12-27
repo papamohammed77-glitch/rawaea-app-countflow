@@ -417,7 +417,10 @@ test("Supervisor opens Operations after selecting a Today operation", () => {
   assert.match(selection, /monitorSessionSelect/);
   assert.match(selection, /await Promise\.all\(\[loadProducts\(\),subscribe\(\)\]\)/);
   assert.match(selection, /document\.querySelector\('\.nav-tabs \[data-tab="operations"\]'\)/);
+  assert.match(selection, /const sourceTab=activeSupervisorTab\(\)/);
+  assert.match(selection, /if\(sourceTab==='today'\)/);
   assert.match(selection, /activateSupervisorTab\(operationsTab\)/);
+  assert.match(selection, /else await loadSupervisorTab\(sourceTab\)/);
   assert.match(supervisor, /todayOperations'\)\.addEventListener\('click',event=>\{const card=event\.target\.closest\('\[data-open-session\]'\);if\(card\)selectSession\(card\.dataset\.openSession\)\}/);
 });
 
