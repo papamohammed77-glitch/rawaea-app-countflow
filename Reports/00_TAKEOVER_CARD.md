@@ -1,22 +1,22 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.2 — READ THIS FIRST before any task.
+**Version:** 3.3 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
 ---
 
-## 0. G12-FIX — LIVE STATE (2026-12-27)
-- **LAST LVE:** G12-FIX — account status is the app-entry gate; assignment is a separate event.
-- **CODE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce`; G12-FIX report committed on main.
-- **NEXT STEP:** Owner review and CLICK_OK. Do not claim real Auth browser acceptance: its live-credential tests were skipped.
-- **CREATE:** account-first new-user flow, no project cell or confirmation warning; account created active. Existing account linking stays in Users → Manage.
-- **APPS:** Admin, Supervisor, Counter and Control check `count_user_accounts.status='active'` before membership/scope; active unassigned users enter an empty workspace. Supervisor retains all four tabs.
-- **OPERATIONS:** eligible account directory feeds candidate pickers; role, permission, project scope and global open-assignment guards are enforced; atomic RPC creates/reactivates membership and writes assignment together.
-- **REMOVAL:** keep G10 model — assignment history paused, optional team snapshot removed + timestamp, audit event retained; account/member active; availability derived globally.
-- **SECURITY:** missing non-Owner account profile now fails closed; Owner exception protected. 43 CountFlow public tables have RLS; no CountFlow count_* table is RLS-disabled.
-- **TESTS:** Source gate PASS (72/5 skipped); Counter Quality PASS (71/6 skipped); SQL transaction PASS with rollback; QA_G12 = 0.
-- **UNKNOWN:** real password-backed create/login acceptance; exact operation identity from the Owner screenshot (not provided/matched).
-- **REPORT:** `Reports/TASK_G12_FIX_ACCOUNT_ACCESS_REPORT.md`.
-- **SCOPE:** no Items/Clients/D-01–D-04/P1 duplicate-barcode work in this task.
+## 0. G13-FIX — LIVE STATE (2026-12-27)
+- **LAST LVE:** G13-FIX — Users Modal assignment to operation for Supervisor/Counter + accurate labels.
+- **CODE / TEST HEAD:** `264d198b80e0f45ade9cfac9d6495fddb86ccf46`; Admin implementation `780e3806251858ac5a7fb6403523c1d5eb6d1c61`. `main` only.
+- **G12 BASELINE:** unchanged — account status alone gates app access; account-first create; empty workspace without assignment; atomic G12 assignment and audited removal; account, membership and availability remain separate.
+- **USERS MODAL:** explicit `إسناد لعملية`; Supervisor → `count_ensure_membership_and_set_supervisor(p_session_id,p_user_id)`; Counter → `count_ensure_membership_and_assign_member(p_session_id,p_user_id)`; removal → `count_remove_session_supervisor` / `count_remove_member_from_session`. No legacy assignment RPC in this Users path.
+- **MEMBERSHIP ≠ ASSIGNMENT:** `ربط بمشروع` creates project membership only. Labels separate membership state, project operation count (from `count_sessions`), and actual assigned operations. Unassigned and no-eligible-operation states are explicit.
+- **GUARDS:** account active, membership active, eligible role/permissions, project scope, open-operation status and global availability; existing G10/G12 guards remain. Operations Edit unchanged.
+- **STAGING QA:** rollback-only G13 SQL passed: membership-only prestate; Supervisor + two Counter assignment; three audited removals; accounts/memberships stay active; availability restored; reassignment without duplicates. Post-rollback QA accounts/members/sessions/assignments/entries/audit = 0.
+- **CI:** Quality Gate PASS (359/359 Unit/Source; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality PASS (359/359; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry). G13 and QA_F2 passed in both.
+- **NEXT STEP:** Owner CLICK_OK on deployed UI. Real credential-backed Auth browser acceptance / manual Owner click remains UNKNOWN; E2E uses mocked Supabase.
+- **REPORT:** `Reports/TASK_G13_FIX_USERS_ASSIGN_REPORT.md`.
+- **SCOPE:** no schema/RLS/index/trigger changes, no new tables; Items/Clients/P1 duplicate-barcode/D-01–D-04/Counter app unchanged.
+---
 ---
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
