@@ -6294,6 +6294,10 @@ test("G14: Users modal edits an assigned Counter through the same atomic all-loc
  assert.match(admin,/await replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
  assert.match(admin,/await replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
  assert.match(admin,/row\.role_key==='counter'&&canManageCounter/);
+ assert.match(admin,/function counterReplacementHistoryCompatible\(session,outgoingMemberId,incomingUserId\)/);
+ assert.match(admin,/return history\.every\(row=>row\.status==='paused'&&targetLocations\.has\(row\.location_id\|\|null\)\)/);
+ assert.match(admin,/counterReplacementHistoryCompatible\(session,excludeMemberId,account\.user_id\)/);
+ assert.match(admin,/counterReplacementHistoryCompatible\(session,outgoingMember\.id,account\.user_id\)/);
  assert.match(admin,/لا يوجد عداد نشط ومتاح ومؤهل يمكنه استبدال العداد الحالي/);
 });
 test("G10-FIX: Admin releases operation assignments through the atomic RPC, not the Edge action", () => {
