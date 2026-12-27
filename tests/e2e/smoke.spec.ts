@@ -1558,7 +1558,8 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#assignmentList [data-rotate-assignment]")).toBeVisible();
   await page.locator("#assignmentList [data-rotate-assignment]").click();
-  await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000194");
+  await expect(page.locator('#replacementMember option[value="00000000-0000-4000-8000-000000000195"]')).toHaveCount(1);
+  await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000195");
   await page.locator("#confirmRotation").click();
   await expect(page.locator("#assignmentList")).toContainText("راحة");
   await expect(page.locator("#assignmentList")).toContainText("مسندة");
