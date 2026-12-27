@@ -1233,6 +1233,49 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             if (name === "count_session_heatmap") return { data: {
               expected_positions_total: 20, counted_positions_total: 8, coverage_percent_total: 40, locations: [],
             }, error: null };
+            if (name === "count_ensure_membership_and_replace_counter") {
+              rotationCalls.push({ name, args: {
+                ...args, p_action: "replace", p_member_id: args.p_outgoing_member_id,
+                p_location_id: site.id,
+              } });
+              let incoming = state.tables.count_members.find((row: any) => row.user_id === args.p_user_id);
+              if (!incoming) {
+                incoming = { ...replacement };
+                state.tables.count_members.push(incoming);
+              }
+              const outgoingRows = state.tables.count_assignments.filter((row: any) =>
+                row.session_id === args.p_session_id && row.member_id === args.p_outgoing_member_id
+                && ["assigned", "active"].includes(row.status));
+              for (const outgoing of outgoingRows) {
+                outgoing.status = "paused";
+                for (const snapshot of state.tables.count_session_team_members.filter((row: any) =>
+                  row.assignment_id === outgoing.id && ["assigned", "active", "paused"].includes(row.status))) {
+                  snapshot.status = "removed";
+                  snapshot.removed_at = new Date().toISOString();
+                }
+                let incomingAssignment = state.tables.count_assignments.find((row: any) =>
+                  row.session_id === args.p_session_id && row.member_id === incoming.id
+                  && (row.location_id || null) === (outgoing.location_id || null));
+                if (incomingAssignment && ["paused", "removed"].includes(incomingAssignment.status)) {
+                  incomingAssignment.status = "assigned";
+                } else if (!incomingAssignment) {
+                  incomingAssignment = {
+                    id: "QA_ASSIGNMENT_2", project_id: project.id, session_id: args.p_session_id,
+                    member_id: incoming.id, location_id: outgoing.location_id || null,
+                    status: "assigned", assigned_at: new Date().toISOString(),
+                  };
+                  state.tables.count_assignments.push(incomingAssignment);
+                }
+                if (team) state.tables.count_session_team_members.push({
+                  id: "QA_G16A_REPLACEMENT_SNAPSHOT_" + String(outgoing.location_id || "ALL"),
+                  project_id: project.id, session_team_id: team.id, member_id: incoming.id,
+                  assignment_id: incomingAssignment.id, assignment_origin: "team_created",
+                  status: "assigned", removed_at: null,
+                });
+              }
+              return { data: { ok: true, user_id: args.p_user_id, member_id: incoming.id,
+                membership_created: true, replacement_count: outgoingRows.length }, error: null };
+            }
             if (name === "count_rotate_session_member") {
               rotationCalls.push({ name, args });
               const team=state.tables.count_session_teams.find((item:any)=>item.session_id===args.p_session_id&&item.project_id===project.id&&item.status==="active");
@@ -1530,6 +1573,12 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
     entries: (window as any).__countflowImportMock.tables.count_entries,
   }));
   expect(rotationState.calls.map((x: any) => x.args.p_action)).toEqual(["replace", "resume", "pause"]);
+  expect(rotationState.calls.map((x: any) => x.name)).toEqual([
+    "count_ensure_membership_and_replace_counter",
+    "count_rotate_session_member",
+    "count_rotate_session_member",
+  ]);
+  expect(rotationState.calls[0].args.p_user_id).toBe("00000000-0000-4000-8000-000000000195");
   expect(rotationState.calls.every((x: any) => x.args.p_session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
   expect(rotationState.assignments).toHaveLength(2);
   expect(rotationState.entries).toHaveLength(1);
