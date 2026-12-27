@@ -1042,7 +1042,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_user_accounts.push({
             user_id: replacement.user_id, email: "sara.counter@example.invalid", display_name: replacement.display_name,
             default_role_id: "mock-counter-role", status: "active",
-            project_assignments: [{ project_id: project.id, project_name: project.name, project_code: project.code, membership_status: "active", membership_role_name: "مسؤول الجرد", operation_count: 0 }]
+            project_assignments: [],
+            application_permissions: ["app.counter.access","count.entry.create"],
           });
           const location = {
             id: "00000000-0000-4000-8000-000000000181", project_id: project.id,
