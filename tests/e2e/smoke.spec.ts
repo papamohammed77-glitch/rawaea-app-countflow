@@ -569,7 +569,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         }
         const ensureMockMember = (userId: string, projectId: string) => {
           let member = state.tables.count_members.find((row: any) => row.user_id === userId && row.project_id === projectId);
-          if (member) return member;
+          if (member) { member.status = "active"; return member; }
           const account = state.tables.count_user_accounts.find((row: any) => row.user_id === userId);
           const role = state.tables.count_roles.find((row: any) => row.id === account?.default_role_id);
           member = { id: "MOCK_MEMBER_" + userId, user_id: userId, project_id: projectId,
@@ -5803,12 +5803,18 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
     makeAccount("00000000-0000-4000-8000-000000000195", "سارة البديلة", "sara.counter@example.invalid", "mock-counter-role");
     makeAccount("00000000-0000-4000-8000-000000000201", "مشرف بديل QA", "qa_g12_supervisor@example.invalid", "mock-supervisor-role");
     makeAccount("00000000-0000-4000-8000-000000000202", "عداد ثالث QA", "qa_g12_counter@example.invalid", "mock-counter-role");
+    makeAccount("00000000-0000-4000-8000-000000000203", "عداد عضويته موقوفة", "qa_g12_paused_member@example.invalid", "mock-counter-role");
+    state.tables.count_members.push({
+      id: "QA_G12_PAUSED_MEMBER", user_id: "00000000-0000-4000-8000-000000000203",
+      project_id: session.project_id, display_name: "عداد عضويته موقوفة", username: "qa_g12_paused_member",
+      role: "counter", role_id: "mock-counter-role", status: "paused",
+    });
     const originalRpc = db.rpc.bind(db);
     const ensureMember = (userId: string) => {
       const account = state.tables.count_user_accounts.find((row: any) => row.user_id === userId);
       if (!account || account.status !== "active") throw new Error("TARGET_ACCOUNT_NOT_ACTIVE");
       const existing = state.tables.count_members.find((row: any) => row.user_id === userId && row.project_id === session.project_id);
-      if (existing) return existing;
+      if (existing) { existing.status = "active"; return existing; }
       const role = state.tables.count_roles.find((row: any) => row.id === account.default_role_id);
       const memberId = userId === "00000000-0000-4000-8000-000000000201" ? "QA_G11_SUPERVISOR_B"
         : userId === "00000000-0000-4000-8000-000000000202" ? "QA_G11_COUNTER_C"
@@ -5977,6 +5983,23 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
   await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000193"]')).toBeVisible({ timeout: 10000 });
   await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000193"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("علي العداد");
+
+  await page.locator("#operationEditAddCounter").click();
+  await page.locator("#operationEditUnifiedCounterSearch").fill("عداد عضويته موقوفة");
+  await expect(page.locator('[data-unified-add="00000000-0000-4000-8000-000000000203"]')).toBeVisible({ timeout: 10000 });
+  await page.locator('[data-unified-add="00000000-0000-4000-8000-000000000203"]').click();
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("عداد عضويته موقوفة");
+  const reactivatedMembership = await page.evaluate(() => (window as any).__countflowImportMock.tables.count_members.find((row: any) => row.id === "QA_G12_PAUSED_MEMBER")?.status);
+  expect(reactivatedMembership).toBe("active");
+  await page.locator('[data-unified-remove="QA_G12_PAUSED_MEMBER"]').click();
+  await expect(page.locator(".swal2-popup .swal2-confirm")).toBeVisible();
+  await page.locator(".swal2-popup .swal2-confirm").click();
+  const retainedMembershipAfterRemoval = await page.evaluate(() => ({
+    status: (window as any).__countflowImportMock.tables.count_members.find((row: any) => row.id === "QA_G12_PAUSED_MEMBER")?.status,
+    assignments: (window as any).__countflowImportMock.tables.count_assignments.filter((row: any) => row.member_id === "QA_G12_PAUSED_MEMBER").map((row: any) => row.status),
+  }));
+  expect(retainedMembershipAfterRemoval.status).toBe("active");
+  expect(retainedMembershipAfterRemoval.assignments).toEqual(["paused"]);
 
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("سارة البديلة");
