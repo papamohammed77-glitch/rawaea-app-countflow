@@ -17,7 +17,6 @@
 - **REPORT:** `Reports/TASK_G13_FIX_USERS_ASSIGN_REPORT.md`.
 - **SCOPE:** no schema/RLS/index/trigger changes, no new tables; Items/Clients/P1 duplicate-barcode/D-01–D-04/Counter app unchanged.
 ---
----
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
