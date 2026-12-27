@@ -626,6 +626,11 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
           const member = ensureMockMember(args.p_user_id, session.project_id);
           const assignment = addMockAssignment(session.id, member.id);
+          // QA_F2 exercises one counter owning two location slices; mirror the old
+          // fixture shape through the current G12 atomic assignment entry point.
+          if (member.id === "QA_F2_COUNTER_EXTRA_001") {
+            addMockAssignment(session.id, member.id, "QA_F2_BRANCH_ALT");
+          }
           return { data: { assignment_id: assignment?.id, status: assignment?.status || "assigned", user_id: args.p_user_id, member_id: member.id }, error: null };
         }
         if (name === "count_assign_member_to_session") {
