@@ -52,11 +52,13 @@ window.CF_SUPABASE_READY=(async function(){
  </div>
 </div>
 <div id="tab-operations" class="hidden" role="tabpanel" aria-labelledby="tabBtn-operations" tabindex="0">
- <div class="panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></div>
  <section class="panel" id="operationMonitorPanel" aria-live="polite">
   <div class="row"><div class="grow"><b>متابعة العملية المحددة</b><small class="muted" style="display:block">التغطية، نشاط العدّ، الحضور، المزامنة والتنبيهات في لوحة واحدة.</small></div><small id="operationMonitorUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshOperationMonitor" type="button">تحديث</button></div>
+  <div class="row" style="margin:8px 0"><b id="operationMonitorName" class="grow">لم يتم تحديد عملية</b><span id="operationMonitorStatus" class="pill">لا توجد عملية</span></div>
+  <div id="operationMonitorMeta" class="muted mini" style="margin-bottom:10px"></div>
   <div id="operationMonitorSummary" class="kpi-grid"><div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div></div>
  </section>
+ <div class="panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></div>
 </div>
 <div id="tab-team" class="hidden" role="tabpanel" aria-labelledby="tabBtn-team" tabindex="0">
  <div class="panel"><div class="row"><b class="grow">الفريق في العملية المحددة</b><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div><div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div></div>
@@ -291,9 +293,16 @@ async function loadOperationMonitorSummary(){
  if(!box)return;
  if(!project||!session){
   box.innerHTML='<div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div>';
+  $('operationMonitorName').textContent='لم يتم تحديد عملية';
+  $('operationMonitorStatus').textContent='لا توجد عملية';
+  $('operationMonitorMeta').textContent='';
   if(updated)updated.textContent='بانتظار اختيار عملية';
   return;
  }
+ $('operationMonitorName').textContent=session.name||'عملية الجرد';
+ $('operationMonitorStatus').textContent=statusLabel(session.status);
+ const operationLocation=locationRows.find(row=>String(row.id)===String(session.site_location_id||session.branch_location_id||''));
+ $('operationMonitorMeta').textContent=[session.operation_code||'',operationLocation?.name||'الموقع غير محدد',operationScheduleLabel(session)].filter(Boolean).join(' · ');
  const projectId=project.id,sessionId=session.id;
  box.innerHTML='<div class="heat-empty">جار تحديث بيانات متابعة العملية…</div>';
  try{
