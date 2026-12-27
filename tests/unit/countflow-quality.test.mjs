@@ -6194,7 +6194,11 @@ test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC w
   assert.match(admin.slice(addStart,addEnd),/count_ensure_membership_and_assign_member/);
  const rotateStart=admin.indexOf("async function operationEditReplaceCounter(");
  const rotateEnd=admin.indexOf("function operationEditRenderSmartPicker(",rotateStart);
-  assert.match(admin.slice(rotateStart,rotateEnd),/count_ensure_membership_and_replace_counter/);
+  assert.match(admin.slice(rotateStart,rotateEnd),/replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
+ const sharedStart=admin.indexOf("async function replaceCounterOnOperation(");
+ const sharedEnd=admin.indexOf("async function operationEditReplaceCounter(",sharedStart);
+ assert.match(admin.slice(sharedStart,sharedEnd),/count_ensure_membership_and_replace_counter/);
+ assert.match(admin.slice(sharedStart,sharedEnd),/ATOMIC_COUNTER_REPLACEMENT_NOT_CONFIRMED/);
  assert.match(admin,/هذا الحساب يدير إجراءات تدوير العدادات مباشرة/);
 });
 
