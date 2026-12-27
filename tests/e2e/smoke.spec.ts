@@ -1466,19 +1466,23 @@ test("Supervisor mission team removes and adds counters without losing history a
     if(!state.tables.count_user_accounts.some((account:any)=>account.user_id===primary.user_id))state.tables.count_user_accounts.push({user_id:primary.user_id,email:"qa-primary-counter@example.invalid",display_name:primary.display_name,default_role_id:"mock-counter-role",status:"active",project_assignments:[]});
     const siteId=session.site_location_id,now=Date.now();
     const historyUser="QA_G15_HISTORY_USER",historyMember="QA_G15_HISTORY_MEMBER";
+    const nullHistoryUser="QA_G15_NULL_HISTORY_USER",nullHistoryMember="QA_G15_NULL_HISTORY_MEMBER";
     const newUser="QA_G15_NEW_USER";
     state.tables.count_user_accounts.push(
       {user_id:historyUser,email:"qa-g15-history@example.invalid",display_name:"عداد له تاريخ موقوف",default_role_id:"mock-counter-role",status:"active",project_assignments:[]},
+      {user_id:nullHistoryUser,email:"qa-g15-null-history@example.invalid",display_name:"عداد بسجل شامل موقوف",default_role_id:"mock-counter-role",status:"active",project_assignments:[]},
       {user_id:newUser,email:"qa-g15-new@example.invalid",display_name:"محمود البديل",default_role_id:"mock-counter-role",status:"active",project_assignments:[]},
     );
-    state.tables.count_members.push({
-      id:historyMember,user_id:historyUser,project_id:projectId,display_name:"عداد له تاريخ موقوف",
-      username:"qa-g15-history",role:"counter",role_id:"mock-counter-role",status:"active",
-    });
-    state.tables.count_assignments.push({
-      id:"QA_G15_PAUSED_HISTORY",project_id:projectId,session_id:session.id,member_id:historyMember,
-      location_id:siteId,status:"paused",assigned_at:new Date(now-600000).toISOString(),
-    });
+    state.tables.count_members.push(
+      {id:historyMember,user_id:historyUser,project_id:projectId,display_name:"عداد له تاريخ موقوف",username:"qa-g15-history",role:"counter",role_id:"mock-counter-role",status:"active"},
+      {id:nullHistoryMember,user_id:nullHistoryUser,project_id:projectId,display_name:"عداد بسجل شامل موقوف",username:"qa-g15-null-history",role:"counter",role_id:"mock-counter-role",status:"active"},
+    );
+    state.tables.count_assignments.push(
+      {id:"QA_G15_PAUSED_HISTORY",project_id:projectId,session_id:session.id,member_id:historyMember,
+        location_id:siteId,status:"paused",assigned_at:new Date(now-600000).toISOString()},
+      {id:"QA_G15_PAUSED_NULL_HISTORY",project_id:projectId,session_id:session.id,member_id:nullHistoryMember,
+        location_id:null,status:"paused",assigned_at:new Date(now-600000).toISOString()},
+    );
     const presence=(deviceId:string,pending:number,reportedAge:number)=>{
       const reported=new Date(now-reportedAge).toISOString();
       return {project_id:projectId,session_id:session.id,member_id:primary.id,device_id:deviceId,
@@ -1500,7 +1504,7 @@ test("Supervisor mission team removes and adds counters without losing history a
     db.rpc=async(name:string,args:any)=>{
       if(name==="count_mission_team_candidates"){
         const blocked=new Set(state.tables.count_assignments
-          .filter((a:any)=>a.session_id===args.p_session_id&&["assigned","active","paused","done"].includes(a.status))
+          .filter((a:any)=>a.session_id===args.p_session_id&&(["assigned","active","done"].includes(a.status)||(a.status==="paused"&&a.location_id!==null&&a.location_id!==undefined)))
           .map((a:any)=>state.tables.count_members.find((m:any)=>m.id===a.member_id)?.user_id).filter(Boolean));
         return {data:state.tables.count_user_accounts
           .filter((account:any)=>account.status==="active"&&account.default_role_id==="mock-counter-role"&&!blocked.has(account.user_id))
@@ -1526,8 +1530,14 @@ test("Supervisor mission team removes and adds counters without losing history a
           member={id:"QA_G15_ADDED_MEMBER",user_id:args.p_user_id,project_id:projectId,display_name:account.display_name,username:account.email,role:"counter",role_id:"mock-counter-role",status:"active"};
           state.tables.count_members.push(member);
         }else if(member.status==="paused")member.status="active";
-        const assignment={id:"QA_G15_ADDED_ASSIGNMENT",project_id:projectId,session_id:args.p_session_id,member_id:member.id,location_id:null,status:"assigned",assigned_at:new Date().toISOString()};
-        state.tables.count_assignments.push(assignment);
+        let assignment=state.tables.count_assignments.find((row:any)=>row.session_id===args.p_session_id&&row.member_id===member.id&&(row.location_id||null)===null);
+        if(assignment){
+          if(assignment.status!=="paused")return {data:null,error:{message:"COUNTER_ALREADY_ASSIGNED"}};
+          assignment.status="assigned";assignment.assigned_at=new Date().toISOString();
+        }else{
+          assignment={id:"QA_G15_ADDED_ASSIGNMENT",project_id:projectId,session_id:args.p_session_id,member_id:member.id,location_id:null,status:"assigned",assigned_at:new Date().toISOString()};
+          state.tables.count_assignments.push(assignment);
+        }
         state.rpcCalls.push({name,args});
         return {data:{session_id:args.p_session_id,project_id:projectId,member_id:member.id,user_id:args.p_user_id,assignment_id:assignment.id,status:"assigned",project_membership_created:true},error:null};
       }
@@ -1541,9 +1551,16 @@ test("Supervisor mission team removes and adds counters without losing history a
   await primaryRow.locator("[data-request-mission-remove]").click();
   await primaryRow.locator("[data-confirm-mission-remove]").click();
   await expect(page.locator("#missionTeamDialog")).toContainText("متوقفة مؤقتاً");
-  await page.locator("#missionTeamSearch").fill("محمود البديل");
   const candidates=page.locator("#missionTeamCandidate option");
+  await page.locator("#missionTeamSearch").fill("عداد له تاريخ موقوف");
   await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
+  await page.locator("#missionTeamSearch").fill("عداد بسجل شامل موقوف");
+  await expect(candidates.filter({hasText:"عداد بسجل شامل موقوف"})).toHaveCount(1);
+  await page.locator("#missionTeamCandidate").selectOption(nullHistoryUser);
+  await page.locator("[data-request-mission-add]").click();
+  await page.locator("[data-confirm-mission-add]").click();
+  await expect(page.locator("#missionTeamDialog")).toContainText("عداد بسجل شامل موقوف");
+  await page.locator("#missionTeamSearch").fill("محمود البديل");
   await expect(candidates.filter({hasText:"محمود البديل"})).toHaveCount(1);
   await page.locator("#missionTeamCandidate").selectOption("QA_G15_NEW_USER");
   await page.locator("[data-request-mission-add]").click();
@@ -1558,9 +1575,11 @@ test("Supervisor mission team removes and adds counters without losing history a
     accounts:(window as any).__countflowImportMock.tables.count_user_accounts,
     entries:(window as any).__countflowImportMock.tables.count_entries,
   }));
-  expect(lifecycle.calls.map((call:any)=>call.name)).toEqual(["count_mission_team_remove","count_mission_team_add"]);
+  expect(lifecycle.calls.map((call:any)=>call.name)).toEqual(["count_mission_team_remove","count_mission_team_add","count_mission_team_add"]);
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_ASSIGNMENT_1")?.status).toBe("paused");
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_PAUSED_HISTORY")?.status).toBe("paused");
+  expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_PAUSED_NULL_HISTORY")?.status).toBe("assigned");
+  expect(lifecycle.assignments.filter((row:any)=>row.member_id==="QA_G15_NULL_HISTORY_MEMBER"&&row.session_id==="00000000-0000-4000-8000-000000000141")).toHaveLength(1);
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_ADDED_ASSIGNMENT")?.status).toBe("assigned");
   expect(lifecycle.members.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000192")?.status).toBe("active");
   expect(lifecycle.accounts.find((row:any)=>row.user_id==="00000000-0000-4000-8000-000000000193")?.status).toBe("active");
