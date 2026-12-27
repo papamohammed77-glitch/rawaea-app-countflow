@@ -6320,3 +6320,21 @@ test("G12 Supervisor mission removal preserves assignment history as paused and 
  assert.ok(supervisor.includes("count_mission_team_remove"));
  assert.ok(supervisor.includes("item.statuses.some(status=>['assigned','active'].includes(status))"));
 });
+
+test("G12 explicit assignment reactivates paused project membership without changing account status", () => {
+  const migration = read("database/migrations/20261227002200_countflow_g12_reactivate_paused_membership_on_assignment_v1.sql");
+  const admin = read("countflow-admin.html");
+  const smoke = read("tests/e2e/smoke.spec.ts");
+
+  assert.match(migration, /count_user_directory\(\)/);
+  assert.match(migration, /count_project_assignable_account_directory\(uuid\[\]\)/);
+  assert.match(migration, /UPDATE public\.count_members SET status='active' WHERE id=v_member_id/);
+  assert.match(migration, /count_ensure_membership_and_set_supervisor/);
+  assert.match(migration, /count_ensure_membership_and_assign_member/);
+  assert.match(migration, /count_ensure_membership_and_replace_counter/);
+  assert.match(admin, /function operationEditAccountCandidates/);
+  assert.doesNotMatch(admin, /if\(target&&target\.membership_status!==?'active'\)return false/);
+  assert.doesNotMatch(admin, /if\(currentMember&&currentMember\.status!==?'active'\)return false/);
+  assert.match(smoke, /QA_G12_PAUSED_MEMBER/);
+  assert.match(smoke, /reactivatedMembership\)\.toBe\("active"\)/);
+});
