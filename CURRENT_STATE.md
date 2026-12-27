@@ -2,10 +2,10 @@
 **Updated:** 2026-12-27  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit:** `a9ba2de3367836848c94f4d6700d22585e6c370f`  
+**Last application/test commit:** `24a14b7ec1d0e75e4b6778732d13a858eaae0351`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
-## 0. G16-A — SUPERVISOR TODAY + D1–D5 LIVE STATE
+## 0. G16-A-CI-FIX — SUPERVISOR TODAY + D1–D5 + CI LIVE STATE
 
 - **LAST LVE:** G16-A — Today tab fix + Owner decisions D1–D5.
 - **TODAY / D6:** `selectSession()` preserves Today; `loadSessions()` includes project sessions with NULL supervisor or the current assigned Supervisor; «بدون مشرف» label is shown; NULL-supervisor Team view remains read-only. Full manual Today refresh plus existing Heatmap Broadcast/polling are retained.
@@ -16,11 +16,17 @@
 - **D5 ASSIGNMENT:** direct upsert retained for existing active Counter membership; atomic `count_mission_team_add` retained for missing/paused membership and invokes `count_ensure_membership_and_assign_member`. Both paths respect C2 overlap guard. UI maps cross-operation conflict to «العضو مسند لعملية أخرى — أزله أولاً».
 - **STAGING GOLDEN QA:** `tests/g16a-supervisor-qa-rollback.sql` passed using real Staging RLS/RPCs and transaction-scoped JWT claims. Verified NULL-session read/write separation, Heatmap/KPI, cross-project candidate, D1 approve/waive/audit, D5 direct + atomic assignment, C2 rejection, and D4 Supervisor-denied/Owner-readable Pending fixture.
 - **POST-ROLLBACK:** QA sessions/accounts/members/devices/presence/assignments/audit = 0.
-- **CI:** Quality Gate `52173102780` and Counter Quality `52173102762` on the latest inspected app/test head ended FAILURE. Exact failing job/test not retrievable from log endpoint in this session; do not claim CI or Browser E2E PASS.
-- **ACCEPTANCE:** Owner CLICK_OK, protected credential-backed browser login and physical-device acceptance remain NOT RUN.
-- **REPORT:** `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md`.
+- **CI FINAL:** Quality Gate `52181313655` / job `161359230929` SUCCESS; Counter Quality `52181313735` / job `161359230927` SUCCESS; both on head `24a14b7`.
+- **UNIT/SOURCE:** `371 PASS / 0 FAIL` in each workflow.
+- **BROWSER E2E:** Quality Gate `74 PASS / 5 SKIP / 0 FAIL`; Counter Quality `73 PASS / 6 SKIP / 0 FAIL`.
+- **TODAY:** dedicated test passed in both workflows: NULL-supervisor item + «بدون مشرف» + stay in Today + read-only Team + manual refresh + interactive Heatmap.
+- **ROTATION:** platform replacement now uses account `user_id` and the existing atomic all-active-scopes replacement RPC; regression test passes.
+- **CI DIAGNOSIS:** original failing assertions and their fixes are fully recorded in `Reports/TASK_G16A_CI_FIX_REPORT.md` §2–3; no unresolved CI failures or out-of-scope failures remain.
+- **ACCEPTANCE:** Owner Staging visual CLICK_OK and physical-device acceptance remain pending. Browser CI verifies public Pages using Playwright fixtures; it is not a live Staging owner/supervisor login.
+- **OWNER CLICK_OK CHECKLIST:** sign in as Supervisor in Staging → confirm Today → select an operation and stay on Today → confirm NULL-supervisor label when one exists → open/close a Heatmap detail → press «تحديث اليوم» → open Team for NULL-supervisor and confirm assignment/write controls disabled. Full checklist: `Reports/TASK_G16A_CI_FIX_REPORT.md` §5.1.
+- **REPORT:** `Reports/TASK_G16A_CI_FIX_REPORT.md` (CI closure) · `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md` (G16-A implementation).
 - **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md`; read-only SQL `tests/g16a-phase0-readonly.sql`.
-- **SCOPE:** no new tables and no existing-table column/schema changes; Admin UI, Items, Clients, Counter, P1 duplicate-barcode, D-01–D-04 and G16-B performance work unchanged.
+- **SCOPE:** no new tables and no existing-table column/schema changes; G16-A-CI-FIX made no Staging writes; Admin UI, Items, Clients, Counter, P1 duplicate-barcode, D-01–D-04 and G16-B performance work unchanged.
 
 ---
 

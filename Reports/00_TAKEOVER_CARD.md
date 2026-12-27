@@ -4,22 +4,22 @@
 
 ---
 
-## 0. G16-A — LIVE STATE (2026-12-27)
-- **LAST LVE:** G16-A — Supervisor Today + Owner decisions D1–D5.
-- **APP / TEST HEAD:** `a9ba2de3367836848c94f4d6700d22585e6c370f`. main only.
-- **TODAY:** selecting an operation from Today stays in Today; project operation list includes NULL-supervisor sessions and labels «بدون مشرف»; NULL-supervisor Team view is read-only; manual full Today refresh and Heatmap polling/Broadcast remain.
-- **D3:** SELECT uses `can_read_supervisor_session(uuid)`; strict `is_assigned_session_supervisor` and C2 write guard unchanged.
-- **D1:** assigned Supervisor can approve/reactivate/revoke devices and waive session queue with reason; all operations scoped to exact session and audited. Admin UI unchanged.
-- **D2:** Team candidates are platform-wide available Counter accounts from `count_mission_team_candidates(p_session_id)`, selected by `user_id`.
-- **D4:** Supervisor Pending legacy panel/loader/read/Broadcast removed. Tables remain. Supervisor SELECT branch removed while Owner/Control/Counter access remains. Direct unknown `count_entries` display remains.
-- **D5:** direct upsert retained for active project membership; atomic `count_mission_team_add` creates/reactivates project membership when needed; both paths protected by C2. Platform-new membership is full-operation scope only.
-- **STAGING QA:** `tests/g16a-supervisor-qa-rollback.sql` PASS; actual RLS/RPC execution inside ROLLBACK. QA sessions/accounts/members/devices/presence/assignments/audit = 0.
-- **CI:** Quality Gate `52173102780` and Counter Quality `52173102762` on the latest inspected application/test head ended FAILURE. Exact failing job/test not retrievable in this session; no CI/E2E PASS claimed.
-- **ACCEPTANCE:** Owner CLICK_OK, protected credential-backed browser login and physical-device acceptance remain pending.
-- **REPORT:** `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md`.
-- **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md`; read-only SQL `tests/g16a-phase0-readonly.sql`.
-- **SCOPE:** no new tables or existing-table column/schema changes; Admin UI, Items, Clients, Counter, barcode P1, D-01–D-04 and G16-B performance work untouched.
-
+## 0. G16-A-CI-FIX — LIVE STATE (2026-12-27)
+- **LAST LVE:** G16-A-CI-FIX — Supervisor CI failures resolved; Today E2E confirmed.
+- **APP / TEST HEAD:** `24a14b7ec1d0e75e4b6778732d13a858eaae0351`. main only.
+- **CI FINAL:** Quality Gate run `52181313655` SUCCESS; Counter Quality run `52181313735` SUCCESS. Unit/source tests: 371/371 PASS in each workflow.
+- **BROWSER FINAL:** Quality Gate 74 PASS / 5 SKIP / 0 FAIL; Counter Quality 73 PASS / 6 SKIP / 0 FAIL.
+- **TODAY E2E:** PASS in both workflows. NULL-supervisor operation is listed and labeled «بدون مشرف»; selecting it remains on Today; Team controls stay read-only; manual refresh invokes Heatmap; heatmap cells are keyboard/click interactive.
+- **D3:** NULL-supervisor read is covered while write authorization remains strict. Team notice is restored after assignment-list rendering; assignMember/assignTask remain disabled.
+- **D1:** assigned Supervisor device approve/reactivate/revoke and queue waiver remain session-scoped and audited. Admin device workflow unchanged.
+- **D2:** platform-wide Counter candidates use `user_id`. Supervisor rotation/replacement now uses existing atomic `count_ensure_membership_and_replace_counter`; pause/resume use `count_rotate_session_member`.
+- **D4:** Supervisor Pending legacy data remains system-private; direct unknown `count_entries` view remains.
+- **D5:** direct assignment upsert and atomic membership+assignment paths remain protected by C2.
+- **STAGING QA:** G16-A Golden QA previously passed using RLS/RPC inside ROLLBACK. Post-rollback QA sessions/accounts/members/devices/presence/assignments/audit = 0. This CI-FIX added no Staging writes, migrations or schema changes.
+- **CLICK_OK:** Owner visual acceptance on Staging remains pending; checklist is in `Reports/TASK_G16A_CI_FIX_REPORT.md` §5.1. Physical-device acceptance is also pending.
+- **REPORT:** `Reports/TASK_G16A_CI_FIX_REPORT.md`; G16-A implementation evidence: `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md`.
+- **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md` and `tests/g16a-phase0-readonly.sql`.
+- **SCOPE:** main only; no new tables/columns or DB schema change. G16-B performance work remains separate.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)
@@ -96,13 +96,14 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 > Authoritative status is in `CURRENT_STATE.md`. This section is context only.
 
 ## 7. KNOWN OPEN DEBTS (TRACK, DO NOT IGNORE)
-- CI failures (if any) — fix in Phase 3+.
+- **G16-A-CI-FIX — CLOSED:** both required workflows are SUCCESS on `24a14b7`; no unresolved CI failures remain. Owner CLICK_OK and physical-device acceptance are pending, not CI blockers.
 - 65 public-schema tables without RLS — Owner will clean later.
 - Non-CountFlow tables cleanup — deferred.
 - **P1 duplicate barcode identity contract — OPEN** (do not fix without an approved plan).
 - **QA_P3 fixture — do not delete until Owner CLICK_OK.**
 - **Team Now simplification / Task B-closure:** CLOSED (2026-12-19). Trigger alias fix + recovery migrations, seven Unit assertions and Playwright contract, Golden QA and cleanup, both CI workflows, and Owner visual acceptance all passed. Final current state is `Paused=0`; prior 1-paused screenshot was stale.
 - "Owner Cockpit" inside Operations — needs verification after simplification.
+- **G16-A CLICK_OK:** live Staging Supervisor visual checklist remains open in `Reports/TASK_G16A_CI_FIX_REPORT.md` §5.1; CI browser tests passed against public Pages with mocked functional data.
 - Items: XLS legacy import fails at commit; export buttons unlinked; project image upload/delete incomplete.
 
 - **G3 Supervisor study (2026-12-22):** recount-task read ACL gap and false-shortage classification are documented in `Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md`; owner decision pending. No fix or E2E in G3.
