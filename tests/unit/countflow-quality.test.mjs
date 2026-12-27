@@ -428,6 +428,10 @@ test("Supervisor Operations tab aggregates a permission-scoped live monitor for 
   const supervisor = read("Countflow-supervisor.html");
   assert.match(supervisor, /id="operationMonitorPanel"/);
   assert.match(supervisor, /id="operationMonitorSummary"/);
+  assert.match(supervisor, /id="operationMonitorName"/);
+  assert.match(supervisor, /id="operationMonitorStatus"/);
+  assert.ok(supervisor.indexOf('id="operationMonitorPanel"')<supervisor.indexOf('id="operationsList"'),
+    "The selected operation monitor must appear before the operation catalogue");
   const start = supervisor.indexOf("async function loadOperationMonitorSummary()");
   const end = supervisor.indexOf("async function loadMembers()", start);
   assert.ok(start >= 0 && end > start, "Selected-operation monitor loader must exist");
