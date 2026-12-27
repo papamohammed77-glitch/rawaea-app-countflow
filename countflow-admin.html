@@ -1764,28 +1764,32 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   if(!member)return '';
   const current=getAccountOpenOperationAssignments(member.user_id),own=current.filter(row=>row.member_id===member.id);
   const canManageSupervisor=Boolean(state.platformOwner||canSetOperationSupervisor(member.project_id)),canManageCounter=operationEditCanAssignTeam(member.project_id);
+  const heading='<h4>إسناد لعملية</h4>';
   if(own.length){
    const rows=own.map(row=>{
     const isRecount=row.role_key==='recount',canRemove=row.role_key==='supervisor'?canManageSupervisor:!isRecount&&canManageCounter;
     const label=row.role_key==='supervisor'?'مشرف الجرد':isRecount?'مسؤول الجرد · مهمة إعادة عد':'مسؤول الجرد';
-    const remove=isRecount?'<span class="muted">مشغول بإعادة عد · تُدار من مهام إعادة العد</span>':canRemove?'<button type="button" class="danger" data-manage-action="remove-operation-assignment" data-member-id="'+esc(member.id)+'" data-session-id="'+esc(row.session.id)+'" data-location-id="'+esc(row.location_id||'')+'">إزالة الإسناد</button>':'<span class="muted">لا تتوفر صلاحية الإزالة</span>';
-    return '<div class="cf-user-manage-membership"><div><b>'+esc(row.session.name||'عملية')+'</b><span class="sub">'+esc(row.session.operation_code||'')+' · '+label+' · '+esc(statusName(row.session.status))+'</span></div>'+remove+'</div>';
+    const remove=isRecount?'<span class="muted">مشغول بإعادة عد · تُدار من مهام إعادة العد</span>':canRemove?'<button type="button" class="danger" data-manage-action="remove-operation-assignment" data-member-id="'+esc(member.id)+'" data-session-id="'+esc(row.session.id)+'">× إزالة</button>':'<span class="muted">لا تتوفر صلاحية الإزالة</span>';
+    return '<div class="cf-user-manage-membership"><div><b>'+esc(row.session.name||'عملية')+'</b><span class="sub">مسند إلى: '+esc(row.session.name||'عملية')+' · '+esc(row.session.operation_code||'')+' · '+label+' · '+esc(statusName(row.session.status))+'</span></div>'+remove+'</div>';
    }).join('');
-   return '<section class="cf-user-manage-section"><h4>العمليات المسندة حالياً</h4>'+rows+'</section>';
+   return '<section class="cf-user-manage-section">'+heading+'<p class="muted">العمليات المسندة حالياً:</p>'+rows+'</section>';
   }
-  if(current.length){const row=current[0];return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">الحساب مرتبط بالفعل بعملية مفتوحة أخرى: '+esc(row.session.name||'عملية')+' · '+esc(row.session.operation_code||'')+'؛ لا يمكن إسناده إلى عملية ثانية.</p></section>';}
+  if(current.length){
+   const row=current[0];
+   return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لهذا المشروع. الحساب مشغول حالياً بعملية أخرى: <b>'+esc(row.session.name||'عملية')+'</b> · '+esc(row.session.operation_code||'')+'؛ لا يمكن إسناده إلى عملية ثانية.</p></section>';
+  }
   const account=(state.allAccounts||[]).find(row=>row.user_id===member.user_id);
-  if(account&&account.status!=='active')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة الحساب: موقوف. أعد تفعيل الحساب قبل إسناده إلى عملية.</p></section>';
-  if(member.status==='paused')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة العضوية: موقوفة في هذا المشروع. أعد تفعيل العضوية قبل الإسناد.</p></section>';
-  if(member.status!=='active')return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">العضوية موقوفة في هذا المشروع. أعد تفعيلها قبل الإسناد.</p></section>';
+  if(account&&account.status!=='active')return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية. الحساب موقوف؛ أعد تفعيله قبل الإسناد.</p></section>';
+  if(member.status==='paused')return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية. العضوية موقوفة في هذا المشروع؛ أعد تفعيلها قبل الإسناد.</p></section>';
+  if(member.status!=='active')return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية. العضوية غير نشطة في هذا المشروع.</p></section>';
   const isSupervisor=memberHasSupervisorRole(member),isCounter=memberHasCounterRole(member);
-  if(!isSupervisor&&!isCounter)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">غير مؤهل: يلزم دور مشرف جرد بصلاحياته الكاملة، أو دور مسؤول جرد يتيح تطبيق العد وتسجيل الكميات.</p></section>';
-  if(!memberHasOperationAvailability(member))return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">حالة الحساب: نشط. الإتاحة: مشغول بإسناد أو مهمة جرد مفتوحة؛ لا يمكن إسناده إلى عملية ثانية.</p></section>';
-  if(isSupervisor&&!canManageSupervisor||isCounter&&!canManageCounter)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">لا تملك صلاحية إدارة إسناد هذا الدور في المشروع.</p></section>';
+  if(!isSupervisor&&!isCounter)return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية. غير مؤهل: يلزم دور مشرف جرد بصلاحياته الكاملة، أو دور عداد يتيح تطبيق العد وتسجيل الكميات.</p></section>';
+  if(!memberHasOperationAvailability(member))return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية في هذا المشروع، لكن الحساب مشغول بإسناد أو مهمة جرد مفتوحة أخرى.</p></section>';
+  if(isSupervisor&&!canManageSupervisor||isCounter&&!canManageCounter)return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية. لا تملك صلاحية إدارة إسناد هذا الدور في المشروع.</p></section>';
   const operations=(state.allSessions||[]).filter(session=>session.project_id===member.project_id&&OPEN_OPERATION_STATES.has(session.status)&&(!isSupervisor||!session.supervisor_member_id)).sort((a,b)=>String(a.name||'').localeCompare(String(b.name||''),'ar',{numeric:true,sensitivity:'base'}));
-  if(!operations.length)return '<section class="cf-user-manage-section"><h4>إتاحة الإسناد</h4><p class="muted">لا توجد عمليات مفتوحة في هذا المشروع يمكن الإسناد إليها.</p></section>';
-  const label=isSupervisor?'إسناد مشرف الجرد':'إسناد مسؤول الجرد';
-  return '<section class="cf-user-manage-section"><h4>'+label+'</h4><div class="cf-user-manage-action-row"><select class="swal2-select" data-member-operation-select="'+esc(member.id)+'"><option value="">اختر العملية</option>'+operations.map(session=>'<option value="'+esc(session.id)+'">'+esc(session.name)+' · '+esc(statusName(session.status))+'</option>').join('')+'</select><button type="button" class="soft" data-manage-action="assign-operation" data-member-id="'+esc(member.id)+'">إسناد</button></div></section>';
+  if(!operations.length)return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية. لا توجد عمليات قابلة للإسناد في هذا المشروع.</p></section>';
+  const buttonLabel=isSupervisor?'تعيين كمشرف':'إضافة كعداد';
+  return '<section class="cf-user-manage-section">'+heading+'<p class="muted">غير مسند لأي عملية.</p><div class="cf-user-manage-action-row"><label class="muted" for="memberOperationSelect_'+esc(member.id)+'">اختر العملية</label><select id="memberOperationSelect_'+esc(member.id)+'" class="swal2-select" data-member-operation-select="'+esc(member.id)+'"><option value="">اختر العملية</option>'+operations.map(session=>'<option value="'+esc(session.id)+'">'+esc(session.name)+' · '+esc(statusName(session.status))+'</option>').join('')+'</select><button type="button" class="soft" data-manage-action="assign-operation" data-member-id="'+esc(member.id)+'">'+buttonLabel+'</button></div></section>';
  }
  async function assignUserMembershipToOperation(memberId,sessionId){
   const member=(state.allMembers||[]).find(row=>row.id===memberId),session=(state.allSessions||[]).find(row=>row.id===sessionId);
@@ -1793,30 +1797,35 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   if(member.status!=='active'||getAccountOpenOperationAssignments(member.user_id).length||!memberHasOperationAvailability(member))throw new Error('ACCOUNT_OR_MEMBERSHIP_NOT_AVAILABLE');
   if(memberHasSupervisorRole(member)){
    if(!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_PERMISSION_REQUIRED');
-   const {error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:member.id});if(error)throw error;notify('تم إسناد مشرف الجرد إلى العملية.');
+   const {data,error}=await db.rpc('count_ensure_membership_and_set_supervisor',{p_session_id:session.id,p_user_id:member.user_id});
+   if(error)throw error;
+   if(!data||data.updated===false||(!data.supervisor_member_id&&!data.member_id))throw new Error('ATOMIC_SUPERVISOR_ASSIGNMENT_NOT_CONFIRMED');
+   notify('تم تعيين المشرف للعملية بنجاح.');
   }else if(memberHasCounterRole(member)){
    if(!operationEditCanAssignTeam(session.project_id))throw new Error('COUNTER_ASSIGNMENT_PERMISSION_REQUIRED');
-   const {error}=await db.rpc('count_assign_member_to_session',{p_session_id:session.id,p_member_id:member.id});if(error)throw error;notify('تم إسناد مسؤول الجرد إلى العملية.');
+   const {data,error}=await db.rpc('count_ensure_membership_and_assign_member',{p_session_id:session.id,p_user_id:member.user_id});
+   if(error)throw error;
+   if(!data||!data.member_id||!data.assignment_id)throw new Error('ATOMIC_COUNTER_ASSIGNMENT_NOT_CONFIRMED');
+   notify('تمت إضافة العداد إلى العملية بنجاح.');
   }else throw new Error('MEMBER_ROLE_OR_ACCOUNT_AVAILABILITY_INVALID');
   await loadGlobalOperations();
  }
- async function removeUserMembershipFromOperation(memberId,sessionId,locationId=null){
+ async function removeUserMembershipFromOperation(memberId,sessionId){
   const member=(state.allMembers||[]).find(row=>row.id===memberId),session=(state.allSessions||[]).find(row=>row.id===sessionId);
   if(!member||!session||member.project_id!==session.project_id||!OPEN_OPERATION_STATES.has(session.status))throw new Error('OPEN_OPERATION_ASSIGNMENT_NOT_FOUND');
-  if(!await confirmAction('سيتم إزالة إسناد '+(member.display_name||member.username||'العضو')+' من العملية مع الاحتفاظ بسجل العد. متابعة؟',{title:'إزالة إسناد العملية',confirmText:'إزالة الإسناد'}))return;
+  if(!await confirmAction('سيتم إزالة إسناد '+(member.display_name||member.username||'العضو')+' من العملية مع الاحتفاظ بتاريخ الإسناد وسجلات العد. متابعة؟',{title:'إزالة إسناد العملية',confirmText:'إزالة الإسناد'}))return;
   if(session.supervisor_member_id===member.id){
    if(!canSetOperationSupervisor(session.project_id))throw new Error('SUPERVISOR_ASSIGNMENT_PERMISSION_REQUIRED');
-   const {error}=await db.rpc('count_set_session_supervisor',{p_session_id:session.id,p_supervisor_member_id:null});if(error)throw error;notify('تم إلغاء إسناد المشرف مع الاحتفاظ بتاريخ العملية.');
+   const {data,error}=await db.rpc('count_remove_session_supervisor',{p_session_id:session.id});
+   if(error)throw error;
+   if(!data||(!data.removed&&!data.already_unassigned))throw new Error('SUPERVISOR_REMOVAL_NOT_CONFIRMED');
+   notify('تمت إزالة المشرف وتسجيل حدث الإزالة مع الاحتفاظ بتاريخ العملية.');
   }else{
    if(!operationEditCanAssignTeam(session.project_id))throw new Error('COUNTER_ASSIGNMENT_PERMISSION_REQUIRED');
-   const assignments=(state.allAssignments||[]).filter(row=>row.session_id===session.id&&row.member_id===member.id&&['assigned','active'].includes(row.status));
-   if(!assignments.length)throw new Error('ACTIVE_ASSIGNMENT_NOT_FOUND');
-   const locations=[...new Set(assignments.map(row=>row.location_id||null))];
-   for(const assignedLocationId of locations){
-    const {error}=await db.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:member.id,p_location_id:assignedLocationId,p_action:'remove',p_replacement_member_id:null});
-    if(error)throw error;
-   }
-   notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');
+   const {data,error}=await db.rpc('count_remove_member_from_session',{p_session_id:session.id,p_member_id:member.id});
+   if(error)throw error;
+   if(!data||data.removed!==true||Number(data.removed_assignment_count||0)<1)throw new Error('COUNTER_REMOVAL_NOT_CONFIRMED');
+   notify('تمت إزالة العداد من العملية وتسجيل الحدث مع الاحتفاظ بسجلات العد.');
   }
   await loadGlobalOperations();
  }
@@ -1968,7 +1977,8 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
     const assignment=assignments.find(row=>row.project_id===member.project_id)||{};
     const canManage=!isSelf;
     const memberActions=canManage?'<div class="cf-user-manage-membership-actions"><button type="button" class="soft" data-manage-action="member-status" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">'+(member.status==='active'?'إيقاف العضوية':'إعادة تفعيل')+'</button><button type="button" class="soft" data-manage-action="reset-member-password" data-member-id="'+esc(member.id)+'">كلمة المرور</button><button type="button" class="danger" data-manage-action="release-from-operations" data-member-id="'+esc(member.id)+'" data-project-id="'+esc(member.project_id)+'">تحرير من العمليات</button></div>':'<span class="muted">'+(member.status==='removed'?'حالة عضوية غير صالحة':'لا تتوفر إجراءات على هذه العضوية')+'</span>';
-    return '<section class="cf-user-manage-membership"><div><b>'+esc(project?.name||assignment.project_name||'مشروع')+'</b><span class="sub">'+esc(project?.code||assignment.project_code||'')+' · '+esc(member.role_name||roleName(member.role,member.role_id))+' · '+esc(membershipStatusName(member.status))+' · '+Number(assignment.operation_count||0)+' عملية</span></div>'+memberActions+renderUserMembershipOperationControls(member)+'</section>';
+    const membershipLabel=member.status==='active'?'نشطة':member.status==='paused'?'موقوفة':'غير محددة';
+    return '<section class="cf-user-manage-membership"><div><b>'+esc(project?.name||assignment.project_name||'مشروع')+'</b><span class="sub">'+esc(project?.code||assignment.project_code||'')+' · '+esc(member.role_name||roleName(member.role,member.role_id))+' · حالة العضوية: '+membershipLabel+' · إجمالي عمليات المشروع: '+Number(assignment.operation_count||0)+'</span></div>'+memberActions+renderUserMembershipOperationControls(member)+'</section>';
    }).join(''):'<p class="muted">لا توجد عضويات مشاريع مرتبطة بهذا الحساب.</p>';
    const accountActions=account.missingAccountProfile?'<p class="muted">هذه الهوية لديها عضويات تشغيلية ظاهرة، لكن ملف الحساب غير موجود في دليل الحسابات. يمكنك إدارة الإسناد من العضوية دون إنشاء حساب أو تغيير هويتها.</p>':!isSelf?'<div class="cf-user-manage-action-row"><button type="button" class="soft" data-manage-action="edit-account-name">تعديل الاسم</button><button type="button" class="soft" data-manage-action="attach-project">ربط بمشروع</button><button type="button" class="soft" data-manage-action="reset-account-password">كلمة المرور</button><button type="button" class="'+(account.status==='active'?'danger':'soft')+'" data-manage-action="account-status">'+(account.status==='active'?'إيقاف الحساب':'إعادة تفعيل')+'</button></div>':'<p class="muted">هذا هو حساب مالك المنصة؛ بياناته الحساسة محمية من التعديل من دليل المستخدمين.</p>';
    title='إدارة المستخدم';
