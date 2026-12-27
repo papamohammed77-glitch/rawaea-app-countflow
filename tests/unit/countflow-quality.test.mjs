@@ -5504,7 +5504,7 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
 
   assert.match(supervisor, /async function loadSupervisorTab\(tab=activeSupervisorTab\(\)\)/);
   assert.match(supervisor, /if\(tab==='team'\)\{\s*assignmentRows=\[\];[\s\S]*?\$\('assignMember'\)\.disabled=true;[\s\S]*?\$\('assignTask'\)\.disabled=true/);
-    assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_project_count_capable_members[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadShelfImages\(\),loadPendingIntakes\(\),loadUnknownCountEntries\(\)/);
+    assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_mission_team_candidates[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadShelfImages\(\),loadUnknownCountEntries\(\)/);
   assert.match(supervisor, /if\(tab==='kpis'\)\{await Promise\.all\(\[loadMembers\(\),loadLive\(\),loadKpis\(\),loadAlerts\(\)\]\);return\}/);
   assert.match(supervisor, /const setText=\(id,value\)=>\{const element=\$\(id\);if\(element\)element\.textContent=value\}/);
   assert.match(supervisor, /const progressBar=\$\('progressBar'\);if\(progressBar\)progressBar\.style\.width/);
@@ -5522,9 +5522,10 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.match(supervisor, /count_rotate_session_member/);
   assert.match(supervisor, /canAssign=canEdit&&countCapableMembers\.length>0/);
   assert.match(supervisor, /assignmentLocationOptionLabel\(location,locationById\)/);
-  assert.match(supervisor, /countCapableMembers\.some\(candidate=>String\(candidate\.id\)===String\(memberId\)\)/);
-  assert.match(supervisor, /لا يوجد مندوبون متاحون للإسناد/);
-  assert.match(supervisor, /count_pending_intakes/);
+  assert.match(supervisor, /countCapableMembers\.some\(candidate=>String\(candidate\.user_id\)===String\(userId\)\)/);
+  assert.match(supervisor, /لا يوجد عدّاد نشط متاح للإسناد/);
+  assert.match(supervisor, /legacy — Owner decision — system-private/);
+  assert.doesNotMatch(supervisor,/\.from\(['"]count_pending_intakes|\.from\(['"]count_pending_intake_resolutions|loadPendingIntakes/);
   assert.match(supervisor, /count_entries/);
   assert.doesNotMatch(supervisor, /سجلات مجهولة من المسار السابق/,
     "Internal legacy-path explanation must not be shown to supervisors.");
