@@ -1447,15 +1447,15 @@ async function expectCounterLoggedIn(page: Page, timeout = 15000) {
   }
 }
 
-async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none", accountRoleAccess = false, accountStatus: "active" | "paused" = "active") {
+async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "error" | "transient-error" = "none", accountRoleAccess = false, accountStatus: "active" | "paused" = "active", accountStatusLookupError = false) {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
     body: "window.supabase={createClient:function(){return window.__countflowNoMembershipDb;}};",
   }));
   await page.route("**/countflow-sw.js", route => route.abort());
-  await page.addInitScript((options: { membershipMode: "none" | "error" | "transient-error"; accountRoleAccess: boolean; accountStatus: "active" | "paused" }) => {
-    const { membershipMode, accountRoleAccess, accountStatus } = options;
+  await page.addInitScript((options: { membershipMode: "none" | "error" | "transient-error"; accountRoleAccess: boolean; accountStatus: "active" | "paused"; accountStatusLookupError: boolean }) => {
+    const { membershipMode, accountRoleAccess, accountStatus, accountStatusLookupError } = options;
     const user = {
       id: "qa-no-membership-user",
       email: "qa.unlinked@example.invalid",
@@ -1471,14 +1471,15 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
         "lt", "lte", "is", "in", "not", "or", "filter", "order", "range", "limit",
         "match", "contains", "overlaps", "textSearch",
       ]) builder[method] = () => builder;
-      builder.maybeSingle = async () => ({ data: table === "count_user_accounts" ? { status: accountStatus } : null, error: null });
-      builder.single = async () => ({ data: table === "count_user_accounts" ? { status: accountStatus } : null, error: null });
+      builder.maybeSingle = async () => ({ data: table === "count_user_accounts" && !accountStatusLookupError ? { status: accountStatus } : null, error: table === "count_user_accounts" && accountStatusLookupError ? { message: "Simulated account status lookup failure" } : null });
+      builder.single = async () => ({ data: table === "count_user_accounts" && !accountStatusLookupError ? { status: accountStatus } : null, error: table === "count_user_accounts" && accountStatusLookupError ? { message: "Simulated account status lookup failure" } : null });
       builder.then = (resolve: any, reject: any) => Promise.resolve({ data: [], error: null, count: 0 }).then(resolve, reject);
       return builder;
     };
     const db: any = {
       auth: {
         getSession: async () => ({ data: { session: authSession }, error: null }),
+        getUser: async () => ({ data: { user: authSession?.user || null }, error: null }),
         signInWithPassword: async (credentials: any) => {
           const valid = credentials?.email === user.email && credentials?.password === "qa-unlinked-password";
           authSession = valid ? { access_token: "qa-unlinked-token", user } : null;
@@ -1518,7 +1519,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
     };
     (window as any).__countflowNoMembershipDb = db;
     (window as any).__countflowNoMembershipState = state;
-  }, { membershipMode, accountRoleAccess, accountStatus });
+  }, { membershipMode, accountRoleAccess, accountStatus, accountStatusLookupError });
 }
 
 async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active", accountStatus: "active" | "paused" = "active") {
@@ -1992,6 +1993,51 @@ test("Supervisor falls back to the secondary Supabase CDN when the primary scrip
   await expect(page.locator("#login")).toBeVisible();
   await expect(page.locator("#loginBtn")).toBeEnabled();
   await expect(page.locator("#loginError")).toBeEmpty();
+});
+
+test("Admin opens an empty account workspace for an active account without membership", async ({ page }) => {
+  await installMockNoMembershipApp(page);
+  await page.goto("/countflow-admin.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+
+  await expect(page.locator("#loginView")).toBeHidden();
+  await expect(page.locator("#appView")).toBeVisible();
+  await expect(page.locator("#accountNoAssignment")).toBeVisible();
+  await expect(page.locator("#adminWorkspaceLayout")).toBeHidden();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
+});
+
+test("Admin blocks a paused account before loading any project membership", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none", false, "paused");
+  await page.goto("/countflow-admin.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+
+  await expect(page.locator("#loginError")).toContainText("هذا الحساب موقوف");
+  await expect(page.locator("#appView")).toBeHidden();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(false);
+  expect(state.signOutCount).toBe(1);
+  expect(state.membershipCalls).toHaveLength(0);
+});
+
+test("Admin fails closed when account status cannot be verified", async ({ page }) => {
+  await installMockNoMembershipApp(page, "none", false, "active", true);
+  await page.goto("/countflow-admin.html");
+  await page.locator("#email").fill("qa.unlinked@example.invalid");
+  await page.locator("#password").fill("qa-unlinked-password");
+  await page.locator("#loginBtn").click();
+
+  await expect(page.locator("#loginError")).toContainText("تعذر التحقق من حالة الحساب");
+  await expect(page.locator("#appView")).toBeHidden();
+  const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
+  expect(state.sessionActive).toBe(true);
+  expect(state.signOutCount).toBe(0);
 });
 
 test("Supervisor opens an empty workspace for any active account without membership or default role", async ({ page }) => {
