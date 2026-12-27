@@ -481,28 +481,35 @@ function supervisorAssignmentScopesOverlap(leftId,rightId){
  if(!leftId||!rightId)return true;
  return supervisorLocationDescendantOrSelf(leftId,rightId)||supervisorLocationDescendantOrSelf(rightId,leftId);
 }
-function replacementCandidates(memberId,locationId){
- return countCapableMembers.filter(candidate=>candidate.id!==memberId&&!assignmentRows.some(a=>
-  a.member_id===candidate.id&&['assigned','active','paused','done'].includes(a.status)
-  &&supervisorAssignmentScopesOverlap(locationId||null,a.location_id||null)));
+function replacementCandidates(memberId){
+ const current=projectMembers.find(row=>String(row.id)===String(memberId));
+ return countCapableMembers.filter(candidate=>!!candidate.user_id
+  &&String(candidate.user_id)!==String(current?.user_id||''));
 }
 function openRotationModal(memberId,locationId){
  if(!session||!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.',true);
- const current=projectMembers.find(x=>x.id===memberId);rotationContext={memberId,locationId:locationId||null};
- const candidates=replacementCandidates(memberId,locationId),locationById=new Map(locationRows.map(x=>[String(x.id),x])),location=locationById.get(String(locationId||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
- $('rotationMemberMeta').textContent=(current?.display_name||'عضو')+' · '+scope;
- $('replacementMember').innerHTML='<option value="">اختر البديل</option>'+candidates.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name||x.username||'عضو')+'</option>').join('');
+ const current=projectMembers.find(x=>String(x.id)===String(memberId));rotationContext={memberId,locationId:locationId||null};
+ const candidates=replacementCandidates(memberId);
+ const activeScopes=assignmentRows.filter(row=>String(row.member_id)===String(memberId)&&['assigned','active'].includes(row.status));
+ $('rotationMemberMeta').textContent=(current?.display_name||'عضو')+' · جميع نطاقات الإسناد النشطة ('+activeScopes.length+')';
+ $('replacementMember').innerHTML='<option value="">اختر البديل</option>'+candidates.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name||'عضو')+'</option>').join('');
  $('confirmRotation').disabled=!candidates.length;$('rotationModal').classList.remove('hidden');$('rotationModal').setAttribute('aria-hidden','false');$('replacementMember').focus();
 }
 function closeRotationModal(){$('rotationModal').classList.add('hidden');$('rotationModal').setAttribute('aria-hidden','true');rotationContext=null}
-// Pause, resume and replace are server-owned transitions; never delete assignments or append-only count entries from this UI.
+// Pause and resume preserve the current membership; replacement uses the account-first atomic RPC.
  async function runRotation(action){
  if(!session||!rotationContext)return;const replacement=action==='replace'?$('replacementMember').value:null;if(action==='replace'&&!replacement)return toast('اختر العضو البديل.',true);
- const labels={pause:'إراحة العضو مع الاحتفاظ بسجل الإسناد والعد؟',resume:'استئناف إسناد هذا العضو؟',replace:'إراحة العضو الحالي وإسناد البديل إلى النطاق نفسه؟'};
+ const labels={pause:'إراحة العضو مع الاحتفاظ بسجل الإسناد والعد؟',resume:'استئناف إسناد هذا العضو؟',replace:'استبدال العضو في جميع نطاقات إسناده النشطة مع حفظ السجل؟'};
  if(!await confirmSupervisorAction(labels[action]))return;
- const {error}=await sb.rpc('count_rotate_session_member',{p_session_id:session.id,p_member_id:rotationContext.memberId,p_location_id:rotationContext.locationId,p_action:action,p_replacement_member_id:replacement});
- if(error){console.warn('Supervisor rotation failed',error);return toast(friendlyErrorMessage(error),true)}
- closeRotationModal();toast(action==='replace'?'تم تبديل العضو مع حفظ السجل.':action==='pause'?'تمت إراحة العضو.':'تم استئناف الإسناد.');
+ const result=action==='replace'
+  ?await sb.rpc('count_ensure_membership_and_replace_counter',{
+    p_session_id:session.id,p_outgoing_member_id:rotationContext.memberId,p_user_id:replacement,p_location_ids:null
+   })
+  :await sb.rpc('count_rotate_session_member',{
+    p_session_id:session.id,p_member_id:rotationContext.memberId,p_location_id:rotationContext.locationId,p_action:action,p_replacement_member_id:null
+   });
+ if(result.error){console.warn('Supervisor rotation failed',result.error);return toast(friendlyErrorMessage(result.error),true)}
+ closeRotationModal();toast(action==='replace'?'تم تبديل العضو مع حفظ جميع نطاقات الإسناد والسجل.':action==='pause'?'تمت إراحة العضو.':'تم استئناف الإسناد.');
  await loadAssignments();await Promise.all([loadPresence(),loadKpis()]);
 }async function loadProducts(){
  if(!session){$('productTotal').textContent='0';return}
