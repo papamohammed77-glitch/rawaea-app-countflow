@@ -68,13 +68,7 @@ window.CF_SUPABASE_READY=(async function(){
  </div>
  <div class="panel"><b>حضور الفريق والأجهزة والمزامنة</b><div id="teamPulse" class="scroll"></div></div>
  <div class="panel" id="shelfImagesPanel"><div class="row"><b class="grow"><i class="fa-solid fa-camera" aria-hidden="true"></i> صور الأرفف</b><button class="soft" id="refreshShelfImages" type="button">تحديث</button></div><div id="shelfImagesList" class="shelf-images-grid" aria-live="polite"><div class="heat-empty">لا توجد عملية محددة.</div></div></div>
- <div class="panel" id="pendingIntakesPanel" aria-live="polite">
-  <div class="row"><b class="grow"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i> سجلات ميدانية تحتاج استكمال</b><span class="pill" id="pendingIntakeCount">0</span><button class="soft" id="refreshPendingIntakes" type="button">تحديث</button></div>
-  <!-- LEGACY CAPTURE PATH: count_pending_intakes is still resolved by the Control app. Keep this supervisor view read-only until old intake records are migrated/reconciled and every dependency is verified. New Counter unknown entries are stored directly in count_entries. -->
-  <p class="pending-field-note">لن تدخل هذه السجلات الرصيد المعتمد قبل استكمالها من تطبيق المراقبة.</p>
-  <div id="pendingIntakesRows"><div class="heat-empty">اختر عملية لعرض سجلاتها.</div></div>
- </div>
- <section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
+  <section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
 </div>
 <div id="tab-kpis" class="hidden" role="tabpanel" aria-labelledby="tabBtn-kpis" tabindex="0">
  <div class="panel"><b>ملخص المشروع</b><div class="grid" style="margin-top:12px"><div class="stat"><small>أعضاء نشطون</small><b id="activeMembers">0</b></div><div class="stat"><small>أصناف المشروع</small><b id="productTotal">0</b></div><div class="stat"><small>مواقع المشروع</small><b id="locationTotal">0</b></div></div></div>
@@ -107,7 +101,7 @@ window.CF_SUPABASE_READY=(async function(){
   if(button){button.textContent='إعادة المحاولة';button.onclick=()=>location.reload()}
   return;
  }
- const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,supervisorPendingIntakes=[],supervisorPendingResolutions=[],supervisorPendingRequest=0,unknownCountEntriesRequest=0,productVarianceRequest=0,entryDetailSearchTimer=null,entryDetailMembers=[],locationVarianceRequest=0,entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
+ const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,unknownCountEntriesRequest=0,productVarianceRequest=0,entryDetailSearchTimer=null,entryDetailMembers=[],locationVarianceRequest=0,entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
 sb.auth.onAuthStateChange((event)=>{
  if(event!=='SIGNED_OUT')return;
  user=null;member=null;supervisorMemberships=[];projects=[];project=null;session=null;
@@ -276,7 +270,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
    $('assignmentList').innerHTML='<div class="heat-empty">اختر عملية لعرض فريقها.</div>';
    $('membersList').innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';
    $('activeMembers').textContent='0';
-   renderAssignmentLocationOptions();renderPendingIntakes();await loadUnknownCountEntries();
+   renderAssignmentLocationOptions();await loadUnknownCountEntries();
    await loadShelfImages();return;
   }
   await loadMembers();
@@ -286,7 +280,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
    $('assignTask').disabled=true;$('assignLocation').disabled=true;
    $('membersList').innerHTML='<div class="notice">هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان، أما إدارة الفريق فتبقى لدى النظام الأم حتى تعيين مشرف.</div>';
    renderAssignmentLocationOptions();await loadAssignments();
-   await Promise.all([loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return;
+   await Promise.all([loadPresence(),loadShelfImages(),loadUnknownCountEntries()]);return;
   }
   const {data:team,error:teamError}=await sb.rpc('count_mission_team_candidates',{p_session_id:session.id});if(teamError)throw teamError;
   countCapableMembers=(Array.isArray(team)?team:[]).map(candidate=>{
@@ -295,7 +289,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   });
   $('assignMember').innerHTML='<option value="">'+(countCapableMembers.length?'اختر عدّاداً نشطاً من المنصة':'لا يوجد عدّاد نشط متاح للإسناد')+'</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name)+'</option>').join('');
   renderAssignmentLocationOptions();await loadAssignments();
-  await Promise.all([loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return;
+  await Promise.all([loadPresence(),loadShelfImages(),loadUnknownCountEntries()]);return;
  }
  if(tab==='kpis'){await Promise.all([loadMembers(),loadLive(),loadKpis(),loadAlerts()]);return}
 }
@@ -723,48 +717,7 @@ async function loadShelfImages(){
  }catch(error){if(token!==shelfImageRequestToken)return;console.warn('Supervisor shelf images load failed',error);box.innerHTML='<div class="heat-empty">تعذر تحميل صور الأرفف. تحقق من صلاحية القراءة والاتصال ثم أعد المحاولة.</div>'}
 }
 
-function pendingFieldKindLabel(kind){return kind==='site'?'فرع / موقع':kind==='shelf'?'رف':'صنف'}
-function renderPendingIntakes(){
- const box=$('pendingIntakesRows');if(!box)return;
- if(!session){$('pendingIntakeCount').textContent='0';box.innerHTML='<div class="heat-empty">اختر عملية لعرض سجلاتها.</div>';return}
- const rows=supervisorPendingIntakes||[];
- const resolutionMap=new Map((supervisorPendingResolutions||[]).map(row=>[row.intake_id,row]));
- const intakeById=new Map(rows.map(row=>[row.id,row]));
- const duplicateCounts=new Map();
- for(const row of rows){
-  const key=[row.scan_kind,String(row.scan_code||'').trim().toLocaleLowerCase(),
-   row.site_parent_location_id||row.site_location_id||row.site_intake_id||'',
-   row.shelf_location_id||row.shelf_intake_id||''].join('|');
-  duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1);
- }
- const unresolved=rows.filter(row=>!resolutionMap.has(row.id));
- $('pendingIntakeCount').textContent=unresolved.length.toLocaleString('ar-EG');
- if(!rows.length){box.innerHTML='<div class="heat-empty">لا توجد سجلات ميدانية مجهولة لهذه العملية.</div>';return}
- box.innerHTML=rows.map(row=>{
-  const resolution=resolutionMap.get(row.id),resolved=!!resolution;
-  const duplicateKey=[row.scan_kind,String(row.scan_code||'').trim().toLocaleLowerCase(),
-   row.site_parent_location_id||row.site_location_id||row.site_intake_id||'',
-   row.shelf_location_id||row.shelf_intake_id||''].join('|');
-  const duplicateCount=duplicateCounts.get(duplicateKey)||0;
-  const duplicate=duplicateCount>1?'<span class="pending-field-duplicate"><i class="fa-solid fa-copy" aria-hidden="true"></i> مكرر ×'+duplicateCount+'</span>':'';
-  const kind=row.scan_kind==='product'&&row.product_id?'صنف معروف · يحتاج استكمال سياق الموقع':pendingFieldKindLabel(row.scan_kind)+' غير معروف';
-  const siteRow=row.site_intake_id?intakeById.get(row.site_intake_id):null;
-  const shelfRow=row.shelf_intake_id?intakeById.get(row.shelf_intake_id):null;
-  const siteLocationId=row.site_location_id||resolutionMap.get(row.site_intake_id)?.resolved_location_id||(row.scan_kind==='site'?resolution?.resolved_location_id:null);
-  const site=locationRows.find(item=>item.id===siteLocationId)?.name||siteRow?.scan_code||'غير مكتمل';
-  const shelfLocationId=row.shelf_location_id||resolutionMap.get(row.shelf_intake_id)?.resolved_location_id||(row.scan_kind==='shelf'?resolution?.resolved_location_id:null);
-  const shelf=locationRows.find(item=>item.id===shelfLocationId)?.name||shelfRow?.scan_code||(row.scan_kind==='site'?'—':'غير مكتمل');
-  const who=projectMembers.find(item=>item.id===row.member_id);
-  const memberName=who?.display_name||who?.username||row.member_id||'—';
-  const time=row.counted_at||row.created_at;
-  const stamp=time?new Date(time).toLocaleString('ar-EG'):'—';
-  const quantity=row.scan_kind==='product'?(row.quantity??'—'):'—';
-  const status=resolved?(resolution.count_entry_id?'معتمد · أضيف إلى سجل العد':'تم ربط الكيان'):'معلق · بانتظار المراجع';
-  const approvedUnit=resolved&&resolution.approved_unit?' · وحدة الاعتماد: '+esc(resolution.approved_unit):'';
-  return '<article class="pending-field-card '+(resolved?'is-resolved':'')+'"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(kind)+'</b><span>'+duplicate+'<span class="pending-field-state">'+esc(status)+'</span></span></div><div class="pending-field-code">الباركود: '+esc(row.scan_code||'—')+'</div><div class="pending-field-meta"><span>الكمية: '+esc(quantity)+'</span><span>الوحدة الميدانية: '+esc(row.unit||'—')+'</span><span>العداد: '+esc(memberName)+'</span><span>الجهاز: '+esc(row.device_id||'—')+'</span><span>التوقيت: '+esc(stamp)+'</span></div><div class="pending-field-meta"><span>الموقع: '+esc(site)+'</span><span>الرف: '+esc(shelf)+'</span>'+approvedUnit+'</div></article>';
- }).join('');
-}
-
+// legacy — Owner decision — system-private: Supervisor must not read or render count_pending_intakes or count_pending_intake_resolutions.
 async function loadUnknownCountEntries(){
  const panel=document.getElementById('unknownCountEntriesPanel');
  const rowsEl=document.getElementById('unknownCountEntriesRows');
@@ -824,35 +777,6 @@ async function loadUnknownCountEntries(){
   rowsEl.innerHTML='<div class="muted" role="status">تعذر تحميل سجلات الجرد غير المعروفة. أعد التحديث؛ لم يتم تغيير أي سجل.</div>';
  }
 }
-async function loadPendingIntakes(){
- const token=++supervisorPendingRequest,sessionId=session?.id||null,projectId=project?.id||null;
- if(!sessionId||!projectId){supervisorPendingIntakes=[];supervisorPendingResolutions=[];renderPendingIntakes();return}
- const box=$('pendingIntakesRows');if(box)box.innerHTML='<div class="heat-empty">جارٍ تحميل السجلات الميدانية…</div>';
- try{
-  const {data,error}=await sb.from('count_pending_intakes')
-   .select('id,project_id,session_id,member_id,device_id,scan_kind,scan_code,site_parent_location_id,site_location_id,site_intake_id,shelf_location_id,shelf_intake_id,product_id,quantity,unit,counted_at,created_at')
-   .eq('project_id',projectId).eq('session_id',sessionId).order('created_at',{ascending:false}).limit(500);
-  if(error)throw error;
-  const rows=data||[],ids=rows.map(row=>row.id);let resolutions=[];
-  if(ids.length){
-   const response=await sb.from('count_pending_intake_resolutions')
-    .select('intake_id,resolved_location_id,resolved_product_id,count_entry_id,approved_unit,resolved_at')
-    .in('intake_id',ids);
-   if(response.error)throw response.error;resolutions=response.data||[];
-  }
-  if(token!==supervisorPendingRequest||session?.id!==sessionId||project?.id!==projectId)return;
-  supervisorPendingIntakes=rows;supervisorPendingResolutions=resolutions;renderPendingIntakes();
- }catch(error){
-  if(token!==supervisorPendingRequest)return;
-  console.warn('[CountFlow Supervisor] pending intake read failed:',error);
-  supervisorPendingIntakes=[];supervisorPendingResolutions=[];
-  if(box)box.innerHTML='<div class="heat-empty">تعذر تحميل السجلات الميدانية. تحقق من صلاحية عرض الفريق والاتصال ثم أعد المحاولة.</div>';
-  $('pendingIntakeCount').textContent='—';
- }
-}
-
- await loadUnknownCountEntries();
-
 async function loadLive(){
  const setText=(id,value)=>{const element=$(id);if(element)element.textContent=value};
  if(!session){
@@ -1236,7 +1160,7 @@ function handleBroadcast(msg){
  if(table==='count_entries'&&entryDetailState.productId&&row?.product_id===entryDetailState.productId&&!$('entryDetailModal').classList.contains('hidden')){
   entryDetailState.busy=false;loadEntryDetailPage(true);
  }
- if(['count_entries','count_presence','count_alerts','count_sessions','count_members','count_assignments','count_devices','count_session_teams','count_session_team_members','count_team_members','count_pending_intakes','count_pending_intake_resolutions'].includes(table))refreshCockpitAuthoritatively();
+ if(['count_entries','count_presence','count_alerts','count_sessions','count_members','count_assignments','count_devices','count_session_teams','count_session_team_members','count_team_members'].includes(table))refreshCockpitAuthoritatively();
  else if(table==='count_locations')loadLocations();
  else refreshCockpit();
 }
@@ -1326,7 +1250,7 @@ $('entryDetailLocation').onchange=()=>{entryDetailState.locationId=$('entryDetai
 $('entryDetailMember').onchange=()=>{entryDetailState.memberId=$('entryDetailMember').value;entryDetailState.page=0;loadEntryDetailPage()};
 $('entryDetailSearch').oninput=()=>{entryDetailState.search=$('entryDetailSearch').value;entryDetailState.page=0;clearTimeout(entryDetailSearchTimer);entryDetailSearchTimer=setTimeout(()=>loadEntryDetailPage(),250)};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails()});
-$('refreshToday').onclick=async()=>{const button=$('refreshToday');button.disabled=true;try{await refreshCockpitAuthoritatively();if(activeSupervisorTab()==='today')toast('تم تحديث عمليات اليوم والتغطية.')}finally{button.disabled=false}};$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshPendingIntakes').onclick=loadPendingIntakes;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
+$('refreshToday').onclick=async()=>{const button=$('refreshToday');button.disabled=true;try{await refreshCockpitAuthoritatively();if(activeSupervisorTab()==='today')toast('تم تحديث عمليات اليوم والتغطية.')}finally{button.disabled=false}};$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
 async function fetchAllRows(table,columns,filters=[],orderColumns=['id']){
  const maxRows=200000,pageSize=1000,inBatchSize=200,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];
  const largeInIndex=filters.findIndex(filter=>filter.op==='in'&&Array.isArray(filter.value)&&new Set(filter.value).size>inBatchSize);
