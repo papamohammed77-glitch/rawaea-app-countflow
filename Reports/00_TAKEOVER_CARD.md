@@ -1,21 +1,25 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.3 — READ THIS FIRST before any task.
+**Version:** 3.4 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
 ---
 
-## 0. G13-FIX — LIVE STATE (2026-12-27)
-- **LAST LVE:** G13-FIX — Users Modal assignment to operation for Supervisor/Counter + accurate labels.
-- **CODE / TEST HEAD:** `264d198b80e0f45ade9cfac9d6495fddb86ccf46`; Admin implementation `780e3806251858ac5a7fb6403523c1d5eb6d1c61`. `main` only.
-- **G12 BASELINE:** unchanged — account status alone gates app access; account-first create; empty workspace without assignment; atomic G12 assignment and audited removal; account, membership and availability remain separate.
-- **USERS MODAL:** explicit `إسناد لعملية`; Supervisor → `count_ensure_membership_and_set_supervisor(p_session_id,p_user_id)`; Counter → `count_ensure_membership_and_assign_member(p_session_id,p_user_id)`; removal → `count_remove_session_supervisor` / `count_remove_member_from_session`. No legacy assignment RPC in this Users path.
-- **MEMBERSHIP ≠ ASSIGNMENT:** `ربط بمشروع` creates project membership only. Labels separate membership state, project operation count (from `count_sessions`), and actual assigned operations. Unassigned and no-eligible-operation states are explicit.
-- **GUARDS:** account active, membership active, eligible role/permissions, project scope, open-operation status and global availability; existing G10/G12 guards remain. Operations Edit unchanged.
-- **STAGING QA:** rollback-only G13 SQL passed: membership-only prestate; Supervisor + two Counter assignment; three audited removals; accounts/memberships stay active; availability restored; reassignment without duplicates. Post-rollback QA accounts/members/sessions/assignments/entries/audit = 0.
-- **CI:** Quality Gate PASS (359/359 Unit/Source; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality PASS (359/359; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry). G13 and QA_F2 passed in both.
-- **NEXT STEP:** Owner CLICK_OK on deployed UI. Real credential-backed Auth browser acceptance / manual Owner click remains UNKNOWN; E2E uses mocked Supabase.
-- **REPORT:** `Reports/TASK_G13_FIX_USERS_ASSIGN_REPORT.md`.
-- **SCOPE:** no schema/RLS/index/trigger changes, no new tables; Items/Clients/P1 duplicate-barcode/D-01–D-04/Counter app unchanged.
+## 0. G14-FIX — LIVE STATE (2026-12-27)
+- **LAST LVE:** G14-FIX — Counter add + edit/replace from both Operations Edit and Users modal.
+- **APP / TEST HEAD:** `6501f8b55db7e7c126cc9178dae344b611f6b18f`. main only.
+- **G12/G13 BASELINE:** unchanged — account status gates app access; account-first create; membership ≠ operation assignment; atomic assignment and audited removal.
+- **COUNTER ADD:** both tabs use `count_ensure_membership_and_assign_member(p_session_id,p_user_id)`; add remains a one-transaction membership + operation assignment.
+- **COUNTER EDIT:** both tabs show `تعديل العداد` and call one shared helper → `count_ensure_membership_and_replace_counter(p_session_id,p_outgoing_member_id,p_user_id,p_location_ids)`. Server replaces all assigned location slices atomically and logs `operation.counter.replaced`.
+- **COUNTER REMOVE:** existing audited remove RPC preserves paused assignment history, removal snapshots and account/member active state.
+- **CANDIDATES:** active Counter role/permissions, project scope and global availability required. Replacement candidate history must match the outgoing location scopes; stale paused history in an overlapping different scope is filtered. This replacement-only filter does not block add.
+- **STAGING QA:** rollback-only test created two child sites inside the operation branch, replaced Counter A by fresh Counter C across both, verified audit and removal/reassignment, then ROLLBACK. Post-rollback QA accounts/members/sessions/locations/assignments/entries/audit = 0.
+- **CI:** Quality Gate run `52128944547` PASS (360/360 Unit/Source; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality run `52128924302` PASS (360/360; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry) on identical app + E2E file SHAs. Exact-head Counter Quality run `52128944603` attempt 1 failed on unrelated UI tests; attempt 2 still running after Unit/Source PASS — check final result before marking this run PASS.
+- **LIVE ACCOUNT:** `countflow-supervisor1@rawaea.com` not modified; active account/member, planned operation remains unassigned and available.
+- **NEXT STEP:** Owner CLICK_OK on deployed Admin UI. Credential-backed login/manual authenticated Owner click is not claimed.
+- **REPORT:** `Reports/TASK_G14_FIX_COUNTER_ASSIGNMENT_BOTH_TABS_REPORT.md`.
+- **SCOPE:** no schema/RLS/ACL/index/trigger changes or new tables; Items/Clients/Counter app/P1 duplicate-barcode/D-01–D-04 unchanged.
+---
+
 ---
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
