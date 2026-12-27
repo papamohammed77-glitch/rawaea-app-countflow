@@ -278,8 +278,9 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   if(!canManageSelectedSession){
    $('assignMember').innerHTML='<option value="">العملية بلا مشرف مسند</option>';$('assignMember').disabled=true;
    $('assignTask').disabled=true;$('assignLocation').disabled=true;
-   $('membersList').innerHTML='<div class="notice">هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان، أما إدارة الفريق فتبقى لدى النظام الأم حتى تعيين مشرف.</div>';
    renderAssignmentLocationOptions();await loadAssignments();
+   // loadAssignments renders the roster; restore the read-only explanation after that render.
+   $('membersList').innerHTML='<div class="notice">هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان، أما إدارة الفريق فتبقى لدى النظام الأم حتى تعيين مشرف.</div>';
    await Promise.all([loadPresence(),loadShelfImages(),loadUnknownCountEntries()]);return;
   }
   const {data:team,error:teamError}=await sb.rpc('count_mission_team_candidates',{p_session_id:session.id});if(teamError)throw teamError;
