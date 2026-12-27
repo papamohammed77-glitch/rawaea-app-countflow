@@ -24,15 +24,15 @@ async function installMockOwnerSession(page: Page, isOwner = true) {
       user_metadata: {},
     };
     const result = { data: [], error: null, count: 0 };
-    const query = () => {
+    const query = (singleData: any = null) => {
       const builder: any = {};
       for (const method of [
         "select", "insert", "upsert", "update", "delete", "eq", "neq", "gt", "gte",
         "lt", "lte", "is", "in", "not", "or", "filter", "order", "range", "limit",
         "match", "contains", "overlaps", "textSearch",
       ]) builder[method] = () => builder;
-      builder.maybeSingle = async () => ({ data: null, error: null });
-      builder.single = async () => ({ data: null, error: null });
+      builder.maybeSingle = async () => ({ data: singleData, error: null });
+      builder.single = async () => ({ data: singleData, error: null });
       builder.then = (resolve: any, reject: any) => Promise.resolve(result).then(resolve, reject);
       return builder;
     };
@@ -53,7 +53,9 @@ async function installMockOwnerSession(page: Page, isOwner = true) {
         onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
         signOut: async () => ({ error: null }),
       },
-      from: () => query(),
+      from: (table: string) => query(table === "count_user_accounts" ? {
+        user_id: user.id, status: "active", default_role_id: "mock-supervisor-role",
+      } : null),
       rpc: async (name: string) => {
         if (name === "count_is_platform_owner") return { data: ownerFlag, error: null };
         if (name === "count_my_project_admin_memberships" && !ownerFlag) return { data: [{
@@ -150,13 +152,33 @@ async function installMockOwnerPermissionWorkspace(page: Page) {
       }), error: null };
       if (name === "count_user_directory") return { data: state.tables.count_user_accounts.map((account: any) => {
         const role = state.tables.count_roles.find((item: any) => item.id === account.default_role_id);
-        return {
-          user_id: account.user_id, email: account.email, display_name: account.display_name,
+        const rolePermissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id === account.default_role_id).map((grant: any) => grant.permission_code);
+        const memberIds = state.tables.count_members.filter((member: any) => member.user_id === account.user_id).map((member: any) => member.id);
+        const openStatuses = ["planned","active","paused","review"];
+        const busyByCounter = state.tables.count_assignments.some((assignment: any) => memberIds.includes(assignment.member_id)
+          && ["assigned","active"].includes(assignment.status)
+          && openStatuses.includes(state.tables.count_sessions.find((session: any) => session.id === assignment.session_id)?.status));
+        const busyBySupervisor = state.tables.count_sessions.some((session: any) => openStatuses.includes(session.status)
+          && memberIds.includes(session.supervisor_member_id));
+        const busyByRecount = (state.tables.count_recount_tasks || []).some((task: any) => memberIds.includes(task.assigned_member_id)
+          && ["assigned","in_progress","escalated"].includes(task.status)
+          && openStatuses.includes(state.tables.count_sessions.find((session: any) => session.id === task.session_id)?.status));
+        const applicationPermissions = new Set<string>(Array.isArray(account.application_permissions) ? account.application_permissions : rolePermissions);
+        applicationPermissions.delete("count.operation.assignable");
+        if (account.status === "active" && !busyByCounter && !busyBySupervisor && !busyByRecount) applicationPermissions.add("count.operation.assignable");
+        const projectAssignments = Array.isArray(account.project_assignments) && account.project_assignments.length
+          ? account.project_assignments
+          : state.tables.count_members.filter((member: any) => member.user_id === account.user_id).map((member: any) => {
+            const membershipRole = state.tables.count_roles.find((item: any) => item.id === member.role_id);
+            const permissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code);
+            return { project_id: member.project_id, membership_status: member.status, membership_role_id: member.role_id,
+              membership_role_key: membershipRole?.role_key || member.role, membership_role_name: membershipRole?.name || member.role,
+              application_permissions: permissions, default_role_permissions: permissions };
+          });
+        return { ...account, user_id: account.user_id, email: account.email, display_name: account.display_name,
           role_id: account.default_role_id, role_key: role?.role_key || null, role_name: role?.name || null,
           status: account.status, created_at: account.created_at, updated_at: account.updated_at,
-          application_permissions: state.tables.count_role_permissions.filter((grant: any) => grant.role_id === account.default_role_id).map((grant: any) => grant.permission_code),
-          project_assignments: account.project_assignments || [],
-        };
+          application_permissions: [...applicationPermissions], project_assignments: projectAssignments };
       }), error: null };
       if (name === "count_update_role_permissions" || name === "count_update_system_role_permissions") {
         state.tables.count_role_permissions = state.tables.count_role_permissions.filter((grant: any) => grant.role_id !== args.p_role_id);
@@ -661,6 +683,18 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             { role_id: auditorRole.id, permission_code: "app.counter.access" },
             { role_id: auditorRole.id, permission_code: "count.entry.create" },
           ];
+          for (const memberRow of state.tables.count_members) {
+            if (state.tables.count_user_accounts.some((account: any) => account.user_id === memberRow.user_id)) continue;
+            const grants = state.tables.count_role_permissions.filter((grant: any) => grant.role_id === memberRow.role_id).map((grant: any) => grant.permission_code);
+            state.tables.count_user_accounts.push({
+              user_id: memberRow.user_id, email: memberRow.username + "@example.invalid",
+              display_name: memberRow.display_name, default_role_id: memberRow.role_id,
+              status: memberRow.status === "active" ? "active" : "paused", application_permissions: grants,
+              project_assignments: [{ project_id: memberRow.project_id, membership_status: memberRow.status,
+                membership_role_id: memberRow.role_id, membership_role_key: memberRow.role,
+                membership_role_name: memberRow.role, application_permissions: grants, default_role_permissions: grants }],
+            });
+          }
           state.tables.count_locations = [branch];
           state.tables.count_teams = [team];
           state.tables.count_team_members = [teamMember];
@@ -797,11 +831,19 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           const primary = state.tables.count_members[0];
           const supervisorMembership = {
             id: "00000000-0000-4000-8000-000000000198",
-            user_id: "00000000-0000-4000-8000-000000000197",
+            user_id: "00000000-0000-4000-8000-000000000001",
             project_id: project.id, display_name: "مشرف QA", username: "qa.supervisor",
             role: "supervisor", role_id: "mock-supervisor-role", status: "active",
           };
           state.tables.count_members.push(supervisorMembership);
+          state.tables.count_user_accounts.push({
+            user_id: "00000000-0000-4000-8000-000000000001", email: "owner@rawaea.com",
+            display_name: "مشرف QA", default_role_id: "mock-supervisor-role", status: "active",
+            project_assignments: [{ project_id: project.id, project_name: project.name, project_code: project.code,
+              membership_status: "active", membership_role_id: "mock-supervisor-role", membership_role_key: "supervisor",
+              application_permissions: ["app.supervisor.access","team.manage","operation.read"], operation_count: 1 }],
+            application_permissions: ["app.supervisor.access","team.manage","operation.read"],
+          });
           session.supervisor_member_id = supervisorMembership.id;
           const replacement = {
             id: "00000000-0000-4000-8000-000000000194",
@@ -926,8 +968,8 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           const supervisorBaseRpc = db.rpc.bind(db);
           db.rpc = async (name: string, args: any) => {
             if (name === "count_my_project_app_memberships") return { data: [{
-              id: "00000000-0000-4000-8000-000000000198", project_id: project.id,
-              status: "active", display_name: "مشرف QA",
+              id: "00000000-0000-4000-8000-000000000198", user_id: "00000000-0000-4000-8000-000000000001",
+              project_id: project.id, status: "active", display_name: "مشرف QA",
             }], error: null };
             if (name === "count_project_count_capable_members") return { data: [
               { id: primary.id, display_name: primary.display_name, username: primary.username },
@@ -1829,18 +1871,19 @@ test("Counter enters an empty Today workspace when no active project membership 
   expect(state.signOutCount).toBe(0);
 });
 
-test("Supervisor recovers from a transient membership lookup failure using the existing authenticated session", async ({ page }) => {
+test("Supervisor keeps the authenticated session and opens an empty workspace when membership lookup is unavailable", async ({ page }) => {
   await installMockNoMembershipApp(page, "transient-error");
   await page.goto("/Countflow-supervisor.html");
   await page.locator("#email").fill("qa.unlinked@example.invalid");
   await page.locator("#password").fill("qa-unlinked-password");
   await page.locator("#loginBtn").click();
-  await expect(page.locator("#loginError")).toContainText("تعذر التحقق من عضوية المشرف");
-  await expect(page.locator("#loginLogoutBtn")).toBeVisible();
-  await page.locator("#loginBtn").click();
   await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#app")).toBeVisible();
+  await expect(page.locator("#supervisorNoMembership")).toBeVisible();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator("#loginError")).toBeHidden();
   const state = await page.evaluate(() => (window as any).__countflowNoMembershipState);
-  expect(state.membershipCalls).toHaveLength(2);
+  expect(state.membershipCalls).toHaveLength(1);
   expect(state.signOutCount).toBe(0);
 });
 
@@ -2062,7 +2105,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
     await expect(page.locator("#login")).toBeVisible();
-    await expect(page.locator("#loginError")).toContainText("الحساب متوقف");
+    await expect(page.locator("#loginError")).toContainText("هذا الحساب موقوف");
     await expect(page.locator("#workspace")).toBeHidden();
     const state = await page.evaluate(() => (window as any).__countflowMockAuthState);
     expect(state.sessionActive).toBe(true);
@@ -3021,6 +3064,7 @@ test("CountFlow Control lists unknown field scans and resolves site, shelf and p
     const user = { id: member.user_id, email: "qa.auditor@example.invalid", app_metadata: {}, user_metadata: {} };
     const tables: Record<string, any[]> = {
       count_projects: [project], count_sessions: [session], count_members: [member],
+      count_user_accounts: [{ user_id: member.user_id, status: "active", default_role_id: "qa-auditor-role" }],
       count_locations: [], count_entries: [], count_products: [], count_presence: [], count_devices: [],
       count_alerts: [], count_control_reconciliation_runs: [],
       count_pending_intakes: [
@@ -4391,6 +4435,14 @@ test("Owner creates a new operational account without showing project linking in
     state.tables.count_projects = state.tables.count_projects.filter((project: any) =>
       project.id === "00000000-0000-4000-8000-000000000021"
     );
+    state.tables.count_roles = [{
+      id: "qa-g12-create-counter-role", client_id: null, role_key: "counter",
+      name: "مسؤول جرد QA", description: "", scope: "project", is_system: true, is_active: true,
+    }];
+    state.tables.count_role_permissions = [
+      { role_id: "qa-g12-create-counter-role", permission_code: "app.counter.access" },
+      { role_id: "qa-g12-create-counter-role", permission_code: "count.entry.create" },
+    ];
   });
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -4401,6 +4453,10 @@ test("Owner creates a new operational account without showing project linking in
   await expect(page.locator("#memberCreateProjectField")).toBeHidden();
   await expect(page.locator("#memberCreateProject")).toHaveValue("");
   await expect(page.locator("#memberCreateProjectScope")).toContainText("سيُنشأ الحساب نشطًا");
+  await page.locator("#memberName").fill("QA G12 Active Counter");
+  await page.locator("#memberEmail").fill("qa.g12.active@example.invalid");
+  await page.locator("#memberPassword").fill("QaG12StrongPass123!");
+  await page.locator("#memberRole").selectOption("qa-g12-create-counter-role");
   await expect(page.locator("#memberCreateSubmit")).toBeEnabled();
 });
 
@@ -4760,6 +4816,14 @@ test("monitor-only project member sees the Admin monitoring screen and no sessio
       app_metadata: {},
       user_metadata: {},
     };
+    state.tables.count_user_accounts.push({
+      user_id: monitor.id, email: monitor.email, display_name: "سارة المراقبة",
+      default_role_id: "mock-monitor-role", status: "active",
+      project_assignments: [{ project_id: project.id, membership_status: "active",
+        membership_role_id: "mock-monitor-role", membership_role_key: "monitor",
+        application_permissions: ["app.monitor.access"] }],
+      application_permissions: ["app.monitor.access"],
+    });
     db.auth.getUser = async () => ({ data: { user: monitor }, error: null });
     db.auth.getSession = async () => ({ data: { session: { access_token: "qa-monitor-session", user: monitor } }, error: null });
     const originalRpc = db.rpc.bind(db);
@@ -4839,6 +4903,15 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
     const db = (window as any).__countflowMockDb;
     const originalRpc = db.rpc.bind(db);
     const user = { id: "00000000-0000-4000-8000-000000000197", email: "qa.supervisor@example.invalid", email_confirmed_at: "2026-12-01T00:00:00.000Z", app_metadata: {}, user_metadata: {} };
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_user_accounts.push({
+      user_id: user.id, email: user.email, display_name: "مشرف QA",
+      default_role_id: "mock-supervisor-role", status: "active",
+      project_assignments: [{ project_id: "00000000-0000-4000-8000-000000000131", membership_status: "active",
+        membership_role_id: "mock-supervisor-role", membership_role_key: "supervisor",
+        application_permissions: ["app.supervisor.access","team.manage","operation.read"] }],
+      application_permissions: ["app.supervisor.access","team.manage","operation.read"],
+    });
     db.auth.getSession = async () => ({ data: { session: { access_token: "mock-supervisor-token", user } }, error: null });
     db.auth.getUser = async () => ({ data: { user }, error: null });
     db.rpc = async (name: string, args: any) => {
