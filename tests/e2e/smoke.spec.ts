@@ -493,6 +493,50 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           return { data: { action: args.p_action, count_history_preserved: true }, error: null };
         }
         if (name === "count_is_platform_owner") return { data: true, error: null };
+        if (name === "count_user_directory") {
+          const openStatuses = ["planned","active","paused","review"];
+          const accounts = (state.tables.count_user_accounts || []).filter((account: any) => account.user_id !== "00000000-0000-4000-8000-000000000001");
+          return { data: accounts.map((account: any) => {
+            const defaultRole = state.tables.count_roles.find((role: any) => role.id === account.default_role_id);
+            const memberships = state.tables.count_members.filter((member: any) => member.user_id === account.user_id);
+            const memberIds = memberships.map((member: any) => member.id);
+            const permissions = new Set<string>([
+              ...(state.tables.count_role_permissions.filter((grant: any) => grant.role_id === account.default_role_id).map((grant: any) => grant.permission_code)),
+              ...(memberships.flatMap((member: any) => state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code))),
+            ]);
+            const busyCounter = state.tables.count_assignments.some((assignment: any) => memberIds.includes(assignment.member_id)
+              && ["assigned","active"].includes(assignment.status)
+              && openStatuses.includes(state.tables.count_sessions.find((session: any) => session.id === assignment.session_id)?.status));
+            const busySupervisor = state.tables.count_sessions.some((session: any) => openStatuses.includes(session.status)
+              && memberIds.includes(session.supervisor_member_id));
+            const busyRecount = (state.tables.count_recount_tasks || []).some((task: any) => memberIds.includes(task.assigned_member_id)
+              && ["assigned","in_progress","escalated"].includes(task.status)
+              && openStatuses.includes(state.tables.count_sessions.find((session: any) => session.id === task.session_id)?.status));
+            const eligible = (defaultRole?.role_key === "supervisor"
+              && ["app.supervisor.access","team.manage","operation.read"].every((code: string) => permissions.has(code)))
+              || (defaultRole?.role_key === "counter"
+                && ["app.counter.access","count.entry.create"].every((code: string) => permissions.has(code)))
+              || memberships.some((member: any) => {
+                const role = state.tables.count_roles.find((item: any) => item.id === member.role_id);
+                const grants = new Set(state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code));
+                return (role?.role_key === "supervisor" && ["app.supervisor.access","team.manage","operation.read"].every((code: string) => grants.has(code)))
+                  || (role?.role_key === "counter" && ["app.counter.access","count.entry.create"].every((code: string) => grants.has(code)));
+              });
+            permissions.delete("count.operation.assignable");
+            if (account.status === "active" && eligible && !busyCounter && !busySupervisor && !busyRecount) permissions.add("count.operation.assignable");
+            const projectAssignments = Array.isArray(account.project_assignments) && account.project_assignments.length
+              ? account.project_assignments
+              : memberships.map((member: any) => {
+                const role = state.tables.count_roles.find((item: any) => item.id === member.role_id);
+                const grants = state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code);
+                return { project_id: member.project_id, membership_status: member.status, membership_role_id: member.role_id,
+                  membership_role_key: role?.role_key || member.role, membership_role_name: role?.name || member.role,
+                  application_permissions: grants, default_role_permissions: grants };
+              });
+            return { ...account, role_id: account.default_role_id, role_key: defaultRole?.role_key || null,
+              role_name: defaultRole?.name || null, application_permissions: [...permissions], project_assignments: projectAssignments };
+          }), error: null };
+        }
         if (name === "count_has_client_permission") return { data: true, error: null };
         if (name === "count_upsert_items_chunk") {
           let catalogInserted = 0, catalogMatched = 0, clientInserted = 0, clientUpdated = 0, duplicates = 0, rejected = 0;
@@ -4912,6 +4956,10 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
         application_permissions: ["app.supervisor.access","team.manage","operation.read"] }],
       application_permissions: ["app.supervisor.access","team.manage","operation.read"],
     });
+    const assignedSupervisor = state.tables.count_members.find((member: any) => member.id === "00000000-0000-4000-8000-000000000198");
+    if (assignedSupervisor) assignedSupervisor.user_id = user.id;
+    const assignedSession = state.tables.count_sessions.find((session: any) => session.id === "00000000-0000-4000-8000-000000000141");
+    if (assignedSession) assignedSession.supervisor_member_id = assignedSupervisor?.id || null;
     db.auth.getSession = async () => ({ data: { session: { access_token: "mock-supervisor-token", user } }, error: null });
     db.auth.getUser = async () => ({ data: { user }, error: null });
     db.rpc = async (name: string, args: any) => {
@@ -5774,7 +5822,7 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
     return {
       supervisorId: state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141")?.supervisor_member_id || null,
       assignments: state.tables.count_assignments.filter((row: any) => row.session_id === "00000000-0000-4000-8000-000000000141" && ["assigned","active"].includes(row.status)).length,
-      available: (result.data || []).filter((row: any) => ["00000000-0000-4000-8000-000000000198","00000000-0000-4000-8000-000000000192","00000000-0000-4000-8000-000000000194","QA_G11_SUPERVISOR_B","QA_G11_COUNTER_C"].includes(row.id) && (row.application_permissions || []).includes("count.operation.assignable")).map((row: any) => row.id),
+      available: (result.data || []).filter((row: any) => (row.application_permissions || []).includes("count.operation.assignable")).map((row: any) => row.id),
     };
   });
   expect(editAvailability.supervisorId).toBeNull();
@@ -5789,14 +5837,26 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
     counterA: "00000000-0000-4000-8000-000000000193",
     counterB: "00000000-0000-4000-8000-000000000195",
   };
-  const assignFromUsers = async (userId: string, memberId: string) => {
+  const resolveMemberId = async (userId: string) => page.evaluate((id: string) => {
+    const state = (window as any).__countflowImportMock;
+    const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
+    return state.tables.count_members.find((row: any) => row.user_id === id && row.project_id === session?.project_id)?.id || null;
+  }, userId);
+  const assignFromUsers = async (userId: string) => {
+    const memberId = await resolveMemberId(userId);
+    expect(memberId, "The account must retain its project membership after operation removal").toBeTruthy();
     await page.locator('[data-user-manage="' + userId + '"]').click();
     await expect(page.locator(".swal2-popup .cf-user-manage-content")).toBeVisible();
-    await page.locator('[data-member-operation-select="' + memberId + '"]').selectOption("00000000-0000-4000-8000-000000000141");
+    const picker = page.locator('[data-member-operation-select="' + memberId + '"]');
+    await expect(picker).toBeVisible();
+    await picker.selectOption("00000000-0000-4000-8000-000000000141");
     await page.locator('[data-manage-action="assign-operation"][data-member-id="' + memberId + '"]').click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
+    return memberId as string;
   };
-  const removeFromUsers = async (userId: string, memberId: string) => {
+  const removeFromUsers = async (userId: string) => {
+    const memberId = await resolveMemberId(userId);
+    expect(memberId).toBeTruthy();
     await page.locator('[data-user-manage="' + userId + '"]').click();
     await expect(page.locator(".swal2-popup .cf-user-manage-content")).toBeVisible();
     await page.locator('[data-manage-action="remove-operation-assignment"][data-member-id="' + memberId + '"]').click();
@@ -5805,9 +5865,9 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
     await expect(page.locator(".swal2-popup")).toBeHidden();
   };
 
-  await assignFromUsers(userIds.supervisor, "00000000-0000-4000-8000-000000000198");
-  await assignFromUsers(userIds.counterA, "00000000-0000-4000-8000-000000000192");
-  await assignFromUsers(userIds.counterB, "00000000-0000-4000-8000-000000000194");
+  const supervisorMemberId = await assignFromUsers(userIds.supervisor);
+  const counterAMemberId = await assignFromUsers(userIds.counterA);
+  const counterBMemberId = await assignFromUsers(userIds.counterB);
   const busyState = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
     const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
@@ -5816,12 +5876,12 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
       assignments: state.tables.count_assignments.filter((row: any) => row.session_id === session?.id && ["assigned","active"].includes(row.status)).length,
     };
   });
-  expect(busyState.supervisor).toBe("00000000-0000-4000-8000-000000000198");
+  expect(busyState.supervisor).toBe(supervisorMemberId);
   expect(busyState.assignments).toBe(2);
 
-  await removeFromUsers(userIds.supervisor, "00000000-0000-4000-8000-000000000198");
-  await removeFromUsers(userIds.counterA, "00000000-0000-4000-8000-000000000192");
-  await removeFromUsers(userIds.counterB, "00000000-0000-4000-8000-000000000194");
+  await removeFromUsers(userIds.supervisor);
+  await removeFromUsers(userIds.counterA);
+  await removeFromUsers(userIds.counterB);
   const finalState = await page.evaluate(async () => {
     const state = (window as any).__countflowImportMock;
     const db = (window as any).__countflowMockDb;
@@ -5834,7 +5894,7 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
   });
   expect(finalState.supervisorId).toBeNull();
   expect(finalState.activeAssignments).toBe(0);
-  expect(finalState.availableIds).toContain("00000000-0000-4000-8000-000000000198");
-  expect(finalState.availableIds).toContain("00000000-0000-4000-8000-000000000192");
-  expect(finalState.availableIds).toContain("00000000-0000-4000-8000-000000000194");
+  expect(finalState.availableIds).toContain(supervisorMemberId);
+  expect(finalState.availableIds).toContain(counterAMemberId);
+  expect(finalState.availableIds).toContain(counterBMemberId);
 });
