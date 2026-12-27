@@ -70,8 +70,7 @@ BEGIN
   VALUES
     (v_project_id,v_supervisor_user,'QA_G15 Supervisor','qa_g15_supervisor','supervisor',v_supervisor_role,'active'),
     (v_project_id,v_counter_site_user,'QA_G15 Site History','qa_g15_site_counter','counter',v_counter_role,'active'),
-    (v_project_id,v_counter_null_user,'QA_G15 NULL History','qa_g15_null_counter','counter',v_counter_role,'active')
-  RETURNING id INTO v_supervisor_member;
+    (v_project_id,v_counter_null_user,'QA_G15 NULL History','qa_g15_null_counter','counter',v_counter_role,'active');
 
   SELECT id INTO v_supervisor_member FROM public.count_members
   WHERE project_id=v_project_id AND user_id=v_supervisor_user;
