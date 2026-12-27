@@ -1317,7 +1317,26 @@ $('entryDetailSearch').oninput=()=>{entryDetailState.search=$('entryDetailSearch
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails()});
 $('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshPendingIntakes').onclick=loadPendingIntakes;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
 async function fetchAllRows(table,columns,filters=[],orderColumns=['id']){
- const maxRows=200000,pageSize=1000,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];let all=[],offset=0;
+ const maxRows=200000,pageSize=1000,inBatchSize=200,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];
+ const largeInIndex=filters.findIndex(filter=>filter.op==='in'&&Array.isArray(filter.value)&&new Set(filter.value).size>inBatchSize);
+ if(largeInIndex>=0){
+  const values=[...new Set(filters[largeInIndex].value)],combined=[];
+  for(let offset=0;offset<values.length;offset+=inBatchSize){
+   const chunkFilters=filters.map((filter,index)=>index===largeInIndex?{...filter,value:values.slice(offset,offset+inBatchSize)}:filter);
+   const rows=await fetchAllRows(table,columns,chunkFilters,orderKeys);
+   combined.push(...rows);
+   if(combined.length>maxRows)throw new Error('FETCH_LIMIT_EXCEEDED:'+table+':'+maxRows);
+  }
+  combined.sort((left,right)=>{
+   for(const key of orderKeys){
+    const cmp=String(left?.[key]??'').localeCompare(String(right?.[key]??''),'en');
+    if(cmp)return cmp;
+   }
+   return 0;
+  });
+  return combined;
+ }
+ let all=[],offset=0;
  while(offset<maxRows){
   let q=sb.from(table).select(columns);
   for(const f of filters){if(f.op==='eq')q=q.eq(f.key,f.value);else if(f.op==='in')q=q.in(f.key,f.value)}
