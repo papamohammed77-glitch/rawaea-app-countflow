@@ -6,21 +6,20 @@
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 
-## 0. G12-FIX — CURRENT VERIFIED STATE
-- **LAST LVE:** G12-FIX — Account Access by Status Only + Clean Create Flow + Correct Assignment Source + Relationship Audit.
-- **SOURCE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce`; G12-FIX report committed on main.
-- **NEXT STEP:** Owner review + CLICK_OK on deployed UI. Auth browser acceptance with real credentials remains explicitly UNKNOWN; no permanent QA data was created.
-- **CREATE FLOW:** user-new mode has no project-link cell or warning gate; Account-first Edge v18 creates `count_user_accounts.status=active`, without membership/assignment. Existing account attach flow remains in Users → Manage.
-- **APP ACCESS:** Admin, Supervisor, Counter and Control all check active account status before scope/permission lookup. Active no-membership opens an empty workspace; paused/missing profile/status lookup failure fails closed.
-- **SUPERVISOR:** all four tabs stay visible without assignments; Today is empty. Counter opens empty Today with writes locked. Control opens an empty monitoring workspace; Admin opens its no-assignment state.
-- **OPERATIONS EDIT:** candidate source is `state.allAccounts` via account directory; role/access/availability filtered. Atomic membership+assignment/replacement RPCs create/reactivate membership and assign within one transaction.
-- **REMOVAL:** G10 contract preserved: `count_assignments.status='paused'`, snapshot `removed + removed_at` only when a snapshot exists, audit event retained; account and membership remain active; availability derived globally.
-- **SECURITY FIX:** `counting_private.is_countflow_account_active` now requires an explicit active account profile for non-Owners. Missing profile fails closed; protected platform Owner exception preserved.
-- **STAGING:** 43/43 `count_*` tables have RLS enabled. Two old owner memberships without account profile are preserved; zero non-owner orphan memberships. No table/column/index/policy modifications in strict helper migration.
-- **TESTS:** Source CI PASS (72 passed/5 skipped); Counter Quality PASS (71 passed/6 skipped); SQL lifecycle ROLLBACK PASS; QA_G12 rows = 0. Skips are documented in the G12-FIX report.
-- **UNKNOWN:** Auth create→real sign-in flow not run with an actual credential-backed browser session; exact operation from Owner’s screenshot not supplied/matched.
-- **REPORT:** `Reports/TASK_G12_FIX_ACCOUNT_ACCESS_REPORT.md`.
-- **NO SCOPE CREEP:** Items, Clients, D-01–D-04, P1 duplicate barcode unchanged.
+## 0. G13-FIX — CURRENT VERIFIED STATE
+- **LAST LVE:** G13-FIX — Users Modal: Assign to Operation (Supervisor/Counter) + Accurate Membership/Assignment Labels.
+- **LAST APPLICATION / TEST HEAD:** `264d198b80e0f45ade9cfac9d6495fddb86ccf46`. Admin implementation: `780e3806251858ac5a7fb6403523c1d5eb6d1c61`. Main only.
+- **BASELINE PRESERVED:** G12-FIX account-status-only access, account-first creation, empty unassigned workspaces, atomic assignment and audited removal remain in force.
+- **USERS MODAL:** explicit `إسناد لعملية` section. Supervisor uses `count_ensure_membership_and_set_supervisor(p_session_id,p_user_id)`; Counter uses `count_ensure_membership_and_assign_member(p_session_id,p_user_id)`. Removal uses `count_remove_session_supervisor` / `count_remove_member_from_session`. Legacy assignment RPCs are not used in this path.
+- **MEMBERSHIP ≠ ASSIGNMENT:** `ربط بمشروع` remains membership-only. UI shows membership status, project session count from `state.allSessions`, and actual assigned operation names separately. Unassigned state and empty assignable-operation state are explicit.
+- **SECURITY / GUARDS:** eligibility checks account active status, active membership, project role/permissions, open operation status and global availability. Existing G10/G12 cross-operation guards and audited removal RPCs are reused; Operations Edit path remains unchanged.
+- **PHASE 0 STAGING:** `countflow-supervisor1@rawaea.com` remains account active + membership active + supervisor role; operation `53f08400-4f28-4b46-b767-ebf04eeeb58d` is planned with `supervisor_member_id=NULL`, active assignments 0, available true. Actual project code is `CF-CLIENT-CLIENT-000002` (description supplied `CF-CLIENT-000002`); project ID/name match. The test account and its relationships were not modified.
+- **STAGING QA:** `tests/g13-users-modal-lifecycle-rollback.sql` executed under owner context in one transaction with `ROLLBACK`. Verified membership-only prestate, atomic assign Supervisor + two Counters, audited removals (3 events), active accounts/memberships after removal, availability, duplicate-free reassignment. Cleanup counts: accounts 0, members 0, sessions 0, assignments 0, entries 0, audit events 0.
+- **CI:** Quality Gate run `52052080832` attempt 2 PASS (Unit/Source 359/359; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality run `52052080876` PASS (Unit/Source 359/359; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry). G13 and QA_F2 tests passed in both browser runs.
+- **OWNER ACCEPTANCE:** CLICK_OK remains PENDING. Browser E2E uses mocked Supabase; the Staging SQL QA proves database lifecycle under owner context but does not claim real credential-backed sign-in or a manual authenticated Owner click.
+- **REPORT:** `Reports/TASK_G13_FIX_USERS_ASSIGN_REPORT.md`.
+- **NO SCOPE CREEP:** no schema/RLS/policy/index/trigger changes; no new tables; Items, Clients, P1 duplicate-barcode, D-01–D-04 and Counter application code unchanged.
+
 ---
 
 ## Historical baseline — G12-READ (2026-12-26; superseded by G12-FIX)
