@@ -1171,7 +1171,7 @@ async function loadPresence(){
   return '<div class="row" style="padding:8px;border-bottom:1px solid #eee"><span class="grow">'+esc(m.display_name)+' <small class="muted">'+esc(roleLabel(m.role))+'</small></span><span class="pill">'+label+'</span><small class="muted">'+esc(loc[String(p?.current_location_id||'')]||'—')+' · '+(p?new Date(p.last_seen_at).toLocaleTimeString('ar-EG'):'لم يسجل حضوراً')+'</small></div>';
  }).join('');
  const names=Object.fromEntries(teamRows.map(v=>[String(v.id),v.display_name]));
- const deviceRows=deviceRows.map(d=>{
+ const deviceHtmlRows=deviceRows.map(d=>{
   const p=latestByDevice.get(String(d.member_id)+'|'+String(d.device_id||'')),seenAt=p?.last_seen_at||d.last_seen_at||null;
   const presenceStale=!seenAt||now-timestamp(seenAt)>90000;
   const presenceLabel=!p?'لا توجد نبضة':presenceStale?'آخر نبضة قديمة':p.presence_state==='online'?'متصل':p.presence_state==='idle'?'خامل':'غير متصل';
@@ -1186,7 +1186,7 @@ async function loadPresence(){
   const deviceStatus=d.status==='active'?'نشط':d.status==='pending'?'بانتظار الاعتماد':'غير متاح';
   return '<div class="row" data-team-device="'+esc(d.device_id||'')+'" style="padding:8px;border-bottom:1px solid #eee"><div class="grow"><b>'+esc(names[String(d.member_id)]||'عضو')+' · '+esc(d.device_label||'جهاز ويب')+'</b><br><small class="muted">'+esc(platform)+' · '+esc(d.app_version||'')+' · حضور: '+presenceLabel+' · موقع: '+esc(location)+'</small><br><small class="muted" data-device-sync-state>'+ 'المزامنة: '+queueLabel+' · آخر تقرير: '+queueTime+'</small><br><small class="muted">آخر نشاط: '+(seenAt?new Date(seenAt).toLocaleString('ar-EG'):'—')+'</small></div><span class="pill">'+deviceStatus+'</span></div>';
  }).join('');
- $('teamPulse').innerHTML='<b>حضور الفريق</b>'+(people||'<p class="muted">لا يوجد فريق.</p>')+'<div style="margin-top:12px"><b>حالة كل جهاز ومزامنة عملياته</b><p class="muted mini">عدد العمليات المنتظرة ووقت آخر تقرير مأخوذان من سجل نبضة الجهاز، وقد يتأخر التقرير عن آخر ظهور.</p>'+(deviceRows||'<p class="muted">لا توجد أجهزة مسجلة.</p>')+'</div>';
+ $('teamPulse').innerHTML='<b>حضور الفريق</b>'+(people||'<p class="muted">لا يوجد فريق.</p>')+'<div style="margin-top:12px"><b>حالة كل جهاز ومزامنة عملياته</b><p class="muted mini">عدد العمليات المنتظرة ووقت آخر تقرير مأخوذان من سجل نبضة الجهاز، وقد يتأخر التقرير عن آخر ظهور.</p>'+(deviceHtmlRows||'<p class="muted">لا توجد أجهزة مسجلة.</p>')+'</div>';
 }
 let refreshTimer=null,cockpitRefreshBusy=false;
 async function refreshCockpitAuthoritatively(){
