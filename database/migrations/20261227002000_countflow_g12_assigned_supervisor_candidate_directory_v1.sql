@@ -7,19 +7,11 @@
 DO $migration$
 DECLARE
   v_definition text;
-  v_old text := $old$
-AND (
-        counting_private.is_platform_owner()
-        OR (
+  v_old text := $old$OR (
           counting_private.has_project_permission(p.id,'team.manage')
           AND counting_private.has_project_permission(p.id,'operation.manage')
-        )
-      )
-$old$;
-  v_new text := $new$
-AND (
-        counting_private.is_platform_owner()
-        OR (
+        )$old$;
+  v_new text := $new$OR (
           counting_private.has_project_permission(p.id,'team.manage')
           AND counting_private.has_project_permission(p.id,'operation.manage')
         )
@@ -34,9 +26,7 @@ AND (
               AND supervisor_member.user_id=(SELECT auth.uid())
               AND supervisor_member.status='active'
           )
-        )
-      )
-$new$;
+        )$new$;
 BEGIN
   SELECT pg_get_functiondef('public.count_project_assignable_account_directory(uuid[])'::regprocedure)
     INTO v_definition;
