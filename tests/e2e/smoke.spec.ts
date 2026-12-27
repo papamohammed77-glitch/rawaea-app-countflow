@@ -1556,7 +1556,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
   await page.locator("#missionTeamSearch").fill("عداد بسجل شامل موقوف");
   await expect(candidates.filter({hasText:"عداد بسجل شامل موقوف"})).toHaveCount(1);
-  await page.locator("#missionTeamCandidate").selectOption(nullHistoryUser);
+  await page.locator("#missionTeamCandidate").selectOption("QA_G15_NULL_HISTORY_USER");
   await page.locator("[data-request-mission-add]").click();
   await page.locator("[data-confirm-mission-add]").click();
   await expect(page.locator("#missionTeamDialog")).toContainText("عداد بسجل شامل موقوف");
@@ -1582,7 +1582,9 @@ test("Supervisor mission team removes and adds counters without losing history a
   expect(lifecycle.assignments.filter((row:any)=>row.member_id==="QA_G15_NULL_HISTORY_MEMBER"&&row.session_id==="00000000-0000-4000-8000-000000000141")).toHaveLength(1);
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_ADDED_ASSIGNMENT")?.status).toBe("assigned");
   expect(lifecycle.members.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000192")?.status).toBe("active");
+  expect(lifecycle.members.find((row:any)=>row.id==="QA_G15_NULL_HISTORY_MEMBER")?.status).toBe("active");
   expect(lifecycle.accounts.find((row:any)=>row.user_id==="00000000-0000-4000-8000-000000000193")?.status).toBe("active");
+  expect(lifecycle.accounts.find((row:any)=>row.user_id==="QA_G15_NULL_HISTORY_USER")?.status).toBe("active");
   expect(lifecycle.entries).toHaveLength(1);
   expect(lifecycle.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
