@@ -97,7 +97,7 @@
 ### الإصلاح المطبق
 
 المصدر:
-\`database/migrations/20261227194500_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql\`
+\`database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql\`
 
 الشرط الجديد يحجب من قائمة المرشحين:
 - \`assigned\`
@@ -200,7 +200,7 @@
 - المصدر: \`Countflow-supervisor.html\`
 - اختبارات الوحدة: \`tests/unit/countflow-quality.test.mjs\`
 - اختبارات المتصفح: \`tests/e2e/smoke.spec.ts\`
-- Migration: \`database/migrations/20261227194500_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql\`
+- Migration: \`database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql\`
 - SQL QA: \`tests/g15-supervisor-mission-team-candidate-scope-rollback.sql\`
 - CI Quality: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/52147765314
 - CI Counter: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/52147765432
