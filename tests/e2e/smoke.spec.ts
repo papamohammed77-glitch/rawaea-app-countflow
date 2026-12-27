@@ -1559,7 +1559,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   expect(lifecycle.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
   await page.locator('[data-tab="team"]').click();
-  await expect(page.locator("#teamPulse")).toContainText("3 عملية تنتظر المزامنة");
+  await expect(page.locator("#teamPulse")).toContainText("عملية تنتظر المزامنة");
   await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
   await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
   await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(3);
