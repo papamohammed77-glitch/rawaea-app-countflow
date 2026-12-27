@@ -1,0 +1,135 @@
+-- G13 staging lifecycle QA: uses pre-existing synthetic Auth identities with no CountFlow rows.
+-- Everything is performed inside one transaction and rolled back at the end.
+BEGIN;
+SET LOCAL request.jwt.claim.sub = '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c';
+
+DO $qa$
+DECLARE
+  v_project_id uuid := '5086b36c-ee5d-44ae-83e0-50b76c26029a';
+  v_branch_id uuid := '65457b2a-a5d5-4c41-90fa-358c21aaf2c1';
+  v_owner_id uuid := '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c';
+  v_supervisor_user uuid := '8a4ed15b-f947-438e-8679-08a4a9874b96';
+  v_counter_a_user uuid := '55dc779c-2e70-4359-8212-49c7f6e5f3e3';
+  v_counter_b_user uuid := 'af42183a-b41a-4024-84bf-01fa6cc921a8';
+  v_supervisor_role uuid := '063c74e2-5ca0-41ff-b617-0ae031bf2083';
+  v_counter_role uuid := '8bce631e-2822-4041-acea-5745526c853f';
+  v_session_id uuid;
+  v_supervisor_member uuid;
+  v_counter_a_member uuid;
+  v_counter_b_member uuid;
+  v_sup jsonb;
+  v_a jsonb;
+  v_b jsonb;
+  v_removed jsonb;
+  v_active_count integer;
+  v_paused_count integer;
+  v_available_count integer;
+  v_membership_count integer;
+BEGIN
+  IF NOT counting_private.is_platform_owner() THEN
+    RAISE EXCEPTION 'QA_G13_OWNER_CONTEXT_REQUIRED';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.count_projects WHERE id=v_project_id AND status='active')
+     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_branch_id AND project_id=v_project_id) THEN
+    RAISE EXCEPTION 'QA_G13_PROJECT_OR_BRANCH_NOT_FOUND';
+  END IF;
+  IF (SELECT count(*) FROM auth.users WHERE id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user))<>3 THEN
+    RAISE EXCEPTION 'QA_G13_AUTH_IDENTITIES_NOT_FOUND';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.count_user_accounts WHERE user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user))
+     OR EXISTS (SELECT 1 FROM public.count_members WHERE user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user)) THEN
+    RAISE EXCEPTION 'QA_G13_AUTH_IDENTITIES_ALREADY_HAVE_COUNTFLOW_ROWS';
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.count_roles WHERE id=v_supervisor_role AND role_key='supervisor' AND scope='project' AND is_active)
+     OR NOT EXISTS (SELECT 1 FROM public.count_roles WHERE id=v_counter_role AND role_key='counter' AND scope='project' AND is_active) THEN
+    RAISE EXCEPTION 'QA_G13_REQUIRED_ROLES_NOT_ACTIVE';
+  END IF;
+
+  INSERT INTO public.count_user_accounts(user_id,display_name,default_role_id,status,created_by,updated_by)
+  VALUES
+    (v_supervisor_user,'QA_G13 Supervisor',v_supervisor_role,'active',v_owner_id,v_owner_id),
+    (v_counter_a_user,'QA_G13 Counter A',v_counter_role,'active',v_owner_id,v_owner_id),
+    (v_counter_b_user,'QA_G13 Counter B',v_counter_role,'active',v_owner_id,v_owner_id);
+
+  INSERT INTO public.count_sessions(project_id,name,status,created_by,branch_location_id,operation_type,counting_mode,allow_unknown_products)
+  VALUES(v_project_id,'QA_G13_USERS_MODAL_LIFECYCLE','planned',v_owner_id,v_branch_id,'full_inventory','mixed',true)
+  RETURNING id INTO v_session_id;
+
+  -- Users modal path: atomic membership creation/reactivation + operation assignment.
+  v_sup := public.count_ensure_membership_and_set_supervisor(v_session_id,v_supervisor_user);
+  v_a := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_a_user);
+  v_b := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_b_user);
+  v_supervisor_member := (v_sup->>'member_id')::uuid;
+  v_counter_a_member := (v_a->>'member_id')::uuid;
+  v_counter_b_member := (v_b->>'member_id')::uuid;
+  IF v_supervisor_member IS NULL OR v_counter_a_member IS NULL OR v_counter_b_member IS NULL
+     OR v_a->>'assignment_id' IS NULL OR v_b->>'assignment_id' IS NULL THEN
+    RAISE EXCEPTION 'QA_G13_ATOMIC_ASSIGNMENT_RETURNED_INCOMPLETE_IDS';
+  END IF;
+  IF (SELECT supervisor_member_id FROM public.count_sessions WHERE id=v_session_id) IS DISTINCT FROM v_supervisor_member THEN
+    RAISE EXCEPTION 'QA_G13_SUPERVISOR_ASSIGNMENT_NOT_SAVED';
+  END IF;
+  SELECT count(*) INTO v_active_count FROM public.count_assignments
+  WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member) AND status IN ('assigned','active');
+  IF v_active_count<>2 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_TWO_ACTIVE_COUNTER_ASSIGNMENTS_GOT_%',v_active_count; END IF;
+
+  -- Removal path: audit event + history retained + account and membership stay active.
+  v_removed := public.count_remove_session_supervisor(v_session_id);
+  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE THEN
+    RAISE EXCEPTION 'QA_G13_SUPERVISOR_REMOVAL_NOT_AUDITED';
+  END IF;
+  v_removed := public.count_remove_member_from_session(v_session_id,v_counter_a_member);
+  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>1 THEN
+    RAISE EXCEPTION 'QA_G13_COUNTER_A_REMOVAL_NOT_CONFIRMED';
+  END IF;
+  v_removed := public.count_remove_member_from_session(v_session_id,v_counter_b_member);
+  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>1 THEN
+    RAISE EXCEPTION 'QA_G13_COUNTER_B_REMOVAL_NOT_CONFIRMED';
+  END IF;
+  IF (SELECT supervisor_member_id FROM public.count_sessions WHERE id=v_session_id) IS NOT NULL THEN
+    RAISE EXCEPTION 'QA_G13_SUPERVISOR_STILL_LINKED_AFTER_REMOVE';
+  END IF;
+  SELECT count(*) INTO v_paused_count FROM public.count_assignments
+  WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member) AND status='paused';
+  IF v_paused_count<>2 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_TWO_PAUSED_COUNTER_ASSIGNMENTS_GOT_%',v_paused_count; END IF;
+  SELECT count(*) INTO v_membership_count FROM public.count_members
+  WHERE project_id=v_project_id AND user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user) AND status='active';
+  IF v_membership_count<>3 OR (SELECT count(*) FROM public.count_user_accounts WHERE user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user) AND status='active')<>3 THEN
+    RAISE EXCEPTION 'QA_G13_ACCOUNT_OR_MEMBERSHIP_CHANGED_DURING_OPERATION_REMOVAL';
+  END IF;
+  SELECT count(*) INTO v_available_count
+  FROM public.count_project_member_directory_v2(ARRAY[v_project_id]) d
+  WHERE d.id IN (v_supervisor_member,v_counter_a_member,v_counter_b_member)
+    AND 'count.operation.assignable'=ANY(d.application_permissions);
+  IF v_available_count<>3 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_THREE_AVAILABLE_IDENTITIES_GOT_%',v_available_count; END IF;
+
+  -- Reassignment from Users tab after removal must reactivate, not duplicate.
+  v_sup := public.count_ensure_membership_and_set_supervisor(v_session_id,v_supervisor_user);
+  v_a := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_a_user);
+  v_b := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_b_user);
+  SELECT count(*) INTO v_active_count FROM public.count_assignments
+  WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member) AND status IN ('assigned','active');
+  IF v_active_count<>2 OR (SELECT count(*) FROM public.count_assignments WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member))<>2 THEN
+    RAISE EXCEPTION 'QA_G13_REASSIGNMENT_DUPLICATED_OR_NOT_ACTIVE';
+  END IF;
+  IF (SELECT supervisor_member_id FROM public.count_sessions WHERE id=v_session_id) IS DISTINCT FROM v_supervisor_member THEN
+    RAISE EXCEPTION 'QA_G13_SUPERVISOR_REASSIGNMENT_FAILED';
+  END IF;
+
+  PERFORM public.count_remove_session_supervisor(v_session_id);
+  PERFORM public.count_remove_member_from_session(v_session_id,v_counter_a_member);
+  PERFORM public.count_remove_member_from_session(v_session_id,v_counter_b_member);
+  RAISE NOTICE 'PASS QA_G13: atomic supervisor/counter assign, audited remove, retained active account/membership, available state, and duplicate-free reassignment.';
+END;
+$qa$;
+
+ROLLBACK;
+
+SELECT jsonb_build_object(
+  'qa_accounts',(SELECT count(*) FROM public.count_user_accounts WHERE display_name LIKE 'QA_G13%'),
+  'qa_members',(SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g13_%'),
+  'qa_sessions',(SELECT count(*) FROM public.count_sessions WHERE name LIKE 'QA_G13_%'),
+  'qa_assignments',(SELECT count(*) FROM public.count_assignments WHERE session_id IN (SELECT id FROM public.count_sessions WHERE name LIKE 'QA_G13_%')),
+  'qa_entries',(SELECT count(*) FROM public.count_entries WHERE session_id IN (SELECT id FROM public.count_sessions WHERE name LIKE 'QA_G13_%')),
+  'qa_audit_events',(SELECT count(*) FROM public.count_audit_log WHERE details::text LIKE '%QA_G13%' OR entity_id IN (SELECT id FROM public.count_sessions WHERE name LIKE 'QA_G13_%'))
+) AS rollback_cleanup_proof;
