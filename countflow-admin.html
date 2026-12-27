@@ -4755,7 +4755,7 @@ function operationEditEligibleCounterCandidates(excludeMemberId=null){
  const outgoingUserId=(state.allMembers||[]).find(member=>member.id===excludeMemberId)?.user_id||null;
  return operationEditAccountCandidates('counter').filter(account=>memberCanCount(account)
   &&account.user_id!==outgoingUserId&&!currentUserIds.has(account.user_id)&&account.user_id!==supervisorUserId
-  &&counterReplacementHistoryCompatible(session,excludeMemberId,account.user_id));
+  &&(!excludeMemberId||counterReplacementHistoryCompatible(session,excludeMemberId,account.user_id)));
 }
 function operationEditRenderCounterCandidates(targetId,inputId,kind,excludeMemberId=null){
  const host=$(targetId),query=String($(inputId)?.value||'').trim().toLocaleLowerCase('ar');if(!host)return;
