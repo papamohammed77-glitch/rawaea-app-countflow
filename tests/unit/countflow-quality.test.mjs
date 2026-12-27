@@ -6313,8 +6313,8 @@ test("G12 assigned supervisors can read scoped eligible accounts and add counter
 
 test("G12 project navigation preserves an open Operation Edit workspace during permission refresh", () => {
  const source=read("countflow-admin.html");
- assert.match(source,/activeOperationWorkspace=document\\.querySelector\\('#tab-operation-edit\\.active,#tab-operation-preview\\.active'\\)/);
- assert.match(source,/if\\(ops\\)\\{if\\(!activeOperationWorkspace\\)activateTab\\('operations'\\);\\}/);
+ assert.ok(source.includes("const activeOperationWorkspace=document.querySelector('#tab-operation-edit.active,#tab-operation-preview.active');"));
+ assert.ok(source.includes("if(ops){if(!activeOperationWorkspace)activateTab('operations');}"));
 });
 
 test("G12 Supervisor mission removal preserves assignment history as paused and audits the relationship event", () => {
