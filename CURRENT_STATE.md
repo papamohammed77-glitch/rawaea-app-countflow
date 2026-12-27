@@ -2,28 +2,34 @@
 **Updated:** 2026-12-27  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit:** `6501f8b55db7e7c126cc9178dae344b611f6b18f`  
+**Last application/test commit:** `5e41f651afb12230ce0ad73841c6574d4d696b4b`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 
-## 0. G14-FIX — CURRENT VERIFIED STATE
-- **LAST LVE:** G14-FIX — Counter Add + Edit/Replace from Operations Edit and Users modal.
-- **LAST APPLICATION / TEST HEAD:** `6501f8b55db7e7c126cc9178dae344b611f6b18f`. Latest Admin application file includes the G14 implementation; `main` only.
-- **G12/G13 BASELINES:** unchanged — account-status-only app gate, account-first creation, empty workspaces without assignment, project membership separate from operation assignment, atomic G12 assignment/removal and audit semantics.
-- **COUNTER ADD:** Operations Edit and Users modal keep the existing atomic `count_ensure_membership_and_assign_member(p_session_id,p_user_id)` path. Adding a Counter is not split into separate membership and assignment writes.
-- **COUNTER EDIT:** both tabs now show/use `تعديل العداد`. Operations Edit and Users modal call the shared `replaceCounterOnOperation(sessionId,outgoingMemberId,incomingUserId)`, which calls `count_ensure_membership_and_replace_counter(p_session_id,p_outgoing_member_id,p_user_id,p_location_ids)`. Server replaces all active location slices atomically and audits `operation.counter.replaced`.
-- **COUNTER REMOVE:** both tabs preserve the existing audited removal path; assignments are paused, session/team snapshots retain removal metadata, account and membership remain active, and availability is derived.
-- **CANDIDATE GUARD:** replacement candidates must be active, Counter-role/permission eligible, in project scope, and globally available. `counterReplacementHistoryCompatible` allows a paused assignment row only when its location exactly matches a location being replaced; historical rows with a different overlapping scope are not offered. The filter is conditional on an outgoing member, so initial add candidates are unaffected.
-- **OPERATIONS / USERS PARITY:** Users modal exposes add, edit/replace and remove on the assigned-operation card. Operations Edit retains add, edit/replace and remove. Both use the same atomic replace helper and server RPC; Operations Edit visible labels now match Users modal.
-- **STAGING QA:** `tests/g13-users-modal-lifecycle-rollback.sql` executed on Staging inside one transaction with `ROLLBACK`. Verified membership-only prestate, supervisor/counter assignment, two in-scope child sites, atomic replacement across both locations, replacement audit event, removals, availability and duplicate-free reassignment. Post-rollback counts: accounts 0, members 0, sessions 0, locations 0, assignments 0, entries 0, audit events 0.
-- **LIVE TEST ACCOUNT:** `countflow-supervisor1@rawaea.com` was not modified; account active, membership active as Supervisor, operation `53f08400-4f28-4b46-b767-ebf04eeeb58d` remains planned with `supervisor_member_id=NULL`, active assignments 0, available true.
-- **CI — QUALITY GATE:** run `52128944547` PASS on exact test head `6501f8b55db7e7c126cc9178dae344b611f6b18f`; Unit/Source 360/360 PASS; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry. G13 Users lifecycle and QA_F2 multi-location passed.
-- **CI — COUNTER QUALITY:** run `52128944603` attempt 2 PASS on exact test head `6501f8b55db7e7c126cc9178dae344b611f6b18f`; Unit/Source 360/360 PASS; Browser 71 PASS / 6 SKIP / 0 FAIL. G13 Users lifecycle, G14 Counter replacement and QA_F2 multi-location passed. Attempt 1 showed intermittent failures across older UI tests; complete rerun on the same head passed.
-- **STAGING QA FILE:** `tests/g13-users-modal-lifecycle-rollback.sql` (SHA `bc980e969b3318ff4057f798ab95d6195632fe65`).
-- **OWNER ACCEPTANCE:** CLICK_OK remains PENDING. Browser E2E uses mocked Supabase; SQL rollback proves database behavior under owner context but not real credential-backed login or a manual authenticated Owner click.
-- **REPORT:** `Reports/TASK_G14_FIX_COUNTER_ASSIGNMENT_BOTH_TABS_REPORT.md`.
-- **NO SCOPE CREEP:** no new tables or schema/RLS/ACL/index/trigger changes; Items, Clients, Counter app code, P1 duplicate-barcode, D-01–D-04 unchanged.
+## 0. G15-FIX — SUPERVISOR WORKSPACE CURRENT VERIFIED STATE
+- **LAST LVE:** G15-FIX — Supervisor operation navigation, unified live operation monitor, per-device sync visibility, and mission-team candidate history correctness.
+- **LAST APPLICATION / TEST HEAD:** `5e41f651afb12230ce0ad73841c6574d4d696b4b`. `main` only.
+- **SUPERVISOR NAVIGATION:** selecting an operation from Today stores the selected session, refreshes its products and private session channel, then opens Operations. Selecting through the operation picker preserves the current tab while changing the selected session. No implicit auto-selection was introduced.
+- **UNIFIED OPERATION MONITOR:** Operations shows the selected operation monitor before the operation catalogue. It reads server-authoritative session KPIs, current operation assignments, presence, active devices, pending queue reports and alerts. Seven indicators cover coverage, count events, last-minute activity, connected assigned counters, pending queue count, devices without a fresh sync report, and unresolved alerts.
+- **LIVE REFRESH:** monitor is refreshed on tab load/manual refresh and authoritative Broadcast/poll refresh. Responses for an old session/project are ignored. Existing private channel authorization and 30-second authoritative fallback remain.
+- **PER-DEVICE SYNC:** Team now reads `pending_queue_count`, `queue_reported_at`, and `queue_resolution` from the operation-scoped presence rows. It reports pending, synchronized, stale and missing queue reports for each registered device, independently of member presence. Devices are keyed by member + device; no member-wide aggregation hides a second device's backlog.
+- **MISSION TEAM ADD/REMOVE:** the Today operation card retains its mission-team action. The dialog uses the assigned-Supervisor-only `count_mission_team_candidates/add/remove` RPCs. Removal pauses operation assignment history and records the team relationship as removed; it preserves account, project membership and append-only count entries. No direct assignment deletion was introduced.
+- **G15 CANDIDATE HISTORY FIX:** migration source `database/migrations/20261227194500_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql`; Staging ledger version `20261227174501`. A paused child-location assignment is excluded from whole-operation Add candidates because it overlaps a NULL-scope assignment. A paused NULL-scope assignment remains a valid candidate and is reactivated in place by the shared atomic assignment RPC. No duplicate assignment is created.
+- **DATABASE SECURITY:** live candidate function retains SECURITY DEFINER in the private schema and exact assigned-Supervisor / open-session guards. `authenticated` EXECUTE remains true and `anon` EXECUTE false for candidates/add/remove. No table, column, index, trigger, RLS policy or ACL changes.
+- **STAGING G15 QA:** `tests/g15-supervisor-mission-team-candidate-scope-rollback.sql` ran successfully against the real Staging RPCs under a supervisor JWT claim, inside a transaction followed by ROLLBACK. It proved location-history exclusion, NULL-scope row reactivation by same assignment ID, no duplicate row, and audited Supervisor removal. Final QA account/member/session/location/assignment/audit counts: all zero.
+- **CI — QUALITY GATE:** run `52147765314` PASS on exact head `5e41f651afb12230ce0ad73841c6574d4d696b4b`; source/unit 365 PASS / 0 FAIL; browser E2E 73 PASS / 5 SKIP / 0 FAIL.
+- **CI — COUNTER QUALITY:** run `52147765432` PASS on the same exact head; source/unit 365 PASS / 0 FAIL; browser E2E 72 PASS / 6 SKIP / 0 FAIL. Supervisor navigation, mission-team lifecycle, per-device sync and variance drilldown passed.
+- **PWA:** Service Worker shell is `countflow-sw-20261227-6`, forcing installed Supervisor clients to refresh the previous cached shell.
+- **LIVE SUPERVISOR ACCOUNT:** `countflow-supervisor1@rawaea.com` remains active with active Supervisor membership. Its operation `53f08400-4f28-4b46-b767-ebf04eeeb58d` remains planned and `supervisor_member_id=NULL`; the account and operation were not used or modified as QA.
+- **ACCEPTANCE BOUNDARY:** authenticated credential-backed Supervisor/Owner browser tests are skipped when the protected CI secrets are absent; the workflow logs showed empty password variables. The rollback SQL uses actual Staging RPCs with controlled JWT claims, and mock-backed browser E2E passed. Physical-device acceptance and manual CLICK_OK remain external acceptance, not claimed as complete.
+- **REPORT:** `Reports/TASK_G15_SUPERVISOR_WORKSPACE_EXECUTION_REPORT.md`.
+- **NO SCOPE CREEP:** no schema/RLS/ACL changes; Items, Clients, Counter app, P1 duplicate-barcode and D-01–D-04 remain outside this task.
 
+---
+
+## Historical baseline — G14-FIX (2026-12-27; superseded by G15)
+- G14 added Counter Add/Edit/Replace/Remove parity between Operations Edit and Users modal, using the shared atomic all-location replacement RPC and history-compatible replacement filtering.
+- G14 Staging rollback QA and its CI evidence remain in `Reports/TASK_G14_FIX_COUNTER_ASSIGNMENT_BOTH_TABS_REPORT.md`; G15 does not alter those Admin paths.
 ---
 
 ## Historical baseline — G12-READ (2026-12-26; superseded by G12-FIX)
