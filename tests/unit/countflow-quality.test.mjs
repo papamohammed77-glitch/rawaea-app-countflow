@@ -340,8 +340,9 @@ test("separate Supervisor app exposes Today, Operations, Team and KPI workspaces
   assert.doesNotMatch(globalHeader, /position\s*:\s*(?:sticky|fixed)/i, "The application header must scroll with the page");
   assert.match(supervisor, /th\{color:var\(--muted\);position:sticky;top:0/, "Table headings remain locally pinned");
   assert.doesNotMatch(supervisor, /غرفة قيادة الجرد والمراقبة|ستظهر تغطية المواقع بعد اختيار جلسة جرد|الضغط على العملية يفتح بياناتها الحية|كل نتيجة تظهر بعددها ووحدتها وموقعها ومندوبها/);
-  assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id).order('assigned_at'"));
-  assert.ok(supervisor.includes(".eq('project_id',project.id).in('id',ids)"));
+  assert.ok(supervisor.includes("fetchAllRows('count_assignments'"), "Assignments must be paginated rather than silently truncated");
+  assert.ok(supervisor.includes("{op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}"));
+  assert.ok(supervisor.includes("fetchAllRows('count_members'"), "Counter roster must be paginated within the selected project");
   assert.ok(supervisor.includes(".eq('project_id',project.id).in('id',locIds)"));
   assert.ok(supervisor.includes(".eq('project_id',project.id).in('entry_id',entryIds)"));
   assert.ok(supervisor.includes(".from('count_alerts').select('id,title,severity,status,details,created_at,alert_type').eq('project_id',project.id).eq('session_id',session.id)"));
@@ -504,7 +505,8 @@ test("Supervisor team monitor exposes per-device pending queue count and report 
   assert.match(presence, /تقرير مزامنة قديم/);
   assert.match(presence, /data-device-sync-state/);
   assert.match(presence, /data-team-device/);
-  assert.ok(presence.includes(".eq('project_id',project.id).eq('session_id',session.id)"));
+  assert.ok(presence.includes("fetchAllRows('count_presence'"));
+  assert.ok(presence.includes("{op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}"));
 });
 
 test("Supervisor mission team candidate migration excludes every retained paused assignment", () => {
@@ -5472,7 +5474,9 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   const sessionEnd=supervisor.indexOf("async function loadSessionCounterMembers",sessionStart);
   assert.ok(sessionStart>=0&&sessionEnd>sessionStart);
   const sessionLoader=supervisor.slice(sessionStart,sessionEnd);
-  assert.match(sessionLoader,/\.eq\('project_id',project\.id\)\.eq\('supervisor_member_id',member\.id\)/);
+  assert.ok(sessionLoader.includes("fetchAllRows('count_sessions'"));
+  assert.ok(sessionLoader.includes("{op:'eq',key:'project_id',value:project.id}"));
+  assert.ok(sessionLoader.includes("{op:'eq',key:'supervisor_member_id',value:member.id}"));
 
   const subscribeStart=supervisor.indexOf("async function subscribe(){");
   const subscribeEnd=supervisor.indexOf("async function retrySupervisorAuthentication()",subscribeStart);
@@ -6208,7 +6212,9 @@ test("G5: Supervisor mission team and Counter Today use the same assigned missio
   const loadSessionsStart=supervisor.indexOf("async function loadSessions(){");
   const loadSessionsEnd=supervisor.indexOf("async function loadSessionCounterMembers",loadSessionsStart);
   assert.ok(loadSessionsStart>=0&&loadSessionsEnd>loadSessionsStart);
-  assert.match(supervisor.slice(loadSessionsStart,loadSessionsEnd),/\.eq\('supervisor_member_id',member\.id\)/);
+  const supervisorSessionLoader=supervisor.slice(loadSessionsStart,loadSessionsEnd);
+  assert.ok(supervisorSessionLoader.includes("fetchAllRows('count_sessions'"));
+  assert.ok(supervisorSessionLoader.includes("{op:'eq',key:'supervisor_member_id',value:member.id}"));
 
   assert.ok(supervisor.includes("count_mission_team_candidates"));
   assert.ok(supervisor.includes("count_mission_team_add"));
