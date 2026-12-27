@@ -5898,6 +5898,10 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
         const member = ensureMember(args.p_user_id);
         const assignmentId = "QA_G12_ASSIGNMENT_" + member.id;
         if (!state.tables.count_assignments.some((row: any) => row.id === assignmentId && ["assigned", "active"].includes(row.status))) state.tables.count_assignments.push({ id: assignmentId, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() });
+        if (args.p_user_id === "00000000-0000-4000-8000-000000000193"
+          && !state.tables.count_assignments.some((row: any) => row.session_id === target.id && row.member_id === member.id && row.location_id === "QA_G13_BRANCH_ALT" && ["assigned","active"].includes(row.status))) {
+          state.tables.count_assignments.push({ id: "QA_G13_ASSIGNMENT_SECOND_LOCATION", project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: "QA_G13_BRANCH_ALT", status: "assigned", assigned_at: new Date().toISOString() });
+        }
         state.rpcCalls.push({ name, args, member_id: member.id });
         return { data: { member_id: member.id, assignment_id: assignmentId }, error: null };
       }
@@ -5914,11 +5918,19 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
           const outgoing = state.tables.count_assignments.find((row: any) => row.session_id === target.id && row.member_id === args.p_outgoing_member_id && (row.location_id || null) === (locationId || null) && ["assigned", "active"].includes(row.status));
           if (!outgoing) return { data: null, error: { message: "ASSIGNMENT_NOT_FOUND" } };
           outgoing.status = "paused";
-          const replacement = { id: "QA_G12_REPLACEMENT_" + member.id + "_" + incomingAssignments.length, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: locationId || null, status: "assigned", assigned_at: new Date().toISOString() };
-          state.tables.count_assignments.push(replacement); incomingAssignments.push(replacement);
+          let replacement = state.tables.count_assignments.find((row: any) => row.session_id === target.id && row.member_id === member.id && (row.location_id || null) === (locationId || null));
+          if (replacement && ["assigned", "active", "done"].includes(replacement.status)) return { data: null, error: { message: "REPLACEMENT_ALREADY_ASSIGNED_IN_THIS_SCOPE" } };
+          if (replacement) {
+            replacement.status = "assigned";
+            replacement.assigned_at = new Date().toISOString();
+          } else {
+            replacement = { id: "QA_G12_REPLACEMENT_" + member.id + "_" + incomingAssignments.length, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: locationId || null, status: "assigned", assigned_at: new Date().toISOString() };
+            state.tables.count_assignments.push(replacement);
+          }
+          incomingAssignments.push(replacement);
         }
-        state.rpcCalls.push({ name, args, member_id: member.id });
-        return { data: { member_id: member.id, replacements: incomingAssignments }, error: null };
+        state.rpcCalls.push({ name, args, member_id: member.id, replacement_count: incomingAssignments.length });
+        return { data: { ok: true, member_id: member.id, replacement_count: incomingAssignments.length, replacements: incomingAssignments }, error: null };
       }
       if (name === "count_remove_member_from_session") {
         const matching = state.tables.count_assignments.filter((row: any) => row.session_id === args.p_session_id && row.member_id === args.p_member_id && ["assigned", "active"].includes(row.status));
@@ -5996,6 +6008,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  const operationEditRpcCallsStart = await page.evaluate(() => (window as any).__countflowImportMock.rpcCalls.length);
   await page.locator('.side .nav[data-tab="operations"]').click();
   await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();
   await expect(page.locator("#tab-operation-edit")).toBeVisible();
@@ -6086,6 +6099,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     supervisor: "00000000-0000-4000-8000-000000000197",
     counterA: "00000000-0000-4000-8000-000000000193",
     counterB: "00000000-0000-4000-8000-000000000195",
+    counterC: "00000000-0000-4000-8000-000000000202",
   };
   const resolveMemberId = async (userId: string) => page.evaluate((id: string) => {
     const state = (window as any).__countflowImportMock;
@@ -6127,6 +6141,25 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await page.locator(".swal2-popup .swal2-confirm").click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
   };
+  const replaceFromUsers = async (outgoingUserId: string, incomingUserId: string) => {
+    const outgoingMemberId = await resolveMemberId(outgoingUserId);
+    expect(outgoingMemberId).toBeTruthy();
+    await page.locator('[data-user-manage="' + outgoingUserId + '"]').click();
+    await expect(page.locator(".swal2-popup .cf-user-manage-content")).toBeVisible();
+    const editButton = page.locator('[data-manage-action="replace-operation-counter"][data-member-id="' + outgoingMemberId + '"][data-session-id="00000000-0000-4000-8000-000000000141"]');
+    await expect(editButton).toBeVisible();
+    await editButton.click();
+    const search = page.locator("#cfUserCounterReplacementSearch");
+    await expect(search).toBeVisible();
+    await search.fill("عداد ثالث QA");
+    const candidate = page.locator('[data-user-counter-replacement="' + incomingUserId + '"]');
+    await expect(candidate).toBeVisible();
+    await candidate.click();
+    await expect(page.locator("#cfUserCounterReplacementSelected")).toContainText("عداد ثالث QA");
+    await page.locator(".swal2-popup .swal2-confirm").click();
+    await expect(page.locator(".swal2-popup")).toBeHidden();
+    return { outgoingMemberId, incomingMemberId: await resolveMemberId(incomingUserId) };
+  };
 
   const supervisorMemberId = await assignFromUsers(userIds.supervisor);
   await verifyAssignedSummary(userIds.supervisor);
@@ -6134,6 +6167,23 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
   await verifyAssignedSummary(userIds.counterA);
   const counterBMemberId = await assignFromUsers(userIds.counterB);
   await verifyAssignedSummary(userIds.counterB);
+  const userReplacement = await replaceFromUsers(userIds.counterA,userIds.counterC);
+  expect(userReplacement.outgoingMemberId).toBe(counterAMemberId);
+  expect(userReplacement.incomingMemberId).toBeTruthy();
+  await verifyAssignedSummary(userIds.counterC);
+  const replacementProof = await page.evaluate((outgoingMemberId: string,incomingMemberId: string) => {
+    const state = (window as any).__countflowImportMock;
+    const sessionId = "00000000-0000-4000-8000-000000000141";
+    return {
+      outgoingStatuses: state.tables.count_assignments.filter((row: any) => row.session_id===sessionId&&row.member_id===outgoingMemberId).map((row: any) => row.status).sort(),
+      incomingLocations: state.tables.count_assignments.filter((row: any) => row.session_id===sessionId&&row.member_id===incomingMemberId&&["assigned","active"].includes(row.status)).map((row: any) => row.location_id).sort(),
+      replaceCalls: state.rpcCalls.filter((call: any) => call.name==="count_ensure_membership_and_replace_counter"&&call.args.p_outgoing_member_id===outgoingMemberId&&call.args.p_user_id==="00000000-0000-4000-8000-000000000202"),
+    };
+  },userReplacement.outgoingMemberId,userReplacement.incomingMemberId);
+  expect(replacementProof.outgoingStatuses).toEqual(["paused","paused"]);
+  expect(replacementProof.incomingLocations).toEqual(["QA_G13_BRANCH_ALT",null].sort());
+  expect(replacementProof.replaceCalls).toHaveLength(1);
+  expect(replacementProof.replaceCalls[0].replacement_count).toBe(2);
   const busyState = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
     const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
@@ -6143,10 +6193,10 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     };
   });
   expect(busyState.supervisor).toBe(supervisorMemberId);
-  expect(busyState.assignments).toBe(2);
+  expect(busyState.assignments).toBe(3);
 
   await removeFromUsers(userIds.supervisor);
-  await removeFromUsers(userIds.counterA);
+  await removeFromUsers(userIds.counterC);
   await removeFromUsers(userIds.counterB);
   const finalState = await page.evaluate(async () => {
     const state = (window as any).__countflowImportMock;
@@ -6169,5 +6219,9 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
   expect(usersRpcNames.filter((name: string) => name === "count_ensure_membership_and_assign_member")).toHaveLength(2);
   expect(usersRpcNames.filter((name: string) => name === "count_remove_session_supervisor")).toHaveLength(1);
   expect(usersRpcNames.filter((name: string) => name === "count_remove_member_from_session")).toHaveLength(2);
+  expect(usersRpcNames.filter((name: string) => name === "count_ensure_membership_and_replace_counter")).toHaveLength(1);
+  const operationRpcNames = await page.evaluate((start: number) =>
+    (window as any).__countflowImportMock.rpcCalls.slice(start).map((call: any) => call.name),operationEditRpcCallsStart);
+  expect(operationRpcNames.filter((name: string) => name === "count_ensure_membership_and_replace_counter").length).toBeGreaterThanOrEqual(1);
   expect(usersRpcNames.filter((name: string) => ["count_set_session_supervisor", "count_assign_member_to_session", "count_rotate_session_member"].includes(name))).toHaveLength(0);
 });
