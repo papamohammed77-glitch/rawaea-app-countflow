@@ -1320,6 +1320,8 @@ test("Control portal, Pages build, and Service Worker include the separate revie
   assert.ok(build.includes('"$SCRIPT_DIR/countflow-control.html"'), "Pages build must publish Control");
   assert.ok(build.includes("Countflow-supervisor.html countflow-control.html countflow-core.js"));
   assert.ok(sw.includes("'./countflow-control.html'"), "Service Worker shell must precache Control");
+  assert.ok(sw.includes("'./Countflow-supervisor.html'"), "Service Worker shell must precache Supervisor");
+  assert.match(sw, /var CF_SW_BUILD = 'countflow-sw-20261227-5'/, "Supervisor release must invalidate prior installed shell caches");
   assert.match(sw, /var CF_SW_BUILD = 'countflow-sw-\d{8}-\d+';/, "Service Worker cache must carry a dated build version");
 });
 
@@ -2164,7 +2166,7 @@ test("Admin product unit summaries exclude precision metadata from alternate-uni
  assert.equal(helpers.productUnitRows(saved).length, 1);
  assert.equal(helpers.productUnitRows(saved)[0].name, "case");
  const sw = read("countflow-sw.js");
- assert.match(sw, /countflow-sw-20261208-4/);
+ assert.match(sw, /countflow-sw-20261227-5/);
 });
 
 test("Standalone global import is removed; institution and project import remain routed", () => {
@@ -2708,7 +2710,7 @@ test("LVE-794 shelf-photo capture is separate from barcode scanning and constrai
   assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
   assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
   const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261208-4/);
+  assert.match(serviceWorker, /countflow-sw-20261227-5/);
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -4300,7 +4302,7 @@ test("account directory migration removes default-role grants from effective app
 
 test("CountFlow service worker invalidates old field-app shells after the membership boot repair", () => {
   const worker = read("countflow-sw.js");
-  assert.ok(worker.includes("countflow-sw-20261208-4"));
+  assert.ok(worker.includes("countflow-sw-20261227-5"));
   assert.ok(worker.includes("Auth, REST, Storage and Edge Functions are network-only"));
   assert.ok(worker.includes("countflow.html"));
   assert.ok(worker.includes("Countflow-supervisor.html"));
@@ -4414,7 +4416,7 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
- assert.ok(worker.includes('countflow-sw-20261208-4'));
+ assert.ok(worker.includes('countflow-sw-20261227-5'));
  assert.ok(worker.includes('@zxing/library@0.23.0/umd/index.min.js'));
  assert.ok(worker.includes('var CF_LAZY_CDN'));
  assert.ok(worker.includes('CF_LAZY_CDN.indexOf(url.href)'));
