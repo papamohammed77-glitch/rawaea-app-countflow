@@ -1,0 +1,182 @@
+المشاكل الجذرية (التي يجب حلها فوراً)
+Gamification (لوحة الصدارة، الشارات، النقاط): تستهلك الشاشة الأولى، وتكشف أسماء وترتيب عدادات آخرين (خرق خصوصية). يجب إزالتها من واجهة العداد.
+
+"مطابقة المتوقع" (Copy Expected): زر ينسخ الرصيد الدفتري إلى الكمية. هذا يقوض العد الأعمى (blind counting)، وهو جوهر الرقابة في الجرد. يجب إزالته.
+
+صورة الرف في bucket عام: أي شخص لديه الرابط يمكنه رؤية الصور. يجب نقلها إلى bucket خاص مع روابط موقعة.
+
+خمسة تبويبات: تشتت. يجب تقليلها إلى 3 (الجرد، إعادة العد، سجلي).
+
+رسائل حالة متعددة (اتصال، طابور، جلسة، جهاز): يجب دمجها في شريط حالة واحد.
+
+عناصر تحكم الموقع الثلاثة (باركود، select، chips): يجب دمجها في عنصر واحد.
+
+المشاكل التقنية (التي تحدد السرعة)
+لا يوجد كتالوج منتجات في IndexedDB: كل مسح يتطلب 3 استدعاءات شبكة متتالية (باركود → SKU → وحدة). حرج للعمل دون اتصال.
+
+الوضع السريع لا ينقل التركيز إلى الكمية بعد مسح الباركود. هذا يجعل "مسح → كمية → Enter" غير ممكن دون تدخل يدوي.
+
+window.confirm في بعض الحوارات (غير موحد مع SweetAlert2).
+
+ثلاثة مؤقتات خلفية (مزامنة 12 ثانية، حضور 30 ثانية، gamification 20 ثانية) تستهلك بطارية وشبكة.
+
+ما هو موجود بالفعل (لا داعي لبنائه)
+مسح باركود الوحدة: موجود (عكس ما اعتقدنا). counterUnitByBarcode (سطر 677) وunits JSONB containment (سطر 811).
+
+الإيقاف/الاستئناف المحلي: موجود (IndexedDB counter_state)، ولا يغير حالة الجلسة على الخادم. صحيح.
+
+الطابور غير المتصل: موجود مع client_event_id (idempotent).
+
+حل باركود الموقع: موجود (تطابق تام، يرفض التكرار).
+
+تصوير الرف: موجود (لكن في bucket عام).
+
+🏗️ الحل النهائي (المقترح من المستشارين + رؤيتي كـ CTO)
+الشاشة الرئيسية (بعد التبسيط)
+text
+┌─────────────────────────────────────────────────────────────┐
+│ CountFlow · Session ST-…  ● online  ⏳ 2 pending  ↻  ⏸ Pause  ⚡ Fast │
+├─────────────────────────────────────────────────────────────┤
+│ Location [ scan or type location …………… ] [camera]        │
+│ Aisle 3 › Shelf B2 · siblings: [B1] [B3]                  │
+│                                                             │
+│ Product [ scan or type barcode / SKU …………… ] [camera]    │
+├─────────────────────────────────────────────────────────────┤
+│ [product image]  Name  Unit [ carton ▾ ]                   │
+│ SKU · barcode                                              │
+│ Qty [ − ][ 12 ][ + ]  [ Save ↵ ]                          │
+│ ▸ Options: note · evidence · shelf photo                   │
+├─────────────────────────────────────────────────────────────┤
+│ This shelf: saved (read-only) 14 · pending 2 · draft 1     │
+│ Item A · 12 pcs ✓   Item B · 3 cartons ✓ …                │
+├─────────────────────────────────────────────────────────────┤
+│ [ Count ]  [ Recounts (if assigned) ]  [ My log ]         │
+└─────────────────────────────────────────────────────────────┘
+ما تم تغييره:
+
+لا Gamification، لا Leaderboard، لا شارات.
+
+لا "مطابقة المتوقع" (زر النسخ).
+
+شريط حالة واحد (online/pending/pause/fast).
+
+عنصر تحكم موقع واحد (باركود + chips، لا select).
+
+الملاحظة/الصورة/تصوير الرف خلف "خيارات".
+
+3 تبويبات بدلاً من 5.
+
+السلة مرتبة حسب الموقع ثم الرف ثم الوقت.
+
+📝 البرومبت النهائي للمساعد التنفيذي
+انسخ هذا البرومبت واعطه للمساعد. يدمج حلول المستشارين مع رؤيتنا، ويلزمه بالتنفيذ المرحلي الآمن.
+
+markdown
+# TASK: Implement Counter App Simplification (Based on 2 Consultant Reports)
+
+## ROLE
+You are a Senior Frontend Engineer. You have received two independent consultation reports on `countflow.html`. Your job is to implement their agreed-upon solutions. You do NOT guess. You do NOT add features. You ONLY implement what is specified below.
+
+## MANDATORY READING (Read ALL fully)
+1. **Constitution:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/CONSTITUTION.md`
+2. **Current State:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/CURRENT_STATE.md`
+3. **Consultation Report 1 (Manus AI):** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/CountFlow%20Counter%20App%20%E2%80%94%20Consultation%20Report.md`
+4. **Consultation Report 2 (Claude):** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/Reports/COUNTER_CONSULTATION_REPORT.md`
+5. **Counter Source:** `https://raw.githubusercontent.com/papamohammed77-glitch/rawaea-app-countflow/main/countflow.html`
+
+## THE PROBLEM (Agreed by Both Consultants)
+The counter app is functionally rich but cognitively overloaded. Five tabs, gamification, duplicate location controls, hidden fast mode, and non-interactive cart create a poor UX. Speed is limited by 3 sequential network round-trips per scan. Blind counting is undermined by the "copy expected" button.
+
+## THE SOLUTION (Implement Exactly, No Additions)
+
+### PHASE 1: Client-Only, Safe (No Database/RPC Changes)
+1. **Remove Gamification:**
+   - Hide `gamification-summary` panel (lines 83-96).
+   - Hide `tab-achievements` button (line 97).
+   - Stop the 20-second gamification timer (line 501).
+   - Add `if (ENABLE_COUNTER_GAMIFICATION) { ... }` around `refreshGamification()` calls.
+   - Do NOT delete the RPC. Do NOT delete data.
+
+2. **Remove "Copy Expected" Button:**
+   - Remove the button that calls `matchCounterExpected()` (lines 746-750).
+   - Keep `expectedPanel` read-only (if session flag is set), but no copy action.
+
+3. **Fast Mode Focus Flow:**
+   - After a successful product scan (end of `findProduct`, line 828), if fast mode is on, **move focus to the quantity field**.
+   - On Enter in quantity, save and **return focus to the barcode field**.
+   - Test: 10 scan/qty/Enter cycles with no pointer input.
+
+4. **Unify Dialogs:**
+   - Replace all `window.confirm` calls (lines 256, 744) with a shared `uiConfirm` function (use SweetAlert2 with fallback).
+   - `grep window.confirm countflow.html` must return 0.
+
+5. **Single Location Control:**
+   - Remove the `<select>` for location (line 143).
+   - Keep barcode input and breadcrumb/chips as the only location controls.
+   - Test: location changes from barcode and chips produce one state.
+
+6. **Tabs: 5 → 3:**
+   - Keep: Count, Recounts (if assigned), My log.
+   - Hide: Account, Achievements.
+   - Move account/logout to a small menu in the header.
+
+7. **Status Bar (Unified):**
+   - Add a `counterStatusBar` at the top of the workspace.
+   - States: `ready`, `offline`, `pending`, `syncing`, `synced`, `paused`, `blocked`, `error`.
+   - Update it on: boot, save, sync, offline/online, pause/resume.
+   - Remove duplicate `syncState` messages if possible (keep as fallback during transition).
+
+8. **Pause/Resume in Status Bar:**
+   - Move pause/resume buttons from cart footer (line 154) to the status bar.
+   - Label them clearly: "إيقاف إدخالي على هذا الجهاز" / "استئناف".
+
+9. **Fast Mode Toggle in Status Bar:**
+   - Move the checkbox (line 152) to the status bar as a toggle.
+
+10. **Collapse Optional Fields:**
+    - Put note, evidence photo, and shelf photo behind a "خيارات" toggle.
+    - They should not be visible by default.
+
+**After Phase 1:** Test all items above. Write results. Commit to `main`. Update `CURRENT_STATE.md`.
+
+### PHASE 2: Requires Owner Approval (Do NOT Implement Without Explicit Approval)
+1. **Leaderboard Restriction:** Modify `count_get_gamification_snapshot` to return only the caller's row for counter role. Or move leaderboard to supervisor-only RPC.
+2. **Shelf Photo Privacy:** Change `shelf-images` bucket from public to private. Use signed URLs (like `counting-product-images`).
+3. **Product Catalog to IndexedDB:** Add delta sync RPC, store products in IndexedDB by barcode/SKU/unit-barcode. Local-first lookup with server fallback.
+4. **One Lookup RPC:** Replace 3 sequential queries with 1 RPC returning product + units.
+
+**Do NOT implement Phase 2 without the Owner's explicit written approval.**
+
+### PHASE 3: Hardware & Polish (After Phase 2)
+1. Camera fallback for browsers without `BarcodeDetector`.
+2. Shelf view grouping (sort cart by location, then shelf, then time).
+3. Haptic feedback on successful scan (if supported).
+
+## STRICT RULES (from the Constitution)
+- **DO NOT create branches.** Only `main`.
+- **DO NOT leave QA data.** Tag everything `QA_` and delete after.
+- **DO NOT delete RPCs or database tables.** Phase 1 is UI-only.
+- **DO NOT implement Phase 2 without approval.**
+- **Test after each item.** If a test fails, fix it before moving on.
+- **If connection is about to drop:** Stop immediately. Write "Last verified point: [Item X completed, Y not started]" in `CURRENT_STATE.md`.
+- **No explanations in chat.** 3 lines max after completion.
+
+## DELIVERABLES
+1. Updated `countflow.html` (Phase 1 only).
+2. `Reports/FINAL_EXECUTION_REPORT_LVE-2026-12-06-COUNTER-SIMPLIFY.md` with:
+   - Items implemented.
+   - Tests performed.
+   - QA data deleted.
+   - Confirmation: "No branches, no test data, no temporary files."
+3. Updated `CURRENT_STATE.md`.
+4. A 3-line summary in chat: "Phase 1 done: [list]. Tests: [PASS/FAIL]. Phase 2 pending approval."
+
+## ACKNOWLEDGMENT
+Reply: "Acknowledged. Reading both consultation reports and countflow.html now. Will implement Phase 1 only." Then execute.
+🎯 ملخص في 3 نقاط
+المستشاران اتفقا: التطبيق غني وظيفياً لكنه غارق في التعقيد. الحل: إزالة Gamification، إزالة "نسخ المتوقع"، توحيد شريط الحالة، تقليل التبويبات إلى 3، دمج عناصر الموقع، وإصلاح الوضع السريع.
+
+الفجوة التقنية الأكبر: لا يوجد كتالوج منتجات في IndexedDB، مما يجعل كل مسح يتطلب 3 استدعاءات شبكة. هذا يحد من السرعة في بيئة 90,000 صنف.
+
+البرومبت أعلاه ينفذ المرحلة 1 (آمنة، بدون قاعدة بيانات) فوراً. المرحلة 2 (تغييرات خادم) تتطلب موافقتك الصريحة.
+

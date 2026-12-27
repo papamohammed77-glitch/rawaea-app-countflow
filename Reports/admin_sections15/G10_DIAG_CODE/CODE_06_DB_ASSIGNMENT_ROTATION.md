@@ -1,0 +1,132 @@
+# Assignment pause, resume, replacement — live Staging SQL
+Project: `hfzznsiprnwkpayskzhu`.
+
+## public.count_rotate_session_member(p_session_id uuid, p_member_id uuid, p_location_id uuid, p_action text, p_replacement_member_id uuid)
+Live Staging definition. Line numbers are relative to `pg_get_functiondef` output.
+
+```sql
+-- 23:   IF (p_action='replace' AND (p_replacement_member_id IS NULL OR p_replacement_member_id=p_member_id))
+-- 24:      OR (p_action<>'replace' AND p_replacement_member_id IS NOT NULL) THEN RAISE EXCEPTION 'INVALID_ASSIGNMENT_REPLACEMENT'; END IF;
+-- 25: 
+-- 26:   SELECT s.project_id,s.status INTO v_project_id,v_session_status
+-- 27:   FROM public.count_sessions s WHERE s.id=p_session_id FOR UPDATE;
+-- 28:   IF v_project_id IS NULL THEN RAISE EXCEPTION 'SESSION_NOT_FOUND'; END IF;
+-- 29:   IF v_session_status NOT IN ('planned','active','paused','review') THEN RAISE EXCEPTION 'SESSION_NOT_ASSIGNABLE'; END IF;
+-- 30:   IF NOT (counting_private.is_assigned_session_supervisor(p_session_id) OR (NOT counting_private.has_project_permission(v_project_id,'app.supervisor.access') AND counting_private.has_project_permission(v_project_id,'team.manage') AND counting_private.has_project_permission(v_project_id,'operation.manage'))) THEN
+-- 31:     RAISE EXCEPTION 'TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED';
+-- 32:   END IF;
+-- 33:   IF NOT EXISTS (SELECT 1 FROM public.count_members m WHERE m.id=p_member_id AND m.project_id=v_project_id) THEN
+-- 34:     RAISE EXCEPTION 'OUTGOING_MEMBER_NOT_FOUND_IN_PROJECT';
+-- 35:   END IF;
+-- 36:   IF p_location_id IS NOT NULL AND NOT EXISTS (
+-- 37:     SELECT 1 FROM public.count_locations l WHERE l.id=p_location_id AND l.project_id=v_project_id
+-- 38:   ) THEN RAISE EXCEPTION 'ASSIGNMENT_LOCATION_NOT_FOUND_IN_PROJECT'; END IF;
+-- 39: 
+-- 40:   SELECT a.* INTO v_outgoing
+-- 41:   FROM public.count_assignments a
+-- 42:   WHERE a.session_id=p_session_id AND a.project_id=v_project_id
+-- 43:     AND a.member_id=p_member_id AND a.location_id IS NOT DISTINCT FROM p_location_id
+-- 44:   FOR UPDATE;
+-- 45:   IF NOT FOUND THEN RAISE EXCEPTION 'OUTGOING_ASSIGNMENT_NOT_FOUND'; END IF;
+-- 46: 
+-- 47:   IF p_action IN ('pause','remove') THEN
+-- 48:     IF v_outgoing.status NOT IN ('assigned','active') THEN RAISE EXCEPTION 'ASSIGNMENT_NOT_ACTIVE_FOR_REMOVE'; END IF;
+-- 49:     UPDATE public.count_assignments SET status='paused' WHERE id=v_outgoing.id;
+-- 50:     IF p_action='remove' THEN
+-- 51:       UPDATE public.count_session_team_members
+-- 52:       SET status='removed',removed_at=now()
+-- 53:       WHERE assignment_id=v_outgoing.id AND status IN ('assigned','active','paused');
+-- 54:     ELSE
+-- 55:       UPDATE public.count_session_team_members
+-- 56:       SET status='paused'
+-- 57:       WHERE assignment_id=v_outgoing.id AND status IN ('assigned','active');
+-- 58:     END IF;
+-- 59:     RETURN jsonb_build_object('session_id',p_session_id,'member_id',p_member_id,'assignment_id',v_outgoing.id,
+-- 60:       'action',CASE WHEN p_action='remove' THEN 'remove' ELSE 'pause' END,
+-- 61:       'assignment_status','paused',
+-- 62:       'operation_member_status',CASE WHEN p_action='remove' THEN 'removed' ELSE 'paused' END,
+-- 63:       'account_status_unchanged',true,'project_membership_unchanged',true,'count_history_preserved',true);
+-- [omitted range]
+-- 108:       WHERE stm.assignment_id=v_outgoing.id AND stm.status IN ('done','removed')
+-- 109:     ) THEN RAISE EXCEPTION 'TEAM_SNAPSHOT_NOT_RESUMABLE'; END IF;
+-- 110:     UPDATE public.count_assignments SET status='assigned',assigned_at=now() WHERE id=v_outgoing.id;
+-- 111:     UPDATE public.count_session_team_members SET status='assigned',removed_at=NULL
+-- 112:     WHERE assignment_id=v_outgoing.id AND status='paused';
+-- 113:     RETURN jsonb_build_object('session_id',p_session_id,'member_id',p_member_id,'assignment_id',v_outgoing.id,
+-- 114:       'action','resume','assignment_status','assigned','count_history_preserved',true);
+-- [omitted range]
+-- 117:   IF v_outgoing.status NOT IN ('assigned','active') THEN RAISE EXCEPTION 'OUTGOING_ASSIGNMENT_NOT_ACTIVE_FOR_REPLACEMENT'; END IF;
+-- 118:   SELECT m.user_id INTO v_incoming_user_id
+-- 119:   FROM public.count_members m
+-- 120:   JOIN public.count_roles r ON r.id=m.role_id AND r.is_active AND r.scope='project'
+-- 121:   JOIN public.count_role_permissions rp ON rp.role_id=r.id AND rp.permission_code='count.entry.create'
+-- 122:   JOIN public.count_role_permissions counter_app ON counter_app.role_id=r.id AND counter_app.permission_code='app.counter.access'
+-- 123:   WHERE m.id=p_replacement_member_id AND m.project_id=v_project_id AND m.status='active'
+-- 124:     AND r.role_key='counter'
+-- 125:     AND counting_private.is_countflow_account_active(m.user_id)
+-- 126:     AND NOT counting_private.is_platform_owner_actor(m.user_id)
+-- 127:   FOR UPDATE OF m;
+-- 128:   IF v_incoming_user_id IS NULL THEN RAISE EXCEPTION 'REPLACEMENT_MEMBER_MUST_BE_ACTIVE_AND_COUNT_CAPABLE'; END IF;
+-- 129: 
+-- 130:   PERFORM 1 FROM auth.users u WHERE u.id=v_incoming_user_id FOR UPDATE;
+-- 131:   IF EXISTS (
+-- 132:     SELECT 1 FROM public.count_assignments a
+-- 133:     JOIN public.count_sessions s ON s.id=a.session_id
+-- 134:     JOIN public.count_members m ON m.id=a.member_id
+-- 135:     WHERE m.user_id=v_incoming_user_id AND s.id<>p_session_id
+-- 136:       AND s.status IN ('planned','active','paused','review')
+-- 137:       AND a.status IN ('assigned','active')
+-- 138:   ) OR EXISTS (
+-- 139:     SELECT 1 FROM public.count_sessions s
+-- 140:     JOIN public.count_members sm ON sm.id=s.supervisor_member_id
+-- 141:     WHERE sm.user_id=v_incoming_user_id AND s.id<>p_session_id
+-- 142:       AND s.status IN ('planned','active','paused','review')
+-- 143:   ) OR EXISTS (
+-- 144:       SELECT 1 FROM public.count_recount_tasks rt
+-- 145:       JOIN public.count_sessions recount_session ON recount_session.id=rt.session_id
+-- 146:       JOIN public.count_members recount_member ON recount_member.id=rt.assigned_member_id
+-- 147:       WHERE recount_member.user_id=v_incoming_user_id AND rt.session_id<>p_session_id
+-- 148:         AND recount_session.status IN ('planned','active','paused','review')
+-- 149:         AND rt.status IN ('assigned','in_progress','escalated')
+-- 150:     ) THEN RAISE EXCEPTION 'REPLACEMENT_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION'; END IF;
+-- 151:   IF EXISTS (
+-- 152:     SELECT 1 FROM public.count_sessions s
+-- 153:     JOIN public.count_members sm ON sm.id=s.supervisor_member_id
+-- 154:     WHERE s.id=p_session_id AND sm.user_id=v_incoming_user_id
+-- 155:   ) THEN RAISE EXCEPTION 'REPLACEMENT_IS_SESSION_SUPERVISOR'; END IF;
+-- 156: 
+-- 157:   SELECT a.id,a.status INTO v_incoming_assignment_id,v_incoming_assignment_status
+-- 158:   FROM public.count_assignments a
+-- 159:   WHERE a.session_id=p_session_id AND a.project_id=v_project_id
+-- 160:     AND a.member_id=p_replacement_member_id AND a.location_id IS NOT DISTINCT FROM p_location_id
+-- 161:   FOR UPDATE;
+-- 162:   IF v_incoming_assignment_status IN ('assigned','active','done') THEN
+-- [omitted range]
+-- 214:   UPDATE public.count_assignments SET status='paused' WHERE id=v_outgoing.id;
+-- 215:   UPDATE public.count_session_team_members SET status='removed',removed_at=now()
+-- 216:   WHERE assignment_id=v_outgoing.id AND status IN ('assigned','active','paused');
+-- 217: 
+-- 218:   INSERT INTO public.count_assignments(project_id,session_id,member_id,location_id,status,assigned_at)
+-- 219:   VALUES (v_project_id,p_session_id,p_replacement_member_id,p_location_id,'assigned',now())
+-- 220:   ON CONFLICT (session_id,member_id,location_id)
+-- 221:   DO UPDATE SET status='assigned',assigned_at=now()
+-- 222:   RETURNING id INTO v_new_assignment_id;
+-- 223: 
+-- 224:   IF v_session_team_id IS NOT NULL AND v_in_team_roster THEN
+-- 225:     IF v_snapshot_status='paused' THEN
+-- 226:       UPDATE public.count_session_team_members
+-- 227:       SET assignment_id=v_new_assignment_id,assignment_origin='team_created',status='assigned',removed_at=NULL
+-- 228:       WHERE session_team_id=v_session_team_id AND member_id=p_replacement_member_id;
+-- 229:     ELSE
+-- 230:       INSERT INTO public.count_session_team_members(project_id,session_team_id,member_id,assignment_id,
+-- 231:         assignment_origin,status,removed_at)
+-- 232:       VALUES (v_project_id,v_session_team_id,p_replacement_member_id,v_new_assignment_id,'team_created','assigned',NULL);
+-- 233:     END IF;
+-- 234:   END IF;
+-- 235: 
+-- 236:   RETURN jsonb_build_object('session_id',p_session_id,'outgoing_member_id',p_member_id,
+-- 237:     'incoming_member_id',p_replacement_member_id,'outgoing_assignment_id',v_outgoing.id,
+-- 238:     'incoming_assignment_id',v_new_assignment_id,'location_id',p_location_id,'action','replace',
+-- 239:     'outgoing_status','removed','outgoing_assignment_status','paused','incoming_status','assigned',
+```
+
