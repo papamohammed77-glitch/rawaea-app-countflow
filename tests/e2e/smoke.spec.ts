@@ -5218,7 +5218,7 @@ test("assigned supervisor uses merged Operations page with read-only basic data 
   }));
   expect(calls.rpc.some((call:any)=>call.name==="count_ensure_membership_and_replace_counter"
     &&call.args?.p_session_id==="00000000-0000-4000-8000-000000000141"
-    &&call.args?.p_outgoing_member_id==="00000000-0000-4000-8000-000000000194"
+    &&call.args?.p_outgoing_member_id==="00000000-0000-4000-8000-000000000192"
     &&call.args?.p_user_id==="00000000-0000-4000-8000-000000000195")).toBe(true);
   expect(calls.rpc.some((call:any)=>call.name==="count_remove_member_from_session"
     &&call.args?.p_session_id==="00000000-0000-4000-8000-000000000141"
