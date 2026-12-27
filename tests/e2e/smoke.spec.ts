@@ -1387,9 +1387,12 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#todayOperations [data-open-session]")).toHaveCount(1);
   await page.locator("#todayOperations [data-open-session]").click();
   await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
-
-  await page.locator('[data-tab="operations"]').click();
+  await expect(page.locator("#tabBtn-operations")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#tab-operations")).toBeVisible();
   await expect(page.locator("#operationsList [data-open-session]")).toHaveCount(1);
+  await expect(page.locator('#operationsList [data-open-session][aria-pressed="true"]')).toHaveCount(1);
+
+  await page.locator('[data-tab="today"]').click();
 
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#assignmentList [data-rotate-assignment]")).toBeVisible();
@@ -1430,6 +1433,149 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#tab-today")).toBeVisible();
 });
 
+
+test("Supervisor mission team removes and adds counters without losing history and displays per-device sync queues", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: \`window.Swal={
+      _root:null,
+      fire:async function(options){
+        if(options&&options.html){
+          const shell=document.createElement("div");shell.id="qa-swal-shell";
+          shell.style.cssText="position:fixed;inset:8%;z-index:10000;background:white;border:1px solid #aaa;border-radius:12px;padding:16px;overflow:auto";
+          const html=document.createElement("div");html.className="swal2-html-container";html.innerHTML=options.html;shell.appendChild(html);
+          if(options.showCancelButton){const close=document.createElement("button");close.id="qa-swal-close";close.type="button";close.textContent=options.cancelButtonText||"إغلاق";close.onclick=()=>{shell.remove();this._root=null;};shell.appendChild(close);}
+          document.body.appendChild(shell);this._root=html;if(options.didOpen)await options.didOpen();
+        }
+        return {isConfirmed:true};
+      },
+      getHtmlContainer:function(){return this._root;},
+      isVisible:function(){return !!this._root;},
+      close:function(){document.getElementById("qa-swal-shell")?.remove();this._root=null;}
+    };\`,
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  await expect(page.locator("#tabBtn-operations")).toHaveAttribute("aria-selected", "true");
+  await page.locator('[data-tab="today"]').click();
+
+  await page.evaluate(() => {
+    const state=(window as any).__countflowImportMock,db=(window as any).__countflowMockDb;
+    const session=state.tables.count_sessions[0],projectId=session.project_id;
+    const primary=state.tables.count_members.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000192");
+    const siteId=session.site_location_id,now=Date.now();
+    const historyUser="QA_G15_HISTORY_USER",historyMember="QA_G15_HISTORY_MEMBER";
+    const newUser="QA_G15_NEW_USER";
+    state.tables.count_user_accounts.push(
+      {user_id:historyUser,email:"qa-g15-history@example.invalid",display_name:"عداد له تاريخ موقوف",default_role_id:"mock-counter-role",status:"active",project_assignments:[]},
+      {user_id:newUser,email:"qa-g15-new@example.invalid",display_name:"محمود البديل",default_role_id:"mock-counter-role",status:"active",project_assignments:[]},
+    );
+    state.tables.count_members.push({
+      id:historyMember,user_id:historyUser,project_id:projectId,display_name:"عداد له تاريخ موقوف",
+      username:"qa-g15-history",role:"counter",role_id:"mock-counter-role",status:"active",
+    });
+    state.tables.count_assignments.push({
+      id:"QA_G15_PAUSED_HISTORY",project_id:projectId,session_id:session.id,member_id:historyMember,
+      location_id:siteId,status:"paused",assigned_at:new Date(now-600000).toISOString(),
+    });
+    const presence=(deviceId:string,pending:number,reportedAge:number)=>{
+      const reported=new Date(now-reportedAge).toISOString();
+      return {project_id:projectId,session_id:session.id,member_id:primary.id,device_id:deviceId,
+        presence_state:"online",current_location_id:siteId,last_seen_at:new Date(now-10000).toISOString(),
+        pending_queue_count:pending,pending_queue_digest:pending?"qa-digest":null,
+        queue_reported_at:reported,queue_resolution:null};
+    };
+    state.tables.count_presence=[
+      presence("QA_DEVICE_PENDING",3,10000),
+      presence("QA_DEVICE_CLEAR",0,5000),
+      presence("QA_DEVICE_STALE",2,180000),
+    ];
+    state.tables.count_devices=[
+      {id:"QA_DEVICE_ROW_PENDING",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_PENDING",device_label:"جهاز عليه طابور",platform:"android",app_version:"qa",status:"active",last_seen_at:new Date(now-10000).toISOString()},
+      {id:"QA_DEVICE_ROW_CLEAR",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_CLEAR",device_label:"جهاز متزامن",platform:"ios",app_version:"qa",status:"active",last_seen_at:new Date(now-5000).toISOString()},
+      {id:"QA_DEVICE_ROW_STALE",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_STALE",device_label:"جهاز تقريره متأخر",platform:"web",app_version:"qa",status:"active",last_seen_at:new Date(now-10000).toISOString()},
+    ];
+    const originalRpc=db.rpc.bind(db);
+    db.rpc=async(name:string,args:any)=>{
+      if(name==="count_mission_team_candidates"){
+        const blocked=new Set(state.tables.count_assignments
+          .filter((a:any)=>a.session_id===args.p_session_id&&["assigned","active","paused","done"].includes(a.status))
+          .map((a:any)=>state.tables.count_members.find((m:any)=>m.id===a.member_id)?.user_id).filter(Boolean));
+        return {data:state.tables.count_user_accounts
+          .filter((account:any)=>account.status==="active"&&account.default_role_id==="mock-counter-role"&&!blocked.has(account.user_id))
+          .map((account:any)=>({user_id:account.user_id,display_name:account.display_name})),error:null};
+      }
+      if(name==="count_mission_team_remove"){
+        const target=state.tables.count_members.find((m:any)=>m.id===args.p_member_id);
+        if(!target||target.project_id!==projectId)return {data:null,error:{message:"MISSION_MEMBER_NOT_FOUND"}};
+        const removed=state.tables.count_assignments.filter((a:any)=>a.session_id===args.p_session_id&&a.member_id===args.p_member_id&&["assigned","active"].includes(a.status));
+        for(const row of removed)row.status="paused";
+        for(const snapshot of state.tables.count_session_team_members.filter((x:any)=>x.member_id===args.p_member_id&&x.session_id===undefined&&removed.some((a:any)=>a.id===x.assignment_id))){
+          snapshot.status="removed";snapshot.removed_at=new Date().toISOString();
+        }
+        state.rpcCalls.push({name,args});
+        return {data:{session_id:args.p_session_id,member_id:args.p_member_id,removed_assignments:removed.length,assignment_status:"paused",count_entries_preserved:true},error:null};
+      }
+      if(name==="count_mission_team_add"){
+        const targetSession=state.tables.count_sessions.find((s:any)=>s.id===args.p_session_id);
+        const account=state.tables.count_user_accounts.find((a:any)=>a.user_id===args.p_user_id);
+        if(!targetSession||!account||account.status!=="active")return {data:null,error:{message:"ACTIVE_COUNTER_REQUIRED"}};
+        let member=state.tables.count_members.find((m:any)=>m.user_id===args.p_user_id&&m.project_id===projectId);
+        if(!member){
+          member={id:"QA_G15_ADDED_MEMBER",user_id:args.p_user_id,project_id:projectId,display_name:account.display_name,username:account.email,role:"counter",role_id:"mock-counter-role",status:"active"};
+          state.tables.count_members.push(member);
+        }else if(member.status==="paused")member.status="active";
+        const assignment={id:"QA_G15_ADDED_ASSIGNMENT",project_id:projectId,session_id:args.p_session_id,member_id:member.id,location_id:null,status:"assigned",assigned_at:new Date().toISOString()};
+        state.tables.count_assignments.push(assignment);
+        state.rpcCalls.push({name,args});
+        return {data:{session_id:args.p_session_id,project_id:projectId,member_id:member.id,user_id:args.p_user_id,assignment_id:assignment.id,status:"assigned",project_membership_created:true},error:null};
+      }
+      return originalRpc(name,args);
+    };
+  });
+
+  await page.locator("#todayOperations [data-open-mission-team]").click();
+  await expect(page.locator("#missionTeamDialog")).toBeVisible();
+  const primaryRow=page.locator('[data-mission-member-row="00000000-0000-4000-8000-000000000192"]');
+  await primaryRow.locator("[data-request-mission-remove]").click();
+  await primaryRow.locator("[data-confirm-mission-remove]").click();
+  await expect(page.locator("#missionTeamDialog")).toContainText("راحة");
+  await page.locator("#missionTeamSearch").fill("محمود البديل");
+  const candidates=page.locator("#missionTeamCandidate option");
+  await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
+  await expect(candidates.filter({hasText:"محمود البديل"})).toHaveCount(1);
+  await page.locator("#missionTeamCandidate").selectOption("QA_G15_NEW_USER");
+  await page.locator("[data-request-mission-add]").click();
+  await page.locator("[data-confirm-mission-add]").click();
+  await expect(page.locator("#missionTeamDialog")).toContainText("محمود البديل");
+  await page.locator("#qa-swal-close").click();
+
+  const lifecycle=await page.evaluate(()=>({
+    calls:(window as any).__countflowImportMock.rpcCalls.filter((call:any)=>["count_mission_team_remove","count_mission_team_add"].includes(call.name)),
+    assignments:(window as any).__countflowImportMock.tables.count_assignments,
+    members:(window as any).__countflowImportMock.tables.count_members,
+    accounts:(window as any).__countflowImportMock.tables.count_user_accounts,
+    entries:(window as any).__countflowImportMock.tables.count_entries,
+  }));
+  expect(lifecycle.calls.map((call:any)=>call.name)).toEqual(["count_mission_team_remove","count_mission_team_add"]);
+  expect(lifecycle.assignments.find((row:any)=>row.id==="QA_ASSIGNMENT_1")?.status).toBe("paused");
+  expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_PAUSED_HISTORY")?.status).toBe("paused");
+  expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_ADDED_ASSIGNMENT")?.status).toBe("assigned");
+  expect(lifecycle.members.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000192")?.status).toBe("active");
+  expect(lifecycle.accounts.find((row:any)=>row.user_id==="00000000-0000-4000-8000-000000000193")?.status).toBe("active");
+  expect(lifecycle.entries).toHaveLength(1);
+  expect(lifecycle.entries[0].id).toBe("QA_ENTRY_KEEP_1");
+
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#teamPulse")).toContainText("3 عملية تنتظر المزامنة");
+  await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
+  await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
+  await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(3);
+});
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true, false, false, true);
