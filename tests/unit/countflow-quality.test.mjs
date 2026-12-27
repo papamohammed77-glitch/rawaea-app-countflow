@@ -477,7 +477,7 @@ test("Supervisor mission team candidate migration excludes every retained paused
 });
 
 test("Supervisor mission-team candidates preserve safe NULL-scope reactivation and block paused location history", () => {
-  const migration = read("database/migrations/20261227194500_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql");
+  const migration = read("database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql");
   assert.ok(migration.includes("a.status IN ('assigned','active','done') OR (a.status='paused' AND a.location_id IS NOT NULL)"));
   assert.match(migration, /G15_SCOPE_REACTIVATION_FILTER_NOT_INSTALLED/);
   assert.match(migration, /has_function_privilege\('authenticated'/);
