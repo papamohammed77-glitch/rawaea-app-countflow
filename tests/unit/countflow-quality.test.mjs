@@ -890,7 +890,9 @@ test("Admin Operations register keeps Preview + Edit and opens one merged operat
  const counterGuard=admin.slice(counterGuardStart,counterGuardEnd);
  assert.ok(counterGuardStart>=0&&counterGuardEnd>counterGuardStart);
  assert.match(counterGuard,/operationEditCanAssignTeam\(session\.project_id\)/);
- assert.match(counterGuard,/operationEditCanAssignTeam\(session\.project_id\)\|\|state\.operationEditAssignedSupervisor/);
+ assert.match(counterGuard,/managerInEditMode=Boolean\(assignable&&state\.operationEditMode&&operationEditCanAssignTeam\(session\.project_id\)\)/);
+ assert.match(counterGuard,/assignedSupervisor=Boolean\(assignable&&state\.operationEditAssignedSupervisor\)/);
+ assert.match(counterGuard,/return managerInEditMode\|\|assignedSupervisor/);
  assert.doesNotMatch(counterGuard,/canSetOperationSupervisor/);
  for(const removed of ['id="operationDetailModal"','id="previewOperation"','id="operationEntryLedger"','id="operationRecentEntries"'])assert.doesNotMatch(admin,new RegExp(removed));
  for(const id of ["operationTeamAssignments","operationTeamList","operationAssignTeam","operationAssignMember","operationAssignSupervisor","operationAddSupervisor","operationAddTeam","operationAddMember"])assert.doesNotMatch(admin,new RegExp('id="'+id+'"'));
@@ -6175,7 +6177,9 @@ test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC w
  const helperEnd=admin.indexOf("function operationEditSetMode(",helperStart);
  assert.ok(helperStart>=0&&helperEnd>helperStart);
  const helper=admin.slice(helperStart,helperEnd);
- assert.match(helper,/operationEditCanAssignTeam\(session\.project_id\)\|\|state\.operationEditAssignedSupervisor/);
+ assert.match(helper,/managerInEditMode=Boolean\(assignable&&state\.operationEditMode&&operationEditCanAssignTeam\(session\.project_id\)\)/);
+ assert.match(helper,/assignedSupervisor=Boolean\(assignable&&state\.operationEditAssignedSupervisor\)/);
+ assert.match(helper,/return managerInEditMode\|\|assignedSupervisor/);
  const modeStart=admin.indexOf("function operationEditSetMode(");
  const modeEnd=admin.indexOf("function operationEditFormatLocalDate(",modeStart);
  const mode=admin.slice(modeStart,modeEnd);
