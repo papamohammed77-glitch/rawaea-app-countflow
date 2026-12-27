@@ -4693,6 +4693,30 @@ test("Owner creates a new operational account without showing project linking in
   await page.locator("#memberPassword").fill("QaG12StrongPass123!");
   await page.locator("#memberRole").selectOption("qa-g12-create-counter-role");
   await expect(page.locator("#memberCreateSubmit")).toBeEnabled();
+
+  await page.evaluate(() => {
+    const db = (window as any).__countflowMockDb;
+    const state = (window as any).__countflowImportMock;
+    state.provisionCalls = [];
+    db.functions = {
+      invoke: async (name: string, options: any) => {
+        state.provisionCalls.push({ name, body: { ...(options?.body || {}) } });
+        if (name !== "counting-provision-member") return { data: null, error: { message: "UNEXPECTED_EDGE_FUNCTION" } };
+        return { data: {
+          ok: true, account_only: true, user_id: "QA_G12_ACTIVE_ACCOUNT",
+          status: "active", role: "counter",
+        }, error: null };
+      },
+    };
+  });
+  await page.locator("#memberCreateSubmit").click();
+  await expect(page.locator("#memberCreateModal")).toBeHidden();
+  const createCall = await page.evaluate(() => (window as any).__countflowImportMock.provisionCalls?.[0] || null);
+  expect(createCall?.name).toBe("counting-provision-member");
+  expect(createCall?.body?.action).toBe("create");
+  expect(createCall?.body?.email).toBe("qa.g12.active@example.invalid");
+  expect(createCall?.body?.role).toBe("counter");
+  expect(createCall?.body?.project_id).toBeUndefined();
 });
 
 test("Owner Users Manage releases open operations and preserves active account, membership and count history", async ({ page }) => {
