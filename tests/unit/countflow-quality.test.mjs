@@ -4516,7 +4516,7 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
  assert.match(supervisor,/function supervisorAssignmentScopesOverlap\(/);
  // G16 D2 candidates are platform accounts keyed by user_id, not project member IDs.
  assert.match(supervisor,/function replacementCandidates\(memberId\)[\s\S]*?candidate\.user_id/);
- assert.ok(supervisor.includes("candidates.map(x=>'<option value="'+esc(x.user_id)+'">"));
+ assert.ok(supervisor.includes(`candidates.map(x=>'<option value="'+esc(x.user_id)+'">`));
  // Replacement creates/reactivates the target membership and replaces all active scopes atomically.
  assert.ok(supervisor.includes("sb.rpc('count_ensure_membership_and_replace_counter'"));
  assert.ok(supervisor.includes("p_outgoing_member_id:rotationContext.memberId,p_user_id:replacement"));
