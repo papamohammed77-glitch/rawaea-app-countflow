@@ -438,6 +438,54 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       from: (table: string) => makeQuery(table),
       rpc: async (name: string, args: any) => {
         state.rpcCalls.push({ name, args: args ? { ...args } : {}, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null, sessionId: args?.p_session_id || null, memberId: args?.p_member_id || null, action: args?.p_action || null });
+        if (name === "count_mission_team_candidates") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args?.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          const openStatuses = ["planned", "active", "paused", "review"];
+          const counterRole = state.tables.count_roles.find((role: any) =>
+            role.role_key === "counter" && role.scope === "project" && role.client_id == null
+            && role.is_system === true && role.is_active === true
+            && ["count.entry.create", "app.counter.access"].every((permission: string) =>
+              state.tables.count_role_permissions.some((grant: any) =>
+                grant.role_id === role.id && grant.permission_code === permission)));
+          if (!counterRole || !openStatuses.includes(session.status)) {
+            return { data: [], error: null };
+          }
+          const candidates = state.tables.count_user_accounts.filter((account: any) => {
+            if (account.status !== "active" || account.default_role_id !== counterRole.id
+              || account.user_id === "00000000-0000-4000-8000-000000000001") return false;
+            const memberships = state.tables.count_members.filter((row: any) => row.user_id === account.user_id);
+            const targetMembership = memberships.find((row: any) => row.project_id === session.project_id);
+            if (targetMembership && !(["active", "paused"].includes(targetMembership.status)
+              && targetMembership.role_id === counterRole.id)) return false;
+            const memberIds = new Set(memberships.map((row: any) => row.id));
+            const currentSessionHistory = state.tables.count_assignments.some((assignment: any) =>
+              assignment.session_id === session.id && assignment.project_id === session.project_id
+              && memberIds.has(assignment.member_id)
+              && (["assigned", "active", "done"].includes(assignment.status)
+                || (assignment.status === "paused" && assignment.location_id != null)));
+            if (currentSessionHistory) return false;
+            const busyInAnyOpenOperation = state.tables.count_assignments.some((assignment: any) => {
+              if (!memberIds.has(assignment.member_id) || !["assigned", "active"].includes(assignment.status)) return false;
+              const otherSession = state.tables.count_sessions.find((row: any) => row.id === assignment.session_id);
+              return !!otherSession && openStatuses.includes(otherSession.status);
+            });
+            if (busyInAnyOpenOperation) return false;
+            const busyAsSupervisor = state.tables.count_sessions.some((otherSession: any) =>
+              openStatuses.includes(otherSession.status) && memberIds.has(otherSession.supervisor_member_id));
+            if (busyAsSupervisor) return false;
+            const busyOnRecount = (state.tables.count_recount_tasks || []).some((task: any) => {
+              if (!memberIds.has(task.assigned_member_id)
+                || !["assigned", "in_progress", "escalated"].includes(task.status)) return false;
+              const recountSession = state.tables.count_sessions.find((row: any) => row.id === task.session_id);
+              return !!recountSession && openStatuses.includes(recountSession.status);
+            });
+            return !busyOnRecount;
+          }).map((account: any) => ({ user_id: account.user_id, display_name: account.display_name || account.email || "عداد" }))
+            .sort((left: any, right: any) => String(left.display_name).localeCompare(String(right.display_name), "ar")
+              || String(left.user_id).localeCompare(String(right.user_id)));
+          return { data: candidates, error: null };
+        }
         if (name === "count_update_operation_v1") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
           if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
