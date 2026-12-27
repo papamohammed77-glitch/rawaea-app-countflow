@@ -1240,7 +1240,9 @@
   $('supervisorAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.supervisor.access'));
   $('counterAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.counter.access'));
   $('monitoringAppLink')?.classList.toggle('hidden',!state.allowedApplicationCodes.has('app.monitoring.access'));
-  if(ops)activateTab('operations');else if(team)activateTab('members');
+  const activeOperationWorkspace=document.querySelector('#tab-operation-edit.active,#tab-operation-preview.active');
+  if(ops){if(!activeOperationWorkspace)activateTab('operations');}
+  else if(team)activateTab('members');
  }
  function memberCreationProjects(){const rows=state.projects||[];return state.platformOwner?rows:rows.filter(project=>state.memberManageProjects?.has(project.id));}
  function applyPermissionVisibility(){
