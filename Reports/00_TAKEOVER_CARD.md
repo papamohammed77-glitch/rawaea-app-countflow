@@ -13,13 +13,11 @@
 - **COUNTER REMOVE:** existing audited remove RPC preserves paused assignment history, removal snapshots and account/member active state.
 - **CANDIDATES:** active Counter role/permissions, project scope and global availability required. Replacement candidate history must match the outgoing location scopes; stale paused history in an overlapping different scope is filtered. This replacement-only filter does not block add.
 - **STAGING QA:** rollback-only test created two child sites inside the operation branch, replaced Counter A by fresh Counter C across both, verified audit and removal/reassignment, then ROLLBACK. Post-rollback QA accounts/members/sessions/locations/assignments/entries/audit = 0.
-- **CI:** Quality Gate run `52128944547` PASS (360/360 Unit/Source; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality run `52128924302` PASS (360/360; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry) on identical app + E2E file SHAs. Exact-head Counter Quality run `52128944603` attempt 1 failed on unrelated UI tests; attempt 2 still running after Unit/Source PASS — check final result before marking this run PASS.
+- **CI:** Quality Gate run `52128944547` PASS (360/360 Unit/Source; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality run `52128944603` attempt 2 PASS on the same test head (360/360 Unit/Source; Browser 71 PASS / 6 SKIP / 0 FAIL). G13 Users lifecycle, G14 Counter replacement and QA_F2 multi-location passed. Attempt 1 had transient UI failures; full rerun passed.
 - **LIVE ACCOUNT:** `countflow-supervisor1@rawaea.com` not modified; active account/member, planned operation remains unassigned and available.
 - **NEXT STEP:** Owner CLICK_OK on deployed Admin UI. Credential-backed login/manual authenticated Owner click is not claimed.
 - **REPORT:** `Reports/TASK_G14_FIX_COUNTER_ASSIGNMENT_BOTH_TABS_REPORT.md`.
 - **SCOPE:** no schema/RLS/ACL/index/trigger changes or new tables; Items/Clients/Counter app/P1 duplicate-barcode/D-01–D-04 unchanged.
----
-
 ---
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
