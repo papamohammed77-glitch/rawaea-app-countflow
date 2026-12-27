@@ -56,7 +56,18 @@ BEGIN
   VALUES(v_project_id,'QA_G13_USERS_MODAL_LIFECYCLE','planned',v_owner_id,v_branch_id,'full_inventory','mixed',true)
   RETURNING id INTO v_session_id;
 
-  -- Users modal path: atomic membership creation/reactivation + operation assignment.
+  -- Reproduce project linking only: active memberships, but no operation assignment or supervisor link.
+  INSERT INTO public.count_members(project_id,user_id,display_name,username,role,role_id,status)
+  VALUES
+    (v_project_id,v_supervisor_user,'QA_G13 Supervisor','qa_g13_supervisor','supervisor',v_supervisor_role,'active'),
+    (v_project_id,v_counter_a_user,'QA_G13 Counter A','qa_g13_counter_a','counter',v_counter_role,'active');
+  IF (SELECT count(*) FROM public.count_members WHERE project_id=v_project_id AND user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user))<>2
+     OR (SELECT count(*) FROM public.count_assignments WHERE session_id=v_session_id)<>0
+     OR (SELECT supervisor_member_id FROM public.count_sessions WHERE id=v_session_id) IS NOT NULL THEN
+    RAISE EXCEPTION 'QA_G13_MEMBERSHIP_ONLY_MUST_NOT_ASSIGN_OPERATION';
+  END IF;
+
+  -- Users modal path: atomic assignment must reuse the two memberships and create only the missing Counter membership.
   v_sup := public.count_ensure_membership_and_set_supervisor(v_session_id,v_supervisor_user);
   v_a := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_a_user);
   v_b := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_b_user);
