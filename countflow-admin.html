@@ -1534,8 +1534,8 @@ function renderProductImportSessions(){
 }
 
  function memberDirectoryRecord(member){return (state.allMembers||[]).find(row=>row.id===member?.id)||member||null;}
- function operationEditAccountCandidates(roleKey){
-  const session=state.operationEditSession||state.selectedSession;if(!session)return [];
+ function operationEditAccountCandidates(roleKey,sessionOverride=null){
+  const session=sessionOverride||state.operationEditSession||state.selectedSession;if(!session)return [];
   return (state.allAccounts||[]).filter(account=>{
    if(account.status!=='active'||!account.user_id)return false;
    const memberships=Array.isArray(account.project_assignments)?account.project_assignments:[];
@@ -1769,8 +1769,10 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
    const rows=own.map(row=>{
     const isRecount=row.role_key==='recount',canRemove=row.role_key==='supervisor'?canManageSupervisor:!isRecount&&canManageCounter;
     const label=row.role_key==='supervisor'?'مشرف الجرد':isRecount?'مسؤول الجرد · مهمة إعادة عد':'مسؤول الجرد';
+    const replaceCounter=row.role_key==='counter'&&canManageCounter
+     ?'<button type="button" class="soft" data-manage-action="replace-operation-counter" data-member-id="'+esc(member.id)+'" data-session-id="'+esc(row.session.id)+'">تعديل العداد</button>':'';
     const remove=isRecount?'<span class="muted">مشغول بإعادة عد · تُدار من مهام إعادة العد</span>':canRemove?'<button type="button" class="danger" data-manage-action="remove-operation-assignment" data-member-id="'+esc(member.id)+'" data-session-id="'+esc(row.session.id)+'">× إزالة</button>':'<span class="muted">لا تتوفر صلاحية الإزالة</span>';
-    return '<div class="cf-user-manage-membership"><div><b>'+esc(row.session.name||'عملية')+'</b><span class="sub">مسند إلى: '+esc(row.session.name||'عملية')+' · '+esc(row.session.operation_code||'')+' · '+label+' · '+esc(statusName(row.session.status))+'</span></div>'+remove+'</div>';
+    return '<div class="cf-user-manage-membership"><div><b>'+esc(row.session.name||'عملية')+'</b><span class="sub">مسند إلى: '+esc(row.session.name||'عملية')+' · '+esc(row.session.operation_code||'')+' · '+label+' · '+esc(statusName(row.session.status))+'</span></div>'+replaceCounter+remove+'</div>';
    }).join('');
    return '<section class="cf-user-manage-section">'+heading+'<p class="muted">العمليات المسندة حالياً:</p>'+rows+'</section>';
   }
@@ -1829,6 +1831,85 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
   }
   await loadGlobalOperations();
  }
+function getUserModalCounterReplacementCandidates(outgoingMember,session){
+ if(!outgoingMember||!session)return [];
+ const activeOrDoneAssignmentMemberIds=new Set((state.allAssignments||[])
+  .filter(row=>row.session_id===session.id&&['assigned','active','done'].includes(row.status))
+  .map(row=>row.member_id));
+ const assignedUserIds=new Set((state.allMembers||[])
+  .filter(row=>activeOrDoneAssignmentMemberIds.has(row.id))
+  .map(row=>row.user_id).filter(Boolean));
+ const supervisorUserId=(state.allMembers||[]).find(row=>row.id===session.supervisor_member_id)?.user_id||null;
+ return operationEditAccountCandidates('counter',session).filter(account=>
+  memberCanCount(account)
+  &&account.user_id!==outgoingMember.user_id
+  &&!assignedUserIds.has(account.user_id)
+  &&account.user_id!==supervisorUserId
+ );
+}
+async function openUserCounterReplacementDialog(outgoingMemberId,sessionId){
+ let outgoing=(state.allMembers||[]).find(row=>row.id===outgoingMemberId);
+ let session=(state.allSessions||[]).find(row=>row.id===sessionId);
+ if(!outgoing||!session||outgoing.project_id!==session.project_id||!OPEN_OPERATION_STATES.has(session.status))throw new Error('OPEN_COUNTER_ASSIGNMENT_NOT_FOUND');
+ if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
+ const ownsAssignment= getAccountOpenOperationAssignments(outgoing.user_id).some(row=>row.member_id===outgoingMemberId&&row.session.id===sessionId&&row.role_key==='counter');
+ if(!ownsAssignment)throw new Error('OUTGOING_COUNTER_NOT_ASSIGNED_TO_OPERATION');
+ await operationEditEnsureProjectMembersLoaded(session.project_id);
+ await loadGlobalOperations();
+ outgoing=(state.allMembers||[]).find(row=>row.id===outgoingMemberId);
+ session=(state.allSessions||[]).find(row=>row.id===sessionId);
+ if(!outgoing||!session||!getAccountOpenOperationAssignments(outgoing.user_id).some(row=>row.member_id===outgoingMemberId&&row.session.id===sessionId&&row.role_key==='counter'))throw new Error('OUTGOING_COUNTER_ASSIGNMENT_CHANGED');
+ const candidates=getUserModalCounterReplacementCandidates(outgoing,session);
+ if(!candidates.length){notify('لا يوجد عداد نشط ومتاح ومؤهل يمكنه استبدال العداد الحالي.',true);return;}
+ const pickerHtml='<div dir="rtl" style="text-align:right"><p class="muted">العملية: <b>'+esc(session.name||'عملية')+'</b></p><p class="muted">العداد الحالي: <b>'+esc(outgoing.display_name||outgoing.username||'العداد')+'</b></p><label for="cfUserCounterReplacementSearch">ابحث عن العداد البديل</label><input id="cfUserCounterReplacementSearch" class="swal2-input" type="search" autocomplete="off" placeholder="اسم العداد أو البريد الإلكتروني…"><div id="cfUserCounterReplacementResults" class="cf-assignment-results"></div><input id="cfUserCounterReplacementUserId" type="hidden" value=""><p id="cfUserCounterReplacementSelected" class="muted">لم يتم اختيار عداد بديل.</p><small class="muted">سيتم استبدال العداد في كل مواقع إسناده داخل هذه العملية مع الاحتفاظ بتاريخ العد.</small></div>';
+ const result=await window.Swal.fire({
+  title:'تعديل مسؤول الجرد (العداد)',html:pickerHtml,width:680,showCancelButton:true,
+  confirmButtonText:'تأكيد التبديل',cancelButtonText:'إلغاء',focusConfirm:false,
+  didOpen:()=>{
+   const popup=window.Swal.getPopup(),search=popup?.querySelector('#cfUserCounterReplacementSearch');
+   const host=popup?.querySelector('#cfUserCounterReplacementResults');
+   const selected=popup?.querySelector('#cfUserCounterReplacementUserId');
+   const selectedLabel=popup?.querySelector('#cfUserCounterReplacementSelected');
+   const render=()=>{
+    if(!host||!search)return;
+    const query=String(search.value||'').trim().toLocaleLowerCase('ar');
+    const rows=candidates.filter(account=>!query||[account.display_name,account.username,account.email].some(value=>String(value||'').toLocaleLowerCase('ar').includes(query))).slice(0,40);
+    host.innerHTML=rows.length?rows.map(account=>'<button type="button" class="cf-assignment-option" data-user-counter-replacement="'+esc(account.user_id)+'"><span class="cf-assignment-option-main"><strong>'+esc(account.display_name||account.username||'عداد')+'</strong><small>'+esc(account.email||account.username||'')+'</small></span></button>').join(''):'<div class="cf-assignment-empty">لا توجد نتائج مطابقة أو لا يوجد عداد متاح.</div>';
+    host.querySelectorAll('[data-user-counter-replacement]').forEach(button=>button.addEventListener('click',()=>{
+     const account=candidates.find(row=>row.user_id===button.dataset.userCounterReplacement);
+     if(!account||!selected||!selectedLabel)return;
+     selected.value=account.user_id;
+     selectedLabel.textContent='العداد البديل المحدد: '+(account.display_name||account.email||'عداد');
+     host.querySelectorAll('[data-user-counter-replacement]').forEach(item=>item.classList.toggle('active',item===button));
+    }));
+   };
+   search?.addEventListener('input',render);render();search?.focus();
+  },
+  preConfirm:()=>{
+   const popup=window.Swal.getPopup(),userId=popup?.querySelector('#cfUserCounterReplacementUserId')?.value||'';
+   if(!userId||!candidates.some(account=>account.user_id===userId)){window.Swal.showValidationMessage('اختر عداداً بديلاً من الحسابات المؤهلة.');return false;}
+   return userId;
+  }
+ });
+ if(!result.isConfirmed||!result.value)return;
+ await replaceUserCounterOnOperation(outgoingMemberId,sessionId,result.value);
+}
+async function replaceUserCounterOnOperation(outgoingMemberId,sessionId,incomingUserId){
+ let outgoing=(state.allMembers||[]).find(row=>row.id===outgoingMemberId);
+ let session=(state.allSessions||[]).find(row=>row.id===sessionId);
+ if(!outgoing||!session||outgoing.project_id!==session.project_id||!OPEN_OPERATION_STATES.has(session.status))throw new Error('OPEN_COUNTER_ASSIGNMENT_NOT_FOUND');
+ if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
+ await operationEditEnsureProjectMembersLoaded(session.project_id);
+ await loadGlobalOperations();
+ outgoing=(state.allMembers||[]).find(row=>row.id===outgoingMemberId);
+ session=(state.allSessions||[]).find(row=>row.id===sessionId);
+ if(!outgoing||!session||!getAccountOpenOperationAssignments(outgoing.user_id).some(row=>row.member_id===outgoingMemberId&&row.session.id===sessionId&&row.role_key==='counter'))throw new Error('OUTGOING_COUNTER_ASSIGNMENT_CHANGED');
+ const candidate=getUserModalCounterReplacementCandidates(outgoing,session).find(row=>row.user_id===incomingUserId);
+ if(!candidate)throw new Error('REPLACEMENT_ACCOUNT_MUST_BE_ACTIVE_AND_COUNT_CAPABLE');
+ const result=await replaceCounterOnOperation(session.id,outgoingMemberId,incomingUserId);
+ notify('تم تعديل مسؤول الجرد بنجاح في '+Number(result.replacement_count)+' موقعاً مع الاحتفاظ بتاريخ العد.');
+ await loadGlobalOperations();
+}
  function getAccountDirectoryRows(){
   const accounts=[...(state.allAccounts||[])],known=new Set(accounts.map(row=>row.user_id)),groups=new Map();
   for(const member of state.allMembers||[]){if(!member.user_id||known.has(member.user_id))continue;if(!groups.has(member.user_id))groups.set(member.user_id,[]);groups.get(member.user_id).push(member);}
@@ -2029,6 +2110,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
       return runAfterClose(()=>assignUserMembershipToOperation(memberId,sessionId));
      }
      if(action==='remove-operation-assignment')return runAfterClose(()=>removeUserMembershipFromOperation(memberId,button.dataset.sessionId,button.dataset.locationId||null));
+     if(action==='replace-operation-counter')return runAfterClose(()=>openUserCounterReplacementDialog(memberId,button.dataset.sessionId));
     }));
    },
    didClose:()=>restoreUserManageFocus()
@@ -4698,6 +4780,14 @@ async function operationEditRemoveCounter(memberId){
  if(error)throw error;
  notify('تم إيقاف جميع إسنادات مسؤول الجرد في العملية مع الاحتفاظ بسجل العد.');await operationEditRefreshAssignmentState();
 }
+async function replaceCounterOnOperation(sessionId,outgoingMemberId,incomingUserId){
+ const {data,error}=await db.rpc('count_ensure_membership_and_replace_counter',{
+  p_session_id:sessionId,p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:[]
+ });
+ if(error)throw error;
+ if(!data||data.ok!==true||!data.member_id||Number(data.replacement_count)<1)throw new Error('ATOMIC_COUNTER_REPLACEMENT_NOT_CONFIRMED');
+ return data;
+}
 async function operationEditReplaceCounter(outgoingMemberId,incomingUserId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
  const row=(state.operationUnifiedCounterRows||[]).find(item=>item.member_id===outgoingMemberId);if(!row)throw new Error('OUTGOING_ASSIGNMENT_NOT_FOUND');
@@ -4705,12 +4795,8 @@ async function operationEditReplaceCounter(outgoingMemberId,incomingUserId){
  await loadGlobalOperations();
  const account=operationEditEligibleCounterCandidates(outgoingMemberId).find(item=>item.user_id===incomingUserId);if(!account)throw new Error('REPLACEMENT_ACCOUNT_MUST_BE_ACTIVE_AND_COUNT_CAPABLE');
  if(!await confirmAction('سيتم تبديل '+(row.display_name||row.username||'العداد')+' بالعداد '+(account.display_name||account.email||'الجديد')+'، مع الاحتفاظ بتاريخ العد. متابعة؟',{title:'تبديل العداد',confirmText:'تبديل'}))return;
- // The server locks the session and derives all active assignment locations atomically.
- const {error}=await db.rpc('count_ensure_membership_and_replace_counter',{
-  p_session_id:session.id,p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:[]
- });
- if(error)throw error;
- notify('تم تبديل مسؤول الجرد في جميع مواقع الإسناد مع الاحتفاظ بتاريخ العد.');
+ const result=await replaceCounterOnOperation(session.id,outgoingMemberId,incomingUserId);
+ notify('تم تبديل مسؤول الجرد في جميع مواقع الإسناد مع الاحتفاظ بتاريخ العد ('+Number(result.replacement_count)+' موقع).');
  await operationEditRefreshAssignmentState();
 }
 function operationEditRenderSmartPicker(searchId,resultsId,selectedId,selectId,mode){
