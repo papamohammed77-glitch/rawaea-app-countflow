@@ -407,6 +407,48 @@ test("Supervisor uses server-authoritative polling when Broadcast delivery is un
   assert.match(supervisor, /limit\(2000\)/);
 });
 
+test("Supervisor opens Operations after selecting a Today operation", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  const start = supervisor.indexOf("async function selectSession(sessionId)");
+  const end = supervisor.indexOf("async function loadSessions()", start);
+  assert.ok(start >= 0 && end > start, "Supervisor operation selection handler must exist");
+  const selection = supervisor.slice(start, end);
+  assert.match(selection, /session=next/);
+  assert.match(selection, /monitorSessionSelect/);
+  assert.match(selection, /await Promise\.all\(\[loadProducts\(\),subscribe\(\)\]\)/);
+  assert.match(selection, /document\.querySelector\('\.nav-tabs \[data-tab="operations"\]'\)/);
+  assert.match(selection, /activateSupervisorTab\(operationsTab\)/);
+  assert.match(supervisor, /todayOperations'\)\.addEventListener\('click',event=>\{const card=event\.target\.closest\('\[data-open-session\]'\);if\(card\)selectSession\(card\.dataset\.openSession\)\}/);
+});
+
+test("Supervisor team monitor exposes per-device pending queue count and report freshness", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  const start = supervisor.indexOf("async function loadPresence()");
+  const end = supervisor.indexOf("let refreshTimer=null,cockpitRefreshBusy=false;", start);
+  assert.ok(start >= 0 && end > start);
+  const presence = supervisor.slice(start, end);
+  assert.match(presence, /pending_queue_count,queue_reported_at,queue_resolution/);
+  assert.match(presence, /latestByDevice/);
+  assert.match(presence, /queueAge>=-60000&&queueAge<=90000/);
+  assert.match(presence, /لم يصل تقرير المزامنة/);
+  assert.match(presence, /عملية تنتظر المزامنة/);
+  assert.match(presence, /متزامن · لا توجد عمليات معلقة/);
+  assert.match(presence, /تقرير مزامنة قديم/);
+  assert.match(presence, /data-device-sync-state/);
+  assert.match(presence, /data-team-device/);
+  assert.ok(presence.includes(".eq('project_id',project.id).eq('session_id',session.id)"));
+});
+
+test("Supervisor mission team candidate migration excludes every retained paused assignment", () => {
+  const migration = read("database/migrations/20261227180800_countflow_supervisor_mission_team_candidate_history_guard_v1.sql");
+  assert.match(migration, /count_mission_team_candidates_impl\(p_session_id uuid\)/);
+  assert.match(migration, /is_assigned_session_supervisor\(p_session_id\)/);
+  assert.match(migration, /a\.status IN \('assigned','active','paused','done'\)/);
+  assert.match(migration, /SECURITY DEFINER/);
+  assert.match(migration, /G15_PAUSED_MISSION_HISTORY_FILTER_NOT_INSTALLED/);
+  assert.doesNotMatch(migration, /CREATE\s+TABLE|ALTER\s+TABLE|CREATE\s+INDEX|CREATE\s+TRIGGER|CREATE\s+POLICY/i);
+});
+
 test("device queue barrier digest includes canonical count payload, not identifiers alone", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("async function reportDeviceQueue()");
