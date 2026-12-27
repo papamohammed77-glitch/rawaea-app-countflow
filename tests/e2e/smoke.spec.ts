@@ -5809,7 +5809,7 @@ test("Admin Operations ledger shows completed and cancelled sessions and filters
 });
 
 
-test("G12 Owner assigns accounts without memberships from Operations, removes them, then reassigns from Users", async ({ page }) => {
+test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and removes with audit lifecycle", async ({ page }) => {
   test.setTimeout(120000);
   await installMockOwnerImportSession(page, true, true);
   await page.addInitScript(() => {
@@ -6073,6 +6073,8 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
   expect(editAvailability.available).toContain("00000000-0000-4000-8000-000000000198");
   expect(editAvailability.available).toContain("00000000-0000-4000-8000-000000000192");
   expect(editAvailability.available).toContain("00000000-0000-4000-8000-000000000194");
+  const userRpcCallsStart = await page.evaluate(() => (window as any).__countflowImportMock.rpcCalls.length);
+  const operationName = await page.evaluate(() => (window as any).__countflowImportMock.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141")?.name || "QA operation");
 
   await page.locator('.side .nav[data-tab="members"]').click();
   const userIds = {
@@ -6089,13 +6091,26 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
     const memberId = await resolveMemberId(userId);
     expect(memberId, "The account must retain its project membership after operation removal").toBeTruthy();
     await page.locator('[data-user-manage="' + userId + '"]').click();
-    await expect(page.locator(".swal2-popup .cf-user-manage-content")).toBeVisible();
+    const modal = page.locator(".swal2-popup .cf-user-manage-content");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("إجمالي عمليات المشروع: 1");
+    await expect(modal).toContainText("إسناد لعملية");
+    await expect(modal).toContainText("غير مسند لأي عملية");
     const picker = page.locator('[data-member-operation-select="' + memberId + '"]');
     await expect(picker).toBeVisible();
     await picker.selectOption("00000000-0000-4000-8000-000000000141");
     await page.locator('[data-manage-action="assign-operation"][data-member-id="' + memberId + '"]').click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
     return memberId as string;
+  };
+  const verifyAssignedSummary = async (userId: string) => {
+    await page.locator('[data-user-manage="' + userId + '"]').click();
+    const modal = page.locator(".swal2-popup .cf-user-manage-content");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("العمليات المسندة حالياً");
+    await expect(modal).toContainText("مسند إلى: " + operationName);
+    await page.locator(".swal2-popup .swal2-cancel").click();
+    await expect(page.locator(".swal2-popup")).toBeHidden();
   };
   const removeFromUsers = async (userId: string) => {
     const memberId = await resolveMemberId(userId);
@@ -6109,8 +6124,11 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
   };
 
   const supervisorMemberId = await assignFromUsers(userIds.supervisor);
+  await verifyAssignedSummary(userIds.supervisor);
   const counterAMemberId = await assignFromUsers(userIds.counterA);
+  await verifyAssignedSummary(userIds.counterA);
   const counterBMemberId = await assignFromUsers(userIds.counterB);
+  await verifyAssignedSummary(userIds.counterB);
   const busyState = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
     const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
@@ -6140,4 +6158,11 @@ test("G12 Owner assigns accounts without memberships from Operations, removes th
   expect(finalState.availableIds).toContain(supervisorMemberId);
   expect(finalState.availableIds).toContain(counterAMemberId);
   expect(finalState.availableIds).toContain(counterBMemberId);
+  const usersRpcNames = await page.evaluate((start: number) =>
+    (window as any).__countflowImportMock.rpcCalls.slice(start).map((call: any) => call.name), userRpcCallsStart);
+  expect(usersRpcNames.filter((name: string) => name === "count_ensure_membership_and_set_supervisor")).toHaveLength(1);
+  expect(usersRpcNames.filter((name: string) => name === "count_ensure_membership_and_assign_member")).toHaveLength(2);
+  expect(usersRpcNames.filter((name: string) => name === "count_remove_session_supervisor")).toHaveLength(1);
+  expect(usersRpcNames.filter((name: string) => name === "count_remove_member_from_session")).toHaveLength(2);
+  expect(usersRpcNames.filter((name: string) => ["count_set_session_supervisor", "count_assign_member_to_session", "count_rotate_session_member"].includes(name))).toHaveLength(0);
 });
