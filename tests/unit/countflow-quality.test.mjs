@@ -443,7 +443,7 @@ test("Supervisor team monitor exposes per-device pending queue count and report 
 });
 
 test("Supervisor mission team candidate migration excludes every retained paused assignment", () => {
-  const migration = read("database/migrations/20261227180800_countflow_supervisor_mission_team_candidate_history_guard_v1.sql");
+  const migration = read("database/migrations/20261227161626_countflow_supervisor_mission_team_candidate_history_guard_v1.sql");
   assert.match(migration, /count_mission_team_candidates_impl\(p_session_id uuid\)/);
   assert.match(migration, /is_assigned_session_supervisor\(p_session_id\)/);
   assert.match(migration, /a\.status IN \('assigned','active','paused','done'\)/);
