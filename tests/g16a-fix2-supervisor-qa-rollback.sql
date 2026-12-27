@@ -34,7 +34,7 @@ INSERT INTO public.count_sessions(
  operation_code,operation_type,supervisor_member_id,planned_start_at,schedule_timezone
 ) VALUES
  ('b2600000-0000-4000-8000-000000000001','5086b36c-ee5d-44ae-83e0-50b76c26029a',
-  'QA_G16A2_SESSION_SUPERVISOR_A','planned','8a4ed15b-f947-438e-8679-08a4a9874b96',
+  'QA_G16A2_SESSION_SUPERVISOR_A','active','8a4ed15b-f947-438e-8679-08a4a9874b96',
   '65457b2a-a5d5-4c41-90fa-358c21aaf2c1','65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
   'QA_G16A2_A','full_inventory','b2600000-0000-4000-8000-000000000020','2026-12-20T17:10:00Z','Africa/Cairo'),
  ('b2600000-0000-4000-8000-000000000002','5086b36c-ee5d-44ae-83e0-50b76c26029a',
