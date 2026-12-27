@@ -1220,7 +1220,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             if (name === "count_session_kpis") return { data: {
               expected_positions: 20, counted_positions: 8, total_products: 15,
               counted_products: 7, counted_locations: 1, count_events: 12,
-              events_today: 12, events_last_minute: 2, online_members: 1, members_with_activity: 1,
+              events_today: 12, events_last_minute: 2, online_members: 1, active_members: 2, members_with_activity: 1,
             }, error: null };
             if (name === "count_operation_member_kpis") return { data: [
               { member_id: primary.id, display_name: primary.display_name, username: primary.username,
@@ -1749,7 +1749,10 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   expect(rotationState.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
   await page.locator('[data-tab="kpis"]').click();
-  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(8);
+  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(9);
+  await expect(page.locator("#kpiSummary")).toContainText("أعضاء التكليف");
+  await expect(page.locator("#activeMembers")).toHaveText("٢");
+  await expect(page.locator("#membersListCount")).toHaveText("٢");
   await expect(page.locator("#memberKpiTable")).toContainText("علي العداد");
   await expect(page.locator("#memberKpiTable")).toContainText("سارة البديلة");
 
