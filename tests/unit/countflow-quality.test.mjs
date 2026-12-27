@@ -403,8 +403,49 @@ test("Supervisor uses server-authoritative polling when Broadcast delivery is un
   assert.match(supervisor, /async function refreshCockpitAuthoritatively\(\)/);
   assert.match(supervisor, /مزامنة دورية/);
   assert.doesNotMatch(supervisor, /liveBadge\)\.textContent=s==='SUBSCRIBED'\?'مباشر'/);
-  assert.match(supervisor, /limit\(500\)/);
-  assert.match(supervisor, /limit\(2000\)/);
+  assert.match(supervisor, /fetchAllRows\('count_sessions'/);
+  assert.match(supervisor, /fetchAllRows\('count_assignments'/);
+});
+
+test("Supervisor roster, monitor, and device sync read all operation rows through bounded pagination", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  const helperStart = supervisor.indexOf("async function fetchAllRows(");
+  const helperEnd = supervisor.indexOf("function activateSupervisorTab(", helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart);
+  const helper = supervisor.slice(helperStart, helperEnd);
+  assert.match(helper, /maxRows=200000,pageSize=1000/);
+  assert.match(helper, /orderColumns=\['id'\]/);
+  assert.match(helper, /for\(const column of orderKeys\)q=q\.order\(column/);
+  assert.match(helper, /select\(orderKeys\[0\],\{count:'exact',head:true\}\)/);
+
+  const monitorStart = supervisor.indexOf("async function loadOperationMonitorSummary()");
+  const monitorEnd = supervisor.indexOf("async function loadMembers()", monitorStart);
+  const monitor = supervisor.slice(monitorStart, monitorEnd);
+  for (const table of ["count_assignments", "count_presence", "count_alerts", "count_devices"]) {
+    assert.ok(monitor.includes("fetchAllRows('" + table + "'"), "Operation monitor must paginate " + table);
+  }
+  assert.doesNotMatch(monitor, /\.limit\(/, "Operation summary counts must not silently truncate large operations");
+
+  const presenceStart = supervisor.indexOf("async function loadPresence()");
+  const presenceEnd = supervisor.indexOf("let refreshTimer=null,cockpitRefreshBusy=false;", presenceStart);
+  const presence = supervisor.slice(presenceStart, presenceEnd);
+  assert.ok(presence.includes("fetchAllRows('count_presence'"));
+  assert.ok(presence.includes("['session_id','member_id','device_id']"), "Composite presence key must provide stable pagination");
+  assert.ok(presence.includes("fetchAllRows('count_devices'"));
+  assert.doesNotMatch(presence, /\.limit\((?:200|500)\)/);
+
+  const assignmentsStart = supervisor.indexOf("async function loadAssignments()");
+  const assignmentsEnd = supervisor.indexOf("function renderAssignedRoster()", assignmentsStart);
+  const assignments = supervisor.slice(assignmentsStart, assignmentsEnd);
+  assert.ok(assignments.includes("fetchAllRows('count_assignments'"));
+  assert.doesNotMatch(assignments, /\.limit\(2000\)/);
+
+  const missionStart = supervisor.indexOf("async function populateMissionTeamDialog(");
+  const missionEnd = supervisor.indexOf("async function openMissionTeamManager(", missionStart);
+  const mission = supervisor.slice(missionStart, missionEnd);
+  assert.ok(mission.includes("fetchAllRows('count_assignments'"));
+  assert.ok(mission.includes("fetchAllRows('count_members'"));
+  assert.doesNotMatch(mission, /\.limit\(2000\)/);
 });
 
 test("Supervisor opens Operations after selecting a Today operation", () => {
