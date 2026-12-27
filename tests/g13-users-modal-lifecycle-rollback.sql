@@ -102,6 +102,12 @@ BEGIN
   IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>1 THEN
     RAISE EXCEPTION 'QA_G13_COUNTER_B_PRE_RELEASE_NOT_CONFIRMED';
   END IF;
+  -- Reactivate Counter B's paused NULL-scope row before it becomes a later target in the test.
+  v_b := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_b_user);
+  IF (v_b->>'member_id')::uuid IS DISTINCT FROM v_counter_b_member
+     OR (SELECT count(*) FROM public.count_assignments WHERE session_id=v_session_id AND member_id=v_counter_b_member AND status IN ('assigned','active'))<>1 THEN
+    RAISE EXCEPTION 'QA_G13_COUNTER_B_REASSIGNMENT_BEFORE_REPLACEMENT_FAILED';
+  END IF;
 
   -- Give Counter A two distinct branch slices, then replace it from the Users/Operations shared atomic RPC.
   UPDATE public.count_assignments SET location_id=v_location_a_id
