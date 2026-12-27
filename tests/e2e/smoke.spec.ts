@@ -1578,6 +1578,113 @@ test("G16-A-FIX-2 Supervisor Operations opens a read-only live variance ledger a
   expect(calls.every((call: any) => call.args.p_limit === 500)).toBe(true);
 });
 
+test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove and switch actions", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.addInitScript(() => {
+    const db = (window as any).__countflowMockDb;
+    const state = (window as any).__countflowImportMock;
+    const originalRpc = db.rpc.bind(db);
+    state.g16a2TeamCalls = [];
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_session_kpis") {
+        const assignments = state.tables.count_assignments.filter((row: any) =>
+          row.session_id === args.p_session_id && ["assigned", "active", "paused", "done"].includes(row.status));
+        return { data: {
+          session_id: args.p_session_id, active_members: new Set(assignments.map((row: any) => row.member_id)).size,
+          expected_positions: 20, counted_positions: 8, total_products: 15,
+          counted_products: 7, counted_locations: 1, count_events: 12,
+          events_today: 12, events_last_minute: 2, online_members: 1, members_with_activity: 1,
+        }, error: null };
+      }
+      if (name === "count_rotate_session_member") {
+        state.g16a2TeamCalls.push({ name, args });
+        const row = state.tables.count_assignments.find((item: any) =>
+          item.session_id === args.p_session_id && item.member_id === args.p_member_id
+          && (item.location_id || null) === (args.p_location_id || null));
+        if (row && args.p_action === "pause") row.status = "paused";
+        if (row && args.p_action === "resume") row.status = "assigned";
+        const snapshot = state.tables.count_session_team_members.find((item: any) => item.assignment_id === row?.id);
+        if (snapshot && args.p_action === "pause") snapshot.status = "paused";
+        if (snapshot && args.p_action === "resume") snapshot.status = "assigned";
+        return { data: { action: args.p_action, count_history_preserved: true }, error: null };
+      }
+      if (name === "count_mission_team_remove") {
+        state.g16a2TeamCalls.push({ name, args });
+        const rows = state.tables.count_assignments.filter((item: any) =>
+          item.session_id === args.p_session_id && item.member_id === args.p_member_id
+          && ["assigned", "active"].includes(item.status));
+        for (const row of rows) {
+          row.status = "paused";
+          let snapshot = state.tables.count_session_team_members.find((item: any) => item.assignment_id === row.id);
+          if (!snapshot) {
+            snapshot = {
+              id: "QA_G16A2_REMOVED_SNAPSHOT_" + row.id,
+              project_id: row.project_id, session_team_id: "QA_G16A2_TEAM",
+              member_id: row.member_id, assignment_id: row.id,
+              assignment_origin: "preexisting", status: "removed", removed_at: new Date().toISOString(),
+            };
+            state.tables.count_session_team_members.push(snapshot);
+          } else {
+            snapshot.status = "removed"; snapshot.removed_at = new Date().toISOString();
+          }
+        }
+        state.rpcCalls.push({ name, args });
+        return { data: { session_id: args.p_session_id, member_id: args.p_member_id,
+          removed_assignments: rows.length, assignment_status: "paused", count_entries_preserved: true }, error: null };
+      }
+      return originalRpc(name, args);
+    };
+  });
+
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator("#todayOperations [data-open-session]").click();
+  await page.locator('[data-tab="team"]').click();
+  const primaryCard = page.locator('#membersList [data-assigned-member="00000000-0000-4000-8000-000000000192"]');
+  await expect(primaryCard).toBeVisible();
+  await expect(primaryCard.locator("[data-team-pause]")).toBeVisible();
+  await expect(primaryCard.locator("[data-team-switch]")).toBeVisible();
+  await expect(primaryCard.locator("[data-team-remove]")).toBeVisible();
+
+  await primaryCard.locator("[data-team-pause]").click();
+  await expect(page.locator('#membersList [data-team-resume]')).toBeVisible();
+  await page.locator('#membersList [data-team-resume]').click();
+  await expect(page.locator('#membersList [data-team-pause]')).toBeVisible();
+
+  await page.locator('#membersList [data-team-switch]').click();
+  await expect(page.locator("#rotationModal")).toBeVisible();
+  await expect(page.locator('#replacementMember option[value="00000000-0000-4000-8000-000000000195"]')).toHaveCount(1);
+  await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000195");
+  await page.locator("#confirmRotation").click();
+  const incomingCard = page.locator('#membersList [data-assigned-member="00000000-0000-4000-8000-000000000194"]');
+  await expect(incomingCard).toBeVisible();
+  await expect(incomingCard.locator("[data-team-remove]")).toBeVisible();
+
+  await incomingCard.locator("[data-team-remove]").click();
+  await expect(incomingCard).toContainText("أزيل من العملية");
+  const result = await page.evaluate(() => ({
+    calls: (window as any).__countflowImportMock.g16a2TeamCalls,
+    rpcCalls: (window as any).__countflowImportMock.rpcCalls,
+    entries: (window as any).__countflowImportMock.tables.count_entries,
+    incoming: (window as any).__countflowImportMock.tables.count_members.find((row: any) => row.id === "00000000-0000-4000-8000-000000000194"),
+    assignments: (window as any).__countflowImportMock.tables.count_assignments,
+  }));
+  expect(result.calls.map((call: any) => call.args.p_action || call.name)).toEqual([
+    "pause", "resume", "count_mission_team_remove",
+  ]);
+  expect(result.rpcCalls.some((call: any) => call.name === "count_ensure_membership_and_replace_counter"
+    && call.args?.p_session_id === "00000000-0000-4000-8000-000000000141"
+    && call.args?.p_outgoing_member_id === "00000000-0000-4000-8000-000000000192"
+    && call.args?.p_user_id === "00000000-0000-4000-8000-000000000195")).toBe(true);
+  expect(result.entries).toHaveLength(1);
+  expect(result.incoming?.status).toBe("active");
+  expect(result.assignments.every((row: any) => row.session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
+});
+
 test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
