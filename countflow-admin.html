@@ -1538,9 +1538,7 @@ function renderProductImportSessions(){
    if(account.status!=='active'||!account.user_id)return false;
    const memberships=Array.isArray(account.project_assignments)?account.project_assignments:[];
    const target=memberships.find(item=>item.project_id===session.project_id);
-   if(target&&target.membership_status!=='active')return false;
    const currentMember=(state.allMembers||[]).find(item=>item.user_id===account.user_id&&item.project_id===session.project_id);
-   if(currentMember&&currentMember.status!=='active')return false;
    const roleId=target?.membership_role_id||account.role_id;
    const roleKeyForProject=target?.membership_role_key||account.role_key;
    const role=(state.roles||[]).find(item=>item.id===roleId);
