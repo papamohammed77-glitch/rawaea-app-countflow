@@ -5839,6 +5839,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     makeAccount("00000000-0000-4000-8000-000000000201", "مشرف بديل QA", "qa_g12_supervisor@example.invalid", "mock-supervisor-role");
     makeAccount("00000000-0000-4000-8000-000000000202", "عداد ثالث QA", "qa_g12_counter@example.invalid", "mock-counter-role");
     makeAccount("00000000-0000-4000-8000-000000000203", "عداد عضويته موقوفة", "qa_g12_paused_member@example.invalid", "mock-counter-role");
+    makeAccount("00000000-0000-4000-8000-000000000204", "عداد بديل جديد QA", "qa_g14_counter@example.invalid", "mock-counter-role");
     state.tables.count_members.push({
       id: "QA_G12_PAUSED_MEMBER", user_id: "00000000-0000-4000-8000-000000000203",
       project_id: session.project_id, display_name: "عداد عضويته موقوفة", username: "qa_g12_paused_member",
@@ -6099,7 +6100,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     supervisor: "00000000-0000-4000-8000-000000000197",
     counterA: "00000000-0000-4000-8000-000000000193",
     counterB: "00000000-0000-4000-8000-000000000195",
-    counterC: "00000000-0000-4000-8000-000000000202",
+    counterC: "00000000-0000-4000-8000-000000000204",
   };
   const resolveMemberId = async (userId: string) => page.evaluate((id: string) => {
     const state = (window as any).__countflowImportMock;
@@ -6151,11 +6152,11 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await editButton.click();
     const search = page.locator("#cfUserCounterReplacementSearch");
     await expect(search).toBeVisible();
-    await search.fill("عداد ثالث QA");
+    await search.fill("عداد بديل جديد QA");
     const candidate = page.locator('[data-user-counter-replacement="' + incomingUserId + '"]');
     await expect(candidate).toBeVisible();
     await candidate.click();
-    await expect(page.locator("#cfUserCounterReplacementSelected")).toContainText("عداد ثالث QA");
+    await expect(page.locator("#cfUserCounterReplacementSelected")).toContainText("عداد بديل جديد QA");
     await page.locator(".swal2-popup .swal2-confirm").click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
     return { outgoingMemberId, incomingMemberId: await resolveMemberId(incomingUserId) };
@@ -6177,7 +6178,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     return {
       outgoingStatuses: state.tables.count_assignments.filter((row: any) => row.session_id===sessionId&&row.member_id===outgoingMemberId).map((row: any) => row.status).sort(),
       incomingLocations: state.tables.count_assignments.filter((row: any) => row.session_id===sessionId&&row.member_id===incomingMemberId&&["assigned","active"].includes(row.status)).map((row: any) => row.location_id).sort(),
-      replaceCalls: state.rpcCalls.filter((call: any) => call.name==="count_ensure_membership_and_replace_counter"&&call.args.p_outgoing_member_id===outgoingMemberId&&call.args.p_user_id==="00000000-0000-4000-8000-000000000202"),
+      replaceCalls: state.rpcCalls.filter((call: any) => call.name==="count_ensure_membership_and_replace_counter"&&call.args.p_outgoing_member_id===outgoingMemberId&&call.args.p_user_id==="00000000-0000-4000-8000-000000000204"),
     };
   },userReplacement.outgoingMemberId,userReplacement.incomingMemberId);
   expect(replacementProof.outgoingStatuses).toEqual(["paused","paused"]);
