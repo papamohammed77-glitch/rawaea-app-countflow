@@ -6292,6 +6292,22 @@ test("G10-FIX: database migrations enforce cross-operation assignments, checksum
  assert.ok(crossAssignment.includes("auth.users u WHERE u.id=v_member_user_id FOR UPDATE"));
 });
 
+test("G12 assigned supervisors can read scoped eligible accounts and add counters atomically", () => {
+  const addMigration = read("database/migrations/20261227001800_countflow_g12_assigned_supervisor_add_counter_v1.sql");
+  const directoryMigration = read("database/migrations/20261227002000_countflow_g12_assigned_supervisor_candidate_directory_v1.sql");
+
+  assert.match(addMigration, /count_assign_member_to_session/);
+  assert.match(addMigration, /count_ensure_membership_and_assign_member/);
+  assert.equal((addMigration.match(/is_assigned_session_supervisor\(p_session_id\)/g) || []).length, 2,
+    "Both the atomic wrapper and the underlying assignment RPC must authorize the assigned supervisor");
+  assert.match(directoryMigration, /supervisor_member\.user_id=\(SELECT auth\.uid\(\)\)/);
+  assert.match(directoryMigration, /s\.project_id=p\.id/);
+  assert.match(directoryMigration, /p\.id=ANY\(p_project_ids\)/);
+  assert.match(directoryMigration, /s\.status IN \('planned','active','paused','review'\)/);
+  assert.doesNotMatch(directoryMigration, /CREATE\s+TABLE|ALTER\s+TABLE/i,
+    "The assigned-supervisor directory fix must not change the schema");
+});
+
 test("G12 Supervisor mission removal preserves assignment history as paused and audits the relationship event", () => {
  const migration=read("database/migrations/20261226233907_countflow_supervisor_mission_remove_preserve_history_v1.sql");
  const supervisor=read("Countflow-supervisor.html");
