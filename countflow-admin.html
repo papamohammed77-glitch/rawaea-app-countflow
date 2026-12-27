@@ -1944,6 +1944,7 @@ const OPEN_OPERATION_STATES=new Set(['planned','active','paused','review']);
  async function openUserManageDialog(entityType,entityId,trigger){
   const ownerView=entityType==='account';
   if(ownerView&&!state.platformOwner)return notify('دليل الحسابات متاح لمالك المنصة فقط.',true);
+  if(ownerView)await loadGlobalOperations();
   let title='',html='';
   if(ownerView){
    const account=getAccountDirectoryRows().find(row=>row.user_id===entityId);
@@ -4755,6 +4756,10 @@ async function openOperationEdit(sessionId){
   const project=(state.projects||[]).find(row=>row.id===session.project_id);
   if(!project)return notify('تعذر تحديد مساحة بيانات العملية.',true);
   const assignmentOnly=!state.platformOwner;
+  if(!state.platformOwner&&!(state.allMembers||[]).some(member=>member.project_id===project.id&&member.user_id===state.user?.id&&member.status==='active')){
+   await loadGlobalOperations();
+   session=(state.allSessions||[]).find(row=>row.id===sessionId)||(state.sessions||[]).find(row=>row.id===sessionId)||session;
+  }
   const actor=(state.allMembers||[]).find(member=>member.project_id===project.id&&member.user_id===state.user?.id&&member.status==='active');
   const assignedSupervisor=Boolean(actor&&actor.id===session.supervisor_member_id);
   if(assignmentOnly&&!canSetOperationSupervisor(project.id)&&!assignedSupervisor&&!canViewSessionWorkflow(project.id))return notify('لا تملك صلاحية فتح هذه العملية؛ يلزم إسناد المشرف أو صلاحية المراقبة.',true);
