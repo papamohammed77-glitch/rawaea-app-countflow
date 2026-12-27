@@ -6251,14 +6251,28 @@ test("G11/G12: counter add uses eligible accounts and replacement scope is deriv
  assert.ok(replacementMigration.includes("count_rotate_session_member"));
 });
 
-test("G11: Users tab retains the same Supervisor/Counter assignment and removal RPC lifecycle", () => {
+test("G13: Users modal uses G12 atomic assignment/removal and accurate membership labels", () => {
  const admin=read("countflow-admin.html");
- assert.ok(admin.includes("async function assignUserMembershipToOperation"));
- assert.ok(admin.includes("count_set_session_supervisor"));
- assert.ok(admin.includes("count_assign_member_to_session"));
- assert.ok(admin.includes("async function removeUserMembershipFromOperation"));
- assert.ok(admin.includes("count_rotate_session_member"));
- assert.ok(admin.includes("availability_after_release"));
+ const assignStart=admin.indexOf("async function assignUserMembershipToOperation");
+ const removeStart=admin.indexOf("async function removeUserMembershipFromOperation",assignStart);
+ const directoryStart=admin.indexOf("function getAccountDirectoryRows()",removeStart);
+ assert.ok(assignStart>=0&&removeStart>assignStart&&directoryStart>removeStart);
+ const assign=admin.slice(assignStart,removeStart);
+ const remove=admin.slice(removeStart,directoryStart);
+ assert.match(assign,/count_ensure_membership_and_set_supervisor/);
+ assert.match(assign,/count_ensure_membership_and_assign_member/);
+ assert.match(assign,/p_user_id:member\.user_id/);
+ assert.doesNotMatch(assign,/count_set_session_supervisor|count_assign_member_to_session/);
+ assert.match(remove,/count_remove_session_supervisor/);
+ assert.match(remove,/count_remove_member_from_session/);
+ assert.doesNotMatch(remove,/count_rotate_session_member|count_set_session_supervisor/);
+ assert.match(admin,/<h4>إسناد لعملية<\/h4>/);
+ assert.match(admin,/لا توجد عمليات قابلة للإسناد في هذا المشروع/);
+ assert.match(admin,/غير مسند لأي عملية/);
+ assert.match(admin,/مسند إلى:/);
+ assert.match(admin,/إجمالي عمليات المشروع:/);
+ assert.match(admin,/تعيين كمشرف/);
+ assert.match(admin,/إضافة كعداد/);
 });
 
 test("G10-FIX: Admin releases operation assignments through the atomic RPC, not the Edge action", () => {
