@@ -18,9 +18,10 @@ BEGIN
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE n.nspname='counting_private' AND p.proname='count_mission_team_add_impl'
-      AND p.prosecdef AND position('is_assigned_session_supervisor' in pg_get_functiondef(p.oid))>0
-      AND position('ACTIVE_PLATFORM_COUNTER_ACCOUNT_REQUIRED' in pg_get_functiondef(p.oid))>0
-  ) THEN RAISE EXCEPTION 'MISSION_TEAM_ADD_SCOPE_GUARD_MISSING'; END IF;
+      AND p.prosecdef
+      AND position('is_assigned_session_supervisor' in pg_get_functiondef(p.oid))>0
+      AND position('count_ensure_membership_and_assign_member' in pg_get_functiondef(p.oid))>0
+  ) THEN RAISE EXCEPTION 'MISSION_TEAM_ADD_SCOPE_GUARD_OR_ATOMIC_ASSIGNMENT_MISSING'; END IF;
   IF NOT EXISTS (
     SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
     WHERE n.nspname='counting_private' AND p.proname='count_mission_team_remove_impl'
