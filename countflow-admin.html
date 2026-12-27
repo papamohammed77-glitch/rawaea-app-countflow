@@ -7031,6 +7031,8 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
    $('operationEditSupervisorOpenCandidates').onclick=async()=>{
     if(!state.operationEditMode)return notify('افتح وضع التعديل أولاً لإدارة المشرف.',true);
     try{
+     if(!state.accountDirectoryReady)await loadGlobalOperations();
+     if(!state.accountDirectoryReady)throw new Error('تعذر تحميل دليل الحسابات المؤهلة.');
      await operationEditEnsureProjectMembersLoaded(state.operationEditSession?.project_id);
      state.operationEditSupervisorPickerOpen=true;operationEditRenderSupervisorAssignment();$('operationEditSupervisorSearch').focus();
     }catch(error){fail('تعذر تحميل أعضاء المشروع المؤهلين للإشراف',error);}
