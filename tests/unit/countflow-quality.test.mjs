@@ -1547,7 +1547,8 @@ test("Supervisor scopes project visibility and rotates or pauses assignments wit
   const supervisor = read("Countflow-supervisor.html");
   assert.ok(supervisor.includes("supervisorMemberships=allowedSupervisors"), "Permission-authorized supervisor memberships must be retained as the authorization scope");
   assert.ok(supervisor.includes("count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'"), "Supervisor app entry must use its application permission");
-  assert.ok(supervisor.includes("count_project_count_capable_members"), "Supervisor roster must use count-capable membership projection");
+  assert.ok(supervisor.includes("count_mission_team_candidates"), "Supervisor roster must use platform-wide session candidates");
+  assert.ok(supervisor.includes("p_session_id:session.id"), "Team candidates must be scoped to the selected session");
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}])"), "Project visibility in the UI must match supervisor memberships");
   assert.ok(supervisor.includes("data-rotate-assignment"), "Active assignments must expose a safe rotation action");
   assert.ok(supervisor.includes("data-resume-assignment"), "Paused assignments must expose a resume action");
@@ -3562,7 +3563,8 @@ test("application access is permission-driven rather than hard-coded to role enu
   const monitoring = read("countflow-control.html");
   assert.ok(counter.includes("count_my_project_app_memberships',{p_permission_code:'app.counter.access'"));
   assert.ok(supervisor.includes("count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'"));
-  assert.ok(supervisor.includes("count_project_count_capable_members"));
+  assert.ok(supervisor.includes("count_mission_team_candidates"));
+  assert.ok(supervisor.includes("p_session_id:session.id"));
   assert.ok(monitoring.includes("count_my_project_app_memberships',{p_permission_code:'app.monitoring.access'"));
   assert.doesNotMatch(counter, /\.eq\('role','counter'\)/);
   assert.doesNotMatch(supervisor, /x\.role==='supervisor'/);
@@ -4511,7 +4513,7 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
  assert.match(supervisor,/function supervisorLocationDescendantOrSelf\(/);
  assert.match(supervisor,/function supervisorAssignmentScopesOverlap\(/);
  assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId\|\|null,a\.location_id\|\|null\)/);
- assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId,x\.location_id\|\|null\)/);
+ assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId,row\.location_id\|\|null\)/);
  assert.match(supervisor,/\['assigned','active','paused','done'\]/);
 });
 
@@ -5200,9 +5202,10 @@ test("Counter routes unresolved offline barcodes into direct count entry events 
 test("Supervisor and Control concise unknown-record notices preserve ledger isolation and legacy resolution ownership", () => {
   const supervisor=read("Countflow-supervisor.html");
   const control=read("countflow-control.html");
-  assert.ok(supervisor.includes("لن تدخل هذه السجلات الرصيد المعتمد قبل استكمالها من تطبيق المراقبة."));
+  assert.ok(supervisor.includes("unknown-count-entry-card"), "Supervisor continues to show direct unknown count_entries as read-only operational records.");
+  assert.doesNotMatch(supervisor,/\.from\(['"]count_pending_intakes|\.from\(['"]count_pending_intake_resolutions|loadPendingIntakes|renderPendingIntakes/);
+  assert.ok(supervisor.includes("legacy — Owner decision — system-private"));
   assert.ok(!supervisor.includes("سجلات مجهولة من المسار السابق"), "Supervisor UI must not expose legacy implementation detail.");
-  assert.ok(supervisor.includes("LEGACY CAPTURE PATH: count_pending_intakes is still resolved by the Control app"));
   assert.ok(supervisor.includes("assignLocationScopeHint"));
   assert.ok(control.includes("الأصفر مع الأحمر: معلومة مجهولة عند المسح، ولا تدخل الرصيد المعتمد قبل الربط"));
   assert.ok(control.includes("LEGACY INTAKE RESOLUTION: this app continues to resolve count_pending_intakes"));
@@ -5383,22 +5386,18 @@ test("Unknown location regression E2E verifies direct count_entries captures for
 });
 
 
-test("CountFlow Supervisor lists unknown field intakes for the selected session without granting approval controls", () => {
+test("G16-A Supervisor hides legacy system-private Pending intakes but retains direct unknown entries", () => {
   const supervisor=read("Countflow-supervisor.html");
   const control=read("countflow-control.html");
-  assert.ok(supervisor.includes('id="pendingIntakesPanel"'));
-  assert.ok(supervisor.includes('id="pendingIntakeCount"'));
-  assert.ok(supervisor.includes('id="pendingIntakesRows"'));
-  assert.ok(supervisor.includes("async function loadPendingIntakes()"));
-  assert.ok(supervisor.includes(".eq('project_id',projectId).eq('session_id',sessionId)"));
-  assert.ok(supervisor.includes("count_pending_intake_resolutions"));
-  assert.ok(supervisor.includes("pending-field-card"));
-  assert.ok(supervisor.includes("pending-field-duplicate"));
-  assert.ok(supervisor.includes("background:#fff7cc"));
-  assert.ok(supervisor.includes("color:#991b1b"));
-  assert.ok(supervisor.includes("loadPendingIntakes()"));
-  assert.doesNotMatch(supervisor,/count_resolve_pending_intake/,"Team supervisor must not receive auditor-only approval actions.");
-  assert.ok(control.includes("count_resolve_pending_intake"),"The monitoring/reviewer app remains the resolution entry point.");
+  assert.doesNotMatch(supervisor,/id="pendingIntakesPanel"|id="pendingIntakeCount"|id="pendingIntakesRows"/);
+  assert.doesNotMatch(supervisor,/async function loadPendingIntakes\(|function renderPendingIntakes\(|refreshPendingIntakes|\.from\(['"]count_pending_intakes|\.from\(['"]count_pending_intake_resolutions|\.limit\(500\)/);
+  assert.ok(supervisor.includes("legacy — Owner decision — system-private"));
+  assert.ok(supervisor.includes('id="unknownCountEntriesPanel"'));
+  assert.ok(supervisor.includes("async function loadUnknownCountEntries()"));
+  assert.ok(supervisor.includes("sb.from('count_entries')"));
+  assert.ok(supervisor.includes("unknown-count-entry-card"));
+  assert.doesNotMatch(supervisor,/count_resolve_pending_intake/,"Supervisor must not receive legacy resolution actions.");
+  assert.ok(control.includes("count_resolve_pending_intake"),"Control retains the legacy resolution entry point.");
   assert.ok(control.includes("p_approved_unit:choice.approvedUnit||null"));
 });
 
@@ -5420,7 +5419,8 @@ test("Counter My Log lists unresolved raw count_entries for the signed-in member
 
 test("Supervisor Team no-session path clears unknown-entry panel through the existing loader", () => {
   const source=read("Countflow-supervisor.html");
-  assert.ok(source.includes("renderAssignmentLocationOptions();renderPendingIntakes();await loadUnknownCountEntries();"));
+  assert.ok(source.includes("renderAssignmentLocationOptions();await loadUnknownCountEntries();"));
+  assert.doesNotMatch(source,/renderPendingIntakes|loadPendingIntakes|pendingIntakesPanel/);
   assert.doesNotMatch(source,/renderUnknownCountEntries\s*\(/);
   assert.ok(source.includes("if(!projectId||!sessionId){panel.classList.add('hidden');rowsEl.innerHTML='';countEl.textContent='0';return}"));
 });
@@ -5493,7 +5493,7 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
     "Today must remain a focused operational overview.");
   assert.match(operations, /id="operationSearch"/);
   assert.match(operations, /id="operationStatusFilter"/);
-  for (const id of ["assignmentList", "assignMember", "assignLocation", "membersList", "teamPulse", "shelfImagesPanel", "pendingIntakesPanel", "unknownCountEntriesPanel"]) {
+  for (const id of ["assignmentList", "assignMember", "assignLocation", "membersList", "teamPulse", "shelfImagesPanel", "unknownCountEntriesPanel"]) {
     assert.ok(team.includes('id="' + id + '"'), "Team workspace missing " + id);
   }
   for (const id of ["kpiSummary", "memberKpiTable", "liveRows", "alertsList", "liveToday", "liveMinute"]) {
@@ -5554,7 +5554,8 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   const sessionLoader=supervisor.slice(sessionStart,sessionEnd);
   assert.ok(sessionLoader.includes("fetchAllRows('count_sessions'"));
   assert.ok(sessionLoader.includes("{op:'eq',key:'project_id',value:project.id}"));
-  assert.ok(sessionLoader.includes("{op:'eq',key:'supervisor_member_id',value:member.id}"));
+  assert.match(sessionLoader,/projectSessions=await fetchAllRows\('count_sessions'/);
+  assert.match(sessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
 
   const subscribeStart=supervisor.indexOf("async function subscribe(){");
   const subscribeEnd=supervisor.indexOf("async function retrySupervisorAuthentication()",subscribeStart);
@@ -6292,7 +6293,8 @@ test("G5: Supervisor mission team and Counter Today use the same assigned missio
   assert.ok(loadSessionsStart>=0&&loadSessionsEnd>loadSessionsStart);
   const supervisorSessionLoader=supervisor.slice(loadSessionsStart,loadSessionsEnd);
   assert.ok(supervisorSessionLoader.includes("fetchAllRows('count_sessions'"));
-  assert.ok(supervisorSessionLoader.includes("{op:'eq',key:'supervisor_member_id',value:member.id}"));
+  assert.match(supervisorSessionLoader,/projectSessions=await fetchAllRows\('count_sessions'/);
+  assert.match(supervisorSessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
 
   assert.ok(supervisor.includes("count_mission_team_candidates"));
   assert.ok(supervisor.includes("count_mission_team_add"));
