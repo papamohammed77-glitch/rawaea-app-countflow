@@ -110,7 +110,7 @@ window.CF_SUPABASE_READY=(async function(){
   if(button){button.textContent='إعادة المحاولة';button.onclick=()=>location.reload()}
   return;
  }
- const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,unknownCountEntriesRequest=0,productVarianceRequest=0,entryDetailSearchTimer=null,entryDetailMembers=[],locationVarianceRequest=0,entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
+ const URL=window.CF_Core.SUPABASE_URL,KEY=window.CF_Core.PUBLISHABLE_KEY;const sb=window.CF_Core.createClient({auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});const $=x=>document.getElementById(x);let user,member,supervisorMemberships=[],projects=[],project,session,sessionRows=[],channel,productRows=[],locationRows=[],assignmentRows=[],assignmentSnapshotRows=[],projectMembers=[],countCapableMembers=[],sessionKpiData=null,memberKpiRows=[],rotationContext=null,reconciliationRunId=null,importMapping={},importMappingId=null,importSourceFormat='csv',heatmapData=null,heatmapLocationFilter=undefined,heatmapPollBusy=false,unknownCountEntriesRequest=0,productVarianceRequest=0,entryDetailSearchTimer=null,entryDetailMembers=[],locationVarianceRequest=0,entryDetailState={productId:null,productName:'',page:0,pageSize:50,total:0,busy:false,requestToken:0,locationId:'',memberId:'',search:''};
 sb.auth.onAuthStateChange((event)=>{
  if(event!=='SIGNED_OUT')return;
  user=null;member=null;supervisorMemberships=[];projects=[];project=null;session=null;
@@ -534,6 +534,10 @@ async function loadLocations(){
    {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}
   ]);
   assignmentRows.sort((a,b)=>String(b.assigned_at||'').localeCompare(String(a.assigned_at||'')));
+  const assignmentIds=assignmentRows.map(row=>row.id).filter(Boolean);
+  assignmentSnapshotRows=assignmentIds.length?await fetchAllRows('count_session_team_members','assignment_id,member_id,status',[
+   {op:'eq',key:'project_id',value:project.id},{op:'in',key:'assignment_id',value:assignmentIds}
+  ]):[];
  }
  catch(e){console.warn('Supervisor assignments load failed',e);$('assignmentList').textContent='تعذر تحميل توزيع الفريق. حاول تحديث القائمة.';return}
  const assignedCounterIds=new Set(assignmentRows.filter(x=>['assigned','active','paused','done'].includes(x.status)).map(x=>String(x.member_id)));
@@ -550,14 +554,34 @@ function renderAssignedRoster(){
  if(!$('membersList'))return;
  if(!session){$('membersList').textContent='لا توجد عملية محددة.';return}
  const grouped=new Map(),locationById=new Map(locationRows.map(x=>[String(x.id),x]));
- assignmentRows.forEach(a=>{
-  const m=projectMembers.find(x=>x.id===a.member_id);if(!m)return;
-  if(!grouped.has(m.id))grouped.set(m.id,{member:m,scopes:[]});
+ assignmentRows.filter(row=>['assigned','active','paused','done'].includes(row.status)).forEach(a=>{
+  const m=projectMembers.find(x=>x.id===a.member_id);if(!m||m.role==='supervisor')return;
+  if(!grouped.has(m.id))grouped.set(m.id,{member:m,assignments:[]});
   const location=locationById.get(String(a.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
-  grouped.get(m.id).scopes.push(scope+' · '+(a.status==='paused'?'راحة':statusLabel(a.status)));
+  const snapshot=assignmentSnapshotRows.find(row=>row.assignment_id===a.id);
+  const removed=snapshot?.status==='removed';
+  const status=removed?'أزيل من العملية':a.status==='paused'?(snapshot?.status==='paused'?'متوقف مؤقتاً':'متوقف / محفوظ'):statusLabel(a.status);
+  grouped.get(m.id).assignments.push({row:a,scope,status,removed,snapshotStatus:snapshot?.status||null});
  });
+ const canManage=!!member?.id&&['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member.id);
  const rows=[...grouped.values()];
- $('membersList').innerHTML=rows.map(x=>'<div class="row" style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(x.member.display_name||x.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(x.member.role))+' · '+esc(x.scopes.join(' / '))+'</small></div></div>').join('')||'<div class="heat-empty">لا يوجد أعضاء مسندون لهذه العملية.</div>';
+ $('membersList').innerHTML=rows.map(group=>{
+  const scopes=group.assignments.map(item=>item.scope+' · '+item.status).join(' / ');
+  const active=group.assignments.filter(item=>['assigned','active'].includes(item.row.status));
+  const paused=group.assignments.filter(item=>item.row.status==='paused'&&!item.removed);
+  const removeable=group.assignments.some(item=>['assigned','active'].includes(item.row.status)||item.row.status==='paused'&&!item.removed);
+  const scopeActions=canManage?group.assignments.map(item=>{
+   const memberId=esc(group.member.id),locationId=esc(item.row.location_id||''),scopeLabel=esc(item.scope);
+   if(['assigned','active'].includes(item.row.status))
+    return '<button type="button" class="soft" data-team-pause="'+memberId+'" data-location-id="'+locationId+'" title="إيقاف هذا النطاق مؤقتاً">إيقاف مؤقت · '+scopeLabel+'</button>';
+   if(item.row.status==='paused'&&!item.removed)
+    return '<button type="button" class="soft" data-team-resume="'+memberId+'" data-location-id="'+locationId+'" title="استئناف هذا النطاق">استئناف · '+scopeLabel+'</button>';
+   return '';
+  }).join(''):'';
+  const switchButton=canManage&&active.length?'<button type="button" class="primary" data-team-switch="'+esc(group.member.id)+'">تبديل العداد</button>':'';
+  const removeButton=canManage&&removeable?'<button type="button" class="danger" data-team-remove="'+esc(group.member.id)+'">إزالة من العملية</button>':'';
+  return '<div class="panel" data-assigned-member="'+esc(group.member.id)+'" style="padding:10px;margin:8px 0"><div class="row"><div class="grow"><b>'+esc(group.member.display_name||group.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(group.member.role))+' · '+esc(scopes)+'</small></div><span class="pill">'+(active.length?'مسند':paused.length?'متوقف':'سجل محفوظ')+'</span></div>'+(canManage?'<div class="row" style="flex-wrap:wrap;margin-top:8px">'+scopeActions+switchButton+removeButton+'</div>':'')+'</div>';
+ }).join('')||'<div class="heat-empty">لا يوجد أعضاء مسندون لهذه العملية.</div>';
 }
 function supervisorLocationDescendantOrSelf(locationId,ancestorId){
  if(!locationId||!ancestorId)return false;
@@ -590,7 +614,9 @@ function openRotationModal(memberId,locationId){
 function closeRotationModal(){$('rotationModal').classList.add('hidden');$('rotationModal').setAttribute('aria-hidden','true');rotationContext=null}
 // Pause and resume preserve the current membership; replacement uses the account-first atomic RPC.
  async function runRotation(action){
- if(!session||!rotationContext)return;const replacement=action==='replace'?$('replacementMember').value:null;if(action==='replace'&&!replacement)return toast('اختر العضو البديل.',true);
+ if(!session||!rotationContext)return;
+ if(!member?.id||String(session.supervisor_member_id||'')!==String(member.id))return toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);
+ const replacement=action==='replace'?$('replacementMember').value:null;if(action==='replace'&&!replacement)return toast('اختر العضو البديل.',true);
  const labels={pause:'إراحة العضو مع الاحتفاظ بسجل الإسناد والعد؟',resume:'استئناف إسناد هذا العضو؟',replace:'استبدال العضو في جميع نطاقات إسناده النشطة مع حفظ السجل؟'};
  if(!await confirmSupervisorAction(labels[action]))return;
  const result=action==='replace'
@@ -1506,6 +1532,38 @@ $('assignmentList').addEventListener('click',event=>{
  const rotate=event.target.closest('[data-rotate-assignment]'),resume=event.target.closest('[data-resume-assignment]');
  if(rotate)openRotationModal(rotate.dataset.rotateAssignment,rotate.dataset.locationId||null);
  if(resume){rotationContext={memberId:resume.dataset.resumeAssignment,locationId:resume.dataset.locationId||null};runRotation('resume')}
+});
+$('membersList').addEventListener('click',async event=>{
+ const remove=event.target.closest('[data-team-remove]');
+ const pause=event.target.closest('[data-team-pause]');
+ const resume=event.target.closest('[data-team-resume]');
+ const switchMember=event.target.closest('[data-team-switch]');
+ if(!remove&&!pause&&!resume&&!switchMember)return;
+ if(!session||!member?.id||String(session.supervisor_member_id||'')!==String(member.id)){
+  toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);return;
+ }
+ if(!['planned','active','paused','review'].includes(session.status)){
+  toast('هذه العملية لا تقبل تعديل الفريق.',true);return;
+ }
+ if(remove){
+  const memberId=remove.dataset.teamRemove;
+  const target=projectMembers.find(row=>String(row.id)===String(memberId));
+  if(!await confirmSupervisorAction('سيتم إزالة '+(target?.display_name||'العضو')+' من جميع نطاقات العملية، مع حفظ سجل العد وإتاحة الحساب إذا لم يكن مسنداً في عملية مفتوحة أخرى. متابعة؟'))return;
+  remove.disabled=true;
+  try{
+   const {data,error}=await sb.rpc('count_mission_team_remove',{p_session_id:session.id,p_member_id:memberId});
+   if(error)throw error;
+   toast(data?.already_removed?'العضو مُزال بالفعل من العملية.':'تمت إزالة العضو من العملية وحفظ سجل العد.');
+   await loadMembers();await loadAssignments();await Promise.all([loadPresence(),loadKpis(),loadOperationMonitorSummary()]);
+  }catch(error){console.warn('[CountFlow Supervisor] team removal failed',error);toast(friendlyErrorMessage(error),true)}
+  finally{remove.disabled=false}
+  return;
+ }
+ if(pause||resume){
+  rotationContext={memberId:(pause||resume).dataset.teamPause||(pause||resume).dataset.teamResume,locationId:(pause||resume).dataset.locationId||null};
+  await runRotation(pause?'pause':'resume');return;
+ }
+ if(switchMember)openRotationModal(switchMember.dataset.teamSwitch,null);
 });
 $('closeRotation').onclick=closeRotationModal;$('rotationModal').addEventListener('click',event=>{if(event.target===$('rotationModal'))closeRotationModal()});
 $('confirmRotation').onclick=()=>runRotation('replace');$('pauseOnly').onclick=()=>runRotation('pause');$('refreshKpis').onclick=loadKpis;$('refreshOperationMonitor').onclick=async()=>{await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()])};
