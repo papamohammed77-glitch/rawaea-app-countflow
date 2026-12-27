@@ -6,15 +6,17 @@
 
 ## 0. G15-FIX — LIVE STATE (2026-12-27)
 - **LAST LVE:** G15-FIX — Supervisor workspace completion.
-- **APP / TEST HEAD:** `5e41f651afb12230ce0ad73841c6574d4d696b4b`. main only.
+- **APP / TEST HEAD:** `32903e724eabc2349920b0d02b09d4674dcba0b1`. main only.
 - **TODAY → OPERATIONS:** selecting a Today operation stores its identity, refreshes its data/private channel and opens Operations. Changing operation through the picker preserves the currently open tab.
 - **OPERATION MONITOR:** the Operations tab begins with the selected-operation live monitor: coverage, count events, last-minute activity, connected assigned counters, pending queue items, devices lacking a fresh queue report, and unresolved/high/critical alerts. Server-authoritative refresh, Broadcast and fallback polling are retained.
 - **TEAM SYNC:** each registered device shows presence, location, last activity, pending queue count, report time and freshness/missing-report state. A connected member is not treated as fully synchronized merely because presence is online.
+- **ENTERPRISE PAGINATION:** Supervisor's operation/team reads page through 1,000-row requests up to a 200,000-row explicit ceiling; large `IN` member filters split into 200-value chunks. `count_presence` paging uses `(session_id,member_id,device_id)` composite PK. No silent 200/500/2,000-row truncation remains on these roster, device, alert or monitor reads.
 - **MISSION TEAM:** Today card opens the assigned-operation team dialog. Add/candidates/remove remain on scoped authenticated RPCs. Removal preserves count entries, account and project membership; assignment history is paused and relationship history is audited.
 - **G15 CANDIDATE FIX:** Staging migration `20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2` (source `database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql`). Paused non-NULL location slices are not offered as whole-operation Add candidates; a paused NULL-scope row is offered and reactivated in place through the existing atomic RPC. No duplicate row or history loss.
 - **STAGING QA:** `tests/g15-supervisor-mission-team-candidate-scope-rollback.sql` executed against real Staging RPCs under supervisor identity inside BEGIN/ROLLBACK. Verified candidate filtering, same assignment ID reactivation, no duplicate, Supervisor removal, active account/member preservation. Post-rollback QA accounts/members/sessions/locations/assignments/audit = 0.
-- **CI — QUALITY GATE:** run `52147765314` PASS on exact head `5e41f651afb12230ce0ad73841c6574d4d696b4b`; 365 source/unit PASS; Browser 73 PASS / 5 SKIP / 0 FAIL.
-- **CI — COUNTER QUALITY:** run `52147765432` PASS on the same head; 365 source/unit PASS; Browser 72 PASS / 6 SKIP / 0 FAIL. Supervisor navigation, mission-team lifecycle, per-device sync and variance tests passed.
+- **SCALE E2E:** 205 extra assigned counters plus base/history rows and 505 registered devices/presence rows. Browser verifies the 205th extra member loads, monitor aggregates 507 pending queue items and 505 active devices, and Team renders all 505 devices.
+- **CI — QUALITY GATE:** run `52150167672` PASS on exact head `32903e724eabc2349920b0d02b09d4674dcba0b1`; 366 source/unit PASS; Browser 73 PASS / 5 SKIP / 0 FAIL.
+- **CI — COUNTER QUALITY:** run `52150167789` PASS on the same head; 366 source/unit PASS; Browser 72 PASS / 6 SKIP / 0 FAIL. Supervisor navigation, mission-team lifecycle, 200+ member filters, 505-device sync and variance tests passed.
 - **PWA:** Service Worker build `countflow-sw-20261227-6`.
 - **LIVE ACCOUNT:** `countflow-supervisor1@rawaea.com` unchanged and active; its planned operation remains unassigned. It was not used as QA data.
 - **ACCEPTANCE:** real credential-backed browser login and manual device CLICK_OK remain pending because protected CI passwords were empty and no physical-device acceptance was run. Mocked browser E2E and real Staging RPC rollback QA passed.
