@@ -437,7 +437,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       },
       from: (table: string) => makeQuery(table),
       rpc: async (name: string, args: any) => {
-        state.rpcCalls.push({ name, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null, sessionId: args?.p_session_id || null, memberId: args?.p_member_id || null, action: args?.p_action || null });
+        state.rpcCalls.push({ name, args: args ? { ...args } : {}, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null, sessionId: args?.p_session_id || null, memberId: args?.p_member_id || null, action: args?.p_action || null });
         if (name === "count_update_operation_v1") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
           if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
