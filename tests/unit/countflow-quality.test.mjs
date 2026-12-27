@@ -476,6 +476,20 @@ test("Supervisor mission team candidate migration excludes every retained paused
   assert.doesNotMatch(migration, /CREATE\s+TABLE|ALTER\s+TABLE|CREATE\s+INDEX|CREATE\s+TRIGGER|CREATE\s+POLICY/i);
 });
 
+test("Supervisor mission-team candidates preserve safe NULL-scope reactivation and block paused location history", () => {
+  const migration = read("database/migrations/20261227194500_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql");
+  assert.match(migration, /count_mission_team_candidates_impl\(uuid\)/);
+  assert.match(migration, /a\.status IN \\('assigned','active','done'\\) OR \\(a\.status='paused' AND a\.location_id IS NOT NULL\\)/);
+  assert.match(migration, /G15_SCOPE_REACTIVATION_FILTER_NOT_INSTALLED/);
+  assert.match(migration, /has_function_privilege\('authenticated'/);
+  assert.doesNotMatch(migration, /CREATE\\s+TABLE|ALTER\\s+TABLE|CREATE\\s+INDEX|CREATE\\s+TRIGGER|CREATE\\s+POLICY/i);
+
+  const e2e = read("tests/e2e/smoke.spec.ts");
+  assert.ok(e2e.includes("QA_G15_PAUSED_NULL_HISTORY"), "E2E must include a retained NULL-scope paused row");
+  assert.ok(e2e.includes("QA_G15_NULL_HISTORY_MEMBER"), "E2E must reactivate the original member row");
+  assert.ok(e2e.includes('selectOption("QA_G15_NULL_HISTORY_USER")'));
+});
+
 test("device queue barrier digest includes canonical count payload, not identifiers alone", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("async function reportDeviceQueue()");
