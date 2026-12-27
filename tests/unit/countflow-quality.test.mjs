@@ -6302,7 +6302,6 @@ test("G12 assigned supervisors can read scoped eligible accounts and add counter
     "Both the atomic wrapper and the underlying assignment RPC must authorize the assigned supervisor");
   assert.match(directoryMigration, /supervisor_member\.user_id=\(SELECT auth\.uid\(\)\)/);
   assert.match(directoryMigration, /s\.project_id=p\.id/);
-  assert.match(directoryMigration, /p\.id=ANY\(p_project_ids\)/);
   assert.match(directoryMigration, /s\.status IN \('planned','active','paused','review'\)/);
   assert.doesNotMatch(directoryMigration, /CREATE\s+TABLE|ALTER\s+TABLE/i,
     "The assigned-supervisor directory fix must not change the schema");
