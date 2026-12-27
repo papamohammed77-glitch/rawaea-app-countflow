@@ -1439,22 +1439,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
-    body: \`window.Swal={
-      _root:null,
-      fire:async function(options){
-        if(options&&options.html){
-          const shell=document.createElement("div");shell.id="qa-swal-shell";
-          shell.style.cssText="position:fixed;inset:8%;z-index:10000;background:white;border:1px solid #aaa;border-radius:12px;padding:16px;overflow:auto";
-          const html=document.createElement("div");html.className="swal2-html-container";html.innerHTML=options.html;shell.appendChild(html);
-          if(options.showCancelButton){const close=document.createElement("button");close.id="qa-swal-close";close.type="button";close.textContent=options.cancelButtonText||"إغلاق";close.onclick=()=>{shell.remove();this._root=null;};shell.appendChild(close);}
-          document.body.appendChild(shell);this._root=html;if(options.didOpen)await options.didOpen();
-        }
-        return {isConfirmed:true};
-      },
-      getHtmlContainer:function(){return this._root;},
-      isVisible:function(){return !!this._root;},
-      close:function(){document.getElementById("qa-swal-shell")?.remove();this._root=null;}
-    };\`,
+    body: 'window.Swal={_root:null,fire:async function(options){if(options&&options.html){const shell=document.createElement("div");shell.id="qa-swal-shell";shell.style.cssText="position:fixed;inset:8%;z-index:10000;background:white;border:1px solid #aaa;border-radius:12px;padding:16px;overflow:auto";const html=document.createElement("div");html.className="swal2-html-container";html.innerHTML=options.html;shell.appendChild(html);if(options.showCancelButton){const close=document.createElement("button");close.id="qa-swal-close";close.type="button";close.textContent=options.cancelButtonText||"إغلاق";close.onclick=()=>{shell.remove();window.Swal._root=null;};shell.appendChild(close);}document.body.appendChild(shell);window.Swal._root=html;if(options.didOpen)await options.didOpen();}return {isConfirmed:true};},getHtmlContainer:function(){return window.Swal._root;},isVisible:function(){return !!window.Swal._root;},close:function(){document.getElementById("qa-swal-shell")?.remove();window.Swal._root=null;}};',
   }));
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
