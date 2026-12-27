@@ -6,22 +6,26 @@
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 
-## 0. G12-READ — CURRENT VERIFIED STATE
-- **LAST LVE:** G12-READ — Account Creation & App Access (READ-ONLY comprehension).
-- **SOURCE HEAD:** db9543359bcc33e674523140d3ccc63942a8b657 on main. This task changes documentation only.
-- **NEXT STEP:** Owner review of the comprehension report; no app implementation is included or implied.
-- **Create account:** Admin permits owner account-first creation without project_id. Edge inserts count_user_accounts with status active and no count_members row. UI adds a false confirm gate and false no-app-access language.
-- **Users edit:** attach-project remains available in account Manage and reuses the existing account; keep this path.
-- **Supervisor:** account-level role fallback is present, but no-membership branch hides project selector, nav and all four tabs. G3-FIX's full-shell/empty-Today behavior regressed in d1a0d5bd7212f3c2e40e5ad0b82e017b5034ff9c.
-- **Counter:** active account with no active membership enters activateEmptyCounterWorkspace; Today is empty and write controls remain locked. Paused accounts are blocked.
-- **Operations Edit:** Supervisor/Counter candidate pickers load count_members via count_project_member_directory_v2, not the account directory. RPCs count_set_session_supervisor(session_id, supervisor_member_id) and count_assign_member_to_session(session_id, member_id) require an existing active project member; they do not create membership.
-- **G10 C5:** removed is an operation relationship event, not account or project-membership status. Historical count_assignments remains paused; global availability is derived.
-- **Staging SELECT at this read:** count_user_accounts=2 active; count_members=2 active; count_sessions=1 planned with supervisor_member_id NULL; count_assignments=0. Aggregate snapshot; it does not identify the Owner's exact UI record.
-- **Evidence:** CODE VERIFIED for current source; DATABASE VERIFIED for live Staging function definitions, RPC signatures, status constraints and recount-task supervisor SELECT policy. Real JWT browser acceptance remains UNKNOWN.
-- **No writes:** no application source, migration, SQL mutation, RLS, RPC, Edge, QA or test execution occurred.
-- **Report:** Reports/admin_sections16/G12_READ_COMPREHENSION.md.
+## 0. G12-FIX — CURRENT VERIFIED STATE
+- **LAST LVE:** G12-FIX — Account Access by Status Only + Clean Create Flow + Correct Assignment Source + Relationship Audit.
+- **SOURCE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce` on main; docs report commit follows.
+- **NEXT STEP:** Owner review + CLICK_OK on deployed UI. Auth browser acceptance with real credentials remains explicitly UNKNOWN; no permanent QA data was created.
+- **CREATE FLOW:** user-new mode has no project-link cell or warning gate; Account-first Edge v18 creates `count_user_accounts.status=active`, without membership/assignment. Existing account attach flow remains in Users → Manage.
+- **APP ACCESS:** Admin, Supervisor, Counter and Control all check active account status before scope/permission lookup. Active no-membership opens an empty workspace; paused/missing profile/status lookup failure fails closed.
+- **SUPERVISOR:** all four tabs stay visible without assignments; Today is empty. Counter opens empty Today with writes locked. Control opens an empty monitoring workspace; Admin opens its no-assignment state.
+- **OPERATIONS EDIT:** candidate source is `state.allAccounts` via account directory; role/access/availability filtered. Atomic membership+assignment/replacement RPCs create/reactivate membership and assign within one transaction.
+- **REMOVAL:** G10 contract preserved: `count_assignments.status='paused'`, snapshot `removed + removed_at` only when a snapshot exists, audit event retained; account and membership remain active; availability derived globally.
+- **SECURITY FIX:** `counting_private.is_countflow_account_active` now requires an explicit active account profile for non-Owners. Missing profile fails closed; protected platform Owner exception preserved.
+- **STAGING:** 43/43 `count_*` tables have RLS enabled. Two old owner memberships without account profile are preserved; zero non-owner orphan memberships. No table/column/index/policy modifications in strict helper migration.
+- **TESTS:** Source CI PASS (72 passed/5 skipped); Counter Quality PASS (71 passed/6 skipped); SQL lifecycle ROLLBACK PASS; QA_G12 rows = 0. Skips are documented in the G12-FIX report.
+- **UNKNOWN:** Auth create→real sign-in flow not run with an actual credential-backed browser session; exact operation from Owner’s screenshot not supplied/matched.
+- **REPORT:** `Reports/TASK_G12_FIX_ACCOUNT_ACCESS_REPORT.md`.
+- **NO SCOPE CREEP:** Items, Clients, D-01–D-04, P1 duplicate barcode unchanged.
 ---
 
+## Historical baseline — G12-READ (2026-12-26; superseded by G12-FIX)
+- The READ report `Reports/admin_sections16/G12_READ_COMPREHENSION.md` diagnosed the create warning gate, Supervisor restricted shell regression, and project-member-only candidate source.
+- Its current implementation findings are now superseded by G12-FIX; historical G10 invariants remain authoritative.
 ## Historical baseline — G10-FIX (2026-12-25; superseded for G12 account/access facts)
 - **BASELINE LVE:** G10-FIX — System Fixes (release RPC, global assignment guards, import dedup, entry audit, removed semantics, migration source sync).
 - **NEXT STEP AT G10 BASELINE:** Owner review / CLICK_OK after considering the two remaining browser-suite failures below.

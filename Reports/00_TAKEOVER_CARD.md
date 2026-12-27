@@ -4,25 +4,20 @@
 
 ---
 
-## 0. G12-READ — LIVE STATE (2026-12-26)
-- **LAST LVE:** G12-READ — Account Creation & App Access comprehension (READ-ONLY).
-- **CODE / TEST HEAD:** db9543359bcc33e674523140d3ccc63942a8b657 on main; G12 commit is documentation-only.
-- **NEXT STEP:** Owner review of Reports/admin_sections16/G12_READ_COMPREHENSION.md. No implementation has been approved by this READ task.
-- **CONFIRMED:** new-account creation without project_id is supported by counting-provision-member account-first path and writes count_user_accounts.status=active; no count_members row is created in that path.
-- **CONFLICT:** Admin create modal still presents a false no-app-access confirmation gate and post-save wording; remove from new-account mode while preserving Users → Manage → attach-project.
-- **REGRESSION:** Supervisor account-level role fallback remains, but setSupervisorNoMembershipView hides all four tabs when no project membership. G3-FIX full-shell behavior was overwritten by d1a0d5b.
-- **COUNTER:** no-membership fallback still opens empty Today via activateEmptyCounterWorkspace; write controls remain unavailable without an authorized membership/assignment.
-- **G11 GAP:** Operations Edit candidates are loaded from count_project_member_directory_v2 / state.allMembers (project memberships only), not count_user_directory / state.allAccounts. Existing Supervisor/Counter assignment RPCs require an active member_id and do not create membership.
-- **USERS EDIT:** existing-account attach-project path remains present and reuses the account; retain it.
-- **G10 C5:** removed is relationship-removal history only; account and membership status remain unchanged; assignment history stays paused; availability remains global/derived.
-- **STAGING SELECT SNAPSHOT:** 2 active count_user_accounts; 2 active count_members; 1 planned session with supervisor_member_id NULL; 0 count_assignments. Aggregate only; not matched to the Owner's particular account/session.
-- **DB VERIFIED:** current function signatures/definitions, status constraints, count_my_account_app_role, count_my_project_app_memberships and Supervisor recount-task SELECT policy were inspected read-only.
-- **NOT FOUND:** no current E2E asserts the agreed full-tab empty-Supervisor shell; the test at smoke.spec.ts:1885–1903 asserts the restricted shell instead.
-- **UNKNOWN:** real authenticated Owner/Supervisor/Counter browser login and the exact session/account the Owner saw were not verified in this task.
-- **SAFETY:** no application code, migrations, DB data, RLS, RPC, Edge, QA rows, or tests changed/executed.
-- **REPORT:** Reports/admin_sections16/G12_READ_COMPREHENSION.md.
+## 0. G12-FIX — LIVE STATE (2026-12-27)
+- **LAST LVE:** G12-FIX — account status is the app-entry gate; assignment is a separate event.
+- **CODE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce` on main; docs commit follows.
+- **NEXT STEP:** Owner review and CLICK_OK. Do not claim real Auth browser acceptance: its live-credential tests were skipped.
+- **CREATE:** account-first new-user flow, no project cell or confirmation warning; account created active. Existing account linking stays in Users → Manage.
+- **APPS:** Admin, Supervisor, Counter and Control check `count_user_accounts.status='active'` before membership/scope; active unassigned users enter an empty workspace. Supervisor retains all four tabs.
+- **OPERATIONS:** eligible account directory feeds candidate pickers; role, permission, project scope and global open-assignment guards are enforced; atomic RPC creates/reactivates membership and writes assignment together.
+- **REMOVAL:** keep G10 model — assignment history paused, optional team snapshot removed + timestamp, audit event retained; account/member active; availability derived globally.
+- **SECURITY:** missing non-Owner account profile now fails closed; Owner exception protected. 43 CountFlow public tables have RLS; no CountFlow count_* table is RLS-disabled.
+- **TESTS:** Source gate PASS (72/5 skipped); Counter Quality PASS (71/6 skipped); SQL transaction PASS with rollback; QA_G12 = 0.
+- **UNKNOWN:** real password-backed create/login acceptance; exact operation identity from the Owner screenshot (not provided/matched).
+- **REPORT:** `Reports/TASK_G12_FIX_ACCOUNT_ACCESS_REPORT.md`.
+- **SCOPE:** no Items/Clients/D-01–D-04/P1 duplicate-barcode work in this task.
 ---
-
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
