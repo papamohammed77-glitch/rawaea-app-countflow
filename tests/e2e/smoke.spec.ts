@@ -1393,7 +1393,14 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#tab-operations")).toBeVisible();
   await expect(page.locator("#operationsList [data-open-session]")).toHaveCount(1);
   await expect(page.locator('#operationsList [data-open-session][aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(7);
+  await expect(page.locator("#operationMonitorSummary")).toContainText("تغطية العملية");
+  await expect(page.locator("#operationMonitorSummary")).toContainText("عمليات العدّ");
+  await expect(page.locator("#operationMonitorSummary")).toContainText("عمليات تنتظر المزامنة");
+  await expect(page.locator("#operationMonitorSummary")).toContainText("تنبيهات غير محلولة");
 
+  await page.locator("#refreshOperationMonitor").click();
+  await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(7);
   await page.locator('[data-tab="today"]').click();
 
   await page.locator('[data-tab="team"]').click();
