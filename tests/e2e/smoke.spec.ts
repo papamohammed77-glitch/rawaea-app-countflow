@@ -5897,14 +5897,33 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
         const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
         if (!target) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
         const member = ensureMember(args.p_user_id);
-        const assignmentId = "QA_G12_ASSIGNMENT_" + member.id;
-        if (!state.tables.count_assignments.some((row: any) => row.id === assignmentId && ["assigned", "active"].includes(row.status))) state.tables.count_assignments.push({ id: assignmentId, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() });
-        if (args.p_user_id === "00000000-0000-4000-8000-000000000193"
-          && !state.tables.count_assignments.some((row: any) => row.session_id === target.id && row.member_id === member.id && row.location_id === "QA_G13_BRANCH_ALT" && ["assigned","active"].includes(row.status))) {
-          state.tables.count_assignments.push({ id: "QA_G13_ASSIGNMENT_SECOND_LOCATION", project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: "QA_G13_BRANCH_ALT", status: "assigned", assigned_at: new Date().toISOString() });
+        // Match the live RPC: reactivate the existing NULL-location row instead of
+        // creating a second assignment for the same operation scope.
+        let assignment = state.tables.count_assignments.find((row: any) =>
+          row.session_id === target.id && row.member_id === member.id && row.location_id == null);
+        if (assignment && assignment.status === "paused") {
+          assignment.status = "assigned";
+          assignment.assigned_at = new Date().toISOString();
+        } else if (!assignment) {
+          assignment = { id: "QA_G12_ASSIGNMENT_" + member.id, project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: null, status: "assigned", assigned_at: new Date().toISOString() };
+          state.tables.count_assignments.push(assignment);
+        } else if (!["assigned","active"].includes(assignment.status)) {
+          return { data: null, error: { message: "SESSION_MEMBER_ASSIGNMENT_ALREADY_COMPLETED" } };
+        }
+        if (args.p_user_id === "00000000-0000-4000-8000-000000000193") {
+          let secondLocation = state.tables.count_assignments.find((row: any) =>
+            row.session_id === target.id && row.member_id === member.id && row.location_id === "QA_G13_BRANCH_ALT");
+          if (secondLocation && secondLocation.status === "paused") {
+            secondLocation.status = "assigned";
+            secondLocation.assigned_at = new Date().toISOString();
+          } else if (!secondLocation) {
+            state.tables.count_assignments.push({ id: "QA_G13_ASSIGNMENT_SECOND_LOCATION", project_id: target.project_id, session_id: target.id, member_id: member.id, location_id: "QA_G13_BRANCH_ALT", status: "assigned", assigned_at: new Date().toISOString() });
+          } else if (!["assigned","active"].includes(secondLocation.status)) {
+            return { data: null, error: { message: "SESSION_MEMBER_ASSIGNMENT_ALREADY_COMPLETED" } };
+          }
         }
         state.rpcCalls.push({ name, args, member_id: member.id });
-        return { data: { member_id: member.id, assignment_id: assignmentId }, error: null };
+        return { data: { member_id: member.id, assignment_id: assignment.id }, error: null };
       }
       if (name === "count_ensure_membership_and_replace_counter") {
         const target = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
