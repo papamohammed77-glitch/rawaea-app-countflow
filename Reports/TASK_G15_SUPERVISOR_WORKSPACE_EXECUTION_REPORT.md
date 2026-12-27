@@ -3,7 +3,7 @@
 **التاريخ:** 27 ديسمبر 2026  
 **المستودع:** \`papamohammed77-glitch/rawaea-app-countflow\`  
 **الفرع:** \`main\` فقط  
-**رأس التطبيق/الاختبارات:** \`5e41f651afb12230ce0ad73841c6574d4d696b4b\`  
+**رأس التطبيق/الاختبارات:** \`32903e724eabc2349920b0d02b09d4674dcba0b1\`  
 **Supabase:** \`rawaea-staging\` — \`hfzznsiprnwkpayskzhu\`  
 **الحالة:** SUCCESS — تغييرات المصدر وقاعدة البيانات واختبارات المتصفح الآلية مكتملة.
 
@@ -161,12 +161,12 @@
 ## 8. اختبارات CI وE2E
 
 جميع النتائج التالية على الرأس نفسه:
-\`5e41f651afb12230ce0ad73841c6574d4d696b4b\`
+\`32903e724eabc2349920b0d02b09d4674dcba0b1\`
 
 | البوابة | Run | Source/Unit | Browser E2E |
 |---|---:|---:|---:|
-| Quality Gate | \`52147765314\` | 365 PASS / 0 FAIL | 73 PASS / 5 SKIP / 0 FAIL |
-| Counter Quality | \`52147765432\` | 365 PASS / 0 FAIL | 72 PASS / 6 SKIP / 0 FAIL |
+| Quality Gate | \`52150167672\` | 366 PASS / 0 FAIL | 73 PASS / 5 SKIP / 0 FAIL |
+| Counter Quality | \`52150167789\` | 366 PASS / 0 FAIL | 72 PASS / 6 SKIP / 0 FAIL |
 
 اختبارات Supervisor التي نجحت في البوابتين:
 - تضييق المواقع إلى نطاق العملية.
@@ -179,14 +179,26 @@
 
 الاختبارات المتجاوزة مرتبطة باختبارات حسابات محمية/قبول حي غير متاحة ضمن أسرار CI. كانت متغيرات كلمات مرور Owner/Supervisor/Counter فارغة في التشغيل؛ لذلك لا ندعي نجاح تسجيل دخول حقيقي بهذه الحسابات من Playwright.
 
-## 9. تحديث تطبيق PWA
+## 9. اختبار السعة وترقيم الصفحات
+
+كانت بعض قراءات Supervisor القديمة تتوقف عند 200 أو 500 أو 2,000 صف؛ وهذا قد يخفي أعضاء أو أجهزة في عمليات المؤسسات الكبيرة. استُبدلت قراءات قوائم العمليات والفريق والأجهزة والحضور والتنبيهات بآلية `fetchAllRows`:
+
+- صفحات من 1,000 صف حتى سقف صريح 200,000 صف.
+- لا يُسمح بفقد الصفوف بصمت عند تجاوز السقف؛ يرفع التطبيق `FETCH_LIMIT_EXCEEDED`.
+- تُقسّم قوائم `IN` الكبيرة إلى دفعات لا تتجاوز 200 قيمة، ثم تُجمع النتائج وتُرتب على مفاتيح ثابتة.
+- جدول `count_presence` يستخدم مفتاحه الأساسي المركب الحقيقي `session_id + member_id + device_id` للترقيم؛ لا يفترض عمود `id`.
+
+اختبار المتصفح الموسع أنشأ 205 عدّادات اختبار إضافية مسندة للعملية و505 أجهزة/نبضات، وتحقق من وجود آخر عضو في قائمة الفريق ومن عرض جميع الأجهزة ومن تطابق ملخص العملية (507 عمليات معلقة و505 أجهزة نشطة). نجح هذا السيناريو في Quality Gate وCounter Quality على الرأس النهائي.
+
+## 10. تحديث تطبيق PWA
+
 
 رُفع إصدار Service Worker إلى:
 \`countflow-sw-20261227-6\`
 
 لإبطال shell/cache المثبت السابق وضمان أن التطبيق المثبت يطلب نسخة المشرف الجديدة. وتم تحديث اختبارات المصدر التي تتحقق من رقم shell حتى لا تبقى متوقعة الإصدار السابق.
 
-## 10. ما لم يتغير وحدود القبول
+## 11. ما لم يتغير وحدود القبول
 
 - لا جداول أو أعمدة أو فهارس جديدة.
 - لا تغييرات RLS أو ACL أو triggers أو سياسات التخزين.
@@ -195,14 +207,14 @@
 - الحساب وعضويته ما زالا active، وعملية \`53f08400-4f28-4b46-b767-ebf04eeeb58d\` ظلت planned وغير مسندة؛ لم تستخدم كبيانات QA.
 - لم يجر قبول ميداني على جهاز حقيقي أو CLICK_OK يدوي ببيانات دخول المشرف؛ هذا هو حد القبول الخارجي المتبقي. لا يغير ذلك نجاح اختبارات المصدر والمتصفح المحاكية واختبار قاعدة البيانات.
 
-## 11. المراجع
+## 12. المراجع
 
 - المصدر: \`Countflow-supervisor.html\`
 - اختبارات الوحدة: \`tests/unit/countflow-quality.test.mjs\`
 - اختبارات المتصفح: \`tests/e2e/smoke.spec.ts\`
 - Migration: \`database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql\`
 - SQL QA: \`tests/g15-supervisor-mission-team-candidate-scope-rollback.sql\`
-- CI Quality: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/52147765314
-- CI Counter: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/52147765432
+- CI Quality: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/52150167672
+- CI Counter: https://github.com/papamohammed77-glitch/rawaea-app-countflow/actions/runs/52150167789
 
 **الخلاصة:** أُغلقت فجوات المصدر وقاعدة البيانات ومسارات E2E الآلية ضمن G15. القبول اليدوي على جهاز ميداني وتسجيل الدخول الحقيقي بالحساب المحمي يظلان خارج التحقق الآلي الحالي، ولم يتم الادعاء بإتمامهما.
