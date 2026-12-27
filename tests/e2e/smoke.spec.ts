@@ -537,6 +537,145 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               role_name: defaultRole?.name || null, application_permissions: [...permissions], project_assignments: projectAssignments };
           }), error: null };
         }
+        if (name === "count_project_member_directory_v2") {
+          const projectIds = Array.isArray(args?.p_project_ids) ? args.p_project_ids : [];
+          const openStatuses = ["planned","active","paused","review"];
+          const rows = (state.tables.count_members || []).filter((member: any) => !projectIds.length || projectIds.includes(member.project_id)).map((member: any) => {
+            const role = state.tables.count_roles.find((item: any) => item.id === member.role_id);
+            const account = state.tables.count_user_accounts.find((item: any) => item.user_id === member.user_id);
+            const permissions = new Set<string>(state.tables.count_role_permissions.filter((grant: any) => grant.role_id === member.role_id).map((grant: any) => grant.permission_code));
+            const memberIds = state.tables.count_members.filter((item: any) => item.user_id === member.user_id).map((item: any) => item.id);
+            const busyCounter = (state.tables.count_assignments || []).some((assignment: any) => memberIds.includes(assignment.member_id)
+              && ["assigned","active"].includes(assignment.status)
+              && openStatuses.includes(state.tables.count_sessions.find((session: any) => session.id === assignment.session_id)?.status));
+            const busySupervisor = state.tables.count_sessions.some((session: any) => openStatuses.includes(session.status)
+              && memberIds.includes(session.supervisor_member_id));
+            const busyRecount = (state.tables.count_recount_tasks || []).some((task: any) => memberIds.includes(task.assigned_member_id)
+              && ["assigned","in_progress","escalated"].includes(task.status)
+              && openStatuses.includes(state.tables.count_sessions.find((session: any) => session.id === task.session_id)?.status));
+            const eligible = member.status === "active" && (account?.status === "active" || !account)
+              && ((role?.role_key === "supervisor" && ["app.supervisor.access","team.manage","operation.read"].every((code: string) => permissions.has(code)))
+                || (role?.role_key === "counter" && ["app.counter.access","count.entry.create"].every((code: string) => permissions.has(code))));
+            permissions.delete("count.operation.assignable");
+            if (eligible && !busyCounter && !busySupervisor && !busyRecount) permissions.add("count.operation.assignable");
+            return { ...member, role_key: role?.role_key || member.role, application_permissions: [...permissions] };
+          });
+          return { data: rows, error: null };
+        }
+        const ensureMockMember = (userId: string, projectId: string) => {
+          let member = state.tables.count_members.find((row: any) => row.user_id === userId && row.project_id === projectId);
+          if (member) return member;
+          const account = state.tables.count_user_accounts.find((row: any) => row.user_id === userId);
+          const role = state.tables.count_roles.find((row: any) => row.id === account?.default_role_id);
+          member = { id: "MOCK_MEMBER_" + userId, user_id: userId, project_id: projectId,
+            display_name: account?.display_name || account?.email || userId, username: account?.email || userId,
+            role: role?.role_key || "counter", role_id: role?.id || account?.default_role_id, status: "active" };
+          state.tables.count_members.push(member);
+          return member;
+        };
+        const addMockAssignment = (sessionId: string, memberId: string, locationId: string | null = null) => {
+          const session = state.tables.count_sessions.find((row: any) => row.id === sessionId);
+          if (!session) return null;
+          let assignment = state.tables.count_assignments.find((row: any) => row.session_id === sessionId
+            && row.member_id === memberId && (row.location_id || null) === locationId);
+          if (assignment) {
+            if (["paused","removed"].includes(assignment.status)) assignment.status = "assigned";
+            return assignment;
+          }
+          assignment = { id: "MOCK_ASSIGNMENT_" + (state.tables.count_assignments.length + 1),
+            project_id: session.project_id, session_id: sessionId, member_id: memberId,
+            location_id: locationId, status: "assigned", assigned_at: new Date().toISOString() };
+          state.tables.count_assignments.push(assignment);
+          return assignment;
+        };
+        const removeMockAssignments = (sessionId: string, memberId: string, locationId?: string | null) => {
+          const rows = state.tables.count_assignments.filter((row: any) => row.session_id === sessionId
+            && row.member_id === memberId && ["assigned","active"].includes(row.status)
+            && (locationId === undefined || (row.location_id || null) === locationId));
+          for (const assignment of rows) {
+            assignment.status = "paused";
+            for (const snapshot of state.tables.count_session_team_members || []) {
+              if (snapshot.assignment_id === assignment.id && ["assigned","active","paused"].includes(snapshot.status)) {
+                snapshot.status = "removed";
+                snapshot.removed_at = "2026-12-27T00:00:00.000Z";
+              }
+            }
+          }
+          return rows;
+        };
+        if (name === "count_ensure_membership_and_set_supervisor") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          const member = ensureMockMember(args.p_user_id, session.project_id);
+          session.supervisor_member_id = member.id;
+          return { data: { session_id: session.id, supervisor_member_id: member.id, user_id: args.p_user_id, member_id: member.id }, error: null };
+        }
+        if (name === "count_set_session_supervisor") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          session.supervisor_member_id = args.p_supervisor_member_id || null;
+          return { data: { session_id: session.id, supervisor_member_id: session.supervisor_member_id }, error: null };
+        }
+        if (name === "count_ensure_membership_and_assign_member") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          const member = ensureMockMember(args.p_user_id, session.project_id);
+          const assignment = addMockAssignment(session.id, member.id);
+          return { data: { assignment_id: assignment?.id, status: assignment?.status || "assigned", user_id: args.p_user_id, member_id: member.id }, error: null };
+        }
+        if (name === "count_assign_member_to_session") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          const member = state.tables.count_members.find((row: any) => row.id === args.p_member_id);
+          if (!session || !member) return { data: null, error: { message: "SESSION_OR_MEMBER_NOT_FOUND" } };
+          const assignment = addMockAssignment(session.id, member.id);
+          return { data: { assignment_id: assignment?.id, status: assignment?.status || "assigned", member_id: member.id }, error: null };
+        }
+        if (name === "count_ensure_membership_and_replace_counter") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          const outgoing = state.tables.count_members.find((row: any) => row.id === args.p_outgoing_member_id);
+          if (!session || !outgoing) return { data: null, error: { message: "SESSION_OR_OUTGOING_MEMBER_NOT_FOUND" } };
+          const incoming = ensureMockMember(args.p_user_id, session.project_id);
+          const outgoingAssignments = removeMockAssignments(session.id, outgoing.id);
+          const replacements = outgoingAssignments.map((assignment: any) => {
+            const incomingAssignment = addMockAssignment(session.id, incoming.id, assignment.location_id || null);
+            const outgoingSnapshot = (state.tables.count_session_team_members || []).find((snapshot: any) => snapshot.assignment_id === assignment.id);
+            if (outgoingSnapshot && incomingAssignment) {
+              const existingSnapshot = state.tables.count_session_team_members.find((snapshot: any) => snapshot.session_team_id === outgoingSnapshot.session_team_id && snapshot.member_id === incoming.id);
+              if (existingSnapshot) {
+                existingSnapshot.assignment_id = incomingAssignment.id;
+                existingSnapshot.assignment_origin = "team_created";
+                existingSnapshot.status = "assigned";
+                existingSnapshot.removed_at = null;
+              } else {
+                state.tables.count_session_team_members.push({ id: "MOCK_TEAM_SNAPSHOT_" + incoming.id,
+                  project_id: session.project_id, session_team_id: outgoingSnapshot.session_team_id,
+                  member_id: incoming.id, assignment_id: incomingAssignment.id, assignment_origin: "team_created",
+                  status: "assigned", removed_at: null });
+              }
+            }
+            return incomingAssignment;
+          });
+          return { data: { ok: true, user_id: args.p_user_id, member_id: incoming.id, replacement_count: replacements.length }, error: null };
+        }
+        if (name === "count_remove_member_from_session") {
+          const rows = removeMockAssignments(args.p_session_id, args.p_member_id);
+          return { data: { session_id: args.p_session_id, member_id: args.p_member_id, removed: true, removed_assignment_count: rows.length }, error: null };
+        }
+        if (name === "count_rotate_session_member") {
+          const rows = removeMockAssignments(args.p_session_id, args.p_member_id, args.p_location_id || null);
+          if (args.p_action === "replace" && args.p_replacement_member_id) {
+            const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+            const assignment = addMockAssignment(args.p_session_id, args.p_replacement_member_id, args.p_location_id || null);
+            return { data: { assignment_id: assignment?.id, status: "assigned", member_id: args.p_replacement_member_id }, error: null };
+          }
+          return { data: { session_id: args.p_session_id, member_id: args.p_member_id, removed: rows.length > 0, assignment_status: "paused" }, error: null };
+        }
+        if (name === "count_remove_session_supervisor") {
+          const session = state.tables.count_sessions.find((row: any) => row.id === args.p_session_id);
+          if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
+          session.supervisor_member_id = null;
+          return { data: { session_id: session.id, removed: true }, error: null };
+        }
         if (name === "count_has_client_permission") return { data: true, error: null };
         if (name === "count_upsert_items_chunk") {
           let catalogInserted = 0, catalogMatched = 0, clientInserted = 0, clientUpdated = 0, duplicates = 0, rejected = 0;
@@ -5205,7 +5344,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditUnifiedCounterCount")).toHaveText("١");
   await page.locator("#operationEditSupervisorOpenCandidates").click();
   await page.locator("#operationEditSupervisorSearch").fill("qa_f2_supervisor");
-  await expect(page.locator('[data-operation-supervisor-candidate="QA_F2_SUPERVISOR"]')).toBeVisible({timeout:10000});
+  await expect(page.locator('[data-operation-supervisor-candidate="QA_F2_USER_SUPERVISOR"]')).toBeVisible({timeout:10000});
   await page.locator("#operationEditSupervisorPickerClose").click();
   await page.locator("#operationEditTabImport").click();
   await expect(page.locator("#operationEditSubtabPanelImport")).toBeVisible();
@@ -5231,21 +5370,21 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_Recount_Busy");
   await expect(page.locator("#operationEditUnifiedCounterResults")).toContainText("لا توجد نتائج مطابقة");
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_B");
-  await page.locator('[data-unified-add="QA_F2_COUNTER_B"]').click();
+  await page.locator('[data-unified-add="QA_F2_USER_B"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_B");
   await page.locator('[data-unified-switch="QA_F2_COUNTER_B"]').click();
   await page.locator("#operationEditSwitchSearch").fill("QA_F2_Counter_C");
-  await page.locator('[data-unified-switch="QA_F2_COUNTER_C"]').click();
+  await page.locator('[data-unified-switch="QA_F2_USER_C"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_C");
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_B");
   await page.locator('[data-unified-remove="QA_F2_COUNTER_C"]').click();
-  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").map((row:any)=>row.status)))).toEqual(["paused","paused"]);
-  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.member_id==="QA_F2_COUNTER_C")||{}).status)).toBe("removed");
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").map((row:any)=>row.status)))).toEqual(["paused"]);
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_session_team_members.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").length))).toBe(0);
   await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_C")||{}).status)).toBe("active");
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_C");
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
-  await expect(page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]')).toBeVisible();
+  await expect(page.locator('[data-unified-add="QA_F2_USER_LAST"]')).toBeVisible();
   await page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_LAST");
   await page.locator("#operationEditAddCounter").click();
@@ -5257,7 +5396,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationsTable")).toContainText("QA_F2_Operation_Updated");
   await expect(page.locator("#tab-operations")).toBeVisible();
 
-  // Users tab: a membership without an account-profile row remains visible and assignable.
+  // Users tab: the project membership remains visible and assignable after Operations-created assignments.
   await page.locator('.side .nav[data-tab="members"]').click();
   await expect(page.locator('[data-user-row="QA_F2_USER_RECOUNT_BUSY"]')).toContainText("مشغول");
   await expect(page.locator('[data-user-row="QA_F2_USER_SUPERVISOR"]')).toBeVisible();
