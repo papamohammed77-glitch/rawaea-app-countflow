@@ -31,5 +31,14 @@ BEGIN
      OR NOT EXISTS (SELECT 1 FROM information_schema.triggers WHERE trigger_schema='public' AND event_object_table='count_members' AND trigger_name='countflow_audit_row_change') THEN
     RAISE EXCEPTION 'MISSION_TEAM_AUDIT_TRIGGERS_MISSING';
   END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
+    WHERE n.nspname='counting_private'
+      AND p.proname='count_mission_team_candidates_impl'
+      AND p.prosecdef
+      AND position($expected$a.status IN ('assigned','active','paused','done')$expected$ in pg_get_functiondef(p.oid))>0
+  ) THEN
+    RAISE EXCEPTION 'MISSION_TEAM_PAUSED_HISTORY_CANDIDATE_GUARD_MISSING';
+  END IF;
 END;
 $verify$;
