@@ -48,12 +48,14 @@ INSERT INTO public.count_presence(project_id,session_id,member_id,device_id,pres
 VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a','a1600000-0000-4000-8000-000000000002',
  'a1600000-0000-4000-8000-000000000030','QA_G16A_DEVICE_4857','online',now(),3,now(),0);
 INSERT INTO public.count_pending_intakes(
- id,project_id,session_id,member_id,device_id,client_event_id,scan_kind,scan_code,counted_at,quantity,unit,note
+ id,project_id,session_id,member_id,device_id,client_event_id,scan_kind,scan_code,
+ site_location_id,shelf_location_id,counted_at,quantity,unit,note
 ) VALUES (
  'a1600000-0000-4000-8000-000000000060','5086b36c-ee5d-44ae-83e0-50b76c26029a',
  'a1600000-0000-4000-8000-000000000002','a1600000-0000-4000-8000-000000000030',
  'QA_G16A_DEVICE_4857','a1600000-0000-4000-8000-000000000061','product',
- 'QA_G16A_LEGACY_PENDING_ITEM',now(),2,'piece','QA_G16A D4 privacy fixture'
+ 'QA_G16A_LEGACY_PENDING_ITEM','65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
+ '65457b2a-a5d5-4c41-90fa-358c21aaf2c1',now(),2,'piece','QA_G16A D4 privacy fixture'
 );
 
 -- D3, Today read visibility and server analytics, as Supervisor A.
