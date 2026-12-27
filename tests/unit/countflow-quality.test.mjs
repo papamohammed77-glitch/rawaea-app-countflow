@@ -6271,6 +6271,7 @@ test("G13: Users modal uses G12 atomic assignment/removal and accurate membershi
  assert.match(admin,/لا توجد عمليات قابلة للإسناد في هذا المشروع/);
  assert.match(admin,/غير مسند لأي عملية/);
  assert.match(admin,/مسند إلى:/);
+ assert.ok(admin.includes("const projectOperationCount=(state.allSessions||[]).filter(session=>session.project_id===member.project_id).length;"));
  assert.match(admin,/إجمالي عمليات المشروع:/);
  assert.match(admin,/تعيين كمشرف/);
  assert.match(admin,/إضافة كعداد/);
