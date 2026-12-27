@@ -424,6 +424,26 @@ test("Supervisor opens Operations after selecting a Today operation", () => {
   assert.match(supervisor, /todayOperations'\)\.addEventListener\('click',event=>\{const card=event\.target\.closest\('\[data-open-session\]'\);if\(card\)selectSession\(card\.dataset\.openSession\)\}/);
 });
 
+test("Supervisor Operations tab aggregates a permission-scoped live monitor for the selected operation", () => {
+  const supervisor = read("Countflow-supervisor.html");
+  assert.match(supervisor, /id="operationMonitorPanel"/);
+  assert.match(supervisor, /id="operationMonitorSummary"/);
+  const start = supervisor.indexOf("async function loadOperationMonitorSummary()");
+  const end = supervisor.indexOf("async function loadMembers()", start);
+  assert.ok(start >= 0 && end > start, "Selected-operation monitor loader must exist");
+  const monitor = supervisor.slice(start, end);
+  assert.match(monitor, /count_session_kpis/);
+  assert.match(monitor, /count_assignments/);
+  assert.match(monitor, /count_presence/);
+  assert.match(monitor, /count_devices/);
+  assert.match(monitor, /count_alerts/);
+  assert.match(monitor, /pending_queue_count/);
+  assert.match(monitor, /queue_reported_at/);
+  assert.match(monitor, /highAlerts/);
+  assert.match(supervisor, /if\(tab==='operations'\)\{renderOperationLists\(\);await loadOperationMonitorSummary\(\);return\}/);
+  assert.match(supervisor, /refreshOperationMonitor'\)\.onclick=loadOperationMonitorSummary/);
+});
+
 test("Supervisor team monitor exposes per-device pending queue count and report freshness", () => {
   const supervisor = read("Countflow-supervisor.html");
   const start = supervisor.indexOf("async function loadPresence()");
