@@ -7,6 +7,7 @@ DO $qa$
 DECLARE
   v_project_id uuid := '5086b36c-ee5d-44ae-83e0-50b76c26029a';
   v_branch_id uuid := '65457b2a-a5d5-4c41-90fa-358c21aaf2c1';
+  v_second_branch_id uuid := 'e08cf309-1f19-4145-a0e2-b7fc386c7472';
   v_owner_id uuid := '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c';
   v_supervisor_user uuid := '8a4ed15b-f947-438e-8679-08a4a9874b96';
   v_counter_a_user uuid := '55dc779c-2e70-4359-8212-49c7f6e5f3e3';
@@ -21,6 +22,7 @@ DECLARE
   v_a jsonb;
   v_b jsonb;
   v_removed jsonb;
+  v_replacement jsonb;
   v_active_count integer;
   v_paused_count integer;
   v_available_count integer;
@@ -31,7 +33,8 @@ BEGIN
     RAISE EXCEPTION 'QA_G13_OWNER_CONTEXT_REQUIRED';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.count_projects WHERE id=v_project_id AND status='active')
-     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_branch_id AND project_id=v_project_id) THEN
+     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_branch_id AND project_id=v_project_id)
+     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_second_branch_id AND project_id=v_project_id AND id<>v_branch_id) THEN
     RAISE EXCEPTION 'QA_G13_PROJECT_OR_BRANCH_NOT_FOUND';
   END IF;
   IF (SELECT count(*) FROM auth.users WHERE id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user))<>3 THEN
@@ -85,25 +88,46 @@ BEGIN
   WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member) AND status IN ('assigned','active');
   IF v_active_count<>2 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_TWO_ACTIVE_COUNTER_ASSIGNMENTS_GOT_%',v_active_count; END IF;
 
-  -- Removal path: audit event + history retained + account and membership stay active.
+  -- Release Counter B first, leaving its active account and project membership available for replacement.
+  v_removed := public.count_remove_member_from_session(v_session_id,v_counter_b_member);
+  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>1 THEN
+    RAISE EXCEPTION 'QA_G13_COUNTER_B_PRE_RELEASE_NOT_CONFIRMED';
+  END IF;
+
+  -- Give Counter A two distinct branch slices, then replace it from the Users/Operations shared atomic RPC.
+  UPDATE public.count_assignments SET location_id=v_branch_id
+  WHERE session_id=v_session_id AND member_id=v_counter_a_member AND location_id IS NULL AND status IN ('assigned','active');
+  IF NOT FOUND THEN RAISE EXCEPTION 'QA_G13_COUNTER_A_PRIMARY_LOCATION_NOT_FOUND'; END IF;
+  INSERT INTO public.count_assignments(project_id,session_id,member_id,location_id,status,assigned_at)
+  VALUES(v_project_id,v_session_id,v_counter_a_member,v_second_branch_id,'assigned',now());
+  v_replacement := public.count_ensure_membership_and_replace_counter(
+    v_session_id,v_counter_a_member,v_counter_b_user,ARRAY[]::uuid[]);
+  IF coalesce((v_replacement->>'ok')::boolean,false) IS NOT TRUE
+     OR (v_replacement->>'member_id')::uuid IS DISTINCT FROM v_counter_b_member
+     OR coalesce((v_replacement->>'replacement_count')::integer,0)<>2 THEN
+    RAISE EXCEPTION 'QA_G13_EXPECTED_TWO_LOCATION_ATOMIC_REPLACEMENTS';
+  END IF;
+  IF EXISTS (SELECT 1 FROM public.count_assignments WHERE session_id=v_session_id AND member_id=v_counter_a_member AND status IN ('assigned','active'))
+     OR (SELECT count(*) FROM public.count_assignments WHERE session_id=v_session_id AND member_id=v_counter_b_member AND status IN ('assigned','active'))<>2
+     OR (SELECT count(DISTINCT location_id) FROM public.count_assignments WHERE session_id=v_session_id AND member_id=v_counter_b_member AND status IN ('assigned','active'))<>2 THEN
+    RAISE EXCEPTION 'QA_G13_COUNTER_REPLACEMENT_LOCATION_STATE_INVALID';
+  END IF;
+
+  -- Removal path: audited removal from both roles, with account and membership retained.
   v_removed := public.count_remove_session_supervisor(v_session_id);
   IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE THEN
     RAISE EXCEPTION 'QA_G13_SUPERVISOR_REMOVAL_NOT_AUDITED';
   END IF;
-  v_removed := public.count_remove_member_from_session(v_session_id,v_counter_a_member);
-  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>1 THEN
-    RAISE EXCEPTION 'QA_G13_COUNTER_A_REMOVAL_NOT_CONFIRMED';
-  END IF;
   v_removed := public.count_remove_member_from_session(v_session_id,v_counter_b_member);
-  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>1 THEN
-    RAISE EXCEPTION 'QA_G13_COUNTER_B_REMOVAL_NOT_CONFIRMED';
+  IF coalesce((v_removed->>'removed')::boolean,false) IS NOT TRUE OR coalesce((v_removed->>'removed_assignment_count')::integer,0)<>2 THEN
+    RAISE EXCEPTION 'QA_G13_REPLACEMENT_COUNTER_REMOVAL_NOT_CONFIRMED';
   END IF;
   IF (SELECT supervisor_member_id FROM public.count_sessions WHERE id=v_session_id) IS NOT NULL THEN
     RAISE EXCEPTION 'QA_G13_SUPERVISOR_STILL_LINKED_AFTER_REMOVE';
   END IF;
   SELECT count(*) INTO v_paused_count FROM public.count_assignments
   WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member) AND status='paused';
-  IF v_paused_count<>2 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_TWO_PAUSED_COUNTER_ASSIGNMENTS_GOT_%',v_paused_count; END IF;
+  IF v_paused_count<>5 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_FIVE_PAUSED_COUNTER_ASSIGNMENTS_GOT_%',v_paused_count; END IF;
   SELECT count(*) INTO v_membership_count FROM public.count_members
   WHERE project_id=v_project_id AND user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user) AND status='active';
   IF v_membership_count<>3 OR (SELECT count(*) FROM public.count_user_accounts WHERE user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user) AND status='active')<>3 THEN
@@ -112,9 +136,14 @@ BEGIN
   SELECT count(*) INTO v_audit_count FROM public.count_audit_log
   WHERE entity_type='session' AND entity_id=v_session_id AND (
     (action='operation.supervisor.removed' AND details->>'previous_supervisor_user_id'=v_supervisor_user::text)
-    OR (action='operation.counter.removed' AND details->>'user_id' IN (v_counter_a_user::text,v_counter_b_user::text))
+    OR (action='operation.counter.removed' AND details->>'user_id'=v_counter_b_user::text)
   );
-  IF v_audit_count<>3 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_THREE_AUDIT_REMOVAL_EVENTS_GOT_%',v_audit_count; END IF;
+  IF v_audit_count<>3 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_ONE_SUPERVISOR_AND_TWO_COUNTER_REMOVAL_EVENTS_GOT_%',v_audit_count; END IF;
+  IF NOT EXISTS (SELECT 1 FROM public.count_audit_log WHERE entity_type='session' AND entity_id=v_session_id
+    AND action='operation.counter.replaced' AND details->>'incoming_user_id'=v_counter_b_user::text
+    AND (details->>'replacement_count')::integer=2) THEN
+    RAISE EXCEPTION 'QA_G13_COUNTER_REPLACEMENT_AUDIT_NOT_FOUND';
+  END IF;
   SELECT count(*) INTO v_available_count
   FROM public.count_project_member_directory_v2(ARRAY[v_project_id]) d
   WHERE d.id IN (v_supervisor_member,v_counter_a_member,v_counter_b_member)
@@ -127,7 +156,11 @@ BEGIN
   v_b := public.count_ensure_membership_and_assign_member(v_session_id,v_counter_b_user);
   SELECT count(*) INTO v_active_count FROM public.count_assignments
   WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member) AND status IN ('assigned','active');
-  IF v_active_count<>2 OR (SELECT count(*) FROM public.count_assignments WHERE session_id=v_session_id AND member_id IN (v_counter_a_member,v_counter_b_member))<>2 THEN
+  IF v_active_count<>2 OR EXISTS (
+    SELECT 1 FROM public.count_assignments WHERE session_id=v_session_id
+      AND member_id IN (v_counter_a_member,v_counter_b_member) AND status IN ('assigned','active')
+    GROUP BY member_id,location_id HAVING count(*)>1
+  ) THEN
     RAISE EXCEPTION 'QA_G13_REASSIGNMENT_DUPLICATED_OR_NOT_ACTIVE';
   END IF;
   IF (SELECT supervisor_member_id FROM public.count_sessions WHERE id=v_session_id) IS DISTINCT FROM v_supervisor_member THEN
