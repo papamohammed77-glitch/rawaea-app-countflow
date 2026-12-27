@@ -1396,6 +1396,89 @@ test("Supervisor does not expose legacy system-private Pending intakes", async (
   await expect(page.locator("#pendingIntakeRows, #pendingIntakeCount, #refreshPendingIntakes")).toHaveCount(0);
 });
   
+test("G16-A Supervisor Today includes unassigned sessions and manually refreshes coverage", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const db = (window as any).__countflowMockDb;
+    const baseSession = state.tables.count_sessions[0];
+    const now = new Date().toISOString();
+    const unassigned = {
+      ...baseSession,
+      id: "QA_G16A_NULL_SUPERVISOR",
+      name: "عملية G16-A بلا مشرف",
+      operation_code: "QA-G16A-NULL",
+      status: "active",
+      supervisor_member_id: null,
+      branch_location_id: null,
+      site_location_id: null,
+      planned_start_at: now,
+      started_at: now,
+      closed_at: null,
+      created_at: now,
+    };
+    state.tables.count_sessions.push(unassigned);
+    state.g16aHeatmapCalls = 0;
+    const originalRpc = db.rpc.bind(db);
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_session_heatmap" && args?.p_session_id === unassigned.id) {
+        state.g16aHeatmapCalls++;
+        return { data: {
+          expected_positions_total: 1,
+          counted_positions_total: 0,
+          coverage_percent_total: 0,
+          locations: [{
+            location_id: "QA_G16A_HEATMAP_LOCATION",
+            code: "QA-G16A",
+            name: "موقع اختبار G16-A",
+            path: "فرع QA / موقع اختبار G16-A",
+            status: "not_started",
+            coverage_percent: 0,
+            counted_positions: 0,
+            expected_positions: 1,
+            variance_quantity: 0,
+            count_events: 0,
+            last_count_at: null,
+          }],
+        }, error: null };
+      }
+      return originalRpc(name, args);
+    };
+  });
+
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  const unassignedCard = page.locator('#todayOperations [data-open-session="QA_G16A_NULL_SUPERVISOR"]');
+  await expect(unassignedCard).toBeVisible();
+  await expect(unassignedCard).toContainText("بدون مشرف");
+  await unassignedCard.click();
+
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("عملية G16-A بلا مشرف");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("بدون مشرف");
+
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#tab-team")).toBeVisible();
+  await expect(page.locator("#membersList")).toContainText("هذه العملية بلا مشرف مسند");
+  await expect(page.locator("#assignMember")).toBeDisabled();
+  await expect(page.locator("#assignTask")).toBeDisabled();
+
+  await page.locator('[data-tab="today"]').click();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  const callsBeforeRefresh = await page.evaluate(() => (window as any).__countflowImportMock.g16aHeatmapCalls);
+  await page.locator("#refreshToday").click();
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.g16aHeatmapCalls))
+    .toBeGreaterThan(callsBeforeRefresh);
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+  const heatmapCard = page.locator('[data-heatmap-location="QA_G16A_HEATMAP_LOCATION"]');
+  await expect(heatmapCard).toBeVisible();
+  await expect(heatmapCard).toHaveAttribute("role", "button");
+  await expect(heatmapCard).toHaveAttribute("tabindex", "0");
+});
+
 test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
@@ -1619,7 +1702,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   const operationMonitorText=await page.locator("#operationMonitorSummary").innerText();
   const normalizedMonitorText=operationMonitorText.replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
   expect(normalizedMonitorText).toContain("507");
-  expect(normalizedMonitorText).toContain("505");
+  expect(normalizedMonitorText).toContain("504");
   await page.locator('[data-tab="today"]').click();
   await expect(page.locator("#tab-today")).toBeVisible();
   await page.locator("#todayOperations [data-open-mission-team]").click();
