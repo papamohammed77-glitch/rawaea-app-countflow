@@ -451,7 +451,7 @@ test("Supervisor roster, monitor, and device sync read all operation rows throug
   assert.doesNotMatch(mission, /\.limit\(2000\)/);
 });
 
-test("Supervisor opens Operations after selecting a Today operation", () => {
+test("G16-A Supervisor Today selection stays on Today and includes unassigned operations", () => {
   const supervisor = read("Countflow-supervisor.html");
   const start = supervisor.indexOf("async function selectSession(sessionId)");
   const end = supervisor.indexOf("async function loadSessions()", start);
@@ -460,12 +460,88 @@ test("Supervisor opens Operations after selecting a Today operation", () => {
   assert.match(selection, /session=next/);
   assert.match(selection, /monitorSessionSelect/);
   assert.match(selection, /await Promise\.all\(\[loadProducts\(\),subscribe\(\)\]\)/);
-  assert.match(selection, /document\.querySelector\('\.nav-tabs \[data-tab="operations"\]'\)/);
   assert.match(selection, /const sourceTab=activeSupervisorTab\(\)/);
-  assert.match(selection, /if\(sourceTab==='today'\)/);
-  assert.match(selection, /activateSupervisorTab\(operationsTab\)/);
-  assert.match(selection, /else await loadSupervisorTab\(sourceTab\)/);
-  assert.match(supervisor, /todayOperations'\)\.addEventListener\('click',event=>\{const card=event\.target\.closest\('\[data-open-session\]'\);if\(card\)selectSession\(card\.dataset\.openSession\)\}/);
+  assert.match(selection, /await loadSupervisorTab\(sourceTab\)/);
+  assert.doesNotMatch(selection, /activateSupervisorTab\(operationsTab\)|data-tab="operations"/,
+    "Selecting a Today card must not navigate away from Today");
+  const sessionsStart=supervisor.indexOf("async function loadSessions()");
+  const sessionsEnd=supervisor.indexOf("async function loadMembers()",sessionsStart);
+  const loader=supervisor.slice(sessionsStart,sessionsEnd);
+  assert.match(loader,/projectSessions=await fetchAllRows\('count_sessions'/);
+  assert.match(loader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+  assert.match(supervisor,/supervisor_member_id==null\?'بدون مشرف'/);
+  assert.match(supervisor,/id="refreshToday"/);
+  assert.match(supervisor,/\$\('refreshToday'\)\.onclick=async/);
+  assert.match(supervisor,/setInterval\(\(\)=>\{[\s\S]*?refreshCockpitAuthoritatively\(\)/);
+  assert.match(supervisor,/count_session_heatmap/);
+  assert.match(supervisor,/refreshHeatmapAuthoritatively/);
+  assert.match(supervisor,/todayOperations'\)\.addEventListener\('click',event=>\{const card=event\.target\.closest\('\[data-open-session\]'\);if\(card\)selectSession\(card\.dataset\.openSession\)\}/);
+});
+
+test("G16-A D1 Supervisor device approval and queue waiver are scoped and auditable", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const migration=read("database/migrations/20261227194500_countflow_g16a_supervisor_device_approval_scope_v1.sql");
+  assert.match(supervisor,/data-device-approve/);
+  assert.match(supervisor,/data-device-waive/);
+  assert.match(supervisor,/count_supervisor_set_device_status/);
+  assert.match(supervisor,/count_waive_device_queue/);
+  assert.match(supervisor,/String\(session\?\.supervisor_member_id\|\|''\)===String\(member\.id\)/);
+  assert.match(migration,/counting_private\.can_manage_session_device/);
+  assert.match(migration,/is_assigned_session_supervisor\(s\.id\)/);
+  assert.match(migration,/device\.approved/);
+  assert.match(migration,/DEVICE_COUNTER_NOT_ASSIGNED_TO_SESSION/);
+  assert.doesNotMatch(migration,/CREATE\s+TABLE|ALTER\s+TABLE/i);
+});
+
+test("G16-A D2 Team tab reads platform-wide candidates by selected session", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const start=supervisor.indexOf("async function loadSupervisorTab(");
+  const end=supervisor.indexOf("async function loadOperationMonitorSummary",start);
+  const team=supervisor.slice(start,end);
+  assert.match(team,/count_mission_team_candidates/);
+  assert.match(team,/p_session_id:session\.id/);
+  assert.match(team,/candidate\.user_id/);
+  assert.doesNotMatch(team,/count_project_count_capable_members/);
+});
+
+test("G16-A D4 Supervisor does not read legacy Pending intake tables", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const migration=read("database/migrations/20261227200000_countflow_g16a_pending_intakes_private_from_supervisor_v1.sql");
+  assert.match(supervisor,/legacy — Owner decision — system-private/);
+  assert.doesNotMatch(supervisor,/loadPendingIntakes|renderPendingIntakes|count_pending_intakes|count_pending_intake_resolutions|refreshPendingIntakes|\.limit\(500\)/);
+  assert.match(supervisor,/loadUnknownCountEntries/);
+  assert.match(supervisor,/count_entries/);
+  assert.match(migration,/ALTER POLICY/);
+  assert.match(migration,/is_platform_owner/);
+  assert.doesNotMatch(migration,/DROP TABLE|DROP POLICY/i);
+});
+
+test("G16-A D5 retains direct upsert and atomic membership-creating RPC with C2 feedback", () => {
+  const supervisor=read("Countflow-supervisor.html");
+  const start=supervisor.indexOf("$('assignTask').onclick=async()=>{");
+  const end=supervisor.indexOf("async function refreshSupervisorMembershipsIfAvailable()",start);
+  assert.ok(start>=0&&end>start);
+  const assignment=supervisor.slice(start,end);
+  assert.match(assignment,/from\('count_members'\)/);
+  assert.match(assignment,/count_assignments'\)\.upsert/);
+  assert.match(assignment,/count_mission_team_add/);
+  assert.match(assignment,/membership\?\.status==='active'/);
+  assert.match(assignment,/العضو مسند لعملية أخرى — أزله أولاً/);
+  assert.match(assignment,/TARGET_MEMBERSHIP_NOT_COUNTER_ELIGIBLE/);
+  assert.match(assignment,/supervisorAssignmentScopesOverlap/);
+  const atomic=read("database/migrations/20261227013009_countflow_g12_unify_supervisor_mission_assignment_v1.sql");
+  assert.match(atomic,/count_ensure_membership_and_assign_member/);
+  assert.match(atomic,/is_assigned_session_supervisor/);
+});
+
+test("G16-A Golden QA is rollback-only and checks the Owner-decision scope", () => {
+  const qa=read("tests/g16a-supervisor-qa-rollback.sql");
+  assert.match(qa,/BEGIN;/);
+  assert.match(qa,/ROLLBACK;/);
+  assert.match(qa,/QA_G16A/);
+  assert.match(qa,/count_supervisor_set_device_status/);
+  assert.match(qa,/count_mission_team_add/);
+  assert.match(qa,/SESSION_MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION/);
 });
 
 test("Supervisor Operations tab aggregates a permission-scoped live monitor for the selected operation", () => {

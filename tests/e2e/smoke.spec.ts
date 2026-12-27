@@ -1337,44 +1337,17 @@ test("Supervisor renders direct unknown count_entries in yellow/red and clears t
   await expect(page.locator("#unknownCountEntriesRows")).toContainText("لا توجد سجلات جرد غير معروفة");
 });
 
-test("Supervisor displays unknown field intakes per selected session as read-only yellow/red records", async ({ page }) => {
+test("Supervisor does not expose legacy system-private Pending intakes", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true, false, true);
-  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
-    status: 200, contentType: "application/javascript",
-    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
-  }));
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
   await page.locator('[data-tab="team"]').click();
-
-  await expect(page.locator("#pendingIntakesPanel")).toBeVisible({ timeout: 15000 });
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("٣", { timeout: 15000 });
-  await expect(page.locator("#pendingIntakesRows .pending-field-card")).toHaveCount(4);
-  await expect(page.locator("#pendingIntakesRows .pending-field-card.is-resolved")).toHaveCount(1);
-  await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_BRANCH");
-  await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_SHELF");
-  await expect(page.locator("#pendingIntakesRows")).toContainText("QA_UNKNOWN_PRODUCT");
-  await expect(page.locator("#pendingIntakesRows")).not.toContainText("QA_SHOULD_NOT_LEAK");
-  await expect(page.locator("#pendingIntakesRows .pending-field-duplicate").first()).toContainText("مكرر ×2");
-  await expect(page.locator("#pendingIntakesRows .pending-field-duplicate")).toHaveCount(2);
-  await expect(page.locator("#pendingIntakesRows")).toContainText("كرتونة");
-  await expect(page.locator("#pendingIntakesPanel")).toContainText("لن تدخل هذه السجلات الرصيد المعتمد قبل استكمالها من تطبيق المراقبة.");
-  await expect(page.locator("#pendingIntakesPanel [data-pending-resolve], #pendingIntakesPanel [data-pending-create]")).toHaveCount(0);
-
-  const visual = await page.locator("#pendingIntakesRows .pending-field-card:not(.is-resolved)").first().evaluate((element) => {
-    const style = getComputedStyle(element);
-    return { background: style.backgroundColor, borderInlineStart: style.borderInlineStartColor, text: style.color };
-  });
-  expect(visual.background).toBe("rgb(255, 247, 204)");
-  expect(visual.borderInlineStart).toBe("rgb(220, 38, 38)");
-  expect(visual.text).toBe("rgb(127, 29, 29)");
-
-  await page.locator("#monitorSessionSelect").selectOption("");
-  await expect(page.locator("#pendingIntakeCount")).toHaveText("0");
-  await expect(page.locator("#pendingIntakesRows")).toContainText("اختر عملية لعرض سجلاتها.");
+  await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
+  await expect(page.locator("#pendingIntakesPanel")).toHaveCount(0);
+  await expect(page.locator("#pendingIntakeRows, #pendingIntakeCount, #refreshPendingIntakes")).toHaveCount(0);
 });
-
+  
 test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
@@ -1389,6 +1362,9 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#todayOperations [data-open-session]")).toHaveCount(1);
   await page.locator("#todayOperations [data-open-session]").click();
   await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+  await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#tabBtn-operations")).toHaveAttribute("aria-selected", "true");
   await expect(page.locator("#tab-operations")).toBeVisible();
   await expect(page.locator("#operationsList [data-open-session]")).toHaveCount(1);
@@ -1450,14 +1426,14 @@ test("Supervisor mission team removes and adds counters without losing history a
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
-    body: 'window.Swal={_root:null,fire:async function(options){if(options&&options.html){const shell=document.createElement("div");shell.id="qa-swal-shell";shell.style.cssText="position:fixed;inset:8%;z-index:10000;background:white;border:1px solid #aaa;border-radius:12px;padding:16px;overflow:auto";const html=document.createElement("div");html.className="swal2-html-container";html.innerHTML=options.html;shell.appendChild(html);if(options.showCancelButton){const close=document.createElement("button");close.id="qa-swal-close";close.type="button";close.textContent=options.cancelButtonText||"إغلاق";close.onclick=()=>{shell.remove();window.Swal._root=null;};shell.appendChild(close);}document.body.appendChild(shell);window.Swal._root=html;if(options.didOpen)await options.didOpen();}return {isConfirmed:true};},getHtmlContainer:function(){return window.Swal._root;},isVisible:function(){return !!window.Swal._root;},close:function(){document.getElementById("qa-swal-shell")?.remove();window.Swal._root=null;}};',
+    body: 'window.Swal={_root:null,fire:async function(options){if(options&&options.html){const shell=document.createElement("div");shell.id="qa-swal-shell";shell.style.cssText="position:fixed;inset:8%;z-index:10000;background:white;border:1px solid #aaa;border-radius:12px;padding:16px;overflow:auto";const html=document.createElement("div");html.className="swal2-html-container";html.innerHTML=options.html;shell.appendChild(html);if(options.showCancelButton){const close=document.createElement("button");close.id="qa-swal-close";close.type="button";close.textContent=options.cancelButtonText||"إغلاق";close.onclick=()=>{shell.remove();window.Swal._root=null;};shell.appendChild(close);}document.body.appendChild(shell);window.Swal._root=html;if(options.didOpen)await options.didOpen();}return {isConfirmed:true,value:"QA_G16A waiver reason longer than ten characters"};},getHtmlContainer:function(){return window.Swal._root;},isVisible:function(){return !!window.Swal._root;},close:function(){document.getElementById("qa-swal-shell")?.remove();window.Swal._root=null;}};',
   }));
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await page.locator("#todayOperations [data-open-session]").click();
-  await expect(page.locator("#tab-operations")).toBeVisible();
-  await expect(page.locator("#tabBtn-operations")).toHaveAttribute("aria-selected", "true");
-  await page.locator('[data-tab="today"]').click();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#refreshToday")).toBeVisible();
 
   await page.evaluate(() => {
     const state=(window as any).__countflowImportMock,db=(window as any).__countflowMockDb;
@@ -1515,7 +1491,7 @@ test("Supervisor mission team removes and adds counters without losing history a
       presence("QA_DEVICE_STALE",2,180000),
     ];
     state.tables.count_devices=[
-      {id:"QA_DEVICE_ROW_PENDING",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_PENDING",device_label:"جهاز عليه طابور",platform:"android",app_version:"qa",status:"active",last_seen_at:new Date(now-10000).toISOString()},
+      {id:"QA_DEVICE_ROW_PENDING",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_PENDING",device_label:"جهاز عليه طابور",platform:"android",app_version:"qa",status:"pending",last_seen_at:new Date(now-10000).toISOString()},
       {id:"QA_DEVICE_ROW_CLEAR",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_CLEAR",device_label:"جهاز متزامن",platform:"ios",app_version:"qa",status:"active",last_seen_at:new Date(now-5000).toISOString()},
       {id:"QA_DEVICE_ROW_STALE",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_STALE",device_label:"جهاز تقريره متأخر",platform:"web",app_version:"qa",status:"active",last_seen_at:new Date(now-10000).toISOString()},
     ];
@@ -1530,6 +1506,19 @@ test("Supervisor mission team removes and adds counters without losing history a
     }
     const originalRpc=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
+      if(name==="count_supervisor_set_device_status"){
+        const device=state.tables.count_devices.find((row:any)=>row.id===args.p_device_id);
+        if(!device)return {data:null,error:{message:"DEVICE_NOT_FOUND_IN_ASSIGNED_SESSION"}};
+        device.status=args.p_status;state.rpcCalls.push({name,args});
+        return {data:{ok:true,session_id:args.p_session_id,device_id:device.id,status:device.status,action:"device.approved"},error:null};
+      }
+      if(name==="count_waive_device_queue"){
+        const presenceRow=state.tables.count_presence.find((row:any)=>row.session_id===args.p_session_id&&row.member_id===args.p_member_id&&row.device_id===args.p_device_id);
+        if(!presenceRow)return {data:null,error:{message:"DEVICE_PRESENCE_NOT_FOUND"}};
+        presenceRow.queue_resolution="waived";presenceRow.queue_resolution_reason=args.p_reason;
+        state.rpcCalls.push({name,args});
+        return {data:{ok:true,resolution:"waived",device_id:args.p_device_id},error:null};
+      }
       if(name==="count_mission_team_candidates"){
         const blocked=new Set(state.tables.count_assignments
           .filter((a:any)=>a.session_id===args.p_session_id&&(["assigned","active","done"].includes(a.status)||(a.status==="paused"&&a.location_id!==null&&a.location_id!==undefined)))
@@ -1573,14 +1562,18 @@ test("Supervisor mission team removes and adds counters without losing history a
     };
   });
 
-  // Reselect after the large fixture is installed so the Operations monitor must load every page.
+  // Reselect after the large fixture is installed; Today must remain selected.
   await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
+  await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
   const operationMonitorText=await page.locator("#operationMonitorSummary").innerText();
   const normalizedMonitorText=operationMonitorText.replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
   expect(normalizedMonitorText).toContain("507");
   expect(normalizedMonitorText).toContain("505");
   await page.locator('[data-tab="today"]').click();
+  await expect(page.locator("#tab-today")).toBeVisible();
   await page.locator("#todayOperations [data-open-mission-team]").click();
   await expect(page.locator("#missionTeamDialog")).toBeVisible();
   const primaryRow=page.locator('[data-mission-member-row="00000000-0000-4000-8000-000000000192"]');
@@ -1630,6 +1623,14 @@ test("Supervisor mission team removes and adds counters without losing history a
   await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
   await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
   await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(505);
+  await expect(page.locator('[data-device-approve="QA_DEVICE_ROW_PENDING"]')).toBeVisible();
+  await page.locator('[data-device-approve="QA_DEVICE_ROW_PENDING"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_devices.find((row:any)=>row.id==="QA_DEVICE_ROW_PENDING")||{}).status)).toBe("active");
+  await expect(page.locator('[data-device-waive="QA_DEVICE_PENDING"]')).toBeVisible();
+  await page.locator('[data-device-waive="QA_DEVICE_PENDING"]').click();
+  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_presence.find((row:any)=>row.device_id==="QA_DEVICE_PENDING")||{}).queue_resolution)).toBe("waived");
+  const deviceCalls=await page.evaluate(()=> (window as any).__countflowImportMock.rpcCalls.filter((call:any)=>["count_supervisor_set_device_status","count_waive_device_queue"].includes(call.name)));
+  expect(deviceCalls.map((call:any)=>call.name)).toEqual(["count_supervisor_set_device_status","count_waive_device_queue"]);
 });
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
@@ -1750,8 +1751,8 @@ test("Supervisor product variance opens all locations with effective counts, var
     };
   });
   await page.locator("#todayOperations [data-open-session]").click();
-  await expect(page.locator("#tab-operations")).toBeVisible();
-  await page.locator('[data-tab="today"]').click();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
   await expect(page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]')).toBeVisible();
   await page.locator('[data-heatmap-location="00000000-0000-4000-8000-000000000186"]').click();
   await expect(page.locator("#qa-swal-modal")).toContainText("كوكاكولا 400 مل");
