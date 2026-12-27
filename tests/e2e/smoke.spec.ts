@@ -1452,6 +1452,7 @@ test("Supervisor mission team removes and adds counters without losing history a
     const state=(window as any).__countflowImportMock,db=(window as any).__countflowMockDb;
     const session=state.tables.count_sessions[0],projectId=session.project_id;
     const primary=state.tables.count_members.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000192");
+    if(!state.tables.count_user_accounts.some((account:any)=>account.user_id===primary.user_id))state.tables.count_user_accounts.push({user_id:primary.user_id,email:"qa-primary-counter@example.invalid",display_name:primary.display_name,default_role_id:"mock-counter-role",status:"active",project_assignments:[]});
     const siteId=session.site_location_id,now=Date.now();
     const historyUser="QA_G15_HISTORY_USER",historyMember="QA_G15_HISTORY_MEMBER";
     const newUser="QA_G15_NEW_USER";
