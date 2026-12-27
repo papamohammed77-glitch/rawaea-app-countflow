@@ -306,23 +306,27 @@ async function loadOperationMonitorSummary(){
  const projectId=project.id,sessionId=session.id;
  box.innerHTML='<div class="heat-empty">جار تحديث بيانات متابعة العملية…</div>';
  try{
-  const [kpiResult,assignmentResult,presenceResult,alertResult]=await Promise.all([
+  const [kpiResult,assignments,presenceRows,alerts]=await Promise.all([
    sb.rpc('count_session_kpis',{p_session_id:sessionId}),
-   sb.from('count_assignments').select('member_id,status').eq('project_id',projectId).eq('session_id',sessionId).in('status',['assigned','active','paused','done']).limit(2000),
-   sb.from('count_presence').select('member_id,device_id,presence_state,last_seen_at,pending_queue_count,queue_reported_at,queue_resolution').eq('project_id',projectId).eq('session_id',sessionId).order('last_seen_at',{ascending:false}).limit(500),
-   sb.from('count_alerts').select('id,severity,status').eq('project_id',projectId).eq('session_id',sessionId).order('created_at',{ascending:false}).limit(100)
+   fetchAllRows('count_assignments','member_id,status',[
+    {op:'eq',key:'project_id',value:projectId},{op:'eq',key:'session_id',value:sessionId},
+    {op:'in',key:'status',value:['assigned','active','paused','done']}
+   ]),
+   fetchAllRows('count_presence','member_id,device_id,presence_state,last_seen_at,pending_queue_count,queue_reported_at,queue_resolution',[
+    {op:'eq',key:'project_id',value:projectId},{op:'eq',key:'session_id',value:sessionId}
+   ],['session_id','member_id','device_id']),
+   fetchAllRows('count_alerts','id,severity,status',[
+    {op:'eq',key:'project_id',value:projectId},{op:'eq',key:'session_id',value:sessionId}
+   ])
   ]);
   if(session?.id!==sessionId||project?.id!==projectId)return;
   if(kpiResult.error)throw kpiResult.error;
-  if(assignmentResult.error)throw assignmentResult.error;
-  if(presenceResult.error)throw presenceResult.error;
-  if(alertResult.error)throw alertResult.error;
-  const assignments=assignmentResult.data||[],presenceRows=presenceResult.data||[],alerts=alertResult.data||[];
   const memberIds=[...new Set(assignments.map(row=>String(row.member_id||'')).filter(Boolean))];
-  const deviceResult=memberIds.length
-   ?await sb.from('count_devices').select('id,member_id,device_id,status,last_seen_at').eq('project_id',projectId).in('member_id',memberIds).limit(500)
-   :{data:[],error:null};
-  if(deviceResult.error)throw deviceResult.error;
+  const devices=memberIds.length
+   ?await fetchAllRows('count_devices','id,member_id,device_id,status,last_seen_at',[
+    {op:'eq',key:'project_id',value:projectId},{op:'in',key:'member_id',value:memberIds}
+   ])
+   :[];
   if(session?.id!==sessionId||project?.id!==projectId)return;
   const latestPresence=new Map(),timestamp=value=>{const n=new Date(value||0).getTime();return Number.isFinite(n)?n:0;};
   for(const row of presenceRows){
@@ -336,8 +340,8 @@ async function loadOperationMonitorSummary(){
   const coverage=expected>0?counted/expected*100:(totalProducts>0?countedProducts/totalProducts*100:0);
   const pendingRows=presenceRows.filter(row=>Number(row.pending_queue_count||0)>0);
   const pendingTotal=pendingRows.reduce((total,row)=>total+Math.max(0,Number(row.pending_queue_count)||0),0);
-  const devices=(deviceResult.data||[]).filter(row=>row.status==='active');
-  const staleDeviceCount=devices.filter(device=>{
+  const activeDevices=devices.filter(row=>row.status==='active');
+  const staleDeviceCount=activeDevices.filter(device=>{
    const state=latestPresence.get(String(device.member_id)+'|'+String(device.device_id||''));
    return !state||!state.queue_reported_at||now-timestamp(state.queue_reported_at)>90000;
   }).length;
@@ -350,7 +354,7 @@ async function loadOperationMonitorSummary(){
    ['نشاط آخر دقيقة',Number(kpi.events_last_minute||0).toLocaleString('ar-EG'),'عمليات عدّ حديثة'],
    ['العدّادون المتصلون',onlineMembers.toLocaleString('ar-EG')+' / '+activeMemberIds.size.toLocaleString('ar-EG'),'من أصحاب الإسناد النشط'],
    ['عمليات تنتظر المزامنة',pendingTotal.toLocaleString('ar-EG'),pendingRows.length.toLocaleString('ar-EG')+' جهاز لديه طابور'],
-   ['أجهزة بلا تقرير مزامنة حديث',staleDeviceCount.toLocaleString('ar-EG'),devices.length.toLocaleString('ar-EG')+' جهاز نشط مسجل'],
+   ['أجهزة بلا تقرير مزامنة حديث',staleDeviceCount.toLocaleString('ar-EG'),activeDevices.length.toLocaleString('ar-EG')+' جهاز نشط مسجل'],
    ['تنبيهات غير محلولة',unresolved.length.toLocaleString('ar-EG'),highAlerts.toLocaleString('ar-EG')+' تنبيه حرج أو مرتفع']
   ];
   box.innerHTML=stats.map(item=>'<div class="kpi-card"><small class="muted">'+esc(item[0])+'</small><strong>'+esc(item[1])+'</strong><small class="muted">'+esc(item[2])+'</small></div>').join('');
@@ -428,7 +432,12 @@ async function loadLocations(){
  assignmentRows=[];if(!session){$('assignmentList').textContent='لا توجد عملية محددة.';$('teamSessionStatus').textContent='لا توجد عملية';$('assignTask').disabled=true;$('assignMember').disabled=true;renderAssignmentLocationOptions();renderAssignedRoster();return}
  $('teamSessionStatus').textContent=statusLabel(session.status);const canEdit=['planned','active','paused','review'].includes(session.status),canAssign=canEdit&&countCapableMembers.length>0;
  $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;renderAssignmentLocationOptions();
- try{const {data,error}=await sb.from('count_assignments').select('id,project_id,session_id,member_id,location_id,status,assigned_at').eq('project_id',project.id).eq('session_id',session.id).order('assigned_at',{ascending:false}).limit(2000);if(error)throw error;assignmentRows=data||[]}
+ try{
+  assignmentRows=await fetchAllRows('count_assignments','id,project_id,session_id,member_id,location_id,status,assigned_at',[
+   {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}
+  ]);
+  assignmentRows.sort((a,b)=>String(b.assigned_at||'').localeCompare(String(a.assigned_at||'')));
+ }
  catch(e){console.warn('Supervisor assignments load failed',e);$('assignmentList').textContent='تعذر تحميل توزيع الفريق. حاول تحديث القائمة.';return}
  const assignedCounterIds=new Set(assignmentRows.filter(x=>['assigned','active','paused','done'].includes(x.status)).map(x=>String(x.member_id)));
  $('activeMembers').textContent=assignedCounterIds.size.toLocaleString('ar-EG');
@@ -525,11 +534,20 @@ async function populateMissionTeamDialog(sessionId,root){
  if(!root)return;root.innerHTML='<div class="heat-empty">جار تحميل فريق العملية والعدادين النشطين…</div>';
  try{
   const operation=(sessionRows||[]).find(row=>String(row.id)===String(sessionId));if(!operation)throw new Error('SESSION_NOT_FOUND');
-  const [assignmentResult,candidateResult]=await Promise.all([sb.from('count_assignments').select('id,member_id,location_id,status,assigned_at').eq('project_id',operation.project_id||project?.id).eq('session_id',sessionId).order('assigned_at',{ascending:true}).limit(2000),sb.rpc('count_mission_team_candidates',{p_session_id:sessionId})]);
-  if(assignmentResult.error)throw assignmentResult.error;if(candidateResult.error)throw candidateResult.error;
-  const assignments=assignmentResult.data||[],ids=[...new Set(assignments.map(row=>row.member_id).filter(Boolean))];
-  const members=ids.length?await sb.from('count_members').select('id,display_name,username,role,status').eq('project_id',operation.project_id||project?.id).in('id',ids):{data:[],error:null};if(members.error)throw members.error;
-  const byId=new Map((members.data||[]).map(row=>[String(row.id),row])),locationById=new Map((locationRows||[]).map(row=>[String(row.id),row])),grouped=new Map();
+  const projectId=operation.project_id||project?.id;
+  const [assignments,candidateResult]=await Promise.all([
+   fetchAllRows('count_assignments','id,member_id,location_id,status,assigned_at',[
+    {op:'eq',key:'project_id',value:projectId},{op:'eq',key:'session_id',value:sessionId}
+   ]),
+   sb.rpc('count_mission_team_candidates',{p_session_id:sessionId})
+  ]);
+  if(candidateResult.error)throw candidateResult.error;
+  assignments.sort((a,b)=>String(a.assigned_at||'').localeCompare(String(b.assigned_at||'')));
+  const ids=[...new Set(assignments.map(row=>row.member_id).filter(Boolean))];
+  const members=ids.length?await fetchAllRows('count_members','id,display_name,username,role,status',[
+   {op:'eq',key:'project_id',value:projectId},{op:'in',key:'id',value:ids}
+  ]):[];
+  const byId=new Map(members.map(row=>[String(row.id),row])),locationById=new Map((locationRows||[]).map(row=>[String(row.id),row])),grouped=new Map();
   for(const a of assignments){const key=String(a.member_id);if(!grouped.has(key))grouped.set(key,{member:byId.get(key)||{id:key,display_name:'عداد',role:'counter'},scopes:[],statuses:[]});const g=grouped.get(key),loc=locationById.get(String(a.location_id||'')),scope=loc?assignmentLocationOptionLabel(loc,locationById):'كل مواقع العملية';if(!g.scopes.includes(scope))g.scopes.push(scope);if(!g.statuses.includes(a.status))g.statuses.push(a.status)}
   const canEdit=['planned','active','paused','review'].includes(operation.status);
   const teamHtml=[...grouped.entries()].map(([id,item])=>'<div class="mission-team-row" data-mission-member-row="'+esc(id)+'"><div class="grow"><b>'+esc(item.member.display_name||item.member.username||'عداد')+'</b><small class="muted" style="display:block">'+esc(roleLabel(item.member.role||'counter'))+' · '+esc(item.scopes.join(' / '))+' · '+esc(item.statuses.map(statusLabel).join(' / '))+'</small></div>'+(canEdit&&item.statuses.some(status=>['assigned','active'].includes(status))?'<button type="button" class="danger" data-request-mission-remove="'+esc(id)+'">إزالة</button><div class="mission-team-confirm hidden" data-mission-remove-confirm-panel>إزالة العضو من هذه العملية مع حفظ سجل العد؟ <button type="button" class="danger" data-confirm-mission-remove="'+esc(id)+'">تأكيد الإزالة</button><button type="button" class="soft" data-cancel-mission-remove>إلغاء</button></div>':'')+'</div>').join('')||'<div class="heat-empty">لا يوجد عدّادون مسندون إلى هذه العملية حالياً.</div>';
@@ -582,21 +600,28 @@ async function loadSessions(){
   sessionRows=[];session=null;$('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').disabled=true;
   renderOperationLists();renderAssignmentLocationOptions();return;
  }
- const {data,error}=await sb.from('count_sessions').select('id,project_id,name,status,supervisor_member_id,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id').eq('project_id',project.id).eq('supervisor_member_id',member.id).order('created_at',{ascending:false}).limit(500);
- if(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
- sessionRows=data||[];session=sessionRows.find(x=>x.id===session?.id)||null;
+ try{
+  sessionRows=await fetchAllRows('count_sessions','id,project_id,name,status,supervisor_member_id,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id',[
+   {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'supervisor_member_id',value:member.id}
+  ]);
+  sessionRows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
+ }catch(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
+ session=sessionRows.find(x=>x.id===session?.id)||null;
  $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
  if(!$('monitorSessionSelect').dataset.bound){$('monitorSessionSelect').addEventListener('change',e=>{if(e.target.value)selectSession(e.target.value);else{session=null;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();loadSupervisorTab()}});$('monitorSessionSelect').dataset.bound='1'}
  renderOperationLists();renderAssignmentLocationOptions();
 }async function loadSessionCounterMembers(sessionId){
  const projectId=project?.id||null;if(!projectId||!sessionId)return [];
- const {data:assignments,error:assignmentError}=await sb.from('count_assignments').select('member_id').eq('project_id',projectId).eq('session_id',sessionId).in('status',['assigned','active','paused','done']);
- if(assignmentError)throw assignmentError;
- const ids=[...new Set((assignments||[]).map(x=>x.member_id).filter(Boolean))];
+ const assignments=await fetchAllRows('count_assignments','member_id',[
+  {op:'eq',key:'project_id',value:projectId},{op:'eq',key:'session_id',value:sessionId},
+  {op:'in',key:'status',value:['assigned','active','paused','done']}
+ ]);
+ const ids=[...new Set(assignments.map(x=>x.member_id).filter(Boolean))];
  if(!ids.length)return [];
- const {data,error}=await sb.from('count_members').select('id,user_id,display_name,username,role,status,last_seen_at,created_at').eq('project_id',projectId).in('id',ids).order('display_name',{ascending:true});
- if(error)throw error;
- return data||[];
+ const members=await fetchAllRows('count_members','id,user_id,display_name,username,role,status,last_seen_at,created_at',[
+  {op:'eq',key:'project_id',value:projectId},{op:'in',key:'id',value:ids}
+ ]);
+ return members.sort((a,b)=>String(a.display_name||'').localeCompare(String(b.display_name||''),'ar'));
 }
 async function openEntryDetails(productId,productName){
  if(!session||!productId)return;
@@ -1112,15 +1137,25 @@ async function loadAlerts(){
 async function loadPresence(){
  const assignedIds=[...new Set(assignmentRows.map(x=>x.member_id).filter(Boolean))];
  if(!session||!assignedIds.length){$('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق مسند لهذه العملية.</div>';return}
- const [presence,team,devices]=await Promise.all([
-  sb.from('count_presence').select('member_id,presence_state,current_location_id,last_seen_at,device_id,pending_queue_count,queue_reported_at,queue_resolution').eq('project_id',project.id).eq('session_id',session.id).order('last_seen_at',{ascending:false}).limit(500),
-  sb.from('count_members').select('id,display_name,role,status').eq('project_id',project.id).in('id',assignedIds),
-  sb.from('count_devices').select('id,member_id,device_id,device_label,platform,app_version,status,last_seen_at,revoked_at').eq('project_id',project.id).in('member_id',assignedIds).order('last_seen_at',{ascending:false}).limit(200)
- ]);
- if(presence.error){console.warn('Supervisor presence load failed',presence.error);$('teamPulse').textContent='تعذر تحميل حالة حضور الفريق. حاول تحديث الصفحة.';return}
- if(team.error){console.warn('Supervisor member roster load failed',team.error);$('teamPulse').textContent='تعذر تحميل أعضاء فريق العملية. حاول تحديث الصفحة.';return}
- if(devices.error){console.warn('Supervisor devices load failed',devices.error);$('teamPulse').textContent='تعذر تحميل حالة أجهزة الفريق. حاول تحديث الصفحة.';return}
- const presenceRows=presence.data||[],latestByMember=new Map(),latestByDevice=new Map();
+ let presenceRows=[],teamRows=[],deviceRows=[];
+ try{
+  [presenceRows,teamRows,deviceRows]=await Promise.all([
+   fetchAllRows('count_presence','member_id,presence_state,current_location_id,last_seen_at,device_id,pending_queue_count,queue_reported_at,queue_resolution',[
+    {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}
+   ],['session_id','member_id','device_id']),
+   fetchAllRows('count_members','id,display_name,role,status',[
+    {op:'eq',key:'project_id',value:project.id},{op:'in',key:'id',value:assignedIds}
+   ]),
+   fetchAllRows('count_devices','id,member_id,device_id,device_label,platform,app_version,status,last_seen_at,revoked_at',[
+    {op:'eq',key:'project_id',value:project.id},{op:'in',key:'member_id',value:assignedIds}
+   ])
+  ]);
+ }catch(error){
+  console.warn('Supervisor presence/device pagination failed',error);
+  $('teamPulse').textContent='تعذر تحميل حضور الفريق ومزامنة الأجهزة كاملة. حاول تحديث القائمة.';
+  return;
+ }
+ const latestByMember=new Map(),latestByDevice=new Map();
  const timestamp=value=>{const n=new Date(value||0).getTime();return Number.isFinite(n)?n:0};
  for(const p of presenceRows){
   const memberKey=String(p.member_id),deviceKey=memberKey+'|'+String(p.device_id||'');
@@ -1130,13 +1165,13 @@ async function loadPresence(){
  }
  const loc=Object.fromEntries(locationRows.map(v=>[String(v.id),v.name]));
  const now=Date.now();
- const people=(team.data||[]).map(m=>{
+ const people=teamRows.map(m=>{
   const p=latestByMember.get(String(m.id)),stale=!p||!p.last_seen_at||now-timestamp(p.last_seen_at)>90000;
   const state=stale?'offline':p.presence_state,label=state==='online'?'متصل':state==='idle'?'خامل':'غير متصل';
   return '<div class="row" style="padding:8px;border-bottom:1px solid #eee"><span class="grow">'+esc(m.display_name)+' <small class="muted">'+esc(roleLabel(m.role))+'</small></span><span class="pill">'+label+'</span><small class="muted">'+esc(loc[String(p?.current_location_id||'')]||'—')+' · '+(p?new Date(p.last_seen_at).toLocaleTimeString('ar-EG'):'لم يسجل حضوراً')+'</small></div>';
  }).join('');
- const names=Object.fromEntries((team.data||[]).map(v=>[String(v.id),v.display_name]));
- const deviceRows=(devices.data||[]).map(d=>{
+ const names=Object.fromEntries(teamRows.map(v=>[String(v.id),v.display_name]));
+ const deviceRows=deviceRows.map(d=>{
   const p=latestByDevice.get(String(d.member_id)+'|'+String(d.device_id||'')),seenAt=p?.last_seen_at||d.last_seen_at||null;
   const presenceStale=!seenAt||now-timestamp(seenAt)>90000;
   const presenceLabel=!p?'لا توجد نبضة':presenceStale?'آخر نبضة قديمة':p.presence_state==='online'?'متصل':p.presence_state==='idle'?'خامل':'غير متصل';
@@ -1281,7 +1316,21 @@ $('entryDetailMember').onchange=()=>{entryDetailState.memberId=$('entryDetailMem
 $('entryDetailSearch').oninput=()=>{entryDetailState.search=$('entryDetailSearch').value;entryDetailState.page=0;clearTimeout(entryDetailSearchTimer);entryDetailSearchTimer=setTimeout(()=>loadEntryDetailPage(),250)};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails()});
 $('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshPendingIntakes').onclick=loadPendingIntakes;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
-async function fetchAllRows(table,columns,filters=[]){const maxRows=200000,pageSize=1000;let all=[],offset=0;while(offset<maxRows){let q=sb.from(table).select(columns);for(const f of filters){if(f.op==='eq')q=q.eq(f.key,f.value);else if(f.op==='in')q=q.in(f.key,f.value)}const {data,error}=await q.order('id',{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;const rows=data||[];all=all.concat(rows);if(rows.length<pageSize)return all;offset+=pageSize}let countQuery=sb.from(table).select('id',{count:'exact',head:true});for(const f of filters){if(f.op==='eq')countQuery=countQuery.eq(f.key,f.value);else if(f.op==='in')countQuery=countQuery.in(f.key,f.value)}const {count,error}=await countQuery;if(error)throw error;if((count||0)>maxRows)throw new Error('FETCH_LIMIT_EXCEEDED:'+table+':'+maxRows);return all}
+async function fetchAllRows(table,columns,filters=[],orderColumns=['id']){
+ const maxRows=200000,pageSize=1000,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];let all=[],offset=0;
+ while(offset<maxRows){
+  let q=sb.from(table).select(columns);
+  for(const f of filters){if(f.op==='eq')q=q.eq(f.key,f.value);else if(f.op==='in')q=q.in(f.key,f.value)}
+  for(const column of orderKeys)q=q.order(column,{ascending:true});
+  const {data,error}=await q.range(offset,offset+pageSize-1);if(error)throw error;
+  const rows=data||[];all=all.concat(rows);if(rows.length<pageSize)return all;offset+=pageSize;
+ }
+ let countQuery=sb.from(table).select(orderKeys[0],{count:'exact',head:true});
+ for(const f of filters){if(f.op==='eq')countQuery=countQuery.eq(f.key,f.value);else if(f.op==='in')countQuery=countQuery.in(f.key,f.value)}
+ const {count,error}=await countQuery;if(error)throw error;
+ if((count||0)>maxRows)throw new Error('FETCH_LIMIT_EXCEEDED:'+table+':'+maxRows);
+ return all;
+}
 function activateSupervisorTab(button,moveFocus=false){
  const tab=button?.dataset.tab;if(!['today','operations','team','kpis'].includes(tab))return;
  document.querySelectorAll('.nav-tabs [data-tab]').forEach(item=>{
