@@ -1516,6 +1516,68 @@ test("G16-A Supervisor Today includes unassigned sessions and manually refreshes
   await expect(heatmapCard).toHaveAttribute("tabindex", "0");
 });
 
+test("G16-A-FIX-2 Supervisor Operations opens a read-only live variance ledger and polls", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.addInitScript(() => {
+    const db = (window as any).__countflowMockDb;
+    const state = (window as any).__countflowImportMock;
+    const originalRpc = db.rpc.bind(db);
+    state.g16a2LedgerCalls = [];
+    state.g16a2LedgerMode = "rows";
+    db.rpc = async (name: string, args: any) => {
+      if (name === "count_operation_live_variance") {
+        state.g16a2LedgerCalls.push({ name, args });
+        if (state.g16a2LedgerMode === "empty") return { data: [], error: null };
+        return { data: [{
+          product_id: "QA_G16A2_PRODUCT_001",
+          barcode: "QA-G16A2-001",
+          product_name: "صنف سجل الفروقات",
+          image_url: null,
+          unit_name: "قطعة",
+          expected: 10,
+          counted_total: 8,
+          counted_by_location: [{
+            location_id: "00000000-0000-4000-8000-000000000186",
+            location_name: "رف A1",
+            location_code: "QA-SHELF-01",
+            quantity: 8,
+          }],
+          variance: -2,
+          locations_count: 1,
+          notes: "QA_G16A2 ledger read-only note",
+        }], error: null };
+      }
+      return originalRpc(name, args);
+    };
+  });
+
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator('[data-tab="operations"]').click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  const operation = page.locator("#operationsList [data-open-session]").first();
+  await expect(operation).toBeVisible();
+  await operation.click();
+
+  await expect(page.locator("#supervisorVarianceLedgerPanel")).toBeVisible();
+  await expect(page.locator("#supervisorVarianceTable")).toContainText("QA-G16A2-001");
+  await expect(page.locator("#supervisorVarianceTable")).toContainText("صنف سجل الفروقات");
+  await expect(page.locator("#supervisorVarianceTable table thead")).toContainText("فرع");
+  await expect(page.locator("#supervisorVarianceTable table thead")).toContainText("ملاحظات");
+  await expect(page.locator("#supervisorVarianceLedgerPanel button:has-text('تعديل'), #supervisorVarianceLedgerPanel button:has-text('حذف'), #supervisorVarianceLedgerPanel button:has-text('تصدير')")).toHaveCount(0);
+  const initialCalls = await page.evaluate(() => (window as any).__countflowImportMock.g16a2LedgerCalls.length);
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowImportMock.g16a2LedgerCalls.length), { timeout: 5000 })
+    .toBeGreaterThan(initialCalls);
+
+  await page.evaluate(() => { (window as any).__countflowImportMock.g16a2LedgerMode = "empty"; });
+  await page.locator("#refreshSupervisorVariance").click();
+  await expect(page.locator("#supervisorVarianceTable")).toContainText("لا توجد أصناف في السجل بعد");
+  const calls = await page.evaluate(() => (window as any).__countflowImportMock.g16a2LedgerCalls);
+  expect(calls.length).toBeGreaterThan(1);
+  expect(calls.every((call: any) => call.args.p_session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
+  expect(calls.every((call: any) => call.args.p_limit === 500)).toBe(true);
+});
+
 test("Supervisor workspace selects today's operation, rotates team members, and reports KPIs", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
