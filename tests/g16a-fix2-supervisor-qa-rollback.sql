@@ -3,6 +3,10 @@
 -- Existing Auth identities are used; no Auth user or persistent fixture is created.
 BEGIN;
 SET LOCAL TIME ZONE 'UTC';
+-- Owner context is used only for fixture setup because the product-master trigger
+-- correctly requires platform-owner authority; all writes are rolled back.
+SELECT set_config('request.jwt.claim.sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',true);
+SELECT set_config('request.jwt.claims','{"sub":"19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c","role":"authenticated"}',true);
 
 -- QA actors (auth.users already exist in rawaea-staging).
 INSERT INTO public.count_user_accounts(user_id,display_name,default_role_id,status,created_by)
