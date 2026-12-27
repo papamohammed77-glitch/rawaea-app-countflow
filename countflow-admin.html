@@ -1845,6 +1845,7 @@ function getUserModalCounterReplacementCandidates(outgoingMember,session){
   &&account.user_id!==outgoingMember.user_id
   &&!assignedUserIds.has(account.user_id)
   &&account.user_id!==supervisorUserId
+  &&counterReplacementHistoryCompatible(session,outgoingMember.id,account.user_id)
  );
 }
 async function openUserCounterReplacementDialog(outgoingMemberId,sessionId){
@@ -4732,6 +4733,20 @@ function operationEditCounterCandidateEmptyMessage(projectId,query=''){
  if(!available.length)return 'مسؤولو الجرد المؤهلون مشغولون بعمليات جرد مفتوحة أخرى.';
  return query?'لا توجد نتائج تطابق عبارة البحث.':'لا توجد حسابات متاحة مطابقة.';
 }
+function counterReplacementHistoryCompatible(session,outgoingMemberId,incomingUserId){
+ if(!session||!outgoingMemberId||!incomingUserId)return false;
+ const targetLocations=new Set((state.allAssignments||[])
+  .filter(row=>row.session_id===session.id&&row.member_id===outgoingMemberId&&['assigned','active'].includes(row.status))
+  .map(row=>row.location_id||null));
+ if(!targetLocations.size)return false;
+ const incomingMemberIds=new Set((state.allMembers||[])
+  .filter(member=>member.user_id===incomingUserId&&member.project_id===session.project_id)
+  .map(member=>member.id));
+ const history=(state.allAssignments||[]).filter(row=>
+  row.session_id===session.id&&incomingMemberIds.has(row.member_id)&&['assigned','active','paused','done'].includes(row.status)
+ );
+ return history.every(row=>row.status==='paused'&&targetLocations.has(row.location_id||null));
+}
 function operationEditEligibleCounterCandidates(excludeMemberId=null){
  const session=state.operationEditSession;if(!session)return [];
  const currentMemberIds=new Set((state.operationUnifiedCounterRows||[]).map(row=>row.member_id));
@@ -4739,7 +4754,8 @@ function operationEditEligibleCounterCandidates(excludeMemberId=null){
  const supervisorUserId=(state.allMembers||[]).find(member=>member.id===session.supervisor_member_id)?.user_id||null;
  const outgoingUserId=(state.allMembers||[]).find(member=>member.id===excludeMemberId)?.user_id||null;
  return operationEditAccountCandidates('counter').filter(account=>memberCanCount(account)
-  &&account.user_id!==outgoingUserId&&!currentUserIds.has(account.user_id)&&account.user_id!==supervisorUserId);
+  &&account.user_id!==outgoingUserId&&!currentUserIds.has(account.user_id)&&account.user_id!==supervisorUserId
+  &&counterReplacementHistoryCompatible(session,excludeMemberId,account.user_id));
 }
 function operationEditRenderCounterCandidates(targetId,inputId,kind,excludeMemberId=null){
  const host=$(targetId),query=String($(inputId)?.value||'').trim().toLocaleLowerCase('ar');if(!host)return;
