@@ -179,7 +179,7 @@ ROLLBACK;
 
 SELECT jsonb_build_object(
   'qa_accounts',(SELECT count(*) FROM public.count_user_accounts WHERE display_name LIKE 'QA_G15%'),
-  'qa_members',(SELECT count(*) FROM public.count_members WHERE username LIKE 'counter_%' AND display_name LIKE 'QA_G15%'),
+  'qa_members',(SELECT count(*) FROM public.count_members WHERE display_name LIKE 'QA_G15%'),
   'qa_locations',(SELECT count(*) FROM public.count_locations WHERE code IN ('QA_G15_SITE_A','QA_G15_SITE_B')),
   'qa_sessions',(SELECT count(*) FROM public.count_sessions WHERE name='QA_G15_SUPERVISOR_HISTORY_GUARD'),
   'qa_assignments',(SELECT count(*) FROM public.count_assignments WHERE session_id IN (SELECT id FROM public.count_sessions WHERE name='QA_G15_SUPERVISOR_HISTORY_GUARD')),
