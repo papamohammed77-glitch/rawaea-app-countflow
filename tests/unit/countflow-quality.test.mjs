@@ -6277,6 +6277,21 @@ test("G13: Users modal uses G12 atomic assignment/removal and accurate membershi
  assert.match(admin,/إضافة كعداد/);
 });
 
+test("G14: Users modal edits an assigned Counter through the same atomic all-location replacement used by Operations Edit", () => {
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/data-manage-action="replace-operation-counter"/);
+ assert.match(admin,/async function openUserCounterReplacementDialog/);
+ assert.match(admin,/function getUserModalCounterReplacementCandidates/);
+ assert.match(admin,/async function replaceUserCounterOnOperation/);
+ assert.match(admin,/async function replaceCounterOnOperation\(sessionId,outgoingMemberId,incomingUserId\)/);
+ assert.match(admin,/count_ensure_membership_and_replace_counter/);
+ assert.match(admin,/p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:\[\]/);
+ assert.match(admin,/ATOMIC_COUNTER_REPLACEMENT_NOT_CONFIRMED/);
+ assert.match(admin,/await replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
+ assert.match(admin,/await replaceCounterOnOperation\(sessionId,outgoingMemberId,incomingUserId\)/);
+ assert.match(admin,/row\.role_key==='counter'&&canManageCounter/);
+ assert.match(admin,/لا يوجد عداد نشط ومتاح ومؤهل يمكنه استبدال العداد الحالي/);
+});
 test("G10-FIX: Admin releases operation assignments through the atomic RPC, not the Edge action", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("db.rpc('count_release_member_from_project_operations'"));
