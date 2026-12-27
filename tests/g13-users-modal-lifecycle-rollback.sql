@@ -7,7 +7,8 @@ DO $qa$
 DECLARE
   v_project_id uuid := '5086b36c-ee5d-44ae-83e0-50b76c26029a';
   v_branch_id uuid := '65457b2a-a5d5-4c41-90fa-358c21aaf2c1';
-  v_second_branch_id uuid := 'e08cf309-1f19-4145-a0e2-b7fc386c7472';
+  v_location_a_id uuid;
+  v_location_b_id uuid;
   v_owner_id uuid := '19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c';
   v_supervisor_user uuid := '8a4ed15b-f947-438e-8679-08a4a9874b96';
   v_counter_a_user uuid := '55dc779c-2e70-4359-8212-49c7f6e5f3e3';
@@ -33,10 +34,18 @@ BEGIN
     RAISE EXCEPTION 'QA_G13_OWNER_CONTEXT_REQUIRED';
   END IF;
   IF NOT EXISTS (SELECT 1 FROM public.count_projects WHERE id=v_project_id AND status='active')
-     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_branch_id AND project_id=v_project_id)
-     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_second_branch_id AND project_id=v_project_id AND id<>v_branch_id) THEN
+     OR NOT EXISTS (SELECT 1 FROM public.count_locations WHERE id=v_branch_id AND project_id=v_project_id) THEN
     RAISE EXCEPTION 'QA_G13_PROJECT_OR_BRANCH_NOT_FOUND';
   END IF;
+  IF EXISTS (SELECT 1 FROM public.count_locations WHERE project_id=v_project_id AND code IN ('QA_G14_SITE_A','QA_G14_SITE_B')) THEN
+    RAISE EXCEPTION 'QA_G13_QA_SITE_CODES_ALREADY_EXIST';
+  END IF;
+  INSERT INTO public.count_locations(project_id,parent_id,location_type,code,name)
+  VALUES(v_project_id,v_branch_id,'site','QA_G14_SITE_A','QA_G14 Site A')
+  RETURNING id INTO v_location_a_id;
+  INSERT INTO public.count_locations(project_id,parent_id,location_type,code,name)
+  VALUES(v_project_id,v_branch_id,'site','QA_G14_SITE_B','QA_G14 Site B')
+  RETURNING id INTO v_location_b_id;
   IF (SELECT count(*) FROM auth.users WHERE id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user))<>3 THEN
     RAISE EXCEPTION 'QA_G13_AUTH_IDENTITIES_NOT_FOUND';
   END IF;
@@ -95,11 +104,11 @@ BEGIN
   END IF;
 
   -- Give Counter A two distinct branch slices, then replace it from the Users/Operations shared atomic RPC.
-  UPDATE public.count_assignments SET location_id=v_branch_id
+  UPDATE public.count_assignments SET location_id=v_location_a_id
   WHERE session_id=v_session_id AND member_id=v_counter_a_member AND location_id IS NULL AND status IN ('assigned','active');
   IF NOT FOUND THEN RAISE EXCEPTION 'QA_G13_COUNTER_A_PRIMARY_LOCATION_NOT_FOUND'; END IF;
   INSERT INTO public.count_assignments(project_id,session_id,member_id,location_id,status,assigned_at)
-  VALUES(v_project_id,v_session_id,v_counter_a_member,v_second_branch_id,'assigned',now());
+  VALUES(v_project_id,v_session_id,v_counter_a_member,v_location_b_id,'assigned',now());
   v_replacement := public.count_ensure_membership_and_replace_counter(
     v_session_id,v_counter_a_member,v_counter_b_user,ARRAY[]::uuid[]);
   IF coalesce((v_replacement->>'ok')::boolean,false) IS NOT TRUE
@@ -179,6 +188,7 @@ ROLLBACK;
 SELECT jsonb_build_object(
   'qa_accounts',(SELECT count(*) FROM public.count_user_accounts WHERE display_name LIKE 'QA_G13%'),
   'qa_members',(SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g13_%'),
+  'qa_locations',(SELECT count(*) FROM public.count_locations WHERE code IN ('QA_G14_SITE_A','QA_G14_SITE_B')),
   'qa_sessions',(SELECT count(*) FROM public.count_sessions WHERE name LIKE 'QA_G13_%'),
   'qa_assignments',(SELECT count(*) FROM public.count_assignments WHERE session_id IN (SELECT id FROM public.count_sessions WHERE name LIKE 'QA_G13_%')),
   'qa_entries',(SELECT count(*) FROM public.count_entries WHERE session_id IN (SELECT id FROM public.count_sessions WHERE name LIKE 'QA_G13_%')),
