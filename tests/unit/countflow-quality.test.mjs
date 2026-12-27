@@ -5522,7 +5522,7 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.match(supervisor, /count_rotate_session_member/);
   assert.match(supervisor, /canAssign=canEdit&&countCapableMembers\.length>0/);
   assert.match(supervisor, /assignmentLocationOptionLabel\(location,locationById\)/);
-  assert.match(supervisor, /countCapableMembers\.some\(candidate=>String\(candidate\.user_id\)===String\(userId\)\)/);
+  assert.match(supervisor, /countCapableMembers\.find\(row=>String\(row\.user_id\)===String\(userId\)\)/);
   assert.match(supervisor, /لا يوجد عدّاد نشط متاح للإسناد/);
   assert.match(supervisor, /legacy — Owner decision — system-private/);
   assert.doesNotMatch(supervisor,/\.from\(['"]count_pending_intakes|\.from\(['"]count_pending_intake_resolutions|loadPendingIntakes/);
