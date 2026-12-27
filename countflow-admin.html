@@ -4419,8 +4419,11 @@ function operationEditBindSubtabs(){
 }
 function operationEditCanManageCounterRows(){
  const session=state.operationEditSession;
- return Boolean(session&&state.operationEditMode&&['planned','active','paused','review'].includes(session.status)
-  &&(operationEditCanAssignTeam(session.project_id)||state.operationEditAssignedSupervisor));
+ const assignable=Boolean(session&&['planned','active','paused','review'].includes(session.status));
+ const managerInEditMode=Boolean(assignable&&state.operationEditMode&&operationEditCanAssignTeam(session.project_id));
+ const assignedSupervisor=Boolean(assignable&&state.operationEditAssignedSupervisor);
+ // The assigned supervisor may rotate/remove counters without unlocking operation settings.
+ return managerInEditMode||assignedSupervisor;
 }
 
 function operationEditSupervisorProjectMembers(){

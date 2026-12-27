@@ -5390,7 +5390,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
   await expect(page.locator('[data-unified-add="QA_F2_USER_LAST"]')).toBeVisible();
-  await page.locator('[data-unified-add="QA_F2_COUNTER_LAST"]').click();
+  await page.locator('[data-unified-add="QA_F2_USER_LAST"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_LAST");
   await page.locator("#operationEditAddCounter").click();
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_LAST");
