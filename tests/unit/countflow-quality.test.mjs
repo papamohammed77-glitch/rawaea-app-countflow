@@ -4623,10 +4623,14 @@ test("Admin login retains an authenticated session when post-auth bootstrap data
  const end=admin.indexOf("async function loadClients()",start);
  assert.ok(start>=0&&end>start,"Could not isolate the Admin login submit handler");
  const handler=admin.slice(start,end);
- assert.match(handler,/catch\(err\)\{console\.error\('Admin sign-in failed',err\);if\(state\.user\)\{showApp\(\);fail\('تعذر تحميل بعض بيانات النظام\./,
-  "A valid authenticated user must keep the Admin shell visible after recoverable bootstrap failure");
+ assert.match(handler,/catch\(err\)\{console\.error\('Admin sign-in failed',err\);if\(state\.user&&state\.accountAccessVerified\)\{showApp\(\);fail\('تعذر تحميل بعض بيانات النظام\./,
+  "A valid authenticated user must keep the Admin shell visible after recoverable bootstrap failure, but only after status verification");
  assert.match(handler,/else showLogin\(friendlyErrorMessage\(err\)\)/,
-  "A failed sign-in without an authenticated user must still show the login error");
+  "A failed sign-in without a verified authenticated user must still show the login error");
+ assert.match(admin,/if\(state\.accountAccessVerified!==true\)\{\$\('appView'\)\.classList\.add\('hidden'\)/,
+  "Admin must fail closed and keep the app shell hidden until account status is verified");
+ assert.match(admin,/if\(accountStatusError\)\{showLogin\('تعذر التحقق من حالة الحساب/,
+  "A failed account-status lookup must not be treated as an active account");
  assert.equal((admin.match(/db\.auth\.signOut\(\)/g)||[]).length,0,
   "Admin must not revoke all user sessions during local access denial or logout");
   assert.equal((admin.match(/db\.auth\.signOut\(\{scope:'local'\}\)/g)||[]).length,2,
