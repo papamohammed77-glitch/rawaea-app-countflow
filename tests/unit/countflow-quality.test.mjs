@@ -414,8 +414,10 @@ test("Supervisor roster, monitor, and device sync read all operation rows throug
   const helperEnd = supervisor.indexOf("function activateSupervisorTab(", helperStart);
   assert.ok(helperStart >= 0 && helperEnd > helperStart);
   const helper = supervisor.slice(helperStart, helperEnd);
-  assert.match(helper, /maxRows=200000,pageSize=1000/);
+  assert.match(helper, /maxRows=200000,pageSize=1000,inBatchSize=200/);
   assert.match(helper, /orderColumns=\['id'\]/);
+  assert.match(helper, /largeInIndex=filters\.findIndex/);
+  assert.match(helper, /values\.slice\(offset,offset\+inBatchSize\)/);
   assert.match(helper, /for\(const column of orderKeys\)q=q\.order\(column/);
   assert.match(helper, /select\(orderKeys\[0\],\{count:'exact',head:true\}\)/);
 
