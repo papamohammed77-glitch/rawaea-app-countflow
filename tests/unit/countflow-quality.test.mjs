@@ -468,7 +468,13 @@ test("G16-A Supervisor Today selection stays on Today and includes unassigned op
   const sessionsEnd=supervisor.indexOf("async function loadMembers()",sessionsStart);
   const loader=supervisor.slice(sessionsStart,sessionsEnd);
   assert.match(loader,/projectSessions=await fetchAllRows\('count_sessions'/);
-  assert.match(loader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+  assert.match(loader,/new Set\(\['planned','active','paused','review'\]\)/);
+  assert.match(loader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
+  assert.doesNotMatch(loader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+  const todayStart=supervisor.indexOf("function renderOperationLists()");
+  const todayEnd=supervisor.indexOf("function renderSelectedOperationSummary()",todayStart);
+  assert.ok(todayStart>=0&&todayEnd>todayStart);
+  assert.match(supervisor.slice(todayStart,todayEnd),/todayRows=sessionRows\.filter\(x=>\['planned','active','paused','review'\]\.includes\(x\.status\)\)/);
   assert.match(supervisor,/supervisor_member_id==null\?'بدون مشرف'/);
   assert.match(supervisor,/id="refreshToday"/);
   assert.match(supervisor,/\$\('refreshToday'\)\.onclick=async/);
@@ -4522,6 +4528,59 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
  assert.ok(supervisor.includes("p_outgoing_member_id:rotationContext.memberId,p_user_id:replacement"));
  assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId,row\.location_id\|\|null\)/);
  assert.match(supervisor,/\['assigned','active','paused','done'\]/);
+});
+
+test("G16-A-FIX-2 Today includes every open project operation and keeps other supervisors read-only", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ const migration=read("database/migrations/20261228010000_countflow_g16a_fix2_supervisor_project_session_read_scope_v1.sql");
+ assert.match(supervisor,/new Set\(\['planned','active','paused','review'\]\)/);
+ assert.match(supervisor,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
+ assert.match(supervisor,/todayRows=sessionRows\.filter\(x=>\['planned','active','paused','review'\]\.includes\(x\.status\)\)/);
+ assert.match(supervisor,/مشرف آخر مسند/);
+ assert.match(supervisor,/العملية مسندة إلى مشرف آخر/);
+ assert.match(migration,/has_project_permission\(s\.project_id,'app\.supervisor\.access'\)/);
+ assert.match(migration,/r\.role_key='supervisor'/);
+ assert.match(migration,/rp\.permission_code='team\.manage'/);
+ assert.match(migration,/rp\.permission_code='operation\.read'/);
+ assert.doesNotMatch(migration,/CREATE TABLE|ALTER TABLE/);
+ assert.match(read("database/migrations/20261227194500_countflow_g16a_supervisor_device_approval_scope_v1.sql"),/is_assigned_session_supervisor/);
+});
+
+test("G16-A-FIX-2 Supervisor live ledger reuses read RPC and polls within five seconds", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ assert.match(supervisor,/id="supervisorVarianceLedgerPanel"/);
+ assert.match(supervisor,/sb\.rpc\('count_operation_live_variance'/);
+ assert.match(supervisor,/p_session_id:sessionId,p_branch_id:null,p_shelf_id:null,p_status:status/);
+ assert.match(supervisor,/p_limit:supervisorVariancePageSize,p_offset:supervisorVariancePage\*supervisorVariancePageSize/);
+ assert.match(supervisor,/setInterval\(\(\)=>\{[\s\S]*?loadSupervisorVarianceLedger\(true\)[\s\S]*?\},3000\)/);
+ assert.match(supervisor,/القراءة فقط/);
+ assert.match(supervisor,/لا توجد أصناف في السجل بعد/);
+ assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function loadSupervisorVarianceLedger"),supervisor.indexOf("async function loadMembers")),/\.update\(|\.delete\(|exportTo/);
+});
+
+test("G16-A-FIX-2 assigned Supervisor can manage only own session team rows", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ assert.match(supervisor,/data-team-pause/);
+ assert.match(supervisor,/data-team-resume/);
+ assert.match(supervisor,/data-team-switch/);
+ assert.match(supervisor,/data-team-remove/);
+ assert.match(supervisor,/sb\.rpc\('count_mission_team_remove'/);
+ assert.match(supervisor,/sb\.rpc\('count_rotate_session_member'/);
+ assert.match(supervisor,/sb\.rpc\('count_ensure_membership_and_replace_counter'/);
+ assert.match(supervisor,/String\(session\.supervisor_member_id\|\|'\'\)===String\(member\.id\)/);
+ assert.match(supervisor,/assignmentSnapshotRows=assignmentIds\.length\?await fetchAllRows\('count_session_team_members'/);
+});
+
+test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when baseline is absent", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ assert.match(supervisor,/coverage=total>0\?done\/total\*100:[\s\S]*?:null/);
+ assert.match(supervisor,/coverage===null\?'—':coverage\.toFixed\(1\)\+'%'/);
+ assert.match(supervisor,/done\.toLocaleString\('ar-EG'\)\+' \/ '\+\(total>0\?total\.toLocaleString\('ar-EG'\):'—'\)/);
+ assert.match(supervisor,/activeMembers.*sessionKpiData\?\.active_members/);
+ assert.match(supervisor,/أعضاء التكليف/);
+ assert.match(supervisor,/assignedMembers\.toLocaleString\('ar-EG'\)/);
+ assert.doesNotMatch(supervisor,/activeMemberIds\.size\.toLocaleString\('ar-EG'\)/);
+ assert.doesNotMatch(supervisor,/progressText','0 \/ 0'/);
 });
 
 test('Counter operation and location access fail closed without an explicit assignment', () => {
