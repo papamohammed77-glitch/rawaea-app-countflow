@@ -1270,6 +1270,8 @@ test("Supervisor assignment locations stay inside the selected operation site an
   expect(firstOptions.some(option => option.label.includes("فرع خارج النطاق") || option.label.includes("رف خارج النطاق"))).toBe(false);
   await expect(page.locator("#assignLocationScopeHint")).toContainText("ماركت QA");
   await page.locator("#monitorSessionSelect").selectOption("QA_SCOPE_SESSION_2");
+  await expect(page.locator("#tabBtn-team")).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator("#tab-team")).toBeVisible();
   await expect(page.locator("#teamSessionStatus")).toContainText("مخططة");
   const secondOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => ({
     value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
