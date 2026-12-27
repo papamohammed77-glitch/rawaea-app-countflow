@@ -1414,19 +1414,33 @@ test("G16-A Supervisor Today includes unassigned sessions and manually refreshes
     const now = new Date().toISOString();
     const unassigned = {
       ...baseSession,
-      id: "QA_G16A_NULL_SUPERVISOR",
-      name: "عملية G16-A بلا مشرف",
-      operation_code: "QA-G16A-NULL",
-      status: "active",
+      id: "QA_G16A2_PLANNED_NULL_SUPERVISOR",
+      name: "عملية G16-A2 مخططة بلا مشرف",
+      operation_code: "QA-G16A2-NULL",
+      status: "planned",
       supervisor_member_id: null,
       branch_location_id: null,
       site_location_id: null,
-      planned_start_at: now,
-      started_at: now,
+      planned_start_at: "2026-12-20T17:10:00.000Z",
+      started_at: null,
       closed_at: null,
       created_at: now,
     };
-    state.tables.count_sessions.push(unassigned);
+    const assignedToOtherSupervisor = {
+      ...baseSession,
+      id: "QA_G16A2_PLANNED_OTHER_SUPERVISOR",
+      name: "عملية G16-A2 مخططة لمشرف آخر",
+      operation_code: "QA-G16A2-OTHER",
+      status: "planned",
+      supervisor_member_id: "QA_G16A2_OTHER_SUPERVISOR_MEMBER",
+      branch_location_id: null,
+      site_location_id: null,
+      planned_start_at: "2026-12-20T17:10:00.000Z",
+      started_at: null,
+      closed_at: null,
+      created_at: now,
+    };
+    state.tables.count_sessions.push(unassigned, assignedToOtherSupervisor);
     state.g16aHeatmapCalls = 0;
     const originalRpc = db.rpc.bind(db);
     db.rpc = async (name: string, args: any) => {
@@ -1458,14 +1472,28 @@ test("G16-A Supervisor Today includes unassigned sessions and manually refreshes
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await expect(page.locator("#tab-today")).toBeVisible();
-  const unassignedCard = page.locator('#todayOperations [data-open-session="QA_G16A_NULL_SUPERVISOR"]');
+  const unassignedCard = page.locator('#todayOperations [data-open-session="QA_G16A2_PLANNED_NULL_SUPERVISOR"]');
+  const otherSupervisorCard = page.locator('#todayOperations [data-open-session="QA_G16A2_PLANNED_OTHER_SUPERVISOR"]');
   await expect(unassignedCard).toBeVisible();
+  await expect(unassignedCard).toContainText("مخططة");
   await expect(unassignedCard).toContainText("بدون مشرف");
+  await expect(otherSupervisorCard).toBeVisible();
+  await expect(otherSupervisorCard).toContainText("مخططة");
+  await expect(otherSupervisorCard).toContainText("مشرف آخر مسند");
+  await otherSupervisorCard.click();
+  await expect(page.locator("#tab-today")).toBeVisible();
+  await expect(page.locator("#selectedOperationSummary")).toContainText("عملية G16-A2 مخططة لمشرف آخر");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("مشرف آخر مسند");
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#membersList")).toContainText("مسندة إلى مشرف آخر");
+  await expect(page.locator("#assignMember")).toBeDisabled();
+  await expect(page.locator("#assignTask")).toBeDisabled();
+  await page.locator('[data-tab="today"]').click();
   await unassignedCard.click();
 
   await expect(page.locator("#tab-today")).toBeVisible();
   await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
-  await expect(page.locator("#selectedOperationSummary")).toContainText("عملية G16-A بلا مشرف");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("عملية G16-A2 مخططة بلا مشرف");
   await expect(page.locator("#selectedOperationSummary")).toContainText("بدون مشرف");
 
   await page.locator('[data-tab="team"]').click();
