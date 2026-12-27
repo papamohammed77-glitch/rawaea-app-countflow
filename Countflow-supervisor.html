@@ -43,7 +43,7 @@ window.CF_SUPABASE_READY=(async function(){
 <div id="tab-today" role="tabpanel" aria-labelledby="tabBtn-today" tabindex="0">
  <div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><p>لا توجد عمليات مسندة إليك حاليًا. ستظهر مهامك هنا عند إسنادها إليك.</p></div>
  <div class="panel"><div class="row"><b class="grow">العملية المحددة</b><span class="pill" id="selectedOperationStatus">لا توجد عملية</span></div><div id="selectedOperationSummary" class="muted mini">لا توجد عملية محددة.</div></div>
- <div class="panel"><div class="row"><b class="grow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> عمليات اليوم والجارية</b><span class="pill" id="todayCount">0</span></div><div id="todayOperations" class="op-grid"><div class="heat-empty">لا توجد عمليات اليوم أو عمليات جارية.</div></div></div>
+ <div class="panel"><div class="row"><b class="grow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> عمليات اليوم والجارية</b><span class="pill" id="todayCount">0</span><button class="soft" id="refreshToday" type="button">تحديث اليوم</button></div><div id="todayOperations" class="op-grid"><div class="heat-empty">لا توجد عمليات اليوم أو عمليات جارية.</div></div></div>
  <div class="panel"><div class="row"><b class="grow">تقدم العملية</b><strong id="progressText">0 / 0</strong></div><div class="bar"><i id="progressBar" style="width:0%"></i></div><small class="muted" id="progressHint"></small></div>
  <div class="panel" id="heatmapPanel">
   <div class="row"><b class="grow"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> تغطية المواقع</b><span class="pill" id="heatmapSummary">بانتظار الجلسة</span><button class="soft" id="refreshHeatmap" type="button">تحديث</button></div>
@@ -256,8 +256,8 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   if(tab==='today'){await loadLive();return}
   if(tab==='operations'){renderOperationLists();await loadOperationMonitorSummary();return}
   if(tab==='team'){
-   $('assignmentList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';$('membersList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';
-   $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق لعرضه.</div>';$('shelfImagesList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';
+   $('assignmentList').innerHTML='<div class="heat-empty">لا توجد عمليات لعرض الفريق.</div>';$('membersList').innerHTML='<div class="heat-empty">لا توجد عمليات لعرض الفريق.</div>';
+   $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق لعرضه.</div>';$('shelfImagesList').innerHTML='<div class="heat-empty">لا توجد عمليات.</div>';
    $('activeMembers').textContent='0';return;
   }
   if(tab==='kpis'){await Promise.all([loadKpis(),loadAlerts()]);return}
@@ -269,17 +269,25 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   assignmentRows=[];
   $('assignmentList').innerHTML='<div class="heat-empty">جار تحميل توزيع الفريق…</div>';
   $('membersList').innerHTML='<div class="heat-empty">جار تحميل أعضاء التكليف…</div>';
-  $('assignMember').innerHTML='<option value="">جار تحميل المندوبين…</option>';$('assignMember').disabled=true;
-  $('assignLocation').innerHTML='<option value="">جار تحميل المواقع…</option>';$('assignLocation').disabled=true;
+  $('assignMember').innerHTML='<option value="">اختر عملية أولاً</option>';$('assignMember').disabled=true;
+  $('assignLocation').innerHTML='<option value="">اختر عملية أولاً</option>';$('assignLocation').disabled=true;
   $('assignTask').disabled=true;
   if(!session){
-   $('assignmentList').innerHTML='<div class="heat-empty">لا توجد عملية مسندة محددة.</div>';
-   $('membersList').innerHTML='<div class="heat-empty">اختر عملية مسندة لعرض فريق العدّادين.</div>';
+   $('assignmentList').innerHTML='<div class="heat-empty">اختر عملية لعرض فريقها.</div>';
+   $('membersList').innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';
    $('activeMembers').textContent='0';
    renderAssignmentLocationOptions();renderPendingIntakes();await loadUnknownCountEntries();
    await loadShelfImages();return;
   }
   await loadMembers();
+  const canManageSelectedSession=!!member?.id&&String(session.supervisor_member_id||'')===String(member.id);
+  if(!canManageSelectedSession){
+   $('assignMember').innerHTML='<option value="">العملية بلا مشرف مسند</option>';$('assignMember').disabled=true;
+   $('assignTask').disabled=true;$('assignLocation').disabled=true;
+   $('membersList').innerHTML='<div class="notice">هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان، أما إدارة الفريق فتبقى لدى النظام الأم حتى تعيين مشرف.</div>';
+   renderAssignmentLocationOptions();await loadAssignments();
+   await Promise.all([loadPresence(),loadShelfImages(),loadPendingIntakes(),loadUnknownCountEntries()]);return;
+  }
   const {data:team,error:teamError}=await sb.rpc('count_project_count_capable_members',{p_project_id:project.id});if(teamError)throw teamError;
   countCapableMembers=Array.isArray(team)?team:[];
   $('assignMember').innerHTML='<option value="">'+(countCapableMembers.length?'اختر مندوباً':'لا يوجد مندوبون متاحون للإسناد')+'</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+'</option>').join('');
@@ -292,7 +300,7 @@ async function loadOperationMonitorSummary(){
  const box=$('operationMonitorSummary'),updated=$('operationMonitorUpdated');
  if(!box)return;
  if(!project||!session){
-  box.innerHTML='<div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div>';
+  box.innerHTML='<div class="heat-empty">اختر عملية لعرض متابعتها.</div>';
   $('operationMonitorName').textContent='لم يتم تحديد عملية';
   $('operationMonitorStatus').textContent='لا توجد عملية';
   $('operationMonitorMeta').textContent='';
@@ -418,7 +426,7 @@ function renderAssignmentLocationOptions(){
  const rootId=session.site_location_id||session.branch_location_id||null,root=rootId?byId.get(String(rootId)):null;
  select.innerHTML='<option value="">كل مواقع العملية</option>'+allowed.map(row=>'<option value="'+esc(row.id)+'">'+esc(assignmentLocationOptionLabel(row,byId))+'</option>').join('');
  select.value=allowed.some(row=>String(row.id)===String(previous))?previous:'';
- const canEdit=['planned','active','paused','review'].includes(session.status);
+ const canEdit=['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member?.id||'');
  select.disabled=!canEdit;
  if(hint)hint.textContent=root?'النطاق: '+(root.name||root.code||'الموقع المحدد')+'؛ الخيارات محصورة في هذا الموقع والمواقع التابعة له.':'هذه عملية قديمة بلا موقع محدد؛ تظهر مواقع المشروع المتاحة وفق صلاحيات المشرف.';
 }
@@ -430,7 +438,7 @@ async function loadLocations(){
  renderAssignmentLocationOptions();$('locationTotal').textContent=locationRows.length;
 }async function loadAssignments(){
  assignmentRows=[];if(!session){$('assignmentList').textContent='لا توجد عملية محددة.';$('teamSessionStatus').textContent='لا توجد عملية';$('assignTask').disabled=true;$('assignMember').disabled=true;renderAssignmentLocationOptions();renderAssignedRoster();return}
- $('teamSessionStatus').textContent=statusLabel(session.status);const canEdit=['planned','active','paused','review'].includes(session.status),canAssign=canEdit&&countCapableMembers.length>0;
+ $('teamSessionStatus').textContent=statusLabel(session.status);const canEdit=['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member?.id||''),canAssign=canEdit&&countCapableMembers.length>0;
  $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;renderAssignmentLocationOptions();
  try{
   assignmentRows=await fetchAllRows('count_assignments','id,project_id,session_id,member_id,location_id,status,assigned_at',[
@@ -526,9 +534,9 @@ function operationScheduleLabel(row){
  catch(_){return new Date(value).toLocaleString('ar-EG')}
 }
 function renderOperationCard(row,showTeamAction=false){
- const selected=session?.id===row.id,loc=locationRows.find(x=>x.id===(row.site_location_id||row.branch_location_id)),bucket=operationBucket(row),label=bucket==='ongoing'?'مستمرة':bucket==='unscheduled'?'غير محددة الموعد':statusLabel(row.status);
- const openButton='<button type="button" class="op-card'+(selected?' selected':'')+'" data-open-session="'+esc(row.id)+'" aria-pressed="'+(selected?'true':'false')+'"><strong>'+esc(row.name)+'</strong><small>'+esc(row.operation_code||'')+' · '+esc(statusLabel(row.status))+'</small><small>'+esc(operationScheduleLabel(row))+'</small><small>'+esc(loc?.name||'الموقع غير محدد')+' · '+esc(label)+'</small></button>';
- return showTeamAction?'<div class="op-card-row">'+openButton+'<button type="button" class="op-card-team" data-open-mission-team="'+esc(row.id)+'" aria-label="إدارة فريق '+esc(row.name)+'">الفريق</button></div>':openButton;
+ const selected=session?.id===row.id,loc=locationRows.find(x=>x.id===(row.site_location_id||row.branch_location_id)),bucket=operationBucket(row),label=bucket==='ongoing'?'مستمرة':bucket==='unscheduled'?'غير محددة الموعد':statusLabel(row.status),withoutSupervisor=row.supervisor_member_id==null,canManage=!!member?.id&&String(row.supervisor_member_id||'')===String(member.id);
+ const openButton='<button type="button" class="op-card'+(selected?' selected':'')+'" data-open-session="'+esc(row.id)+'" aria-pressed="'+(selected?'true':'false')+'"><strong>'+esc(row.name)+'</strong><small>'+esc(row.operation_code||'')+' · '+esc(statusLabel(row.status))+'</small><small>'+esc(operationScheduleLabel(row))+'</small><small>'+esc(loc?.name||'الموقع غير محدد')+' · '+esc(label)+'</small>'+(withoutSupervisor?'<small class="muted">بدون مشرف</small>':'')+'</button>';
+ return showTeamAction&&canManage?'<div class="op-card-row">'+openButton+'<button type="button" class="op-card-team" data-open-mission-team="'+esc(row.id)+'" aria-label="إدارة فريق '+esc(row.name)+'">الفريق</button></div>':openButton;
 }
 async function populateMissionTeamDialog(sessionId,root){
  if(!root)return;root.innerHTML='<div class="heat-empty">جار تحميل فريق العملية والعدادين النشطين…</div>';
@@ -572,28 +580,24 @@ async function openMissionTeamManager(sessionId){
 function renderSelectedOperationSummary(){
  if(!session){$('selectedOperationStatus').textContent='لا توجد عملية';$('selectedOperationSummary').textContent='لا توجد عملية محددة.';return}
  const loc=locationRows.find(x=>x.id===(session.site_location_id||session.branch_location_id));$('selectedOperationStatus').textContent=statusLabel(session.status);
- $('selectedOperationSummary').textContent=[session.name,session.operation_code||'',loc?.name||'',operationScheduleLabel(session)].filter(Boolean).join(' · ');
+ $('selectedOperationSummary').textContent=[session.name,session.operation_code||'',loc?.name||'',operationScheduleLabel(session),session.supervisor_member_id==null?'بدون مشرف':'مشرف مسند'].filter(Boolean).join(' · ');
 }
 function renderOperationLists(){
- const todayRows=sessionRows.filter(x=>['today','ongoing','unscheduled'].includes(operationBucket(x)));
+ const todayRows=sessionRows.filter(x=>['today','ongoing','unscheduled'].includes(operationBucket(x))||(x.supervisor_member_id==null&&['planned','active','paused','review'].includes(x.status)));
  todayRows.sort((a,b)=>Number(['active','paused','review'].includes(b.status))-Number(['active','paused','review'].includes(a.status))||String(a.planned_start_at||a.created_at||'').localeCompare(String(b.planned_start_at||b.created_at||'')));
- $('todayCount').textContent=String(todayRows.length);$('todayOperations').innerHTML=todayRows.map(row=>renderOperationCard(row,true)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات لليوم.</div>':'<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>');
+ $('todayCount').textContent=String(todayRows.length);$('todayOperations').innerHTML=todayRows.map(row=>renderOperationCard(row,true)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات لليوم أو عمليات جارية أو عمليات بلا مشرف.</div>':'<div class="heat-empty">لا توجد عمليات متاحة في هذا المشروع حالياً.</div>');
  const term=String($('operationSearch')?.value||'').trim().toLowerCase(),status=$('operationStatusFilter')?.value||'all';
  const filtered=sessionRows.filter(x=>(status==='all'||x.status===status)&&(!term||[x.name,x.operation_code,x.operation_type,locationRows.find(l=>l.id===(x.site_location_id||x.branch_location_id))?.name].some(v=>String(v||'').toLowerCase().includes(term))));
- $('operationCount').textContent=String(filtered.length);$('operationsList').innerHTML=filtered.map(row=>renderOperationCard(row,false)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات مطابقة.</div>':'<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>');renderSelectedOperationSummary();
+ $('operationCount').textContent=String(filtered.length);$('operationsList').innerHTML=filtered.map(row=>renderOperationCard(row,false)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات مطابقة.</div>':'<div class="heat-empty">لا توجد عمليات متاحة في هذا المشروع حالياً.</div>');renderSelectedOperationSummary();
 }
 // Preserve the chosen operation on refresh; never infer or auto-select a session.
  async function selectSession(sessionId){
  const next=sessionRows.find(x=>x.id===sessionId);if(!next)return;
  const sourceTab=activeSupervisorTab();
  if(session?.id!==next.id){if(!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails();if(!$('rotationModal').classList.contains('hidden'))closeRotationModal()}
- session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();
+ session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();renderSelectedOperationSummary();
  await Promise.all([loadProducts(),subscribe()]);
- if(sourceTab==='today'){
-  const operationsTab=document.querySelector('.nav-tabs [data-tab="operations"]');
-  if(operationsTab)activateSupervisorTab(operationsTab);
-  else await loadSupervisorTab('operations');
- }else await loadSupervisorTab(sourceTab);
+ await loadSupervisorTab(sourceTab);
 }
 async function loadSessions(){
  if(!project||!member?.id){
@@ -601,13 +605,14 @@ async function loadSessions(){
   renderOperationLists();renderAssignmentLocationOptions();return;
  }
  try{
-  sessionRows=await fetchAllRows('count_sessions','id,project_id,name,status,supervisor_member_id,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id',[
-   {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'supervisor_member_id',value:member.id}
+  const projectSessions=await fetchAllRows('count_sessions','id,project_id,name,status,supervisor_member_id,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id',[
+   {op:'eq',key:'project_id',value:project.id}
   ]);
+  sessionRows=projectSessions.filter(row=>row.supervisor_member_id==null||String(row.supervisor_member_id)===String(member.id));
   sessionRows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  }catch(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
  session=sessionRows.find(x=>x.id===session?.id)||null;
- $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
+ $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+(x.supervisor_member_id==null?' · بدون مشرف':'')+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
  if(!$('monitorSessionSelect').dataset.bound){$('monitorSessionSelect').addEventListener('change',e=>{if(e.target.value)selectSession(e.target.value);else{session=null;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();loadSupervisorTab()}});$('monitorSessionSelect').dataset.bound='1'}
  renderOperationLists();renderAssignmentLocationOptions();
 }async function loadSessionCounterMembers(sessionId){
@@ -848,7 +853,7 @@ async function loadPendingIntakes(){
 async function loadLive(){
  const setText=(id,value)=>{const element=$(id);if(element)element.textContent=value};
  if(!session){
-  const emptyMessage=(!project||!sessionRows.length)?'لا توجد مهام مسندة إليك حالياً.':'اختر عملية لعرض نشاط العد.';
+  const emptyMessage=(!project||!sessionRows.length)?'لا توجد عمليات متاحة في هذا المشروع حالياً.':'اختر عملية لعرض نشاط العد.';
   $('liveRows').innerHTML='<tr><td colspan="8">'+emptyMessage+'</td></tr>';
   setText('liveToday','0');setText('liveMinute','0');setText('progressText','0 / 0');setText('progressHint','');
   const progressBar=$('progressBar');if(progressBar)progressBar.style.width='0%';
@@ -1315,7 +1320,7 @@ $('entryDetailLocation').onchange=()=>{entryDetailState.locationId=$('entryDetai
 $('entryDetailMember').onchange=()=>{entryDetailState.memberId=$('entryDetailMember').value;entryDetailState.page=0;loadEntryDetailPage()};
 $('entryDetailSearch').oninput=()=>{entryDetailState.search=$('entryDetailSearch').value;entryDetailState.page=0;clearTimeout(entryDetailSearchTimer);entryDetailSearchTimer=setTimeout(()=>loadEntryDetailPage(),250)};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails()});
-$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshPendingIntakes').onclick=loadPendingIntakes;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
+$('refreshToday').onclick=async()=>{const button=$('refreshToday');button.disabled=true;try{await refreshCockpitAuthoritatively();if(activeSupervisorTab()==='today')toast('تم تحديث عمليات اليوم والتغطية.')}finally{button.disabled=false}};$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshPendingIntakes').onclick=loadPendingIntakes;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
 async function fetchAllRows(table,columns,filters=[],orderColumns=['id']){
  const maxRows=200000,pageSize=1000,inBatchSize=200,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];
  const largeInIndex=filters.findIndex(filter=>filter.op==='in'&&Array.isArray(filter.value)&&new Set(filter.value).size>inBatchSize);
