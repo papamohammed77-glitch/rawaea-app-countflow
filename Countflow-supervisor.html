@@ -276,11 +276,12 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   await loadMembers();
   const canManageSelectedSession=!!member?.id&&String(session.supervisor_member_id||'')===String(member.id);
   if(!canManageSelectedSession){
-   $('assignMember').innerHTML='<option value="">العملية بلا مشرف مسند</option>';$('assignMember').disabled=true;
+   const unassigned=session.supervisor_member_id==null;
+   $('assignMember').innerHTML='<option value="">'+(unassigned?'العملية بلا مشرف مسند':'العملية مسندة إلى مشرف آخر')+'</option>';$('assignMember').disabled=true;
    $('assignTask').disabled=true;$('assignLocation').disabled=true;
    renderAssignmentLocationOptions();await loadAssignments();
-   // loadAssignments renders the roster; restore the read-only explanation after that render.
-   $('membersList').innerHTML='<div class="notice">هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان، أما إدارة الفريق فتبقى لدى النظام الأم حتى تعيين مشرف.</div>';
+   // Project-scope read does not expand the strict assigned-supervisor write boundary.
+   $('membersList').innerHTML='<div class="notice">'+(unassigned?'هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان فقط.':'هذه العملية مسندة إلى مشرف آخر. يمكنك عرض البيانات ومتابعة الأداء فقط؛ إدارة الفريق للمشرف المسند.')+'</div>';
    await Promise.all([loadPresence(),loadShelfImages(),loadUnknownCountEntries()]);return;
   }
   const {data:team,error:teamError}=await sb.rpc('count_mission_team_candidates',{p_session_id:session.id});if(teamError)throw teamError;
@@ -539,8 +540,9 @@ function operationScheduleLabel(row){
  catch(_){return new Date(value).toLocaleString('ar-EG')}
 }
 function renderOperationCard(row,showTeamAction=false){
- const selected=session?.id===row.id,loc=locationRows.find(x=>x.id===(row.site_location_id||row.branch_location_id)),bucket=operationBucket(row),label=bucket==='ongoing'?'مستمرة':bucket==='unscheduled'?'غير محددة الموعد':statusLabel(row.status),withoutSupervisor=row.supervisor_member_id==null,canManage=!!member?.id&&String(row.supervisor_member_id||'')===String(member.id);
- const openButton='<button type="button" class="op-card'+(selected?' selected':'')+'" data-open-session="'+esc(row.id)+'" aria-pressed="'+(selected?'true':'false')+'"><strong>'+esc(row.name)+'</strong><small>'+esc(row.operation_code||'')+' · '+esc(statusLabel(row.status))+'</small><small>'+esc(operationScheduleLabel(row))+'</small><small>'+esc(loc?.name||'الموقع غير محدد')+' · '+esc(label)+'</small>'+(withoutSupervisor?'<small class="muted">بدون مشرف</small>':'')+'</button>';
+ const selected=session?.id===row.id,loc=locationRows.find(x=>x.id===(row.site_location_id||row.branch_location_id)),bucket=operationBucket(row),label=bucket==='ongoing'?'مستمرة':bucket==='unscheduled'?'غير محددة الموعد':statusLabel(row.status),withoutSupervisor=row.supervisor_member_id==null,assignedHere=!!member?.id&&String(row.supervisor_member_id||'')===String(member.id),assignedOther=!!row.supervisor_member_id&&!assignedHere,canManage=assignedHere;
+ const supervisorLabel=withoutSupervisor?'بدون مشرف':assignedHere?'مشرفك مسند':assignedOther?'مشرف آخر مسند':'مشرف مسند';
+ const openButton='<button type="button" class="op-card'+(selected?' selected':'')+'" data-open-session="'+esc(row.id)+'" aria-pressed="'+(selected?'true':'false')+'"><strong>'+esc(row.name)+'</strong><small>'+esc(row.operation_code||'')+' · '+esc(statusLabel(row.status))+'</small><small>'+esc(operationScheduleLabel(row))+'</small><small>'+esc(loc?.name||'الموقع غير محدد')+' · '+esc(label)+'</small><small class="muted">'+esc(supervisorLabel)+'</small></button>';
  return showTeamAction&&canManage?'<div class="op-card-row">'+openButton+'<button type="button" class="op-card-team" data-open-mission-team="'+esc(row.id)+'" aria-label="إدارة فريق '+esc(row.name)+'">الفريق</button></div>':openButton;
 }
 async function populateMissionTeamDialog(sessionId,root){
@@ -585,12 +587,13 @@ async function openMissionTeamManager(sessionId){
 function renderSelectedOperationSummary(){
  if(!session){$('selectedOperationStatus').textContent='لا توجد عملية';$('selectedOperationSummary').textContent='لا توجد عملية محددة.';return}
  const loc=locationRows.find(x=>x.id===(session.site_location_id||session.branch_location_id));$('selectedOperationStatus').textContent=statusLabel(session.status);
- $('selectedOperationSummary').textContent=[session.name,session.operation_code||'',loc?.name||'',operationScheduleLabel(session),session.supervisor_member_id==null?'بدون مشرف':'مشرف مسند'].filter(Boolean).join(' · ');
+ const supervisorState=session.supervisor_member_id==null?'بدون مشرف':String(session.supervisor_member_id)===String(member?.id||'')?'مشرفك مسند':'مشرف آخر مسند';
+ $('selectedOperationSummary').textContent=[session.name,session.operation_code||'',loc?.name||'',operationScheduleLabel(session),supervisorState].filter(Boolean).join(' · ');
 }
 function renderOperationLists(){
- const todayRows=sessionRows.filter(x=>['today','ongoing','unscheduled'].includes(operationBucket(x))||(x.supervisor_member_id==null&&['planned','active','paused','review'].includes(x.status)));
+ const todayRows=sessionRows.filter(x=>['planned','active','paused','review'].includes(x.status));
  todayRows.sort((a,b)=>Number(['active','paused','review'].includes(b.status))-Number(['active','paused','review'].includes(a.status))||String(a.planned_start_at||a.created_at||'').localeCompare(String(b.planned_start_at||b.created_at||'')));
- $('todayCount').textContent=String(todayRows.length);$('todayOperations').innerHTML=todayRows.map(row=>renderOperationCard(row,true)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات لليوم أو عمليات جارية أو عمليات بلا مشرف.</div>':'<div class="heat-empty">لا توجد عمليات متاحة في هذا المشروع حالياً.</div>');
+ $('todayCount').textContent=String(todayRows.length);$('todayOperations').innerHTML=todayRows.map(row=>renderOperationCard(row,true)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات مفتوحة أو مخططة تطابق العرض الحالي.</div>':'<div class="heat-empty">لا توجد عمليات مفتوحة أو مخططة في هذا المشروع حالياً.</div>');
  const term=String($('operationSearch')?.value||'').trim().toLowerCase(),status=$('operationStatusFilter')?.value||'all';
  const filtered=sessionRows.filter(x=>(status==='all'||x.status===status)&&(!term||[x.name,x.operation_code,x.operation_type,locationRows.find(l=>l.id===(x.site_location_id||x.branch_location_id))?.name].some(v=>String(v||'').toLowerCase().includes(term))));
  $('operationCount').textContent=String(filtered.length);$('operationsList').innerHTML=filtered.map(row=>renderOperationCard(row,false)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات مطابقة.</div>':'<div class="heat-empty">لا توجد عمليات متاحة في هذا المشروع حالياً.</div>');renderSelectedOperationSummary();
@@ -613,7 +616,8 @@ async function loadSessions(){
   const projectSessions=await fetchAllRows('count_sessions','id,project_id,name,status,supervisor_member_id,created_at,started_at,closed_at,planned_start_at,planned_end_at,schedule_timezone,operation_code,operation_type,branch_location_id,site_location_id',[
    {op:'eq',key:'project_id',value:project.id}
   ]);
-  sessionRows=projectSessions.filter(row=>row.supervisor_member_id==null||String(row.supervisor_member_id)===String(member.id));
+  const openStatuses=new Set(['planned','active','paused','review']);
+  sessionRows=projectSessions.filter(row=>openStatuses.has(row.status));
   sessionRows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  }catch(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
  session=sessionRows.find(x=>x.id===session?.id)||null;
