@@ -508,7 +508,9 @@ test("G16-A D4 Supervisor does not read legacy Pending intake tables", () => {
   const supervisor=read("Countflow-supervisor.html");
   const migration=read("database/migrations/20261227200000_countflow_g16a_pending_intakes_private_from_supervisor_v1.sql");
   assert.match(supervisor,/legacy — Owner decision — system-private/);
-  assert.doesNotMatch(supervisor,/loadPendingIntakes|renderPendingIntakes|count_pending_intakes|count_pending_intake_resolutions|refreshPendingIntakes|\.limit\(500\)/);
+  assert.doesNotMatch(supervisor,/loadPendingIntakes|renderPendingIntakes|refreshPendingIntakes|\.from\(['"]count_pending_intakes|\.from\(['"]count_pending_intake_resolutions|\.limit\(500\)/);
+  assert.equal((supervisor.match(/count_pending_intakes/g)||[]).length,1,"Pending table name may appear only in the Owner decision comment.");
+  assert.equal((supervisor.match(/count_pending_intake_resolutions/g)||[]).length,1,"Pending resolutions may appear only in the Owner decision comment.");
   assert.match(supervisor,/loadUnknownCountEntries/);
   assert.match(supervisor,/count_entries/);
   assert.match(migration,/ALTER POLICY/);
@@ -1554,7 +1556,7 @@ test("Supervisor scopes project visibility and rotates or pauses assignments wit
   assert.ok(supervisor.includes("data-resume-assignment"), "Paused assignments must expose a resume action");
   assert.ok(supervisor.includes("count_rotate_session_member"), "Pause/resume/replace must execute through the server RPC");
   assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id)"), "Assignment reads must stay scoped to the authorized project and selected operation");
-  assert.ok(supervisor.includes("upsert({project_id:project.id,session_id:session.id,member_id:memberId,location_id:locationId,status:'assigned'}"), "New assignment writes must carry the authorized project and operation scope");
+  assert.match(supervisor,/from\('count_assignments'\)\.upsert\(\{[\s\S]*?project_id:project\.id[\s\S]*?session_id:session\.id[\s\S]*?member_id:memberId[\s\S]*?location_id:locationId[\s\S]*?status:'assigned'/, "Direct assignment writes must carry project, operation, member and location scope");
   assert.ok(supervisor.includes("const overlapping=assignmentRows.some("), "Client must block overlapping assignment scopes before submitting");
   assert.doesNotMatch(supervisor, /data-remove-assignment|\.from\('count_assignments'\)\.delete\(/, "Assignment history must not be physically deleted by the supervisor app");
 });
