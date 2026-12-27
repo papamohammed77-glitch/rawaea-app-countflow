@@ -2,30 +2,25 @@
 **Updated:** 2026-12-27  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit:** `32903e724eabc2349920b0d02b09d4674dcba0b1`  
+**Last application/test commit:** `a9ba2de3367836848c94f4d6700d22585e6c370f`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
+## 0. G16-A — SUPERVISOR TODAY + D1–D5 LIVE STATE
 
-## 0. G15-FIX — SUPERVISOR WORKSPACE CURRENT VERIFIED STATE
-- **LAST LVE:** G15-FIX — Supervisor operation navigation, unified live operation monitor, per-device sync visibility, and mission-team candidate history correctness.
-- **LAST APPLICATION / TEST HEAD:** `32903e724eabc2349920b0d02b09d4674dcba0b1`. `main` only.
-- **SUPERVISOR NAVIGATION:** selecting an operation from Today stores the selected session, refreshes its products and private session channel, then opens Operations. Selecting through the operation picker preserves the current tab while changing the selected session. No implicit auto-selection was introduced.
-- **UNIFIED OPERATION MONITOR:** Operations shows the selected operation monitor before the operation catalogue. It reads server-authoritative session KPIs, current operation assignments, presence, active devices, pending queue reports and alerts. Seven indicators cover coverage, count events, last-minute activity, connected assigned counters, pending queue count, devices without a fresh sync report, and unresolved alerts.
-- **LIVE REFRESH:** monitor is refreshed on tab load/manual refresh and authoritative Broadcast/poll refresh. Responses for an old session/project are ignored. Existing private channel authorization and 30-second authoritative fallback remain.
-- **ENTERPRISE PAGINATION:** Supervisor sessions, assignments, member rosters, presence, devices, team-modal assignments/members and alerts now use `fetchAllRows`: 1,000-row pages, up to 200,000 rows with explicit `FETCH_LIMIT_EXCEEDED`, plus chunked large `IN` filters (200 IDs/request). `count_presence` uses its real composite PK `(session_id,member_id,device_id)` as the stable paging key. This removes prior silent caps (200/500/2,000) and long member-ID request risk.
-- **PER-DEVICE SYNC:** Team now reads `pending_queue_count`, `queue_reported_at`, and `queue_resolution` from the operation-scoped presence rows. It reports pending, synchronized, stale and missing queue reports for each registered device, independently of member presence. Devices are keyed by member + device; no member-wide aggregation hides a second device's backlog.
-- **MISSION TEAM ADD/REMOVE:** the Today operation card retains its mission-team action. The dialog uses the assigned-Supervisor-only `count_mission_team_candidates/add/remove` RPCs. Removal pauses operation assignment history and records the team relationship as removed; it preserves account, project membership and append-only count entries. No direct assignment deletion was introduced.
-- **G15 CANDIDATE HISTORY FIX:** migration source `database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql`; Staging ledger version `20261227174501`. A paused child-location assignment is excluded from whole-operation Add candidates because it overlaps a NULL-scope assignment. A paused NULL-scope assignment remains a valid candidate and is reactivated in place by the shared atomic assignment RPC. No duplicate assignment is created.
-- **DATABASE SECURITY:** live candidate function retains SECURITY DEFINER in the private schema and exact assigned-Supervisor / open-session guards. `authenticated` EXECUTE remains true and `anon` EXECUTE false for candidates/add/remove. No table, column, index, trigger, RLS policy or ACL changes.
-- **STAGING G15 QA:** `tests/g15-supervisor-mission-team-candidate-scope-rollback.sql` ran successfully against the real Staging RPCs under a supervisor JWT claim, inside a transaction followed by ROLLBACK. It proved location-history exclusion, NULL-scope row reactivation by same assignment ID, no duplicate row, and audited Supervisor removal. Final QA account/member/session/location/assignment/audit counts: all zero.
-- **SCALE E2E:** Supervisor scenario seeds 205 additional assigned counters (more than 200 member IDs), 505 devices and 505 presence rows. It verifies the last roster member is present, the Operations monitor reports 507 pending operations / 505 active devices, and Team displays all 505 devices. Both Browser suites pass this scenario.
-- **CI — QUALITY GATE:** run `52150167672` PASS on exact head `32903e724eabc2349920b0d02b09d4674dcba0b1`; source/unit 366 PASS / 0 FAIL; browser E2E 73 PASS / 5 SKIP / 0 FAIL.
-- **CI — COUNTER QUALITY:** run `52150167789` PASS on the same exact head; source/unit 366 PASS / 0 FAIL; browser E2E 72 PASS / 6 SKIP / 0 FAIL. Supervisor navigation, mission-team lifecycle, 205+ member filter batching, 505-device sync and variance drilldown passed.
-- **PWA:** Service Worker shell is `countflow-sw-20261227-6`, forcing installed Supervisor clients to refresh the previous cached shell.
-- **LIVE SUPERVISOR ACCOUNT:** `countflow-supervisor1@rawaea.com` remains active with active Supervisor membership. Its operation `53f08400-4f28-4b46-b767-ebf04eeeb58d` remains planned and `supervisor_member_id=NULL`; the account and operation were not used or modified as QA.
-- **ACCEPTANCE BOUNDARY:** authenticated credential-backed Supervisor/Owner browser tests are skipped when the protected CI secrets are absent; the workflow logs showed empty password variables. The rollback SQL uses actual Staging RPCs with controlled JWT claims, and mock-backed browser E2E passed. Physical-device acceptance and manual CLICK_OK remain external acceptance, not claimed as complete.
-- **REPORT:** `Reports/TASK_G15_SUPERVISOR_WORKSPACE_EXECUTION_REPORT.md`.
-- **NO SCOPE CREEP:** no schema/RLS/ACL changes; Items, Clients, Counter app, P1 duplicate-barcode and D-01–D-04 remain outside this task.
+- **LAST LVE:** G16-A — Today tab fix + Owner decisions D1–D5.
+- **TODAY / D6:** `selectSession()` preserves Today; `loadSessions()` includes project sessions with NULL supervisor or the current assigned Supervisor; «بدون مشرف» label is shown; NULL-supervisor Team view remains read-only. Full manual Today refresh plus existing Heatmap Broadcast/polling are retained.
+- **D3 READ SCOPE:** `counting_private.can_read_supervisor_session(uuid)` allows the active project Supervisor to read NULL-supervisor sessions. Strict `is_assigned_session_supervisor()` and `can_write_counter_assignment()` remain unchanged for writes.
+- **D1 DEVICE:** added session-scoped `count_supervisor_set_device_status`; expanded `count_waive_device_queue` for the assigned Supervisor and exact session; audit preserved; Supervisor Team UI buttons added. Admin unchanged.
+- **D2 TEAM CANDIDATES:** Team tab uses platform-wide `count_mission_team_candidates(p_session_id)` and `user_id`; not limited to existing project memberships.
+- **D4 PENDING:** removed Supervisor legacy Pending section, loader, reads, refresh and broadcast subscription. Both DB tables remain; Supervisor SELECT branch removed; Owner/Control/Counter policy branches remain. Direct unknown `count_entries` view remains.
+- **D5 ASSIGNMENT:** direct upsert retained for existing active Counter membership; atomic `count_mission_team_add` retained for missing/paused membership and invokes `count_ensure_membership_and_assign_member`. Both paths respect C2 overlap guard. UI maps cross-operation conflict to «العضو مسند لعملية أخرى — أزله أولاً».
+- **STAGING GOLDEN QA:** `tests/g16a-supervisor-qa-rollback.sql` passed using real Staging RLS/RPCs and transaction-scoped JWT claims. Verified NULL-session read/write separation, Heatmap/KPI, cross-project candidate, D1 approve/waive/audit, D5 direct + atomic assignment, C2 rejection, and D4 Supervisor-denied/Owner-readable Pending fixture.
+- **POST-ROLLBACK:** QA sessions/accounts/members/devices/presence/assignments/audit = 0.
+- **CI:** Quality Gate `52173102780` and Counter Quality `52173102762` on the latest inspected app/test head ended FAILURE. Exact failing job/test not retrievable from log endpoint in this session; do not claim CI or Browser E2E PASS.
+- **ACCEPTANCE:** Owner CLICK_OK, protected credential-backed browser login and physical-device acceptance remain NOT RUN.
+- **REPORT:** `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md`.
+- **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md`; read-only SQL `tests/g16a-phase0-readonly.sql`.
+- **SCOPE:** no new tables and no existing-table column/schema changes; Admin UI, Items, Clients, Counter, P1 duplicate-barcode, D-01–D-04 and G16-B performance work unchanged.
 
 ---
 

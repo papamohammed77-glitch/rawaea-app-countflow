@@ -4,26 +4,24 @@
 
 ---
 
-## 0. G15-FIX — LIVE STATE (2026-12-27)
-- **LAST LVE:** G15-FIX — Supervisor workspace completion.
-- **APP / TEST HEAD:** `32903e724eabc2349920b0d02b09d4674dcba0b1`. main only.
-- **TODAY → OPERATIONS:** selecting a Today operation stores its identity, refreshes its data/private channel and opens Operations. Changing operation through the picker preserves the currently open tab.
-- **OPERATION MONITOR:** the Operations tab begins with the selected-operation live monitor: coverage, count events, last-minute activity, connected assigned counters, pending queue items, devices lacking a fresh queue report, and unresolved/high/critical alerts. Server-authoritative refresh, Broadcast and fallback polling are retained.
-- **TEAM SYNC:** each registered device shows presence, location, last activity, pending queue count, report time and freshness/missing-report state. A connected member is not treated as fully synchronized merely because presence is online.
-- **ENTERPRISE PAGINATION:** Supervisor's operation/team reads page through 1,000-row requests up to a 200,000-row explicit ceiling; large `IN` member filters split into 200-value chunks. `count_presence` paging uses `(session_id,member_id,device_id)` composite PK. No silent 200/500/2,000-row truncation remains on these roster, device, alert or monitor reads.
-- **MISSION TEAM:** Today card opens the assigned-operation team dialog. Add/candidates/remove remain on scoped authenticated RPCs. Removal preserves count entries, account and project membership; assignment history is paused and relationship history is audited.
-- **G15 CANDIDATE FIX:** Staging migration `20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2` (source `database/migrations/20261227174501_countflow_supervisor_mission_team_candidate_scope_reactivation_v2.sql`). Paused non-NULL location slices are not offered as whole-operation Add candidates; a paused NULL-scope row is offered and reactivated in place through the existing atomic RPC. No duplicate row or history loss.
-- **STAGING QA:** `tests/g15-supervisor-mission-team-candidate-scope-rollback.sql` executed against real Staging RPCs under supervisor identity inside BEGIN/ROLLBACK. Verified candidate filtering, same assignment ID reactivation, no duplicate, Supervisor removal, active account/member preservation. Post-rollback QA accounts/members/sessions/locations/assignments/audit = 0.
-- **SCALE E2E:** 205 extra assigned counters plus base/history rows and 505 registered devices/presence rows. Browser verifies the 205th extra member loads, monitor aggregates 507 pending queue items and 505 active devices, and Team renders all 505 devices.
-- **CI — QUALITY GATE:** run `52150167672` PASS on exact head `32903e724eabc2349920b0d02b09d4674dcba0b1`; 366 source/unit PASS; Browser 73 PASS / 5 SKIP / 0 FAIL.
-- **CI — COUNTER QUALITY:** run `52150167789` PASS on the same head; 366 source/unit PASS; Browser 72 PASS / 6 SKIP / 0 FAIL. Supervisor navigation, mission-team lifecycle, 200+ member filters, 505-device sync and variance tests passed.
-- **PWA:** Service Worker build `countflow-sw-20261227-6`.
-- **LIVE ACCOUNT:** `countflow-supervisor1@rawaea.com` unchanged and active; its planned operation remains unassigned. It was not used as QA data.
-- **ACCEPTANCE:** real credential-backed browser login and manual device CLICK_OK remain pending because protected CI passwords were empty and no physical-device acceptance was run. Mocked browser E2E and real Staging RPC rollback QA passed.
-- **REPORT:** `Reports/TASK_G15_SUPERVISOR_WORKSPACE_EXECUTION_REPORT.md`.
-- **SCOPE:** no table/column/index/trigger/RLS/ACL changes; Admin/Items/Clients/Counter app/P1 duplicate-barcode/D-01–D-04 unchanged.
+## 0. G16-A — LIVE STATE (2026-12-27)
+- **LAST LVE:** G16-A — Supervisor Today + Owner decisions D1–D5.
+- **APP / TEST HEAD:** `a9ba2de3367836848c94f4d6700d22585e6c370f`. main only.
+- **TODAY:** selecting an operation from Today stays in Today; project operation list includes NULL-supervisor sessions and labels «بدون مشرف»; NULL-supervisor Team view is read-only; manual full Today refresh and Heatmap polling/Broadcast remain.
+- **D3:** SELECT uses `can_read_supervisor_session(uuid)`; strict `is_assigned_session_supervisor` and C2 write guard unchanged.
+- **D1:** assigned Supervisor can approve/reactivate/revoke devices and waive session queue with reason; all operations scoped to exact session and audited. Admin UI unchanged.
+- **D2:** Team candidates are platform-wide available Counter accounts from `count_mission_team_candidates(p_session_id)`, selected by `user_id`.
+- **D4:** Supervisor Pending legacy panel/loader/read/Broadcast removed. Tables remain. Supervisor SELECT branch removed while Owner/Control/Counter access remains. Direct unknown `count_entries` display remains.
+- **D5:** direct upsert retained for active project membership; atomic `count_mission_team_add` creates/reactivates project membership when needed; both paths protected by C2. Platform-new membership is full-operation scope only.
+- **STAGING QA:** `tests/g16a-supervisor-qa-rollback.sql` PASS; actual RLS/RPC execution inside ROLLBACK. QA sessions/accounts/members/devices/presence/assignments/audit = 0.
+- **CI:** Quality Gate `52173102780` and Counter Quality `52173102762` on the latest inspected application/test head ended FAILURE. Exact failing job/test not retrievable in this session; no CI/E2E PASS claimed.
+- **ACCEPTANCE:** Owner CLICK_OK, protected credential-backed browser login and physical-device acceptance remain pending.
+- **REPORT:** `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md`.
+- **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md`; read-only SQL `tests/g16a-phase0-readonly.sql`.
+- **SCOPE:** no new tables or existing-table column/schema changes; Admin UI, Items, Clients, Counter, barcode P1, D-01–D-04 and G16-B performance work untouched.
 
 ---
+
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:
 90,000+ items · multiple floors/warehouses · hundreds of concurrent counters · multiple clients in parallel.
