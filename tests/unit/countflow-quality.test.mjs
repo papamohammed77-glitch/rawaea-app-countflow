@@ -6300,6 +6300,9 @@ test("G14: Users modal edits an assigned Counter through the same atomic all-loc
  assert.match(admin,/!excludeMemberId\|\|counterReplacementHistoryCompatible\(session,excludeMemberId,account\.user_id\)/);
  assert.match(admin,/counterReplacementHistoryCompatible\(session,outgoingMember\.id,account\.user_id\)/);
  assert.match(admin,/لا يوجد عداد نشط ومتاح ومؤهل يمكنه استبدال العداد الحالي/);
+ assert.match(admin,/<h4>تعديل العداد<\/h4>/);
+ assert.match(admin,/>تعديل العداد<\/button>/);
+ assert.match(admin,/{title:'تعديل العداد',confirmText:'تعديل'}/);
 });
 test("G10-FIX: Admin releases operation assignments through the atomic RPC, not the Edge action", () => {
  const admin=read("countflow-admin.html");
