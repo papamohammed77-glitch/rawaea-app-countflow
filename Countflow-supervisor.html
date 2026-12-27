@@ -334,11 +334,12 @@ async function loadOperationMonitorSummary(){
   }).length;
   const unresolved=alerts.filter(row=>row.status!=='resolved');
   const highAlerts=unresolved.filter(row=>['critical','high'].includes(row.severity)).length;
+  const onlineMembers=kpi.online_members!==undefined&&kpi.online_members!==null?Number(kpi.online_members)||0:onlinePresence.size;
   const stats=[
    ['تغطية العملية',coverage.toFixed(1)+'%',expected>0?counted.toLocaleString('ar-EG')+' / '+expected.toLocaleString('ar-EG')+' موضع':'تغطية الأصناف النشطة'],
    ['عمليات العدّ',Number(kpi.count_events||0).toLocaleString('ar-EG'),'إجمالي عمليات العدّ المسجلة'],
    ['نشاط آخر دقيقة',Number(kpi.events_last_minute||0).toLocaleString('ar-EG'),'عمليات عدّ حديثة'],
-   ['العدّادون المتصلون',onlinePresence.size.toLocaleString('ar-EG')+' / '+activeMemberIds.size.toLocaleString('ar-EG'),'من أصحاب الإسناد النشط'],
+   ['العدّادون المتصلون',onlineMembers.toLocaleString('ar-EG')+' / '+activeMemberIds.size.toLocaleString('ar-EG'),'من أصحاب الإسناد النشط'],
    ['عمليات تنتظر المزامنة',pendingTotal.toLocaleString('ar-EG'),pendingRows.length.toLocaleString('ar-EG')+' جهاز لديه طابور'],
    ['أجهزة بلا تقرير مزامنة حديث',staleDeviceCount.toLocaleString('ar-EG'),devices.length.toLocaleString('ar-EG')+' جهاز نشط مسجل'],
    ['تنبيهات غير محلولة',unresolved.length.toLocaleString('ar-EG'),highAlerts.toLocaleString('ar-EG')+' تنبيه حرج أو مرتفع']
