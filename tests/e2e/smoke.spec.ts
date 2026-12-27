@@ -1500,6 +1500,15 @@ test("Supervisor mission team removes and adds counters without losing history a
       {id:"QA_DEVICE_ROW_CLEAR",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_CLEAR",device_label:"جهاز متزامن",platform:"ios",app_version:"qa",status:"active",last_seen_at:new Date(now-5000).toISOString()},
       {id:"QA_DEVICE_ROW_STALE",project_id:projectId,member_id:primary.id,device_id:"QA_DEVICE_STALE",device_label:"جهاز تقريره متأخر",platform:"web",app_version:"qa",status:"active",last_seen_at:new Date(now-10000).toISOString()},
     ];
+    // Exceed the previous 200-device and 500-presence limits to prove full pagination.
+    for(let index=0;index<502;index++){
+      const suffix=String(index+1).padStart(3,"0"),deviceId="QA_DEVICE_EXTRA_"+suffix,seenAt=new Date(now-10000).toISOString();
+      state.tables.count_presence.push(presence(deviceId,1,10000));
+      state.tables.count_devices.push({
+        id:"QA_DEVICE_ROW_EXTRA_"+suffix,project_id:projectId,member_id:primary.id,device_id:deviceId,
+        device_label:"جهاز إضافي "+suffix,platform:"web",app_version:"qa",status:"active",last_seen_at:seenAt,
+      });
+    }
     const originalRpc=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
       if(name==="count_mission_team_candidates"){
@@ -1545,6 +1554,14 @@ test("Supervisor mission team removes and adds counters without losing history a
     };
   });
 
+  // Reselect after the large fixture is installed so the Operations monitor must load every page.
+  await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator("#tab-operations")).toBeVisible();
+  const operationMonitorText=await page.locator("#operationMonitorSummary").innerText();
+  const normalizedMonitorText=operationMonitorText.replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  expect(normalizedMonitorText).toContain("507");
+  expect(normalizedMonitorText).toContain("505");
+  await page.locator('[data-tab="today"]').click();
   await page.locator("#todayOperations [data-open-mission-team]").click();
   await expect(page.locator("#missionTeamDialog")).toBeVisible();
   const primaryRow=page.locator('[data-mission-member-row="00000000-0000-4000-8000-000000000192"]');
@@ -1592,7 +1609,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   await expect(page.locator("#teamPulse")).toContainText("عملية تنتظر المزامنة");
   await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
   await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
-  await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(3);
+  await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(505);
 });
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
