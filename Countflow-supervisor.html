@@ -488,12 +488,15 @@ function renderOperationLists(){
 // Preserve the chosen operation on refresh; never infer or auto-select a session.
  async function selectSession(sessionId){
  const next=sessionRows.find(x=>x.id===sessionId);if(!next)return;
+ const sourceTab=activeSupervisorTab();
  if(session?.id!==next.id){if(!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails();if(!$('rotationModal').classList.contains('hidden'))closeRotationModal()}
  session=next;$('monitorSessionSelect').value=next.id;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();
  await Promise.all([loadProducts(),subscribe()]);
- const operationsTab=document.querySelector('.nav-tabs [data-tab="operations"]');
- if(operationsTab)activateSupervisorTab(operationsTab);
- else await loadSupervisorTab('operations');
+ if(sourceTab==='today'){
+  const operationsTab=document.querySelector('.nav-tabs [data-tab="operations"]');
+  if(operationsTab)activateSupervisorTab(operationsTab);
+  else await loadSupervisorTab('operations');
+ }else await loadSupervisorTab(sourceTab);
 }
 async function loadSessions(){
  if(!project||!member?.id){
