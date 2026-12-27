@@ -6,7 +6,7 @@
 
 ## 0. G12-FIX — LIVE STATE (2026-12-27)
 - **LAST LVE:** G12-FIX — account status is the app-entry gate; assignment is a separate event.
-- **CODE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce` on main; docs commit follows.
+- **CODE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce`; G12-FIX report committed on main.
 - **NEXT STEP:** Owner review and CLICK_OK. Do not claim real Auth browser acceptance: its live-credential tests were skipped.
 - **CREATE:** account-first new-user flow, no project cell or confirmation warning; account created active. Existing account linking stays in Users → Manage.
 - **APPS:** Admin, Supervisor, Counter and Control check `count_user_accounts.status='active'` before membership/scope; active unassigned users enter an empty workspace. Supervisor retains all four tabs.

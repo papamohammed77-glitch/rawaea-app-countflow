@@ -8,7 +8,7 @@
 
 ## 0. G12-FIX — CURRENT VERIFIED STATE
 - **LAST LVE:** G12-FIX — Account Access by Status Only + Clean Create Flow + Correct Assignment Source + Relationship Audit.
-- **SOURCE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce` on main; docs report commit follows.
+- **SOURCE / TEST HEAD:** `9b449d5740247d2454ff7b8c767e810cc0c893ce`; G12-FIX report committed on main.
 - **NEXT STEP:** Owner review + CLICK_OK on deployed UI. Auth browser acceptance with real credentials remains explicitly UNKNOWN; no permanent QA data was created.
 - **CREATE FLOW:** user-new mode has no project-link cell or warning gate; Account-first Edge v18 creates `count_user_accounts.status=active`, without membership/assignment. Existing account attach flow remains in Users → Manage.
 - **APP ACCESS:** Admin, Supervisor, Counter and Control all check active account status before scope/permission lookup. Active no-membership opens an empty workspace; paused/missing profile/status lookup failure fails closed.
