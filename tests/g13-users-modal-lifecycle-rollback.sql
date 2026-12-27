@@ -25,6 +25,7 @@ DECLARE
   v_paused_count integer;
   v_available_count integer;
   v_membership_count integer;
+  v_audit_count integer;
 BEGIN
   IF NOT counting_private.is_platform_owner() THEN
     RAISE EXCEPTION 'QA_G13_OWNER_CONTEXT_REQUIRED';
@@ -97,6 +98,12 @@ BEGIN
   IF v_membership_count<>3 OR (SELECT count(*) FROM public.count_user_accounts WHERE user_id IN (v_supervisor_user,v_counter_a_user,v_counter_b_user) AND status='active')<>3 THEN
     RAISE EXCEPTION 'QA_G13_ACCOUNT_OR_MEMBERSHIP_CHANGED_DURING_OPERATION_REMOVAL';
   END IF;
+  SELECT count(*) INTO v_audit_count FROM public.count_audit_log
+  WHERE entity_type='session' AND entity_id=v_session_id AND (
+    (action='operation.supervisor.removed' AND details->>'previous_supervisor_user_id'=v_supervisor_user::text)
+    OR (action='operation.counter.removed' AND details->>'user_id' IN (v_counter_a_user::text,v_counter_b_user::text))
+  );
+  IF v_audit_count<>3 THEN RAISE EXCEPTION 'QA_G13_EXPECTED_THREE_AUDIT_REMOVAL_EVENTS_GOT_%',v_audit_count; END IF;
   SELECT count(*) INTO v_available_count
   FROM public.count_project_member_directory_v2(ARRAY[v_project_id]) d
   WHERE d.id IN (v_supervisor_member,v_counter_a_member,v_counter_b_member)
