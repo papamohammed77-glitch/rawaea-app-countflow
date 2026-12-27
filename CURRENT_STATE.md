@@ -2,23 +2,27 @@
 **Updated:** 2026-12-27  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit:** `264d198b80e0f45ade9cfac9d6495fddb86ccf46`  
+**Last application/test commit:** `6501f8b55db7e7c126cc9178dae344b611f6b18f`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 
-## 0. G13-FIX — CURRENT VERIFIED STATE
-- **LAST LVE:** G13-FIX — Users Modal: Assign to Operation (Supervisor/Counter) + Accurate Membership/Assignment Labels.
-- **LAST APPLICATION / TEST HEAD:** `264d198b80e0f45ade9cfac9d6495fddb86ccf46`. Admin implementation: `780e3806251858ac5a7fb6403523c1d5eb6d1c61`. Main only.
-- **BASELINE PRESERVED:** G12-FIX account-status-only access, account-first creation, empty unassigned workspaces, atomic assignment and audited removal remain in force.
-- **USERS MODAL:** explicit `إسناد لعملية` section. Supervisor uses `count_ensure_membership_and_set_supervisor(p_session_id,p_user_id)`; Counter uses `count_ensure_membership_and_assign_member(p_session_id,p_user_id)`. Removal uses `count_remove_session_supervisor` / `count_remove_member_from_session`. Legacy assignment RPCs are not used in this path.
-- **MEMBERSHIP ≠ ASSIGNMENT:** `ربط بمشروع` remains membership-only. UI shows membership status, project session count from `state.allSessions`, and actual assigned operation names separately. Unassigned state and empty assignable-operation state are explicit.
-- **SECURITY / GUARDS:** eligibility checks account active status, active membership, project role/permissions, open operation status and global availability. Existing G10/G12 cross-operation guards and audited removal RPCs are reused; Operations Edit path remains unchanged.
-- **PHASE 0 STAGING:** `countflow-supervisor1@rawaea.com` remains account active + membership active + supervisor role; operation `53f08400-4f28-4b46-b767-ebf04eeeb58d` is planned with `supervisor_member_id=NULL`, active assignments 0, available true. Actual project code is `CF-CLIENT-CLIENT-000002` (description supplied `CF-CLIENT-000002`); project ID/name match. The test account and its relationships were not modified.
-- **STAGING QA:** `tests/g13-users-modal-lifecycle-rollback.sql` executed under owner context in one transaction with `ROLLBACK`. Verified membership-only prestate, atomic assign Supervisor + two Counters, audited removals (3 events), active accounts/memberships after removal, availability, duplicate-free reassignment. Cleanup counts: accounts 0, members 0, sessions 0, assignments 0, entries 0, audit events 0.
-- **CI:** Quality Gate run `52052080832` attempt 2 PASS (Unit/Source 359/359; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry). Counter Quality run `52052080876` PASS (Unit/Source 359/359; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry). G13 and QA_F2 tests passed in both browser runs.
-- **OWNER ACCEPTANCE:** CLICK_OK remains PENDING. Browser E2E uses mocked Supabase; the Staging SQL QA proves database lifecycle under owner context but does not claim real credential-backed sign-in or a manual authenticated Owner click.
-- **REPORT:** `Reports/TASK_G13_FIX_USERS_ASSIGN_REPORT.md`.
-- **NO SCOPE CREEP:** no schema/RLS/policy/index/trigger changes; no new tables; Items, Clients, P1 duplicate-barcode, D-01–D-04 and Counter application code unchanged.
+## 0. G14-FIX — CURRENT VERIFIED STATE
+- **LAST LVE:** G14-FIX — Counter Add + Edit/Replace from Operations Edit and Users modal.
+- **LAST APPLICATION / TEST HEAD:** `6501f8b55db7e7c126cc9178dae344b611f6b18f`. Latest Admin application file includes the G14 implementation; `main` only.
+- **G12/G13 BASELINES:** unchanged — account-status-only app gate, account-first creation, empty workspaces without assignment, project membership separate from operation assignment, atomic G12 assignment/removal and audit semantics.
+- **COUNTER ADD:** Operations Edit and Users modal keep the existing atomic `count_ensure_membership_and_assign_member(p_session_id,p_user_id)` path. Adding a Counter is not split into separate membership and assignment writes.
+- **COUNTER EDIT:** both tabs now show/use `تعديل العداد`. Operations Edit and Users modal call the shared `replaceCounterOnOperation(sessionId,outgoingMemberId,incomingUserId)`, which calls `count_ensure_membership_and_replace_counter(p_session_id,p_outgoing_member_id,p_user_id,p_location_ids)`. Server replaces all active location slices atomically and audits `operation.counter.replaced`.
+- **COUNTER REMOVE:** both tabs preserve the existing audited removal path; assignments are paused, session/team snapshots retain removal metadata, account and membership remain active, and availability is derived.
+- **CANDIDATE GUARD:** replacement candidates must be active, Counter-role/permission eligible, in project scope, and globally available. `counterReplacementHistoryCompatible` allows a paused assignment row only when its location exactly matches a location being replaced; historical rows with a different overlapping scope are not offered. The filter is conditional on an outgoing member, so initial add candidates are unaffected.
+- **OPERATIONS / USERS PARITY:** Users modal exposes add, edit/replace and remove on the assigned-operation card. Operations Edit retains add, edit/replace and remove. Both use the same atomic replace helper and server RPC; Operations Edit visible labels now match Users modal.
+- **STAGING QA:** `tests/g13-users-modal-lifecycle-rollback.sql` executed on Staging inside one transaction with `ROLLBACK`. Verified membership-only prestate, supervisor/counter assignment, two in-scope child sites, atomic replacement across both locations, replacement audit event, removals, availability and duplicate-free reassignment. Post-rollback counts: accounts 0, members 0, sessions 0, locations 0, assignments 0, entries 0, audit events 0.
+- **LIVE TEST ACCOUNT:** `countflow-supervisor1@rawaea.com` was not modified; account active, membership active as Supervisor, operation `53f08400-4f28-4b46-b767-ebf04eeeb58d` remains planned with `supervisor_member_id=NULL`, active assignments 0, available true.
+- **CI — QUALITY GATE:** run `52128944547` PASS on exact test head `6501f8b55db7e7c126cc9178dae344b611f6b18f`; Unit/Source 360/360 PASS; Browser 71 PASS / 5 SKIP / 1 flaky passed on retry. G13 Users lifecycle and QA_F2 multi-location passed.
+- **CI — COUNTER QUALITY:** run `52128924302` PASS on `e7a3a2f2f94a2fe10830a8399329f1e2a9dd09bf`; Unit/Source 360/360 PASS; Browser 70 PASS / 6 SKIP / 1 flaky passed on retry. App and E2E file SHAs are identical to current `main`; the later changes were source-test assertions only. Exact-head run `52128944603` attempt 1 failed across several unrelated UI tests; attempt 2 is currently in progress after Unit/Source succeeded. Do not mark that attempt PASS until its final result is recorded.
+- **STAGING QA FILE:** `tests/g13-users-modal-lifecycle-rollback.sql` (SHA `bc980e969b3318ff4057f798ab95d6195632fe65`).
+- **OWNER ACCEPTANCE:** CLICK_OK remains PENDING. Browser E2E uses mocked Supabase; SQL rollback proves database behavior under owner context but not real credential-backed login or a manual authenticated Owner click.
+- **REPORT:** `Reports/TASK_G14_FIX_COUNTER_ASSIGNMENT_BOTH_TABS_REPORT.md`.
+- **NO SCOPE CREEP:** no new tables or schema/RLS/ACL/index/trigger changes; Items, Clients, Counter app code, P1 duplicate-barcode, D-01–D-04 unchanged.
 
 ---
 
