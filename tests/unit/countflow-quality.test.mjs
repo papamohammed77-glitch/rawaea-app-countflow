@@ -6292,7 +6292,7 @@ test("G14: Users modal edits an assigned Counter through the same atomic all-loc
  assert.match(admin,/p_outgoing_member_id:outgoingMemberId,p_user_id:incomingUserId,p_location_ids:\[\]/);
  assert.match(admin,/ATOMIC_COUNTER_REPLACEMENT_NOT_CONFIRMED/);
  assert.match(admin,/await replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
- assert.match(admin,/await replaceCounterOnOperation\(sessionId,outgoingMemberId,incomingUserId\)/);
+ assert.match(admin,/await replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
  assert.match(admin,/row\.role_key==='counter'&&canManageCounter/);
  assert.match(admin,/لا يوجد عداد نشط ومتاح ومؤهل يمكنه استبدال العداد الحالي/);
 });
