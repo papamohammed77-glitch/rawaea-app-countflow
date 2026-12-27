@@ -5840,6 +5840,17 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     makeAccount("00000000-0000-4000-8000-000000000202", "عداد ثالث QA", "qa_g12_counter@example.invalid", "mock-counter-role");
     makeAccount("00000000-0000-4000-8000-000000000203", "عداد عضويته موقوفة", "qa_g12_paused_member@example.invalid", "mock-counter-role");
     makeAccount("00000000-0000-4000-8000-000000000204", "عداد بديل جديد QA", "qa_g14_counter@example.invalid", "mock-counter-role");
+    makeAccount("00000000-0000-4000-8000-000000000205", "عداد له سجل موقع متداخل QA", "qa_g14_overlap@example.invalid", "mock-counter-role");
+    state.tables.count_members.push({
+      id: "QA_G14_OVERLAP_COUNTER", user_id: "00000000-0000-4000-8000-000000000205",
+      project_id: session.project_id, display_name: "عداد له سجل موقع متداخل QA", username: "qa_g14_overlap",
+      role: "counter", role_id: "mock-counter-role", status: "active",
+    });
+    state.tables.count_assignments.push({
+      id: "QA_G14_OVERLAP_PAUSED_ASSIGNMENT", project_id: session.project_id, session_id: session.id,
+      member_id: "QA_G14_OVERLAP_COUNTER", location_id: "QA_G14_OLD_OVERLAPPING_SCOPE",
+      status: "paused", assigned_at: new Date().toISOString(),
+    });
     state.tables.count_members.push({
       id: "QA_G12_PAUSED_MEMBER", user_id: "00000000-0000-4000-8000-000000000203",
       project_id: session.project_id, display_name: "عداد عضويته موقوفة", username: "qa_g12_paused_member",
@@ -6171,6 +6182,9 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await editButton.click();
     const search = page.locator("#cfUserCounterReplacementSearch");
     await expect(search).toBeVisible();
+    await search.fill("عداد له سجل موقع متداخل QA");
+    await expect(page.locator('[data-user-counter-replacement="00000000-0000-4000-8000-000000000205"]')).toHaveCount(0);
+    await expect(page.locator(".swal2-popup .cf-assignment-empty")).toContainText("لا توجد نتائج مطابقة أو لا يوجد عداد متاح.");
     await search.fill("عداد بديل جديد QA");
     const candidate = page.locator('[data-user-counter-replacement="' + incomingUserId + '"]');
     await expect(candidate).toBeVisible();
