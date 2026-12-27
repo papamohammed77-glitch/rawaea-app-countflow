@@ -1170,6 +1170,7 @@ async function loadPresence(){
  }
  const loc=Object.fromEntries(locationRows.map(v=>[String(v.id),v.name]));
  const now=Date.now();
+ const canManageSessionDevices=!!member?.id&&String(session?.supervisor_member_id||'')===String(member.id);
  const people=teamRows.map(m=>{
   const p=latestByMember.get(String(m.id)),stale=!p||!p.last_seen_at||now-timestamp(p.last_seen_at)>90000;
   const state=stale?'offline':p.presence_state,label=state==='online'?'متصل':state==='idle'?'خامل':'غير متصل';
@@ -1189,7 +1190,9 @@ async function loadPresence(){
   const location=loc[String(p?.current_location_id||'')]||'—';
   const platform=d.platform==='android'?'هاتف Android':d.platform==='ios'?'هاتف iPhone':d.platform?'جهاز كمبيوتر':'جهاز غير محدد';
   const deviceStatus=d.status==='active'?'نشط':d.status==='pending'?'بانتظار الاعتماد':'غير متاح';
-  return '<div class="row" data-team-device="'+esc(d.device_id||'')+'" style="padding:8px;border-bottom:1px solid #eee"><div class="grow"><b>'+esc(names[String(d.member_id)]||'عضو')+' · '+esc(d.device_label||'جهاز ويب')+'</b><br><small class="muted">'+esc(platform)+' · '+esc(d.app_version||'')+' · حضور: '+presenceLabel+' · موقع: '+esc(location)+'</small><br><small class="muted" data-device-sync-state>'+ 'المزامنة: '+queueLabel+' · آخر تقرير: '+queueTime+'</small><br><small class="muted">آخر نشاط: '+(seenAt?new Date(seenAt).toLocaleString('ar-EG'):'—')+'</small></div><span class="pill">'+deviceStatus+'</span></div>';
+  const approveAction=canManageSessionDevices&&d.status==='pending'?'<button type="button" class="primary" data-device-approve="'+esc(d.id)+'">اعتماد الجهاز</button>':'';
+  const waiveAction=canManageSessionDevices&&pendingCount>0&&p?.queue_resolution!=='waived'?'<button type="button" class="danger" data-device-waive="'+esc(d.device_id||'')+'" data-device-member="'+esc(d.member_id)+'">تجاوز موثق</button>':'';
+  return '<div class="row" data-team-device="'+esc(d.device_id||'')+'" style="padding:8px;border-bottom:1px solid #eee"><div class="grow"><b>'+esc(names[String(d.member_id)]||'عضو')+' · '+esc(d.device_label||'جهاز ويب')+'</b><br><small class="muted">'+esc(platform)+' · '+esc(d.app_version||'')+' · حضور: '+presenceLabel+' · موقع: '+esc(location)+'</small><br><small class="muted" data-device-sync-state>'+ 'المزامنة: '+queueLabel+' · آخر تقرير: '+queueTime+'</small><br><small class="muted">آخر نشاط: '+(seenAt?new Date(seenAt).toLocaleString('ar-EG'):'—')+'</small></div><span class="pill">'+deviceStatus+'</span><div class="row">'+approveAction+waiveAction+'</div></div>';
  }).join('');
  $('teamPulse').innerHTML='<b>حضور الفريق</b>'+(people||'<p class="muted">لا يوجد فريق.</p>')+'<div style="margin-top:12px"><b>حالة كل جهاز ومزامنة عملياته</b><p class="muted mini">عدد العمليات المنتظرة ووقت آخر تقرير مأخوذان من سجل نبضة الجهاز، وقد يتأخر التقرير عن آخر ظهور.</p>'+(deviceHtmlRows||'<p class="muted">لا توجد أجهزة مسجلة.</p>')+'</div>';
 }
@@ -1381,6 +1384,38 @@ supervisorTablist.addEventListener('keydown',event=>{
 $('todayOperations').addEventListener('click',event=>{const card=event.target.closest('[data-open-session]');if(card)selectSession(card.dataset.openSession)});document.addEventListener('click',event=>{const button=event.target.closest?.('[data-open-mission-team]');if(button){event.preventDefault();event.stopPropagation();openMissionTeamManager(button.dataset.openMissionTeam)}});
 $('operationsList').addEventListener('click',event=>{const card=event.target.closest('[data-open-session]');if(card)selectSession(card.dataset.openSession)});
 $('operationSearch').addEventListener('input',renderOperationLists);$('operationStatusFilter').addEventListener('change',renderOperationLists);
+$('teamPulse').addEventListener('click',async event=>{
+  const approve=event.target.closest('[data-device-approve]'),waive=event.target.closest('[data-device-waive]');
+  if(!approve&&!waive)return;
+  if(!session||!member?.id||String(session.supervisor_member_id||'')!==String(member.id)){
+   toast('اعتماد الجهاز أو التجاوز الموثق متاحان لمشرف العملية المسند فقط.',true);return;
+  }
+  if(approve){
+   approve.disabled=true;
+   const {data,error}=await sb.rpc('count_supervisor_set_device_status',{p_session_id:session.id,p_device_id:approve.dataset.deviceApprove,p_status:'active'});
+   if(error){console.warn('[CountFlow Supervisor] device approval failed',error);toast(/SESSION_NOT_FOUND_OR_FORBIDDEN|DEVICE_NOT_FOUND_IN_ASSIGNED_SESSION/.test(error.message||'')?'لا تملك صلاحية اعتماد هذا الجهاز في العملية المحددة.':friendlyErrorMessage(error),true);approve.disabled=false;return}
+   toast(data?.already_set?'الجهاز معتمد بالفعل.':'تم اعتماد الجهاز وتسجيل الإجراء.');
+   await loadPresence();return;
+  }
+  if(waive){
+   if(!window.Swal?.fire)return toast('تعذر فتح نموذج سبب التجاوز.',true);
+   const decision=await window.Swal.fire({
+    title:'تجاوز موثق لطابور الجهاز',text:'اكتب سبباً واضحاً. سيُحفظ التجاوز في سجل التدقيق.',
+    input:'textarea',inputPlaceholder:'سبب التجاوز (10 أحرف على الأقل)',
+    showCancelButton:true,confirmButtonText:'اعتماد التجاوز',cancelButtonText:'إلغاء',
+    inputValidator:value=>String(value||'').trim().length>=10?undefined:'سبب التجاوز يجب ألا يقل عن 10 أحرف.'
+   });
+   if(!decision.isConfirmed)return;
+   waive.disabled=true;
+   const {data,error}=await sb.rpc('count_waive_device_queue',{
+    p_session_id:session.id,p_member_id:waive.dataset.deviceMember,
+    p_device_id:waive.dataset.deviceWaive,p_reason:String(decision.value||'').trim()
+   });
+   if(error){console.warn('[CountFlow Supervisor] device queue waiver failed',error);toast(/SESSION_NOT_FOUND_OR_FORBIDDEN|DEVICE_COUNTER_NOT_ASSIGNED_TO_SESSION/.test(error.message||'')?'لا تملك صلاحية تجاوز مزامنة هذا الجهاز في العملية المحددة.':friendlyErrorMessage(error),true);waive.disabled=false;return}
+   toast('تم اعتماد التجاوز وتسجيل سببه.');
+   await loadPresence();
+  }
+});
 $('assignmentList').addEventListener('click',event=>{
  const rotate=event.target.closest('[data-rotate-assignment]'),resume=event.target.closest('[data-resume-assignment]');
  if(rotate)openRotationModal(rotate.dataset.rotateAssignment,rotate.dataset.locationId||null);
