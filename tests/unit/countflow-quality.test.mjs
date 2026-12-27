@@ -6331,6 +6331,30 @@ test("G12 Supervisor mission removal preserves assignment history as paused and 
  assert.ok(supervisor.includes("item.statuses.some(status=>['assigned','active'].includes(status))"));
 });
 
+test("G12 app access is fail-closed on account status only across Admin, Supervisor, Counter and Control", () => {
+ const migration=read("database/migrations/20261227015147_countflow_g12_strict_active_account_profile_v1.sql");
+ const admin=read("countflow-admin.html");
+ const supervisor=read("Countflow-supervisor.html");
+ const counter=read("countflow.html");
+ const control=read("countflow-control.html");
+
+ assert.match(migration,/WHEN p_user_id IS NULL THEN false/);
+ assert.match(migration,/WHEN counting_private\.is_platform_owner_actor\(p_user_id\) THEN true/);
+ assert.match(migration,/WHERE ua\.user_id = p_user_id\s+AND ua\.status = 'active'/);
+ assert.doesNotMatch(migration,/NOT EXISTS/i);
+
+ assert.match(admin,/accountStatus\?\.status!==?'active'/);
+ assert.match(admin,/هذا الحساب موقوف/);
+ assert.match(supervisor,/accountRow\?\.status!==?'active'/);
+ assert.match(supervisor,/هذا الحساب موقوف/);
+ assert.match(supervisor,/document\.querySelector\('\.nav-tabs'\)\?\.classList\.remove\('hidden'\)/);
+ assert.match(counter,/accountRow\?\.status!==?'active'/);
+ assert.match(counter,/activateEmptyCounterWorkspace/);
+ assert.match(control,/accountRow\?\.status!==?'active'/);
+ assert.match(control,/هذا الحساب موقوف/);
+ assert.match(control,/لا توجد عمليات مسندة إليك حاليًا/);
+});
+
 test("G12 explicit assignment reactivates paused project membership without changing account status", () => {
   const migration = read("database/migrations/20261227002200_countflow_g12_reactivate_paused_membership_on_assignment_v1.sql");
   const admin = read("countflow-admin.html");
