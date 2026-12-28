@@ -4569,13 +4569,14 @@ test("G16-A-FIX-3 Supervisor removal hides removed roster rows and exposes only 
  assert.match(supervisor,/data-team-switch/);
  assert.match(supervisor,/data-team-remove/);
  assert.match(supervisor,/sb\.rpc\('count_mission_team_remove'/);
- assert.match(supervisor,/!assignmentSnapshotRows\.some\(snapshot=>snapshot\.assignment_id===row\.id&&snapshot\.status==='removed'\)/);
+ assert.match(supervisor,/!removedAssignmentIds\.has\(String\(row\.id\)\)/);
  assert.match(supervisor,/x\.status==='paused'\?'سجل محفوظ'/);
  const rotation=supervisor.slice(supervisor.indexOf("async function runRotation"),supervisor.indexOf("async function loadProducts"));
  assert.match(rotation,/count_ensure_membership_and_replace_counter/);
  assert.doesNotMatch(rotation,/count_rotate_session_member|pause|resume/i);
  assert.ok(supervisor.includes("String(session.supervisor_member_id||'')===String(member.id)"));
- assert.match(supervisor,/sb\.rpc\('count_mission_team_removed_assignment_ids'/);\n assert.match(supervisor,/removedAssignmentIds\.has\(String\(row\.id\)\)/);
+ assert.match(supervisor,/sb\.rpc\('count_mission_team_removed_assignment_ids'/);
+ assert.match(supervisor,/removedAssignmentIds\.has\(String\(row\.id\)\)/);
 });
 
 test("G16-A-FIX-3 selector prefers assigned operation and hides at zero/one visible operation", () => {
