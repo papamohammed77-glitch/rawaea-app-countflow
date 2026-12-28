@@ -1,9 +1,13 @@
--- D-RLS: Supervisor member visibility derives only from assignments in open sessions.
-CREATE OR REPLACE FUNCTION counting_private.supervisor_can_read_member(p_project_id uuid, p_target_member_id uuid)
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
+
+CREATE OR REPLACE FUNCTION counting_private.supervisor_can_read_member(
+ p_project_id uuid,
+ p_target_member_id uuid
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
 AS $function$
  SELECT
   (SELECT auth.uid()) IS NOT NULL
@@ -52,5 +56,7 @@ AS $function$
      )
     )
   );
-$function$
+$function$;
 
+COMMENT ON FUNCTION counting_private.supervisor_can_read_member(uuid,uuid)
+IS 'Supervisor sees self and target members assigned through this Supervisor to open project sessions only; completed/cancelled session assignments never expose member rows.';
