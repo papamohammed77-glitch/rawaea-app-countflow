@@ -636,7 +636,10 @@ function closeRotationModal(){$('rotationModal').classList.add('hidden');$('rota
    });
  if(result.error){console.warn('Supervisor rotation failed',result.error);return toast(friendlyErrorMessage(result.error),true)}
  closeRotationModal();toast(action==='replace'?'تم تبديل العضو مع حفظ جميع نطاقات الإسناد والسجل.':action==='pause'?'تمت إراحة العضو.':'تم استئناف الإسناد.');
- await loadAssignments();await Promise.all([loadPresence(),loadKpis()]);
+ await loadAssignments();
+ // A replacement can create/reactivate a project membership; refresh the roster before rendering it.
+ if(action==='replace')await loadMembers();
+ await Promise.all([loadPresence(),loadKpis()]);
 }async function loadProducts(){
  if(!session){$('productTotal').textContent='0';return}
  const {data,error}=await sb.rpc('count_session_kpis',{p_session_id:session.id});

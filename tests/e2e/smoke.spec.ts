@@ -1477,17 +1477,11 @@ test("G16-A Supervisor Today includes unassigned sessions and manually refreshes
   await expect(unassignedCard).toBeVisible();
   await expect(unassignedCard).toContainText("مخططة");
   await expect(unassignedCard).toContainText("بدون مشرف");
-  await expect(otherSupervisorCard).toBeVisible();
-  await expect(otherSupervisorCard).toContainText("مخططة");
-  await expect(otherSupervisorCard).toContainText("مشرف آخر مسند");
-  await otherSupervisorCard.click();
-  await expect(page.locator("#tab-today")).toBeVisible();
-  await expect(page.locator("#selectedOperationSummary")).toContainText("عملية G16-A2 مخططة لمشرف آخر");
-  await expect(page.locator("#selectedOperationSummary")).toContainText("مشرف آخر مسند");
-  await page.locator('[data-tab="team"]').click();
-  await expect(page.locator("#membersList")).toContainText("مسندة إلى مشرف آخر");
-  await expect(page.locator("#assignMember")).toBeDisabled();
-  await expect(page.locator("#assignTask")).toBeDisabled();
+  // D3 contract: another Supervisor's open operation is excluded from every Supervisor surface.
+  await expect(otherSupervisorCard).toHaveCount(0);
+  await expect(page.locator('#monitorSessionSelect option[value="QA_G16A2_PLANNED_OTHER_SUPERVISOR"]')).toHaveCount(0);
+  await page.locator('[data-tab="operations"]').click();
+  await expect(page.locator('#operationsList [data-open-session="QA_G16A2_PLANNED_OTHER_SUPERVISOR"]')).toHaveCount(0);
   await page.locator('[data-tab="today"]').click();
   await unassignedCard.click();
 
