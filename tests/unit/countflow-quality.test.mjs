@@ -4588,7 +4588,7 @@ test("G16-A-FIX-3 selector prefers assigned operation and hides at zero/one visi
 });
 
 test("G16-A-FIX-3 migration excludes removed snapshots from candidates and active member KPIs without schema changes", () => {
- const migration=read("database/migrations/20261228165400_countflow_g16a_fix3_removed_assignment_effects_v1.sql");
+ const migration=read("database/migrations/20261228172017_countflow_g16a_fix3_removed_assignment_effects_v1.sql");
  assert.match(migration,/count_mission_team_candidates_impl/);
  assert.match(migration,/count_session_team_members removed_snapshot/);
  assert.match(migration,/removed_snapshot\.status='removed'/);
@@ -6760,7 +6760,7 @@ test("G12 explicit assignment reactivates paused project membership without chan
 });
 
 test("G16-A-FIX-3 active-member KPI uses a scoped helper so Supervisor RLS cannot hide removal snapshots", () => {
- const migration=read("database/migrations/20261228173000_countflow_g16a_fix3_scoped_active_members_kpi_helper_v1.sql");
+ const migration=read("database/migrations/20261228172220_countflow_g16a_fix3_scoped_active_members_kpi_helper_v1.sql");
  assert.match(migration,/count_session_active_members_impl/);
  assert.match(migration,/SECURITY DEFINER/);
  assert.match(migration,/can_read_supervisor_session/);
