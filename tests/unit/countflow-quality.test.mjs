@@ -469,8 +469,7 @@ test("G16-A Supervisor Today selection stays on Today and includes unassigned op
   const loader=supervisor.slice(sessionsStart,sessionsEnd);
   assert.match(loader,/projectSessions=await fetchAllRows\('count_sessions'/);
   assert.match(loader,/new Set\(\['planned','active','paused','review'\]\)/);
-  assert.match(loader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
-  assert.doesNotMatch(loader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+  assert.match(loader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)&&\(row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)\)\)/,"D3 includes only own-assigned or unassigned open sessions");
   const todayStart=supervisor.indexOf("function renderOperationLists()");
   const todayEnd=supervisor.indexOf("\n}",todayStart);
   assert.ok(todayStart>=0&&todayEnd>todayStart,"Today list renderer must be a complete function block");
@@ -4613,6 +4612,10 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(memberReadScope,/s\.status IN \('planned','active','paused','review'\)/);
  assert.match(memberReadScope,/supervisor_member\.id=p_target_member_id/);
  assert.match(memberReadScope,/s\.supervisor_member_id=supervisor_member\.id/);
+ const d3ScopeMigration=read("database/migrations/20261228040820_countflow_g16a_fix2_resume_d3_assigned_or_unassigned_scope_v1.sql");
+ assert.match(d3ScopeMigration,/s\.supervisor_member_id IS NULL/);
+ assert.match(d3ScopeMigration,/is_assigned_session_supervisor\(s\.id\)/);
+ assert.match(d3ScopeMigration,/s\.status IN \('planned','active','paused','review'\)/);
  const rlsRuntimeProof=read("tests/g16a-fix2-resume-rls-rollback.sql");
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_SUPERVISOR_COMPLETED_HELPER_ALLOWED/);
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_OWNER_CLOSED_HELPER_DENIED/);
@@ -5659,9 +5662,8 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   assert.ok(sessionLoader.includes("{op:'eq',key:'project_id',value:project.id}"));
   assert.match(sessionLoader,/projectSessions=await fetchAllRows\('count_sessions'/);
   assert.match(sessionLoader,/new Set\(\['planned','active','paused','review'\]\)/);
-  assert.match(sessionLoader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
-  assert.doesNotMatch(sessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/,
-    "D3 keeps all open project operations visible, including other/NULL-supervisor sessions");
+  assert.match(sessionLoader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)&&\(row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)\)\)/,
+    "D3 shows own-assigned or NULL-supervisor open sessions; other Supervisors' sessions are hidden");
 
   const subscribeStart=supervisor.indexOf("async function subscribe(){");
   const subscribeEnd=supervisor.indexOf("async function retrySupervisorAuthentication()",subscribeStart);
@@ -6401,9 +6403,8 @@ test("G5: Supervisor mission team and Counter Today use the same assigned missio
   assert.ok(supervisorSessionLoader.includes("fetchAllRows('count_sessions'"));
   assert.match(supervisorSessionLoader,/projectSessions=await fetchAllRows\('count_sessions'/);
   assert.match(supervisorSessionLoader,/new Set\(\['planned','active','paused','review'\]\)/);
-  assert.match(supervisorSessionLoader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
-  assert.doesNotMatch(supervisorSessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/,
-    "D3 reads open project operations; closed operations are excluded by the status whitelist");
+  assert.match(supervisorSessionLoader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)&&\(row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)\)\)/,
+    "D3 includes only the current Supervisor's own open operations and unassigned open operations");
 
   assert.ok(supervisor.includes("count_mission_team_candidates"));
   assert.ok(supervisor.includes("count_mission_team_add"));

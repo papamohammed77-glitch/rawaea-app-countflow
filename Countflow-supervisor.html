@@ -741,7 +741,7 @@ async function loadSessions(){
    {op:'eq',key:'project_id',value:project.id}
   ]);
   const openStatuses=new Set(['planned','active','paused','review']);
-  sessionRows=projectSessions.filter(row=>openStatuses.has(row.status));
+  sessionRows=projectSessions.filter(row=>openStatuses.has(row.status)&&(row.supervisor_member_id==null||String(row.supervisor_member_id)===String(member.id)));
   sessionRows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  }catch(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
  session=sessionRows.find(x=>x.id===session?.id)||null;

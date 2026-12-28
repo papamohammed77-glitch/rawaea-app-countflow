@@ -111,8 +111,8 @@ UPDATE public.count_sessions SET status='completed',closed_at=now()
 WHERE id='b2600000-0000-4000-8000-000000000004';
 SET LOCAL session_replication_role='origin';
 
--- Supervisor A may READ every open operation in the project, including
--- another Supervisor's assignment and the NULL-supervisor operation.
+-- Supervisor A may READ only own-assigned and NULL-supervisor OPEN operations.
+-- Another Supervisor's assigned operation is not visible.
 SELECT set_config('request.jwt.claim.sub','8a4ed15b-f947-438e-8679-08a4a9874b96',true);
 SELECT set_config('request.jwt.claims','{"sub":"8a4ed15b-f947-438e-8679-08a4a9874b96","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
@@ -153,14 +153,17 @@ BEGIN
  IF NOT counting_private.can_read_supervisor_session('b2600000-0000-4000-8000-000000000001') THEN
   RAISE EXCEPTION 'QA_G16A2_OWN_SESSION_NOT_READABLE';
  END IF;
- IF NOT counting_private.can_read_supervisor_session('b2600000-0000-4000-8000-000000000002') THEN
-  RAISE EXCEPTION 'QA_G16A2_OTHER_SUPERVISOR_SESSION_NOT_READABLE';
+ IF counting_private.can_read_supervisor_session('b2600000-0000-4000-8000-000000000002') THEN
+  RAISE EXCEPTION 'QA_G16A2_OTHER_SUPERVISOR_SESSION_LEAKED';
  END IF;
  IF NOT counting_private.can_read_supervisor_session('b2600000-0000-4000-8000-000000000003') THEN
   RAISE EXCEPTION 'QA_G16A2_NULL_SUPERVISOR_SESSION_NOT_READABLE';
  END IF;
- IF NOT counting_private.can_read_count_session('b2600000-0000-4000-8000-000000000002') THEN
-  RAISE EXCEPTION 'QA_G16A2_COUNT_SESSION_READ_HELPER_NOT_DELEGATING';
+ IF counting_private.can_read_count_session('b2600000-0000-4000-8000-000000000002') THEN
+  RAISE EXCEPTION 'QA_G16A2_COUNT_SESSION_OTHER_SUPERVISOR_LEAKED';
+ END IF;
+ IF NOT counting_private.can_read_count_session('b2600000-0000-4000-8000-000000000003') THEN
+  RAISE EXCEPTION 'QA_G16A2_COUNT_SESSION_NULL_SUPERVISOR_NOT_READABLE';
  END IF;
  IF counting_private.is_assigned_session_supervisor('b2600000-0000-4000-8000-000000000002')
     OR counting_private.is_assigned_session_supervisor('b2600000-0000-4000-8000-000000000003') THEN
@@ -168,7 +171,7 @@ BEGIN
  END IF;
  SELECT count(*) INTO v_count FROM public.count_sessions
  WHERE id IN ('b2600000-0000-4000-8000-000000000001','b2600000-0000-4000-8000-000000000002','b2600000-0000-4000-8000-000000000003');
- IF v_count<>3 THEN RAISE EXCEPTION 'QA_G16A2_PROJECT_SESSION_RLS_ROWS:%',v_count; END IF;
+ IF v_count<>2 THEN RAISE EXCEPTION 'QA_G16A2_PROJECT_SESSION_RLS_ROWS:%',v_count; END IF;
  SELECT count(*) INTO v_rows FROM public.count_operation_live_variance(
   'b2600000-0000-4000-8000-000000000001',NULL,NULL,'all',NULL,500,0);
  IF v_rows<>1 THEN RAISE EXCEPTION 'QA_G16A2_SUPERVISOR_LEDGER_ROWS:%',v_rows; END IF;
