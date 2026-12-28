@@ -4,22 +4,21 @@
 
 ---
 
-## 0. G16-A-CI-FIX — LIVE STATE (2026-12-27)
-- **LAST LVE:** G16-A-CI-FIX — Supervisor CI failures resolved; Today E2E confirmed.
-- **APP / TEST HEAD:** `24a14b7ec1d0e75e4b6778732d13a858eaae0351`. main only.
-- **CI FINAL:** Quality Gate run `52181313655` SUCCESS; Counter Quality run `52181313735` SUCCESS. Unit/source tests: 371/371 PASS in each workflow.
-- **BROWSER FINAL:** Quality Gate 74 PASS / 5 SKIP / 0 FAIL; Counter Quality 73 PASS / 6 SKIP / 0 FAIL.
-- **TODAY E2E:** PASS in both workflows. NULL-supervisor operation is listed and labeled «بدون مشرف»; selecting it remains on Today; Team controls stay read-only; manual refresh invokes Heatmap; heatmap cells are keyboard/click interactive.
-- **D3:** NULL-supervisor read is covered while write authorization remains strict. Team notice is restored after assignment-list rendering; assignMember/assignTask remain disabled.
-- **D1:** assigned Supervisor device approve/reactivate/revoke and queue waiver remain session-scoped and audited. Admin device workflow unchanged.
-- **D2:** platform-wide Counter candidates use `user_id`. Supervisor rotation/replacement now uses existing atomic `count_ensure_membership_and_replace_counter`; pause/resume use `count_rotate_session_member`.
-- **D4:** Supervisor Pending legacy data remains system-private; direct unknown `count_entries` view remains.
-- **D5:** direct assignment upsert and atomic membership+assignment paths remain protected by C2.
-- **STAGING QA:** G16-A Golden QA previously passed using RLS/RPC inside ROLLBACK. Post-rollback QA sessions/accounts/members/devices/presence/assignments/audit = 0. This CI-FIX added no Staging writes, migrations or schema changes.
-- **CLICK_OK:** Owner visual acceptance on Staging remains pending; checklist is in `Reports/TASK_G16A_CI_FIX_REPORT.md` §5.1. Physical-device acceptance is also pending.
-- **REPORT:** `Reports/TASK_G16A_CI_FIX_REPORT.md`; G16-A implementation evidence: `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md`.
-- **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md` and `tests/g16a-phase0-readonly.sql`.
-- **SCOPE:** main only; no new tables/columns or DB schema change. G16-B performance work remains separate.
+## 0. G16-A-FIX-2 — RECOVERY LIVE STATE (2026-12-28)
+- **LAST LVE:** G16-A-FIX-2 — partial implementation recovered; NOT closed.
+- **LAST KNOWN-GOOD APP/TEST HEAD:** `24a14b7ec1d0e75e4b6778732d13a858eaae0351`; known baseline docs commit `9dee3aaf25f391b0f60e1c58c19e71d2e2b749c0`.
+- **CURRENT MAIN HEAD AT DIAGNOSIS:** `7206bb7379ea3660706ab553f2938c04bf1e4c48`; 15 commits after `24a14b7` (14 G16-A-FIX-2 + baseline docs).
+- **CI:** Quality Gate `52188026678` FAIL; Counter Quality `52188026680` FAIL. Each: 369/375 PASS, 6 FAIL, 0 SKIP. Browser E2E skipped.
+- **TODAY:** open project sessions loaded; selected session feeds live/KPI/Heatmap. E2E not verified.
+- **LEDGER:** read-only existing RPC, 11 columns, 3-second polling. E2E skipped.
+- **TEAM:** pause/resume/remove/switch controls exist with strict assigned-Supervisor UI check. E2E skipped.
+- **UI:** em dash for missing denominator; KPI counts and Supervisor labels present; source assertions still fail.
+- **RLS CONFLICT:** deployed `can_read_supervisor_session` has no status condition despite “open operations” migration comment. It flows through `count_sessions_read` and other RLS policies. Staging currently has only one planned session; closed-session impact not live-reproduced. Write helper remains strict.
+- **MIGRATION:** applied body matches repo function; ledger version `20261227231107` differs from filename `20261228010000`.
+- **QA:** QA_G16A2 counts = 0. Golden QA execution UNKNOWN; audit assertion uses other-project ID `...0040`, not generated target-project `v_new_member`.
+- **REPORT:** `Reports/G16A_FIX2_RECOVERY_DIAGNOSIS.md` · Phase 0 `Reports/G16A_FIX2_PHASE0_DIAGNOSIS.md`.
+- **NEXT STEP:** resolve RLS status boundary + six assertions + QA audit ID + migration version, then rerun both CI/E2E workflows. No automatic rollback.
+- **OWNER CLICK_OK / physical device:** NOT RUN.
 ---
 
 ## 1. BUSINESS (WHAT WE ARE)

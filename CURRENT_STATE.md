@@ -1,32 +1,27 @@
 # CountFlow — CURRENT STATE
-**Updated:** 2026-12-27  
+**Updated:** 2026-12-28  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit:** `24a14b7ec1d0e75e4b6778732d13a858eaae0351`  
+**Last application/test commit at diagnosis:** `7206bb7379ea3660706ab553f2938c04bf1e4c48`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
-## 0. G16-A-CI-FIX — SUPERVISOR TODAY + D1–D5 + CI LIVE STATE
+## 0. G16-A-FIX-2 — RECOVERY DIAGNOSIS (PARTIAL / CI FAIL)
 
-- **LAST LVE:** G16-A — Today tab fix + Owner decisions D1–D5.
-- **TODAY / D6:** `selectSession()` preserves Today; `loadSessions()` includes project sessions with NULL supervisor or the current assigned Supervisor; «بدون مشرف» label is shown; NULL-supervisor Team view remains read-only. Full manual Today refresh plus existing Heatmap Broadcast/polling are retained.
-- **D3 READ SCOPE:** `counting_private.can_read_supervisor_session(uuid)` allows the active project Supervisor to read NULL-supervisor sessions. Strict `is_assigned_session_supervisor()` and `can_write_counter_assignment()` remain unchanged for writes.
-- **D1 DEVICE:** added session-scoped `count_supervisor_set_device_status`; expanded `count_waive_device_queue` for the assigned Supervisor and exact session; audit preserved; Supervisor Team UI buttons added. Admin unchanged.
-- **D2 TEAM CANDIDATES:** Team tab uses platform-wide `count_mission_team_candidates(p_session_id)` and `user_id`; not limited to existing project memberships.
-- **D4 PENDING:** removed Supervisor legacy Pending section, loader, reads, refresh and broadcast subscription. Both DB tables remain; Supervisor SELECT branch removed; Owner/Control/Counter policy branches remain. Direct unknown `count_entries` view remains.
-- **D5 ASSIGNMENT:** direct upsert retained for existing active Counter membership; atomic `count_mission_team_add` retained for missing/paused membership and invokes `count_ensure_membership_and_assign_member`. Both paths respect C2 overlap guard. UI maps cross-operation conflict to «العضو مسند لعملية أخرى — أزله أولاً».
-- **STAGING GOLDEN QA:** `tests/g16a-supervisor-qa-rollback.sql` passed using real Staging RLS/RPCs and transaction-scoped JWT claims. Verified NULL-session read/write separation, Heatmap/KPI, cross-project candidate, D1 approve/waive/audit, D5 direct + atomic assignment, C2 rejection, and D4 Supervisor-denied/Owner-readable Pending fixture.
-- **POST-ROLLBACK:** QA sessions/accounts/members/devices/presence/assignments/audit = 0.
-- **CI FINAL:** Quality Gate `52181313655` / job `161359230929` SUCCESS; Counter Quality `52181313735` / job `161359230927` SUCCESS; both on head `24a14b7`.
-- **UNIT/SOURCE:** `371 PASS / 0 FAIL` in each workflow.
-- **BROWSER E2E:** Quality Gate `74 PASS / 5 SKIP / 0 FAIL`; Counter Quality `73 PASS / 6 SKIP / 0 FAIL`.
-- **TODAY:** dedicated test passed in both workflows: NULL-supervisor item + «بدون مشرف» + stay in Today + read-only Team + manual refresh + interactive Heatmap.
-- **ROTATION:** platform replacement now uses account `user_id` and the existing atomic all-active-scopes replacement RPC; regression test passes.
-- **CI DIAGNOSIS:** original failing assertions and their fixes are fully recorded in `Reports/TASK_G16A_CI_FIX_REPORT.md` §2–3; no unresolved CI failures or out-of-scope failures remain.
-- **ACCEPTANCE:** Owner Staging visual CLICK_OK and physical-device acceptance remain pending. Browser CI verifies public Pages using Playwright fixtures; it is not a live Staging owner/supervisor login.
-- **OWNER CLICK_OK CHECKLIST:** sign in as Supervisor in Staging → confirm Today → select an operation and stay on Today → confirm NULL-supervisor label when one exists → open/close a Heatmap detail → press «تحديث اليوم» → open Team for NULL-supervisor and confirm assignment/write controls disabled. Full checklist: `Reports/TASK_G16A_CI_FIX_REPORT.md` §5.1.
-- **REPORT:** `Reports/TASK_G16A_CI_FIX_REPORT.md` (CI closure) · `Reports/TASK_G16A_SUPERVISOR_FIXES_REPORT.md` (G16-A implementation).
-- **PHASE 0:** `Reports/G16A_PHASE0_DIAGNOSIS.md`; read-only SQL `tests/g16a-phase0-readonly.sql`.
-- **SCOPE:** no new tables and no existing-table column/schema changes; G16-A-CI-FIX made no Staging writes; Admin UI, Items, Clients, Counter, P1 duplicate-barcode, D-01–D-04 and G16-B performance work unchanged.
+- **LAST LVE:** G16-A-FIX-2 — Today + live variance ledger + team actions + UI consistency. Implementation exists; task is NOT closed.
+- **BASELINE:** code/test HEAD `24a14b7ec1d0e75e4b6778732d13a858eaae0351`; known baseline docs commit `9dee3aaf25f391b0f60e1c58c19e71d2e2b749c0`.
+- **CURRENT HEAD:** `7206bb7379ea3660706ab553f2938c04bf1e4c48`; 15 commits after `24a14b7` at diagnosis (14 G16-A-FIX-2 commits + baseline docs commit).
+- **CI:** Quality Gate `52188026678` FAIL; Counter Quality `52188026680` FAIL. Both: 369/375 PASS, 6 FAIL, 0 SKIP; Browser E2E skipped.
+- **TODAY:** `loadSessions()` loads all open project sessions (`planned/active/paused/review`), including other-supervisor + NULL-supervisor sessions. Selection retains current tab; Today refresh calls live/KPI/Heatmap. E2E not verified on current head.
+- **RLS READ:** Staging `can_read_supervisor_session(uuid)` allows active project Supervisors with role permissions to read other project sessions. It has no status predicate although the migration comment says “all open operations”; `count_sessions_read` delegates through `can_read_count_session` to this helper. Closed-session impact is a code-level scope conflict; current Staging has one planned session only.
+- **WRITE:** `is_assigned_session_supervisor()` remains strict; remove/rotate RPCs retain exact assigned-Supervisor checks. Recovery made no DB writes.
+- **LEDGER:** Supervisor Operations uses existing `count_operation_live_variance`, displays 11 required columns, polls every 3 seconds. E2E skipped.
+- **TEAM:** Members roster has pause/resume/remove/switch controls using existing RPCs and exact assigned-Supervisor UI guard. E2E skipped.
+- **UI:** no baseline renders `—`; KPI active-member denominator and own/other/no-supervisor labels exist. Source tests fail on stale source assertions.
+- **MIGRATION:** applied function body matches repo SQL body after trimming. Supabase ledger version `20261227231107` differs from filename prefix `20261228010000`; reconcile migration metadata.
+- **QA:** all checked QA_G16A2 rows = 0. Golden QA execution UNKNOWN. Its final audit assertion expects member ID `...0040` from another project; replacement creates a new target-project membership ID, so assertion should use `v_new_member`.
+- **REPORTS:** only new G16-A-FIX-2 report before recovery was `Reports/G16A_FIX2_PHASE0_DIAGNOSIS.md`. `TASK_G16A_CI_FIX_REPORT.md` documents the known baseline, not G16-A-FIX-2 closure.
+- **NEXT STEP:** reconcile RLS read boundary, six unit assertions, QA audit assertion and migration version; rerun both full CI workflows/E2E. No automatic rollback.
+- **OWNER ACCEPTANCE:** live Staging CLICK_OK / physical-device acceptance NOT RUN.
 
 ---
 
