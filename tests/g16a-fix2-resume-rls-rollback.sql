@@ -4,6 +4,37 @@ BEGIN;
 SET LOCAL TIME ZONE 'UTC';
 SELECT set_config('request.jwt.claim.sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',true);
 SELECT set_config('request.jwt.claims','{"sub":"19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c","role":"authenticated"}',true);
+DO $policy_proof$
+DECLARE v_qual text;
+BEGIN
+ SELECT qual INTO v_qual FROM pg_policies
+ WHERE schemaname='public' AND tablename='count_recount_tasks'
+  AND policyname='count_recount_tasks_read';
+ IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0
+    OR position('is_supervisor' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_RECOUNT_TASK_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+ WHERE schemaname='storage' AND tablename='objects'
+  AND policyname='count_evidence_read';
+ IF v_qual IS NULL OR position('can_read_supervisor_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_EVIDENCE_STORAGE_D3_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+ WHERE schemaname='storage' AND tablename='objects'
+  AND policyname='shelf_images_counter_read';
+ IF v_qual IS NULL OR position('can_read_supervisor_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_SHELF_STORAGE_D3_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+ WHERE schemaname='storage' AND tablename='objects'
+  AND policyname='count_image_read';
+ IF v_qual IS NULL OR position('can_read_supervisor_session' IN v_qual)=0
+    OR position('is_open_count_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_PRODUCT_IMAGE_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
+END;
+$policy_proof$;
 INSERT INTO public.count_user_accounts(user_id,display_name,default_role_id,status,created_by)
 VALUES ('af42183a-b41a-4024-84bf-01fa6cc921a8','QA_G16A2_R2_SUPERVISOR','063c74e2-5ca0-41ff-b617-0ae031bf2083','active','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c')
 ON CONFLICT(user_id) DO UPDATE SET display_name=EXCLUDED.display_name,default_role_id=EXCLUDED.default_role_id,status='active';

@@ -4598,6 +4598,11 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  const productImageScope=read("database/migrations/20261228041000_countflow_g16a_fix2_resume_product_image_open_session_scope_v1.sql");
  assert.match(productImageScope,/can_read_supervisor_session\(s\.id\)/);
  assert.match(productImageScope,/is_open_count_session\(s\.id\)/);
+ const d3ReadScope=read("database/migrations/20261228042000_countflow_g16a_fix2_resume_d3_open_session_storage_recount_scope_v1.sql");
+ assert.match(d3ReadScope,/ALTER POLICY count_recount_tasks_read/);
+ assert.match(d3ReadScope,/is_open_count_session\(count_recount_tasks\.session_id\)/);
+ assert.match(d3ReadScope,/can_read_supervisor_session\(e\.session_id\)/);
+ assert.match(d3ReadScope,/can_read_supervisor_session\(i\.session_id\)/);
  const rlsRuntimeProof=read("tests/g16a-fix2-resume-rls-rollback.sql");
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_SUPERVISOR_COMPLETED_HELPER_ALLOWED/);
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_OWNER_CLOSED_HELPER_DENIED/);
