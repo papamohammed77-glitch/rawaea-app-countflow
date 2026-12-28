@@ -33,6 +33,36 @@ BEGIN
     OR position('is_open_count_session' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_PRODUCT_IMAGE_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+  WHERE schemaname='public' AND tablename='count_import_batches'
+   AND policyname='count_import_read';
+ IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_IMPORT_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+  WHERE schemaname='public' AND tablename='count_pending_intakes'
+   AND policyname='count_pending_intakes_read';
+ IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_PENDING_INTAKE_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+  WHERE schemaname='public' AND tablename='count_reconciliation_lines'
+   AND policyname='count_recon_lines_read';
+ IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_RECON_LINES_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+  WHERE schemaname='public' AND tablename='count_reconciliation_runs'
+   AND policyname='count_recon_runs_read';
+ IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_RECON_RUNS_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
+ SELECT qual INTO v_qual FROM pg_policies
+  WHERE schemaname='public' AND tablename='count_session_teams'
+   AND policyname='count_session_teams_read';
+ IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+  RAISE EXCEPTION 'QA_G16A2_R2_SESSION_TEAMS_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
+ END IF;
 END;
 $policy_proof$;
 INSERT INTO public.count_user_accounts(user_id,display_name,default_role_id,status,created_by)

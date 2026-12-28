@@ -4603,6 +4603,12 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(d3ReadScope,/is_open_count_session\(count_recount_tasks\.session_id\)/);
  assert.match(d3ReadScope,/can_read_supervisor_session\(e\.session_id\)/);
  assert.match(d3ReadScope,/can_read_supervisor_session\(i\.session_id\)/);
+ const remainingSessionScope=read("database/migrations/20261228035345_countflow_g16a_fix2_resume_remaining_session_read_policies_v1.sql");
+ for(const policy of ["count_import_read","count_pending_intakes_read","count_recon_lines_read","count_recon_runs_read","count_session_teams_read"])assert.ok(remainingSessionScope.includes(policy),policy+" must be limited to open sessions");
+ assert.match(remainingSessionScope,/is_open_count_session\(count_pending_intakes\.session_id\)/);
+ assert.match(remainingSessionScope,/is_open_count_session\(count_reconciliation_lines\.session_id\)/);
+ assert.match(remainingSessionScope,/is_open_count_session\(count_reconciliation_runs\.session_id\)/);
+ assert.match(remainingSessionScope,/is_open_count_session\(count_session_teams\.session_id\)/);
  const rlsRuntimeProof=read("tests/g16a-fix2-resume-rls-rollback.sql");
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_SUPERVISOR_COMPLETED_HELPER_ALLOWED/);
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_OWNER_CLOSED_HELPER_DENIED/);
