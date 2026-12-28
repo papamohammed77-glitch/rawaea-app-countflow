@@ -4532,15 +4532,17 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
  assert.match(supervisor,/\['assigned','active','paused','done'\]/);
 });
 
-test("G16-A-FIX-2 Today includes every open project operation and keeps other supervisors read-only", () => {
+test("G16-A-FIX-2 Today includes own and unassigned open sessions only", () => {
  const supervisor=read("Countflow-supervisor.html");
- const migration=read("database/migrations/20261227231107_countflow_g16a_fix2_supervisor_project_session_read_scope_v1.sql");
+ const migration=read("database/migrations/20261228040820_countflow_g16a_fix2_resume_d3_assigned_or_unassigned_scope_v1.sql");
  assert.match(supervisor,/new Set\(\['planned','active','paused','review'\]\)/);
- assert.match(supervisor,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
+ assert.match(supervisor,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)&&\(row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)\)\)/);
  assert.match(supervisor,/todayRows=sessionRows\.filter\(x=>\['planned','active','paused','review'\]\.includes\(x\.status\)\)/);
  assert.match(supervisor,/مشرف آخر مسند/);
  assert.match(supervisor,/العملية مسندة إلى مشرف آخر/);
- assert.match(migration,/has_project_permission\(s\.project_id,'app\.supervisor\.access'\)/);
+ assert.match(migration,/s\.supervisor_member_id IS NULL/);
+  assert.match(migration,/is_assigned_session_supervisor\(s\.id\)/);
+  assert.match(migration,/s\.status IN \('planned','active','paused','review'\)/);
  assert.match(migration,/r\.role_key='supervisor'/);
  assert.match(migration,/rp\.permission_code='team\.manage'/);
  assert.match(migration,/rp\.permission_code='operation\.read'/);
