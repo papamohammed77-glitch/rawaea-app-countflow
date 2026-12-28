@@ -565,7 +565,7 @@ function renderAssignedRoster(){
   if(!grouped.has(m.id))grouped.set(m.id,{member:m,assignments:[]});
   const location=locationById.get(String(a.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
   const status=a.status==='paused'?'سجل محفوظ':statusLabel(a.status);
-  grouped.get(m.id).assignments.push({row:a,scope,status,removed,snapshotStatus:snapshot?.status||null});
+  grouped.get(m.id).assignments.push({row:a,scope,status});
  });
  const canManage=!!member?.id&&['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member.id);
  const rows=[...grouped.values()];

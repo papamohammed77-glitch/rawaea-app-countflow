@@ -1365,7 +1365,7 @@ test("Supervisor renders direct unknown count_entries in yellow/red and clears t
     });
     state.tables.count_products=[];
   });
-  await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('#todayOperations [data-open-session="00000000-0000-4000-8000-000000000141"]').click();
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
   await expect(page.locator("#unknownCountEntriesCount")).toHaveText("١");
@@ -1398,7 +1398,7 @@ test("Supervisor does not expose legacy system-private Pending intakes", async (
   await installMockOwnerImportSession(page, true, true, false, true);
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
-  await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('#todayOperations [data-open-session="00000000-0000-4000-8000-000000000141"]').click();
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
   await expect(page.locator("#pendingIntakesPanel")).toHaveCount(0);
