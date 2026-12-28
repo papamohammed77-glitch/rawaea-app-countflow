@@ -1,24 +1,21 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.6 — READ THIS FIRST before any task.
+**Version:** 3.7 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
----
+## 0. G16-A-FIX-3 — VERIFIED TECHNICAL CLOSE (2026-12-28)
 
-## 0. G16-A-FIX-2-CLOSE — LIVE STATE (2026-12-28)
-
-- **LAST LVE:** G16-A-FIX-2-CLOSE — technically CLOSED; Owner CLICK_OK remains pending.
-- **VERIFIED APP/TEST HEAD:** `ee687c6f97da677b7ad167ac4da0286e9358e69d`.
-- **SOURCE COMMIT:** `ee687c6f97da677b7ad167ac4da0286e9358e69d` — 3 files only: Supervisor UI, E2E test and restored applied migration source.
-- **E2E #1:** Today now hides other-Supervisor open operations across Today/selector/Operations; own and NULL-supervisor open scope retained.
-- **E2E #2:** post-replacement path reloads project member roster after assignments; incoming member renders with unchanged selector.
-- **MIGRATION SOURCE:** version `20261228041950` restored; 9 G16-A-FIX-2 ledger entries map to source files. Applied Staging migration was not re-run.
-- **GOLDEN QA:** PASS — rollback completed; all 13 post-rollback QA residual counts = 0.
-- **CI — Quality Gate:** `52237136166` SUCCESS; 375/375 Unit/Source; E2E 76/0/5.
-- **CI — Counter Quality:** `52237136156` SUCCESS; 375/375 Unit/Source; E2E 75/0/6.
-- **Cloudflare Pages:** success on app/test commit.
-- **REPORT:** `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md` (Arabic, under 250 lines); includes Golden QA output and CLICK_OK checklist.
-- **OWNER CLICK_OK:** NOT YET RECORDED. Do not claim physical/browser owner acceptance until checklist completed.
-- **SCOPE:** No G16-B; no table/schema changes; D1–D5, D-RLS and D-EmptyState preserved; no Admin/Items/Clients/Counter/P1/D-01–D-04 changes.
+- **LAST LVE:** G16-A-FIX-3 — implemented on `main`; Owner CLICK_OK remains pending.
+- **VERIFIED APP/TEST HEAD:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`.
+- **REMOVAL CONTRACT:** G10-FIX C5 preserved: `count_assignments` history remains `paused`; relationship snapshot becomes `removed` + `removed_at`; this is an event, not a temporary member state. The live CHECK does not allow `removed` in `count_assignments.status`.
+- **SUPERVISOR TEAM:** remove + switch only; pause/resume UI and labels removed. Removed IDs load through scoped RPC; removed members leave Team roster and are available only if no other open assignment remains.
+- **SELECTOR:** auto-select explicit/assigned/single visible operation; hidden at 0/1; shown only for multiple visible operations. Today cards stay consistent. Project scope + D3 + D-RLS open-only preserved.
+- **DB CHANGES:** 3 function-only migrations; no tables, columns, constraints or RLS policies changed. KPI remains SECURITY INVOKER; helper and removed-ID RPC are narrowly scoped and authenticated-only.
+- **GOLDEN QA:** PASS; transaction rolled back; 11 residual categories = 0.
+- **CI — Quality Gate:** #1833 / run `52351224976` SUCCESS; Unit/Source 379/379; E2E 77 passed / 0 failed / 5 skipped.
+- **CI — Counter Quality:** #1074 / run `52351225057` SUCCESS; Unit/Source 379/379; E2E 76 passed / 0 failed / 6 skipped.
+- **REPORT:** `Reports/TASK_G16A_FIX3_REPORT.md` (Arabic, under 250 lines), with Phase 0 evidence, SQL contract, QA, CI and Owner CLICK_OK list.
+- **OWNER CLICK_OK:** PENDING — do not claim manual owner/browser acceptance.
+- **SCOPE:** G16-B not implemented; no new tables/schema; no Admin/Items/Clients/Counter/P1 changes. D1–D5, D-RLS, D-EmptyState and G16-A-CI-FIX preserved.
 
 ---
 

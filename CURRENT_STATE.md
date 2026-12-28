@@ -1,40 +1,28 @@
-## 0. G16-A-FIX-2-CLOSE — VERIFIED / OWNER CLICK_OK PENDING (2026-12-28)
+## 0. G16-A-FIX-3 — VERIFIED TECHNICALLY / OWNER CLICK_OK PENDING (2026-12-28)
 
-- **LAST LVE:** G16-A-FIX-2-CLOSE — implementation, Golden QA and CI verified; owner visual acceptance remains pending.
-- **VERIFIED APP/TEST COMMIT:** `ee687c6f97da677b7ad167ac4da0286e9358e69d`.
-- **PARENT:** `9c97d0d5854e46693f698af7f7e14c9893b5e56b`; source commit contains exactly 3 files.
-- **E2E #1:** Today test now asserts other-Supervisor operation is absent from Today, selector and Operations; unassigned operation remains visible.
-- **E2E #2:** Team replacement now reloads assignment rows and member roster; incoming member card locator unchanged.
-- **MIGRATION:** restored `20261228041950_countflow_g16a_fix2_resume_member_read_own_or_unassigned_open_scope_v1`; 9 G16-A-FIX-2 ledger versions mapped to source files on main. Not re-applied.
-- **GOLDEN QA:** PASS on `rawaea-staging`; rollback completed; 13 post-rollback QA counts = 0.
-- **CI:** Quality Gate `52237136166` SUCCESS (Unit/Source 375/375; E2E 76/0/5). Counter Quality `52237136156` SUCCESS (375/375; E2E 75/0/6).
-- **REPORT:** `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md`; includes evidence and Owner CLICK_OK checklist.
-- **OWNER CLICK_OK:** PENDING — no owner visual acceptance claimed.
-
----
+- **LAST LVE:** G16-A-FIX-3; technical scope complete on `main`. Owner visual acceptance is still pending.
+- **VERIFIED APP/TEST HEAD:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`.
+- **CI:** Quality Gate #1833 / `52351224976` SUCCESS — Unit/Source 379/379; Production E2E 77 passed / 0 failed / 5 skipped. Counter Quality #1074 / `52351225057` SUCCESS — Unit/Source 379/379; Production E2E 76 passed / 0 failed / 6 skipped.
+- **REMOVAL:** Supervisor uses `count_mission_team_remove`; assignment history stays `paused` under G10-FIX C5 + live CHECK; Team snapshot is `removed` + `removed_at`. UI removes pause/resume actions and labels, filters removed member from Team, preserves membership and count entries.
+- **AVAILABILITY:** effective `count.operation.assignable` returns only when there is no other open assignment; Golden QA covers both available and still-busy cases.
+- **SELECTOR:** explicit/assigned/single operation auto-selection; hide at 0/1; visible only at multiple. Today cards consistent; project scope + D3 + open-only RLS retained.
+- **DB:** function-only migrations `20261228172017`, `20261228172220`, `20261228173533`; no table/column/constraint/RLS policy changes. KPI remains SECURITY INVOKER.
+- **GOLDEN QA:** `tests/g16a-fix3-supervisor-removal-qa-rollback.sql` PASS; ROLLBACK; 11 post-rollback categories = 0.
+- **REPORT:** `Reports/TASK_G16A_FIX3_REPORT.md`. **OWNER CLICK_OK:** PENDING.
 
 # CountFlow — CURRENT STATE
 **Updated:** 2026-12-28  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test HEAD (verified):** `ee687c6f97da677b7ad167ac4da0286e9358e69d`  
+**Last verified application/test HEAD:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
-## 0. G16-A-FIX-2 — CLOSED TECHNICALLY / OWNER CLICK_OK PENDING
-
-- **LAST LVE:** `G16-A-FIX-2-CLOSE`; technical changes and evidence are complete.
-- **Verified code/test HEAD:** `ee687c6f97da677b7ad167ac4da0286e9358e69d`; source commit parent `9c97d0d5854e46693f698af7f7e14c9893b5e56b`.
-- **E2E #1 / D3:** corrected the stale expectation; foreign-Supervisor operation is explicitly absent from Today, selector and Operations, while NULL-supervisor open operation remains visible.
-- **E2E #2 / Team switch:** after replace, application reloads assignments and then project members; new member card renders without changing its locator.
-- **Migration:** `20261228041950...` source restored from applied Staging definition/ledger statement and committed; not re-applied. All 9 G16-A-FIX-2 versions have matching version/name source paths.
-- **Golden QA:** full rollback script PASS; post-rollback counts for sessions/accounts/members/products/expected/entries/images/costs/exports/assignments/devices/presence/audit are all 0.
-- **Quality Gate:** run `52237136166` SUCCESS; Unit/Source 375/375; E2E 76 passed / 0 failed / 5 skipped.
-- **Counter Quality:** run `52237136156` SUCCESS; Unit/Source 375/375; E2E 75 passed / 0 failed / 6 skipped.
-- **QA rows:** 0. No G16-B, new tables, schema changes, or out-of-scope app changes.
-- **Owner acceptance:** manual CLICK_OK is still pending. Checklist: `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md`.
-
-
 ---
+
+## Historical baseline — G16-A-FIX-2-CLOSE (superseded by G16-A-FIX-3)
+- G16-A-FIX-2 implementation and its own CI/Golden QA remain documented in `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md`.
+- G16-A-FIX-3 is the latest implementation state. Its CI runs #1833 and #1074 supersede all older run results for current acceptance.
+- Owner CLICK_OK remains a manual, outstanding acceptance step.
 
 ## Historical baseline — G14-FIX (2026-12-27; superseded by G15)
 - G14 added Counter Add/Edit/Replace/Remove parity between Operations Edit and Users modal, using the shared atomic all-location replacement RPC and history-compatible replacement filtering.
@@ -46,7 +34,7 @@
 - Its current implementation findings are now superseded by G12-FIX; historical G10 invariants remain authoritative.
 ## Historical baseline — G10-FIX (2026-12-25; superseded for G12 account/access facts)
 - **BASELINE LVE:** G10-FIX — System Fixes (release RPC, global assignment guards, import dedup, entry audit, removed semantics, migration source sync).
-- **NEXT STEP AT G10 BASELINE:** Owner review / CLICK_OK after considering the two remaining browser-suite failures below.
+- **NEXT STEP AT G10 BASELINE (HISTORICAL):** At that point two browser-suite failures were still open. They were later diagnosed/fixed by subsequent G16 work; they are not the current CI state. Latest G16-A-FIX-3 runs #1833 and #1074 are SUCCESS.
 - **Report:** `Reports/TASK_G10_FIX_SYSTEM_REPORT.md`.
 - **C1 — PASS:** Admin now calls `count_release_member_from_project_operations(p_project_id,p_member_id)` directly. Edge v18 was not changed. Direct release preserves account + project-membership state, pauses assignment history, marks relationship snapshot removed, returns effective availability and audits the event.
 - **C2 — PASS:** global open-operation exclusion is enforced by the assignment RLS helper + BEFORE assignment trigger, the direct Supervisor session-update trigger, and the Recount assignment RPC locks. Auth identity rows are serialized with `FOR UPDATE`. This intentionally replaces the proposed global `member_id` partial unique index: it would break legitimate multi-location slices within the same operation and count `paused` as occupied.
