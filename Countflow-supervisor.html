@@ -37,7 +37,7 @@ window.CF_SUPABASE_READY=(async function(){
 <section id="login" class="panel login"><h2>دخول مشرف الجرد</h2><div class="field"><label>البريد الإلكتروني</label><input id="email" type="email" autocomplete="username"></div><div class="field"><label>كلمة المرور</label><input id="password" type="password" autocomplete="current-password"></div><button class="primary" id="loginBtn" style="width:100%">تسجيل الدخول</button><button id="loginLogoutBtn" type="button" class="soft" style="display:none;width:100%;margin-top:8px">تبديل الحساب / تسجيل الخروج</button><p class="muted" id="loginError" role="alert" aria-live="assertive"></p></section>
 <!-- Developer architecture: project identity is the security boundary; a session becomes active only after explicit selection. -->
  <section id="app" class="hidden">
-<div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">لا توجد عملية محددة</option></select></div></div>
+<div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" hidden style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">لا توجد عملية محددة</option></select></div></div>
 
 <div class="tabs nav-tabs" role="tablist" aria-label="أقسام مشرف الجرد" aria-orientation="horizontal"><button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> اليوم</button><button id="tabBtn-operations" data-tab="operations" role="tab" aria-selected="false" aria-controls="tab-operations" tabindex="-1"><i class="fa-solid fa-list-check" aria-hidden="true"></i> العمليات</button><button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1"><i class="fa-solid fa-people-group" aria-hidden="true"></i> الفريق</button><button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> مؤشرات الأداء</button></div>
 <div id="tab-today" role="tabpanel" aria-labelledby="tabBtn-today" tabindex="0">
@@ -220,7 +220,7 @@ async function loadProjects(preferredProjectId=null){
   setSupervisorNoMembershipView(true);
   projects=[];project=null;member=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];locationRows=[];
   $('projectSelect').innerHTML='<option value="">لا يوجد تكليف نشط</option>';$('projectSelect').value='';$('projectSelect').disabled=true;
-  $('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').disabled=true;
+  $('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').disabled=true;
   $('projectTitle').textContent='لا توجد مهام مسندة إليك حالياً';$('projectCode').textContent='';
   $('operationCount').textContent='0';$('todayCount').textContent='0';$('activeMembers').textContent='0';$('productTotal').textContent='0';$('locationTotal').textContent='0';
   $('assignmentList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';$('membersList').innerHTML='<div class="heat-empty">لا توجد مهام مسندة إليك حالياً.</div>';
@@ -233,7 +233,7 @@ async function loadProjects(preferredProjectId=null){
  if(!projects.length){
   setSupervisorNoMembershipView(true);
   project=null;member=null;session=null;sessionRows=[];projectMembers=[];assignmentRows=[];countCapableMembers=[];locationRows=[];
-  $('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').disabled=true;
+  $('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').disabled=true;
   $('projectTitle').textContent='لا توجد مهام مسندة إليك حالياً';$('projectCode').textContent='';
   $('operationCount').textContent='0';$('todayCount').textContent='0';$('activeMembers').textContent='0';$('productTotal').textContent='0';$('locationTotal').textContent='0';
   renderOperationLists();renderSelectedOperationSummary();renderHeatmap(null);await loadSupervisorTab('today');await Promise.all([loadKpis(),loadAlerts()]);await subscribe();return;
@@ -709,7 +709,7 @@ function renderOperationLists(){
  const filtered=sessionRows.filter(x=>(status==='all'||x.status===status)&&(!term||[x.name,x.operation_code,x.operation_type,locationRows.find(l=>l.id===(x.site_location_id||x.branch_location_id))?.name].some(v=>String(v||'').toLowerCase().includes(term))));
  $('operationCount').textContent=String(filtered.length);$('operationsList').innerHTML=filtered.map(row=>renderOperationCard(row,false)).join('')||(sessionRows.length?'<div class="heat-empty">لا توجد عمليات مطابقة.</div>':'<div class="heat-empty">لا توجد عمليات متاحة في هذا المشروع حالياً.</div>');renderSelectedOperationSummary();
 }
-// Preserve the chosen operation on refresh; never infer or auto-select a session.
+// Preserve an explicit choice; otherwise prefer this Supervisor's operation, then a single NULL-supervisor operation.
  async function selectSession(sessionId){
  const next=sessionRows.find(x=>x.id===sessionId);if(!next)return;
  const sourceTab=activeSupervisorTab();
@@ -720,7 +720,7 @@ function renderOperationLists(){
 }
 async function loadSessions(){
  if(!project||!member?.id){
-  sessionRows=[];session=null;$('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').disabled=true;
+  sessionRows=[];session=null;$('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').disabled=true;
   renderOperationLists();renderAssignmentLocationOptions();return;
  }
  try{
@@ -731,8 +731,14 @@ async function loadSessions(){
   sessionRows=projectSessions.filter(row=>openStatuses.has(row.status)&&(row.supervisor_member_id==null||String(row.supervisor_member_id)===String(member.id)));
   sessionRows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
  }catch(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
- session=sessionRows.find(x=>x.id===session?.id)||null;
- $('monitorSessionSelect').innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+(x.supervisor_member_id==null?' · بدون مشرف':'')+'</option>').join('');$('monitorSessionSelect').value=session?.id||'';
+ const previousSelection=sessionRows.find(x=>x.id===session?.id)||null;
+ const assignedSelection=sessionRows.find(x=>String(x.supervisor_member_id||'')===String(member.id));
+ session=previousSelection||assignedSelection||(sessionRows.length===1?sessionRows[0]:null);
+ const selector=$('monitorSessionSelect');
+ selector.innerHTML='<option value="">اختر عملية</option>'+sessionRows.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+' · '+esc(statusLabel(x.status))+(x.supervisor_member_id==null?' · بدون مشرف':'')+'</option>').join('');
+ selector.value=session?.id||'';
+ selector.hidden=sessionRows.length<=1;
+ selector.disabled=sessionRows.length<=1;
  if(!$('monitorSessionSelect').dataset.bound){$('monitorSessionSelect').addEventListener('change',e=>{if(e.target.value)selectSession(e.target.value);else{session=null;$('assignLocation').value='';renderAssignmentLocationOptions();renderOperationLists();loadSupervisorTab()}});$('monitorSessionSelect').dataset.bound='1'}
  renderOperationLists();renderAssignmentLocationOptions();
 }async function loadSessionCounterMembers(sessionId){
