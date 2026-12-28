@@ -4,22 +4,22 @@
 
 ---
 
-## 0. G16-A-FIX-2 — RECOVERY LIVE STATE (2026-12-28)
-- **LAST LVE:** G16-A-FIX-2 — partial implementation recovered; NOT closed.
-- **LAST KNOWN-GOOD APP/TEST HEAD:** `24a14b7ec1d0e75e4b6778732d13a858eaae0351`; known baseline docs commit `9dee3aaf25f391b0f60e1c58c19e71d2e2b749c0`.
-- **CURRENT MAIN HEAD AT DIAGNOSIS:** `7206bb7379ea3660706ab553f2938c04bf1e4c48`; 15 commits after `24a14b7` (14 G16-A-FIX-2 + baseline docs).
-- **CI:** Quality Gate `52188026678` FAIL; Counter Quality `52188026680` FAIL. Each: 369/375 PASS, 6 FAIL, 0 SKIP. Browser E2E skipped.
-- **TODAY:** open project sessions loaded; selected session feeds live/KPI/Heatmap. E2E not verified.
-- **LEDGER:** read-only existing RPC, 11 columns, 3-second polling. E2E skipped.
-- **TEAM:** pause/resume/remove/switch controls exist with strict assigned-Supervisor UI check. E2E skipped.
-- **UI:** em dash for missing denominator; KPI counts and Supervisor labels present; source assertions still fail.
-- **RLS CONFLICT:** deployed `can_read_supervisor_session` has no status condition despite “open operations” migration comment. It flows through `count_sessions_read` and other RLS policies. Staging currently has only one planned session; closed-session impact not live-reproduced. Write helper remains strict.
-- **MIGRATION:** applied body matches repo function; ledger version `20261227231107` differs from filename `20261228010000`.
-- **QA:** QA_G16A2 counts = 0. Golden QA execution UNKNOWN; audit assertion uses other-project ID `...0040`, not generated target-project `v_new_member`.
-- **REPORT:** `Reports/G16A_FIX2_RECOVERY_DIAGNOSIS.md` · Phase 0 `Reports/G16A_FIX2_PHASE0_DIAGNOSIS.md`.
-- **NEXT STEP:** resolve RLS status boundary + six assertions + QA audit ID + migration version, then rerun both CI/E2E workflows. No automatic rollback.
-- **OWNER CLICK_OK / physical device:** NOT RUN.
+## 0. G16-A-FIX-2-RESUME-REPORT — LIVE STATE (2026-12-28)
+
+- **LAST LVE:** G16-A-FIX-2-RESUME-REPORT — docs-only evidence handoff; implementation remains OPEN, NOT CLOSED.
+- **LAST VERIFIED APP/TEST HEAD:** `e17caf9002f650e07aa7c964e5ec7769b0904689`.
+- **LATEST DOCS COMMIT BEFORE THIS REPORT:** `574278767ce1d9541f8031e60de0576fb0530785`; existing state text still referred to older `7206bb7`.
+- **CI on verified app/test HEAD:** Quality Gate `52223156736` FAILURE; Counter Quality `52223156631` FAILURE. Both Unit/Source 375/375 PASS; Quality E2E 74/2/5; Counter E2E 73/2/6 (pass/fail/skip).
+- **E2E findings:** Today test expects a foreign-supervisor operation visible (contrary to D3); Team switch test cannot locate the incoming member card. Both workflows FAIL.
+- **D-RLS/D3:** source/policy scope is own-assigned or NULL-supervisor OPEN only; direct probe passed on the one real planned session. Staging has no active/completed rows for live proof.
+- **GOLDEN QA:** UNKNOWN — no verified execution log; not rerun in this docs-only task. Live cleanup SELECT found 0 in all checked QA_G16A2 classes.
+- **MIGRATION SOURCE GAP:** 8 G16A migrations have source files matching ledger versions. Staging also registers `20261228041950_countflow_g16a_fix2_resume_member_read_own_or_unassigned_open_scope_v1`; its source file is missing on main.
+- **REPORT:** `Reports/TASK_G16A_FIX2_RESUME_REPORT.md` — verdict **NEEDS_FIXES**.
+- **NEXT STEP:** Owner decision to authorize E2E fixes, missing migration-source restoration (without reapplying it), CI rerun and Golden QA evidence. **Owner CLICK_OK NOT READY.**
+- **QA policy:** no app/test/DB changes or new QA in this docs-only report task.
 ---
+
+
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

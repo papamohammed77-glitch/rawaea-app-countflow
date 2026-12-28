@@ -1,8 +1,23 @@
+## 0. G16-A-FIX-2-RESUME-REPORT — DOCS-ONLY HANDOFF (2026-12-28)
+
+- **LAST LVE:** G16-A-FIX-2-RESUME-REPORT (docs only). Implementation task remains OPEN; not marked CLOSED.
+- **LAST COMMIT (verified app/test HEAD at evidence cut):** `e17caf9002f650e07aa7c964e5ec7769b0904689` — test contract aligned with D3.
+- **MAIN HEAD at evidence cut:** `e17caf9002f650e07aa7c964e5ec7769b0904689`; this change is docs-only.
+- **LATEST DOCS BEFORE THIS REPORT:** `574278767ce1d9541f8031e60de0576fb0530785`.
+- **CI at app/test HEAD:** Quality Gate `52223156736` FAILURE; Counter Quality `52223156631` FAILURE. Each Unit/Source 375/375; Quality E2E 74/2/5; Counter E2E 73/2/6 (pass/fail/skip).
+- **D-RLS/D3:** source/policy scope checked; read-only live query passed on existing planned operation. No active/completed sessions exist for live proof.
+- **GOLDEN QA:** UNKNOWN (no verified execution log). Live cleanup SELECT: all checked QA_G16A2 categories = 0.
+- **MIGRATION GAP:** Staging registers `20261228041950_countflow_g16a_fix2_resume_member_read_own_or_unassigned_open_scope_v1`; its SQL file is absent on main.
+- **NEXT STEP:** Owner decision for a separate fixes/QA task; reconcile two E2E failures and migration source, then rerun CI and capture Golden QA. CLICK_OK NOT READY.
+- **REPORT:** `Reports/TASK_G16A_FIX2_RESUME_REPORT.md` — verdict `NEEDS_FIXES`.
+
+---
+
 # CountFlow — CURRENT STATE
 **Updated:** 2026-12-28  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test commit at diagnosis:** `7206bb7379ea3660706ab553f2938c04bf1e4c48`  
+**Last application/test HEAD (verified):** `e17caf9002f650e07aa7c964e5ec7769b0904689`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
 ## 0. G16-A-FIX-2 — RECOVERY DIAGNOSIS (PARTIAL / CI FAIL)
