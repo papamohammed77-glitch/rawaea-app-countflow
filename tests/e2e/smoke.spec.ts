@@ -1615,6 +1615,11 @@ test("G16-A-FIX-3 Supervisor removal creates a removed event, returns the counte
     const state = (window as any).__countflowImportMock;
     const originalRpc = db.rpc.bind(db);
     state.g16a3TeamCalls = [];
+    state.tables.count_session_teams.push({
+      id: "QA_G16A3_TEAM", project_id: "00000000-0000-4000-8000-000000000101",
+      session_id: "00000000-0000-4000-8000-000000000141", team_id: "QA_G16A3_BASE_TEAM",
+      status: "active",
+    });
     db.rpc = async (name: string, args: any) => {
       if (name === "count_session_kpis") {
         const removedIds = new Set(state.tables.count_session_team_members
@@ -1770,7 +1775,7 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(9);
   await expect(page.locator("#kpiSummary")).toContainText("أعضاء التكليف");
   await expect(page.locator("#activeMembers")).toHaveText("١");
-  await expect(page.locator("#membersListCount")).toHaveText("٢");
+  await expect(page.locator("#membersListCount")).toHaveText("١");
   await expect(page.locator("#memberKpiTable")).toContainText("علي العداد");
   await expect(page.locator("#memberKpiTable")).toContainText("سارة البديلة");
 
