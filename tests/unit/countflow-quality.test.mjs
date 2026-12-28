@@ -4575,7 +4575,7 @@ test("G16-A-FIX-3 Supervisor removal hides removed roster rows and exposes only 
  assert.match(rotation,/count_ensure_membership_and_replace_counter/);
  assert.doesNotMatch(rotation,/count_rotate_session_member|pause|resume/i);
  assert.ok(supervisor.includes("String(session.supervisor_member_id||'')===String(member.id)"));
- assert.match(supervisor,/assignmentSnapshotRows=assignmentIds\.length\?await fetchAllRows\('count_session_team_members'/);
+ assert.match(supervisor,/sb\.rpc\('count_mission_team_removed_assignment_ids'/);\n assert.match(supervisor,/removedAssignmentIds\.has\(String\(row\.id\)\)/);
 });
 
 test("G16-A-FIX-3 selector prefers assigned operation and hides at zero/one visible operation", () => {
@@ -6768,4 +6768,13 @@ test("G16-A-FIX-3 active-member KPI uses a scoped helper so Supervisor RLS canno
  assert.match(migration,/GRANT EXECUTE ON FUNCTION counting_private\.count_session_active_members_impl\(uuid\) TO authenticated/);
  assert.match(migration,/count_session_kpis/);
  assert.match(migration,/KPI_SHOULD_REMAIN_SECURITY_INVOKER/);
+});
+
+test("G16-A-FIX-3 removed-assignment ID RPC is narrowly scoped to readable sessions", () => {
+ const migration=read("database/migrations/20261228173533_countflow_g16a_fix3_removed_assignment_ids_read_rpc_v1.sql");
+ assert.match(migration,/can_read_supervisor_session\(p_session_id\)/);
+ assert.match(migration,/snapshot\.status='removed'/);
+ assert.match(migration,/snapshot\.assignment_id IS NOT NULL/);
+ assert.match(migration,/REVOKE ALL ON FUNCTION public\.count_mission_team_removed_assignment_ids/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_mission_team_removed_assignment_ids\(uuid\) TO authenticated/);
 });

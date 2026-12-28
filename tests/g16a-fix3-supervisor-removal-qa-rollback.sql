@@ -88,6 +88,18 @@ SELECT set_config('request.jwt.claim.sub','8a4ed15b-f947-438e-8679-08a4a9874b96'
 SELECT set_config('request.jwt.claims','{"sub":"8a4ed15b-f947-438e-8679-08a4a9874b96","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+DO $removed_ids_rls_test$
+DECLARE v_visible integer;
+BEGIN
+ SELECT count(*) INTO v_visible
+ FROM public.count_mission_team_removed_assignment_ids('b3600000-0000-4000-8000-000000000001')
+ WHERE assignment_id='b3600000-0000-4000-8000-000000000044';
+ IF v_visible<>1 THEN
+  RAISE EXCEPTION 'QA_G16A3_SUPERVISOR_CANNOT_READ_REMOVED_ASSIGNMENT_ID: %',v_visible;
+ END IF;
+END;
+$removed_ids_rls_test$;
+
 -- The RPC runs as Supervisor; switch back to migration owner for direct snapshot verification.
 -- JWT claims remain the Supervisor so protected RPC authorization remains representative.
 RESET ROLE;

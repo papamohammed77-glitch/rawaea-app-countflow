@@ -438,6 +438,15 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       from: (table: string) => makeQuery(table),
       rpc: async (name: string, args: any) => {
         state.rpcCalls.push({ name, args: args ? { ...args } : {}, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null, sessionId: args?.p_session_id || null, memberId: args?.p_member_id || null, action: args?.p_action || null });
+        if (name === "count_mission_team_removed_assignment_ids") {
+          const sessionTeamIds = new Set(state.tables.count_session_teams
+            .filter((team: any) => team.session_id === args?.p_session_id)
+            .map((team: any) => team.id));
+          const removedRows = state.tables.count_session_team_members.filter((snapshot: any) =>
+            sessionTeamIds.has(snapshot.session_team_id)
+            && snapshot.status === "removed" && snapshot.assignment_id);
+          return { data: [...new Map(removedRows.map((row: any) => [row.assignment_id, { assignment_id: row.assignment_id }])).values()], error: null };
+        }
         if (name === "count_mission_team_candidates") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args?.p_session_id);
           if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };
@@ -463,7 +472,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               assignment.session_id === session.id && assignment.project_id === session.project_id
               && memberIds.has(assignment.member_id)
               && (["assigned", "active", "done"].includes(assignment.status)
-                || (assignment.status === "paused" && assignment.location_id != null)));
+                || (assignment.status === "paused" && assignment.location_id != null
+                  && !state.tables.count_session_team_members.some((snapshot: any) =>
+                    snapshot.assignment_id === assignment.id && snapshot.status === "removed"))));
             if (currentSessionHistory) return false;
             const busyInAnyOpenOperation = state.tables.count_assignments.some((assignment: any) => {
               if (!memberIds.has(assignment.member_id) || !["assigned", "active"].includes(assignment.status)) return false;
