@@ -12,7 +12,6 @@
 - **OWNER CLICK_OK:** PENDING — no owner visual acceptance claimed.
 
 ---
----
 
 # CountFlow — CURRENT STATE
 **Updated:** 2026-12-28  
