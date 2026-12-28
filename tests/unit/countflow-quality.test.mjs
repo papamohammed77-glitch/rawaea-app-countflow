@@ -4609,6 +4609,10 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(remainingSessionScope,/is_open_count_session\(count_reconciliation_lines\.session_id\)/);
  assert.match(remainingSessionScope,/is_open_count_session\(count_reconciliation_runs\.session_id\)/);
  assert.match(remainingSessionScope,/is_open_count_session\(count_session_teams\.session_id\)/);
+ const memberReadScope=read("database/migrations/20261228035649_countflow_g16a_fix2_resume_member_read_open_session_scope_v1.sql");
+ assert.match(memberReadScope,/s\.status IN \('planned','active','paused','review'\)/);
+ assert.match(memberReadScope,/supervisor_member\.id=p_target_member_id/);
+ assert.match(memberReadScope,/s\.supervisor_member_id=supervisor_member\.id/);
  const rlsRuntimeProof=read("tests/g16a-fix2-resume-rls-rollback.sql");
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_SUPERVISOR_COMPLETED_HELPER_ALLOWED/);
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_OWNER_CLOSED_HELPER_DENIED/);
