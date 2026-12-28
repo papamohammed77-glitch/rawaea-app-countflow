@@ -4595,10 +4595,10 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(openOnlyMigration,/NOT counting_private\.is_supervisor/);
  assert.match(openOnlyMigration,/ALTER POLICY count_audit_read/);
  assert.match(openOnlyMigration,/ALTER POLICY count_evidence_read/);
- const productImageScope=read("database/migrations/20261228041000_countflow_g16a_fix2_resume_product_image_open_session_scope_v1.sql");
+ const productImageScope=read("database/migrations/20261228034905_countflow_g16a_fix2_resume_product_image_open_session_scope_v1.sql");
  assert.match(productImageScope,/can_read_supervisor_session\(s\.id\)/);
  assert.match(productImageScope,/is_open_count_session\(s\.id\)/);
- const d3ReadScope=read("database/migrations/20261228042000_countflow_g16a_fix2_resume_d3_open_session_storage_recount_scope_v1.sql");
+ const d3ReadScope=read("database/migrations/20261228035100_countflow_g16a_fix2_resume_d3_open_session_storage_recount_scope_v1.sql");
  assert.match(d3ReadScope,/ALTER POLICY count_recount_tasks_read/);
  assert.match(d3ReadScope,/is_open_count_session\(count_recount_tasks\.session_id\)/);
  assert.match(d3ReadScope,/can_read_supervisor_session\(e\.session_id\)/);
