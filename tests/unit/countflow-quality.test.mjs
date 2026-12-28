@@ -4534,7 +4534,7 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
 
 test("G16-A-FIX-2 Today includes every open project operation and keeps other supervisors read-only", () => {
  const supervisor=read("Countflow-supervisor.html");
- const migration=read("database/migrations/20261228010000_countflow_g16a_fix2_supervisor_project_session_read_scope_v1.sql");
+ const migration=read("database/migrations/20261227231107_countflow_g16a_fix2_supervisor_project_session_read_scope_v1.sql");
  assert.match(supervisor,/new Set\(\['planned','active','paused','review'\]\)/);
  assert.match(supervisor,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
  assert.match(supervisor,/todayRows=sessionRows\.filter\(x=>\['planned','active','paused','review'\]\.includes\(x\.status\)\)/);
