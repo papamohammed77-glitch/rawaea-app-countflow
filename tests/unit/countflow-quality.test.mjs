@@ -4562,19 +4562,38 @@ test("G16-A-FIX-2 Supervisor live ledger reuses read RPC and polls within five s
  assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function loadSupervisorVarianceLedger"),supervisor.indexOf("async function loadMembers")),/\.update\(|\.delete\(|exportTo/);
 });
 
-test("G16-A-FIX-2 assigned Supervisor can manage only own session team rows", () => {
+test("G16-A-FIX-3 Supervisor removal hides removed roster rows and exposes only remove/switch", () => {
  const supervisor=read("Countflow-supervisor.html");
- assert.match(supervisor,/data-team-pause/);
- assert.match(supervisor,/data-team-resume/);
+ assert.doesNotMatch(supervisor,/data-team-pause|data-team-resume|data-resume-assignment|pauseOnly|إيقاف مؤقت|استئناف|إراحة/);
  assert.match(supervisor,/data-team-switch/);
  assert.match(supervisor,/data-team-remove/);
  assert.match(supervisor,/sb\.rpc\('count_mission_team_remove'/);
- assert.match(supervisor,/sb\.rpc\('count_rotate_session_member'/);
- assert.match(supervisor,/sb\.rpc\('count_ensure_membership_and_replace_counter'/);
- assert.match(supervisor,/String\(session\.supervisor_member_id\|\|'\'\)===String\(member\.id\)/);
+ assert.match(supervisor,/!assignmentSnapshotRows\.some\(snapshot=>snapshot\.assignment_id===row\.id&&snapshot\.status==='removed'\)/);
+ assert.match(supervisor,/x\.status==='paused'\?'سجل محفوظ'/);
+ const rotation=supervisor.slice(supervisor.indexOf("async function runRotation"),supervisor.indexOf("async function loadProducts"));
+ assert.match(rotation,/count_ensure_membership_and_replace_counter/);
+ assert.doesNotMatch(rotation,/count_rotate_session_member|pause|resume/i);
+ assert.ok(supervisor.includes("String(session.supervisor_member_id||'')===String(member.id)"));
  assert.match(supervisor,/assignmentSnapshotRows=assignmentIds\.length\?await fetchAllRows\('count_session_team_members'/);
 });
 
+test("G16-A-FIX-3 selector prefers assigned operation and hides at zero/one visible operation", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ assert.match(supervisor,/previousSelection=sessionRows\.find/);
+ assert.match(supervisor,/assignedSelection=sessionRows\.find\(x=>String\(x\.supervisor_member_id\|\|''\)===String\(member\.id\)\)/);
+ assert.match(supervisor,/sessionRows\.length===1\?sessionRows\[0\]:null/);
+ assert.match(supervisor,/selector\.hidden=sessionRows\.length<=1/);
+ assert.match(supervisor,/supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+});
+
+test("G16-A-FIX-3 migration excludes removed snapshots from candidates and active member KPIs without schema changes", () => {
+ const migration=read("database/migrations/20261228165400_countflow_g16a_fix3_removed_assignment_effects_v1.sql");
+ assert.match(migration,/count_mission_team_candidates_impl/);
+ assert.match(migration,/count_session_team_members removed_snapshot/);
+ assert.match(migration,/removed_snapshot\.status='removed'/);
+ assert.match(migration,/count_session_kpis/);
+ assert.doesNotMatch(migration,/ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+POLICY/i);
+});
 test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when baseline is absent", () => {
  const supervisor=read("Countflow-supervisor.html");
  assert.match(supervisor,/coverage=total>0\?done\/total\*100:[\s\S]*?:null/);

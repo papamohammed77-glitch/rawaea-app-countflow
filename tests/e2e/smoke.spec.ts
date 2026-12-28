@@ -1220,7 +1220,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             if (name === "count_session_kpis") return { data: {
               expected_positions: 20, counted_positions: 8, total_products: 15,
               counted_products: 7, counted_locations: 1, count_events: 12,
-              events_today: 12, events_last_minute: 2, online_members: 1, active_members: 2, members_with_activity: 1,
+              events_today: 12, events_last_minute: 2, online_members: 1, active_members: 1, members_with_activity: 1,
             }, error: null };
             if (name === "count_operation_member_kpis") return { data: [
               { member_id: primary.id, display_name: primary.display_name, username: primary.username,
@@ -1479,11 +1479,14 @@ test("G16-A Supervisor Today includes unassigned sessions and manually refreshes
   await expect(unassignedCard).toContainText("بدون مشرف");
   // D3 contract: another Supervisor's open operation is excluded from every Supervisor surface.
   await expect(otherSupervisorCard).toHaveCount(0);
+  await expect(page.locator("#monitorSessionSelect")).toBeVisible();
+  await expect(page.locator("#monitorSessionSelect")).toHaveValue("00000000-0000-4000-8000-000000000141");
   await expect(page.locator('#monitorSessionSelect option[value="QA_G16A2_PLANNED_OTHER_SUPERVISOR"]')).toHaveCount(0);
   await page.locator('[data-tab="operations"]').click();
   await expect(page.locator('#operationsList [data-open-session="QA_G16A2_PLANNED_OTHER_SUPERVISOR"]')).toHaveCount(0);
   await page.locator('[data-tab="today"]').click();
   await unassignedCard.click();
+  await expect(page.locator("#monitorSessionSelect")).toHaveValue("QA_G16A2_PLANNED_NULL_SUPERVISOR");
 
   await expect(page.locator("#tab-today")).toBeVisible();
   await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
@@ -1508,6 +1511,24 @@ test("G16-A Supervisor Today includes unassigned sessions and manually refreshes
   await expect(heatmapCard).toBeVisible();
   await expect(heatmapCard).toHaveAttribute("role", "button");
   await expect(heatmapCard).toHaveAttribute("tabindex", "0");
+});
+
+test("G16-A-FIX-3 auto-selects and hides the selector for one NULL-supervisor operation", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    state.tables.count_sessions[0].supervisor_member_id = null;
+  });
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#monitorSessionSelect")).toBeHidden();
+  await expect(page.locator("#monitorSessionSelect")).toHaveValue("00000000-0000-4000-8000-000000000141");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
+  const todayCard = page.locator('#todayOperations [data-open-session="00000000-0000-4000-8000-000000000141"]');
+  await expect(todayCard).toBeVisible();
+  await todayCard.click();
+  await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
+  await expect(page.locator("#monitorSessionSelect")).toBeHidden();
 });
 
 test("G16-A-FIX-2 Supervisor Operations opens a read-only live variance ledger and polls", async ({ page }) => {
@@ -1572,7 +1593,7 @@ test("G16-A-FIX-2 Supervisor Operations opens a read-only live variance ledger a
   expect(calls.every((call: any) => call.args.p_limit === 500)).toBe(true);
 });
 
-test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove and switch actions", async ({ page }) => {
+test("G16-A-FIX-3 Supervisor removal creates a removed event, returns the counter to available, and exposes only remove/switch", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200, contentType: "application/javascript",
@@ -1582,11 +1603,15 @@ test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove a
     const db = (window as any).__countflowMockDb;
     const state = (window as any).__countflowImportMock;
     const originalRpc = db.rpc.bind(db);
-    state.g16a2TeamCalls = [];
+    state.g16a3TeamCalls = [];
     db.rpc = async (name: string, args: any) => {
       if (name === "count_session_kpis") {
+        const removedIds = new Set(state.tables.count_session_team_members
+          .filter((row: any) => row.status === "removed").map((row: any) => row.assignment_id));
         const assignments = state.tables.count_assignments.filter((row: any) =>
-          row.session_id === args.p_session_id && ["assigned", "active", "paused", "done"].includes(row.status));
+          row.session_id === args.p_session_id
+          && ["assigned", "active", "paused", "done"].includes(row.status)
+          && !removedIds.has(row.id));
         return { data: {
           session_id: args.p_session_id, active_members: new Set(assignments.map((row: any) => row.member_id)).size,
           expected_positions: 20, counted_positions: 8, total_products: 15,
@@ -1594,30 +1619,18 @@ test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove a
           events_today: 12, events_last_minute: 2, online_members: 1, members_with_activity: 1,
         }, error: null };
       }
-      if (name === "count_rotate_session_member") {
-        state.g16a2TeamCalls.push({ name, args });
-        const row = state.tables.count_assignments.find((item: any) =>
-          item.session_id === args.p_session_id && item.member_id === args.p_member_id
-          && (item.location_id || null) === (args.p_location_id || null));
-        if (row && args.p_action === "pause") row.status = "paused";
-        if (row && args.p_action === "resume") row.status = "assigned";
-        const snapshot = state.tables.count_session_team_members.find((item: any) => item.assignment_id === row?.id);
-        if (snapshot && args.p_action === "pause") snapshot.status = "paused";
-        if (snapshot && args.p_action === "resume") snapshot.status = "assigned";
-        return { data: { action: args.p_action, count_history_preserved: true }, error: null };
-      }
       if (name === "count_mission_team_remove") {
-        state.g16a2TeamCalls.push({ name, args });
+        state.g16a3TeamCalls.push({ name, args });
         const rows = state.tables.count_assignments.filter((item: any) =>
           item.session_id === args.p_session_id && item.member_id === args.p_member_id
           && ["assigned", "active"].includes(item.status));
         for (const row of rows) {
-          row.status = "paused";
+          row.status = "paused"; // Keep immutable history; the relationship removal event is the team snapshot.
           let snapshot = state.tables.count_session_team_members.find((item: any) => item.assignment_id === row.id);
           if (!snapshot) {
             snapshot = {
-              id: "QA_G16A2_REMOVED_SNAPSHOT_" + row.id,
-              project_id: row.project_id, session_team_id: "QA_G16A2_TEAM",
+              id: "QA_G16A3_REMOVED_SNAPSHOT_" + row.id,
+              project_id: row.project_id, session_team_id: "QA_G16A3_TEAM",
               member_id: row.member_id, assignment_id: row.id,
               assignment_origin: "preexisting", status: "removed", removed_at: new Date().toISOString(),
             };
@@ -1628,7 +1641,8 @@ test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove a
         }
         state.rpcCalls.push({ name, args });
         return { data: { session_id: args.p_session_id, member_id: args.p_member_id,
-          removed_assignments: rows.length, assignment_status: "paused", count_entries_preserved: true }, error: null };
+          removed_assignments: rows.length, assignment_status: "paused",
+          team_member_status: "removed", count_entries_preserved: true }, error: null };
       }
       return originalRpc(name, args);
     };
@@ -1640,14 +1654,12 @@ test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove a
   await page.locator('[data-tab="team"]').click();
   const primaryCard = page.locator('#membersList [data-assigned-member="00000000-0000-4000-8000-000000000192"]');
   await expect(primaryCard).toBeVisible();
-  await expect(primaryCard.locator("[data-team-pause]")).toBeVisible();
+  await expect(primaryCard.locator("[data-team-pause]")).toHaveCount(0);
+  await expect(primaryCard.locator("[data-team-resume]")).toHaveCount(0);
   await expect(primaryCard.locator("[data-team-switch]")).toBeVisible();
   await expect(primaryCard.locator("[data-team-remove]")).toBeVisible();
-
-  await primaryCard.locator("[data-team-pause]").click();
-  await expect(page.locator('#membersList [data-team-resume]')).toBeVisible();
-  await page.locator('#membersList [data-team-resume]').click();
-  await expect(page.locator('#membersList [data-team-pause]')).toBeVisible();
+  await expect(page.locator("#pauseOnly")).toHaveCount(0);
+  await expect(page.locator("#membersList")).not.toContainText(/موقوف مؤقت|إيقاف مؤقت|استئناف|إراحة/);
 
   await page.locator('#membersList [data-team-switch]').click();
   await expect(page.locator("#rotationModal")).toBeVisible();
@@ -1659,23 +1671,28 @@ test("G16-A-FIX-2 Supervisor Team exposes session-scoped pause, resume, remove a
   await expect(incomingCard.locator("[data-team-remove]")).toBeVisible();
 
   await incomingCard.locator("[data-team-remove]").click();
-  await expect(incomingCard).toContainText("أزيل من العملية");
+  await expect(incomingCard).toHaveCount(0);
+  await expect(page.locator("#assignmentList")).toContainText("سجل محفوظ");
+  await expect(page.locator("#membersList")).not.toContainText("سارة البديلة");
+  await expect(page.locator("#membersList")).not.toContainText(/موقوف مؤقت|إيقاف مؤقت|استئناف|إراحة/);
   const result = await page.evaluate(() => ({
-    calls: (window as any).__countflowImportMock.g16a2TeamCalls,
+    calls: (window as any).__countflowImportMock.g16a3TeamCalls,
     rpcCalls: (window as any).__countflowImportMock.rpcCalls,
     entries: (window as any).__countflowImportMock.tables.count_entries,
     incoming: (window as any).__countflowImportMock.tables.count_members.find((row: any) => row.id === "00000000-0000-4000-8000-000000000194"),
     assignments: (window as any).__countflowImportMock.tables.count_assignments,
+    snapshots: (window as any).__countflowImportMock.tables.count_session_team_members,
   }));
-  expect(result.calls.map((call: any) => call.args.p_action || call.name)).toEqual([
-    "pause", "resume", "count_mission_team_remove",
-  ]);
+  expect(result.calls.map((call: any) => call.name)).toEqual(["count_mission_team_remove"]);
   expect(result.rpcCalls.some((call: any) => call.name === "count_ensure_membership_and_replace_counter"
     && call.args?.p_session_id === "00000000-0000-4000-8000-000000000141"
     && call.args?.p_outgoing_member_id === "00000000-0000-4000-8000-000000000192"
     && call.args?.p_user_id === "00000000-0000-4000-8000-000000000195")).toBe(true);
   expect(result.entries).toHaveLength(1);
   expect(result.incoming?.status).toBe("active");
+  expect(result.assignments.find((row: any) => row.member_id === "00000000-0000-4000-8000-000000000194")?.status).toBe("paused");
+  expect(result.snapshots.find((row: any) => row.member_id === "00000000-0000-4000-8000-000000000194")?.status).toBe("removed");
+  expect(result.snapshots.find((row: any) => row.member_id === "00000000-0000-4000-8000-000000000194")?.removed_at).toBeTruthy();
   expect(result.assignments.every((row: any) => row.session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
 });
 
@@ -1688,8 +1705,9 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
   await expect(page.locator("#tab-today")).toBeVisible();
-  await expect(page.locator("#selectedOperationSummary")).toContainText("لا توجد عملية محددة.");
-  await expect(page.locator("#monitorSessionSelect")).toHaveValue("");
+  await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
+  await expect(page.locator("#monitorSessionSelect")).toBeHidden();
+  await expect(page.locator("#monitorSessionSelect")).toHaveValue("00000000-0000-4000-8000-000000000141");
   await expect(page.locator("#todayOperations [data-open-session]")).toHaveCount(1);
   await page.locator("#todayOperations [data-open-session]").click();
   await expect(page.locator("#selectedOperationSummary")).toContainText("Supervisor Session");
@@ -1718,23 +1736,18 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator('#replacementMember option[value="00000000-0000-4000-8000-000000000195"]')).toHaveCount(1);
   await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000195");
   await page.locator("#confirmRotation").click();
-  await expect(page.locator("#assignmentList")).toContainText("راحة");
+  await expect(page.locator("#assignmentList")).toContainText("سجل محفوظ");
   await expect(page.locator("#assignmentList")).toContainText("مسندة");
-  await page.locator("#assignmentList [data-resume-assignment]").click();
-  await expect(page.locator("#assignmentList")).toContainText("مسندة");
-  await page.locator("#assignmentList [data-rotate-assignment]").first().click();
-  await page.locator("#pauseOnly").click();
-  await expect(page.locator("#assignmentList")).toContainText("راحة");
+  await expect(page.locator("#assignmentList [data-resume-assignment]")).toHaveCount(0);
+  await expect(page.locator("#pauseOnly")).toHaveCount(0);
   const rotationState = await page.evaluate(() => ({
     calls: (window as any).__supervisorRotationCalls,
     assignments: (window as any).__countflowImportMock.tables.count_assignments,
     entries: (window as any).__countflowImportMock.tables.count_entries,
   }));
-  expect(rotationState.calls.map((x: any) => x.args.p_action)).toEqual(["replace", "resume", "pause"]);
+  expect(rotationState.calls.map((x: any) => x.args.p_action)).toEqual(["replace"]);
   expect(rotationState.calls.map((x: any) => x.name)).toEqual([
     "count_ensure_membership_and_replace_counter",
-    "count_rotate_session_member",
-    "count_rotate_session_member",
   ]);
   expect(rotationState.calls[0].args.p_user_id).toBe("00000000-0000-4000-8000-000000000195");
   expect(rotationState.calls.every((x: any) => x.args.p_session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
@@ -1745,7 +1758,7 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await page.locator('[data-tab="kpis"]').click();
   await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(9);
   await expect(page.locator("#kpiSummary")).toContainText("أعضاء التكليف");
-  await expect(page.locator("#activeMembers")).toHaveText("٢");
+  await expect(page.locator("#activeMembers")).toHaveText("١");
   await expect(page.locator("#membersListCount")).toHaveText("٢");
   await expect(page.locator("#memberKpiTable")).toContainText("علي العداد");
   await expect(page.locator("#memberKpiTable")).toContainText("سارة البديلة");
