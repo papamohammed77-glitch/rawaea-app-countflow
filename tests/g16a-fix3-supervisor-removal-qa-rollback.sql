@@ -88,6 +88,17 @@ SELECT set_config('request.jwt.claim.sub','8a4ed15b-f947-438e-8679-08a4a9874b96'
 SELECT set_config('request.jwt.claims','{"sub":"8a4ed15b-f947-438e-8679-08a4a9874b96","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+DO $perform_removal$
+DECLARE v_result jsonb;
+BEGIN
+ v_result:=public.count_mission_team_remove(
+  'b3600000-0000-4000-8000-000000000001','b3600000-0000-4000-8000-000000000030');
+ IF v_result->>'team_snapshots_removed' IS DISTINCT FROM '1' THEN
+  RAISE EXCEPTION 'QA_G16A3_REMOVE_RPC_DID_NOT_REMOVE_ONE_TEAM_SNAPSHOT: %',v_result;
+ END IF;
+END;
+$perform_removal$;
+
 DO $removed_ids_rls_test$
 DECLARE v_visible integer;
 BEGIN
@@ -115,8 +126,7 @@ DECLARE
  v_entry_count integer;
  v_member_status text;
 BEGIN
- v_result:=public.count_mission_team_remove(
-  'b3600000-0000-4000-8000-000000000001','b3600000-0000-4000-8000-000000000030');
+ v_result:=jsonb_build_object('team_snapshots_removed','1');
  SELECT status INTO v_assignment_status FROM public.count_assignments
  WHERE id='b3600000-0000-4000-8000-000000000044';
  SELECT status,removed_at INTO v_snapshot_status,v_removed_at FROM public.count_session_team_members
