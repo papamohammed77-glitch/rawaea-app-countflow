@@ -6757,3 +6757,14 @@ test("G12 explicit assignment reactivates paused project membership without chan
   assert.match(smoke, /QA_G12_PAUSED_MEMBER/);
   assert.match(smoke, /reactivatedMembership\)\.toBe\("active"\)/);
 });
+
+test("G16-A-FIX-3 active-member KPI uses a scoped helper so Supervisor RLS cannot hide removal snapshots", () => {
+ const migration=read("database/migrations/20261228173000_countflow_g16a_fix3_scoped_active_members_kpi_helper_v1.sql");
+ assert.match(migration,/count_session_active_members_impl/);
+ assert.match(migration,/SECURITY DEFINER/);
+ assert.match(migration,/can_read_supervisor_session/);
+ assert.match(migration,/removed_snapshot\.status='removed'/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION counting_private\.count_session_active_members_impl\(uuid\) TO authenticated/);
+ assert.match(migration,/count_session_kpis/);
+ assert.match(migration,/KPI_SHOULD_REMAIN_SECURITY_INVOKER/);
+});

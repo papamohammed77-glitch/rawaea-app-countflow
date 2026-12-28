@@ -88,6 +88,9 @@ SELECT set_config('request.jwt.claim.sub','8a4ed15b-f947-438e-8679-08a4a9874b96'
 SELECT set_config('request.jwt.claims','{"sub":"8a4ed15b-f947-438e-8679-08a4a9874b96","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+-- The RPC runs as Supervisor; switch back to migration owner for direct snapshot verification.
+-- JWT claims remain the Supervisor so protected RPC authorization remains representative.
+RESET ROLE;
 DO $remove_test$
 DECLARE
  v_result jsonb;
