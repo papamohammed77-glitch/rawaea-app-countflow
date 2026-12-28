@@ -1553,7 +1553,7 @@ test("authenticated clients cannot select platform-owner identity columns from p
   assert.doesNotMatch([admin,counter,supervisor,control].join("\\n"), /count_projects'\)\.select\('\*'\)|count_sessions'\)\.select\('\*'\)/);
 });
 
-test("Supervisor scopes project visibility and rotates or pauses assignments without deleting history", () => {
+test("Supervisor scopes project visibility and team reassignment without deleting history", () => {
   const supervisor = read("Countflow-supervisor.html");
   assert.ok(supervisor.includes("supervisorMemberships=allowedSupervisors"), "Permission-authorized supervisor memberships must be retained as the authorization scope");
   assert.ok(supervisor.includes("count_my_project_app_memberships',{p_permission_code:'app.supervisor.access'"), "Supervisor app entry must use its application permission");
@@ -1561,8 +1561,9 @@ test("Supervisor scopes project visibility and rotates or pauses assignments wit
   assert.ok(supervisor.includes("p_session_id:session.id"), "Team candidates must be scoped to the selected session");
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}])"), "Project visibility in the UI must match supervisor memberships");
   assert.ok(supervisor.includes("data-rotate-assignment"), "Active assignments must expose a safe rotation action");
-  assert.ok(supervisor.includes("data-resume-assignment"), "Paused assignments must expose a resume action");
-  assert.ok(supervisor.includes("count_rotate_session_member"), "Pause/resume/replace must execute through the server RPC");
+  assert.doesNotMatch(supervisor, /data-resume-assignment|data-team-pause|data-team-resume|pauseOnly|إيقاف مؤقت|استئناف|إراحة/, "Supervisor must not expose pause/resume actions");
+  assert.ok(supervisor.includes("x.status==='paused'?'سجل محفوظ'"), "Paused assignment history remains informational, not a paused-state action");
+  assert.ok(supervisor.includes("count_rotate_session_member"), "Explicit reassignment can reactivate a previous paused assignment through the server RPC");
   assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id)"), "Assignment reads must stay scoped to the authorized project and selected operation");
   assert.match(supervisor,/from\('count_assignments'\)\.upsert\(\{[\s\S]*?project_id:project\.id[\s\S]*?session_id:session\.id[\s\S]*?member_id:memberId[\s\S]*?location_id:locationId[\s\S]*?status:'assigned'/, "Direct assignment writes must carry project, operation, member and location scope");
   assert.ok(supervisor.includes("const overlapping=assignmentRows.some("), "Client must block overlapping assignment scopes before submitting");
