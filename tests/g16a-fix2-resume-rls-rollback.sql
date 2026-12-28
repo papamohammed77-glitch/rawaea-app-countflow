@@ -10,7 +10,7 @@ BEGIN
  SELECT qual INTO v_qual FROM pg_policies
  WHERE schemaname='public' AND tablename='count_recount_tasks'
   AND policyname='count_recount_tasks_read';
- IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0
+ IF v_qual IS NULL OR position('is_supervisor_session_in_scope' IN v_qual)=0
     OR position('is_supervisor' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_RECOUNT_TASK_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
@@ -30,37 +30,37 @@ BEGIN
  WHERE schemaname='storage' AND tablename='objects'
   AND policyname='count_image_read';
  IF v_qual IS NULL OR position('can_read_supervisor_session' IN v_qual)=0
-    OR position('is_open_count_session' IN v_qual)=0 THEN
+    OR position('is_supervisor_session_in_scope' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_PRODUCT_IMAGE_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
  SELECT qual INTO v_qual FROM pg_policies
   WHERE schemaname='public' AND tablename='count_import_batches'
    AND policyname='count_import_read';
- IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+ IF v_qual IS NULL OR position('is_supervisor_session_in_scope' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_IMPORT_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
  SELECT qual INTO v_qual FROM pg_policies
   WHERE schemaname='public' AND tablename='count_pending_intakes'
    AND policyname='count_pending_intakes_read';
- IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+ IF v_qual IS NULL OR position('is_supervisor_session_in_scope' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_PENDING_INTAKE_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
  SELECT qual INTO v_qual FROM pg_policies
   WHERE schemaname='public' AND tablename='count_reconciliation_lines'
    AND policyname='count_recon_lines_read';
- IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+ IF v_qual IS NULL OR position('is_supervisor_session_in_scope' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_RECON_LINES_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
  SELECT qual INTO v_qual FROM pg_policies
   WHERE schemaname='public' AND tablename='count_reconciliation_runs'
    AND policyname='count_recon_runs_read';
- IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+ IF v_qual IS NULL OR position('is_supervisor_session_in_scope' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_RECON_RUNS_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
  SELECT qual INTO v_qual FROM pg_policies
   WHERE schemaname='public' AND tablename='count_session_teams'
    AND policyname='count_session_teams_read';
- IF v_qual IS NULL OR position('is_open_count_session' IN v_qual)=0 THEN
+ IF v_qual IS NULL OR position('is_supervisor_session_in_scope' IN v_qual)=0 THEN
   RAISE EXCEPTION 'QA_G16A2_R2_SESSION_TEAMS_READ_POLICY_OPEN_SCOPE_MISSING:%',v_qual;
  END IF;
 END;
