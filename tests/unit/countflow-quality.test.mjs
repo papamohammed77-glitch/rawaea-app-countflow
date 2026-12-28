@@ -4585,7 +4585,7 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(supervisor,/assignedMembers\.toLocaleString\('ar-EG'\)/);
  assert.doesNotMatch(supervisor,/activeMemberIds\.size\.toLocaleString\('ar-EG'\)/);
  assert.doesNotMatch(supervisor,/progressText','0 \/ 0'/);
- assert.match(supervisor,/const noImportedData=total===0&&totalProducts===0&&Number\(v\.count_events\|\|0\)===0/);
+ assert.match(supervisor,/totalProducts=Number\(v\.total_products\|\|0\),noImportedData=total===0&&totalProducts===0&&Number\(v\.count_events\|\|0\)===0/);
  assert.match(supervisor,/noImportedData\?'لم يبدأ الجرد':coverage===null\?'—':coverage\.toFixed\(1\)\+'%'/);
  assert.match(supervisor,/لا توجد أصناف\/رصيد مستورد بعد — لم يبدأ الجرد/);
  assert.match(supervisor,/totalProducts>0\?Number\(v\.counted_products\|\|0\)\/totalProducts\*100:null/,
@@ -4595,6 +4595,9 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(openOnlyMigration,/NOT counting_private\.is_supervisor/);
  assert.match(openOnlyMigration,/ALTER POLICY count_audit_read/);
  assert.match(openOnlyMigration,/ALTER POLICY count_evidence_read/);
+ const productImageScope=read("database/migrations/20261228041000_countflow_g16a_fix2_resume_product_image_open_session_scope_v1.sql");
+ assert.match(productImageScope,/can_read_supervisor_session\(s\.id\)/);
+ assert.match(productImageScope,/is_open_count_session\(s\.id\)/);
  const rlsRuntimeProof=read("tests/g16a-fix2-resume-rls-rollback.sql");
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_SUPERVISOR_COMPLETED_HELPER_ALLOWED/);
  assert.match(rlsRuntimeProof,/QA_G16A2_R2_OWNER_CLOSED_HELPER_DENIED/);
