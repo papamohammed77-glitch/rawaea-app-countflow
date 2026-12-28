@@ -472,9 +472,10 @@ test("G16-A Supervisor Today selection stays on Today and includes unassigned op
   assert.match(loader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
   assert.doesNotMatch(loader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
   const todayStart=supervisor.indexOf("function renderOperationLists()");
-  const todayEnd=supervisor.indexOf("function renderSelectedOperationSummary()",todayStart);
-  assert.ok(todayStart>=0&&todayEnd>todayStart);
-  assert.match(supervisor.slice(todayStart,todayEnd),/todayRows=sessionRows\.filter\(x=>\['planned','active','paused','review'\]\.includes\(x\.status\)\)/);
+  const todayEnd=supervisor.indexOf("\n}",todayStart);
+  assert.ok(todayStart>=0&&todayEnd>todayStart,"Today list renderer must be a complete function block");
+  const todayRenderer=supervisor.slice(todayStart,todayEnd);
+  assert.match(todayRenderer,/todayRows=sessionRows\.filter\(x=>\['planned','active','paused','review'\]\.includes\(x\.status\)\)/);
   assert.match(supervisor,/supervisor_member_id==null\?'بدون مشرف'/);
   assert.match(supervisor,/id="refreshToday"/);
   assert.match(supervisor,/\$\('refreshToday'\)\.onclick=async/);
@@ -572,7 +573,8 @@ test("Supervisor Operations tab aggregates a permission-scoped live monitor for 
   assert.match(monitor, /pending_queue_count/);
   assert.match(monitor, /queue_reported_at/);
   assert.match(monitor, /highAlerts/);
-  assert.match(supervisor, /if\(tab==='operations'\)\{renderOperationLists\(\);await loadOperationMonitorSummary\(\);return\}/);
+  assert.match(supervisor,/if\(tab==='operations'\)\{renderOperationLists\(\);await Promise\.all\(\[loadOperationMonitorSummary\(\),loadSupervisorVarianceLedger\(\)\]\);startSupervisorVariancePolling\(\);return\}/,
+    "Operations tab must load the KPI monitor and live ledger together, then start ledger polling");
   assert.match(supervisor, /refreshOperationMonitor'\)\.onclick=loadOperationMonitorSummary/);
 });
 
@@ -4553,7 +4555,7 @@ test("G16-A-FIX-2 Supervisor live ledger reuses read RPC and polls within five s
  assert.match(supervisor,/p_session_id:sessionId,p_branch_id:null,p_shelf_id:null,p_status:status/);
  assert.match(supervisor,/p_limit:supervisorVariancePageSize,p_offset:supervisorVariancePage\*supervisorVariancePageSize/);
  assert.match(supervisor,/setInterval\(\(\)=>\{[\s\S]*?loadSupervisorVarianceLedger\(true\)[\s\S]*?\},3000\)/);
- assert.match(supervisor,/القراءة فقط/);
+  assert.match(supervisor,/للقراءة فقط/,"Ledger explicitly states that its view is read-only");
  assert.match(supervisor,/لا توجد أصناف في السجل بعد/);
  assert.doesNotMatch(supervisor.slice(supervisor.indexOf("async function loadSupervisorVarianceLedger"),supervisor.indexOf("async function loadMembers")),/\.update\(|\.delete\(|exportTo/);
 });
@@ -4576,7 +4578,8 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(supervisor,/coverage=total>0\?done\/total\*100:[\s\S]*?:null/);
  assert.match(supervisor,/coverage===null\?'—':coverage\.toFixed\(1\)\+'%'/);
  assert.match(supervisor,/done\.toLocaleString\('ar-EG'\)\+' \/ '\+\(total>0\?total\.toLocaleString\('ar-EG'\):'—'\)/);
- assert.match(supervisor,/activeMembers.*sessionKpiData\?\.active_members/);
+  assert.match(supervisor,/const assignedMembers=Math\.max\(0,Number\(kpi\.active_members\)\|\|0\)/,
+    "Operation monitor denominator must use the active_members KPI returned for the selected session");
  assert.match(supervisor,/أعضاء التكليف/);
  assert.match(supervisor,/assignedMembers\.toLocaleString\('ar-EG'\)/);
  assert.doesNotMatch(supervisor,/activeMemberIds\.size\.toLocaleString\('ar-EG'\)/);
@@ -5622,7 +5625,10 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   assert.ok(sessionLoader.includes("fetchAllRows('count_sessions'"));
   assert.ok(sessionLoader.includes("{op:'eq',key:'project_id',value:project.id}"));
   assert.match(sessionLoader,/projectSessions=await fetchAllRows\('count_sessions'/);
-  assert.match(sessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+  assert.match(sessionLoader,/new Set\(\['planned','active','paused','review'\]\)/);
+  assert.match(sessionLoader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
+  assert.doesNotMatch(sessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/,
+    "D3 keeps all open project operations visible, including other/NULL-supervisor sessions");
 
   const subscribeStart=supervisor.indexOf("async function subscribe(){");
   const subscribeEnd=supervisor.indexOf("async function retrySupervisorAuthentication()",subscribeStart);
@@ -6361,7 +6367,10 @@ test("G5: Supervisor mission team and Counter Today use the same assigned missio
   const supervisorSessionLoader=supervisor.slice(loadSessionsStart,loadSessionsEnd);
   assert.ok(supervisorSessionLoader.includes("fetchAllRows('count_sessions'"));
   assert.match(supervisorSessionLoader,/projectSessions=await fetchAllRows\('count_sessions'/);
-  assert.match(supervisorSessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/);
+  assert.match(supervisorSessionLoader,/new Set\(\['planned','active','paused','review'\]\)/);
+  assert.match(supervisorSessionLoader,/sessionRows=projectSessions\.filter\(row=>openStatuses\.has\(row\.status\)\)/);
+  assert.doesNotMatch(supervisorSessionLoader,/row\.supervisor_member_id==null\|\|String\(row\.supervisor_member_id\)===String\(member\.id\)/,
+    "D3 reads open project operations; closed operations are excluded by the status whitelist");
 
   assert.ok(supervisor.includes("count_mission_team_candidates"));
   assert.ok(supervisor.includes("count_mission_team_add"));
