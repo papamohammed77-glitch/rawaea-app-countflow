@@ -1,42 +1,39 @@
-## 0. G16-A-FIX-2-RESUME-REPORT — DOCS-ONLY HANDOFF (2026-12-28)
+## 0. G16-A-FIX-2-CLOSE — VERIFIED / OWNER CLICK_OK PENDING (2026-12-28)
 
-- **LAST LVE:** G16-A-FIX-2-RESUME-REPORT (docs only). Implementation task remains OPEN; not marked CLOSED.
-- **LAST COMMIT (verified app/test HEAD at evidence cut):** `e17caf9002f650e07aa7c964e5ec7769b0904689` — test contract aligned with D3.
-- **MAIN HEAD at evidence cut:** `e17caf9002f650e07aa7c964e5ec7769b0904689`; this change is docs-only.
-- **LATEST DOCS BEFORE THIS REPORT:** `574278767ce1d9541f8031e60de0576fb0530785`.
-- **CI at app/test HEAD:** Quality Gate `52223156736` FAILURE; Counter Quality `52223156631` FAILURE. Each Unit/Source 375/375; Quality E2E 74/2/5; Counter E2E 73/2/6 (pass/fail/skip).
-- **D-RLS/D3:** source/policy scope checked; read-only live query passed on existing planned operation. No active/completed sessions exist for live proof.
-- **GOLDEN QA:** UNKNOWN (no verified execution log). Live cleanup SELECT: all checked QA_G16A2 categories = 0.
-- **MIGRATION GAP:** Staging registers `20261228041950_countflow_g16a_fix2_resume_member_read_own_or_unassigned_open_scope_v1`; its SQL file is absent on main.
-- **NEXT STEP:** Owner decision for a separate fixes/QA task; reconcile two E2E failures and migration source, then rerun CI and capture Golden QA. CLICK_OK NOT READY.
-- **REPORT:** `Reports/TASK_G16A_FIX2_RESUME_REPORT.md` — verdict `NEEDS_FIXES`.
+- **LAST LVE:** G16-A-FIX-2-CLOSE — implementation, Golden QA and CI verified; owner visual acceptance remains pending.
+- **VERIFIED APP/TEST COMMIT:** `ee687c6f97da677b7ad167ac4da0286e9358e69d`.
+- **PARENT:** `9c97d0d5854e46693f698af7f7e14c9893b5e56b`; source commit contains exactly 3 files.
+- **E2E #1:** Today test now asserts other-Supervisor operation is absent from Today, selector and Operations; unassigned operation remains visible.
+- **E2E #2:** Team replacement now reloads assignment rows and member roster; incoming member card locator unchanged.
+- **MIGRATION:** restored `20261228041950_countflow_g16a_fix2_resume_member_read_own_or_unassigned_open_scope_v1`; 9 G16-A-FIX-2 ledger versions mapped to source files on main. Not re-applied.
+- **GOLDEN QA:** PASS on `rawaea-staging`; rollback completed; 13 post-rollback QA counts = 0.
+- **CI:** Quality Gate `52237136166` SUCCESS (Unit/Source 375/375; E2E 76/0/5). Counter Quality `52237136156` SUCCESS (375/375; E2E 75/0/6).
+- **REPORT:** `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md`; includes evidence and Owner CLICK_OK checklist.
+- **OWNER CLICK_OK:** PENDING — no owner visual acceptance claimed.
 
+---
 ---
 
 # CountFlow — CURRENT STATE
 **Updated:** 2026-12-28  
 **Repository:** `papamohammed77-glitch/rawaea-app-countflow`  
 **Branch:** `main` only  
-**Last application/test HEAD (verified):** `e17caf9002f650e07aa7c964e5ec7769b0904689`  
+**Last application/test HEAD (verified):** `ee687c6f97da677b7ad167ac4da0286e9358e69d`  
 **Supabase Staging:** `rawaea-staging` · `hfzznsiprnwkpayskzhu`
 
-## 0. G16-A-FIX-2 — RECOVERY DIAGNOSIS (PARTIAL / CI FAIL)
+## 0. G16-A-FIX-2 — CLOSED TECHNICALLY / OWNER CLICK_OK PENDING
 
-- **LAST LVE:** G16-A-FIX-2 — Today + live variance ledger + team actions + UI consistency. Implementation exists; task is NOT closed.
-- **BASELINE:** code/test HEAD `24a14b7ec1d0e75e4b6778732d13a858eaae0351`; known baseline docs commit `9dee3aaf25f391b0f60e1c58c19e71d2e2b749c0`.
-- **CURRENT HEAD:** `7206bb7379ea3660706ab553f2938c04bf1e4c48`; 15 commits after `24a14b7` at diagnosis (14 G16-A-FIX-2 commits + baseline docs commit).
-- **CI:** Quality Gate `52188026678` FAIL; Counter Quality `52188026680` FAIL. Both: 369/375 PASS, 6 FAIL, 0 SKIP; Browser E2E skipped.
-- **TODAY:** `loadSessions()` loads all open project sessions (`planned/active/paused/review`), including other-supervisor + NULL-supervisor sessions. Selection retains current tab; Today refresh calls live/KPI/Heatmap. E2E not verified on current head.
-- **RLS READ:** Staging `can_read_supervisor_session(uuid)` allows active project Supervisors with role permissions to read other project sessions. It has no status predicate although the migration comment says “all open operations”; `count_sessions_read` delegates through `can_read_count_session` to this helper. Closed-session impact is a code-level scope conflict; current Staging has one planned session only.
-- **WRITE:** `is_assigned_session_supervisor()` remains strict; remove/rotate RPCs retain exact assigned-Supervisor checks. Recovery made no DB writes.
-- **LEDGER:** Supervisor Operations uses existing `count_operation_live_variance`, displays 11 required columns, polls every 3 seconds. E2E skipped.
-- **TEAM:** Members roster has pause/resume/remove/switch controls using existing RPCs and exact assigned-Supervisor UI guard. E2E skipped.
-- **UI:** no baseline renders `—`; KPI active-member denominator and own/other/no-supervisor labels exist. Source tests fail on stale source assertions.
-- **MIGRATION:** applied function body matches repo SQL body after trimming. Supabase ledger version `20261227231107` differs from filename prefix `20261228010000`; reconcile migration metadata.
-- **QA:** all checked QA_G16A2 rows = 0. Golden QA execution UNKNOWN. Its final audit assertion expects member ID `...0040` from another project; replacement creates a new target-project membership ID, so assertion should use `v_new_member`.
-- **REPORTS:** only new G16-A-FIX-2 report before recovery was `Reports/G16A_FIX2_PHASE0_DIAGNOSIS.md`. `TASK_G16A_CI_FIX_REPORT.md` documents the known baseline, not G16-A-FIX-2 closure.
-- **NEXT STEP:** reconcile RLS read boundary, six unit assertions, QA audit assertion and migration version; rerun both full CI workflows/E2E. No automatic rollback.
-- **OWNER ACCEPTANCE:** live Staging CLICK_OK / physical-device acceptance NOT RUN.
+- **LAST LVE:** `G16-A-FIX-2-CLOSE`; technical changes and evidence are complete.
+- **Verified code/test HEAD:** `ee687c6f97da677b7ad167ac4da0286e9358e69d`; source commit parent `9c97d0d5854e46693f698af7f7e14c9893b5e56b`.
+- **E2E #1 / D3:** corrected the stale expectation; foreign-Supervisor operation is explicitly absent from Today, selector and Operations, while NULL-supervisor open operation remains visible.
+- **E2E #2 / Team switch:** after replace, application reloads assignments and then project members; new member card renders without changing its locator.
+- **Migration:** `20261228041950...` source restored from applied Staging definition/ledger statement and committed; not re-applied. All 9 G16-A-FIX-2 versions have matching version/name source paths.
+- **Golden QA:** full rollback script PASS; post-rollback counts for sessions/accounts/members/products/expected/entries/images/costs/exports/assignments/devices/presence/audit are all 0.
+- **Quality Gate:** run `52237136166` SUCCESS; Unit/Source 375/375; E2E 76 passed / 0 failed / 5 skipped.
+- **Counter Quality:** run `52237136156` SUCCESS; Unit/Source 375/375; E2E 75 passed / 0 failed / 6 skipped.
+- **QA rows:** 0. No G16-B, new tables, schema changes, or out-of-scope app changes.
+- **Owner acceptance:** manual CLICK_OK is still pending. Checklist: `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md`.
+
 
 ---
 

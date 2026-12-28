@@ -1,22 +1,25 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.5 — READ THIS FIRST before any task.
+**Version:** 3.6 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
 ---
 
-## 0. G16-A-FIX-2-RESUME-REPORT — LIVE STATE (2026-12-28)
+## 0. G16-A-FIX-2-CLOSE — LIVE STATE (2026-12-28)
 
-- **LAST LVE:** G16-A-FIX-2-RESUME-REPORT — docs-only evidence handoff; implementation remains OPEN, NOT CLOSED.
-- **LAST VERIFIED APP/TEST HEAD:** `e17caf9002f650e07aa7c964e5ec7769b0904689`.
-- **LATEST DOCS COMMIT BEFORE THIS REPORT:** `574278767ce1d9541f8031e60de0576fb0530785`; existing state text still referred to older `7206bb7`.
-- **CI on verified app/test HEAD:** Quality Gate `52223156736` FAILURE; Counter Quality `52223156631` FAILURE. Both Unit/Source 375/375 PASS; Quality E2E 74/2/5; Counter E2E 73/2/6 (pass/fail/skip).
-- **E2E findings:** Today test expects a foreign-supervisor operation visible (contrary to D3); Team switch test cannot locate the incoming member card. Both workflows FAIL.
-- **D-RLS/D3:** source/policy scope is own-assigned or NULL-supervisor OPEN only; direct probe passed on the one real planned session. Staging has no active/completed rows for live proof.
-- **GOLDEN QA:** UNKNOWN — no verified execution log; not rerun in this docs-only task. Live cleanup SELECT found 0 in all checked QA_G16A2 classes.
-- **MIGRATION SOURCE GAP:** 8 G16A migrations have source files matching ledger versions. Staging also registers `20261228041950_countflow_g16a_fix2_resume_member_read_own_or_unassigned_open_scope_v1`; its source file is missing on main.
-- **REPORT:** `Reports/TASK_G16A_FIX2_RESUME_REPORT.md` — verdict **NEEDS_FIXES**.
-- **NEXT STEP:** Owner decision to authorize E2E fixes, missing migration-source restoration (without reapplying it), CI rerun and Golden QA evidence. **Owner CLICK_OK NOT READY.**
-- **QA policy:** no app/test/DB changes or new QA in this docs-only report task.
+- **LAST LVE:** G16-A-FIX-2-CLOSE — technically CLOSED; Owner CLICK_OK remains pending.
+- **VERIFIED APP/TEST HEAD:** `ee687c6f97da677b7ad167ac4da0286e9358e69d`.
+- **SOURCE COMMIT:** `ee687c6f97da677b7ad167ac4da0286e9358e69d` — 3 files only: Supervisor UI, E2E test and restored applied migration source.
+- **E2E #1:** Today now hides other-Supervisor open operations across Today/selector/Operations; own and NULL-supervisor open scope retained.
+- **E2E #2:** post-replacement path reloads project member roster after assignments; incoming member renders with unchanged selector.
+- **MIGRATION SOURCE:** version `20261228041950` restored; 9 G16-A-FIX-2 ledger entries map to source files. Applied Staging migration was not re-run.
+- **GOLDEN QA:** PASS — rollback completed; all 13 post-rollback QA residual counts = 0.
+- **CI — Quality Gate:** `52237136166` SUCCESS; 375/375 Unit/Source; E2E 76/0/5.
+- **CI — Counter Quality:** `52237136156` SUCCESS; 375/375 Unit/Source; E2E 75/0/6.
+- **Cloudflare Pages:** success on app/test commit.
+- **REPORT:** `Reports/TASK_G16A_FIX2_CLOSE_REPORT.md` (Arabic, under 250 lines); includes Golden QA output and CLICK_OK checklist.
+- **OWNER CLICK_OK:** NOT YET RECORDED. Do not claim physical/browser owner acceptance until checklist completed.
+- **SCOPE:** No G16-B; no table/schema changes; D1–D5, D-RLS and D-EmptyState preserved; no Admin/Items/Clients/Counter/P1/D-01–D-04 changes.
+
 ---
 
 
