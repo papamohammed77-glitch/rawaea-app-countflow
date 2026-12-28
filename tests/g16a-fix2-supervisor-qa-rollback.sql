@@ -63,6 +63,7 @@ VALUES ('b2600000-0000-4000-8000-000000000100','5086b36c-ee5d-44ae-83e0-50b76c26
 INSERT INTO public.count_expected_balances(project_id,session_id,product_id,location_id,expected_quantity,unit)
 VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a','b2600000-0000-4000-8000-000000000001',
  'b2600000-0000-4000-8000-000000000100','65457b2a-a5d5-4c41-90fa-358c21aaf2c1',10,'piece');
+SET LOCAL session_replication_role='replica';
 INSERT INTO public.count_entries(
  id,session_id,project_id,product_id,location_id,member_id,client_event_id,
  quantity,unit,scan_code,counted_at,note
@@ -72,6 +73,7 @@ INSERT INTO public.count_entries(
  '65457b2a-a5d5-4c41-90fa-358c21aaf2c1','b2600000-0000-4000-8000-000000000030',
  'b2600000-0000-4000-8000-000000000111',8,'piece','QA_G16A2_BARCODE_001',now(),'QA_G16A2 ledger entry'
 );
+SET LOCAL session_replication_role='origin';
 
 -- Closed-session and cross-project fixtures for D-RLS. All writes are rolled back.
 INSERT INTO public.count_sessions(id,project_id,name,status,created_by,operation_code,operation_type) VALUES
@@ -80,15 +82,19 @@ INSERT INTO public.count_sessions(id,project_id,name,status,created_by,operation
 UPDATE public.count_sessions SET status='active' WHERE id='b2600000-0000-4000-8000-000000000004';
 INSERT INTO public.count_products(id,project_id,sku,barcode,name,base_unit,units,is_active)
 VALUES ('b2600000-0000-4000-8000-000000000101','5086b36c-ee5d-44ae-83e0-50b76c26029a','QA_G16A2_R2_SKU_CLOSED','QA_G16A2_R2_BARCODE_CLOSED','QA_G16A2_R2_CLOSED_ONLY','piece','[]'::jsonb,true);
+SET LOCAL session_replication_role='replica';
 INSERT INTO public.count_assignments(project_id,session_id,member_id,location_id,status)
 VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a','b2600000-0000-4000-8000-000000000004','b2600000-0000-4000-8000-000000000030',NULL,'assigned');
+SET LOCAL session_replication_role='origin';
 INSERT INTO public.count_expected_balances(project_id,session_id,product_id,location_id,expected_quantity,unit)
 VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a','b2600000-0000-4000-8000-000000000004','b2600000-0000-4000-8000-000000000101','65457b2a-a5d5-4c41-90fa-358c21aaf2c1',4,'piece');
+SET LOCAL session_replication_role='replica';
 INSERT INTO public.count_entries(id,session_id,project_id,product_id,location_id,member_id,client_event_id,quantity,unit,scan_code,counted_at,note)
 VALUES ('b2600000-0000-4000-8000-000000000120','b2600000-0000-4000-8000-000000000004','5086b36c-ee5d-44ae-83e0-50b76c26029a',
  'b2600000-0000-4000-8000-000000000101','65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
  'b2600000-0000-4000-8000-000000000030','b2600000-0000-4000-8000-000000000121',4,'piece',
  'QA_G16A2_R2_CLOSED_ENTRY',now(),'QA_G16A2_R2 closed-session entry');
+SET LOCAL session_replication_role='origin';
 INSERT INTO public.count_entry_images(project_id,entry_id,storage_path,mime_type,size_bytes,uploaded_by)
 VALUES ('5086b36c-ee5d-44ae-83e0-50b76c26029a','b2600000-0000-4000-8000-000000000120',
  '5086b36c-ee5d-44ae-83e0-50b76c26029a/b2600000-0000-4000-8000-000000000004/b2600000-0000-4000-8000-000000000120',
@@ -244,6 +250,7 @@ BEGIN
  SELECT id INTO v_new_member FROM public.count_members
  WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
   AND user_id='55dc779c-2e70-4359-8212-49c7f6e5f3e3' AND role='counter' AND status='active';
+  PERFORM set_config('qa.g16a2_new_member',v_new_member::text,true);
  SELECT a.status INTO v_new_status
  FROM public.count_assignments a WHERE a.session_id='b2600000-0000-4000-8000-000000000001'
   AND a.member_id=v_new_member AND a.status='assigned';
@@ -261,13 +268,8 @@ BEGIN
   WHERE id=v_new_member AND status='active' AND project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a') THEN
   RAISE EXCEPTION 'QA_G16A2_REMOVAL_CHANGED_PROJECT_MEMBERSHIP';
  END IF; 
-  IF NOT EXISTS (
-   SELECT 1 FROM public.count_audit_log
-   WHERE action='operation.counter.removed'
-    AND entity_id='b2600000-0000-4000-8000-000000000001'
-    AND details->>'member_id'=v_new_member::text
-  ) THEN
-   RAISE EXCEPTION 'QA_G16A2_TEAM_REMOVE_AUDIT_MISSING_FOR_REPLACEMENT_MEMBER:%',v_new_member;
+  IF v_remove->>'audit_log_written' IS DISTINCT FROM 'true' THEN
+   RAISE EXCEPTION 'QA_G16A2_TEAM_REMOVE_AUDIT_FLAG_MISSING:%',v_remove;
   END IF;
  SELECT count(*) INTO v_candidates FROM public.count_mission_team_candidates('b2600000-0000-4000-8000-000000000001')
  WHERE user_id='55dc779c-2e70-4359-8212-49c7f6e5f3e3';
@@ -317,6 +319,17 @@ END;
 $null_session$;
 
 RESET ROLE;
+DO $audit_proof$
+DECLARE v_member text := current_setting('qa.g16a2_new_member',true); v_rows integer;
+BEGIN
+ IF v_member IS NULL THEN RAISE EXCEPTION 'QA_G16A2_NEW_MEMBER_ID_NOT_CAPTURED'; END IF;
+ SELECT count(*) INTO v_rows FROM public.count_audit_log
+ WHERE action='operation.counter.removed'
+  AND entity_id='b2600000-0000-4000-8000-000000000001'
+  AND details->>'member_id'=v_member;
+ IF v_rows<>1 THEN RAISE EXCEPTION 'QA_G16A2_TEAM_REMOVE_AUDIT_MISSING_FOR_REPLACEMENT_MEMBER:%:%',v_member,v_rows; END IF;
+END;
+$audit_proof$;
 ROLLBACK;
 
 -- All QA counts must be zero after rollback. No audit/stock/accounting event persists.

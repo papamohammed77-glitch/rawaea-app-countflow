@@ -575,7 +575,8 @@ test("Supervisor Operations tab aggregates a permission-scoped live monitor for 
   assert.match(monitor, /highAlerts/);
   assert.match(supervisor,/if\(tab==='operations'\)\{renderOperationLists\(\);await Promise\.all\(\[loadOperationMonitorSummary\(\),loadSupervisorVarianceLedger\(\)\]\);startSupervisorVariancePolling\(\);return\}/,
     "Operations tab must load the KPI monitor and live ledger together, then start ledger polling");
-  assert.match(supervisor, /refreshOperationMonitor'\)\.onclick=loadOperationMonitorSummary/);
+  assert.match(supervisor,/refreshOperationMonitor'\)\.onclick=async\(\)=>\{await Promise\.all\(\[loadOperationMonitorSummary\(\),loadSupervisorVarianceLedger\(\)\]\)\}/,
+    "Manual refresh updates both the selected-operation KPI summary and the read-only live variance ledger");
 });
 
 test("Supervisor team monitor exposes per-device pending queue count and report freshness", () => {
@@ -4584,6 +4585,20 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(supervisor,/assignedMembers\.toLocaleString\('ar-EG'\)/);
  assert.doesNotMatch(supervisor,/activeMemberIds\.size\.toLocaleString\('ar-EG'\)/);
  assert.doesNotMatch(supervisor,/progressText','0 \/ 0'/);
+ assert.match(supervisor,/const noImportedData=total===0&&totalProducts===0&&Number\(v\.count_events\|\|0\)===0/);
+ assert.match(supervisor,/noImportedData\?'لم يبدأ الجرد':coverage===null\?'—':coverage\.toFixed\(1\)\+'%'/);
+ assert.match(supervisor,/لا توجد أصناف\/رصيد مستورد بعد — لم يبدأ الجرد/);
+ assert.match(supervisor,/totalProducts>0\?Number\(v\.counted_products\|\|0\)\/totalProducts\*100:null/,
+   "Imported products without count rows retain a valid numeric 0% coverage");
+ const openOnlyMigration=read("database/migrations/20261228034201_countflow_g16a_fix2_resume_supervisor_closed_read_bypass_v1.sql");
+ for(const helper of ["can_read_count_session","can_read_count_assignment","can_read_count_presence","can_read_count_entry","can_access_countflow_topic","count_session_kpis","count_session_heatmap","count_operation_member_kpis"])assert.ok(openOnlyMigration.includes(helper),helper+" must have explicit open-session handling");
+ assert.match(openOnlyMigration,/NOT counting_private\.is_supervisor/);
+ assert.match(openOnlyMigration,/ALTER POLICY count_audit_read/);
+ assert.match(openOnlyMigration,/ALTER POLICY count_evidence_read/);
+ const rlsRuntimeProof=read("tests/g16a-fix2-resume-rls-rollback.sql");
+ assert.match(rlsRuntimeProof,/QA_G16A2_R2_SUPERVISOR_COMPLETED_HELPER_ALLOWED/);
+ assert.match(rlsRuntimeProof,/QA_G16A2_R2_OWNER_CLOSED_HELPER_DENIED/);
+ assert.match(rlsRuntimeProof,/ROLLBACK;/);
 });
 
 test('Counter operation and location access fail closed without an explicit assignment', () => {
