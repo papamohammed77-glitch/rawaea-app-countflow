@@ -721,7 +721,7 @@ function renderOperationLists(){
 }
 async function loadSessions(){
  if(!project||!member?.id){
-  sessionRows=[];session=null;$('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').disabled=true;
+  sessionRows=[];session=null;$('monitorSessionSelect').innerHTML='<option value="">لا توجد مهام مسندة إليك حالياً</option>';$('monitorSessionSelect').value='';$('monitorSessionSelect').hidden=true;$('monitorSessionSelect').disabled=true;
   renderOperationLists();renderAssignmentLocationOptions();return;
  }
  try{
