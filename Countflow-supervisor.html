@@ -76,7 +76,7 @@ window.CF_SUPABASE_READY=(async function(){
   <div class="panel"><h3>إسناد عضو</h3><div class="field"><label>المندوب</label><select id="assignMember"></select></div><div class="field"><label>الموقع / الرف</label><select id="assignLocation" disabled></select><small id="assignLocationScopeHint" class="muted">اختر عملية لعرض المواقع ضمن نطاقها.</small></div><button class="primary" id="assignTask" disabled>إسناد للعملية</button></div>
   <div class="panel"><div class="row"><h3 class="grow">أعضاء التكليف</h3><span class="pill" id="membersListCount">0</span></div><div id="membersList"></div></div>
  </div>
- <div class="panel"><b>حضور الفريق والأجهزة والمزامنة</b><div id="teamPulse" class="scroll"></div></div>
+ <div class="panel"><b>حضور الفريق</b><div id="teamPulse" class="scroll"></div></div>
 
   <section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
 </div>
@@ -1524,7 +1524,7 @@ $('membersList').addEventListener('click',async event=>{
    const {data,error}=await sb.rpc('count_mission_team_remove',{p_session_id:session.id,p_member_id:memberId});
    if(error)throw error;
    toast(data?.already_removed?'العضو مُزال بالفعل من العملية.':'تمت إزالة العضو من العملية وحفظ سجل العد.');
-   await loadMembers();await loadAssignments();await Promise.all([loadPresence(),loadKpis(),loadOperationMonitorSummary()]);
+   await loadMembers();await loadAssignments();await Promise.all([loadPresence(),loadKpis()]);
   }catch(error){console.warn('[CountFlow Supervisor] team removal failed',error);toast(friendlyErrorMessage(error),true)}
   finally{remove.disabled=false}
   return;
