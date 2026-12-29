@@ -2542,10 +2542,6 @@ async function handleMemberBroadcast(msg){
   toast(row.status==='active'?'تم استئناف حسابك':'تم إيقاف حسابك مؤقتاً بواسطة المشرف');return;
  }
  if(table==='count_recount_tasks'){if(session)await loadRecountTasks();return}
- if(table==='count_devices'&&row.device_id===deviceId){
-  renderCounterAccount();
- }
- 
 }
 const handleMemberBroadcastCore=handleMemberBroadcast;
 handleMemberBroadcast=async function(...args){

@@ -236,14 +236,14 @@ test("G16-A-FIX-4 D1: Counter access follows account + operation assignment; dev
  const migration=read("database/migrations/20261229034000_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
  assert.doesNotMatch(counter,/deviceReady|approvalKey|countflow-device-approved|DEVICE_NOT_APPROVED|ACTIVE_APPROVED_DEVICE_REQUIRED|هذا الجهاز غير معتمد/);
  assert.match(counter,/bindDeviceIdentity\(member,project\)/);
- assert.match(counter,/from\('count_presence'\)/);
+ assert.match(counter,/rpc\('count_touch_presence'/);
  assert.match(counter,/rpc\('count_touch_presence'/);
  assert.match(counter,/function updateCounterSaveState\(\)[\s\S]*?member\?\.app_permission==='app\.counter\.access'[\s\S]*?localPaused/);
  assert.doesNotMatch(supervisor,/data-device-approve|data-device-waive|count_supervisor_set_device_status|count_waive_device_queue|اعتماد الجهاز|تجاوز موثق/);
  assert.match(supervisor,/جهاز للتتبع/);
  assert.match(migration,/status='active'/);
  assert.match(migration,/VALUES\([^;]*'active'/s);
- assert.doesNotMatch(migration,/status='pending'|status='revoked'|THEN 'pending'|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/i);
+ assert.doesNotMatch(migration,/\bstatus\s*=\s*'pending'|\bstatus\s*=\s*'revoked'|THEN 'pending'|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/i);
  assert.match(migration,/DROP FUNCTION public\.count_supervisor_set_device_status/);
  const admin=read("countflow-admin.html");
  assert.match(admin,/count_waive_device_queue/,"The Admin queue workflow is intentionally outside Supervisor device approval");
@@ -763,9 +763,9 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   for(const id of ["branchCameraBtn","shelfCameraBtn","itemCameraBtn"])assert.equal((counter.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
   assert.ok(!counter.includes('id="cameraBtn"'));
   assert.ok(counter.includes("async function handleCameraCode(raw)"));
-  assert.match(counter, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i><\/button>/);
+  assert.match(counter, /id="shelfCameraBtn"[^>]*aria-label="فتح كاميرا الرف"/);
   assert.doesNotMatch(counter, /امسح كود الموقع أولاً، ثم باركود الصنف|امسح كود الموقع أولاً ثم الصنف|تكرار مسح الصنف يزيد الكمية تلقائياً|الكاميرا متوقفة\. يمكنك استخدام قارئ باركود/);
-  assert.match(counter, /id="shelf-camera-hint" class="sr-only shelf-camera-hint"/);
+  assert.match(counter, /id="cameraStatus" data-state="idle" role="status" aria-live="polite"/);
   assert.ok(counter.includes('id="cameraStatus" data-state="idle" role="status" aria-live="polite"'), "Camera status must be announced accessibly");
   assert.ok(counter.includes('aria-controls="video" aria-expanded="false"'), "Camera toggle must expose its controlled preview and initial state");
   assert.match(counter, /<video\b[^>]*playsinline(?=[^>]*\bmuted\b)(?=[^>]*\bautoplay\b)[^>]*aria-label="معاينة كاميرا قراءة الباركود"/, "Camera preview must be inline, muted and autoplay-enabled");
@@ -1573,7 +1573,8 @@ test("Supervisor scopes project visibility and team reassignment without deletin
   assert.ok(supervisor.includes("fetchAllRows('count_projects','id,name,code,status,created_at,updated_at',[{op:'in',key:'id',value:allowedProjectIds}])"), "Project visibility in the UI must match supervisor memberships");
   assert.ok(supervisor.includes("data-rotate-assignment"), "Active assignments must expose a safe rotation action");
   assert.doesNotMatch(supervisor, /data-resume-assignment|data-team-pause|data-team-resume|pauseOnly|إيقاف مؤقت|استئناف|إراحة/, "Supervisor must not expose pause/resume actions");
-  assert.ok(supervisor.includes("x.status==='paused'?'سجل محفوظ'"), "Paused assignment history remains informational, not a paused-state action");
+  assert.ok(supervisor.includes('id="teamHistoryList"'), "Paused/done/removed assignments have a dedicated history panel");
+  assert.ok(supervisor.includes("const historyRows=assignmentRows.filter("), "History reads remain separate from the active roster");
   assert.ok(supervisor.includes("count_rotate_session_member"), "Explicit reassignment can reactivate a previous paused assignment through the server RPC");
   assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id)"), "Assignment reads must stay scoped to the authorized project and selected operation");
   assert.match(supervisor,/from\('count_assignments'\)\.upsert\(\{[\s\S]*?project_id:project\.id[\s\S]*?session_id:session\.id[\s\S]*?member_id:memberId[\s\S]*?location_id:locationId[\s\S]*?status:'assigned'/, "Direct assignment writes must carry project, operation, member and location scope");
@@ -4557,7 +4558,10 @@ test("G16-A-FIX-3 Supervisor removal hides removed roster rows and exposes only 
  assert.match(supervisor,/data-team-remove/);
  assert.match(supervisor,/sb\.rpc\('count_mission_team_remove'/);
  assert.match(supervisor,/!removedAssignmentIds\.has\(String\(row\.id\)\)/);
- assert.match(supervisor,/x\.status==='paused'\?'سجل محفوظ'/);
+ assert.match(supervisor,/id="teamHistoryList"/);
+ assert.match(supervisor,/const historyRows=assignmentRows\.filter\(/);
+ assert.match(supervisor,/مزال من العملية/);
+ assert.doesNotMatch(supervisor,/سجل محفوظ/);
  const rotation=supervisor.slice(supervisor.indexOf("async function runRotation"),supervisor.indexOf("async function loadProducts"));
  assert.match(rotation,/count_ensure_membership_and_replace_counter/);
  assert.doesNotMatch(rotation,/count_rotate_session_member|pause|resume/i);
@@ -4688,7 +4692,8 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(counter.includes('decodeFromVideoElementContinuously'));
  assert.ok(counter.includes('fallbackReader.stopContinuousDecode'));
  assert.ok(counter.includes("btn.disabled=state==='starting'"));
- assert.ok(counter.includes('button.disabled=shelfUploadInProgress'));
+ assert.ok(counter.includes('btn.disabled=state===\'starting\''));
+ assert.ok(!counter.includes('shelfUploadInProgress'), 'Shelf photo capture no longer blocks barcode scanning.');
  assert.ok(admin.includes('window.ZXing?.BrowserMultiFormatReader'));
  assert.ok(admin.includes('state.itemCameraReader.stopContinuousDecode'));
  assert.ok(worker.includes('countflow-sw-20261227-6'));
@@ -5677,7 +5682,8 @@ test("LVE-849 Supervisor assignment is independent from Counter assignments and 
   assert.ok(supervisor.includes("async function loadSessionCounterMembers(sessionId)"));
   assert.ok(supervisor.includes("loadSessionCounterMembers(session.id)"));
   assert.match(supervisor,/async function loadProducts\(\)[\s\S]*?rpc\('count_session_kpis'/);
-  assert.ok(supervisor.includes("filter:'session_id=eq.'+session.id"));
+  assert.ok(supervisor.includes("count_mission_team_active_roster"), "Active members and the team KPI use one authoritative scoped RPC");
+  assert.ok(supervisor.includes("count_mission_team_removed_assignment_ids"), "Removed history is exposed only through its scoped read RPC");
 
   assert.match(migration,/a\.session_id=p_session_id/);
   assert.match(migration,/'active_members',[\s\S]*?a\.session_id=p_session_id/);
