@@ -24,7 +24,7 @@ window.CF_SUPABASE_READY=(async function(){
 </script><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="./countflow-core.js"></script>
 <style>
 :root{--navy:#111827;--teal:#2563eb;--bg:#f8fafc;--ink:#111827;--muted:#64748b;--line:#e5e7eb;--red:#dc2626;--green:#059669;--shadow:0 8px 30px rgba(15,23,42,.05)}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:"Cairo",system-ui,"Segoe UI",sans-serif;color:var(--ink)}button,input,select{font:inherit}button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer}.primary{background:var(--teal);color:#fff}.dark{background:var(--navy);color:#fff}.soft{background:#e8f6f3;color:var(--teal)}.danger{background:#fff0f0;color:var(--red)}.hidden{display:none!important}.muted{color:var(--muted)}header{background:linear-gradient(120deg,#102b3f,#174a5a);color:white;padding:17px max(16px,calc((100vw - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;}main{max-width:1200px;margin:auto;padding:18px 14px 70px}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:17px;box-shadow:var(--shadow);margin-bottom:14px}.login{max-width:420px;margin:10vh auto}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.field input,.field select{border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f5f9fa;border-radius:13px;padding:14px}.stat b{font-size:24px;display:block}.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e7eef1;color:#4d626f}.tabs button.active{background:var(--navy);color:white}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.grow{flex:1}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);position:sticky;top:0;background:#fff}.pill{background:#e8f6f3;color:#087e80;padding:4px 9px;border-radius:20px;font-size:11px}.bar{height:9px;background:#e8eef1;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.notice{background:#fff8e9;color:#8b5b14;border-radius:12px;padding:11px;font-size:13px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:30px;z-index:9;max-width:90vw}.file{padding:15px;border:1px dashed #b9c9d0;border-radius:12px;background:#f9fbfc}.mini{font-size:12px}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}}@media(max-width:500px){main{padding:10px}.panel{padding:13px}header{padding:13px}}
-.heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.heat-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}.heat-card:hover{transform:translateY(-2px);border-color:var(--teal)}.heat-card.complete{background:#f0fdf4;border-color:#86efac}.heat-card.in_progress{background:#fffbeb;border-color:#fcd34d}.heat-card.not_started{background:#f8fafc;border-color:#cbd5e1}.heat-card.unexpected{background:#fff1f2;border-color:#fda4af}.heat-card.no_baseline{background:#f8fafc;border-color:#cbd5e1}.heat-meter{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:9px 0}.heat-meter i{display:block;height:100%;background:var(--teal);border-radius:999px}.heat-card-title{font-size:13px;font-weight:900;overflow-wrap:anywhere}.heat-card-path{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.heat-card-stats{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}.heat-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}.heat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.heat-toolbar input{flex:1;min-width:180px}.heat-toolbar select{min-width:145px}.heat-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}.cf-entry-row{cursor:pointer}.cf-entry-row:hover{background:#eff6ff}.cf-modal{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}.cf-modal.hidden{display:none!important}.cf-modal-card{width:min(1200px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 24px 70px rgba(15,23,42,.28)}.cf-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.cf-detail-filters{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(150px,220px)) auto;gap:9px;margin:14px 0}.cf-detail-filters input,.cf-detail-filters select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.cf-detail-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px}.cf-detail-scroll table{min-width:900px}.cf-entry-row:focus{outline:3px solid #93c5fd;outline-offset:-3px}@media(max-width:700px){.cf-modal{padding:6px;align-items:flex-end}.cf-modal-card{max-height:94vh;border-radius:18px 18px 8px 8px;padding:12px}.cf-detail-filters{grid-template-columns:1fr 1fr}.cf-detail-filters input{grid-column:1/-1}.cf-detail-scroll{max-height:52vh}}.shelf-images-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:12px}.shelf-image-card{min-width:0;border:1px solid var(--line);border-radius:14px;padding:10px;background:#fff}.shelf-image-card a{display:block}.shelf-image-card img{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px;background:#f1f5f9}.shelf-image-card strong{display:block;margin-top:8px;font-size:12px}.shelf-image-card small{display:block;color:var(--muted);font-size:10px;line-height:1.7;overflow-wrap:anywhere}
+.heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.heat-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}.heat-card:hover{transform:translateY(-2px);border-color:var(--teal)}.heat-card.complete{background:#f0fdf4;border-color:#86efac}.heat-card.in_progress{background:#fffbeb;border-color:#fcd34d}.heat-card.not_started{background:#f8fafc;border-color:#cbd5e1}.heat-card.unexpected{background:#fff1f2;border-color:#fda4af}.heat-card.no_baseline{background:#f8fafc;border-color:#cbd5e1}.heat-meter{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:9px 0}.heat-meter i{display:block;height:100%;background:var(--teal);border-radius:999px}.heat-card-title{font-size:13px;font-weight:900;overflow-wrap:anywhere}.heat-card-path{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.heat-card-stats{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}.heat-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}.heat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.heat-toolbar input{flex:1;min-width:180px}.heat-toolbar select{min-width:145px}.heat-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}.cf-entry-row{cursor:pointer}.cf-entry-row:hover{background:#eff6ff}.cf-modal{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}.cf-modal.hidden{display:none!important}.cf-modal-card{width:min(1200px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 24px 70px rgba(15,23,42,.28)}.cf-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.cf-detail-filters{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(150px,220px)) auto;gap:9px;margin:14px 0}.cf-detail-filters input,.cf-detail-filters select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.cf-detail-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px}.cf-detail-scroll table{min-width:900px}.cf-entry-row:focus{outline:3px solid #93c5fd;outline-offset:-3px}@media(max-width:700px){.cf-modal{padding:6px;align-items:flex-end}.cf-modal-card{max-height:94vh;border-radius:18px 18px 8px 8px;padding:12px}.cf-detail-filters{grid-template-columns:1fr 1fr}.cf-detail-filters input{grid-column:1/-1}.cf-detail-scroll{max-height:52vh}}
 .nav-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.nav-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;background:#e7eef1;color:#4d626f}.nav-tabs button.active{background:var(--navy);color:#fff}.op-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}.op-card-row{display:flex;align-items:stretch;gap:8px;min-width:0}.op-card-row .op-card{flex:1;min-width:0}.op-card-team{align-self:stretch;white-space:nowrap;background:#e8f6f3;color:#087e80;padding:8px 11px;border:1px solid #b7e4dc}.op-card{border:1px solid var(--line);border-radius:15px;padding:13px;background:#fff;cursor:pointer;min-width:0;text-align:right}.op-card.selected{border:2px solid var(--teal);background:#f0fdfa}.mission-team-dialog{text-align:right}.mission-team-list{display:grid;gap:8px;max-height:34vh;overflow:auto;margin:12px 0}.mission-team-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px}.mission-team-row .grow{min-width:0}.mission-team-confirm{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:7px;padding:8px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:12px}.mission-team-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.mission-team-controls input,.mission-team-controls select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff}.mission-team-feedback{min-height:20px;margin-top:8px;font-size:12px;color:#b91c1c}@media(max-width:600px){.op-card-row{flex-direction:column}.mission-team-controls{grid-template-columns:1fr}}.op-card strong{display:block;overflow-wrap:anywhere}.op-card small{display:block;color:var(--muted);margin-top:5px;line-height:1.7}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.kpi-card{background:#f5f9fa;border:1px solid var(--line);border-radius:14px;padding:13px}.kpi-card strong{display:block;font-size:23px;margin-top:5px}.assignment-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.assignment-card .grow{min-width:150px}@media(max-width:600px){.nav-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.op-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pending-field-card{margin:9px 0;padding:12px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:12px;background:#fff7cc;color:#7f1d1d}.pending-field-card.is-resolved{border-color:#15803d;border-inline-start-color:#15803d;background:#f0fdf4;color:#166534}.pending-field-code{font-weight:900;color:#991b1b;overflow-wrap:anywhere}.pending-field-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;color:#7f1d1d;font-size:11px}.pending-field-state{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:900}.pending-field-card.is-resolved .pending-field-state{background:#dcfce7;color:#166534}.pending-field-duplicate{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:3px 7px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:10px;font-weight:900}.pending-field-note{font-size:11px;line-height:1.7;color:#7f1d1d}
 @media(max-width:600px){.pending-field-meta{gap:6px}}
@@ -77,7 +77,7 @@ window.CF_SUPABASE_READY=(async function(){
   <div class="panel"><div class="row"><h3 class="grow">أعضاء التكليف</h3><span class="pill" id="membersListCount">0</span></div><div id="membersList"></div></div>
  </div>
  <div class="panel"><b>حضور الفريق والأجهزة والمزامنة</b><div id="teamPulse" class="scroll"></div></div>
- <div class="panel" id="shelfImagesPanel"><div class="row"><b class="grow"><i class="fa-solid fa-camera" aria-hidden="true"></i> صور الأرفف</b><button class="soft" id="refreshShelfImages" type="button">تحديث</button></div><div id="shelfImagesList" class="shelf-images-grid" aria-live="polite"><div class="heat-empty">لا توجد عملية محددة.</div></div></div>
+
   <section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
 </div>
 <div id="tab-kpis" class="hidden" role="tabpanel" aria-labelledby="tabBtn-kpis" tabindex="0">
@@ -262,7 +262,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   if(tab==='operations'){stopSupervisorVariancePolling();renderOperationLists();await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()]);return}
   if(tab==='team'){
    $('assignmentList').innerHTML='<div class="heat-empty">لا توجد عمليات لعرض الفريق.</div>';$('membersList').innerHTML='<div class="heat-empty">لا توجد عمليات لعرض الفريق.</div>';
-   $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق لعرضه.</div>';$('shelfImagesList').innerHTML='<div class="heat-empty">لا توجد عمليات.</div>';
+   $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق لعرضه.</div>';
    $('activeMembers').textContent='0';return;
   }
   if(tab==='kpis'){await Promise.all([loadKpis(),loadAlerts()]);return}
@@ -284,7 +284,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
    $('teamHistoryList').innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';
    $('activeMembers').textContent='0';
    renderAssignmentLocationOptions();await loadUnknownCountEntries();
-   await loadShelfImages();return;
+   return;
   }
   await loadMembers();
   const canManageSelectedSession=!!member?.id&&String(session.supervisor_member_id||'')===String(member.id);
@@ -295,7 +295,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
    renderAssignmentLocationOptions();await loadAssignments();
    // Project-scope read does not expand the strict assigned-supervisor write boundary.
    $('membersList').innerHTML='<div class="notice">'+(unassigned?'هذه العملية بلا مشرف مسند. العرض والمراقبة متاحان فقط.':'هذه العملية مسندة إلى مشرف آخر. يمكنك عرض البيانات ومتابعة الأداء فقط؛ إدارة الفريق للمشرف المسند.')+'</div>';
-   await Promise.all([loadPresence(),loadShelfImages(),loadUnknownCountEntries()]);return;
+   await Promise.all([loadPresence(),loadUnknownCountEntries()]);return;
   }
   const {data:team,error:teamError}=await sb.rpc('count_mission_team_candidates',{p_session_id:session.id});if(teamError)throw teamError;
   countCapableMembers=(Array.isArray(team)?team:[]).map(candidate=>{
@@ -304,7 +304,7 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   });
   $('assignMember').innerHTML='<option value="">'+(countCapableMembers.length?'اختر عدّاداً نشطاً من المنصة':'لا يوجد عدّاد نشط متاح للإسناد')+'</option>'+countCapableMembers.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name)+'</option>').join('');
   renderAssignmentLocationOptions();await loadAssignments();
-  await Promise.all([loadPresence(),loadShelfImages(),loadUnknownCountEntries()]);return;
+  await Promise.all([loadPresence(),loadUnknownCountEntries()]);return;
  }
  if(tab==='kpis'){await Promise.all([loadMembers(),loadLive(),loadKpis(),loadAlerts()]);return}
 }
@@ -883,37 +883,6 @@ function closeEntryDetails(){
  $('entryDetailModal').classList.add('hidden');$('entryDetailModal').setAttribute('aria-hidden','true');
  entryDetailState.productId=null;entryDetailState.requestToken++;entryDetailState.busy=false;clearTimeout(entryDetailSearchTimer);
 }
-let shelfImageRequestToken=0;
-async function loadShelfImages(){
- const box=$('shelfImagesList');if(!box)return;
- if(!session||!project){box.innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';return}
- const token=++shelfImageRequestToken,sessionId=session.id,projectId=project.id;
- box.innerHTML='<div class="heat-empty">جارٍ تحميل صور الأرفف…</div>';
- try{
-  const {data:rows,error}=await sb.from('count_shelf_images').select('id,project_id,session_id,member_id,location_id,storage_path,mime_type,size_bytes,created_at').eq('project_id',projectId).eq('session_id',sessionId).order('created_at',{ascending:false}).limit(80);
-  if(error)throw error;
-  if(token!==shelfImageRequestToken||session?.id!==sessionId||project?.id!==projectId)return;
-  if(!rows?.length){box.innerHTML='<div class="heat-empty">لا توجد صور أرفف مسجلة لهذه الجلسة حتى الآن.</div>';return}
-  const memberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))],locationIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],paths=[...new Set(rows.map(x=>x.storage_path).filter(Boolean))];
-  const [members,locations,signed]=await Promise.all([
-   memberIds.length?sb.from('count_members').select('id,display_name,username').eq('project_id',projectId).in('id',memberIds):Promise.resolve({data:[],error:null}),
-   locationIds.length?sb.from('count_locations').select('id,name,code').eq('project_id',projectId).in('id',locationIds):Promise.resolve({data:[],error:null}),
-   paths.length?sb.storage.from('shelf-images').createSignedUrls(paths,900):Promise.resolve({data:[],error:null})
-  ]);
-  if(token!==shelfImageRequestToken||session?.id!==sessionId||project?.id!==projectId)return;
-  if(members.error)throw members.error;if(locations.error)throw locations.error;
-  if(signed.error)console.warn('Supervisor shelf image signing failed',signed.error);
-  const memberMap=Object.fromEntries((members.data||[]).map(x=>[x.id,x.display_name||x.username||'مندوب']));
-  const locationMap=Object.fromEntries((locations.data||[]).map(x=>[x.id,(x.code?x.code+' · ':'')+x.name]));
-  const urlMap=Object.fromEntries((signed.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]));
-  box.innerHTML=rows.map(row=>{
-   const url=urlMap[row.storage_path],location=locationMap[row.location_id]||'موقع غير محدد';
-   const date=row.created_at?new Date(row.created_at).toLocaleString('ar-EG'):'—',size=(Number(row.size_bytes||0)/1024).toFixed(0)+' KB';
-   return '<article class="shelf-image-card">'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer" aria-label="فتح صورة الرف"><img src="'+esc(url)+'" alt="صورة الرف في '+esc(location)+'" loading="lazy" decoding="async"></a>':'<div class="heat-empty">تعذر إنشاء رابط الصورة</div>')+'<strong>'+esc(location)+'</strong><small>'+esc(memberMap[row.member_id]||'مندوب')+' · '+esc(date)+'</small><small>'+esc(size)+' · '+esc(row.mime_type)+'</small></article>';
-  }).join('');
- }catch(error){if(token!==shelfImageRequestToken)return;console.warn('Supervisor shelf images load failed',error);box.innerHTML='<div class="heat-empty">تعذر تحميل صور الأرفف. تحقق من صلاحية القراءة والاتصال ثم أعد المحاولة.</div>'}
-}
-
 // legacy — Owner decision — system-private: Supervisor must not read or render count_pending_intakes or count_pending_intake_resolutions.
 async function loadUnknownCountEntries(){
  const panel=document.getElementById('unknownCountEntriesPanel');
@@ -1103,41 +1072,11 @@ async function openProductVarianceDetails(productId,productName){
    if(error)console.warn('[CountFlow Supervisor] product image signing failed',error);
    imageUrl=data?.signedUrl||null;
   }
-  // Reuse the existing per-session shelf evidence table and private bucket; do not expose raw paths.
-  const locationIds=rows.map(row=>row.locationId).filter(Boolean),locationIdSet=new Set(locationIds);
-  const shelfImagesByLocation=new Map();
-  if(locationIdSet.size){
-   try{
-    const {data:shelfRows,error:shelfError}=await sb.from('count_shelf_images')
-     .select('id,location_id,storage_path,created_at')
-     .eq('project_id',projectId).eq('session_id',sessionId)
-     .order('created_at',{ascending:false}).limit(80);
-    if(shelfError)throw shelfError;
-    const relevant=(shelfRows||[]).filter(row=>locationIdSet.has(String(row.location_id)));
-    const paths=[...new Set(relevant.map(row=>row.storage_path).filter(Boolean))];
-    const signed=paths.length?await sb.storage.from('shelf-images').createSignedUrls(paths,900):{data:[],error:null};
-    if(signed.error)console.warn('[CountFlow Supervisor] shelf evidence signing failed',signed.error);
-    const signedByPath=new Map((signed.data||[]).filter(item=>item.path&&item.signedUrl).map(item=>[item.path,item.signedUrl]));
-    for(const shelfRow of relevant){
-     const url=signedByPath.get(shelfRow.storage_path);if(!url)continue;
-     const photos=shelfImagesByLocation.get(String(shelfRow.location_id))||[];
-     if(photos.length<2)photos.push({url,createdAt:shelfRow.created_at});
-     shelfImagesByLocation.set(String(shelfRow.location_id),photos);
-    }
-   }catch(shelfImageError){
-    // Shelf imagery is supplemental evidence; keep variance data usable if image RLS or Storage is unavailable.
-    console.warn('[CountFlow Supervisor] shelf images could not be loaded for product detail',shelfImageError);
-   }
-  }
   if(token!==productVarianceRequest||project?.id!==projectId||session?.id!==sessionId){if(token===productVarianceRequest&&window.Swal.isVisible())window.Swal.close();return}
-  for(const row of rows)row.shelfImages=shelfImagesByLocation.get(String(row.locationId||''))||[];
   const stateLabel=row=>row.expected===null?'بلا رصيد دفتري':!row.hasCount?'لم يكتمل العد':row.variance<0?'عجز':row.variance>0?'زيادة':'مطابق';
   const rowHtml=rows.map(row=>{
    const color=row.variance===null?'#64748b':row.variance<0?'#dc2626':row.variance>0?'#16a34a':'#475569';
-   const shelfImagesHtml=row.shelfImages?.length
-    ?'<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:8px">'+row.shelfImages.map(photo=>'<a href="'+esc(photo.url)+'" target="_blank" rel="noopener noreferrer" aria-label="فتح صورة الرف"><img data-shelf-image-location="'+esc(row.locationId||'')+'" src="'+esc(photo.url)+'" alt="صورة رف '+esc(row.label)+'" style="width:62px;height:48px;object-fit:cover;border-radius:8px;border:1px solid #cbd5e1" loading="lazy"></a>').join('')+'</div>'
-    :'<small style="display:block;color:#94a3b8;margin-top:7px">لا توجد صورة رف حديثة مسجلة لهذا الموقع.</small>';
-   return '<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:10px;text-align:right"><b>'+esc(row.label)+'</b><small style="display:block;color:#64748b">'+esc(row.unit)+'</small>'+shelfImagesHtml+'</td><td style="padding:10px;text-align:center">'+(row.expected===null?'—':varianceNumber(row.expected))+'</td><td style="padding:10px;text-align:center">'+(row.hasCount?varianceNumber(row.counted):'—')+'</td><td style="padding:10px;text-align:center;color:'+color+';font-weight:800">'+(row.variance===null?'—':(row.variance>0?'+':'')+varianceNumber(row.variance))+'<small style="display:block;font-weight:600">'+stateLabel(row)+'</small></td></tr>';
+   return '<tr style="border-bottom:1px solid #e2e8f0"><td style="padding:10px;text-align:right"><b>'+esc(row.label)+'</b><small style="display:block;color:#64748b">'+esc(row.unit)+'</small></td><td style="padding:10px;text-align:center">'+(row.expected===null?'—':varianceNumber(row.expected))+'</td><td style="padding:10px;text-align:center">'+(row.hasCount?varianceNumber(row.counted):'—')+'</td><td style="padding:10px;text-align:center;color:'+color+';font-weight:800">'+(row.variance===null?'—':(row.variance>0?'+':'')+varianceNumber(row.variance))+'<small style="display:block;font-weight:600">'+stateLabel(row)+'</small></td></tr>';
   }).join('')||'<tr><td colspan="4" style="padding:24px;text-align:center;color:#64748b">لا يوجد رصيد متوقع أو حدث عدّ لهذا الصنف في مواقع العملية.</td></tr>';
   const image=imageUrl?'<img src="'+esc(imageUrl)+'" alt="صورة '+esc(product.name||productName||'الصنف')+'" style="width:76px;height:76px;object-fit:contain;border-radius:12px;border:1px solid #e2e8f0;background:#fff" loading="lazy">':'<div aria-label="لا توجد صورة للصنف" style="width:76px;height:76px;border-radius:12px;background:#f1f5f9;display:grid;place-items:center;color:#64748b">لا توجد صورة</div>';
   const html='<div style="text-align:right;margin-bottom:12px;color:#64748b;font-size:13px">'+esc(project.name||'')+' · '+esc(session.name||'')+'</div>'+
@@ -1375,7 +1314,6 @@ async function subscribe(){
  );
  const sessionChannel=session?sb.channel('countflow:session:'+session.id,{config:{private:true}})
   .on('broadcast',{event:'INSERT'},handleBroadcast).on('broadcast',{event:'UPDATE'},handleBroadcast).on('broadcast',{event:'DELETE'},handleBroadcast)
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'count_shelf_images',filter:'session_id=eq.'+session.id},()=>{if(activeSupervisorTab()==='team')loadShelfImages()})
   .subscribe(status):null;
  channel=[...membershipChannels,...(sessionChannel?[sessionChannel]:[])];
 }
@@ -1504,7 +1442,7 @@ $('entryDetailLocation').onchange=()=>{entryDetailState.locationId=$('entryDetai
 $('entryDetailMember').onchange=()=>{entryDetailState.memberId=$('entryDetailMember').value;entryDetailState.page=0;loadEntryDetailPage()};
 $('entryDetailSearch').oninput=()=>{entryDetailState.search=$('entryDetailSearch').value;entryDetailState.page=0;clearTimeout(entryDetailSearchTimer);entryDetailSearchTimer=setTimeout(()=>loadEntryDetailPage(),250)};
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails()});
-$('refreshToday').onclick=async()=>{const button=$('refreshToday');button.disabled=true;try{await refreshCockpitAuthoritatively();if(activeSupervisorTab()==='today')toast('تم تحديث عمليات اليوم والتغطية.')}finally{button.disabled=false}};$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshShelfImages').onclick=loadShelfImages;$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
+$('refreshToday').onclick=async()=>{const button=$('refreshToday');button.disabled=true;try{await refreshCockpitAuthoritatively();if(activeSupervisorTab()==='today')toast('تم تحديث عمليات اليوم والتغطية.')}finally{button.disabled=false}};$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
 async function fetchAllRows(table,columns,filters=[],orderColumns=['id']){
  const maxRows=200000,pageSize=1000,inBatchSize=200,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];
  const largeInIndex=filters.findIndex(filter=>filter.op==='in'&&Array.isArray(filter.value)&&new Set(filter.value).size>inBatchSize);
