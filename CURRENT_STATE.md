@@ -17,8 +17,6 @@
 - **REMAINING MANUAL ACCEPTANCE:** physical phone behavior (Storage Persist grant / Wake Lock / physical-device identity) and real logged-in Staging visual checks remain UNKNOWN/PENDING. Owner CLICK_OK remains PENDING.
 - **VERIFICATION LIMITS:** RLS denial was proven through authenticated-role SQL inserts inside Golden QA; no external HTTP REST upload request was issued. Historic SELECT policies were verified present, but there are no Staging historic records to read positively. Admin waiver function and caller were verified; a live browser waiver click by an authenticated Admin was not performed.
 
-## Historical snapshot — G16A4-RECOVER (superseded by G16-A-FIX-4-CLOSE)
-
 ## Historical snapshot — G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
 
 - **ACTUAL MAIN HEAD:** `81d37cc15d070f16169599057aff6a8bc710ed08` — `test(counter): distinguish device token ownership from physical phone reuse` — 2026-12-29 02:07:06Z.
