@@ -128,7 +128,7 @@ BEGIN
   WHERE id='a4600000-0000-4000-8000-000000000044';
  SELECT status INTO v_snapshot_status FROM public.count_session_team_members
   WHERE assignment_id='a4600000-0000-4000-8000-000000000044';
- SELECT count(*),min(id) INTO v_active_count,v_active_id
+ SELECT count(*),(array_agg(id ORDER BY id))[1] INTO v_active_count,v_active_id
   FROM public.count_mission_team_active_roster('a4600000-0000-4000-8000-000000000001');
  IF v_result->>'outgoing_assignment_status'<>'paused'
    OR v_result->>'incoming_status'<>'assigned'
