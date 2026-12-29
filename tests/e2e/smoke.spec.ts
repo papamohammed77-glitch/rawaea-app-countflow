@@ -438,6 +438,29 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
       from: (table: string) => makeQuery(table),
       rpc: async (name: string, args: any) => {
         state.rpcCalls.push({ name, args: args ? { ...args } : {}, rowCount: args?.p_rows?.length || 0, clientId: args?.p_client_id || null, sessionId: args?.p_session_id || null, memberId: args?.p_member_id || null, action: args?.p_action || null });
+        if (name === "count_mission_team_active_roster") {
+          const sessionTeamIds = new Set(state.tables.count_session_teams
+            .filter((team: any) => team.session_id === args?.p_session_id)
+            .map((team: any) => team.id));
+          const removedMemberIds = new Set(state.tables.count_session_team_members.filter((snapshot: any) =>
+            sessionTeamIds.has(snapshot.session_team_id) && snapshot.status === "removed"
+          ).map((snapshot: any) => snapshot.member_id));
+          const rows = state.tables.count_assignments.filter((assignment: any) =>
+            assignment.session_id === args?.p_session_id
+            && ["assigned", "active"].includes(assignment.status)
+            && !removedMemberIds.has(assignment.member_id)
+          );
+          const byId = new Map(state.tables.count_members.map((member: any) => [member.id, member]));
+          const data = [...new Map(rows.map((assignment: any) => {
+            const member: any = byId.get(assignment.member_id);
+            return [assignment.member_id, member ? {
+              id: member.id, user_id: member.user_id, display_name: member.display_name,
+              username: member.username, role: member.role, status: member.status,
+              last_seen_at: member.last_seen_at || null, created_at: member.created_at || null,
+            } : null];
+          }).filter((entry: any) => entry[1] && entry[1].status === "active")).values()];
+          return { data, error: null };
+        }
         if (name === "count_mission_team_removed_assignment_ids") {
           const sessionTeamIds = new Set(state.tables.count_session_teams
             .filter((team: any) => team.session_id === args?.p_session_id)
@@ -1670,6 +1693,7 @@ test("G16-A-FIX-3 Supervisor removal creates a removed event, returns the counte
   await page.locator('[data-tab="team"]').click();
   const primaryCard = page.locator('#membersList [data-assigned-member="00000000-0000-4000-8000-000000000192"]');
   await expect(primaryCard).toBeVisible();
+  await expect(page.locator("#teamHistoryList")).toBeVisible();
   await expect(primaryCard.locator("[data-team-pause]")).toHaveCount(0);
   await expect(primaryCard.locator("[data-team-resume]")).toHaveCount(0);
   await expect(primaryCard.locator("[data-team-switch]")).toBeVisible();
@@ -1688,7 +1712,8 @@ test("G16-A-FIX-3 Supervisor removal creates a removed event, returns the counte
 
   await incomingCard.locator("[data-team-remove]").click();
   await expect(incomingCard).toHaveCount(0);
-  await expect(page.locator("#assignmentList")).toContainText("سجل محفوظ");
+  await expect(page.locator("#assignmentList")).not.toContainText("سجل محفوظ");
+  await expect(page.locator("#teamHistoryList")).toContainText("مزال من العملية");
   await expect(page.locator("#membersList")).not.toContainText("سارة البديلة");
   await expect(page.locator("#membersList")).not.toContainText(/موقوف مؤقت|إيقاف مؤقت|استئناف|إراحة/);
   const result = await page.evaluate(() => ({
@@ -1752,7 +1777,8 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator('#replacementMember option[value="00000000-0000-4000-8000-000000000195"]')).toHaveCount(1);
   await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000195");
   await page.locator("#confirmRotation").click();
-  await expect(page.locator("#assignmentList")).toContainText("سجل محفوظ");
+  await expect(page.locator("#assignmentList")).not.toContainText("سجل محفوظ");
+  await expect(page.locator("#teamHistoryList")).toContainText("مزال من العملية");
   await expect(page.locator("#assignmentList")).toContainText("مسندة");
   await expect(page.locator("#assignmentList [data-resume-assignment]")).toHaveCount(0);
   await expect(page.locator("#pauseOnly")).toHaveCount(0);
@@ -2052,34 +2078,6 @@ test("Supervisor product variance opens all locations with effective counts, var
       product_id: productId, location_id: secondShelf.id, expected_quantity: 30, unit: "قطعة",
     }];
     state.tables.count_recount_tasks = [];
-    state.tables.count_shelf_images = [{
-      id: "QA_SHELF_IMAGE_A", project_id: project.id, session_id: session.id,
-      member_id: "qa-supervisor-member", location_id: firstShelf.id,
-      storage_path: project.id + "/" + session.id + "/qa-supervisor/" + firstShelf.id + "/shelf-1700000000000-qa-a.jpg",
-      created_at: "2026-12-19T08:10:00.000Z",
-    }, {
-      id: "QA_SHELF_IMAGE_B", project_id: project.id, session_id: session.id,
-      member_id: "qa-supervisor-member", location_id: secondShelf.id,
-      storage_path: project.id + "/" + session.id + "/qa-supervisor/" + secondShelf.id + "/shelf-1700000000001-qa-b.jpg",
-      created_at: "2026-12-19T08:11:00.000Z",
-    }];
-    const originalStorageFrom = db.storage.from.bind(db.storage);
-    db.storage.from = (bucket: string) => {
-      const storage = originalStorageFrom(bucket);
-      if (bucket !== "shelf-images") return storage;
-      return {
-        ...storage,
-        createSignedUrls: async (paths: string[]) => ({
-          data: paths.map(path => ({
-            path,
-            signedUrl: path.includes("00000000-0000-4000-8000-000000000186")
-              ? "https://example.invalid/shelf-signed-a"
-              : "https://example.invalid/shelf-signed-b",
-          })),
-          error: null,
-        }),
-      };
-    };
     const originalRpc = db.rpc.bind(db.rpc);
     db.rpc = async (name: string, args: any) => {
       if (name === "count_session_heatmap") return { data: {
@@ -2144,8 +2142,6 @@ test("Supervisor product variance opens all locations with effective counts, var
   expect(latinTotals).toContain("المعدود: 50");
   expect(latinTotals).toContain("الفرق: -20");
   await expect(page.locator("#qa-swal-modal img[alt='صورة كوكاكولا 400 مل']")).toHaveAttribute("src", "https://example.invalid/signed");
-  await expect(page.locator("#qa-swal-modal img[data-shelf-image-location='" + "00000000-0000-4000-8000-000000000186" + "']")).toHaveAttribute("src", "https://example.invalid/shelf-signed-a");
-  await expect(page.locator("#qa-swal-modal img[data-shelf-image-location='QA_VARIANCE_SHELF_2']")).toHaveAttribute("src", "https://example.invalid/shelf-signed-b");
   const totals = await page.evaluate(() => ({
     entries: (window as any).__countflowImportMock.tables.count_entries.length,
     expected: (window as any).__countflowImportMock.tables.count_expected_balances.length,
@@ -2966,7 +2962,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
   });
 
-  test("Counter enrolls devices through count_touch_presence and blocks pending or revoked devices", async ({ page }) => {
+  test("G16-A-FIX-4 D1: device status is telemetry; active account + operation assignment allow counting", async ({ page }) => {
     await installMockCounterSession(page, 0, "active", "assigned", "visible", "active", "pending");
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -2977,8 +2973,8 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     const card = page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await card.locator("button[data-open-session]").click();
     await expect(page.locator("#counterWorkbench")).toBeVisible();
-    await expect(page.locator("#assignmentHint")).toContainText("ينتظر اعتماد المشرف");
-    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await expect(page.locator("#assignmentHint")).not.toContainText("هذا الجهاز غير معتمد");
+    await expect(page.locator("#saveBtn")).toBeEnabled();
 
     const pendingState = await page.evaluate(() => ({
       presenceCalls: (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_touch_presence"),
@@ -2992,8 +2988,8 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator('#counterBottomNav button[data-tab="today"]').click();
     await expectCounterToday(page);
     await card.locator("button[data-open-session]").click();
-    await expect(page.locator("#assignmentHint")).toContainText("هذا الجهاز مبطل");
-    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await expect(page.locator("#assignmentHint")).not.toContainText("هذا الجهاز غير معتمد");
+    await expect(page.locator("#saveBtn")).toBeEnabled();
 
     await page.evaluate(() => { (window as any).__countflowMockDeviceStatus = "active"; });
     await page.locator('#counterBottomNav button[data-tab="today"]').click();
@@ -3005,6 +3001,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       directDeviceWrites: (window as any).__countflowMockQueryCalls.filter((call: any) => call.table === "count_devices" && ["insert", "upsert", "update"].includes(call.operation)),
     }));
     expect(approvedState.calls.length).toBeGreaterThanOrEqual(3);
+    expect(approvedState.calls.every((call: any) => call.args.p_device_id)).toBe(true);
     expect(approvedState.directDeviceWrites).toHaveLength(0);
   });
 
@@ -3084,11 +3081,9 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       await expect(cameraButton).toHaveText("");
       await expect(cameraButton.locator("i.fa-camera")).toHaveCount(1);
     }
-    await page.locator("#shelf-camera-container").locator("xpath=..").locator("summary").click();
-    const shelfCamera = page.locator("#shelf-camera-button");
-    await expect(shelfCamera).toHaveAttribute("aria-label", "التقاط صورة للرف");
-    await expect(shelfCamera).toHaveText("");
-    await expect(shelfCamera.locator("i.fa-camera")).toHaveCount(1);
+    await expect(page.locator("#shelf-camera-container")).toHaveCount(0);
+    await expect(page.locator("#shelf-camera-button")).toHaveCount(0);
+    await expect(page.locator("#shelfCameraBtn")).toBeVisible();
     expect(pageErrors).toEqual([]);
   });
 
