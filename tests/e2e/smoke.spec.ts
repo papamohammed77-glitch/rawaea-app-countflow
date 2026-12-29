@@ -1278,13 +1278,21 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             }
             if (name === "count_rotate_session_member") {
               rotationCalls.push({ name, args });
-              const team=state.tables.count_session_teams.find((item:any)=>item.session_id===args.p_session_id&&item.project_id===project.id&&item.status==="active");
+              let team=state.tables.count_session_teams.find((item:any)=>item.session_id===args.p_session_id&&item.project_id===project.id&&item.status==="active");
               if (args?.p_action === "replace") {
-                const outgoing = state.tables.count_assignments.find((row: any) => row.member_id === args.p_member_id);
+                const outgoing = state.tables.count_assignments.find((row: any) => row.session_id===args.p_session_id&&row.member_id===args.p_member_id&&["assigned","active"].includes(row.status));
                 if (outgoing) outgoing.status = "paused";
-                for(const snapshot of state.tables.count_session_team_members.filter((row:any)=>row.session_team_id===team?.id&&row.member_id===args.p_member_id&&["assigned","active","paused"].includes(row.status))){
-                  snapshot.status="removed";snapshot.removed_at=new Date().toISOString();
+                if(!team){
+                  team={id:"QA_G16A4_HISTORY_LINK_"+args.p_session_id,project_id:project.id,session_id:args.p_session_id,team_id:"QA_G16A4_HISTORY_TEAM",status:"active"};
+                  state.tables.count_session_teams.push(team);
                 }
+                let removedSnapshot=state.tables.count_session_team_members.find((row:any)=>row.session_team_id===team.id&&row.member_id===args.p_member_id);
+                if(!removedSnapshot){
+                  removedSnapshot={id:"QA_G16A4_ROTATION_REMOVED_"+args.p_member_id,project_id:project.id,session_team_id:team.id,member_id:args.p_member_id,assignment_id:outgoing?.id||null,assignment_origin:"preexisting",status:"assigned",removed_at:null};
+                  state.tables.count_session_team_members.push(removedSnapshot);
+                }
+                if(outgoing)removedSnapshot.assignment_id=outgoing.id;
+                removedSnapshot.status="removed";removedSnapshot.removed_at=new Date().toISOString();
                 const incoming={id:"QA_ASSIGNMENT_2",project_id:project.id,session_id:session.id,member_id:args.p_replacement_member_id,location_id:args.p_location_id,status:"assigned",assigned_at:new Date().toISOString()};
                 state.tables.count_assignments.push(incoming);
                 if(team)state.tables.count_session_team_members.push({id:"QA_F2_REPLACEMENT_SNAPSHOT",project_id:project.id,session_team_id:team.id,member_id:args.p_replacement_member_id,assignment_id:incoming.id,assignment_origin:"team_created",status:"assigned",removed_at:null});
@@ -1915,8 +1923,10 @@ test("Supervisor mission team removes and adds counters without losing history a
         return {data:{ok:true,resolution:"waived",device_id:args.p_device_id},error:null};
       }
       if(name==="count_mission_team_candidates"){
+        const sessionTeamIds=new Set(state.tables.count_session_teams.filter((team:any)=>team.session_id===args.p_session_id).map((team:any)=>team.id));
+        const removedMembers=new Set(state.tables.count_session_team_members.filter((snapshot:any)=>sessionTeamIds.has(snapshot.session_team_id)&&snapshot.status==="removed").map((snapshot:any)=>snapshot.member_id));
         const blocked=new Set(state.tables.count_assignments
-          .filter((a:any)=>a.session_id===args.p_session_id&&(["assigned","active","done"].includes(a.status)||(a.status==="paused"&&a.location_id!==null&&a.location_id!==undefined)))
+          .filter((a:any)=>a.session_id===args.p_session_id&&(["assigned","active","done"].includes(a.status)||(a.status==="paused"&&a.location_id!==null&&a.location_id!==undefined)||removedMembers.has(a.member_id)))
           .map((a:any)=>state.tables.count_members.find((m:any)=>m.id===a.member_id)?.user_id).filter(Boolean));
         return {data:state.tables.count_user_accounts
           .filter((account:any)=>account.status==="active"&&account.default_role_id==="mock-counter-role"&&!blocked.has(account.user_id))
@@ -1927,8 +1937,18 @@ test("Supervisor mission team removes and adds counters without losing history a
         if(!target||target.project_id!==projectId)return {data:null,error:{message:"MISSION_MEMBER_NOT_FOUND"}};
         const removed=state.tables.count_assignments.filter((a:any)=>a.session_id===args.p_session_id&&a.member_id===args.p_member_id&&["assigned","active"].includes(a.status));
         for(const row of removed)row.status="paused";
-        for(const snapshot of state.tables.count_session_team_members.filter((x:any)=>x.member_id===args.p_member_id&&x.session_id===undefined&&removed.some((a:any)=>a.id===x.assignment_id))){
-          snapshot.status="removed";snapshot.removed_at=new Date().toISOString();
+        let team=state.tables.count_session_teams.find((item:any)=>item.session_id===args.p_session_id&&item.project_id===projectId&&item.status==="active");
+        if(!team){
+          team={id:"QA_G16A4_REMOVE_LINK_"+args.p_session_id,project_id:projectId,session_id:args.p_session_id,team_id:"QA_G16A4_REMOVE_TEAM",status:"active"};
+          state.tables.count_session_teams.push(team);
+        }
+        for(const assignment of removed){
+          let snapshot=state.tables.count_session_team_members.find((x:any)=>x.session_team_id===team.id&&x.member_id===args.p_member_id);
+          if(!snapshot){
+            snapshot={id:"QA_G16A4_REMOVE_SNAPSHOT_"+args.p_member_id,project_id:projectId,session_team_id:team.id,member_id:args.p_member_id,assignment_id:assignment.id,assignment_origin:"preexisting",status:"assigned",removed_at:null};
+            state.tables.count_session_team_members.push(snapshot);
+          }
+          snapshot.assignment_id=assignment.id;snapshot.status="removed";snapshot.removed_at=new Date().toISOString();
         }
         state.rpcCalls.push({name,args});
         return {data:{session_id:args.p_session_id,member_id:args.p_member_id,removed_assignments:removed.length,assignment_status:"paused",count_entries_preserved:true},error:null};
@@ -1974,7 +1994,7 @@ test("Supervisor mission team removes and adds counters without losing history a
   const primaryRow=page.locator('[data-mission-member-row="00000000-0000-4000-8000-000000000192"]');
   await primaryRow.locator("[data-request-mission-remove]").click();
   await primaryRow.locator("[data-confirm-mission-remove]").click();
-  await expect(page.locator("#missionTeamDialog")).toContainText("متوقفة مؤقتاً");
+  await expect(page.locator("#missionTeamDialog [data-mission-member-row=\"00000000-0000-4000-8000-000000000192\"]")).toHaveCount(0);
   const candidates=page.locator("#missionTeamCandidate option");
   await page.locator("#missionTeamSearch").fill("عداد له تاريخ موقوف");
   await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);

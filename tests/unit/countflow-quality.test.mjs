@@ -6809,3 +6809,12 @@ test("G16-A-FIX-4 Counter requests persistent IndexedDB storage and holds screen
  assert.match(counter,/addEventListener\('pagehide',[\s\S]*?releaseCounterWakeLock/);
  assert.match(counter,/document\.addEventListener\('visibilitychange',[\s\S]*?syncCounterWakeLock/);
 });
+
+test("G16-A-FIX-4 replacement of a direct assignment creates its removal snapshot even without a prior team",()=>{
+ const migration=read("database/migrations/20261229014043_countflow_g16a_fix4_replace_counter_removal_snapshot_v1.sql");
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_rotate_session_member/);
+ assert.match(migration,/GET DIAGNOSTICS v_snapshot_count=ROW_COUNT/);
+ assert.match(migration,/counting_private\.ensure_session_member_removal_snapshot\(/);
+ assert.match(migration,/p_action='replace'/);
+ assert.match(migration,/status='removed',removed_at=now\(\)/);
+});
