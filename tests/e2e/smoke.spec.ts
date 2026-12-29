@@ -783,7 +783,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           if (outgoingAssignments.length) {
             state.tables.count_teams ||= [];
             let historyTeam = state.tables.count_teams.find((row: any) =>
-              row.project_id === session.project_id && row.description === "[countflow:auto-assignment-history]"
+              row.project_id === session.project_id && String(row.description || "").startsWith("[countflow:auto-assignment-history]")
             );
             if (!historyTeam) {
               historyTeam = {
