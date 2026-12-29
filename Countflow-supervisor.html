@@ -70,7 +70,8 @@ window.CF_SUPABASE_READY=(async function(){
  <div class="panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></div>
 </div>
 <div id="tab-team" class="hidden" role="tabpanel" aria-labelledby="tabBtn-team" tabindex="0">
- <div class="panel"><div class="row"><b class="grow">الفريق في العملية المحددة</b><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div><div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div></div>
+ <div class="panel"><div class="row"><b class="grow">الإسنادات النشطة</b><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div><div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div></div>
+ <div class="panel"><div class="row"><b class="grow">التاريخ</b><span class="muted mini">إسنادات سابقة أو مكتملة أو مُزالة — للرجوع فقط</span></div><div id="teamHistoryList" class="muted mini">لا توجد عملية محددة.</div></div>
  <div class="split">
   <div class="panel"><h3>إسناد عضو</h3><div class="field"><label>المندوب</label><select id="assignMember"></select></div><div class="field"><label>الموقع / الرف</label><select id="assignLocation" disabled></select><small id="assignLocationScopeHint" class="muted">اختر عملية لعرض المواقع ضمن نطاقها.</small></div><button class="primary" id="assignTask" disabled>إسناد للعملية</button></div>
   <div class="panel"><div class="row"><h3 class="grow">أعضاء التكليف</h3><span class="pill" id="membersListCount">0</span></div><div id="membersList"></div></div>
@@ -273,12 +274,14 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
   assignmentRows=[];
   $('assignmentList').innerHTML='<div class="heat-empty">جار تحميل توزيع الفريق…</div>';
   $('membersList').innerHTML='<div class="heat-empty">جار تحميل أعضاء التكليف…</div>';
+  $('teamHistoryList').innerHTML='<div class="heat-empty">جار تحميل التاريخ…</div>';
   $('assignMember').innerHTML='<option value="">اختر عملية أولاً</option>';$('assignMember').disabled=true;
   $('assignLocation').innerHTML='<option value="">اختر عملية أولاً</option>';$('assignLocation').disabled=true;
   $('assignTask').disabled=true;
   if(!session){
    $('assignmentList').innerHTML='<div class="heat-empty">اختر عملية لعرض فريقها.</div>';
    $('membersList').innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';
+   $('teamHistoryList').innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';
    $('activeMembers').textContent='0';
    renderAssignmentLocationOptions();await loadUnknownCountEntries();
    await loadShelfImages();return;
@@ -465,14 +468,21 @@ async function loadSupervisorVarianceLedger(quiet=false){
  }
 }
 async function loadMembers(){
- if(!session){projectMembers=[];$('activeMembers').textContent='0';$('membersListCount').textContent='0';renderAssignedRoster();return}
+ if(!session){
+  projectMembers=[];$('activeMembers').textContent='0';$('membersListCount').textContent='0';
+  renderAssignedRoster();return;
+ }
  try{
-  projectMembers=(await loadSessionCounterMembers(session.id)).filter(row=>row.status==='active'&&row.role!=='supervisor');
+  const {data,error}=await sb.rpc('count_mission_team_active_roster',{p_session_id:session.id});
+  if(error)throw error;
+  projectMembers=Array.isArray(data)?data:[];
+  const count=projectMembers.length.toLocaleString('ar-EG');
+  $('activeMembers').textContent=count;$('membersListCount').textContent=count;
   renderAssignedRoster();
  }catch(error){
-  console.warn('Supervisor session Counter roster failed',error);
-  projectMembers=[];$('activeMembers').textContent='—';
-  $('membersList').textContent='تعذر تحميل عدّادي هذه العملية.';
+  console.warn('Supervisor active roster RPC failed',error);
+  projectMembers=[];$('activeMembers').textContent='—';$('membersListCount').textContent='—';
+  $('membersList').textContent='تعذر تحميل قائمة الفريق النشط. حاول التحديث.';
  }
 }function assignableLocationsForSession(target=session){
  if(!target)return [];
@@ -527,60 +537,97 @@ async function loadLocations(){
  catch(e){console.warn('Supervisor locations load failed',e);toast('تعذر تحميل المواقع. حاول مرة أخرى.',true);renderAssignmentLocationOptions();return}
  renderAssignmentLocationOptions();$('locationTotal').textContent=locationRows.length;
 }async function loadAssignments(){
- assignmentRows=[];removedAssignmentIds=new Set();if(!session){$('assignmentList').textContent='لا توجد عملية محددة.';$('teamSessionStatus').textContent='لا توجد عملية';$('assignTask').disabled=true;$('assignMember').disabled=true;renderAssignmentLocationOptions();renderAssignedRoster();return}
- $('teamSessionStatus').textContent=statusLabel(session.status);const canEdit=['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member?.id||''),canAssign=canEdit&&countCapableMembers.length>0;
- $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;renderAssignmentLocationOptions();
+ assignmentRows=[];removedAssignmentIds=new Set();
+ if(!session){
+  $('assignmentList').textContent='لا توجد عملية محددة.';
+  $('teamHistoryList').textContent='لا توجد عملية محددة.';
+  $('teamSessionStatus').textContent='لا توجد عملية';
+  $('assignTask').disabled=true;$('assignMember').disabled=true;
+  renderAssignmentLocationOptions();renderAssignedRoster();return;
+ }
+ $('teamSessionStatus').textContent=statusLabel(session.status);
+ const canEdit=['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member?.id||'');
+ const canAssign=canEdit&&countCapableMembers.length>0;
+ $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;
+ renderAssignmentLocationOptions();
  try{
   assignmentRows=await fetchAllRows('count_assignments','id,project_id,session_id,member_id,location_id,status,assigned_at',[
    {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}
   ]);
   assignmentRows.sort((a,b)=>String(b.assigned_at||'').localeCompare(String(a.assigned_at||'')));
-  const [{data:removedRows,error:removedRowsError},{data:assignmentKpi,error:assignmentKpiError}]=await Promise.all([
-   sb.rpc('count_mission_team_removed_assignment_ids',{p_session_id:session.id}),
-   sb.rpc('count_session_kpis',{p_session_id:session.id})
-  ]);
+  const {data:removedRows,error:removedRowsError}=await sb.rpc(
+   'count_mission_team_removed_assignment_ids',{p_session_id:session.id}
+  );
   if(removedRowsError)throw removedRowsError;
-  if(assignmentKpiError)throw assignmentKpiError;
   removedAssignmentIds=new Set((removedRows||[]).map(row=>String(row.assignment_id)));
-  sessionKpiData=assignmentKpi||{};
+ }catch(error){
+  console.warn('Supervisor assignments load failed',error);
+  $('assignmentList').textContent='تعذر تحميل الإسنادات النشطة.';
+  $('teamHistoryList').textContent='تعذر تحميل التاريخ.';
+  return;
  }
- catch(e){console.warn('Supervisor assignments load failed',e);$('assignmentList').textContent='تعذر تحميل توزيع الفريق. حاول تحديث القائمة.';return}
- const assignedMemberCount=Math.max(0,Number(sessionKpiData?.active_members)||0);
- $('activeMembers').textContent=assignedMemberCount.toLocaleString('ar-EG');
- $('membersListCount').textContent=assignedMemberCount.toLocaleString('ar-EG');
- const mm=Object.fromEntries(projectMembers.map(x=>[x.id,x])),locationById=new Map(locationRows.map(x=>[String(x.id),x]));
- $('assignmentList').innerHTML=assignmentRows.map(x=>{
-  const state=x.status==='paused'?'سجل محفوظ':statusLabel(x.status),location=locationById.get(String(x.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
-  const action=canEdit&&['assigned','active'].includes(x.status)?'<button class="soft" data-rotate-assignment="'+esc(x.member_id)+'" data-location-id="'+esc(x.location_id||'')+'">تبديل</button>':'<span class="pill">سجل محفوظ</span>';
-  return '<div class="assignment-card"><div class="grow"><b>'+esc(mm[x.member_id]?.display_name||'مندوب')+'</b><br><small class="muted">'+esc(mm[x.member_id]?.username||'')+' · '+esc(scope)+' · '+esc(state)+'</small></div>'+action+'</div>';
- }).join('')||'<div class="heat-empty">لا توجد إسنادات لهذه العملية.</div>';
+ const mm=Object.fromEntries(projectMembers.map(row=>[String(row.id),row]));
+ const activeRows=assignmentRows.filter(row=>
+  ['assigned','active'].includes(row.status)&&mm[String(row.member_id)]
+  &&!removedAssignmentIds.has(String(row.id))
+ );
+ $('assignmentList').innerHTML=activeRows.map(row=>{
+  const location=locationRows.find(item=>String(item.id)===String(row.location_id||''));
+  const scope=location?assignmentLocationOptionLabel(location,new Map(locationRows.map(x=>[String(x.id),x]))):'كل المواقع';
+  const action=canEdit
+   ?'<button class="soft" data-rotate-assignment="'+esc(row.member_id)+'" data-location-id="'+esc(row.location_id||'')+'">تبديل</button>'
+   :'';
+  return '<div class="assignment-card"><div class="grow"><b>'+esc(mm[String(row.member_id)]?.display_name||'مندوب')+'</b><br><small class="muted">'+esc(mm[String(row.member_id)]?.username||'')+' · '+esc(scope)+' · '+esc(statusLabel(row.status))+'</small></div>'+action+'</div>';
+ }).join('')||'<div class="heat-empty">لا توجد إسنادات نشطة لهذه العملية.</div>';
+
+ const historyRows=assignmentRows.filter(row=>
+  removedAssignmentIds.has(String(row.id))||['paused','done'].includes(row.status)
+ );
+ const missingIds=[...new Set(historyRows.map(row=>String(row.member_id)).filter(id=>id&&!mm[id]))];
+ let historyMembers=[];
+ if(missingIds.length){
+  try{
+   historyMembers=await fetchAllRows('count_members','id,user_id,display_name,username,role,status',[
+    {op:'eq',key:'project_id',value:project.id},{op:'in',key:'id',value:missingIds}
+   ]);
+  }catch(error){console.warn('Supervisor history member names unavailable',error);}
+ }
+ const allMembers={...mm,...Object.fromEntries(historyMembers.map(row=>[String(row.id),row]))};
+ const historyLocationMap=new Map(locationRows.map(row=>[String(row.id),row]));
+ $('teamHistoryList').innerHTML=historyRows.map(row=>{
+  const person=allMembers[String(row.member_id)];
+  const location=historyLocationMap.get(String(row.location_id||''));
+  const scope=location?assignmentLocationOptionLabel(location,historyLocationMap):'كل المواقع';
+  const state=removedAssignmentIds.has(String(row.id))?'مزال من العملية':row.status==='done'?'مكتمل':'إسناد سابق';
+  return '<div class="assignment-card"><div class="grow"><b>'+esc(person?.display_name||person?.username||'عضو سابق')+'</b><br><small class="muted">'+esc(scope)+' · '+esc(state)+'</small></div><span class="pill">التاريخ</span></div>';
+ }).join('')||'<div class="heat-empty">لا يوجد تاريخ سابق لهذه العملية.</div>';
  renderAssignedRoster();
 }
 function renderAssignedRoster(){
  if(!$('membersList'))return;
- if(!session){$('membersList').textContent='لا توجد عملية محددة.';return}
- const grouped=new Map(),locationById=new Map(locationRows.map(x=>[String(x.id),x]));
- assignmentRows.filter(row=>['assigned','active','paused','done'].includes(row.status)
-  &&!removedAssignmentIds.has(String(row.id))).forEach(a=>{
-  const m=projectMembers.find(x=>x.id===a.member_id);if(!m||m.role==='supervisor')return;
-  if(!grouped.has(m.id))grouped.set(m.id,{member:m,assignments:[]});
-  const location=locationById.get(String(a.location_id||'')),scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
-  const status=a.status==='paused'?'سجل محفوظ':statusLabel(a.status);
-  grouped.get(m.id).assignments.push({row:a,scope,status});
+ if(!session){$('membersList').textContent='لا توجد عملية محددة.';return;}
+ const grouped=new Map(),locationById=new Map(locationRows.map(row=>[String(row.id),row]));
+ assignmentRows.filter(row=>['assigned','active'].includes(row.status)
+  &&!removedAssignmentIds.has(String(row.id))).forEach(assignment=>{
+  const person=projectMembers.find(row=>String(row.id)===String(assignment.member_id));
+  if(!person||person.role==='supervisor')return;
+  if(!grouped.has(person.id))grouped.set(person.id,{member:person,assignments:[]});
+  const location=locationById.get(String(assignment.location_id||''));
+  const scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
+  grouped.get(person.id).assignments.push({row:assignment,scope});
  });
- const canManage=!!member?.id&&['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member.id);
+ const canManage=!!member?.id&&['planned','active','paused','review'].includes(session.status)
+  &&String(session.supervisor_member_id||'')===String(member.id);
  const rows=[...grouped.values()];
- const authoritativeCount=Math.max(0,Number(sessionKpiData?.active_members)||0);
+ const authoritativeCount=projectMembers.length;
  $('membersListCount').textContent=authoritativeCount.toLocaleString('ar-EG');
- if(rows.length!==authoritativeCount)console.warn('[CountFlow Supervisor] roster/KPI source mismatch',{rosterRows:rows.length,activeMembers:authoritativeCount,sessionId:session.id});
+ $('activeMembers').textContent=authoritativeCount.toLocaleString('ar-EG');
  $('membersList').innerHTML=rows.map(group=>{
-  const scopes=group.assignments.map(item=>item.scope+' · '+item.status).join(' / ');
-  const active=group.assignments.filter(item=>['assigned','active'].includes(item.row.status));
-  const removeable=active.length>0;
-  const switchButton=canManage&&active.length?'<button type="button" class="primary" data-team-switch="'+esc(group.member.id)+'">تبديل العداد</button>':'';
-  const removeButton=canManage&&removeable?'<button type="button" class="danger" data-team-remove="'+esc(group.member.id)+'">إزالة من العملية</button>':'';
-  return '<div class="panel" data-assigned-member="'+esc(group.member.id)+'" style="padding:10px;margin:8px 0"><div class="row"><div class="grow"><b>'+esc(group.member.display_name||group.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(group.member.role))+' · '+esc(scopes)+'</small></div><span class="pill">'+(active.length?'مسند':'سجل محفوظ')+'</span></div>'+(canManage?'<div class="row" style="flex-wrap:wrap;margin-top:8px">'+switchButton+removeButton+'</div>':'')+'</div>';
- }).join('')||'<div class="heat-empty">لا يوجد أعضاء مسندون لهذه العملية.</div>';
+  const scopes=group.assignments.map(item=>item.scope).join(' / ');
+  const switchButton=canManage?'<button type="button" class="primary" data-team-switch="'+esc(group.member.id)+'">تبديل العداد</button>':'';
+  const removeButton=canManage?'<button type="button" class="danger" data-team-remove="'+esc(group.member.id)+'">إزالة من العملية</button>':'';
+  return '<div class="panel" data-assigned-member="'+esc(group.member.id)+'" style="padding:10px;margin:8px 0"><div class="row"><div class="grow"><b>'+esc(group.member.display_name||group.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(group.member.role))+' · '+esc(scopes)+'</small></div><span class="pill">نشط</span></div>'+(canManage?'<div class="row" style="flex-wrap:wrap;margin-top:8px">'+switchButton+removeButton+'</div>':'')+'</div>';
+ }).join('')||'<div class="heat-empty">لا يوجد أعضاء نشطون مسندون لهذه العملية.</div>';
 }
 function supervisorLocationDescendantOrSelf(locationId,ancestorId){
  if(!locationId||!ancestorId)return false;
@@ -675,7 +722,7 @@ async function populateMissionTeamDialog(sessionId,root){
    {op:'eq',key:'project_id',value:projectId},{op:'in',key:'id',value:ids}
   ]):[];
   const byId=new Map(members.map(row=>[String(row.id),row])),locationById=new Map((locationRows||[]).map(row=>[String(row.id),row])),grouped=new Map();
-  for(const a of assignments){const key=String(a.member_id);if(!grouped.has(key))grouped.set(key,{member:byId.get(key)||{id:key,display_name:'عداد',role:'counter'},scopes:[],statuses:[]});const g=grouped.get(key),loc=locationById.get(String(a.location_id||'')),scope=loc?assignmentLocationOptionLabel(loc,locationById):'كل مواقع العملية';if(!g.scopes.includes(scope))g.scopes.push(scope);if(!g.statuses.includes(a.status))g.statuses.push(a.status)}
+  for(const a of assignments.filter(row=>['assigned','active'].includes(row.status))){const key=String(a.member_id);if(!grouped.has(key))grouped.set(key,{member:byId.get(key)||{id:key,display_name:'عداد',role:'counter'},scopes:[],statuses:[]});const g=grouped.get(key),loc=locationById.get(String(a.location_id||'')),scope=loc?assignmentLocationOptionLabel(loc,locationById):'كل مواقع العملية';if(!g.scopes.includes(scope))g.scopes.push(scope);if(!g.statuses.includes(a.status))g.statuses.push(a.status)}
   const canEdit=['planned','active','paused','review'].includes(operation.status);
   const teamHtml=[...grouped.entries()].map(([id,item])=>'<div class="mission-team-row" data-mission-member-row="'+esc(id)+'"><div class="grow"><b>'+esc(item.member.display_name||item.member.username||'عداد')+'</b><small class="muted" style="display:block">'+esc(roleLabel(item.member.role||'counter'))+' · '+esc(item.scopes.join(' / '))+' · '+esc(item.statuses.map(statusLabel).join(' / '))+'</small></div>'+(canEdit&&item.statuses.some(status=>['assigned','active'].includes(status))?'<button type="button" class="danger" data-request-mission-remove="'+esc(id)+'">إزالة</button><div class="mission-team-confirm hidden" data-mission-remove-confirm-panel>إزالة العضو من هذه العملية مع حفظ سجل العد؟ <button type="button" class="danger" data-confirm-mission-remove="'+esc(id)+'">تأكيد الإزالة</button><button type="button" class="soft" data-cancel-mission-remove>إلغاء</button></div>':'')+'</div>').join('')||'<div class="heat-empty">لا يوجد عدّادون مسندون إلى هذه العملية حالياً.</div>';
   const candidates=candidateResult.data||[],options=candidates.map(row=>'<option value="'+esc(row.user_id)+'">'+esc(row.display_name||'عداد')+'</option>').join('');
