@@ -6807,7 +6807,7 @@ test("G16A4 HOTFIX uses site-or-branch root and keeps all-operation assignment a
 test("G16A4 HOTFIX Team presence loads presence only and renders member status without device or queue UI",()=>{
  const supervisor=read("Countflow-supervisor.html");
  const start=supervisor.indexOf("async function loadPresence(){");
- const end=supervisor.indexOf("\\nlet refreshTimer=null,cockpitRefreshBusy=false;",start);
+ const end=supervisor.indexOf("\nlet refreshTimer=null,cockpitRefreshBusy=false;",start);
  assert.ok(start>=0&&end>start);
  const fn=supervisor.slice(start,end);
  assert.match(fn,/fetchAllRows\('count_presence'/);

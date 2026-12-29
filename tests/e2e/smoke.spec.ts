@@ -1955,7 +1955,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
     if(!branch)throw new Error("QA_G16A4H_BRANCH_FIXTURE_MISSING");
     session.site_location_id=null;
     session.branch_location_id=branch.id;
-    const accountId="QA_G16A4H_COUNTER_USER";
+    const accountId="a4600000-0000-4000-8000-000000000250";
     state.tables.count_user_accounts.push({
       user_id:accountId,email:"qa_g16a4h_counter@example.invalid",
       display_name:"عداد G16A4H للإضافة",default_role_id:"mock-counter-role",status:"active",
@@ -1987,7 +1987,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
         const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
         const candidate=state.tables.count_user_accounts.find((row:any)=>row.user_id===args.p_user_id);
         if(!target||!candidate||candidate.status!=="active")return {data:null,error:{message:"ACTIVE_COUNTER_REQUIRED"}};
-        const memberId="QA_G16A4H_MEMBER",assignmentId="QA_G16A4H_ASSIGNMENT";
+        const memberId="a4600000-0000-4000-8000-000000000251",assignmentId="a4600000-0000-4000-8000-000000000252";
         state.tables.count_members.push({
           id:memberId,user_id:candidate.user_id,project_id:projectId,
           display_name:candidate.display_name,username:candidate.email,
@@ -2035,7 +2035,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   await page.evaluate(() => { (window as any).__countflowImportMock.trackTeamReads=true; });
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#assignMember")).toBeEnabled();
-  await expect(page.locator("#assignMember option[value='QA_G16A4H_COUNTER_USER']")).toHaveCount(1);
+  await expect(page.locator("#assignMember option[value='a4600000-0000-4000-8000-000000000250']")).toHaveCount(1);
   await expect(page.locator("#assignLocation")).toBeEnabled();
   await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000185']")).toHaveCount(1);
   await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000186']")).toHaveCount(1);
@@ -2043,13 +2043,13 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000181']")).toHaveCount(0);
 
   await page.locator("#assignLocation").selectOption("");
-  await page.locator("#assignMember").selectOption("QA_G16A4H_COUNTER_USER");
+  await page.locator("#assignMember").selectOption("a4600000-0000-4000-8000-000000000250");
   await page.locator("#assignTask").click();
-  const addedCard=page.locator('#membersList [data-assigned-member="QA_G16A4H_MEMBER"]');
+  const addedCard=page.locator('#membersList [data-assigned-member="a4600000-0000-4000-8000-000000000251"]');
   await expect(addedCard).toBeVisible();
   await expect(addedCard).toContainText("عداد G16A4H للإضافة");
   await addedCard.locator("[data-team-remove]").click();
-  await expect(page.locator("#membersList [data-assigned-member='QA_G16A4H_MEMBER']")).toHaveCount(0);
+  await expect(page.locator("#membersList [data-assigned-member='a4600000-0000-4000-8000-000000000251']")).toHaveCount(0);
   await expect(page.locator("#teamHistoryList")).toContainText("مزال من العملية");
   await expect(page.locator("#teamPulse")).toContainText("حضور الفريق");
   await expect(page.locator("#teamPulse")).toContainText("علي العداد");
@@ -2061,9 +2061,9 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   const state=await page.evaluate(()=>({
     calls:(window as any).__countflowImportMock.teamTabRpcCalls,
     reads:(window as any).__countflowImportMock.teamTabReads,
-    assignment:(window as any).__countflowImportMock.tables.count_assignments.find((row:any)=>row.id==="QA_G16A4H_ASSIGNMENT"),
+    assignment:(window as any).__countflowImportMock.tables.count_assignments.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000252"),
     snapshot:(window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.id==="QA_G16A4H_SNAPSHOT"),
-    roster:(window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_G16A4H_MEMBER"),
+    roster:(window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000251"),
   }));
   expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_add");
   expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_remove");
