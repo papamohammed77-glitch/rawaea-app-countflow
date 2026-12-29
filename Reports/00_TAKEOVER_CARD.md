@@ -1,22 +1,17 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.7 — READ THIS FIRST before any task.
+**Version:** 3.8 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16-A-FIX-3 — VERIFIED TECHNICAL CLOSE (2026-12-28)
+## 0. G16-A-FIX-4 — PHASE 0 DOCS FIRST (2026-12-29)
 
-- **LAST LVE:** G16-A-FIX-3 — implemented on `main`; Owner CLICK_OK remains pending.
-- **VERIFIED APP/TEST HEAD:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`.
-- **REMOVAL CONTRACT:** G10-FIX C5 preserved: `count_assignments` history remains `paused`; relationship snapshot becomes `removed` + `removed_at`; this is an event, not a temporary member state. The live CHECK does not allow `removed` in `count_assignments.status`.
-- **SUPERVISOR TEAM:** remove + switch only; pause/resume UI and labels removed. Removed IDs load through scoped RPC; removed members leave Team roster and are available only if no other open assignment remains.
-- **SELECTOR:** auto-select explicit/assigned/single visible operation; hidden at 0/1; shown only for multiple visible operations. Today cards stay consistent. Project scope + D3 + D-RLS open-only preserved.
-- **DB CHANGES:** 3 function-only migrations; no tables, columns, constraints or RLS policies changed. KPI remains SECURITY INVOKER; helper and removed-ID RPC are narrowly scoped and authenticated-only.
-- **GOLDEN QA:** PASS; transaction rolled back; 11 residual categories = 0.
-- **CI — Quality Gate:** #1833 / run `52351224976` SUCCESS; Unit/Source 379/379; E2E 77 passed / 0 failed / 5 skipped.
-- **CI — Counter Quality:** #1074 / run `52351225057` SUCCESS; Unit/Source 379/379; E2E 76 passed / 0 failed / 6 skipped.
-- **REPORT:** `Reports/TASK_G16A_FIX3_REPORT.md` (Arabic, under 250 lines), with Phase 0 evidence, SQL contract, QA, CI and Owner CLICK_OK list.
-- **OWNER CLICK_OK:** PENDING — do not claim manual owner/browser acceptance.
-- **SCOPE:** G16-B not implemented; no new tables/schema; no Admin/Items/Clients/Counter/P1 changes. D1–D5, D-RLS, D-EmptyState and G16-A-CI-FIX preserved.
-
+- **LAST LVE:** G16-A-FIX-4 — in progress. Phase 0 documentation is committed before any application or database code change.
+- **BASELINE APP/TEST HEAD:** 96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a (G16-A-FIX-3).
+- **PHASE 0:** Reports/DEFERRED_ITEMS.md created; Card §§3–4 updated with Principle 11, Law 6 and the no-deferred-without-record rule; Card §7 is index-only.
+- **OWNER DECISIONS:** D1 account-only access; D2 one phone per counter remains forbidden; D3 stop new shelf-photo capture while retaining historic rows and Storage; Counter storage persistence and screen Wake Lock requested.
+- **NEXT:** Phase 1 read-only diagnosis of device approval, shelf-photo use, Supervisor removal/list semantics, location hierarchy and Counter browser APIs. No code or DB change is represented as complete here.
+- **DB GUARDRAILS:** rawaea-staging only; no new tables or schema changes; RPC/function changes require source, migration and Staging verification.
+- **QA / CI:** G16-A-FIX-4 Golden QA and both required workflows are pending.
+- **OWNER CLICK_OK:** PENDING.
 ---
 
 
@@ -47,6 +42,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 8. Target = variances (Expected vs Counted vs Diff).
 9. 5 tabs per app (Admin: Overview, Clients, Operations, Items, Users&Roles; Counter: Today, Count, My Log, Completed, Account).
 10. Simple & stunning UX (compete with SAP/Odoo) — no visible complexity for Counter.
+11. Identity = user account, not device. App access depends only on account status (نشط / موقوف). Devices are tracking/analytics tools for presence and per-Counter KPIs, never an approval gate.
 
 ## 4. THE 5 LAWS (OPERATIONAL — NON-NEGOTIABLE)
 1. `main` ONLY. No branches. No new tables. No guessing columns (inspect `information_schema` first).
@@ -55,6 +51,8 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 3. Golden QA Protocol: create `QA_` → verify via SQL/RPC → delete `QA_` → prove `SELECT count(*) = 0`.
 4. Every phase ends with `Reports/FINAL_EXECUTION_REPORT_LVE-….md` (or `PHASE_X_REPORT.md`).
 5. No fake verification. No broken code on session expiry. If blocked → STOP and report, do not guess.
+6. Complete removal: before removing any feature, grep source/tests and inspect pg_proc + information_schema for consumers. Remove all parts in the same task — UI, JS, RPC, tables, data and tests. No partial removal and no deferred leftovers. Preserve an explicit owner-approved data-retention exception; do not delete retained shelf-photo history under D3.
+**No-deferred-without-record rule:** every postponed item MUST be in Reports/DEFERRED_ITEMS.md with id, title, reason, priority (🔴/🟡/🟢), date, status and reference. No exception.
 
 ## 5. HISTORICAL MISTAKES (DO NOT REPEAT)
 - 17 branches created & abandoned → `main` only.
@@ -94,18 +92,10 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 
 > Authoritative status is in `CURRENT_STATE.md`. This section is context only.
 
-## 7. KNOWN OPEN DEBTS (TRACK, DO NOT IGNORE)
-- **G16-A-CI-FIX — CLOSED:** both required workflows are SUCCESS on `24a14b7`; no unresolved CI failures remain. Owner CLICK_OK and physical-device acceptance are pending, not CI blockers.
-- 65 public-schema tables without RLS — Owner will clean later.
-- Non-CountFlow tables cleanup — deferred.
-- **P1 duplicate barcode identity contract — OPEN** (do not fix without an approved plan).
-- **QA_P3 fixture — do not delete until Owner CLICK_OK.**
-- **Team Now simplification / Task B-closure:** CLOSED (2026-12-19). Trigger alias fix + recovery migrations, seven Unit assertions and Playwright contract, Golden QA and cleanup, both CI workflows, and Owner visual acceptance all passed. Final current state is `Paused=0`; prior 1-paused screenshot was stale.
-- "Owner Cockpit" inside Operations — needs verification after simplification.
-- **G16-A CLICK_OK:** live Staging Supervisor visual checklist remains open in `Reports/TASK_G16A_CI_FIX_REPORT.md` §5.1; CI browser tests passed against public Pages with mocked functional data.
-- Items: XLS legacy import fails at commit; export buttons unlinked; project image upload/delete incomplete.
-
-- **G3 Supervisor study (2026-12-22):** recount-task read ACL gap and false-shortage classification are documented in `Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md`; owner decision pending. No fix or E2E in G3.
+## 7. DEFERRED ITEMS
+> All postponed items live in Reports/DEFERRED_ITEMS.md.
+> Card §7 = index only. Details → DEFERRED_ITEMS.md.
+> Rule: No deferred item without a record.
 
 ## 8. WHAT TO READ (AND WHAT NOT)
 **Always read (small):**

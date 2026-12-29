@@ -1,14 +1,14 @@
-## 0. G16-A-FIX-3 — VERIFIED TECHNICALLY / OWNER CLICK_OK PENDING (2026-12-28)
+## 0. G16-A-FIX-4 — PHASE 0 DOCUMENTATION COMMITTED / CODE NOT STARTED (2026-12-29)
 
-- **LAST LVE:** G16-A-FIX-3; technical scope complete on `main`. Owner visual acceptance is still pending.
-- **VERIFIED APP/TEST HEAD:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`.
-- **CI:** Quality Gate #1833 / `52351224976` SUCCESS — Unit/Source 379/379; Production E2E 77 passed / 0 failed / 5 skipped. Counter Quality #1074 / `52351225057` SUCCESS — Unit/Source 379/379; Production E2E 76 passed / 0 failed / 6 skipped.
-- **REMOVAL:** Supervisor uses `count_mission_team_remove`; assignment history stays `paused` under G10-FIX C5 + live CHECK; Team snapshot is `removed` + `removed_at`. UI removes pause/resume actions and labels, filters removed member from Team, preserves membership and count entries.
-- **AVAILABILITY:** effective `count.operation.assignable` returns only when there is no other open assignment; Golden QA covers both available and still-busy cases.
-- **SELECTOR:** explicit/assigned/single operation auto-selection; hide at 0/1; visible only at multiple. Today cards consistent; project scope + D3 + open-only RLS retained.
-- **DB:** function-only migrations `20261228172017`, `20261228172220`, `20261228173533`; no table/column/constraint/RLS policy changes. KPI remains SECURITY INVOKER.
-- **GOLDEN QA:** `tests/g16a-fix3-supervisor-removal-qa-rollback.sql` PASS; ROLLBACK; 11 post-rollback categories = 0.
-- **REPORT:** `Reports/TASK_G16A_FIX3_REPORT.md`. **OWNER CLICK_OK:** PENDING.
+- **LAST LVE:** G16-A-FIX-4 — docs-first phase recorded; diagnosis and implementation pending.
+- **BASELINE APP/TEST HEAD:** 96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a (G16-A-FIX-3).
+- **PHASE 0:** Added Reports/DEFERRED_ITEMS.md; updated Card §3 Principle 11, §4 Law 6 + no-deferred rule, and §7 registry pointer. This documentation change is committed before code.
+- **OWNER DECISIONS:** D1 account-only access; D2 one phone per counter remains forbidden; D3 stop new shelf-photo capture while retaining historic rows + Storage; Counter storage persistence and screen Wake Lock.
+- **DB STATUS:** rawaea-staging (hfzznsiprnwkpayskzhu) confirmed ACTIVE_HEALTHY; no G16-A-FIX-4 migration or data mutation applied in Phase 0.
+- **SCOPE:** main only; no new tables or table-column/schema changes; G16-B and G17 work deferred.
+- **NEXT:** Phase 1 must inspect source callers, pg_proc, information_schema, removal routes, location hierarchy and Counter browser APIs before changes.
+- **QA / CI:** G16-A-FIX-4 tests, Golden QA and CI pending.
+- **OWNER CLICK_OK:** PENDING.
 
 # CountFlow — CURRENT STATE
 **Updated:** 2026-12-28  
