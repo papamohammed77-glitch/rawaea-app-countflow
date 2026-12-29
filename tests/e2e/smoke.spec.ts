@@ -1371,13 +1371,12 @@ test("Supervisor assignment locations stay inside the selected operation site an
   expect(secondOptions.some(option => option.label.includes("ماركت QA") || option.label.includes("رف خارج النطاق"))).toBe(false);
   await expect(page.locator("#assignLocationScopeHint")).toContainText("مخزن العملية الثانية");
   await page.locator("#monitorSessionSelect").selectOption("QA_SCOPE_SESSION_LEGACY");
-  await expect(page.locator("#assignLocationScopeHint")).toContainText("عملية قديمة بلا موقع محدد");
+  await expect(page.locator("#assignLocationScopeHint")).toContainText("العملية بلا موقع تشغيلي");
   const legacyOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => (option as HTMLOptionElement).value));
-  expect(legacyOptions).toContain("00000000-0000-4000-8000-000000000187");
-  expect(legacyOptions).toContain("00000000-0000-4000-8000-000000000188");
-  await expect(page.locator("#assignLocationScopeHint")).toContainText("عملية قديمة بلا موقع محدد");
-  await expect(page.locator("#assignMember")).toBeEnabled();
-  await expect(page.locator("#assignLocation")).toBeEnabled();
+  expect(legacyOptions).toEqual([""]);
+  await expect(page.locator("#assignMember")).toBeDisabled();
+  await expect(page.locator("#assignTask")).toBeDisabled();
+  await expect(page.locator("#assignLocation")).toBeDisabled();
 });
 
 
