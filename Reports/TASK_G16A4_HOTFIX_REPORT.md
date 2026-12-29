@@ -56,7 +56,7 @@
 | renderAssignmentLocationOptions L522–552 | يبقي «كل مواقع العملية» قابلاً للاختيار عند وجود جذر صحيح حتى إن لم توجد مواقع داخلية حالياً. القائمتان والزر تتبع صلاحية المشرف وحالة العملية والجذر والمرشحين. |
 | loadAssignments L574 | شرط canAssign يستخدم الجذر الموحد لا site_location_id وحده. |
 | populateMissionTeamDialog L751 وما حولها | شرط إضافة عضو في نافذة فريق العملية يستخدم الجذر نفسه. |
-| معالج assignTask L1409 وما حولها | لا يرفض العملية لمجرد أن site_location_id فارغ إذا كان branch_location_id جذرها الصحيح. |
+| معالج assignTask L1343 وما حولها | لا يرفض العملية لمجرد أن site_location_id فارغ إذا كان branch_location_id جذرها الصحيح. |
 | معالج الإزالة L1524 وما حولها | يحتفظ بـ count_mission_team_remove، ويحدّث الروستر والإسنادات والحضور وKPI دون إعادة تحميل ملخص الأجهزة من Team. |
 
 لم أوسّع RLS أو صلاحيات RPC: تحقق Staging أثبت أن المرشحين والإزالة متاحان أصلاً للمشرف المعيّن. الإضافة تستخدم مسار العضوية/الإسناد الذري الموجود؛ والإزالة تستخدم RPC الحالي الذي يحفظ assignment.status = paused وSnapshot status = removed مع removed_at.
