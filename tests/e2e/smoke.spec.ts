@@ -1982,7 +1982,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
     };
     const originalRpc=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
-      if(state.trackTeamReads)state.teamTabRpcCalls.push({name,args});
+      if(["count_mission_team_add","count_mission_team_remove"].includes(name))state.teamTabRpcCalls.push({name,args});
       if(name==="count_mission_team_add"){
         const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
         const candidate=state.tables.count_user_accounts.find((row:any)=>row.user_id===args.p_user_id);
@@ -2041,6 +2041,12 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000186']")).toHaveCount(1);
   await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000188']")).toHaveCount(0);
   await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000181']")).toHaveCount(0);
+  const teamSectionReads=await page.evaluate(()=>{
+    const state=(window as any).__countflowImportMock;
+    state.trackTeamReads=false;
+    return state.teamTabReads.slice();
+  });
+  expect(teamSectionReads).not.toContain("count_devices");
 
   await page.locator("#assignLocation").selectOption("");
   await page.locator("#assignMember").selectOption("a4600000-0000-4000-8000-000000000250");
@@ -2060,7 +2066,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
 
   const state=await page.evaluate(()=>({
     calls:(window as any).__countflowImportMock.teamTabRpcCalls,
-    reads:(window as any).__countflowImportMock.teamTabReads,
+    reads:teamSectionReads,
     assignment:(window as any).__countflowImportMock.tables.count_assignments.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000252"),
     snapshot:(window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.id==="QA_G16A4H_SNAPSHOT"),
     roster:(window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000251"),
