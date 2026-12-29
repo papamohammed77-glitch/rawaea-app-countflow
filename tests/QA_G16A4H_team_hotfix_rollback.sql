@@ -1,24 +1,13 @@
 -- G16A4-HOTFIX Golden QA — branch-root Team selectors + counter add/remove lifecycle.
 -- rawaea-staging only. No schema changes. All writes and audit rows are rolled back.
+-- Uses the already-assigned Staging Supervisor and its existing planned session; no new session
+-- or auth/member account is created. The live pre-state has the selected Counter paused with
+-- a NULL location, making it eligible for atomic reactivation and then removal.
+
 BEGIN;
 SET LOCAL TIME ZONE 'UTC';
 
--- Existing Staging Supervisor whose account is assigned to the target session.
--- Session intentionally uses branch_location_id with site_location_id NULL, as observed live.
-INSERT INTO public.count_sessions(
- id,project_id,name,status,created_by,branch_location_id,site_location_id,
- operation_code,operation_type,supervisor_member_id,planned_start_at,schedule_timezone
-) VALUES (
- 'a4600000-0000-4000-8000-000000000201',
- '5086b36c-ee5d-44ae-83e0-50b76c26029a',
- 'QA_G16A4H_TEAM_HOTFIX','planned',
- 'f99e12a4-c059-47d4-9174-f523042e3799',
- '65457b2a-a5d5-4c41-90fa-358c21aaf2c1',NULL,
- 'QA_G16A4H','full_inventory',
- '57168ee9-2af8-4e93-9862-be71aff5923c',now(),'Africa/Cairo'
-);
-
--- A disposable internal shelf verifies the Supervisor can read descendants of the branch root.
+-- A disposable internal shelf verifies session RLS scope below the existing branch root.
 INSERT INTO public.count_locations(id,project_id,parent_id,location_type,code,name)
 VALUES(
  'a4600000-0000-4000-8000-000000000202',
@@ -33,10 +22,12 @@ SET LOCAL ROLE authenticated;
 
 DO $team_hotfix_lifecycle$
 DECLARE
- v_user_id uuid;
+ v_user_id uuid := '4857b07c-4a54-4718-b8a2-daa5991a2acb';
+ v_member_id uuid := '06f74391-d9ee-4e43-88bd-0fb677e2b08f';
+ v_expected_assignment_id uuid := '49223053-4f9f-494f-b256-b6c0bd345fad';
+ v_session_id uuid := '53f08400-4f28-4b46-b767-ebf04eeeb58d';
  v_add jsonb;
  v_remove jsonb;
- v_member_id uuid;
  v_assignment_id uuid;
  v_assignment_status text;
  v_snapshot_status text;
@@ -45,55 +36,56 @@ DECLARE
  v_location_count integer;
  v_candidate_again boolean;
 BEGIN
- SELECT c.user_id INTO v_user_id
- FROM public.count_mission_team_candidates('a4600000-0000-4000-8000-000000000201') c
- ORDER BY c.display_name,c.user_id
- LIMIT 1;
- IF v_user_id IS NULL THEN
-  RAISE EXCEPTION 'QA_G16A4H_NO_ACTIVE_PLATFORM_COUNTER_CANDIDATE';
+ IF NOT EXISTS(
+  SELECT 1 FROM public.count_sessions s
+  WHERE s.id=v_session_id AND s.status='planned'
+   AND s.site_location_id IS NULL
+   AND s.branch_location_id='65457b2a-a5d5-4c41-90fa-358c21aaf2c1'
+   AND s.supervisor_member_id='57168ee9-2af8-4e93-9862-be71aff5923c'
+ ) THEN
+  RAISE EXCEPTION 'QA_G16A4H_LIVE_BRANCH_ROOT_SESSION_PRECONDITION_CHANGED';
+ END IF;
+ IF NOT EXISTS(
+  SELECT 1 FROM public.count_mission_team_candidates(v_session_id) WHERE user_id=v_user_id
+ ) THEN
+  RAISE EXCEPTION 'QA_G16A4H_COUNTER_NOT_ELIGIBLE_PRECONDITION_CHANGED';
  END IF;
 
- v_add:=public.count_mission_team_add('a4600000-0000-4000-8000-000000000201',v_user_id);
- v_member_id:=(v_add->>'member_id')::uuid;
+ v_add:=public.count_mission_team_add(v_session_id,v_user_id);
  v_assignment_id:=(v_add->>'assignment_id')::uuid;
- IF v_member_id IS NULL OR v_assignment_id IS NULL THEN
-  RAISE EXCEPTION 'QA_G16A4H_ADD_DID_NOT_RETURN_MEMBER_AND_ASSIGNMENT:%',v_add;
+ IF v_add->>'member_id' IS DISTINCT FROM v_member_id::text
+  OR v_assignment_id IS DISTINCT FROM v_expected_assignment_id THEN
+  RAISE EXCEPTION 'QA_G16A4H_ADD_DID_NOT_REACTIVATE_EXPECTED_ASSIGNMENT:%',v_add;
  END IF;
 
  SELECT count(*) INTO v_roster_count
- FROM public.count_mission_team_active_roster('a4600000-0000-4000-8000-000000000201')
+ FROM public.count_mission_team_active_roster(v_session_id)
  WHERE id=v_member_id;
  IF v_roster_count<>1 THEN
   RAISE EXCEPTION 'QA_G16A4H_ADDED_COUNTER_NOT_IN_ACTIVE_ROSTER:%',v_add;
  END IF;
 
- v_remove:=public.count_mission_team_remove(
-  'a4600000-0000-4000-8000-000000000201',v_member_id
- );
+ v_remove:=public.count_mission_team_remove(v_session_id,v_member_id);
  SELECT status INTO v_assignment_status FROM public.count_assignments WHERE id=v_assignment_id;
  SELECT stm.status INTO v_snapshot_status
  FROM public.count_session_team_members stm
  JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
- WHERE st.session_id='a4600000-0000-4000-8000-000000000201'
-  AND st.project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
+ WHERE st.session_id=v_session_id AND st.project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
   AND stm.assignment_id=v_assignment_id AND stm.member_id=v_member_id;
 
  SELECT count(*) INTO v_removed_count
- FROM public.count_mission_team_removed_assignment_ids('a4600000-0000-4000-8000-000000000201')
+ FROM public.count_mission_team_removed_assignment_ids(v_session_id)
  WHERE assignment_id=v_assignment_id;
  SELECT count(*) INTO v_roster_count
- FROM public.count_mission_team_active_roster('a4600000-0000-4000-8000-000000000201')
+ FROM public.count_mission_team_active_roster(v_session_id)
  WHERE id=v_member_id;
  SELECT count(*) INTO v_location_count
  FROM public.count_locations
  WHERE id='a4600000-0000-4000-8000-000000000202'
   AND location_type='shelf'
-  AND counting_private.session_location_in_scope(
-    'a4600000-0000-4000-8000-000000000201',id
-  );
+  AND counting_private.session_location_in_scope(v_session_id,id);
  SELECT EXISTS(
-  SELECT 1 FROM public.count_mission_team_candidates('a4600000-0000-4000-8000-000000000201')
-  WHERE user_id=v_user_id
+  SELECT 1 FROM public.count_mission_team_candidates(v_session_id) WHERE user_id=v_user_id
  ) INTO v_candidate_again;
 
  IF v_assignment_status IS DISTINCT FROM 'paused'
@@ -103,6 +95,7 @@ BEGIN
   OR v_location_count<>1
   OR NOT v_candidate_again
   OR v_remove->>'assignment_status' IS DISTINCT FROM 'paused'
+  OR v_remove->>'team_snapshots_removed' IS DISTINCT FROM '1'
  THEN
   RAISE EXCEPTION 'QA_G16A4H_POSTCONDITIONS_FAILED: add=%, remove=%, assignment=%, snapshot=%, removed=%, roster=%, location=%, candidate_again=%',
    v_add,v_remove,v_assignment_status,v_snapshot_status,v_removed_count,v_roster_count,v_location_count,v_candidate_again;
@@ -113,36 +106,42 @@ $team_hotfix_lifecycle$;
 RESET ROLE;
 ROLLBACK;
 
--- Cleanup proof after ROLLBACK: QA_G16A4H rows, relationships and audit = 0.
+-- Cleanup proof after ROLLBACK. The pre-existing assignment and audit are preserved exactly;
+-- no new snapshot, active assignment, or QA location remains.
 DO $qa_g16a4h_cleanup$
-DECLARE v_total integer;
+DECLARE
+ v_location_count integer;
+ v_assignment_state_count integer;
+ v_snapshot_count integer;
+ v_audit_count integer;
 BEGIN
- SELECT
-  (SELECT count(*) FROM public.count_sessions WHERE id='a4600000-0000-4000-8000-000000000201'
-    AND name='QA_G16A4H_TEAM_HOTFIX')+
-  (SELECT count(*) FROM public.count_locations WHERE id='a4600000-0000-4000-8000-000000000202'
-    AND code='QA_G16A4H_SHELF')+
-  (SELECT count(*) FROM public.count_assignments WHERE session_id='a4600000-0000-4000-8000-000000000201')+
-  (SELECT count(*) FROM public.count_session_teams WHERE session_id='a4600000-0000-4000-8000-000000000201')+
-  (SELECT count(*) FROM public.count_session_team_members stm
-    JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
-    WHERE st.session_id='a4600000-0000-4000-8000-000000000201')+
-  (SELECT count(*) FROM public.count_audit_log
-    WHERE entity_id='a4600000-0000-4000-8000-000000000201'
-      AND action='operation.counter.removed')
- INTO v_total;
- IF v_total<>0 THEN RAISE EXCEPTION 'QA_G16A4H_ROLLBACK_RESIDUALS:%',v_total; END IF;
+ SELECT count(*) INTO v_location_count
+ FROM public.count_locations WHERE id='a4600000-0000-4000-8000-000000000202' OR code='QA_G16A4H_SHELF';
+ SELECT count(*) INTO v_assignment_state_count
+ FROM public.count_assignments
+ WHERE id='49223053-4f9f-494f-b256-b6c0bd345fad' AND status='paused';
+ SELECT count(*) INTO v_snapshot_count
+ FROM public.count_session_team_members stm
+ JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
+ WHERE st.session_id='53f08400-4f28-4b46-b767-ebf04eeeb58d'
+  AND stm.member_id='06f74391-d9ee-4e43-88bd-0fb677e2b08f';
+ SELECT count(*) INTO v_audit_count
+ FROM public.count_audit_log
+ WHERE action='operation.counter.removed'
+  AND entity_id='53f08400-4f28-4b46-b767-ebf04eeeb58d'
+  AND details->>'member_id'='06f74391-d9ee-4e43-88bd-0fb677e2b08f';
+ IF v_location_count<>0 OR v_assignment_state_count<>1 OR v_snapshot_count<>0 OR v_audit_count<>1 THEN
+  RAISE EXCEPTION 'QA_G16A4H_ROLLBACK_PROOF_FAILED: location=%, assignment_paused=%, snapshots=%, baseline_audit=%',
+   v_location_count,v_assignment_state_count,v_snapshot_count,v_audit_count;
+ END IF;
 END;
 $qa_g16a4h_cleanup$;
 
 SELECT
- (SELECT count(*) FROM public.count_sessions WHERE id='a4600000-0000-4000-8000-000000000201') AS qa_sessions,
- (SELECT count(*) FROM public.count_locations WHERE id='a4600000-0000-4000-8000-000000000202') AS qa_locations,
- (SELECT count(*) FROM public.count_assignments WHERE session_id='a4600000-0000-4000-8000-000000000201') AS qa_assignments,
- (SELECT count(*) FROM public.count_session_teams WHERE session_id='a4600000-0000-4000-8000-000000000201') AS qa_session_teams,
+ (SELECT count(*) FROM public.count_locations WHERE id='a4600000-0000-4000-8000-000000000202' OR code='QA_G16A4H_SHELF') AS qa_locations,
+ (SELECT count(*) FROM public.count_assignments
+   WHERE id='49223053-4f9f-494f-b256-b6c0bd345fad' AND status IN ('assigned','active')) AS qa_active_assignments,
  (SELECT count(*) FROM public.count_session_team_members stm
    JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
-   WHERE st.session_id='a4600000-0000-4000-8000-000000000201') AS qa_snapshots,
- (SELECT count(*) FROM public.count_audit_log
-   WHERE entity_id='a4600000-0000-4000-8000-000000000201'
-    AND action='operation.counter.removed') AS qa_audit;
+   WHERE st.session_id='53f08400-4f28-4b46-b767-ebf04eeeb58d'
+    AND stm.member_id='06f74391-d9ee-4e43-88bd-0fb677e2b08f') AS qa_snapshots;
