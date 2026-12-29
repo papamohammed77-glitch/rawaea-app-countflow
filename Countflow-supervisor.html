@@ -484,8 +484,11 @@ async function loadMembers(){
   projectMembers=[];$('activeMembers').textContent='—';$('membersListCount').textContent='—';
   $('membersList').textContent='تعذر تحميل قائمة الفريق النشط. حاول التحديث.';
  }
-}function assignableLocationsForSession(target=session){
- if(!target?.site_location_id)return [];
+}function operationLocationRoot(target=session){
+ return target?.site_location_id||target?.branch_location_id||null;
+}
+function assignableLocationsForSession(target=session){
+ const rootId=operationLocationRoot(target);if(!rootId)return [];
  const allowedTypes=new Set(['store','warehouse','shelf','bin','rack']);
  const byId=new Map(locationRows.map(row=>[String(row.id),row]));
  const children=new Map();
@@ -498,7 +501,7 @@ async function loadMembers(){
   Number(a.sort_order||0)-Number(b.sort_order||0)
   ||String(a.name||'').localeCompare(String(b.name||''),'ar')
  );
- const ordered=[],visited=new Set(),queue=[String(target.site_location_id)];
+ const ordered=[],visited=new Set(),queue=[String(rootId)];
  for(let cursor=0;cursor<queue.length;cursor++){
   const id=queue[cursor];if(visited.has(id))continue;visited.add(id);
   const row=byId.get(id);
@@ -524,7 +527,7 @@ function renderAssignmentLocationOptions(){
   if(hint)hint.textContent='اختر عملية أولاً لعرض مواقعها وأرففها فقط.';
   return;
  }
- const rootId=session.site_location_id||null;
+ const rootId=operationLocationRoot(session);
  if(!rootId){
   select.innerHTML='<option value="">العملية بلا موقع تشغيلي</option>';
   select.value='';select.disabled=true;
@@ -541,12 +544,14 @@ function renderAssignmentLocationOptions(){
  select.value=allowed.some(row=>String(row.id)===String(previous))?previous:'';
  const canEdit=['planned','active','paused','review'].includes(session.status)
   &&String(session.supervisor_member_id||'')===String(member?.id||'');
- const hasAssignableLocations=allowed.length>0;
- select.disabled=!canEdit||!hasAssignableLocations;
- $('assignTask').disabled=!canEdit||!hasAssignableLocations||countCapableMembers.length===0;
- $('assignMember').disabled=!canEdit||!hasAssignableLocations||countCapableMembers.length===0;
+ const hasScopedRoot=byId.has(String(rootId));
+ select.disabled=!canEdit||!hasScopedRoot;
+ $('assignTask').disabled=!canEdit||!hasScopedRoot||countCapableMembers.length===0;
+ $('assignMember').disabled=!canEdit||!hasScopedRoot||countCapableMembers.length===0;
  if(hint)hint.textContent=root
-  ?'النطاق: '+(root.name||root.code||'الموقع المحدد')+'؛ تظهر المواقع التابعة من الأنواع: مخزن، مستودع، رف، صندوق، رف تخزين.'
+  ?(allowed.length
+    ?'النطاق: '+(root.name||root.code||'الموقع المحدد')+'؛ تظهر المواقع التابعة من الأنواع: مخزن، مستودع، رف، صندوق، رف تخزين.'
+    :'النطاق: '+(root.name||root.code||'الموقع المحدد')+'؛ لا توجد مواقع داخلية تابعة مسجلة حالياً. يمكنك الإسناد على كل مواقع العملية.')
   :'الموقع التشغيلي غير موجود في قائمة مواقع المشروع؛ راجع ربط العملية بالموقع.';
 }
 async function loadLocations(){
@@ -566,7 +571,7 @@ async function loadLocations(){
  }
  $('teamSessionStatus').textContent=statusLabel(session.status);
  const canEdit=['planned','active','paused','review'].includes(session.status)&&String(session.supervisor_member_id||'')===String(member?.id||'');
- const canAssign=canEdit&&countCapableMembers.length>0&&!!session.site_location_id;
+ const canAssign=canEdit&&countCapableMembers.length>0&&!!operationLocationRoot(session);
  $('assignTask').disabled=!canAssign;$('assignMember').disabled=!canAssign;
  renderAssignmentLocationOptions();
  try{
@@ -743,10 +748,10 @@ async function populateMissionTeamDialog(sessionId,root){
   const byId=new Map(members.map(row=>[String(row.id),row])),locationById=new Map((locationRows||[]).map(row=>[String(row.id),row])),grouped=new Map();
   for(const a of assignments.filter(row=>['assigned','active'].includes(row.status))){const key=String(a.member_id);if(!grouped.has(key))grouped.set(key,{member:byId.get(key)||{id:key,display_name:'عداد',role:'counter'},scopes:[],statuses:[]});const g=grouped.get(key),loc=locationById.get(String(a.location_id||'')),scope=loc?assignmentLocationOptionLabel(loc,locationById):'كل مواقع العملية';if(!g.scopes.includes(scope))g.scopes.push(scope);if(!g.statuses.includes(a.status))g.statuses.push(a.status)}
   const canEdit=['planned','active','paused','review'].includes(operation.status);
-  const canAdd=canEdit&&!!operation.site_location_id;
+  const canAdd=canEdit&&!!operationLocationRoot(operation);
   const teamHtml=[...grouped.entries()].map(([id,item])=>'<div class="mission-team-row" data-mission-member-row="'+esc(id)+'"><div class="grow"><b>'+esc(item.member.display_name||item.member.username||'عداد')+'</b><small class="muted" style="display:block">'+esc(roleLabel(item.member.role||'counter'))+' · '+esc(item.scopes.join(' / '))+' · '+esc(item.statuses.map(statusLabel).join(' / '))+'</small></div>'+(canEdit&&item.statuses.some(status=>['assigned','active'].includes(status))?'<button type="button" class="danger" data-request-mission-remove="'+esc(id)+'">إزالة</button><div class="mission-team-confirm hidden" data-mission-remove-confirm-panel>إزالة العضو من هذه العملية مع حفظ سجل العد؟ <button type="button" class="danger" data-confirm-mission-remove="'+esc(id)+'">تأكيد الإزالة</button><button type="button" class="soft" data-cancel-mission-remove>إلغاء</button></div>':'')+'</div>').join('')||'<div class="heat-empty">لا يوجد عدّادون مسندون إلى هذه العملية حالياً.</div>';
   const candidates=candidateResult.data||[],options=candidates.map(row=>'<option value="'+esc(row.user_id)+'">'+esc(row.display_name||'عداد')+'</option>').join('');
-  root.innerHTML='<div class="mission-team-dialog"><div class="row"><b class="grow">'+esc(operation.name)+'</b><span class="pill">'+grouped.size+' أعضاء</span></div><div class="mission-team-list">'+teamHtml+'</div>'+(canAdd?'<div class="field"><label for="missionTeamSearch">البحث بين العدّادين النشطين على مستوى المنصة</label><input id="missionTeamSearch" type="search" placeholder="ابحث بالاسم"></div><div class="mission-team-controls"><select id="missionTeamCandidate"><option value="">اختر عدّاداً نشطاً</option>'+options+'</select><button type="button" class="primary" data-request-mission-add>إضافة</button></div><div class="mission-team-confirm hidden" id="missionTeamAddConfirm">إضافة العدّاد المختار إلى هذه العملية؟ <button type="button" class="primary" data-confirm-mission-add>تأكيد الإضافة</button><button type="button" class="soft" data-cancel-mission-add>إلغاء</button></div>':'<div class="notice">العملية مغلقة؛ عرض الفريق فقط.</div>')+(!operation.site_location_id&&canEdit?'<div class="notice">العملية بلا موقع تشغيلي؛ لا يمكن إضافة إسنادات جديدة قبل ربطها بموقع.</div>':!candidates.length&&canAdd?'<div class="heat-empty">لا يوجد عدّاد نشط متاح للإضافة حالياً.</div>':'')+'<div class="mission-team-feedback" id="missionTeamFeedback" role="status" aria-live="polite"></div></div>';
+  root.innerHTML='<div class="mission-team-dialog"><div class="row"><b class="grow">'+esc(operation.name)+'</b><span class="pill">'+grouped.size+' أعضاء</span></div><div class="mission-team-list">'+teamHtml+'</div>'+(canAdd?'<div class="field"><label for="missionTeamSearch">البحث بين العدّادين النشطين على مستوى المنصة</label><input id="missionTeamSearch" type="search" placeholder="ابحث بالاسم"></div><div class="mission-team-controls"><select id="missionTeamCandidate"><option value="">اختر عدّاداً نشطاً</option>'+options+'</select><button type="button" class="primary" data-request-mission-add>إضافة</button></div><div class="mission-team-confirm hidden" id="missionTeamAddConfirm">إضافة العدّاد المختار إلى هذه العملية؟ <button type="button" class="primary" data-confirm-mission-add>تأكيد الإضافة</button><button type="button" class="soft" data-cancel-mission-add>إلغاء</button></div>':'<div class="notice">العملية مغلقة؛ عرض الفريق فقط.</div>')+(!operationLocationRoot(operation)&&canEdit?'<div class="notice">العملية بلا موقع تشغيلي؛ لا يمكن إضافة إسنادات جديدة قبل ربطها بموقع.</div>':!candidates.length&&canAdd?'<div class="heat-empty">لا يوجد عدّاد نشط متاح للإضافة حالياً.</div>':'')+'<div class="mission-team-feedback" id="missionTeamFeedback" role="status" aria-live="polite"></div></div>';
   root.onclick=async event=>{
    if(event.target.closest('[data-request-mission-add]')){if(!root.querySelector('#missionTeamCandidate')?.value){root.querySelector('#missionTeamFeedback').textContent='اختر عدّاداً أولاً.';return}root.querySelector('#missionTeamAddConfirm')?.classList.remove('hidden');return}
    if(event.target.closest('[data-cancel-mission-add]')){root.querySelector('#missionTeamAddConfirm')?.classList.add('hidden');return}
@@ -1344,7 +1349,7 @@ $('projectSelect').onchange=async()=>{
 };
 $('assignTask').onclick=async()=>{
   if(!session)return toast('لا توجد عملية محددة.',true);
-  if(!session.site_location_id)return toast('العملية بلا موقع تشغيلي',true);
+  if(!operationLocationRoot(session))return toast('العملية بلا موقع تشغيلي',true);
   if(!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.',true);
   if(!member?.id||String(session.supervisor_member_id||'')!==String(member.id))return toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);
 
