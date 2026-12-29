@@ -1138,7 +1138,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           };
           const site = {
             id: "00000000-0000-4000-8000-000000000185", project_id: project.id,
-            code: "QA-SITE-01", name: "ماركت QA", location_type: "site", parent_id: location.id, sort_order: 1,
+            code: "QA-SITE-01", name: "ماركت QA", location_type: "store", parent_id: location.id, sort_order: 1,
           };
           const shelf = {
             id: "00000000-0000-4000-8000-000000000186", project_id: project.id,
@@ -1168,7 +1168,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             };
             const secondSite = {
               id: "QA_SCOPE_SITE_2", project_id: project.id, code: "QA-SITE-02",
-              name: "مخزن العملية الثانية", location_type: "site", parent_id: secondBranch.id, sort_order: 1,
+              name: "مخزن العملية الثانية", location_type: "warehouse", parent_id: secondBranch.id, sort_order: 1,
             };
             const secondShelf = {
               id: "QA_SCOPE_SHELF_2", project_id: project.id, code: "QA-SHELF-02",
