@@ -30,7 +30,6 @@ DECLARE
  v_remove jsonb;
  v_assignment_id uuid;
  v_assignment_status text;
- v_snapshot_status text;
  v_removed_count integer;
  v_roster_count integer;
  v_location_count integer;
@@ -67,12 +66,6 @@ BEGIN
 
  v_remove:=public.count_mission_team_remove(v_session_id,v_member_id);
  SELECT status INTO v_assignment_status FROM public.count_assignments WHERE id=v_assignment_id;
- SELECT stm.status INTO v_snapshot_status
- FROM public.count_session_team_members stm
- JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
- WHERE st.session_id=v_session_id AND st.project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
-  AND stm.assignment_id=v_assignment_id AND stm.member_id=v_member_id;
-
  SELECT count(*) INTO v_removed_count
  FROM public.count_mission_team_removed_assignment_ids(v_session_id)
  WHERE assignment_id=v_assignment_id;
@@ -89,7 +82,6 @@ BEGIN
  ) INTO v_candidate_again;
 
  IF v_assignment_status IS DISTINCT FROM 'paused'
-  OR v_snapshot_status IS DISTINCT FROM 'removed'
   OR v_removed_count<>1
   OR v_roster_count<>0
   OR v_location_count<>1
@@ -104,6 +96,40 @@ END;
 $team_hotfix_lifecycle$;
 
 RESET ROLE;
+
+-- Verify underlying snapshot and audit rows as the database owner. The authenticated role
+-- already proved the scoped removed-assignment RPC and active-roster visibility above.
+DO $team_hotfix_snapshot_owner_check$
+DECLARE
+ v_assignment_status text;
+ v_snapshot_status text;
+ v_removed_at timestamptz;
+ v_audit_count integer;
+BEGIN
+ SELECT status INTO v_assignment_status
+ FROM public.count_assignments
+ WHERE id='49223053-4f9f-494f-b256-b6c0bd345fad';
+ SELECT stm.status,stm.removed_at INTO v_snapshot_status,v_removed_at
+ FROM public.count_session_team_members stm
+ JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
+ WHERE st.session_id='53f08400-4f28-4b46-b767-ebf04eeeb58d'
+  AND stm.member_id='06f74391-d9ee-4e43-88bd-0fb677e2b08f'
+  AND stm.assignment_id='49223053-4f9f-494f-b256-b6c0bd345fad';
+ SELECT count(*) INTO v_audit_count
+ FROM public.count_audit_log
+ WHERE action='operation.counter.removed'
+  AND entity_id='53f08400-4f28-4b46-b767-ebf04eeeb58d'
+  AND details->>'member_id'='06f74391-d9ee-4e43-88bd-0fb677e2b08f';
+ IF v_assignment_status IS DISTINCT FROM 'paused'
+  OR v_snapshot_status IS DISTINCT FROM 'removed'
+  OR v_removed_at IS NULL
+  OR v_audit_count<2 THEN
+  RAISE EXCEPTION 'QA_G16A4H_DB_SNAPSHOT_OR_AUDIT_FAILED: assignment=%, snapshot=%, removed_at=%, audits=%',
+   v_assignment_status,v_snapshot_status,v_removed_at,v_audit_count;
+ END IF;
+END;
+$team_hotfix_snapshot_owner_check$;
+
 ROLLBACK;
 
 -- Cleanup proof after ROLLBACK. The pre-existing assignment and audit are preserved exactly;
