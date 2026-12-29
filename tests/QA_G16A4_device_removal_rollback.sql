@@ -126,8 +126,10 @@ BEGIN
  v_incoming:=(v_result->>'incoming_assignment_id')::uuid;
  SELECT status INTO v_old_status FROM public.count_assignments
   WHERE id='a4600000-0000-4000-8000-000000000044';
- SELECT status INTO v_snapshot_status FROM public.count_session_team_members
-  WHERE assignment_id='a4600000-0000-4000-8000-000000000044';
+ SELECT CASE WHEN EXISTS(
+   SELECT 1 FROM public.count_mission_team_removed_assignment_ids('a4600000-0000-4000-8000-000000000001')
+   WHERE assignment_id='a4600000-0000-4000-8000-000000000044'
+  ) THEN 'removed' ELSE NULL END INTO v_snapshot_status;
  SELECT count(*),(array_agg(id ORDER BY id))[1] INTO v_active_count,v_active_id
   FROM public.count_mission_team_active_roster('a4600000-0000-4000-8000-000000000001');
  IF v_result->>'outgoing_assignment_status'<>'paused'
@@ -307,10 +309,12 @@ DECLARE v_total integer;
 BEGIN
  SELECT
   (SELECT count(*) FROM public.count_user_accounts WHERE display_name LIKE 'QA_G16A4%')+
-  (SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g16a3_%')+
+  (SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g16a4_%')+
   (SELECT count(*) FROM public.count_sessions WHERE name LIKE 'QA_G16A4%')+
-  (SELECT count(*) FROM public.count_assignments WHERE id IN ('a4600000-0000-4000-8000-000000000044','a4600000-0000-4000-8000-000000000045'))+
-  (SELECT count(*) FROM public.count_session_team_members WHERE member_id='a4600000-0000-4000-8000-000000000030')+
+  (SELECT count(*) FROM public.count_assignments WHERE session_id='a4600000-0000-4000-8000-000000000001')+
+  (SELECT count(*) FROM public.count_session_team_members stm
+    JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
+    WHERE st.session_id='a4600000-0000-4000-8000-000000000001')+
   (SELECT count(*) FROM public.count_session_teams WHERE session_id='a4600000-0000-4000-8000-000000000001')+
   (SELECT count(*) FROM public.count_teams WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
     AND description LIKE '[countflow:auto-assignment-history]%')+
@@ -327,10 +331,12 @@ $cleanup_assert$;
 
 SELECT
  (SELECT count(*) FROM public.count_user_accounts WHERE display_name LIKE 'QA_G16A4%') AS qa_accounts,
- (SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g16a3_%') AS qa_members,
+ (SELECT count(*) FROM public.count_members WHERE username LIKE 'qa_g16a4_%') AS qa_members,
  (SELECT count(*) FROM public.count_sessions WHERE name LIKE 'QA_G16A4%') AS qa_sessions,
- (SELECT count(*) FROM public.count_assignments WHERE id IN ('a4600000-0000-4000-8000-000000000044','a4600000-0000-4000-8000-000000000045')) AS qa_assignments,
- (SELECT count(*) FROM public.count_session_team_members WHERE member_id='a4600000-0000-4000-8000-000000000030') AS qa_team_snapshots,
+ (SELECT count(*) FROM public.count_assignments WHERE session_id='a4600000-0000-4000-8000-000000000001') AS qa_assignments,
+ (SELECT count(*) FROM public.count_session_team_members stm
+   JOIN public.count_session_teams st ON st.id=stm.session_team_id AND st.project_id=stm.project_id
+   WHERE st.session_id='a4600000-0000-4000-8000-000000000001') AS qa_team_snapshots,
  (SELECT count(*) FROM public.count_session_teams WHERE session_id='a4600000-0000-4000-8000-000000000001') AS qa_session_teams,
  (SELECT count(*) FROM public.count_teams WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
    AND description LIKE '[countflow:auto-assignment-history]%') AS qa_synthetic_history_teams,
