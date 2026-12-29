@@ -1,4 +1,4 @@
--- G16-A-FIX-3 Golden QA — rawaea-staging only.
+-- G16-A-FIX-4 Golden QA — rawaea-staging only.
 -- Uses existing auth.users identities. Every fixture and audit write is inside BEGIN/ROLLBACK.
 -- No table/column/constraint changes. The historical assignment stays paused; the removal
 -- event is asserted on count_session_team_members.status='removed' + removed_at.
@@ -47,7 +47,7 @@ INSERT INTO public.count_products(id,project_id,sku,barcode,name,base_unit,units
 VALUES ('a4600000-0000-4000-8000-000000000100','5086b36c-ee5d-44ae-83e0-50b76c26029a',
  'QA_G16A4_SKU','QA_G16A4_BARCODE','QA_G16A4_PRODUCT','piece','[]'::jsonb,10,true);
 
--- Fixture assignment + snapshot. Replica mode bypasses unrelated assignment guards for test setup only.
+-- Direct assignment without a pre-existing team/snapshot. Replica mode bypasses unrelated assignment guards for test setup only.
 SET LOCAL session_replication_role='replica';
 INSERT INTO public.count_assignments(id,project_id,session_id,member_id,location_id,status)
 VALUES ('a4600000-0000-4000-8000-000000000044','5086b36c-ee5d-44ae-83e0-50b76c26029a',
@@ -112,13 +112,45 @@ SELECT set_config('request.jwt.claim.sub','8a4ed15b-f947-438e-8679-08a4a9874b96'
 SELECT set_config('request.jwt.claims','{"sub":"8a4ed15b-f947-438e-8679-08a4a9874b96","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
 
+-- Replace a direct assignment that has no team link: the old row remains paused history,
+-- but its removal event must be created in count_session_team_members.
+DO $perform_replacement$
+DECLARE v_result jsonb;v_incoming uuid;v_old_status text;v_snapshot_status text;v_active_count integer;v_active_id uuid;
+BEGIN
+ v_result:=public.count_rotate_session_member(
+  'a4600000-0000-4000-8000-000000000001',
+  'a4600000-0000-4000-8000-000000000030',
+  '65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
+  'replace',
+  '06f74391-d9ee-4e43-88bd-0fb677e2b08f');
+ v_incoming:=(v_result->>'incoming_assignment_id')::uuid;
+ SELECT status INTO v_old_status FROM public.count_assignments
+  WHERE id='a4600000-0000-4000-8000-000000000044';
+ SELECT status INTO v_snapshot_status FROM public.count_session_team_members
+  WHERE assignment_id='a4600000-0000-4000-8000-000000000044';
+ SELECT count(*),min(id) INTO v_active_count,v_active_id
+  FROM public.count_mission_team_active_roster('a4600000-0000-4000-8000-000000000001');
+ IF v_result->>'outgoing_assignment_status'<>'paused'
+   OR v_result->>'incoming_status'<>'assigned'
+   OR v_incoming IS NULL
+   OR v_old_status IS DISTINCT FROM 'paused'
+   OR v_snapshot_status IS DISTINCT FROM 'removed'
+   OR v_active_count<>1
+   OR v_active_id IS DISTINCT FROM '06f74391-d9ee-4e43-88bd-0fb677e2b08f'::uuid THEN
+  RAISE EXCEPTION 'QA_G16A4_REPLACE_SNAPSHOT_FAILED: result=%, old=%, snapshot=%, incoming=%, active_count=%, active_id=%',
+   v_result,v_old_status,v_snapshot_status,v_incoming,v_active_count,v_active_id;
+ END IF;
+END;
+$perform_replacement$;
+
+-- Remove the replacement Counter as well; a second direct removal uses the same archived history container.
 DO $perform_removal$
 DECLARE v_result jsonb;
 BEGIN
  v_result:=public.count_mission_team_remove(
-  'a4600000-0000-4000-8000-000000000001','a4600000-0000-4000-8000-000000000030');
+  'a4600000-0000-4000-8000-000000000001','06f74391-d9ee-4e43-88bd-0fb677e2b08f');
  IF v_result->>'team_snapshots_removed' IS DISTINCT FROM '1' THEN
-  RAISE EXCEPTION 'QA_G16A4_REMOVE_RPC_DID_NOT_REMOVE_ONE_TEAM_SNAPSHOT: %',v_result;
+  RAISE EXCEPTION 'QA_G16A4_REMOVE_RPC_DID_NOT_REMOVE_REPLACEMENT_SNAPSHOT: %',v_result;
  END IF;
 END;
 $perform_removal$;
@@ -128,9 +160,14 @@ DECLARE v_visible integer;
 BEGIN
  SELECT count(*) INTO v_visible
  FROM public.count_mission_team_removed_assignment_ids('a4600000-0000-4000-8000-000000000001')
- WHERE assignment_id='a4600000-0000-4000-8000-000000000044';
- IF v_visible<>1 THEN
-  RAISE EXCEPTION 'QA_G16A4_SUPERVISOR_CANNOT_READ_REMOVED_ASSIGNMENT_ID: %',v_visible;
+ WHERE assignment_id IN ('a4600000-0000-4000-8000-000000000044')
+    OR assignment_id IN (
+      SELECT id FROM public.count_assignments
+      WHERE session_id='a4600000-0000-4000-8000-000000000001'
+        AND member_id='06f74391-d9ee-4e43-88bd-0fb677e2b08f'
+    );
+ IF v_visible<>2 THEN
+  RAISE EXCEPTION 'QA_G16A4_SUPERVISOR_CANNOT_READ_BOTH_REMOVED_ASSIGNMENTS: %',v_visible;
  END IF;
  SELECT count(*) INTO v_visible FROM public.count_mission_team_active_roster(
   'a4600000-0000-4000-8000-000000000001'
@@ -172,6 +209,13 @@ BEGIN
  SELECT count(*) INTO v_history_team_count FROM public.count_teams
  WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
    AND description LIKE '[countflow:auto-assignment-history]%';
+ IF NOT EXISTS (
+  SELECT 1 FROM public.count_assignments a
+  JOIN public.count_session_team_members stm ON stm.assignment_id=a.id
+  WHERE a.session_id='a4600000-0000-4000-8000-000000000001'
+    AND a.member_id='06f74391-d9ee-4e43-88bd-0fb677e2b08f'
+    AND a.status='paused' AND stm.status='removed' AND stm.removed_at IS NOT NULL
+ ) THEN RAISE EXCEPTION 'QA_G16A4_REPLACEMENT_COUNTER_REMOVAL_SNAPSHOT_MISSING'; END IF;
  SELECT status INTO v_member_status FROM public.count_members
  WHERE id='a4600000-0000-4000-8000-000000000030';
  SELECT count(*) INTO v_entry_count FROM public.count_entries
@@ -191,7 +235,9 @@ BEGIN
    OR v_member_status IS DISTINCT FROM 'active'
    OR v_entry_count<>1
    OR (v_kpi->>'active_members')::integer<>0
-   OR NOT v_candidate THEN
+   OR NOT v_candidate
+   OR NOT EXISTS(SELECT 1 FROM public.count_mission_team_candidates('a4600000-0000-4000-8000-000000000001')
+      WHERE user_id='4857b07c-4a54-4718-b8a2-daa5991a2acb') THEN
   RAISE EXCEPTION 'QA_G16A4_REMOVAL_POSTCONDITIONS_FAILED: result=%, assignment=%, snapshot=%, removed_at=%, origin=%, history_team=%, history_link=%, synthetic_count=%, member=%, entries=%, kpi=%, candidate=%',
     v_result,v_assignment_status,v_snapshot_status,v_removed_at,v_snapshot_origin,v_history_team_status,v_history_link_status,v_history_team_count,v_member_status,v_entry_count,v_kpi,v_candidate;
  END IF;
