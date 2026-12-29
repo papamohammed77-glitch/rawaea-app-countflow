@@ -783,25 +783,12 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
               }
             }
           }
-          const replacements = outgoingAssignments.map((assignment: any) => {
-            const incomingAssignment = addMockAssignment(session.id, incoming.id, assignment.location_id || null);
-            const outgoingSnapshot = (state.tables.count_session_team_members || []).find((snapshot: any) => snapshot.assignment_id === assignment.id);
-            if (outgoingSnapshot && incomingAssignment) {
-              const existingSnapshot = state.tables.count_session_team_members.find((snapshot: any) => snapshot.session_team_id === outgoingSnapshot.session_team_id && snapshot.member_id === incoming.id);
-              if (existingSnapshot) {
-                existingSnapshot.assignment_id = incomingAssignment.id;
-                existingSnapshot.assignment_origin = "team_created";
-                existingSnapshot.status = "assigned";
-                existingSnapshot.removed_at = null;
-              } else {
-                state.tables.count_session_team_members.push({ id: "MOCK_TEAM_SNAPSHOT_" + incoming.id,
-                  project_id: session.project_id, session_team_id: outgoingSnapshot.session_team_id,
-                  member_id: incoming.id, assignment_id: incomingAssignment.id, assignment_origin: "team_created",
-                  status: "assigned", removed_at: null });
-              }
-            }
-            return incomingAssignment;
-          });
+          // A direct assignment has no active team snapshot to transfer. Production creates
+          // only the outgoing removal event in the archived history container; the incoming
+          // assignment remains active without being attached to that history-only team.
+          const replacements = outgoingAssignments.map((assignment: any) =>
+            addMockAssignment(session.id, incoming.id, assignment.location_id || null)
+          );
           return { data: { ok: true, user_id: args.p_user_id, member_id: incoming.id, replacement_count: replacements.length }, error: null };
         }
         if (name === "count_remove_member_from_session") {
@@ -6068,7 +6055,18 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_B");
   await page.locator('[data-unified-remove="QA_F2_COUNTER_C"]').click();
   await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_assignments.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").map((row:any)=>row.status)))).toEqual(["paused"]);
-  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_session_team_members.filter((row:any)=>row.member_id==="QA_F2_COUNTER_C").length))).toBe(0);
+  const removalSnapshot = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    const assignment = state.tables.count_assignments.find((row: any) =>
+      row.member_id === "QA_F2_COUNTER_C" && row.status === "paused"
+    );
+    return state.tables.count_session_team_members.find((row: any) =>
+      row.assignment_id === assignment?.id && row.status === "removed" && row.removed_at
+    ) || null;
+  });
+  expect(removalSnapshot).toBeTruthy();
+  expect(removalSnapshot.status).toBe("removed");
+  expect(removalSnapshot.removed_at).toBeTruthy();
   await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_F2_COUNTER_C")||{}).status)).toBe("active");
   await expect(page.locator("#operationEditTeamRoster")).not.toContainText("QA_F2_Counter_C");
   await page.locator("#operationEditAddCounter").click();
