@@ -6840,7 +6840,7 @@ test("G16-A-FIX-4 D1 database: device status never gates count writes, expected 
  ])assert.ok(migration.includes("FUNCTION"),"Function migration must retain each routine definition: "+name);
  assert.match(migration,/DROP FUNCTION IF EXISTS public\.count_set_device_status/);
  assert.match(migration,/DROP FUNCTION IF EXISTS counting_private\.set_device_status/);
- assert.match(migration,/count_presence stays for presence telemetry/);
+ assert.match(migration,/count_presence\/per-Counter analytics/);
  assert.doesNotMatch(migration,/ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+TABLE|CREATE\s+INDEX|DROP\s+INDEX/i);
 });
 
