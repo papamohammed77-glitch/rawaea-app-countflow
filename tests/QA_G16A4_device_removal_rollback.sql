@@ -242,7 +242,8 @@ BEGIN
 END;
 $busy_test$;
 
--- D3 retention contract: historic shelf-photo objects remain private and schema guards survive.
+-- D3 retention contract: run catalog checks with privileged test role, then roll back all QA fixtures.
+RESET ROLE;
 DO $shelf_photo_retention$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='count_shelf_images')
