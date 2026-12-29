@@ -312,6 +312,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         count_members: [],
         count_sessions: [],
         count_assignments: [],
+        count_teams: [],
         count_session_teams: [],
         count_session_team_members: [],
         count_recount_tasks: [],
@@ -728,6 +729,60 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           if (!session || !outgoing) return { data: null, error: { message: "SESSION_OR_OUTGOING_MEMBER_NOT_FOUND" } };
           const incoming = ensureMockMember(args.p_user_id, session.project_id);
           const outgoingAssignments = removeMockAssignments(session.id, outgoing.id);
+          // Mirror the production removal-event contract: a paused assignment alone is
+          // not enough; the archived history link must carry a removed snapshot.
+          if (outgoingAssignments.length) {
+            state.tables.count_teams ||= [];
+            let historyTeam = state.tables.count_teams.find((row: any) =>
+              row.project_id === session.project_id && row.description === "[countflow:auto-assignment-history]"
+            );
+            if (!historyTeam) {
+              historyTeam = {
+                id: "MOCK_AUTO_HISTORY_TEAM_" + session.project_id,
+                project_id: session.project_id,
+                code: "MOCK-HISTORY-" + session.project_id,
+                name: "سجل إسنادات العمليات (آلي)",
+                description: "[countflow:auto-assignment-history]",
+                status: "archived",
+              };
+              state.tables.count_teams.push(historyTeam);
+            }
+            let historyLink = state.tables.count_session_teams.find((row: any) =>
+              row.project_id === session.project_id && row.session_id === session.id && row.team_id === historyTeam.id
+            );
+            if (!historyLink) {
+              historyLink = {
+                id: "MOCK_AUTO_HISTORY_LINK_" + session.id,
+                project_id: session.project_id,
+                session_id: session.id,
+                team_id: historyTeam.id,
+                status: "active",
+              };
+              state.tables.count_session_teams.push(historyLink);
+            }
+            for (const assignment of outgoingAssignments) {
+              let removalSnapshot = state.tables.count_session_team_members.find((row: any) =>
+                row.assignment_id === assignment.id
+              );
+              if (!removalSnapshot) {
+                removalSnapshot = {
+                  id: "MOCK_REMOVED_SNAPSHOT_" + assignment.id,
+                  project_id: session.project_id,
+                  session_team_id: historyLink.id,
+                  member_id: outgoing.id,
+                  assignment_id: assignment.id,
+                  assignment_origin: "preexisting",
+                  status: "removed",
+                  removed_at: new Date().toISOString(),
+                };
+                state.tables.count_session_team_members.push(removalSnapshot);
+              } else {
+                removalSnapshot.session_team_id = historyLink.id;
+                removalSnapshot.status = "removed";
+                removalSnapshot.removed_at = new Date().toISOString();
+              }
+            }
+          }
           const replacements = outgoingAssignments.map((assignment: any) => {
             const incomingAssignment = addMockAssignment(session.id, incoming.id, assignment.location_id || null);
             const outgoingSnapshot = (state.tables.count_session_team_members || []).find((snapshot: any) => snapshot.assignment_id === assignment.id);
@@ -1801,6 +1856,17 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   expect(rotationState.calls[0].args.p_user_id).toBe("00000000-0000-4000-8000-000000000195");
   expect(rotationState.calls.every((x: any) => x.args.p_session_id === "00000000-0000-4000-8000-000000000141")).toBe(true);
   expect(rotationState.assignments).toHaveLength(2);
+  const removalEvents = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return state.tables.count_session_team_members.filter((snapshot: any) =>
+      snapshot.status === "removed" && snapshot.assignment_id &&
+      state.tables.count_assignments.some((assignment: any) =>
+        assignment.id === snapshot.assignment_id && assignment.status === "paused"
+      )
+    );
+  });
+  expect(removalEvents).toHaveLength(1);
+  expect(removalEvents[0].removed_at).toBeTruthy();
   expect(rotationState.entries).toHaveLength(1);
   expect(rotationState.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
