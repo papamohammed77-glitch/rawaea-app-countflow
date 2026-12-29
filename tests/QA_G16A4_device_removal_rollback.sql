@@ -290,6 +290,43 @@ BEGIN
 END;
 $remove_test$;
 
+-- D-WAIVER: an assigned Supervisor is denied both the helper and the waiver RPC.
+-- This role's stored permission row includes device.manage; the effective app permission gate must still deny it.
+SET LOCAL ROLE authenticated;
+DO $waiver_supervisor_denied$
+DECLARE
+  v_allowed boolean;
+  v_denied boolean := false;
+  v_message text;
+BEGIN
+  v_allowed:=counting_private.can_manage_session_device(
+    'a4600000-0000-4000-8000-000000000001'
+  );
+  IF v_allowed IS DISTINCT FROM false THEN
+    RAISE EXCEPTION 'QA_G16A4_SUPERVISOR_DEVICE_MANAGE_MUST_BE_DENIED:%',v_allowed;
+  END IF;
+  BEGIN
+    PERFORM public.count_waive_device_queue(
+      'a4600000-0000-4000-8000-000000000001',
+      'a4600000-0000-4000-8000-000000000030',
+      'QA_G16A4_DEVICE_OLD',
+      'QA_G16A4 unauthorized waiver attempt'
+    );
+  EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_message=MESSAGE_TEXT;
+    IF v_message='SESSION_NOT_FOUND_OR_FORBIDDEN' THEN
+      v_denied:=true;
+    ELSE
+      RAISE;
+    END IF;
+  END;
+  IF NOT v_denied THEN
+    RAISE EXCEPTION 'QA_G16A4_SUPERVISOR_WAIVER_RPC_WAS_NOT_DENIED';
+  END IF;
+END;
+$waiver_supervisor_denied$;
+RESET ROLE;
+
 -- A removed counter is globally available when no other open Counter/Supervisor/Recount work exists.
 RESET ROLE;
 SELECT set_config('request.jwt.claim.sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',true);
@@ -298,6 +335,9 @@ SET LOCAL ROLE authenticated;
 DO $availability_test$
 DECLARE v_permissions text[];
 BEGIN
+ IF counting_private.can_manage_session_device('a4600000-0000-4000-8000-000000000001') IS DISTINCT FROM true THEN
+  RAISE EXCEPTION 'QA_G16A4_PLATFORM_OWNER_DEVICE_WAIVER_PERMISSION_MISSING';
+ END IF;
  SELECT application_permissions INTO v_permissions
  FROM public.count_project_member_directory_v2(ARRAY['5086b36c-ee5d-44ae-83e0-50b76c26029a'::uuid])
  WHERE id='a4600000-0000-4000-8000-000000000030';
@@ -334,16 +374,87 @@ BEGIN
 END;
 $busy_test$;
 
--- D3 retention contract: run catalog checks with privileged test role, then roll back all QA fixtures.
+-- D3: seed one disposable legacy object as the migration owner, then prove that a Counter
+-- cannot insert a new shelf-image object or metadata row under the authenticated RLS role.
+-- All fixtures are in this transaction and are removed by the final ROLLBACK.
 RESET ROLE;
-DO $shelf_photo_retention$
+DO $shelf_policy_contract$
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='count_shelf_images')
   OR NOT EXISTS(SELECT 1 FROM storage.buckets WHERE id='shelf-images' AND public IS FALSE)
   OR NOT EXISTS(SELECT 1 FROM pg_trigger WHERE tgname='count_shelf_images_storage_guard' AND NOT tgisinternal)
- THEN RAISE EXCEPTION 'QA_G16A4_SHELF_HISTORY_STORAGE_CONTRACT_MISSING'; END IF;
+  OR NOT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='count_shelf_images'
+    AND policyname='count_shelf_images_read' AND cmd='SELECT')
+  OR NOT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='shelf_images_counter_read' AND cmd='SELECT')
+  OR NOT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='shelf_images_counter_delete_unregistered_own' AND cmd='DELETE')
+  OR EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='count_shelf_images'
+    AND policyname='count_shelf_images_insert')
+  OR EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='storage' AND tablename='objects'
+    AND policyname='shelf_images_counter_upload')
+  OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.count_shelf_images'::regclass)
+  OR NOT (SELECT relrowsecurity FROM pg_class WHERE oid='storage.objects'::regclass)
+ THEN RAISE EXCEPTION 'QA_G16A4_D3_POLICY_OR_HISTORIC_READ_CONTRACT_FAILED'; END IF;
 END;
-$shelf_photo_retention$;
+$shelf_policy_contract$;
+
+-- This QA object is a transaction-local stand-in for a retained historical object.
+INSERT INTO storage.objects(id,bucket_id,name,owner,metadata)
+VALUES(
+ 'a4600000-0000-4000-8000-000000000120',
+ 'shelf-images',
+ '5086b36c-ee5d-44ae-83e0-50b76c26029a/a4600000-0000-4000-8000-000000000001/a4600000-0000-4000-8000-000000000030/a4600000-0000-4000-8000-000000000101/shelf-1767000000000-a4600000-0000-4000-8000-000000000120.jpg',
+ '55dc779c-2e70-4359-8212-49c7f6e5f3e3',
+ '{"mimetype":"image/jpeg","size":"128"}'::jsonb
+);
+
+SELECT set_config('request.jwt.claim.sub','55dc779c-2e70-4359-8212-49c7f6e5f3e3',true);
+SELECT set_config('request.jwt.claims','{"sub":"55dc779c-2e70-4359-8212-49c7f6e5f3e3","role":"authenticated"}',true);
+SET LOCAL ROLE authenticated;
+DO $d3_counter_inserts_denied$
+DECLARE
+  v_metadata_denied boolean := false;
+  v_storage_denied boolean := false;
+  v_state text;
+  v_message text;
+  v_path text := '5086b36c-ee5d-44ae-83e0-50b76c26029a/a4600000-0000-4000-8000-000000000001/a4600000-0000-4000-8000-000000000030/a4600000-0000-4000-8000-000000000101/shelf-1767000000000-a4600000-0000-4000-8000-000000000120.jpg';
+BEGIN
+  BEGIN
+    INSERT INTO public.count_shelf_images(
+      id,project_id,session_id,member_id,location_id,storage_path,mime_type,size_bytes,created_by
+    ) VALUES (
+      gen_random_uuid(),'5086b36c-ee5d-44ae-83e0-50b76c26029a',
+      'a4600000-0000-4000-8000-000000000001','a4600000-0000-4000-8000-000000000030',
+      'a4600000-0000-4000-8000-000000000101',v_path,'image/jpeg',128,auth.uid()
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    GET STACKED DIAGNOSTICS v_state=RETURNED_SQLSTATE,v_message=MESSAGE_TEXT;
+    IF v_state='42501' THEN v_metadata_denied:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_metadata_denied THEN
+    RAISE EXCEPTION 'QA_G16A4_COUNTER_INSERTED_SHELF_IMAGE_METADATA';
+  END IF;
+
+  BEGIN
+    INSERT INTO storage.objects(bucket_id,name,owner,metadata)
+    VALUES(
+      'shelf-images',
+      replace(v_path,'shelf-1767000000000-a4600000-0000-4000-8000-000000000120.jpg',
+        'shelf-1767000000001-a4600000-0000-4000-8000-000000000121.jpg'),
+      auth.uid(),
+      '{"mimetype":"image/jpeg","size":"128"}'::jsonb
+    );
+  EXCEPTION WHEN insufficient_privilege THEN
+    GET STACKED DIAGNOSTICS v_state=RETURNED_SQLSTATE,v_message=MESSAGE_TEXT;
+    IF v_state='42501' THEN v_storage_denied:=true; ELSE RAISE; END IF;
+  END;
+  IF NOT v_storage_denied THEN
+    RAISE EXCEPTION 'QA_G16A4_COUNTER_UPLOADED_SHELF_IMAGE_OBJECT';
+  END IF;
+END;
+$d3_counter_inserts_denied$;
+RESET ROLE;
 
 ROLLBACK;
 
