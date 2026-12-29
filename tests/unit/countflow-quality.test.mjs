@@ -230,23 +230,31 @@ test("CSV and XLSX import retain source row numbers during skipped rows", () => 
   assert.match(admin, /pending\.push\(normalizeProductImportRow\(row,rowIndex\)\)/);
 });
 
-test("Counter cannot save after membership, device or session approval is lost", () => {
-  const counter = read("countflow.html");
-  assert.match(counter, /deviceReady=false/);
-  assert.match(counter, /session\.status!=='active'\|\|member\?\.status!=='active'\|\|!deviceReady/);
-  assert.ok(counter.includes("finally{setCounterBusy('save',false);$('saveBtn').disabled=!(session?.status==='active'&&member?.status==='active'&&member?.app_permission==='app.counter.access'&&deviceReady&&!localPaused)}"));
-  assert.ok(counter.includes("function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermission=member?.app_permission==='app.counter.access',allowed=session?.status==='active'&&member?.status==='active'&&hasCounterPermission&&deviceReady&&!paused;"));
-  assert.ok(counter.includes("blocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused"));
-  assert.ok(counter.includes("member.app_permission!=='app.counter.access'){deviceReady=false;"));
-  assert.match(counter, /async function cameraStart\(\)\{\s*if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'\|\|member\?\.app_permission!=='app\.counter\.access'\)/);
-
-  assert.match(counter, /async function pauseCounter\(\)[\s\S]*?await persistCounterDraft\(true\)/);
-  assert.match(counter, /async function resumeCounter\(\)[\s\S]*?await persistCounterDraft\(false\)/);
-  assert.match(counter, /touchPresence\(document\.hidden\?'idle':'online'\);if\(ok\)\{await loadCounterExpectedBalance\(\);await queueCount\(\)\}/);
-  assert.match(counter, /async function reportDeviceQueue\(\)/);
-  assert.match(counter, /count_report_device_queue/);
+test("G16-A-FIX-4 D1: Counter access follows account + operation assignment; device is telemetry only",()=>{
+ const counter=read("countflow.html");
+ const supervisor=read("Countflow-supervisor.html");
+ const migration=read("database/migrations/20261229034000_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
+ assert.doesNotMatch(counter,/deviceReady|approvalKey|countflow-device-approved|DEVICE_NOT_APPROVED|ACTIVE_APPROVED_DEVICE_REQUIRED|هذا الجهاز غير معتمد/);
+ assert.match(counter,/bindDeviceIdentity\(member,project\)/);
+ assert.match(counter,/from\('count_presence'\)/);
+ assert.match(counter,/rpc\('count_touch_presence'/);
+ assert.match(counter,/function updateCounterSaveState\(\)[\s\S]*?member\?\.app_permission==='app\.counter\.access'[\s\S]*?localPaused/);
+ assert.doesNotMatch(supervisor,/data-device-approve|data-device-waive|count_supervisor_set_device_status|count_waive_device_queue|اعتماد الجهاز|تجاوز موثق/);
+ assert.match(supervisor,/جهاز للتتبع/);
+ assert.match(migration,/status='active'/);
+ assert.match(migration,/VALUES\([^;]*'active'/s);
+ assert.doesNotMatch(migration,/status='pending'|status='revoked'|THEN 'pending'|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/i);
+ assert.match(migration,/DROP FUNCTION public\.count_supervisor_set_device_status/);
+ const admin=read("countflow-admin.html");
+ assert.match(admin,/count_waive_device_queue/,"The Admin queue workflow is intentionally outside Supervisor device approval");
 });
 
+test("Counter camera authorization depends on account and active operation, never device approval",()=>{
+ const counter=read("countflow.html");
+ assert.match(counter,/async function cameraStart\(\)[\s\S]*?member\?\.app_permission!=='app\.counter\.access'/);
+ assert.match(counter,/async function touchPresence\(state\)[\s\S]*?rpc\('count_touch_presence'/);
+ assert.doesNotMatch(counter,/deviceReady|countflow-device-approved|DEVICE_NOT_APPROVED/);
+});
 
 test("Counter boot uses the authorized membership scope without requiring a visible project row", () => {
   const counter = read("countflow.html");
@@ -312,7 +320,7 @@ test("planned assignments cannot enter the Counter workbench and active-session 
   const firstContextMutation=activate.indexOf("cameraStop()");
   assert.ok(plannedGuard>=0&&firstContextMutation>plannedGuard,"planned sessions must be refused before the current workbench context changes");
   assert.match(activate.slice(plannedGuard,firstContextMutation),/toast\([^;]*العملية مجدولة[^;]*\);return/);
-  assert.match(activate,/cameraStop\(\);resetShelfPhotoDraft\(\);rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next/);
+  assert.match(activate,/cameraStop\(\);rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next/);
   assert.match(counter,/async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
   const todayCardRenderer=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
   assert.ok(todayCardRenderer.includes("data-open-session="));
@@ -484,19 +492,18 @@ test("G16-A Supervisor Today selection stays on Today and includes unassigned op
   assert.match(supervisor,/todayOperations'\)\.addEventListener\('click',event=>\{const card=event\.target\.closest\('\[data-open-session\]'\);if\(card\)selectSession\(card\.dataset\.openSession\)\}/);
 });
 
-test("G16-A D1 Supervisor device approval and queue waiver are scoped and auditable", () => {
-  const supervisor=read("Countflow-supervisor.html");
-  const migration=read("database/migrations/20261227194500_countflow_g16a_supervisor_device_approval_scope_v1.sql");
-  assert.match(supervisor,/data-device-approve/);
-  assert.match(supervisor,/data-device-waive/);
-  assert.match(supervisor,/count_supervisor_set_device_status/);
-  assert.match(supervisor,/count_waive_device_queue/);
-  assert.match(supervisor,/String\(session\?\.supervisor_member_id\|\|''\)===String\(member\.id\)/);
-  assert.match(migration,/counting_private\.can_manage_session_device/);
-  assert.match(migration,/is_assigned_session_supervisor\(s\.id\)/);
-  assert.match(migration,/device\.approved/);
-  assert.match(migration,/DEVICE_COUNTER_NOT_ASSIGNED_TO_SESSION/);
-  assert.doesNotMatch(migration,/CREATE\s+TABLE|ALTER\s+TABLE/i);
+test("G16-A D1 Supervisor has no device approval or waiver action; presence stays read-only tracking",()=>{
+ const supervisor=read("Countflow-supervisor.html");
+ const counter=read("countflow.html");
+ const migration=read("database/migrations/20261229034000_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
+ assert.doesNotMatch(supervisor,/data-device-approve|data-device-waive|count_supervisor_set_device_status|count_waive_device_queue|اعتماد الجهاز|تجاوز موثق/);
+ assert.match(supervisor,/جهاز للتتبع/);
+ assert.match(supervisor,/count_presence/);
+ assert.match(counter,/bindDeviceIdentity\(member,project\)/);
+ assert.match(counter,/count_touch_presence/);
+ assert.match(migration,/status='active'/);
+ assert.doesNotMatch(migration,/pending|revoked|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/);
+ assert.match(migration,/DROP FUNCTION public\.count_supervisor_set_device_status/);
 });
 
 test("G16-A D2 Team tab reads platform-wide candidates by selected session", () => {
@@ -542,14 +549,18 @@ test("G16-A D5 retains direct upsert and atomic membership-creating RPC with C2 
   assert.match(atomic,/is_assigned_session_supervisor/);
 });
 
-test("G16-A Golden QA is rollback-only and checks the Owner-decision scope", () => {
-  const qa=read("tests/g16a-supervisor-qa-rollback.sql");
-  assert.match(qa,/BEGIN;/);
-  assert.match(qa,/ROLLBACK;/);
-  assert.match(qa,/QA_G16A/);
-  assert.match(qa,/count_supervisor_set_device_status/);
-  assert.match(qa,/count_mission_team_add/);
-  assert.match(qa,/SESSION_MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION/);
+test("G16-A-FIX-4 Golden QA is rollback-only and covers removal snapshots + D1 device auto-approval",()=>{
+ const qa=read("tests/QA_G16A4_device_removal_rollback.sql");
+ assert.match(qa,/BEGIN;/);
+ assert.match(qa,/ROLLBACK;/);
+ assert.match(qa,/QA_G16A4_/);
+ assert.match(qa,/count_mission_team_active_roster/);
+ assert.match(qa,/count_mission_team_remove/);
+ assert.match(qa,/count_touch_presence/);
+ assert.match(qa,/count_devices/);
+ assert.match(qa,/count_presence/);
+ assert.match(qa,/ROLLBACK/);
+ assert.doesNotMatch(qa,/CREATE\s+TABLE|ALTER\s+TABLE/i);
 });
 
 test("Supervisor Operations tab aggregates a permission-scoped live monitor for the selected operation", () => {
@@ -2845,42 +2856,18 @@ test("Owner Admin reusable teams, operation taxonomy and guarded assignment work
 
 
 
-test("LVE-794 shelf-photo capture is separate from barcode scanning and constrained to active assigned CountFlow context", () => {
-  const counter = read("countflow.html");
-  const uiStart = counter.indexOf('id="shelf-camera-container"');
-  const uiEnd = counter.indexOf('</section></details>', uiStart) + '</section></details>'.length;
-  assert.ok(uiStart >= 0 && uiEnd > uiStart, "Shelf camera panel must be placed immediately below barcode input");
-  const shelfUi = counter.slice(uiStart, uiEnd);
-  assert.match(shelfUi, /id="shelf-image-input" accept="image\/\*" capture="environment"/);
-  assert.match(shelfUi, /id="shelf-preview-image"/);
-  assert.match(shelfUi, /id="shelf-upload-button"[^>]*disabled/);
-  assert.match(shelfUi, /id="shelf-camera-button"[^>]*aria-label="التقاط صورة للرف"[^>]*><i class="fa-solid fa-camera" aria-hidden="true"><\/i>/);
-  assert.doesNotMatch(shelfUi, /التقط صورة واضحة للرف الحالي|فتح كاميرا الهاتف|يلزم تسجيل الدخول وجلسة نشطة وتحديد موقع الرف/);
-  assert.match(shelfUi, /مخزن خاص/);
-  assert.doesNotMatch(shelfUi, /مخزن صور الرف عام/);
-
-  const start = counter.indexOf("const SHELF_IMAGE_MAX_BYTES");
-  const end = counter.indexOf("function esc(s)", start);
-  assert.ok(start >= 0 && end > start, "Missing shelf camera implementation block");
-  const shelfCode = counter.slice(start, end);
-  assert.match(shelfCode, /SHELF_IMAGE_MAX_BYTES=10\*1024\*1024/);
-  assert.match(shelfCode, /image\/jpeg/);
-  assert.match(shelfCode, /image\/png/);
-  assert.match(shelfCode, /image\/webp/);
-  assert.match(shelfCode, /member\.app_permission!=='app\.counter\.access'/);
-  assert.match(shelfCode, /member\.status!=='active'/);
-  assert.match(shelfCode, /session\.status!=='active'/);
-  assert.match(shelfCode, /!navigator\.onLine/);
-  assert.match(shelfCode, /locations\.some/);
-  assert.match(shelfCode, /URL\.createObjectURL\(file\)/);
-  assert.match(shelfCode, /URL\.revokeObjectURL/);
-  assert.match(shelfCode, /upload\(storagePath,file,\{contentType:file\.type,cacheControl:'3600',upsert:false\}\)/);
-  assert.match(shelfCode, /from\('count_shelf_images'\)\.insert/);
-  assert.match(shelfCode, /from\('shelf-images'\)\.remove\(\[storagePath\]\)/);
-  assert.match(shelfCode, /SHELF_IMAGE_CONTEXT_CHANGED/);
-  assert.doesNotMatch(shelfCode, /getPublicUrl|console\.info\([^\n]*publicUrl/);
-  const serviceWorker = read("countflow-sw.js");
-  assert.match(serviceWorker, /countflow-sw-20261227-6/);
+test("G16-A-FIX-4 D3 disables shelf-photo capture but preserves barcode scanning and historical storage",()=>{
+ const counter=read("countflow.html");
+ const supervisor=read("Countflow-supervisor.html");
+ const privateBucket=read("database/migrations/20261207161447_countflow_shelf_images_private_bucket_align_v1.sql");
+ assert.doesNotMatch(counter,/shelf-camera-container|shelf-camera-button|shelf-image-input|shelf-preview-image|uploadShelfImage|SHELF_IMAGE|count_shelf_images|from\('shelf-images'\)/);
+ assert.doesNotMatch(supervisor,/shelfImagesPanel|loadShelfImages|count_shelf_images|shelf-images|صور الأرفف/);
+ assert.match(counter,/id="shelfCameraBtn"/,"Shelf barcode camera remains part of barcode scanning.");
+ assert.match(counter,/id="shelfBarcodeInput"/);
+ assert.match(privateBucket,/SET public=false/);
+ assert.match(privateBucket,/SHELF_IMAGES_BUCKET_MUST_BE_PRIVATE/);
+ assert.match(read("database/migrations/20261229032000_countflow_g16a_fix4_supervisor_active_roster_and_removal_snapshots_v1.sql"),/CREATE OR REPLACE FUNCTION/);
+ // Existing RLS contract tests below continue to cover count_shelf_images_insert/read.
 });
 
 test("LVE-793: CountFlow FK performance indexes and RLS verification contract are tracked", () => {
@@ -4001,7 +3988,7 @@ test("Task 8 unified status renderer covers connection, sync and session states"
     navigator:{onLine:true},
     counterQueuePendingCount:0,counterQueueRejectedCount:0,product:null,
     counterBusyReasons:new Set(),fastSavePending:false,cameraStarting:false,cameraLookupBusy:false,
-    localPaused:false,session:{status:"active",name:"QA operation"},member:{status:"active"},deviceReady:true,
+    localPaused:false,session:{status:"active",name:"QA operation"},member:{status:"active"},
     counterSites:[],locations:[],selectedCounterSiteId:null,activeCounterShelfId:null
   };
   const render=vm.runInNewContext("(()=>{"+rendererSource+";return renderCounterStatus})()",context);
@@ -4240,20 +4227,20 @@ test("Counter expected-balance RPC ACL and RLS verification remain tracked and r
 });
 
 
-test("expected balance is removed immediately when session, membership or approved-device authorization is lost", () => {
+test("expected balance is removed immediately when session or account membership is disabled", () => {
   const source = read("countflow.html");
   assert.ok(source.includes("function clearCounterExpectedBalance()"));
   const touchStart = source.indexOf("async function touchPresence(state)");
   const touchEnd = source.indexOf("function showApp()", touchStart);
   const presence = source.slice(touchStart, touchEnd);
   assert.match(presence, /if\(!navigator\.onLine\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
-  assert.match(presence, /if\(!memberCheckError&&\(!memberState\|\|memberState\.status!=='active'\)\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
-  assert.match(presence, /if\(!presence\?\.ok\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
+  assert.match(presence, /if\(!memberState\|\|memberState\.status!=='active'\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
+  assert.match(presence, /if\(!presence\?\.ok\)[\s\S]*?صلاحية العد تعتمد على حالة الحساب/);
   const broadcastStart = source.indexOf("function handleMemberBroadcast(msg)");
   const broadcastEnd = source.indexOf("let memberChannel=", broadcastStart);
   const broadcast = source.slice(broadcastStart, broadcastEnd);
-  assert.match(broadcast, /row\.status!=='active'\)\{deviceReady=false;clearCounterExpectedBalance\(\)\}/);
-  assert.match(broadcast, /row\.status==='revoked'\|\|row\.status==='pending'[\s\S]*?clearCounterExpectedBalance\(\)/);
+  assert.match(broadcast,/row\.status!=='active'\)\{clearCounterExpectedBalance\(\)/);
+  assert.doesNotMatch(broadcast,/deviceReady|pending|revoked|count_devices/);
 });
 
 
@@ -4711,16 +4698,12 @@ test('Counter and Admin cameras support ZXing fallback and recoverable icon acti
  assert.ok(!worker.slice(worker.indexOf('var CF_CDN'),worker.indexOf('var CF_LAZY_CDN')).includes('@zxing/library'));
 });
 
-test('Supervisor exposes private shelf photos and listens to committed database inserts',()=>{
+test('G16-A-FIX-4 Supervisor no longer displays shelf-photo panels or reads the historic bucket',()=>{
  const supervisor=read('Countflow-supervisor.html');
- assert.ok(supervisor.includes("from('count_shelf_images')"));
- assert.ok(supervisor.includes("from('shelf-images').createSignedUrls"));
- assert.ok(supervisor.includes("table:'count_shelf_images'"));
- assert.ok(supervisor.includes('loadShelfImages()'));
- assert.ok(supervisor.includes('id="shelfImagesList"'));
- assert.ok(!supervisor.includes('getPublicUrl('));
+ assert.doesNotMatch(supervisor,/from\('count_shelf_images'\)|from\('shelf-images'\)|loadShelfImages|shelfImagesPanel|صور الأرفف/);
+ assert.ok(supervisor.includes('data-product-variance-detail'));
+ assert.ok(supervisor.includes('counting-product-images'));
 });
-
 
 test('Counter exposes one persistent five-destination navigation and keeps recount secondary',()=>{
  const source=read('countflow.html');
@@ -4815,15 +4798,14 @@ test('Counter install UX supports native browser prompts, installed state and iO
  assert.ok(account.includes('data-counter-install'),'Install action must remain available from Account');
 });
 
-test('Shelf image storage is private and supervisor previews use signed URLs only',()=>{
+test('Shelf image Storage bucket remains private although photo capture and display are disabled',()=>{
  const migration=read('database/migrations/20261207161447_countflow_shelf_images_private_bucket_align_v1.sql');
- const supervisor=read('Countflow-supervisor.html');
- assert.ok(migration.includes("SET public=false"));
- assert.ok(migration.includes("SHELF_IMAGES_BUCKET_MUST_BE_PRIVATE"));
- assert.ok(supervisor.includes("from('shelf-images').createSignedUrls"));
- assert.ok(!supervisor.includes('getPublicUrl('));
+ const supervisor=read('Countflow-supervisor.html'),counter=read('countflow.html');
+ assert.match(migration,/SET public=false/);
+ assert.match(migration,/SHELF_IMAGES_BUCKET_MUST_BE_PRIVATE/);
+ assert.doesNotMatch(supervisor,/from\('count_shelf_images'\)|from\('shelf-images'\)/);
+ assert.doesNotMatch(counter,/from\('count_shelf_images'\)|from\('shelf-images'\)/);
 });
-
 
 test('Completed counter history is bound to atomic assignment closure and retains live device enforcement',()=>{
  const migration=read('database/migrations/20261207160638_countflow_completed_counter_history_assignment_close_v1.sql');
@@ -4835,15 +4817,14 @@ test('Completed counter history is bound to atomic assignment closure and retain
 });
 
 
-test('Account tab reports device approval and last successful sync without elevating permissions',()=>{
+test('Account tab reports device tracking and last successful sync without approval gating',()=>{
  const source=read('countflow.html');
  assert.ok(source.includes('accountLastSync'));
  assert.ok(source.includes('countflow-last-successful-sync:'));
- assert.ok(source.includes('countflow-device-approved:'));
- assert.doesNotMatch(source, /إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري/, 'Account tab must not render coaching copy');
- assert.ok(source.includes('accountLastSync'), 'Last successful sync remains available to the account controller');
+ assert.match(source,/مسجل للحضور ومؤشرات الأداء/);
+ assert.doesNotMatch(source,/countflow-device-approved:|اعتماد الجهاز|غير معتمد/);
+ assert.doesNotMatch(source,/إدارة المستخدمين والأدوار والصلاحيات تظل في النظام الإداري/);
 });
-
 
 test('Counter product-read RLS is consolidated without losing completed-assignment access',()=>{
  const migration=read('database/migrations/20261207162417_count_products_read_policy_consolidation_v1.sql');
@@ -5571,26 +5552,22 @@ test("Supervisor displays direct unresolved count_entries read-only within the s
 
 
 
-test("Supervisor product variance drill-down is product-first, location-complete, image-aware, and honest about partial coverage", () => {
-  const source=read("Countflow-supervisor.html");
-  assert.ok(source.includes("async function fetchProductScopeRows(table,columns,projectId,sessionId,productId)"));
-  assert.match(source,/\.eq\('project_id',projectId\)\.eq\('session_id',sessionId\)\.eq\('product_id',productId\)/);
-  assert.ok(source.includes("async function openProductVarianceDetails(productId,productName)"));
-  assert.ok(source.includes("buildEffectiveLocationCountMap(locationEntries,locationTasks)"));
-  assert.ok(source.includes("count_expected_balances"));
-  assert.ok(source.includes("count_recount_tasks"));
-  assert.ok(source.includes("counting-product-images"));
-  assert.ok(source.includes("count_shelf_images"));
-  assert.ok(source.includes("shelf-images"));
-  assert.ok(source.includes("createSignedUrls(paths,900)"));
-  assert.ok(source.includes("data-shelf-image-location"));
-  assert.ok(source.includes("supervisorProductImageReference(product,projectId)"));
-  assert.ok(source.includes("data-product-variance-detail"));
-  assert.ok(source.includes("fullyCounted"));
-  assert.ok(source.includes("غير نهائي — توجد مواقع لم يكتمل عدها"));
-  assert.match(source,/document\.addEventListener\('click',event=>\{const button=event\.target\.closest\?\.\('\[data-product-variance-detail\]'\)/);
+test("Supervisor product variance drill-down keeps product images and location totals without shelf-photo history UI",()=>{
+ const source=read("Countflow-supervisor.html");
+ assert.ok(source.includes("async function fetchProductScopeRows(table,columns,projectId,sessionId,productId)"));
+ assert.match(source,/\.eq\('project_id',projectId\)\.eq\('session_id',sessionId\)\.eq\('product_id',productId\)/);
+ assert.ok(source.includes("async function openProductVarianceDetails(productId,productName)"));
+ assert.ok(source.includes("buildEffectiveLocationCountMap(locationEntries,locationTasks)"));
+ assert.ok(source.includes("count_expected_balances"));
+ assert.ok(source.includes("count_recount_tasks"));
+ assert.ok(source.includes("counting-product-images"));
+ assert.ok(!source.includes("count_shelf_images"));
+ assert.ok(!source.includes("shelf-images"));
+ assert.ok(source.includes("supervisorProductImageReference(product,projectId)"));
+ assert.ok(source.includes("data-product-variance-detail"));
+ assert.ok(source.includes("fullyCounted"));
+ assert.ok(source.includes("غير نهائي — توجد مواقع لم يكتمل عدها"));
 });
-
 
 test("Supervisor task workspaces separate monitoring, team exceptions and performance while preserving source paths", () => {
   const supervisor = read("Countflow-supervisor.html");
@@ -5617,11 +5594,11 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.doesNotMatch(kpis, /id="entryTotal"/);
   assert.match(today, /id="selectedOperationSummary"/);
   assert.match(today, /id="heatmapPanel"/);
-  assert.doesNotMatch(today, /shelfImagesPanel|pendingIntakesPanel|unknownCountEntriesPanel|teamPulse|liveRows|alertsList/,
+  assert.doesNotMatch(today, /pendingIntakesPanel|unknownCountEntriesPanel|teamPulse|liveRows|alertsList/,
     "Today must remain a focused operational overview.");
   assert.match(operations, /id="operationSearch"/);
   assert.match(operations, /id="operationStatusFilter"/);
-  for (const id of ["assignmentList", "assignMember", "assignLocation", "membersList", "teamPulse", "shelfImagesPanel", "unknownCountEntriesPanel"]) {
+  for (const id of ["assignmentList", "assignMember", "assignLocation", "membersList", "teamHistoryList", "teamPulse", "unknownCountEntriesPanel"]) {
     assert.ok(team.includes('id="' + id + '"'), "Team workspace missing " + id);
   }
   for (const id of ["kpiSummary", "memberKpiTable", "liveRows", "alertsList", "liveToday", "liveMinute"]) {
@@ -5630,7 +5607,9 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
 
   assert.match(supervisor, /async function loadSupervisorTab\(tab=activeSupervisorTab\(\)\)/);
   assert.match(supervisor, /if\(tab==='team'\)\{\s*assignmentRows=\[\];[\s\S]*?\$\('assignMember'\)\.disabled=true;[\s\S]*?\$\('assignTask'\)\.disabled=true/);
-    assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_mission_team_candidates[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadShelfImages\(\),loadUnknownCountEntries\(\)/);
+    assert.match(supervisor, /if\(tab==='team'\)\{[\s\S]*?count_mission_team_candidates[\s\S]*?await loadAssignments\(\);[\s\S]*?loadPresence\(\),loadUnknownCountEntries\(\)/);
+  assert.match(supervisor,/count_mission_team_active_roster/);
+  assert.match(supervisor,/id="teamHistoryList"/);
   assert.match(supervisor, /if\(tab==='kpis'\)\{await Promise\.all\(\[loadMembers\(\),loadLive\(\),loadKpis\(\),loadAlerts\(\)\]\);return\}/);
   assert.match(supervisor, /const setText=\(id,value\)=>\{const element=\$\(id\);if\(element\)element\.textContent=value\}/);
   assert.match(supervisor, /const progressBar=\$\('progressBar'\);if\(progressBar\)progressBar\.style\.width/);
@@ -6778,4 +6757,49 @@ test("G16-A-FIX-3 removed-assignment ID RPC is narrowly scoped to readable sessi
  assert.match(migration,/snapshot\.assignment_id IS NOT NULL/);
  assert.match(migration,/REVOKE ALL ON FUNCTION public\.count_mission_team_removed_assignment_ids/);
  assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_mission_team_removed_assignment_ids\(uuid\) TO authenticated/);
+});
+
+
+test("G16-A-FIX-4 Symptom A uses one server-authoritative active roster and keeps removed assignments in history",()=>{
+ const supervisor=read("Countflow-supervisor.html");
+ const migration=read("database/migrations/20261229032000_countflow_g16a_fix4_supervisor_active_roster_and_removal_snapshots_v1.sql");
+ assert.match(supervisor,/sb\.rpc\('count_mission_team_active_roster',\{p_session_id:session\.id\}\)/);
+ assert.match(supervisor,/const count=projectMembers\.length/);
+ assert.match(supervisor,/id="teamHistoryList"/);
+ assert.match(supervisor,/const historyRows=assignmentRows\.filter/);
+ assert.doesNotMatch(supervisor,/سجل محفوظ/);
+ assert.match(migration,/ensure_session_member_removal_snapshot/);
+ assert.match(migration,/status='removed',removed_at=now\(\)/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_mission_team_active_roster/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_mission_team_active_roster/);
+ assert.match(migration,/count_release_member_from_project_operations/);
+ assert.match(migration,/count_team_unassign_from_session/);
+});
+
+test("G16-A-FIX-4 Symptom B requires site_location_id and filters operational child location types",()=>{
+ const supervisor=read("Countflow-supervisor.html");
+ const start=supervisor.indexOf("function assignableLocationsForSession(target=session){");
+ const end=supervisor.indexOf("function assignmentLocationOptionLabel(",start);
+ assert.ok(start>=0&&end>start);
+ const fn=supervisor.slice(start,end);
+ assert.match(fn,/if\(!target\?\.site_location_id\)return \[\]/);
+ assert.match(fn,/new Set\(\['store','warehouse','shelf','bin','rack'\]\)/);
+ assert.doesNotMatch(fn,/branch_location_id|location_type.*branch/);
+ assert.match(supervisor,/العملية بلا موقع تشغيلي/);
+ assert.match(supervisor,/const canAdd=canEdit&&!!operation\.site_location_id/);
+ assert.match(supervisor,/if\(!session\.site_location_id\)return toast\('العملية بلا موقع تشغيلي'/);
+});
+
+test("G16-A-FIX-4 Counter requests persistent IndexedDB storage and holds screen Wake Lock only while counting",()=>{
+ const counter=read("countflow.html");
+ assert.match(counter,/async function requestCounterStoragePersistence\(\)/);
+ assert.match(counter,/navigator\.storage\.persist\(\)/);
+ assert.match(counter,/await requestCounterStoragePersistence\(\)/);
+ assert.match(counter,/async function syncCounterWakeLock\(\)/);
+ assert.match(counter,/navigator\.wakeLock\.request\('screen'\)/);
+ assert.match(counter,/counterCanHoldScreenLock\(\)[\s\S]*?session\?\.status==='active'[\s\S]*?member\?\.status==='active'/);
+ assert.match(counter,/async function pauseCounter\(\)[\s\S]*?await releaseCounterWakeLock\(\)/);
+ assert.match(counter,/async function activateAssignedSession\(next\)[\s\S]*?await syncCounterWakeLock\(\)/);
+ assert.match(counter,/addEventListener\('pagehide',[\s\S]*?releaseCounterWakeLock/);
+ assert.match(counter,/document\.addEventListener\('visibilitychange',[\s\S]*?syncCounterWakeLock/);
 });
