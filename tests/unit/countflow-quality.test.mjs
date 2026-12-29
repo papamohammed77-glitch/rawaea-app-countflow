@@ -610,7 +610,7 @@ test("Supervisor Team presence lists members, connection status and last-seen on
   assert.doesNotMatch(supervisor, /حضور الفريق والأجهزة والمزامنة|لا توجد أجهزة مسجلة/);
   assert.match(counter, /rpc\('count_touch_presence'/);
   assert.match(counter, /device_id/);
-  assert.match(counter, /count_presence/);
+  assert.match(counter, /count_touch_presence/);
 });
 
 test("Supervisor mission team candidate migration excludes every retained paused assignment", () => {
