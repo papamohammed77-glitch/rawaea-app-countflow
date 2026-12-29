@@ -66,7 +66,8 @@ INSERT INTO public.count_entries(
 );
 SET LOCAL session_replication_role='origin';
 
--- D1: a previously revoked device is auto-approved; a second/new device is also immediately active.
+-- D1: a revoked device can write/read before presence registration, then presence auto-reactivates it.
+-- A new device also immediately records presence.
 INSERT INTO public.count_devices(project_id,member_id,device_id,device_label,platform,app_version,status,revoked_by,revoked_at)
 VALUES('5086b36c-ee5d-44ae-83e0-50b76c26029a','a4600000-0000-4000-8000-000000000030',
  'QA_G16A4_DEVICE_OLD','Legacy revoked device','web','qa','revoked',
@@ -75,6 +76,44 @@ VALUES('5086b36c-ee5d-44ae-83e0-50b76c26029a','a4600000-0000-4000-8000-000000000
 SELECT set_config('request.jwt.claim.sub','55dc779c-2e70-4359-8212-49c7f6e5f3e3',true);
 SELECT set_config('request.jwt.claims','{"sub":"55dc779c-2e70-4359-8212-49c7f6e5f3e3","role":"authenticated"}',true);
 SET LOCAL ROLE authenticated;
+DO $revoked_device_count_write$
+DECLARE v_entry public.count_entries;v_log_rows integer;v_status text;
+BEGIN
+ SELECT status INTO v_status FROM public.count_devices
+ WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
+  AND member_id='a4600000-0000-4000-8000-000000000030'
+  AND device_id='QA_G16A4_DEVICE_OLD';
+ IF v_status IS DISTINCT FROM 'revoked' THEN
+  RAISE EXCEPTION 'QA_G16A4_DEVICE_FIXTURE_NOT_REVOKED_BEFORE_TEST:%',v_status;
+ END IF;
+
+ v_entry:=public.count_record_entry(
+  'a4600000-0000-4000-8000-000000000001',
+  'a4600000-0000-4000-8000-000000000100',
+  '65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
+  3,'piece','a4600000-0000-4000-8000-000000000112',
+  'QA_G16A4_BARCODE','QA_G16A4_DEVICE_OLD',
+  'QA_G16A4 unregistered/revoked device accepted'
+ );
+ IF v_entry.id IS NULL OR v_entry.device_id IS DISTINCT FROM 'QA_G16A4_DEVICE_OLD' THEN
+  RAISE EXCEPTION 'QA_G16A4_REVOKED_DEVICE_COUNT_WRITE_BLOCKED:%',v_entry;
+ END IF;
+
+ SELECT count(*) INTO v_log_rows FROM public.count_get_counter_my_log(
+  'a4600000-0000-4000-8000-000000000001','QA_G16A4_DEVICE_OLD'
+ );
+ IF v_log_rows=0 THEN
+  RAISE EXCEPTION 'QA_G16A4_REVOKED_DEVICE_READ_PATH_BLOCKED';
+ END IF;
+
+ SELECT status INTO v_status FROM public.count_devices
+ WHERE device_id='QA_G16A4_DEVICE_OLD';
+ IF v_status IS DISTINCT FROM 'revoked' THEN
+  RAISE EXCEPTION 'QA_G16A4_COUNT_WRITE_SHOULD_NOT_MUTATE_DEVICE_STATE:%',v_status;
+ END IF;
+END;
+$revoked_device_count_write$;
+
 DO $device_presence_test$
 DECLARE v_old jsonb;v_new jsonb;
 BEGIN
@@ -321,7 +360,7 @@ BEGIN
   (SELECT count(*) FROM public.count_devices WHERE device_id LIKE 'QA_G16A4_DEVICE_%')+
   (SELECT count(*) FROM public.count_presence WHERE device_id LIKE 'QA_G16A4_DEVICE_%')+
   (SELECT count(*) FROM public.count_products WHERE sku='QA_G16A4_SKU')+
-  (SELECT count(*) FROM public.count_entries WHERE note='QA_G16A4 preserve count entry')+
+  (SELECT count(*) FROM public.count_entries WHERE note LIKE 'QA_G16A4%')+
   (SELECT count(*) FROM public.count_audit_log WHERE action='operation.counter.removed'
     AND entity_id='a4600000-0000-4000-8000-000000000001')
  INTO v_total;
@@ -343,6 +382,6 @@ SELECT
  (SELECT count(*) FROM public.count_devices WHERE device_id LIKE 'QA_G16A4_DEVICE_%') AS qa_devices,
  (SELECT count(*) FROM public.count_presence WHERE device_id LIKE 'QA_G16A4_DEVICE_%') AS qa_presence,
  (SELECT count(*) FROM public.count_products WHERE sku='QA_G16A4_SKU') AS qa_products,
- (SELECT count(*) FROM public.count_entries WHERE note='QA_G16A4 preserve count entry') AS qa_entries,
+ (SELECT count(*) FROM public.count_entries WHERE note LIKE 'QA_G16A4%') AS qa_entries,
  (SELECT count(*) FROM public.count_audit_log WHERE action='operation.counter.removed'
    AND entity_id='a4600000-0000-4000-8000-000000000001') AS qa_audit;
