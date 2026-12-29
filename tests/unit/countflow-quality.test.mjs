@@ -6824,5 +6824,5 @@ test("G16-A-FIX-4 reuses one archived history team per project",()=>{
  const migration=read("database/migrations/20261229014810_countflow_g16a_fix4_reuse_archived_history_team_v1.sql");
  assert.match(migration,/description LIKE '\[countflow:auto-assignment-history\]%'/);
  assert.doesNotMatch(migration,/description='\[countflow:auto-assignment-history\]'/);
- assert.match(migration,/ON CONFLICT \(session_team_id,member_id\)/);
+ assert.match(migration,/ON CONFLICT\s*\(session_team_id,member_id\)/);
 });
