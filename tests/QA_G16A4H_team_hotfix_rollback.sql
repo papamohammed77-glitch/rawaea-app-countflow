@@ -89,7 +89,7 @@ BEGIN
   OR v_remove->>'assignment_status' IS DISTINCT FROM 'paused'
   OR v_remove->>'team_snapshots_removed' IS DISTINCT FROM '1'
  THEN
-  RAISE EXCEPTION 'QA_G16A4H_POSTCONDITIONS_FAILED: add=%, remove=%, assignment=%, snapshot=%, removed=%, roster=%, location=%, candidate_again=%',
+  RAISE EXCEPTION 'QA_G16A4H_POSTCONDITIONS_FAILED: add=%, remove=%, assignment=%, removed=%, roster=%, location=%, candidate_again=%',
    v_add,v_remove,v_assignment_status,v_removed_count,v_roster_count,v_location_count,v_candidate_again;
  END IF;
 END;
