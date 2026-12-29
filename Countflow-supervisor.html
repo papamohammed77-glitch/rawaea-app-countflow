@@ -687,9 +687,9 @@ async function runRotation(){
  });
  if(result.error){console.warn('Supervisor member replacement failed',result.error);return toast(friendlyErrorMessage(result.error),true)}
  closeRotationModal();toast('تم تبديل العضو مع حفظ جميع نطاقات الإسناد والسجل.');
- await loadAssignments();
- // A replacement can create/reactivate a project membership; refresh the roster before rendering it.
+ // Refresh the authoritative roster first; assignment rendering depends on its member set.
  await loadMembers();
+ await loadAssignments();
  await Promise.all([loadPresence(),loadKpis()]);
 }async function loadProducts(){
  if(!session){$('productTotal').textContent='0';return}
