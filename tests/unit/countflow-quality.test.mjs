@@ -233,7 +233,7 @@ test("CSV and XLSX import retain source row numbers during skipped rows", () => 
 test("G16-A-FIX-4 D1: Counter access follows account + operation assignment; device is telemetry only",()=>{
  const counter=read("countflow.html");
  const supervisor=read("Countflow-supervisor.html");
- const migration=read("database/migrations/20261229034000_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
+ const migration=read("database/migrations/20261229011807_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
  assert.doesNotMatch(counter,/deviceReady|approvalKey|countflow-device-approved|DEVICE_NOT_APPROVED|ACTIVE_APPROVED_DEVICE_REQUIRED|هذا الجهاز غير معتمد/);
  assert.match(counter,/bindDeviceIdentity\(member,project\)/);
  assert.match(counter,/rpc\('count_touch_presence'/);
@@ -495,7 +495,7 @@ test("G16-A Supervisor Today selection stays on Today and includes unassigned op
 test("G16-A D1 Supervisor has no device approval or waiver action; presence stays read-only tracking",()=>{
  const supervisor=read("Countflow-supervisor.html");
  const counter=read("countflow.html");
- const migration=read("database/migrations/20261229034000_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
+ const migration=read("database/migrations/20261229011807_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
  assert.doesNotMatch(supervisor,/data-device-approve|data-device-waive|count_supervisor_set_device_status|count_waive_device_queue|اعتماد الجهاز|تجاوز موثق/);
  assert.match(supervisor,/جهاز للتتبع/);
  assert.match(supervisor,/count_presence/);
@@ -2867,7 +2867,7 @@ test("G16-A-FIX-4 D3 disables shelf-photo capture but preserves barcode scanning
  assert.match(counter,/id="shelfBarcodeInput"/);
  assert.match(privateBucket,/SET public=false/);
  assert.match(privateBucket,/SHELF_IMAGES_BUCKET_MUST_BE_PRIVATE/);
- assert.match(read("database/migrations/20261229032000_countflow_g16a_fix4_supervisor_active_roster_and_removal_snapshots_v1.sql"),/CREATE OR REPLACE FUNCTION/);
+ assert.match(read("database/migrations/20261229011403_countflow_g16a_fix4_supervisor_active_roster_and_removal_snapshots_v1.sql"),/CREATE OR REPLACE FUNCTION/);
  // Existing RLS contract tests below continue to cover count_shelf_images_insert/read.
 });
 
@@ -6768,7 +6768,7 @@ test("G16-A-FIX-3 removed-assignment ID RPC is narrowly scoped to readable sessi
 
 test("G16-A-FIX-4 Symptom A uses one server-authoritative active roster and keeps removed assignments in history",()=>{
  const supervisor=read("Countflow-supervisor.html");
- const migration=read("database/migrations/20261229032000_countflow_g16a_fix4_supervisor_active_roster_and_removal_snapshots_v1.sql");
+ const migration=read("database/migrations/20261229011403_countflow_g16a_fix4_supervisor_active_roster_and_removal_snapshots_v1.sql");
  assert.match(supervisor,/sb\.rpc\('count_mission_team_active_roster',\{p_session_id:session\.id\}\)/);
  assert.match(supervisor,/const count=projectMembers\.length/);
  assert.match(supervisor,/id="teamHistoryList"/);
