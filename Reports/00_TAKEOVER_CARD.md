@@ -1,8 +1,23 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.8 — READ THIS FIRST before any task.
+**Version:** 3.9 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
+## 0. G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
+
+- **LAST LVE:** G16A4-HOTFIX — Team selectors/add/remove restored; Team presence simplified.
+- **CODE / TEST HEAD:** e059fbd037e2b48fca603d243fe3026e13db05be on main.
+- **DIAGNOSIS:** Regression introduced by c6499521be441b30beda7cb1126d5fc310d269ff: it discarded branch_location_id fallback. Staging has a valid branch root, 2 counter candidates and 0 internal child locations.
+- **SELECTS / ADD / REMOVE:** PASS — root helper uses site-or-branch; all-operation option remains enabled when no internal locations exist; E2E covers scoped internal descendants; add/remove/history pass.
+- **PRESENCE:** PASS — «حضور الفريق» only displays member, connected/disconnected and last seen. Device list and queue/sync sub-block removed from Team. Counter device/presence telemetry retained.
+- **GOLDEN QA:** PASS — tests/QA_G16A4H_team_hotfix_rollback.sql, authenticated Supervisor add/remove lifecycle, Snapshot/audit verified, BEGIN/ROLLBACK, QA residuals = 0.
+- **CI:** Quality Gate 52454069020 SUCCESS (388 Unit/Source PASS; 78 Browser PASS / 0 FAIL / 5 SKIP). Counter Quality 52454068967 SUCCESS (388 Unit/Source PASS; 77 Browser PASS / 0 FAIL / 6 SKIP).
+- **NO DB SCHEMA CHANGE:** No new tables/columns, migration, RLS or GRANT changes. No shelf-photo/Storage history deleted.
+- **SCOPE:** main only; D1–D5, D-RLS, D-EmptyState, Law 6, Principle 11 preserved; no G16-B/G17.
+- **REPORT:** Reports/TASK_G16A4_HOTFIX_REPORT.md. **OWNER CLICK_OK:** PENDING — complete its Team checklist §11.
+
+---
+
+## Historical baseline — G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
 
 - **LAST LVE:** G16-A-FIX-4-CLOSE — E2E #1747/#1827, D3 server policies, D-WAIVER, Golden QA and both CI workflows closed successfully.
 - **VERIFIED CODE/TEST HEAD:** `fb09fbf583b25960218bd667fa0d39e88c17b09d`; this report/state sync is documentation-only and follows that code/test commit.
@@ -19,7 +34,9 @@
 - **SCOPE:** main only; no new tables/columns; no G16-B/G17; no historic shelf data or Storage objects deleted.
 - **REPORT:** `Reports/TASK_G16A_FIX4_REPORT.md`. **OWNER CLICK_OK:** PENDING — follow its 8-step checklist.
 
+
 ---
+
 
 ## 1. BUSINESS (WHAT WE ARE)
 B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) hire us for massive audits:

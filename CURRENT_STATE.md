@@ -1,4 +1,21 @@
-## 0. G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
+## 0. G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
+
+- **ACTUAL MAIN HEAD (CODE / TEST):** e059fbd037e2b48fca603d243fe3026e13db05be.
+- **BASELINE:** G16-A-FIX-4-CLOSE at 9dd42eb27c356bd7d83580980129cad862fef7db. Preserve D1–D5, D-RLS, D-EmptyState, Law 6 and Principle 11.
+- **ROOT CAUSE:** commit c6499521be441b30beda7cb1126d5fc310d269ff changed location scope to require site_location_id only. The live Staging operation stores its root in branch_location_id; candidate and RPC permissions remain valid.
+- **SELECTS / ADD / REMOVE:** PASS. Shared root helper uses site_location_id || branch_location_id; the all-operation option remains enabled with no internal leaf rows. Internal descendants remain filtered to store/warehouse/shelf/bin/rack.
+- **PRESENCE:** PASS. Team heading is «حضور الفريق»; renderer reads count_presence only and shows member/name/status/last seen. Device list and queue details removed from this section; Counter device_id + count_touch_presence telemetry remains.
+- **TEAM REMOVE REFRESH:** no longer refreshes the separate Operations device KPI summary from the Team remove handler.
+- **GOLDEN QA:** PASS — tests/QA_G16A4H_team_hotfix_rollback.sql executed on rawaea-staging using the assigned Supervisor/session, add → active roster → remove → removed Snapshot/history → candidate reavailability. Transaction rolled back; QA locations/active assignments/snapshots = 0.
+- **LIVE STAGING READBACK:** authenticated Supervisor candidate count = 2; branch root visible = 1; current internal location count = 0; active roster baseline = 0. The all-operation selector is the valid option for this current operation.
+- **UNIT / SOURCE:** both workflows 388 PASS / 0 FAIL / 0 SKIP.
+- **CI QUALITY GATE:** run 52454069020 SUCCESS; Browser E2E 78 PASS / 0 FAIL / 5 SKIP.
+- **CI COUNTER QUALITY:** run 52454068967 SUCCESS; Browser E2E 77 PASS / 0 FAIL / 6 SKIP.
+- **REPORT:** Reports/TASK_G16A4_HOTFIX_REPORT.md — diagnosis, diffs, verification, rollback and Owner CLICK_OK checklist.
+- **SCOPE:** main only; no new table/column, migration, RLS/GRANT change; no shelf-photo or Storage history deleted; no G16-B/G17.
+- **MANUAL ACCEPTANCE:** Owner CLICK_OK remains PENDING until a real authenticated Supervisor visual check in Staging completes §11 of the report.
+
+## Historical baseline — G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
 
 - **CODE / TEST HEAD:** `fb09fbf583b25960218bd667fa0d39e88c17b09d`. This documentation sync follows that verified app/test commit; no application or test code changes are included in the sync commit.
 - **BASELINE:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a` (G16-A-FIX-3). G16-A-FIX-4 preserves the approved D1–D5, D-RLS, D-EmptyState decisions, Law 6 and Principle 11.
@@ -16,6 +33,7 @@
 - **SCOPE:** main only; no new tables or columns; no destructive cleanup; no G16-B or G17 implementation.
 - **REMAINING MANUAL ACCEPTANCE:** physical phone behavior (Storage Persist grant / Wake Lock / physical-device identity) and real logged-in Staging visual checks remain UNKNOWN/PENDING. Owner CLICK_OK remains PENDING.
 - **VERIFICATION LIMITS:** RLS denial was proven through authenticated-role SQL inserts inside Golden QA; no external HTTP REST upload request was issued. Historic SELECT policies were verified present, but there are no Staging historic records to read positively. Admin waiver function and caller were verified; a live browser waiver click by an authenticated Admin was not performed.
+
 
 ## Historical snapshot — G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
 
