@@ -1890,7 +1890,7 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
 });
 
 
-test("Supervisor mission team removes and adds counters without losing history and displays per-device sync queues", async ({ page }) => {
+test("Supervisor mission team preserves history and displays telemetry without a device approval gate", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
@@ -1975,19 +1975,6 @@ test("Supervisor mission team removes and adds counters without losing history a
     }
     const originalRpc=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
-      if(name==="count_supervisor_set_device_status"){
-        const device=state.tables.count_devices.find((row:any)=>row.id===args.p_device_id);
-        if(!device)return {data:null,error:{message:"DEVICE_NOT_FOUND_IN_ASSIGNED_SESSION"}};
-        device.status=args.p_status;state.rpcCalls.push({name,args});
-        return {data:{ok:true,session_id:args.p_session_id,device_id:device.id,status:device.status,action:"device.approved"},error:null};
-      }
-      if(name==="count_waive_device_queue"){
-        const presenceRow=state.tables.count_presence.find((row:any)=>row.session_id===args.p_session_id&&row.member_id===args.p_member_id&&row.device_id===args.p_device_id);
-        if(!presenceRow)return {data:null,error:{message:"DEVICE_PRESENCE_NOT_FOUND"}};
-        presenceRow.queue_resolution="waived";presenceRow.queue_resolution_reason=args.p_reason;
-        state.rpcCalls.push({name,args});
-        return {data:{ok:true,resolution:"waived",device_id:args.p_device_id},error:null};
-      }
       if(name==="count_mission_team_candidates"){
         const sessionTeamIds=new Set(state.tables.count_session_teams.filter((team:any)=>team.session_id===args.p_session_id).map((team:any)=>team.id));
         const removedMembers=new Set(state.tables.count_session_team_members.filter((snapshot:any)=>sessionTeamIds.has(snapshot.session_team_id)&&snapshot.status==="removed").map((snapshot:any)=>snapshot.member_id));
@@ -2104,14 +2091,22 @@ test("Supervisor mission team removes and adds counters without losing history a
   await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
   await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
   await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(505);
-  await expect(page.locator('[data-device-approve="QA_DEVICE_ROW_PENDING"]')).toBeVisible();
-  await page.locator('[data-device-approve="QA_DEVICE_ROW_PENDING"]').click();
-  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_devices.find((row:any)=>row.id==="QA_DEVICE_ROW_PENDING")||{}).status)).toBe("active");
-  await expect(page.locator('[data-device-waive="QA_DEVICE_PENDING"]')).toBeVisible();
-  await page.locator('[data-device-waive="QA_DEVICE_PENDING"]').click();
-  await expect.poll(()=>page.evaluate(()=>((window as any).__countflowImportMock.tables.count_presence.find((row:any)=>row.device_id==="QA_DEVICE_PENDING")||{}).queue_resolution)).toBe("waived");
-  const deviceCalls=await page.evaluate(()=> (window as any).__countflowImportMock.rpcCalls.filter((call:any)=>["count_supervisor_set_device_status","count_waive_device_queue"].includes(call.name)));
-  expect(deviceCalls.map((call:any)=>call.name)).toEqual(["count_supervisor_set_device_status","count_waive_device_queue"]);
+  await expect(page.locator('[data-device-approve]')).toHaveCount(0);
+  await expect(page.locator('[data-device-waive]')).toHaveCount(0);
+  const deviceTelemetry=await page.evaluate(()=>{
+    const state=(window as any).__countflowImportMock;
+    return {
+      pendingDevice:state.tables.count_devices.find((row:any)=>row.id==="QA_DEVICE_ROW_PENDING"),
+      pendingPresence:state.tables.count_presence.find((row:any)=>row.device_id==="QA_DEVICE_PENDING"),
+      supervisorDeviceActions:state.rpcCalls.filter((call:any)=>[
+        "count_supervisor_set_device_status","count_waive_device_queue"
+      ].includes(call.name)),
+    };
+  });
+  expect(deviceTelemetry.pendingDevice?.status).toBe("pending");
+  expect(deviceTelemetry.pendingPresence?.pending_queue_count).toBe(3);
+  expect(deviceTelemetry.pendingPresence?.queue_resolution).toBeNull();
+  expect(deviceTelemetry.supervisorDeviceActions).toHaveLength(0);
 });
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {
