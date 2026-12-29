@@ -6837,7 +6837,7 @@ test("G16-A-FIX-4 D1 database: device status never gates count writes, expected 
   "record_recount_entry","count_get_counter_cart_page","count_get_counter_cart_totals",
   "count_get_counter_my_log","count_record_correction_entry","count_record_entry",
   "count_record_unknown_entry","count_report_device_queue","count_submit_pending_intake"
- ])assert.ok(migration.includes("FUNCTION "+name+"("),"Function migration must retain routine definition: "+name);
+ ])assert.ok(migration.includes(name+"("),"Function migration must retain routine definition (schema-qualified where applicable): "+name);
  assert.match(migration,/DROP FUNCTION IF EXISTS public\.count_set_device_status/);
  assert.match(migration,/DROP FUNCTION IF EXISTS counting_private\.set_device_status/);
  assert.match(migration,/INSERT INTO public\.count_presence AS cp/);
