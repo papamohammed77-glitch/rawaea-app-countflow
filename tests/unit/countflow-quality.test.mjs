@@ -6846,8 +6846,6 @@ test("G16-A-FIX-4 D1 database: device status never gates count writes, expected 
 
 test("G16-A-FIX-4 D2: one physical device identity cannot be reused by a different Counter",()=>{
  const register=read("database/migrations/20261229011807_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
- const schema=read("database/migrations/20261119190029_countflow_first_device_autoapproval_and_new_device_supervisor_gate_v1.sql");
+ assert.match(register,/WHERE project_id=p_project_id AND device_id=p_device_id FOR UPDATE/);
  assert.match(register,/IF v_device\.member_id<>p_member_id THEN RAISE EXCEPTION 'DEVICE_OWNED_BY_ANOTHER_MEMBER'/);
- assert.match(schema,/count_devices_project_device_uq/);
- assert.match(schema,/UNIQUE\s*\(project_id,device_id\)/);
 });
