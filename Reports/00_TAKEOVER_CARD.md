@@ -2,19 +2,24 @@
 **Version:** 3.8 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
+## 0. G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
 
-- **LAST LVE:** G16A4-RECOVER — recovery diagnosis documented; G16-A-FIX-4 remains open.
-- **ACTUAL MAIN HEAD:** `81d37cc15d070f16169599057aff6a8bc710ed08` — 32 commits after baseline `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`.
-- **IMPLEMENTED:** Phase 0 docs; Symptom B location scope; Symptom A roster/removal snapshot code; D1 Counter count-path authorization change; D3 shelf-photo UI removal; Counter `storage.persist()` + Wake Lock source; five FIX-4 migrations applied.
-- **PARTIAL:** Symptom A E2E failure remains; D3 server-side table/Storage upload policies still exist; physical-phone uniqueness is not proven; device storage/Wake Lock require real-device verification.
-- **CI:** Quality Gate `52430535344` = **FAIL** (75 pass / 2 fail / 5 skip); Counter Quality `52430535370` = **FAIL** (74 pass / 2 fail / 6 skip). Unit/Source = 387/387 PASS each. Golden QA SQL exists but execution is UNKNOWN.
-- **AUTHORITY CONFLICT:** active Supervisor role has `device.manage`; live `can_manage_session_device` allows an assigned Supervisor queue-waiver path although DEFERRED_ITEMS says Admin-only.
-- **DB:** rawaea-staging ACTIVE_HEALTHY; FIX-4 migrations `20261229011403`, `011807`, `014043`, `014810`, `015740` are applied. Read-only QA_G16A4 residual scan = 0; no Golden QA claim.
-- **MISSING:** G16-A-FIX-4 formal report (404); resolution of E2E #1747; update obsolete E2E #1827 to D1; decision on Shelf server upload policy and waiver authorization; Golden QA, CI green, real device checks.
-- **SCOPE:** `main` only; no new tables; no G16-B/G17; no destructive cleanup; no rollback.
-- **RECOMMENDATION:** **FIX_PARTIAL**. Preserve committed work and close evidenced gaps in a separately authorized implementation task.
-- **OWNER CLICK_OK:** PENDING. **NEXT:** Owner decision on queue-waiver scope and server-side D3 blocking.
+- **LAST LVE:** G16-A-FIX-4-CLOSE — E2E #1747/#1827, D3 server policies, D-WAIVER, Golden QA and both CI workflows closed successfully.
+- **VERIFIED CODE/TEST HEAD:** `fb09fbf583b25960218bd667fa0d39e88c17b09d`; this report/state sync is documentation-only and follows that code/test commit.
+- **BASELINE:** G16-A-FIX-3 `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`. Preserve approved D1–D5, D-RLS, D-EmptyState, Law 6 and Principle 11.
+- **E2E #1747:** PASS — authoritative roster reload occurs before assignment rendering; removal Snapshot contract is represented by the test mock.
+- **E2E #1827:** PASS — D1 telemetry is visible; approval/waiver controls and Supervisor waiver calls are absent.
+- **D3:** PASS — removed `count_shelf_images_insert` and `shelf_images_counter_upload`; retained SELECT, limited DELETE, private bucket and historic data.
+- **D-WAIVER:** PASS — platform Owner or Admin with `app.admin.access` + `device.manage` only; Admin waiver caller remains. Assigned Supervisor is denied even when role includes `device.manage`.
+- **GOLDEN QA:** PASS — `tests/QA_G16A4_device_removal_rollback.sql` executed on Staging with BEGIN/ROLLBACK; 13 residual categories = 0.
+- **CI:** Quality Gate #52444395259 SUCCESS (77 browser PASS / 0 FAIL / 5 SKIP; 387/387 Unit/Source). Counter Quality #52444395251 SUCCESS (76 browser PASS / 0 FAIL / 6 SKIP; 387/387 Unit/Source).
+- **STAGING:** seven relevant FIX-4 migrations applied: `20261229011403`, `011807`, `014043`, `014810`, `015740`, `033408`, `033453`.
+- **OPEN MANUAL ACCEPTANCE:** physical phone/device identity, Storage Persist grant, Wake Lock behavior, live Owner/Supervisor Staging visual review and Owner CLICK_OK remain PENDING.
+- **LIMITS:** authenticated SQL RLS denial was tested; external HTTP upload was not. SELECT policies remain, but Staging has zero historic shelf metadata rows and zero shelf objects. No live Admin browser waiver action was exercised.
+- **SCOPE:** main only; no new tables/columns; no G16-B/G17; no historic shelf data or Storage objects deleted.
+- **REPORT:** `Reports/TASK_G16A_FIX4_REPORT.md`. **OWNER CLICK_OK:** PENDING — follow its 8-step checklist.
+
+---
 
 ---
 

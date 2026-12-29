@@ -1,4 +1,25 @@
-## 0. G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
+## 0. G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
+
+- **CODE / TEST HEAD:** `fb09fbf583b25960218bd667fa0d39e88c17b09d`. This documentation sync follows that verified app/test commit; no application or test code changes are included in the sync commit.
+- **BASELINE:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a` (G16-A-FIX-3). G16-A-FIX-4 preserves the approved D1–D5, D-RLS, D-EmptyState decisions, Law 6 and Principle 11.
+- **FORMAL REPORT:** `Reports/TASK_G16A_FIX4_REPORT.md` — current closure evidence, phases 0–8 and Owner CLICK_OK checklist.
+- **E2E #1747:** PASS. Root cause fixed: Supervisor rotation now refreshes the authoritative member roster before rendering assignment rows; removal mocks mirror production snapshot semantics.
+- **E2E #1827:** PASS. Test now verifies D1 telemetry/queue visibility and explicitly verifies there are no Supervisor approve/waive controls or Supervisor waiver RPC calls.
+- **D3 SERVER:** PASS. Staging INSERT policies `count_shelf_images_insert` and `shelf_images_counter_upload` dropped. Table metadata, SELECT policies, limited DELETE policy, private bucket and historic data retained.
+- **D-WAIVER:** PASS. `can_manage_session_device` permits platform Owner or Admin with both `app.admin.access` and `device.manage`; direct permission bypass removed from `count_waive_device_queue`. Admin caller retained; legacy Supervisor setter absent. Golden QA denied assigned Supervisor even with a `device.manage` role grant.
+- **GOLDEN QA:** PASS — executed `tests/QA_G16A4_device_removal_rollback.sql` on `rawaea-staging`. Transaction completed with ROLLBACK; 13 QA residual categories = 0.
+- **UNIT / SOURCE:** 387 PASS / 0 FAIL in each final workflow.
+- **CI QUALITY GATE:** run `52444395259` (run 1876) SUCCESS; Browser E2E 77 PASS / 0 FAIL / 5 SKIP.
+- **CI COUNTER QUALITY:** run `52444395251` (run 1117) SUCCESS; Browser E2E 76 PASS / 0 FAIL / 6 SKIP.
+- **STAGING MIGRATIONS:** seven relevant G16-A-FIX-4 migrations are registered/applied: `20261229011403`, `20261229011807`, `20261229014043`, `20261229014810`, `20261229015740`, `20261229033408`, `20261229033453`.
+- **D3 RETENTION STATE:** `count_shelf_images` RLS remains enabled with SELECT policy only; `shelf-images` remains private with SELECT and limited DELETE policies. Current Staging rows and bucket objects are both 0; no historic row/object was deleted.
+- **SCOPE:** main only; no new tables or columns; no destructive cleanup; no G16-B or G17 implementation.
+- **REMAINING MANUAL ACCEPTANCE:** physical phone behavior (Storage Persist grant / Wake Lock / physical-device identity) and real logged-in Staging visual checks remain UNKNOWN/PENDING. Owner CLICK_OK remains PENDING.
+- **VERIFICATION LIMITS:** RLS denial was proven through authenticated-role SQL inserts inside Golden QA; no external HTTP REST upload request was issued. Historic SELECT policies were verified present, but there are no Staging historic records to read positively. Admin waiver function and caller were verified; a live browser waiver click by an authenticated Admin was not performed.
+
+## Historical snapshot — G16A4-RECOVER (superseded by G16-A-FIX-4-CLOSE)
+
+## Historical snapshot — G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
 
 - **ACTUAL MAIN HEAD:** `81d37cc15d070f16169599057aff6a8bc710ed08` — `test(counter): distinguish device token ownership from physical phone reuse` — 2026-12-29 02:07:06Z.
 - **BASELINE:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a` (G16-A-FIX-3); main is 32 commits ahead.
