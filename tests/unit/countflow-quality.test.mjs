@@ -6826,3 +6826,28 @@ test("G16-A-FIX-4 reuses one archived history team per project",()=>{
  assert.doesNotMatch(migration,/description='\[countflow:auto-assignment-history\]'/);
  assert.match(migration,/ON CONFLICT\s*\(session_team_id,member_id\)/);
 });
+
+
+test("G16-A-FIX-4 D1 database: device status never gates count writes, expected balance, cart or Counter history",()=>{
+ const migration=read("database/migrations/20261229015740_countflow_g16a_fix4_device_status_not_authorization_v1.sql");
+ assert.doesNotMatch(migration,/FROM public\.count_devices|count_devices d/);
+ assert.doesNotMatch(migration,/DEVICE_NOT_REGISTERED_OR_REVOKED|ACTIVE_APPROVED_DEVICE_REQUIRED|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/);
+ for(const name of [
+  "can_insert_count_entry","count_get_counter_expected_balance_impl","guard_unknown_count_entry_scope",
+  "record_recount_entry","count_get_counter_cart_page","count_get_counter_cart_totals",
+  "count_get_counter_my_log","count_record_correction_entry","count_record_entry",
+  "count_record_unknown_entry","count_report_device_queue","count_submit_pending_intake"
+ ])assert.ok(migration.includes("FUNCTION"),"Function migration must retain each routine definition: "+name);
+ assert.match(migration,/DROP FUNCTION IF EXISTS public\.count_set_device_status/);
+ assert.match(migration,/DROP FUNCTION IF EXISTS counting_private\.set_device_status/);
+ assert.match(migration,/count_presence stays for presence telemetry/);
+ assert.doesNotMatch(migration,/ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+TABLE|CREATE\s+INDEX|DROP\s+INDEX/i);
+});
+
+test("G16-A-FIX-4 D2: one physical device identity cannot be reused by a different Counter",()=>{
+ const register=read("database/migrations/20261229011807_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
+ const schema=read("database/migrations/20261119190029_countflow_first_device_autoapproval_and_new_device_supervisor_gate_v1.sql");
+ assert.match(register,/IF v_device\.member_id<>p_member_id THEN RAISE EXCEPTION 'DEVICE_OWNED_BY_ANOTHER_MEMBER'/);
+ assert.match(schema,/count_devices_project_device_uq/);
+ assert.match(schema,/UNIQUE\s*\(project_id,device_id\)/);
+});
