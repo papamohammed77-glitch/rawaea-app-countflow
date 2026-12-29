@@ -1210,58 +1210,51 @@ async function loadAlerts(){
  $('alertsList').innerHTML=(data||[]).map(a=>'<div class="row" style="padding:8px;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(a.title)+'</b><br><small class="muted">'+esc(statusLabel(a.severity))+' · '+esc(alertTypeLabel(a.alert_type))+' · '+new Date(a.created_at).toLocaleString('ar-EG')+'</small><br><small>'+esc(alertDetailsSummary(a.details))+'</small></div><span class="pill">'+esc(statusLabel(a.status))+'</span></div>').join('')||'لا توجد تنبيهات.';
 }
 async function loadPresence(){
- const assignedIds=[...new Set(assignmentRows.map(x=>x.member_id).filter(Boolean))];
- if(!session||!assignedIds.length){$('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق مسند لهذه العملية.</div>';return}
- let presenceRows=[],teamRows=[],deviceRows=[];
- try{
-  [presenceRows,teamRows,deviceRows]=await Promise.all([
-   fetchAllRows('count_presence','member_id,presence_state,current_location_id,last_seen_at,device_id,pending_queue_count,queue_reported_at,queue_resolution',[
-    {op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}
-   ],['session_id','member_id','device_id']),
-   fetchAllRows('count_members','id,display_name,role,status',[
-    {op:'eq',key:'project_id',value:project.id},{op:'in',key:'id',value:assignedIds}
-   ]),
-   fetchAllRows('count_devices','id,member_id,device_id,device_label,platform,app_version,status,last_seen_at,revoked_at',[
-    {op:'eq',key:'project_id',value:project.id},{op:'in',key:'member_id',value:assignedIds}
-   ])
-  ]);
- }catch(error){
-  console.warn('Supervisor presence/device pagination failed',error);
-  $('teamPulse').textContent='تعذر تحميل حضور الفريق ومزامنة الأجهزة كاملة. حاول تحديث القائمة.';
+ const assignedIds=[...new Set((projectMembers||[])
+  .filter(row=>row?.id&&row.status==='active')
+  .map(row=>String(row.id)))];
+ if(!session||!assignedIds.length){
+  $('teamPulse').innerHTML='<div class="heat-empty">لا يوجد فريق مسند لهذه العملية.</div>';
   return;
  }
- const latestByMember=new Map(),latestByDevice=new Map();
- const timestamp=value=>{const n=new Date(value||0).getTime();return Number.isFinite(n)?n:0};
- for(const p of presenceRows){
-  const memberKey=String(p.member_id),deviceKey=memberKey+'|'+String(p.device_id||'');
-  const previousMember=latestByMember.get(memberKey),previousDevice=latestByDevice.get(deviceKey);
-  if(!previousMember||timestamp(p.last_seen_at)>timestamp(previousMember.last_seen_at))latestByMember.set(memberKey,p);
-  if(!previousDevice||timestamp(p.last_seen_at)>timestamp(previousDevice.last_seen_at))latestByDevice.set(deviceKey,p);
+ let presenceRows=[];
+ try{
+  presenceRows=await fetchAllRows('count_presence','member_id,device_id,presence_state,last_seen_at',[
+   {op:'eq',key:'project_id',value:project.id},
+   {op:'eq',key:'session_id',value:session.id},
+   {op:'in',key:'member_id',value:assignedIds}
+  ],['session_id','member_id','device_id']);
+ }catch(error){
+  console.warn('Supervisor team presence load failed',error);
+  $('teamPulse').textContent='تعذر تحميل حضور الفريق. حاول تحديث القائمة.';
+  return;
  }
- const loc=Object.fromEntries(locationRows.map(v=>[String(v.id),v.name]));
+ const latestByMember=new Map();
+ const timestamp=value=>{
+  const n=new Date(value||0).getTime();
+  return Number.isFinite(n)?n:0;
+ };
+ for(const row of presenceRows){
+  const key=String(row.member_id),previous=latestByMember.get(key);
+  if(!previous||timestamp(row.last_seen_at)>timestamp(previous.last_seen_at)){
+   latestByMember.set(key,row);
+  }
+ }
  const now=Date.now();
- const canManageSessionDevices=!!member?.id&&String(session?.supervisor_member_id||'')===String(member.id);
- const people=teamRows.map(m=>{
-  const p=latestByMember.get(String(m.id)),stale=!p||!p.last_seen_at||now-timestamp(p.last_seen_at)>90000;
-  const state=stale?'offline':p.presence_state,label=state==='online'?'متصل':state==='idle'?'خامل':'غير متصل';
-  return '<div class="row" style="padding:8px;border-bottom:1px solid #eee"><span class="grow">'+esc(m.display_name)+' <small class="muted">'+esc(roleLabel(m.role))+'</small></span><span class="pill">'+label+'</span><small class="muted">'+esc(loc[String(p?.current_location_id||'')]||'—')+' · '+(p?new Date(p.last_seen_at).toLocaleTimeString('ar-EG'):'لم يسجل حضوراً')+'</small></div>';
+ const people=projectMembers.filter(row=>assignedIds.includes(String(row.id))).map(person=>{
+  const presence=latestByMember.get(String(person.id));
+  const seenAt=presence?.last_seen_at||null;
+  const online=!!seenAt&&now-timestamp(seenAt)<=90000&&presence?.presence_state==='online';
+  const status=online?'متصل':'غير متصل';
+  const lastSeen=seenAt?new Date(seenAt).toLocaleString('ar-EG'):'لم يسجل حضوراً';
+  return '<div class="row" style="padding:8px;border-bottom:1px solid #eee">'
+   +'<span class="grow"><b>'+esc(person.display_name||person.username||'عضو')+'</b></span>'
+   +'<span class="pill">'+status+'</span>'
+   +'<small class="muted">آخر ظهور: '+esc(lastSeen)+'</small>'
+   +'</div>';
  }).join('');
- const names=Object.fromEntries(teamRows.map(v=>[String(v.id),v.display_name]));
- const deviceHtmlRows=deviceRows.map(d=>{
-  const p=latestByDevice.get(String(d.member_id)+'|'+String(d.device_id||'')),seenAt=p?.last_seen_at||d.last_seen_at||null;
-  const presenceStale=!seenAt||now-timestamp(seenAt)>90000;
-  const presenceLabel=!p?'لا توجد نبضة':presenceStale?'آخر نبضة قديمة':p.presence_state==='online'?'متصل':p.presence_state==='idle'?'خامل':'غير متصل';
-  const queueReportedAt=p?.queue_reported_at||null,queueAge=queueReportedAt?now-timestamp(queueReportedAt):Infinity;
-  const queueFresh=queueAge>=-60000&&queueAge<=90000;
-  const pendingCount=p&&p.pending_queue_count!==null&&p.pending_queue_count!==undefined?Math.max(0,Number(p.pending_queue_count)||0):null;
-  let queueLabel=!queueReportedAt?'لم يصل تقرير المزامنة':!queueFresh?(pendingCount>0?'تقرير مزامنة قديم · '+pendingCount.toLocaleString('ar-EG')+' عملية معلقة':'تقرير المزامنة قديم'):pendingCount===null?'حالة المزامنة غير مؤكدة':pendingCount>0?pendingCount.toLocaleString('ar-EG')+' عملية تنتظر المزامنة':'متزامن · لا توجد عمليات معلقة';
-  if(p?.queue_resolution==='waived')queueLabel+=' · استثناء معتمد';
-  const queueTime=queueReportedAt?new Date(queueReportedAt).toLocaleTimeString('ar-EG'):'—';
-  const location=loc[String(p?.current_location_id||'')]||'—';
-  const platform=d.platform==='android'?'هاتف Android':d.platform==='ios'?'هاتف iPhone':d.platform?'جهاز كمبيوتر':'جهاز غير محدد';
-  return '<div class="row" data-team-device="'+esc(d.device_id||'')+'" style="padding:8px;border-bottom:1px solid #eee"><div class="grow"><b>'+esc(names[String(d.member_id)]||'عضو')+' · '+esc(d.device_label||'جهاز ويب')+'</b><br><small class="muted">'+esc(platform)+' · '+esc(d.app_version||'')+' · حضور: '+presenceLabel+' · موقع: '+esc(location)+'</small><br><small class="muted" data-device-sync-state>'+ 'المزامنة: '+queueLabel+' · آخر تقرير: '+queueTime+'</small><br><small class="muted">آخر نشاط: '+(seenAt?new Date(seenAt).toLocaleString('ar-EG'):'—')+'</small></div><span class="pill">جهاز للتتبع</span></div>';
- }).join('');
- $('teamPulse').innerHTML='<b>حضور الفريق</b>'+(people||'<p class="muted">لا يوجد فريق.</p>')+'<div style="margin-top:12px"><b>حالة كل جهاز ومزامنة عملياته</b><p class="muted mini">عدد العمليات المنتظرة ووقت آخر تقرير مأخوذان من سجل نبضة الجهاز، وقد يتأخر التقرير عن آخر ظهور.</p>'+(deviceHtmlRows||'<p class="muted">لا توجد أجهزة مسجلة.</p>')+'</div>';
+ $('teamPulse').innerHTML='<b>حضور الفريق</b>'
+  +(people||'<p class="muted">لا يوجد فريق.</p>');
 }
 let refreshTimer=null,cockpitRefreshBusy=false;
 async function refreshCockpitAuthoritatively(){
