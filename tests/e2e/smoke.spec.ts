@@ -686,41 +686,58 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables.count_session_team_members ||= [];
           const session = state.tables.count_sessions.find((row: any) => row.id === sessionId);
           if (!session) return rows;
-          let historyTeam = state.tables.count_teams.find((row: any) =>
-            row.project_id === session.project_id
-            && String(row.description || "").startsWith("[countflow:auto-assignment-history]")
-          );
-          if (!historyTeam) {
-            historyTeam = {
-              id: "MOCK_AUTO_HISTORY_TEAM_" + session.project_id,
-              project_id: session.project_id,
-              code: "MOCK-HISTORY-" + session.project_id,
-              name: "سجل إسنادات العمليات (آلي)",
-              description: "[countflow:auto-assignment-history] — archived history container; not an assignable team.",
-              status: "archived",
-            };
-            state.tables.count_teams.push(historyTeam);
-          }
-          let historyLink = state.tables.count_session_teams.find((row: any) =>
-            row.project_id === session.project_id && row.session_id === sessionId && row.team_id === historyTeam.id
-          );
-          if (!historyLink) {
-            historyLink = {
-              id: "MOCK_AUTO_HISTORY_LINK_" + sessionId,
-              project_id: session.project_id,
-              session_id: sessionId,
-              team_id: historyTeam.id,
-              status: "active",
-            };
-            state.tables.count_session_teams.push(historyLink);
-          }
           for (const assignment of rows) {
             assignment.status = "paused";
-            let snapshot = state.tables.count_session_team_members.find((row: any) =>
-              row.session_team_id === historyLink.id && row.member_id === memberId
+            const linkedSnapshots = state.tables.count_session_team_members.filter((snapshot: any) =>
+              snapshot.assignment_id === assignment.id
+              && ["assigned","active","paused"].includes(snapshot.status)
+              && state.tables.count_session_teams.some((link: any) =>
+                link.id === snapshot.session_team_id && link.project_id === session.project_id
+                && link.session_id === sessionId && link.status === "active"
+              )
             );
-            if (!snapshot) {
-              snapshot = {
+            for (const snapshot of linkedSnapshots) {
+              snapshot.status = "removed";
+              snapshot.removed_at = new Date().toISOString();
+            }
+            const existingRemoval = state.tables.count_session_team_members.some((snapshot: any) =>
+              snapshot.member_id === memberId && snapshot.status === "removed"
+              && state.tables.count_session_teams.some((link: any) =>
+                link.id === snapshot.session_team_id && link.project_id === session.project_id
+                && link.session_id === sessionId && link.status === "active"
+              )
+            );
+            if (!linkedSnapshots.length && !existingRemoval) {
+              let historyTeam = state.tables.count_teams.find((row: any) =>
+                row.project_id === session.project_id
+                && String(row.description || "").startsWith("[countflow:auto-assignment-history]")
+              );
+              if (!historyTeam) {
+                historyTeam = {
+                  id: "MOCK_AUTO_HISTORY_TEAM_" + session.project_id,
+                  project_id: session.project_id,
+                  code: "MOCK-HISTORY-" + session.project_id,
+                  name: "سجل إسنادات العمليات (آلي)",
+                  description: "[countflow:auto-assignment-history] — archived history container; not an assignable team.",
+                  status: "archived",
+                };
+                state.tables.count_teams.push(historyTeam);
+              }
+              let historyLink = state.tables.count_session_teams.find((link: any) =>
+                link.project_id === session.project_id && link.session_id === sessionId
+                && link.team_id === historyTeam.id
+              );
+              if (!historyLink) {
+                historyLink = {
+                  id: "MOCK_AUTO_HISTORY_LINK_" + sessionId,
+                  project_id: session.project_id,
+                  session_id: sessionId,
+                  team_id: historyTeam.id,
+                  status: "active",
+                };
+                state.tables.count_session_teams.push(historyLink);
+              }
+              state.tables.count_session_team_members.push({
                 id: "MOCK_REMOVED_SNAPSHOT_" + assignment.id,
                 project_id: session.project_id,
                 session_team_id: historyLink.id,
@@ -729,13 +746,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
                 assignment_origin: "preexisting",
                 status: "removed",
                 removed_at: new Date().toISOString(),
-              };
-              state.tables.count_session_team_members.push(snapshot);
-            } else {
-              snapshot.assignment_id = assignment.id;
-              snapshot.assignment_origin = snapshot.assignment_origin === "team_created" ? "team_created" : "preexisting";
-              snapshot.status = "removed";
-              snapshot.removed_at = new Date().toISOString();
+              });
             }
           }
           return rows;
@@ -5486,66 +5497,73 @@ test("Owner Users Manage releases open operations and preserves active account, 
         state.tables.count_teams ||= [];
         state.tables.count_session_teams ||= [];
         state.tables.count_session_team_members ||= [];
-        let historyTeam = state.tables.count_teams.find((row: any) =>
-          row.project_id === args.p_project_id
-          && String(row.description || "").startsWith("[countflow:auto-assignment-history]")
-        );
-        if (!historyTeam && assignments.length) {
-          historyTeam = {
-            id: "MOCK_AUTO_HISTORY_TEAM_" + args.p_project_id,
-            project_id: args.p_project_id,
-            code: "MOCK-HISTORY-" + args.p_project_id,
-            name: "سجل إسنادات العمليات (آلي)",
-            description: "[countflow:auto-assignment-history] — archived history container; not an assignable team.",
-            status: "archived",
-          };
-          state.tables.count_teams.push(historyTeam);
-        }
-        const removalEvents: any[] = [];
-        for (const assignment of assignments) {
-          assignment.status = "paused";
-          const session = state.tables.count_sessions.find((row: any) => row.id === assignment.session_id);
-          if (!session) continue;
-          let historyLink = state.tables.count_session_teams.find((row: any) =>
-            row.project_id === args.p_project_id && row.session_id === session.id && row.team_id === historyTeam?.id
+        const openSessions = state.tables.count_sessions.filter((row: any) =>
+          row.project_id === args.p_project_id && ["planned","active","paused","review"].includes(row.status));
+        const affectedSessionIds = new Set(assignments.map((row: any) => row.session_id));
+        for (const session of openSessions.filter((row: any) => affectedSessionIds.has(row.id))) {
+          const existingSnapshot = state.tables.count_session_team_members.some((snapshot: any) =>
+            snapshot.project_id === args.p_project_id && snapshot.member_id === target.id
+            && ["assigned","active","paused"].includes(snapshot.status)
+            && state.tables.count_session_teams.some((link: any) =>
+              link.id === snapshot.session_team_id && link.project_id === args.p_project_id
+              && link.session_id === session.id && link.status === "active"
+            )
           );
-          if (!historyLink) {
-            historyLink = {
-              id: "MOCK_AUTO_HISTORY_LINK_" + session.id,
-              project_id: args.p_project_id,
-              session_id: session.id,
-              team_id: historyTeam.id,
-              status: "active",
-            };
-            state.tables.count_session_teams.push(historyLink);
-          }
-          let snapshot = state.tables.count_session_team_members.find((row: any) =>
-            row.session_team_id === historyLink.id && row.member_id === target.id
-          );
-          if (!snapshot) {
-            snapshot = {
-              id: "MOCK_REMOVED_SNAPSHOT_" + assignment.id,
+          if (!existingSnapshot) {
+            let historyTeam = state.tables.count_teams.find((row: any) =>
+              row.project_id === args.p_project_id
+              && String(row.description || "").startsWith("[countflow:auto-assignment-history]")
+            );
+            if (!historyTeam) {
+              historyTeam = {
+                id: "MOCK_AUTO_HISTORY_TEAM_" + args.p_project_id,
+                project_id: args.p_project_id,
+                code: "MOCK-HISTORY-" + args.p_project_id,
+                name: "سجل إسنادات العمليات (آلي)",
+                description: "[countflow:auto-assignment-history] — archived history container; not an assignable team.",
+                status: "archived",
+              };
+              state.tables.count_teams.push(historyTeam);
+            }
+            let historyLink = state.tables.count_session_teams.find((row: any) =>
+              row.project_id === args.p_project_id && row.session_id === session.id && row.team_id === historyTeam.id
+            );
+            if (!historyLink) {
+              historyLink = {
+                id: "MOCK_AUTO_HISTORY_LINK_" + session.id,
+                project_id: args.p_project_id,
+                session_id: session.id,
+                team_id: historyTeam.id,
+                status: "active",
+              };
+              state.tables.count_session_teams.push(historyLink);
+            }
+            const assignment = assignments.find((row: any) => row.session_id === session.id);
+            state.tables.count_session_team_members.push({
+              id: "MOCK_REMOVED_SNAPSHOT_" + assignment?.id,
               project_id: args.p_project_id,
               session_team_id: historyLink.id,
               member_id: target.id,
-              assignment_id: assignment.id,
+              assignment_id: assignment?.id || null,
               assignment_origin: "preexisting",
               status: "removed",
               removed_at: new Date().toISOString(),
-            };
-            state.tables.count_session_team_members.push(snapshot);
-          } else {
-            snapshot.assignment_id = assignment.id;
-            snapshot.assignment_origin = snapshot.assignment_origin === "team_created" ? "team_created" : "preexisting";
-            snapshot.status = "removed";
-            snapshot.removed_at = new Date().toISOString();
+            });
           }
-          removalEvents.push(snapshot);
         }
-        const snapshots = state.tables.count_session_team_members.filter((row: any) =>
-          row.project_id === args.p_project_id && row.member_id === target.id
-          && row.status === "removed" && row.removed_at
-        );
+        for (const assignment of assignments) assignment.status = "paused";
+        const snapshots = state.tables.count_session_team_members.filter((snapshot: any) => {
+          if (snapshot.project_id !== args.p_project_id || snapshot.member_id !== target.id
+            || !["assigned","active","paused"].includes(snapshot.status)) return false;
+          return state.tables.count_session_teams.some((link: any) =>
+            link.id === snapshot.session_team_id && link.project_id === args.p_project_id
+            && link.status === "active" && affectedSessionIds.has(link.session_id)
+          );
+        });
+        for (const snapshot of snapshots) {
+          snapshot.status = "removed";
+          snapshot.removed_at = new Date().toISOString();
+        }
         const sessions = state.tables.count_sessions.filter((row: any) =>
           row.project_id === args.p_project_id && row.supervisor_member_id === target.id && ["planned","active","paused","review"].includes(row.status));
         for (const session of sessions) session.supervisor_member_id = null;
