@@ -240,7 +240,9 @@ test("G16-A-FIX-4 D1: Counter access follows account + operation assignment; dev
  assert.match(counter,/rpc\('count_touch_presence'/);
  assert.match(counter,/function updateCounterSaveState\(\)[\s\S]*?member\?\.app_permission==='app\.counter\.access'[\s\S]*?localPaused/);
  assert.doesNotMatch(supervisor,/data-device-approve|data-device-waive|count_supervisor_set_device_status|count_waive_device_queue|اعتماد الجهاز|تجاوز موثق/);
- assert.match(supervisor,/جهاز للتتبع/);
+ assert.match(supervisor,/async function loadPresence\(\)/);
+ assert.match(supervisor,/fetchAllRows\('count_presence'/);
+ assert.doesNotMatch(supervisor,/حضور الفريق والأجهزة والمزامنة|جهاز للتتبع|لا توجد أجهزة مسجلة/);
  assert.match(migration,/status='active'/);
  assert.match(migration,/VALUES\([^;]*'active'/s);
  assert.doesNotMatch(migration,/\bstatus\s*=\s*'pending'|\bstatus\s*=\s*'revoked'|THEN 'pending'|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/i);
@@ -442,7 +444,7 @@ test("Supervisor roster, monitor, and device sync read all operation rows throug
   const presence = supervisor.slice(presenceStart, presenceEnd);
   assert.ok(presence.includes("fetchAllRows('count_presence'"));
   assert.ok(presence.includes("['session_id','member_id','device_id']"), "Composite presence key must provide stable pagination");
-  assert.ok(presence.includes("fetchAllRows('count_devices'"));
+  assert.doesNotMatch(presence,/count_devices|pending_queue_count|queue_reported_at|device_label/);
   assert.doesNotMatch(presence, /\.limit\((?:200|500)\)/);
 
   const assignmentsStart = supervisor.indexOf("async function loadAssignments()");
@@ -497,8 +499,9 @@ test("G16-A D1 Supervisor has no device approval or waiver action; presence stay
  const counter=read("countflow.html");
  const migration=read("database/migrations/20261229011807_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
  assert.doesNotMatch(supervisor,/data-device-approve|data-device-waive|count_supervisor_set_device_status|count_waive_device_queue|اعتماد الجهاز|تجاوز موثق/);
- assert.match(supervisor,/جهاز للتتبع/);
+ assert.match(supervisor,/حضور الفريق/);
  assert.match(supervisor,/count_presence/);
+ assert.doesNotMatch(supervisor,/حضور الفريق والأجهزة والمزامنة|جهاز للتتبع|لا توجد أجهزة مسجلة/);
  assert.match(counter,/bindDeviceIdentity\(member,project\)/);
  assert.match(counter,/count_touch_presence/);
  assert.match(migration,/status='active'/);
@@ -589,23 +592,25 @@ test("Supervisor Operations tab aggregates a permission-scoped live monitor for 
     "Manual refresh updates both the selected-operation KPI summary and the read-only live variance ledger");
 });
 
-test("Supervisor team monitor exposes per-device pending queue count and report freshness", () => {
+test("Supervisor Team presence lists members, connection status and last-seen only; Counter keeps DB telemetry writes", () => {
   const supervisor = read("Countflow-supervisor.html");
+  const counter = read("countflow.html");
   const start = supervisor.indexOf("async function loadPresence()");
   const end = supervisor.indexOf("let refreshTimer=null,cockpitRefreshBusy=false;", start);
   assert.ok(start >= 0 && end > start);
   const presence = supervisor.slice(start, end);
-  assert.match(presence, /pending_queue_count,queue_reported_at,queue_resolution/);
-  assert.match(presence, /latestByDevice/);
-  assert.match(presence, /queueAge>=-60000&&queueAge<=90000/);
-  assert.match(presence, /لم يصل تقرير المزامنة/);
-  assert.match(presence, /عملية تنتظر المزامنة/);
-  assert.match(presence, /متزامن · لا توجد عمليات معلقة/);
-  assert.match(presence, /تقرير مزامنة قديم/);
-  assert.match(presence, /data-device-sync-state/);
-  assert.match(presence, /data-team-device/);
-  assert.ok(presence.includes("fetchAllRows('count_presence'"));
-  assert.ok(presence.includes("{op:'eq',key:'project_id',value:project.id},{op:'eq',key:'session_id',value:session.id}"));
+  assert.match(presence, /fetchAllRows\('count_presence'/);
+  assert.match(presence, /presence_state/);
+  assert.match(presence, /last_seen_at/);
+  assert.match(presence, /متصل/);
+  assert.match(presence, /غير متصل/);
+  assert.match(presence, /آخر ظهور/);
+  assert.doesNotMatch(presence, /count_devices|pending_queue_count|queue_reported_at|queue_resolution|device_label|data-team-device|المزامنة|طابور/);
+  assert.match(supervisor, /<b>حضور الفريق<\/b>/);
+  assert.doesNotMatch(supervisor, /حضور الفريق والأجهزة والمزامنة|لا توجد أجهزة مسجلة/);
+  assert.match(counter, /rpc\('count_touch_presence'/);
+  assert.match(counter, /device_id/);
+  assert.match(counter, /count_presence/);
 });
 
 test("Supervisor mission team candidate migration excludes every retained paused assignment", () => {
