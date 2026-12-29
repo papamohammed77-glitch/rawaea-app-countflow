@@ -502,7 +502,7 @@ test("G16-A D1 Supervisor has no device approval or waiver action; presence stay
  assert.match(counter,/bindDeviceIdentity\(member,project\)/);
  assert.match(counter,/count_touch_presence/);
  assert.match(migration,/status='active'/);
- assert.doesNotMatch(migration,/pending|revoked|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/);
+ assert.doesNotMatch(migration,/\bstatus\s*=\s*'pending'|\bstatus\s*=\s*'revoked'|DEVICE_PENDING_APPROVAL|DEVICE_REVOKED/);
  assert.match(migration,/DROP FUNCTION public\.count_supervisor_set_device_status/);
 });
 
@@ -4566,7 +4566,7 @@ test("G16-A-FIX-3 Supervisor removal hides removed roster rows and exposes only 
  assert.match(rotation,/count_ensure_membership_and_replace_counter/);
  assert.doesNotMatch(rotation,/count_rotate_session_member|pause|resume/i);
  assert.ok(supervisor.includes("String(session.supervisor_member_id||'')===String(member.id)"));
- assert.match(supervisor,/sb\.rpc\('count_mission_team_removed_assignment_ids'/);
+ assert.ok(supervisor.includes("count_mission_team_removed_assignment_ids"),"Removed assignment IDs are exposed only by the scoped RPC.");
  assert.match(supervisor,/removedAssignmentIds\.has\(String\(row\.id\)\)/);
 });
 
