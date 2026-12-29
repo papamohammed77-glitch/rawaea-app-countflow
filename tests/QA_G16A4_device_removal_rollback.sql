@@ -47,12 +47,17 @@ INSERT INTO public.count_products(id,project_id,sku,barcode,name,base_unit,units
 VALUES ('a4600000-0000-4000-8000-000000000100','5086b36c-ee5d-44ae-83e0-50b76c26029a',
  'QA_G16A4_SKU','QA_G16A4_BARCODE','QA_G16A4_PRODUCT','piece','[]'::jsonb,10,true);
 
+-- A real leaf shelf under the assigned branch is required by the count-entry guard.
+INSERT INTO public.count_locations(id,project_id,parent_id,location_type,code,name)
+VALUES('a4600000-0000-4000-8000-000000000101','5086b36c-ee5d-44ae-83e0-50b76c26029a',
+ '65457b2a-a5d5-4c41-90fa-358c21aaf2c1','shelf','QA_G16A4_SHELF','QA_G16A4 shelf');
+
 -- Direct assignment without a pre-existing team/snapshot. Replica mode bypasses unrelated assignment guards for test setup only.
 SET LOCAL session_replication_role='replica';
 INSERT INTO public.count_assignments(id,project_id,session_id,member_id,location_id,status)
 VALUES ('a4600000-0000-4000-8000-000000000044','5086b36c-ee5d-44ae-83e0-50b76c26029a',
  'a4600000-0000-4000-8000-000000000001','a4600000-0000-4000-8000-000000000030',
- '65457b2a-a5d5-4c41-90fa-358c21aaf2c1','assigned');
+ 'a4600000-0000-4000-8000-000000000101','assigned');
 SET LOCAL session_replication_role='origin';
 SET LOCAL session_replication_role='replica';
 INSERT INTO public.count_entries(
@@ -61,7 +66,7 @@ INSERT INTO public.count_entries(
 ) VALUES (
  'a4600000-0000-4000-8000-000000000110','a4600000-0000-4000-8000-000000000001',
  '5086b36c-ee5d-44ae-83e0-50b76c26029a','a4600000-0000-4000-8000-000000000100',
- '65457b2a-a5d5-4c41-90fa-358c21aaf2c1','a4600000-0000-4000-8000-000000000030',
+ 'a4600000-0000-4000-8000-000000000101','a4600000-0000-4000-8000-000000000030',
  'a4600000-0000-4000-8000-000000000111',8,'piece','QA_G16A4_BARCODE',now(),'QA_G16A4 preserve count entry'
 );
 SET LOCAL session_replication_role='origin';
@@ -90,7 +95,7 @@ BEGIN
  v_entry:=public.count_record_entry(
   'a4600000-0000-4000-8000-000000000001',
   'a4600000-0000-4000-8000-000000000100',
-  '65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
+  'a4600000-0000-4000-8000-000000000101',
   3,'piece','a4600000-0000-4000-8000-000000000112',
   'QA_G16A4_BARCODE','QA_G16A4_DEVICE_OLD',
   'QA_G16A4 unregistered/revoked device accepted'
@@ -159,7 +164,7 @@ BEGIN
  v_result:=public.count_rotate_session_member(
   'a4600000-0000-4000-8000-000000000001',
   'a4600000-0000-4000-8000-000000000030',
-  '65457b2a-a5d5-4c41-90fa-358c21aaf2c1',
+  'a4600000-0000-4000-8000-000000000101',
   'replace',
   '06f74391-d9ee-4e43-88bd-0fb677e2b08f');
  v_incoming:=(v_result->>'incoming_assignment_id')::uuid;
@@ -360,6 +365,7 @@ BEGIN
   (SELECT count(*) FROM public.count_devices WHERE device_id LIKE 'QA_G16A4_DEVICE_%')+
   (SELECT count(*) FROM public.count_presence WHERE device_id LIKE 'QA_G16A4_DEVICE_%')+
   (SELECT count(*) FROM public.count_products WHERE sku='QA_G16A4_SKU')+
+  (SELECT count(*) FROM public.count_locations WHERE code='QA_G16A4_SHELF')+
   (SELECT count(*) FROM public.count_entries WHERE note LIKE 'QA_G16A4%')+
   (SELECT count(*) FROM public.count_audit_log WHERE action='operation.counter.removed'
     AND entity_id='a4600000-0000-4000-8000-000000000001')
@@ -382,6 +388,7 @@ SELECT
  (SELECT count(*) FROM public.count_devices WHERE device_id LIKE 'QA_G16A4_DEVICE_%') AS qa_devices,
  (SELECT count(*) FROM public.count_presence WHERE device_id LIKE 'QA_G16A4_DEVICE_%') AS qa_presence,
  (SELECT count(*) FROM public.count_products WHERE sku='QA_G16A4_SKU') AS qa_products,
+ (SELECT count(*) FROM public.count_locations WHERE code='QA_G16A4_SHELF') AS qa_locations,
  (SELECT count(*) FROM public.count_entries WHERE note LIKE 'QA_G16A4%') AS qa_entries,
  (SELECT count(*) FROM public.count_audit_log WHERE action='operation.counter.removed'
    AND entity_id='a4600000-0000-4000-8000-000000000001') AS qa_audit;
