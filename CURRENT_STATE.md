@@ -1,4 +1,20 @@
-## 0. G16-A-FIX-4 — PHASE 0 DOCUMENTATION COMMITTED / CODE NOT STARTED (2026-12-29)
+## 0. G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
+
+- **ACTUAL MAIN HEAD:** `81d37cc15d070f16169599057aff6a8bc710ed08` — `test(counter): distinguish device token ownership from physical phone reuse` — 2026-12-29 02:07:06Z.
+- **BASELINE:** `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a` (G16-A-FIX-3); main is 32 commits ahead.
+- **LATEST APP/TEST HEAD:** `81d37cc15d070f16169599057aff6a8bc710ed08`. Card/CURRENT_STATE §0 last reflect docs commit `965b9a6162fc59f1c85253f8ef6512e5ad814452`; DEFERRED_ITEMS last changed at `18369dc6f66fc0b750c4ce63868ffeb085bd9981`.
+- **G16-A-FIX-4 REPORT:** `Reports/TASK_G16A_FIX4_REPORT.md` is absent (404); this entry is the recovery record, not a claim FIX-4 is closed.
+- **IMPLEMENTED:** Phase 0 docs; Supervisor location scope (Symptom B); active roster/removal snapshots (Symptom A implementation); D1 count-path device gate removal; D3 removal of shelf-photo UI; Counter storage.persist + Wake Lock source; five FIX-4 migrations applied in Staging.
+- **PARTIAL / OPEN:** Symptom A E2E failure remains; D2 physical phone reuse not proven; D3 server upload policies remain; Supervisor queue-waiver authority conflicts with registry wording; actual device acceptance unknown.
+- **TESTS:** Unit/Source 387 PASS / 0 FAIL in each workflow. Quality Gate #52430535344 = FAIL (75/2/5 Browser); Counter Quality #52430535370 = FAIL (74/2/6 Browser). Golden QA file exists; execution UNKNOWN.
+- **STAGING:** `rawaea-staging` ACTIVE_HEALTHY; migrations 20261229011403, 011807, 014043, 014810, 015740 applied. Read-only QA_G16A4 residual counts = 0; this is not Golden QA execution evidence.
+- **KEY E2E FAILURES:** #1747 removal-history display unresolved; #1827 still expects removed Supervisor device-approval controls and must be realigned to D1 without restoring them.
+- **AUTHORITY CONFLICT:** active Supervisor role carries `device.manage`; live `can_manage_session_device` allows an assigned Supervisor queue-waiver path although DEFERRED_ITEMS says Admin-only.
+- **OWNER CLICK_OK:** PENDING. Physical-device acceptance: PENDING.
+- **RECOMMENDATION:** **FIX_PARTIAL**, not rollback. Preserve committed work and close proven gaps in a separately authorized implementation task.
+- **NEXT:** Owner decision on queue-waiver scope and whether D3 must block direct server-side uploads. No fixes or QA were performed in this recovery.
+
+## Historical snapshot — G16-A-FIX-4 Phase 0 state at initial documentation commit (superseded by G16A4-RECOVER)
 
 - **LAST LVE:** G16-A-FIX-4 — docs-first phase recorded; diagnosis and implementation pending.
 - **BASELINE APP/TEST HEAD:** 96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a (G16-A-FIX-3).

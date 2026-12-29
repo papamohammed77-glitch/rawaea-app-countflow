@@ -2,16 +2,20 @@
 **Version:** 3.8 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16-A-FIX-4 — PHASE 0 DOCS FIRST (2026-12-29)
+## 0. G16A4-RECOVER — READ-ONLY DIAGNOSIS / FIX_PARTIAL RECOMMENDED (2026-12-29)
 
-- **LAST LVE:** G16-A-FIX-4 — in progress. Phase 0 documentation is committed before any application or database code change.
-- **BASELINE APP/TEST HEAD:** 96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a (G16-A-FIX-3).
-- **PHASE 0:** Reports/DEFERRED_ITEMS.md created; Card §§3–4 updated with Principle 11, Law 6 and the no-deferred-without-record rule; Card §7 is index-only.
-- **OWNER DECISIONS:** D1 account-only access; D2 one phone per counter remains forbidden; D3 stop new shelf-photo capture while retaining historic rows and Storage; Counter storage persistence and screen Wake Lock requested.
-- **NEXT:** Phase 1 read-only diagnosis of device approval, shelf-photo use, Supervisor removal/list semantics, location hierarchy and Counter browser APIs. No code or DB change is represented as complete here.
-- **DB GUARDRAILS:** rawaea-staging only; no new tables or schema changes; RPC/function changes require source, migration and Staging verification.
-- **QA / CI:** G16-A-FIX-4 Golden QA and both required workflows are pending.
-- **OWNER CLICK_OK:** PENDING.
+- **LAST LVE:** G16A4-RECOVER — recovery diagnosis documented; G16-A-FIX-4 remains open.
+- **ACTUAL MAIN HEAD:** `81d37cc15d070f16169599057aff6a8bc710ed08` — 32 commits after baseline `96904ecbeaee8c4fe6a9fc2d47b3312ce4dc0e9a`.
+- **IMPLEMENTED:** Phase 0 docs; Symptom B location scope; Symptom A roster/removal snapshot code; D1 Counter count-path authorization change; D3 shelf-photo UI removal; Counter `storage.persist()` + Wake Lock source; five FIX-4 migrations applied.
+- **PARTIAL:** Symptom A E2E failure remains; D3 server-side table/Storage upload policies still exist; physical-phone uniqueness is not proven; device storage/Wake Lock require real-device verification.
+- **CI:** Quality Gate `52430535344` = **FAIL** (75 pass / 2 fail / 5 skip); Counter Quality `52430535370` = **FAIL** (74 pass / 2 fail / 6 skip). Unit/Source = 387/387 PASS each. Golden QA SQL exists but execution is UNKNOWN.
+- **AUTHORITY CONFLICT:** active Supervisor role has `device.manage`; live `can_manage_session_device` allows an assigned Supervisor queue-waiver path although DEFERRED_ITEMS says Admin-only.
+- **DB:** rawaea-staging ACTIVE_HEALTHY; FIX-4 migrations `20261229011403`, `011807`, `014043`, `014810`, `015740` are applied. Read-only QA_G16A4 residual scan = 0; no Golden QA claim.
+- **MISSING:** G16-A-FIX-4 formal report (404); resolution of E2E #1747; update obsolete E2E #1827 to D1; decision on Shelf server upload policy and waiver authorization; Golden QA, CI green, real device checks.
+- **SCOPE:** `main` only; no new tables; no G16-B/G17; no destructive cleanup; no rollback.
+- **RECOMMENDATION:** **FIX_PARTIAL**. Preserve committed work and close evidenced gaps in a separately authorized implementation task.
+- **OWNER CLICK_OK:** PENDING. **NEXT:** Owner decision on queue-waiver scope and server-side D3 blocking.
+
 ---
 
 
