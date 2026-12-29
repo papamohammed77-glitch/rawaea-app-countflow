@@ -2064,13 +2064,13 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   await expect(page.locator("#teamPulse")).not.toContainText(/الأجهزة|جهاز|المزامنة|طابور/);
   await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(0);
 
-  const state=await page.evaluate(()=>({
+  const state=await page.evaluate((reads:string[])=>({
     calls:(window as any).__countflowImportMock.teamTabRpcCalls,
-    reads:teamSectionReads,
+    reads,
     assignment:(window as any).__countflowImportMock.tables.count_assignments.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000252"),
     snapshot:(window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.id==="QA_G16A4H_SNAPSHOT"),
     roster:(window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000251"),
-  }));
+  }),teamSectionReads);
   expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_add");
   expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_remove");
   expect(state.reads).not.toContain("count_devices");
