@@ -1937,6 +1937,144 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
 });
 
 
+test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, and keeps presence-only UI", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+
+  await page.evaluate(() => {
+    const state=(window as any).__countflowImportMock,db=(window as any).__countflowMockDb;
+    const session=state.tables.count_sessions[0],projectId=session.project_id;
+    const branch=state.tables.count_locations.find((row:any)=>row.location_type==="branch");
+    if(!branch)throw new Error("QA_G16A4H_BRANCH_FIXTURE_MISSING");
+    session.site_location_id=null;
+    session.branch_location_id=branch.id;
+    const accountId="QA_G16A4H_COUNTER_USER";
+    state.tables.count_user_accounts.push({
+      user_id:accountId,email:"qa_g16a4h_counter@example.invalid",
+      display_name:"عداد G16A4H للإضافة",default_role_id:"mock-counter-role",status:"active",
+      application_permissions:["app.counter.access","count.entry.create"],project_assignments:[],
+    });
+    state.tables.count_presence.push({
+      project_id:projectId,session_id:session.id,member_id:"00000000-0000-4000-8000-000000000192",
+      device_id:"QA_G16A4H_PRESENCE_DEVICE",presence_state:"online",
+      last_seen_at:new Date().toISOString(),current_location_id:null,
+    });
+    state.tables.count_devices.push({
+      id:"QA_G16A4H_DEVICE_ROW",project_id:projectId,
+      member_id:"00000000-0000-4000-8000-000000000192",
+      device_id:"QA_G16A4H_PRESENCE_DEVICE",device_label:"QA legacy device",
+      platform:"web",app_version:"qa",status:"active",last_seen_at:new Date().toISOString(),
+    });
+    state.teamTabReads=[];
+    state.teamTabRpcCalls=[];
+    state.trackTeamReads=false;
+    const originalFrom=db.from.bind(db);
+    db.from=(table:string)=>{
+      if(state.trackTeamReads)state.teamTabReads.push(table);
+      return originalFrom(table);
+    };
+    const originalRpc=db.rpc.bind(db);
+    db.rpc=async(name:string,args:any)=>{
+      if(state.trackTeamReads)state.teamTabRpcCalls.push({name,args});
+      if(name==="count_mission_team_add"){
+        const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
+        const candidate=state.tables.count_user_accounts.find((row:any)=>row.user_id===args.p_user_id);
+        if(!target||!candidate||candidate.status!=="active")return {data:null,error:{message:"ACTIVE_COUNTER_REQUIRED"}};
+        const memberId="QA_G16A4H_MEMBER",assignmentId="QA_G16A4H_ASSIGNMENT";
+        state.tables.count_members.push({
+          id:memberId,user_id:candidate.user_id,project_id:projectId,
+          display_name:candidate.display_name,username:candidate.email,
+          role:"counter",role_id:"mock-counter-role",status:"active",
+        });
+        state.tables.count_assignments.push({
+          id:assignmentId,project_id:projectId,session_id:target.id,
+          member_id:memberId,location_id:null,status:"assigned",assigned_at:new Date().toISOString(),
+        });
+        state.rpcCalls.push({name,args});
+        return {data:{session_id:target.id,project_id:projectId,member_id:memberId,
+          user_id:candidate.user_id,assignment_id:assignmentId,status:"assigned"},error:null};
+      }
+      if(name==="count_mission_team_remove"){
+        const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
+        const assignment=state.tables.count_assignments.find((row:any)=>
+          row.session_id===args.p_session_id&&row.member_id===args.p_member_id
+          &&["assigned","active"].includes(row.status));
+        if(!target||!assignment)return {data:null,error:{message:"MISSION_MEMBER_ASSIGNMENT_NOT_FOUND"}};
+        assignment.status="paused";
+        const historyTeamId="QA_G16A4H_HISTORY_TEAM";
+        const historyLinkId="QA_G16A4H_HISTORY_LINK";
+        if(!state.tables.count_teams.some((row:any)=>row.id===historyTeamId)){
+          state.tables.count_teams.push({id:historyTeamId,project_id:projectId,
+            code:"QA_G16A4H_HISTORY",name:"QA_G16A4H History",
+            description:"[countflow:auto-assignment-history] QA_G16A4H",status:"archived"});
+        }
+        if(!state.tables.count_session_teams.some((row:any)=>row.id===historyLinkId)){
+          state.tables.count_session_teams.push({id:historyLinkId,project_id:projectId,
+            session_id:target.id,team_id:historyTeamId,status:"active"});
+        }
+        state.tables.count_session_team_members.push({
+          id:"QA_G16A4H_SNAPSHOT",project_id:projectId,session_team_id:historyLinkId,
+          member_id:args.p_member_id,assignment_id:assignment.id,
+          assignment_origin:"preexisting",status:"removed",removed_at:new Date().toISOString(),
+        });
+        state.rpcCalls.push({name,args});
+        return {data:{session_id:target.id,member_id:args.p_member_id,
+          removed_assignments:1,team_snapshots_removed:1,assignment_status:"paused"},error:null};
+      }
+      return originalRpc(name,args);
+    };
+  });
+
+  await page.evaluate(() => { (window as any).__countflowImportMock.trackTeamReads=true; });
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#assignMember")).toBeEnabled();
+  await expect(page.locator("#assignMember option[value='QA_G16A4H_COUNTER_USER']")).toHaveCount(1);
+  await expect(page.locator("#assignLocation")).toBeEnabled();
+  await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000185']")).toHaveCount(1);
+  await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000186']")).toHaveCount(1);
+  await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000188']")).toHaveCount(0);
+  await expect(page.locator("#assignLocation option[value='00000000-0000-4000-8000-000000000181']")).toHaveCount(0);
+
+  await page.locator("#assignLocation").selectOption("");
+  await page.locator("#assignMember").selectOption("QA_G16A4H_COUNTER_USER");
+  await page.locator("#assignTask").click();
+  const addedCard=page.locator('#membersList [data-assigned-member="QA_G16A4H_MEMBER"]');
+  await expect(addedCard).toBeVisible();
+  await expect(addedCard).toContainText("عداد G16A4H للإضافة");
+  await addedCard.locator("[data-team-remove]").click();
+  await expect(page.locator("#membersList [data-assigned-member='QA_G16A4H_MEMBER']")).toHaveCount(0);
+  await expect(page.locator("#teamHistoryList")).toContainText("مزال من العملية");
+  await expect(page.locator("#teamPulse")).toContainText("حضور الفريق");
+  await expect(page.locator("#teamPulse")).toContainText("علي العداد");
+  await expect(page.locator("#teamPulse")).toContainText("متصل");
+  await expect(page.locator("#teamPulse")).toContainText("آخر ظهور");
+  await expect(page.locator("#teamPulse")).not.toContainText(/الأجهزة|جهاز|المزامنة|طابور/);
+  await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(0);
+
+  const state=await page.evaluate(()=>({
+    calls:(window as any).__countflowImportMock.teamTabRpcCalls,
+    reads:(window as any).__countflowImportMock.teamTabReads,
+    assignment:(window as any).__countflowImportMock.tables.count_assignments.find((row:any)=>row.id==="QA_G16A4H_ASSIGNMENT"),
+    snapshot:(window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.id==="QA_G16A4H_SNAPSHOT"),
+    roster:(window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="QA_G16A4H_MEMBER"),
+  }));
+  expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_add");
+  expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_remove");
+  expect(state.reads).not.toContain("count_devices");
+  expect(state.assignment?.status).toBe("paused");
+  expect(state.snapshot?.status).toBe("removed");
+  expect(state.snapshot?.removed_at).toBeTruthy();
+  expect(state.roster?.status).toBe("active");
+  expect(pageErrors).toEqual([]);
+});
+
 test("Supervisor mission team preserves history and displays telemetry without a device approval gate", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
@@ -2134,10 +2272,10 @@ test("Supervisor mission team preserves history and displays telemetry without a
 
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#membersList")).toContainText("عداد نطاق 205");
-  await expect(page.locator("#teamPulse")).toContainText("عملية تنتظر المزامنة");
-  await expect(page.locator("#teamPulse")).toContainText("متزامن · لا توجد عمليات معلقة");
-  await expect(page.locator("#teamPulse")).toContainText("تقرير مزامنة قديم");
-  await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(505);
+  await expect(page.locator("#teamPulse")).toContainText("حضور الفريق");
+  await expect(page.locator("#teamPulse")).toContainText("آخر ظهور");
+  await expect(page.locator("#teamPulse")).not.toContainText(/الأجهزة|جهاز|المزامنة|طابور|عملية معلقة/);
+  await expect(page.locator("#teamPulse [data-team-device]")).toHaveCount(0);
   await expect(page.locator('[data-device-approve]')).toHaveCount(0);
   await expect(page.locator('[data-device-waive]')).toHaveCount(0);
   const deviceTelemetry=await page.evaluate(()=>{

@@ -6782,18 +6782,41 @@ test("G16-A-FIX-4 Symptom A uses one server-authoritative active roster and keep
  assert.match(migration,/count_team_unassign_from_session/);
 });
 
-test("G16-A-FIX-4 Symptom B requires site_location_id and filters operational child location types",()=>{
+test("G16A4 HOTFIX uses site-or-branch root and keeps all-operation assignment available without internal leaves",()=>{
  const supervisor=read("Countflow-supervisor.html");
+ assert.match(supervisor,/function operationLocationRoot\(target=session\)\{\s*return target\?\.site_location_id\|\|target\?\.branch_location_id\|\|null;/);
  const start=supervisor.indexOf("function assignableLocationsForSession(target=session){");
  const end=supervisor.indexOf("function assignmentLocationOptionLabel(",start);
  assert.ok(start>=0&&end>start);
  const fn=supervisor.slice(start,end);
- assert.match(fn,/if\(!target\?\.site_location_id\)return \[\]/);
+ assert.match(fn,/const rootId=operationLocationRoot\(target\)/);
  assert.match(fn,/new Set\(\['store','warehouse','shelf','bin','rack'\]\)/);
- assert.doesNotMatch(fn,/branch_location_id|location_type.*branch/);
- assert.match(supervisor,/العملية بلا موقع تشغيلي/);
- assert.match(supervisor,/const canAdd=canEdit&&!!operation\.site_location_id/);
- assert.match(supervisor,/if\(!session\.site_location_id\)return toast\('العملية بلا موقع تشغيلي'/);
+ assert.match(fn,/queue=\[String\(rootId\)\]/);
+ assert.doesNotMatch(fn,/target\.site_location_id/);
+ const renderStart=supervisor.indexOf("function renderAssignmentLocationOptions(){");
+ const renderEnd=supervisor.indexOf("async function loadLocations(){",renderStart);
+ const render=supervisor.slice(renderStart,renderEnd);
+ assert.match(render,/const rootId=operationLocationRoot\(session\)/);
+ assert.match(render,/select\.disabled=!canEdit\|\|!hasScopedRoot/);
+ assert.doesNotMatch(render,/hasAssignableLocations/);
+ assert.match(supervisor,/const canAssign=canEdit&&countCapableMembers\.length>0&&!!operationLocationRoot\(session\)/);
+ assert.match(supervisor,/const canAdd=canEdit&&!!operationLocationRoot\(operation\)/);
+ assert.match(supervisor,/if\(!operationLocationRoot\(session\)\)return toast\('العملية بلا موقع تشغيلي'/);
+});
+
+test("G16A4 HOTFIX Team presence loads presence only and renders member status without device or queue UI",()=>{
+ const supervisor=read("Countflow-supervisor.html");
+ const start=supervisor.indexOf("async function loadPresence(){");
+ const end=supervisor.indexOf("\\nlet refreshTimer=null,cockpitRefreshBusy=false;",start);
+ assert.ok(start>=0&&end>start);
+ const fn=supervisor.slice(start,end);
+ assert.match(fn,/fetchAllRows\('count_presence'/);
+ assert.match(fn,/projectMembers/);
+ assert.match(fn,/آخر ظهور/);
+ assert.doesNotMatch(fn,/count_devices|count_report_device_queue|count_waive_device_queue|pending_queue|data-team-device|المزامنة|طابور/);
+ assert.match(supervisor,/id="teamPulse"/);
+ assert.match(supervisor,/حضور الفريق/);
+ assert.doesNotMatch(supervisor,/حضور الفريق والأجهزة والمزامنة/);
 });
 
 test("G16-A-FIX-4 Counter requests persistent IndexedDB storage and holds screen Wake Lock only while counting",()=>{
