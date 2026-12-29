@@ -6844,8 +6844,10 @@ test("G16-A-FIX-4 D1 database: device status never gates count writes, expected 
  assert.doesNotMatch(migration,/ALTER\s+TABLE|CREATE\s+TABLE|DROP\s+TABLE|CREATE\s+INDEX|DROP\s+INDEX/i);
 });
 
-test("G16-A-FIX-4 D2: one physical device identity cannot be reused by a different Counter",()=>{
+test("G16-A-FIX-4 D2: device_id cannot be rebound to another Counter; physical-phone reuse is not proven",()=>{
  const register=read("database/migrations/20261229011807_countflow_g16a_fix4_remove_device_approval_gate_v1.sql");
+ const counter=read("countflow.html");
  assert.match(register,/WHERE project_id=p_project_id AND device_id=p_device_id FOR UPDATE/);
  assert.match(register,/IF v_device\.member_id<>p_member_id THEN RAISE EXCEPTION 'DEVICE_OWNED_BY_ANOTHER_MEMBER'/);
+ assert.match(counter,/const key='countflow-device-id:'\+p\.id\+':'\+m\.id/);
 });
