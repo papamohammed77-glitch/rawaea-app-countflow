@@ -1490,6 +1490,30 @@ test("Supervisor assignment locations stay inside the selected operation site an
 });
 
 
+test("G18 Supervisor assignment picker includes new internal bin descendants without leaking another branch", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true, true);
+  await page.addInitScript(() => {
+    const state=(window as any).__countflowImportMock;
+    const shelf=state.tables.count_locations.find((row:any)=>row.id==="00000000-0000-4000-8000-000000000186");
+    state.tables.count_locations.push({
+      id:"QA_G18_SCOPE_BIN",project_id:shelf.project_id,code:"QA_G18_SCOPE_BIN",
+      name:"خانة QA ضمن النطاق",location_type:"bin",parent_id:shelf.id,sort_order:2,
+    });
+  });
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#assignLocation option[value='QA_G18_SCOPE_BIN']")).toContainText("خانة QA ضمن النطاق");
+  const options=await page.locator("#assignLocation option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
+  expect(options).toContain("QA_G18_SCOPE_BIN");
+  expect(options).not.toContain("00000000-0000-4000-8000-000000000188");
+});
+
 test("Supervisor renders direct unknown count_entries in yellow/red and clears the unknown-product card after product linking", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true, false);
   await page.goto("/Countflow-supervisor.html");
@@ -4262,7 +4286,56 @@ test.describe("CountFlow counter local unit totals", () => {
 });
 
 test.describe("CountFlow counter", () => {
-  test("mock-only Counter resolves a primary item barcode to the base unit without creating a count", async ({ page }) => {
+  test("G18 Counter selects a bin from the assigned subtree, caches locations offline and records the bin location_id", async ({ page }) => {
+  await installMockCounterSession(page);
+  await page.addInitScript(() => {
+    const rows = (window as any).__countflowMockTables.count_locations;
+    const shelf = rows.find((row:any) => row.id === "qa-counter-location");
+    rows.push({
+      id: "qa-counter-bin", project_id: shelf.project_id, name: "QA Bin 01",
+      code: "QA_G18_BIN_01", location_type: "bin", parent_id: shelf.id, sort_order: 1,
+    });
+  });
+  await page.goto("/countflow.html");
+  await page.locator("#email").fill("qa.counter@example.invalid");
+  await page.locator("#password").fill("qa-counter-password");
+  await page.locator("#loginBtn").click();
+  await expectCounterLoggedIn(page);
+  await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+  await page.locator("#branchBarcodeInput").press("Enter");
+  await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
+  await expect(page.locator("#shelfLocationSelect")).toBeEnabled();
+  await expect(page.locator("#shelfLocationSelect option[value='qa-counter-bin']")).toContainText("QA Bin 01");
+  await page.locator("#shelfLocationSelect").selectOption("qa-counter-bin");
+  await expect(page.locator("#location")).toHaveValue("qa-counter-bin");
+  await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
+  const cached = await page.evaluate(async () => {
+    const opened = await new Promise<IDBDatabase>((resolve,reject) => {
+      const request = indexedDB.open("countflow-offline-v1",3);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const rows = await new Promise<any[]>((resolve,reject) => {
+      const request = opened.transaction("counter_state").objectStore("counter_state").getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    opened.close();
+    return rows.map(row => row.location_cache).find(Boolean);
+  });
+  expect(cached?.locations?.some((row:any)=>row.id==="qa-counter-bin")).toBe(true);
+  await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+  await page.locator("#itemBarcodeInput").press("Enter");
+  await expect(page.locator("#productInfo")).toBeVisible();
+  await page.locator("#quantity").fill("4");
+  await page.locator("#saveBtn").click();
+  await expect(page.locator("#productInfo")).toBeHidden();
+  const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries);
+  expect(saved).toHaveLength(1);
+  expect(saved[0]).toMatchObject({product_id:"qa-counter-product",quantity:4,location_id:"qa-counter-bin"});
+});
+
+test("mock-only Counter resolves a primary item barcode to the base unit without creating a count", async ({ page }) => {
     await installMockCounterSession(page);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -6999,6 +7072,19 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#cfClientLocationRows")).toContainText("مستودع QA داخل الفرع");
   await expect(page.locator("#cfClientLocationCount")).toHaveText("٣ سجل");
 
+  const storeCode = await page.evaluate(() => (window as any).__countflowImportMock.tables.count_locations.find((row:any)=>row.name==="متجر QA داخل الفرع")?.code);
+  await page.locator("#cfClientLocationImportFile").setInputFiles({
+    name: "QA_G18_locations.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Code,Name,Type,Parent Code\nQA_G18_SHELF_01,رف QA 01,shelf,"+storeCode+"\nQA_G18_BIN_01,خانة QA 01,bin,QA_G18_SHELF_01"),
+  });
+  await page.locator("#cfClientLocationImportPreview").click();
+  await expect(page.locator("#cfClientLocationImportStatus")).toContainText("جاهزة: 2");
+  await expect(page.locator("#cfClientLocationImportCommit")).toBeEnabled();
+  await page.locator("#cfClientLocationImportCommit").click();
+  await expect(page.locator("#cfClientLocationImportStatus")).toContainText("لا توجد أخطاء");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("خانة QA 01");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٥ سجل");
+
   await page.locator('[data-client-location-edit="mock-row-0"]').click();
   await page.locator("#cfClientLocationName").fill("فرع QA السيوف بعد التعديل");
   await page.locator("#cfClientLocationForm button[type='submit']").click();
@@ -7018,8 +7104,10 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
     { id: "mock-row-0", type: "branch", name: "فرع QA السيوف بعد التعديل", parent_id: null },
     { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع", parent_id: "mock-row-0" },
     { id: "mock-row-2", type: "warehouse", name: "مستودع QA داخل الفرع", parent_id: "mock-row-0" },
+    { id: "mock-row-3", type: "shelf", name: "رف QA 01", parent_id: "mock-row-1" },
+    { id: "mock-row-4", type: "bin", name: "خانة QA 01", parent_id: "mock-row-3" },
   ]);
-  expect(persisted.audit).toEqual(["location.created", "location.created", "location.created", "location.renamed"]);
+  expect(persisted.audit).toEqual(["location.created", "location.created", "location.created", "location.created", "location.created", "location.renamed"]);
 
   await page.locator("#cfClientLocationsClose").click();
   await page.locator('[data-client-edit="' + clientId + '"]').click();

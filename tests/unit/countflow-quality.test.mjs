@@ -4646,7 +4646,7 @@ test('Counter operation and location access fail closed without an explicit assi
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
   assert.ok(source.includes("const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused"));
-  assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
+  assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
   assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
   assert.match(source, /\$\('openTodayBtn'\)\.onclick=\(\)=>openCounterTab\('today'\)/);
@@ -7037,4 +7037,32 @@ test("G16-B Phase 3 Supervisor uses one reusable accessible bottom sheet for mis
  assert.match(source,/prefers-reduced-motion:reduce/);
  assert.doesNotMatch(source,/<div id="(?:entryDetailModal|rotationModal)" class="cf-modal/);
  assert.doesNotMatch(source,/window\.Swal\.fire\(\{title:'فريق العملية'/);
+});
+
+
+test("G18 Admin creates hierarchical internal locations and previews, validates, and upserts CSV/XLSX rows by parent code", () => {
+ const admin=read("countflow-admin.html");
+ assert.ok(admin.includes("cfClientLocationImportFile"));
+ assert.ok(admin.includes("cfClientLocationImportPreview"));
+ assert.ok(admin.includes("cfClientLocationImportCommit"));
+ assert.match(admin,/internalLocationTypes=new Set\(\['site','store','warehouse','floor','department','zone','aisle','rack','shelf','bin'\]\)/);
+ assert.match(admin,/Papa\.parse\(await file\.text\(\)/);
+ assert.match(admin,/XLSX\.read\(await file\.arrayBuffer\(\)/);
+ assert.match(admin,/parentCode\.toLocaleLowerCase\('en'\)/);
+ assert.match(admin,/count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentRow\.id/);
+ assert.match(admin,/الكود موجود بالفعل تحت موقع أب مختلف؛ لم يتم نقل السجل/);
+ assert.match(admin,/source:'excel_import'/);
+});
+
+test("G18 Counter exposes assigned rack, shelf and bin picker, preserves scoped offline IndexedDB cache and saves location_id", () => {
+ const counter=read("countflow.html"),supervisor=read("Countflow-supervisor.html");
+ assert.ok(counter.includes('id="shelfLocationSelect"'));
+ assert.match(counter,/row\.location_type==='bin'\?'خانة':row\.location_type==='rack'\?'رف تخزيني'/);
+ assert.match(counter,/async function cacheCounterLocations\(scope\)/);
+ assert.match(counter,/location_cache:\{project_id:project\.id,session_id:session\.id,member_id:member\.id,device_id:deviceId/);
+ assert.match(counter,/restoreCachedCounterLocations\(cachedLocationTree\)/);
+ assert.match(counter,/async function persistCounterDraft[\s\S]*?\.\.\.previousState/);
+ assert.match(counter,/p_location_id:event\.location_id/);
+ assert.match(supervisor,/new Set\(\['store','warehouse','shelf','bin','rack'\]\)/);
+ assert.match(supervisor,/assignableLocationsForSession\(target=session\)/);
 });
