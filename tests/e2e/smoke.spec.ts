@@ -2034,7 +2034,7 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
   await expect(page.locator("#login")).toBeHidden();
   await page.evaluate(() => {
     const db=(window as any).__countflowMockDb,original=db.rpc.bind(db);
-    const state={rosterReads:0,delayFirst:true,failNext:false,kpiReads:0,delayKpi:false,failKpi:false};
+    const state={rosterReads:0,delayFirst:true,failNext:false,kpiReads:0,delayKpi:false,failKpi:false,varianceReads:0,delayVariance:false,heatmapReads:0};
     (window as any).__g16b2PullState=state;
     db.rpc=async(name:string,args:any)=>{
       if(name==="count_mission_team_active_roster"){
@@ -2047,6 +2047,11 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
         if(state.delayKpi)await new Promise(resolve=>setTimeout(resolve,450));
         if(state.failKpi){state.failKpi=false;return {data:null,error:{message:"QA_G16B2_FORCED_KPI_FAILURE"}};}
       }
+      if(name==="count_operation_live_variance"){
+        state.varianceReads++;
+        if(state.delayVariance)await new Promise(resolve=>setTimeout(resolve,450));
+      }
+      if(name==="count_session_heatmap")state.heatmapReads++;
       return original(name,args);
     };
   });
@@ -2079,7 +2084,10 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
   await expect.poll(()=>page.evaluate(()=> (window as any).__g16b2PullState.rosterReads)).toBeGreaterThan(readsBefore);
   await expect(page.locator("#teamLastRefresh")).toContainText("آخر تحديث:");
 
-  await page.evaluate(()=>{(window as any).__g16b2PullState.delayKpi=true;});
+  await page.evaluate(()=>{
+    (window as any).__g16b2PullState.delayKpi=true;
+    (window as any).__g16b2PullState.delayVariance=true;
+  });
   await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#operationMonitorSummary .cf-skeleton-card")).toHaveCount(3);
   await expect(page.locator("#supervisorVarianceTable .cf-skeleton-card")).toHaveCount(3);
@@ -2097,6 +2105,36 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
   await expect(page.locator("#kpiSummary .cf-skeleton-card")).toHaveCount(4);
   await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(4);
   await expect(page.locator("#kpiLastRefresh")).toContainText("آخر تحديث:");
+
+  const kpiReadsBefore=await page.evaluate(()=> (window as any).__g16b2PullState.kpiReads);
+  await page.evaluate(()=>{
+    window.scrollTo(0,0);
+    const host=document.querySelector("#tab-kpis")!;
+    const start=new Event("touchstart",{bubbles:true});
+    Object.defineProperty(start,"touches",{value:[{clientX:120,clientY:100}]});
+    host.dispatchEvent(start);
+    const end=new Event("touchend",{bubbles:true});
+    Object.defineProperty(end,"changedTouches",{value:[{clientX:122,clientY:190}]});
+    host.dispatchEvent(end);
+  });
+  await expect.poll(()=>page.evaluate(()=> (window as any).__g16b2PullState.kpiReads)).toBeGreaterThan(kpiReadsBefore);
+  await expect(page.locator("#kpiLastRefresh")).toContainText("آخر تحديث:");
+
+  await page.locator('[data-tab="today"]').click();
+  await expect(page.locator("#todayLastRefresh")).toContainText("آخر تحديث:");
+  const heatmapReadsBefore=await page.evaluate(()=> (window as any).__g16b2PullState.heatmapReads);
+  await page.evaluate(()=>{
+    window.scrollTo(0,0);
+    const host=document.querySelector("#tab-today")!;
+    const start=new Event("touchstart",{bubbles:true});
+    Object.defineProperty(start,"touches",{value:[{clientX:120,clientY:100}]});
+    host.dispatchEvent(start);
+    const end=new Event("touchend",{bubbles:true});
+    Object.defineProperty(end,"changedTouches",{value:[{clientX:122,clientY:190}]});
+    host.dispatchEvent(end);
+  });
+  await expect.poll(()=>page.evaluate(()=> (window as any).__g16b2PullState.heatmapReads)).toBeGreaterThan(heatmapReadsBefore);
+  await expect(page.locator("#todayLastRefresh")).toContainText("آخر تحديث:");
 });
 
 test("G16-B Phase 5 Supervisor dark theme, focus, reduced motion, RTL and touch targets", async ({ page }) => {

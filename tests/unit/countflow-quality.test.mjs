@@ -6982,6 +6982,11 @@ test("G16-B Phase 4 Supervisor renders loading skeletons, retries and pull refre
  assert.ok(source.includes("renderSupervisorInlineRetry('operations','تعذر تحميل ملخص متابعة العملية"));
  assert.ok(source.includes("renderSupervisorInlineRetry('operations','تعذر تحميل سجل الفروقات"));
  assert.ok(source.includes("if(!quiet&&!host.hasAttribute('aria-busy'))"));
+ assert.ok(source.includes("renderSupervisorSkeleton('operationsList',2,'card')"));
+ assert.ok(source.includes("renderSupervisorSkeleton('operationMonitorSummary',3,'kpi')"));
+ assert.ok(source.includes("renderSupervisorSkeleton('supervisorVarianceTable',3,'line')"));
+ assert.ok(source.includes("renderSupervisorSkeleton('teamPulse',2,'line')"));
+ assert.ok(source.includes("renderSupervisorSkeleton('kpiSummary',4,'kpi')"));
 });
 
 test("G16-B Phase 5 Supervisor supports dark tokens, visible focus, reduced motion, logical RTL and 44px targets",()=>{
