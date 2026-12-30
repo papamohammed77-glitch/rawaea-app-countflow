@@ -1724,6 +1724,10 @@ test("G16-A-FIX-2 Supervisor Operations opens a read-only live variance ledger a
             location_id: "00000000-0000-4000-8000-000000000186",
             location_name: "رف A1",
             location_code: "QA-SHELF-01",
+            location_type: "shelf",
+            expected_quantity: 10,
+            counted_quantity: 8,
+            variance: -2,
             quantity: 8,
           }],
           variance: -2,
@@ -1746,6 +1750,10 @@ test("G16-A-FIX-2 Supervisor Operations opens a read-only live variance ledger a
   await expect(page.locator("#supervisorVarianceLedgerPanel")).toBeVisible();
   await expect(page.locator("#supervisorVarianceTable")).toContainText("QA-G16A2-001");
   await expect(page.locator("#supervisorVarianceTable")).toContainText("صنف سجل الفروقات");
+  await expect(page.locator("#supervisorVarianceTable")).toContainText("متوقع");
+  await expect(page.locator("#supervisorVarianceTable")).toContainText("معدود");
+  await expect(page.locator("#supervisorVarianceTable")).toContainText("فرق");
+  await expect(page.locator("#supervisorVarianceTable table thead")).toContainText("تفاصيل المواقع");
   await expect(page.locator("#supervisorVarianceTable table thead")).toContainText("فرع");
   await expect(page.locator("#supervisorVarianceTable table thead")).toContainText("ملاحظات");
   await expect(page.locator("#supervisorVarianceLedgerPanel button:has-text('تعديل'), #supervisorVarianceLedgerPanel button:has-text('حذف'), #supervisorVarianceLedgerPanel button:has-text('تصدير')")).toHaveCount(0);

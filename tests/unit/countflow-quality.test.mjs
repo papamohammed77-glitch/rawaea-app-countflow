@@ -7069,3 +7069,17 @@ test("G18 Counter exposes assigned rack, shelf and bin picker, preserves scoped 
  assert.match(supervisor,/new Set\(\['store','warehouse','shelf','bin','rack'\]\)/);
  assert.match(supervisor,/assignableLocationsForSession\(target=session\)/);
 });
+
+
+test("G18 Supervisor location ledger exposes per-location expected, counted and variance from the scoped SQL function", () => {
+ const supervisor=read("Countflow-supervisor.html");
+ const migration=read("database/migrations/20261230220000_countflow_g18_per_location_variance_v1.sql");
+ assert.match(migration,/SECURITY INVOKER/);
+ assert.match(migration,/expected_scoped[\s\S]*GROUP BY b\.product_id,b\.location_id/);
+ assert.match(migration,/'expected_quantity',x\.expected_quantity/);
+ assert.match(migration,/'counted_quantity',coalesce\(x\.counted_quantity,0\)/);
+ assert.match(migration,/'variance',CASE[\s\S]*coalesce\(x\.counted_quantity,0\)-x\.expected_quantity/);
+ assert.match(supervisor,/function supervisorVarianceLocationDetails\(items\)/);
+ assert.match(supervisor,/متوقع '\+expected\+' · معدود '\+counted\+' · فرق '\+variance/);
+ assert.match(supervisor,/رف \/ تفاصيل المواقع/);
+});

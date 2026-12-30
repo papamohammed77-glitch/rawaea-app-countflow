@@ -889,12 +889,21 @@ function supervisorVarianceLocationLabels(locationRowsForProduct){
    visited.add(String(current.id));
    const label=[current.code,current.name].filter(Boolean).join(' · ');
    if(current.location_type==='branch'&&label)branchLabels.add(label);
-   if(current.location_type==='shelf'&&label)shelfLabels.add(label);
+   if(['rack','shelf','bin'].includes(current.location_type)&&label)shelfLabels.add(label);
    current=locationMap.get(String(current.parent_id||''))||null;
   }
   if(!current&&item.location_name&&!branchLabels.size)branchLabels.add(String(item.location_name));
  }
  return {branch:[...branchLabels].join(' / ')||'—',shelf:[...shelfLabels].join(' / ')||'—'};
+}
+function supervisorVarianceLocationDetails(items){
+ return (Array.isArray(items)?items:[]).map(item=>{
+  const label=[item.location_code,item.location_name].filter(Boolean).join(' · ')||'موقع';
+  const expected=item.expected_quantity===null||item.expected_quantity===undefined?'—':supervisorVarianceNumber(item.expected_quantity);
+  const counted=supervisorVarianceNumber(item.counted_quantity??item.quantity??0);
+  const variance=item.variance===null||item.variance===undefined?'—':(Number(item.variance)>0?'+':'')+supervisorVarianceNumber(item.variance);
+  return label+' · متوقع '+expected+' · معدود '+counted+' · فرق '+variance;
+ }).join(' / ');
 }
 function supervisorVarianceNumber(value){
  const number=Number(value);
@@ -925,15 +934,16 @@ async function loadSupervisorVarianceLedger(quiet=false){
   const body=rows.map(row=>{
    const locations=Array.isArray(row.counted_by_location)?row.counted_by_location:[];
    const locationLabels=supervisorVarianceLocationLabels(locations);
+   const locationDetails=supervisorVarianceLocationDetails(locations);
    const image=row.image_url?'<img src="'+esc(row.image_url)+'" alt="'+esc(row.product_name||'صورة الصنف')+'" loading="lazy" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:#f3f6f8">':'—';
    const expected=row.expected===null||row.expected===undefined?'—':supervisorVarianceNumber(row.expected);
    const counted=row.counted_total===null||row.counted_total===undefined?'—':supervisorVarianceNumber(row.counted_total);
    const variance=row.variance===null||row.variance===undefined?'—':(Number(row.variance)>0?'+':'')+supervisorVarianceNumber(row.variance);
-   return '<tr><td>'+esc(locationLabels.branch)+'</td><td>'+esc(locationLabels.shelf)+'</td><td>'+esc(row.barcode||'—')+'</td><td><b>'+esc(row.product_name||'—')+'</b></td><td>'+image+'</td><td>'+esc(row.unit_name||'—')+'</td><td>'+expected+'</td><td>'+counted+'</td><td>'+variance+'</td><td>'+Number(row.locations_count||0).toLocaleString('ar-EG')+'</td><td>'+esc(row.notes||'—')+'</td></tr>';
+   return '<tr><td>'+esc(locationLabels.branch)+'</td><td><div>'+esc(locationLabels.shelf)+'</div>'+(locationDetails?'<small class="muted">'+esc(locationDetails)+'</small>':'')+'</td><td>'+esc(row.barcode||'—')+'</td><td><b>'+esc(row.product_name||'—')+'</b></td><td>'+image+'</td><td>'+esc(row.unit_name||'—')+'</td><td>'+expected+'</td><td>'+counted+'</td><td>'+variance+'</td><td>'+Number(row.locations_count||0).toLocaleString('ar-EG')+'</td><td>'+esc(row.notes||'—')+'</td></tr>';
   }).join('');
   const empty=search?'لا توجد أصناف تطابق البحث في هذه العملية.':status==='uncounted'?'لا توجد أصناف ذات رصيد دفتري غير معدودة.':status==='counted'?'لا توجد أصناف معدودة في هذه العملية.':'لا توجد أصناف في السجل بعد؛ لم يُحمّل رصيد مرجعي أو تُسجّل عمليات عد.';
   host.innerHTML=rows.length
-   ?'<table class="cf-operation-preview-table" aria-label="سجل العد والفروقات"><thead><tr><th>فرع</th><th>رف</th><th>باركود</th><th>صنف</th><th>صورة</th><th>وحدة</th><th>متوقع</th><th>معدود</th><th>فرق</th><th>عدد المواقع</th><th>ملاحظات</th></tr></thead><tbody>'+body+'</tbody></table>'
+   ?'<table class="cf-operation-preview-table" aria-label="سجل العد والفروقات"><thead><tr><th>فرع</th><th>رف / تفاصيل المواقع</th><th>باركود</th><th>صنف</th><th>صورة</th><th>وحدة</th><th>متوقع</th><th>معدود</th><th>فرق</th><th>عدد المواقع</th><th>ملاحظات</th></tr></thead><tbody>'+body+'</tbody></table>'
    :'<div class="heat-empty">'+empty+'</div>';
   $('supervisorVariancePageInfo').textContent='الصفحة '+(supervisorVariancePage+1)+' · '+rows.length.toLocaleString('ar-EG')+' صنف في هذه الصفحة';
   $('supervisorVariancePrev').disabled=supervisorVariancePage===0;
