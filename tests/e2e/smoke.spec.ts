@@ -2090,6 +2090,8 @@ test("Supervisor Today Team modal reports an empty platform candidate source dis
   }));
   await page.goto("/Countflow-supervisor.html");
   await expect(page.locator("#login")).toBeHidden();
+  await page.locator("#todayOperations [data-open-session]").click();
+  await expect(page.locator("#tab-today")).toBeVisible();
   await page.evaluate(()=>{
     const db=(window as any).__countflowMockDb,original=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
