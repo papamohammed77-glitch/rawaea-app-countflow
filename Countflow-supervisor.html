@@ -226,6 +226,88 @@ body.supervisor-sheet-open{overflow:hidden;overscroll-behavior:none}
 .supervisor-inline-retry button{min-height:44px}.supervisor-refresh-meta{display:block;font-size:11px;font-variant-numeric:tabular-nums}
 .supervisor-pull-active .supervisor-refresh-meta{color:var(--teal);font-weight:800}
 @media(prefers-reduced-motion:reduce){.cf-skeleton-line{animation:none;background:var(--surface-soft,#f1f5f9)}}
+/* G16-B Phase 5 — system theme, accessible focus, motion and touch contracts. */
+:root{color-scheme:light;--focus-ring:#1d4ed8}
+button,input[type="button"],input[type="submit"],select{min-height:44px}
+button,.op-card,.op-card-team,.heat-card[role="button"]{touch-action:manipulation}
+.supervisor-sheet-grab-area{flex-basis:44px;min-height:44px}
+.op-card,.mission-team-dialog{ text-align:start }
+.supervisor-inline-retry{padding-inline:14px}
+.supervisor-refresh-meta{text-align:start}
+:where(button,a,input,select,textarea,summary,[role="button"],[tabindex]:not([tabindex="-1"])):focus-visible{
+ outline:3px solid var(--focus-ring,#1d4ed8)!important;outline-offset:3px!important
+}
+@media(prefers-color-scheme:dark){
+ :root{
+  color-scheme:dark;
+  --navy:#0f172a;--teal:#2563eb;--bg:#0b1220;--ink:#f8fafc;--muted:#cbd5e1;--line:#334155;
+  --red:#f87171;--green:#34d399;--shadow:0 10px 32px rgba(0,0,0,.35);
+  --surface:#111827;--surface-soft:#1e293b;--focus-ring:#93c5fd
+ }
+ body{background:var(--bg);color:var(--ink)}
+ header{background:linear-gradient(120deg,#0b1220,#132a42);color:#f8fafc}
+ .panel,.op-card,.heat-card,.kpi-card,.stat,.file,.supervisor-disclosure,.diagnostic-section,
+ .unknown-count-diagnostics,.today-progress-card,.today-activity-stat{
+  background-color:var(--surface);color:var(--ink);border-color:var(--line);box-shadow:none
+ }
+ .op-card.selected{background:#172554;border-color:#60a5fa;color:#eff6ff}
+ .op-card small,.muted,.field label{color:var(--muted)}
+ .op-card-team{background:#123047;border-color:#28506d;color:#bfdbfe}
+ .nav-tabs button,.tabs button{background:#1e293b;color:#cbd5e1}
+ .nav-tabs button.active,.tabs button.active{background:#334155;color:#fff}
+ .supervisor-bottom-nav{
+  background:rgba(17,24,39,.97);border-color:#334155;
+  box-shadow:0 -12px 38px rgba(0,0,0,.5)
+ }
+ .supervisor-bottom-nav button{color:#cbd5e1}
+ .supervisor-bottom-nav button.active{background:#1e3a5f;color:#dbeafe}
+ .supervisor-bottom-nav button.active::before{background:#60a5fa}
+ .soft{background:#1e3a5f;color:#dbeafe}
+ .primary{background:#2563eb;color:#fff}
+ .dark{background:#334155;color:#f8fafc}
+ .danger{background:#451a1a;color:#fecaca;border:1px solid #7f1d1d}
+ .pill{background:#164e63;color:#cffafe}
+ .notice{background:#3b2f12;color:#fde68a}
+ .bar,.heat-meter{background:#334155}
+ .bar i,.heat-meter i{background:#60a5fa}
+ .heat-card.complete,.pending-field-card.is-resolved{background:#123425;border-color:#166534;color:#bbf7d0}
+ .heat-card.complete .heat-card-path,.heat-card.complete .heat-card-foot{color:#bbf7d0}
+ .heat-card.in_progress{background:#3b2f12;border-color:#a16207;color:#fde68a}
+ .heat-card.not_started,.heat-card.no_baseline{background:#1e293b;border-color:#475569;color:#e2e8f0}
+ .heat-card.unexpected{background:#3f1d26;border-color:#9f1239;color:#fecdd3}
+ .pending-field-card,.unknown-count-entry-card{background:#3b2f12;border-color:#b45309;color:#fef3c7}
+ .pending-field-card .pending-field-meta,.pending-field-note{color:#fde68a}
+ .pending-field-code,.unknown-count-entry-card strong,.unknown-count-entry-card .unknown-code{color:#fef3c7}
+ .pending-field-state,.unknown-count-entry-card .unknown-badge{background:#7f1d1d;color:#fee2e2}
+ .pending-field-duplicate{background:#78350f;color:#ffedd5}
+ .mission-team-controls input,.mission-team-controls select,.field input,.field select,
+ .cf-detail-filters input,.cf-detail-filters select{
+  background:#0f172a;color:#f8fafc;border-color:#475569
+ }
+ input,select,textarea{color:var(--ink);accent-color:#60a5fa}
+ input::placeholder,textarea::placeholder{color:#94a3b8;opacity:1}
+ th{background:var(--surface);color:var(--muted)}
+ th,td{border-color:var(--line)}
+ .cf-entry-row:hover{background:#1e3a5f}
+ .mission-team-row{background:var(--surface-soft);border-color:var(--line);color:var(--ink)}
+ .mission-team-confirm{background:#422b16;color:#fed7aa}
+ .mission-team-feedback{color:#fca5a5}
+ .supervisor-sheet-panel{background:var(--surface);color:var(--ink);border-color:var(--line)}
+ .supervisor-sheet-header{border-color:var(--line)}
+ .supervisor-sheet-grab-area span{background:#64748b}
+ .supervisor-inline-retry{background:#422b16;border-color:#a16207;color:#fde68a}
+ .cf-skeleton-card{background:var(--surface);border-color:var(--line)}
+ .cf-skeleton-line{background:linear-gradient(90deg,#1e293b 20%,#334155 48%,#1e293b 76%);background-size:220% 100%}
+ a{color:#93c5fd}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{
+  animation:none!important;transition:none!important;scroll-behavior:auto!important
+ }
+ .supervisor-sheet-backdrop,.supervisor-sheet-panel,.supervisor-disclosure>summary::after,.heat-card{
+  transition:none!important;animation:none!important
+ }
+}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
