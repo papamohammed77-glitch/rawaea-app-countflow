@@ -5612,18 +5612,24 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   const operationsStart = supervisor.indexOf('<div id="tab-operations"');
   const teamStart = supervisor.indexOf('<div id="tab-team"');
   const kpisStart = supervisor.indexOf('<div id="tab-kpis"');
-  const detailStart = supervisor.indexOf('</section></main><div id="entryDetailModal"');
-  assert.ok(todayStart >= 0 && operationsStart > todayStart && teamStart > operationsStart && kpisStart > teamStart && detailStart > kpisStart);
+  const sheetStart = supervisor.indexOf('</section></main><div id="supervisorSheet" class="supervisor-sheet hidden"');
+  const sheetEnd = supervisor.indexOf('<div id="toast"', sheetStart);
+  assert.ok(todayStart >= 0 && operationsStart > todayStart && teamStart > operationsStart && kpisStart > teamStart
+    && sheetStart > kpisStart && sheetEnd > sheetStart,
+    "Supervisor workspaces must precede the shared sheet shell.");
 
   const appStart = supervisor.indexOf('<section id="app"');
   const navStart = supervisor.indexOf('<nav id="supervisorBottomNav"');
   const projectContext = supervisor.slice(appStart, todayStart);
-  assert.ok(navStart > kpisStart && navStart < detailStart,
+  assert.ok(navStart > kpisStart && navStart < sheetStart,
     "Primary navigation must follow the tab workspaces and stay inside the Supervisor app.");
   const today = supervisor.slice(todayStart, operationsStart);
   const operations = supervisor.slice(operationsStart, teamStart);
   const team = supervisor.slice(teamStart, kpisStart);
-  const kpis = supervisor.slice(kpisStart, detailStart);
+  const kpis = supervisor.slice(kpisStart, sheetStart);
+  const sharedSheet = supervisor.slice(sheetStart, sheetEnd);
+  assert.match(sharedSheet, /id="entryDetailModal" class="supervisor-sheet-view hidden"/,
+    "Entry details must live inside the shared Supervisor sheet, not beside the app shell.");
 
   assert.doesNotMatch(projectContext, /id="(?:activeMembers|productTotal|entryTotal|locationTotal)"/,
     "The project selector must not mix project totals with the selected-session count.");
@@ -6958,7 +6964,15 @@ test("G16-B Phase 3 Supervisor uses one reusable accessible bottom sheet for mis
  const source=read("Countflow-supervisor.html");
  assert.match(source,/id="supervisorSheet" class="supervisor-sheet hidden"/);
  assert.match(source,/id="supervisorSheetPanel" class="supervisor-sheet-panel" role="dialog" aria-modal="true"/);
- for(const id of ["entryDetailModal","rotationModal","missionTeamDialog"])assert.match(source,new RegExp('id="'+id+'" class="supervisor-sheet-view hidden"'));
+ for(const id of ["entryDetailModal","rotationModal"])assert.match(source,new RegExp('id="'+id+'" class="supervisor-sheet-view hidden"'));
+ assert.match(source,/id="missionTeamDialog" class="supervisor-sheet-view hidden mission-team-sheet"/,
+  "Mission team keeps its dedicated sheet styling class.");
+ assert.match(source,/root\.querySelectorAll\('\.supervisor-sheet-view'\)\.forEach\(item=>item\.classList\.add\('hidden'\)\)/);
+ assert.match(source,/view\.classList\.remove\('hidden'\)/);
+ assert.match(source,/view\?\.classList\.add\('hidden'\)/);
+ assert.match(source,/root\.classList\.remove\('hidden'\)/);
+ assert.match(source,/root\.classList\.add\('hidden'\)/);
+ assert.match(source,/openSupervisorSheet\('missionTeamDialog','فريق العملية'/);
  assert.match(source,/function openSupervisorSheet\(viewId,title,trigger=document\.activeElement\)/);
  assert.match(source,/function closeSupervisorSheet\(\)/);
  assert.match(source,/function handleSupervisorSheetKeydown\(event\)/);
