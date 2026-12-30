@@ -1,6 +1,6 @@
 # CountFlow — Deferred Items Registry
-**Last updated:** 2026-12-29 · **Maintained by:** whoever commits
-**Rule:** Every postponed item MUST be here. No exceptions. (Card §4)
+**Last updated:** 2026-12-30 · **Maintained by:** whoever commits
+**Rule:** Every postponed item MUST be here. No exceptions. (Card §4)\n**Re-evaluate before starting:** before executing any deferred item, verify that it is still needed against current product vision and priority. If obsolete, move it to «مُلغى» with evidence/reason; do not implement stale backlog by default.
 
 **Field contract:** since is the first evidenced date or registry-entry date; status records whether the item is open, explicitly deferred, awaiting owner decision, or needs revalidation. Priority is shown in its table and row.
 
@@ -12,6 +12,8 @@
 | COUNTER-ASSIGNED-OP | Assigned operation not shown in Counter | Owner-reported workflow blocker: an assigned Counter may not see their operation. Must reproduce with an actual account/session and verify project/operation scope. | 🔴 | 2026-12-29 (registry entry) | OPEN — owner-reported, not yet revalidated on G16-A-FIX-4 | Owner task G16-A-FIX-4 |
 | SUP-G3-RECOUNT | Supervisor recount ACL + false-shortage classification | G3 recorded a read-ACL gap for count_recount_tasks and a false shortage when an uncounted location was treated as zero; actual Supervisor JWT runtime was not verified in that report. | 🔴 | 2026-12-22 | OPEN — owner decision / revalidation required | Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md §§1,4,9 |
 | QA-P3-RETAIN | QA_P3 fixture retention / cleanup | Card says not to delete this fixture before Owner CLICK_OK; retain until owner confirms cleanup is safe. | 🔴 | 2026-12-28 (inherited) | OPEN — retained pending Owner CLICK_OK | Card §7 |
+| G18-INTERNAL-LOCATIONS | Internal locations under a branch | Future scope: Admin UI to create store/warehouse/shelf/bin beneath a branch; Excel import; Counter bin/rack support; variance by bin. Owner explicitly says do not implement G18 in G16A4-HOTFIX-2. Re-evaluate scope/priority before starting. | 🔴 | 2026-12-30 | OPEN — deferred; implementation prohibited in current task | Owner task G16A4-HOTFIX-2 |
+| G16A4-TEAM-MODAL-SEARCH | Operations Today → Team modal counter smart search | Owner reports search shows no results; cause still UNKNOWN at Phase 0 and is being fixed in G16A4-HOTFIX-2. Close only after source/RPC diagnosis, live filter test, Golden QA rollback and both CI workflows PASS. | 🔴 | 2026-12-30 | IN PROGRESS — current task; close on verified PASS, otherwise retain OPEN with exact blocker | Owner task G16A4-HOTFIX-2; Countflow-supervisor.html: populateMissionTeamDialog |
 
 ## 🟡 Medium Priority (improvements postponed by decision)
 | id | title | reason | priority | since | status | reference |
@@ -49,3 +51,9 @@
 | G16A4-D-WAIVER | Restricted device queue waiver to platform Owner/Admin; Admin UI caller retained | 2026-12-29 | a541951d8ae0aad34a861f811173e278f51f0c81 |
 | G16A4-GOLDEN-QA | Executed rollback Golden QA; all 13 QA residual categories returned 0 | 2026-12-29 | 2b51de0b4235bd7110e286772f3841b0488116b9 |
 | G16A4-CI | Both Quality Gate and Counter Quality workflows green; both target E2E cases pass | 2026-12-29 | fb09fbf583b25960218bd667fa0d39e88c17b09d |
+
+
+## 🚫 مُلغى (Cancelled)
+| id | title | cancelled | reason / evidence |
+|---|---|---|---|
+| — | لا توجد عناصر أُثبت أنها أصبحت غير مطلوبة حتى Phase 0. | — | لم يُنقل أي عنصر قديم إلى هذا القسم دون دليل على تغيّر الرؤية أو إلغاء المالك. العناصر المغلقة تظل في «Closed»، وليست «مُلغى». |

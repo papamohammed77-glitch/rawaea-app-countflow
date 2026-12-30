@@ -1,4 +1,15 @@
-## 0. G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
+## 0. G16A4-HOTFIX-2 — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
+
+- **STARTED FROM MAIN:** 6535ca3d0ba517f5c648f0265bf8fe3e26c7a493. Baseline application/test HEAD: e059fbd037e2b48fca603d243fe3026e13db05be.
+- **PHASE 0:** Reports/ACCEPTED_MILESTONES.md added with Owner-confirmed M-01–M-10. Card §4 adds Law 7 + deferred re-evaluation rule. DEFERRED_ITEMS adds G18, G16A4-TEAM-MODAL-SEARCH and «مُلغى» section.
+- **PHASE 0 SCOPE:** Documentation only. No code or database change.
+- **OWNER CONFIRMATION:** M-01–M-10 visually/operationally accepted by Owner on 2026-12-30. The Owner's only remaining task defect is smart search in the Operations Today → Team modal.
+- **DIAGNOSIS:** NOT STARTED. Suspects (old project-scoped source, listener, empty candidate state, RLS) remain hypotheses until Phase 1 evidence.
+- **NEXT:** Inspect modal data source, event binding/debounce, main Team candidate source, RPC definition/signature/privileges and authenticated Supervisor result. Run accepted milestone regression tests before any code edit.
+- **SCOPE:** main only; no new table/column; no G16-B/G18/G17 implementation; preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6 and Principle 11.
+- **REPORT:** Reports/TASK_G16A4_HOTFIX2_REPORT.md (to be created/updated during closeout).
+
+## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 
 - **ACTUAL MAIN HEAD (CODE / TEST):** e059fbd037e2b48fca603d243fe3026e13db05be.
 - **BASELINE:** G16-A-FIX-4-CLOSE at 9dd42eb27c356bd7d83580980129cad862fef7db. Preserve D1–D5, D-RLS, D-EmptyState, Law 6 and Principle 11.
@@ -14,6 +25,7 @@
 - **REPORT:** Reports/TASK_G16A4_HOTFIX_REPORT.md — diagnosis, diffs, verification, rollback and Owner CLICK_OK checklist.
 - **SCOPE:** main only; no new table/column, migration, RLS/GRANT change; no shelf-photo or Storage history deleted; no G16-B/G17.
 - **MANUAL ACCEPTANCE:** Owner CLICK_OK remains PENDING until a real authenticated Supervisor visual check in Staging completes §11 of the report.
+
 
 ## Historical baseline — G16-A-FIX-4-CLOSE — IMPLEMENTED / GOLDEN QA + CI PASS (2026-12-29)
 

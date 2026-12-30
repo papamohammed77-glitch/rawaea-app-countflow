@@ -1,6 +1,19 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 3.9 — READ THIS FIRST before any task.
+**Version:** 4.0 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
+
+## 0. G16A4-HOTFIX-2 — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
+
+- **LAST LVE:** G16A4-HOTFIX-2 — documentation baseline committed before any code change; diagnosis and implementation not yet started.
+- **BASELINE CODE / TEST HEAD:** e059fbd037e2b48fca603d243fe3026e13db05be. Docs baseline started from main HEAD 6535ca3d0ba517f5c648f0265bf8fe3e26c7a493.
+- **ACCEPTED MILESTONES:** Reports/ACCEPTED_MILESTONES.md records Owner-confirmed M-01 through M-10. Law 7 now requires milestone regression tests before any touching edit and registry update at task end.
+- **TASK GAP:** Operations → Today → Team modal smart search is owner-reported broken; Phase 1 will compare its candidate RPC/source and listener with the main Team tab. Not yet diagnosed.
+- **DEFERRED UPDATES:** G18 internal locations and G16A4-TEAM-MODAL-SEARCH are recorded 🔴; re-evaluate-before-starting rule added. No existing row was moved to «مُلغى» without evidence it became obsolete.
+- **PHASE 0 SCOPE:** Docs-only; no application code, database writes, schema, RLS, RPC, or policy changes.
+- **NEXT:** Phase 1 read-only diagnosis. Before Phase 2 code, run the M-01–M-10 regression gate and stop on any failed accepted milestone.
+- **REPORT:** Reports/TASK_G16A4_HOTFIX2_REPORT.md will hold final evidence. G16-B, G18 and G17 implementation remain out of scope.
+
+---
 
 ## 0. G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 
@@ -74,7 +87,9 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 4. Every phase ends with `Reports/FINAL_EXECUTION_REPORT_LVE-….md` (or `PHASE_X_REPORT.md`).
 5. No fake verification. No broken code on session expiry. If blocked → STOP and report, do not guess.
 6. Complete removal: before removing any feature, grep source/tests and inspect pg_proc + information_schema for consumers. Remove all parts in the same task — UI, JS, RPC, tables, data and tests. No partial removal and no deferred leftovers. Preserve an explicit owner-approved data-retention exception; do not delete retained shelf-photo history under D3.
+7. Protect accepted milestones. End of every task = update ACCEPTED_MILESTONES + run its regression tests as a gate before the next edit. Before touching accepted behavior → run its test. Fail → STOP and report. No silent regressions.
 **No-deferred-without-record rule:** every postponed item MUST be in Reports/DEFERRED_ITEMS.md with id, title, reason, priority (🔴/🟡/🟢), date, status and reference. No exception.
+**Re-evaluate before starting:** before executing any deferred item, verify it is still needed against the current product vision and priority. If obsolete, move it to «مُلغى» with the evidence/reason; do not implement stale backlog by default.
 
 ## 5. HISTORICAL MISTAKES (DO NOT REPEAT)
 - 17 branches created & abandoned → `main` only.
