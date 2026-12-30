@@ -2,23 +2,23 @@
 **Version:** 4.2 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16B-CLOSE-1 — REGRESSION GATE PASS / GOLDEN QA PASS (2026-12-30)
+## 0. G16B-CLOSE-2 — COMPLETE / ALL G16-B PHASES DONE (2026-12-30)
 
-- **LAST LVE:** G16B-CLOSE-1 — إصلاح عقدَي الاختبار، تشغيل Browser E2E، Golden QA، وإعادة توثيق المعالم.
-- **BASELINE:** G16B-RECOVER `280ebfbf8407e16871e2e5470d707680f04ab0f0`; لا rollback.
-- **CI-VERIFIED APP / TEST / QA HEAD:** `54f81b9a35482abebd2894091dfe9922296e9bda`. Test fix: `ed820a983e219d6b0ddf0126d2558798ed3f8d25`; report commit: `66a1c71c5cf038938588bd8b34b9987ebc9f5013`.
-- **CI — QUALITY:** run `52832807922` SUCCESS · 391/391 Unit PASS · Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
-- **CI — COUNTER:** run `52832807901` SUCCESS · 391/391 Unit PASS · Browser E2E 77 PASS / 0 final FAIL / 6 SKIP / 1 flaky succeeded on retry (Counter status bar; outside G16-B).
-- **ASSERTIONS:** 2/2 fixed without weakening intent. App source/HTML unchanged.
-- **G16-B PHASE STATUS:** Phase 0 DONE; Phase 1 DONE; Phase 2 PARTIAL (no dedicated 390px Supervisor card Browser test); Phase 3 DONE; Phase 4 NOT_STARTED; Phase 5 PARTIAL; Phase 6 DONE; Phase 7 NOT_STARTED; Phase 8 DONE.
-- **REGRESSION GATE:** M-01 → M-11 PASS at CI-verified HEAD. Added proven milestones M-12 → M-15. No Mobile Cards milestone added without viewport proof.
-- **GOLDEN QA:** `tests/QA_G16B_bottom_nav_sheets_rollback.sql` PASS on `rawaea-staging`; explicit BEGIN/ROLLBACK; DB contract checks PASS; `QA_G16B_` rows after rollback = 0. No persistent fixture, migration, schema change, or new table.
-- **NEW EVIDENCE:** Supervisor four-tab navigation, shared bottom sheet, Team three groups, and KPI four metrics are listed in `Reports/ACCEPTED_MILESTONES.md` with test evidence.
-- **OWNER ACCEPTANCE:** CLICK_OK READY / PENDING. Mobile cards on a real 390px viewport and physical device acceptance remain manual checks.
-- **SCOPE:** main only. No Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18 changes. Preserve D1–D5, D-RLS, D-EmptyState, Law 6, Law 7, Law 8 and Principle 11.
-- **NEXT:** G16B-CLOSE-2 — Phase 4 / Phase 5 / Phase 7 only. Do not rebuild bottom nav, mobile cards, Team groups, KPI cards, or shared sheets.
-- **REPORT:** `Reports/TASK_G16B_CLOSE1_REPORT.md`.
-- **UNKNOWN:** local `npm test` was not run (CI ran the Node test command 391/391); Option 1 reference in the task is not defined in the authority files.
+- **LAST LVE:** G16B-CLOSE-2 — Mobile proof, skeleton/retry/pull-refresh, dark mode/accessibility, competitive review and final regression gate.
+- **BASELINE:** CLOSE-1 main HEAD `681825fdb9c4aadf4a88b88e7c568a45042db35a`.
+- **VERIFIED APP / TEST HEAD:** `a9870030e1a43eea649b1d5745e3014f00b717b2`; Supervisor implementation commits: Phase4 `e86c578c69ded1b9a1562e51a28229117449cd65`, Phase5 `af80fbc8640c1c3d5e055edd7cfbd322df0e2ff5`; Mobile proof test `789429f9bb9b8af7f3eb1c2ea1dcdd7cbbd67fc7`.
+- **CI QUALITY:** run `52840473775` SUCCESS — 393/393 Unit/Source PASS; Chromium Browser E2E 82 PASS / 0 FAIL / 5 SKIP / 0 flaky.
+- **CI COUNTER:** run `52840473728` SUCCESS — 393/393 Unit/Source PASS; Chromium Browser E2E 81 PASS / 0 FAIL / 6 SKIP / 0 flaky.
+- **NEW TESTS:** 390×844 card proof; skeleton/retry/pull-refresh on Today/Team/KPIs; dark mode/contrast sample/focus/reduced-motion/RTL/44px targets. All three ran and passed in both Browser suites.
+- **G16-B PHASES:** Phase 0 DONE; Phase 1 DONE; Phase 2 DONE; Phase 3 DONE; Phase 4 DONE; Phase 5 DONE; Phase 6 DONE; Phase 7 DONE; Phase 8 DONE.
+- **REGRESSION:** M-01 → M-18 PASS; M-01 → M-15 retained; M-16 mobile cards; M-17 loading/retry/pull; M-18 dark/a11y/RTL.
+- **AFTER-SCORES:** Functional 4/5 (baseline 4); Visual 4/5 (baseline 2); Competitive 3/5 (baseline 2). Every aspect below 5 has a 🔴 item with a concrete plan in `Reports/DEFERRED_ITEMS.md`.
+- **GOLDEN QA:** `tests/QA_G16B2_supervisor_mobile_refresh_theme_rollback.sql` PASS on `rawaea-staging`; BEGIN/ROLLBACK; `QA_G16B2_` residual rows = 0. No persistent QA fixture.
+- **SCOPE:** main only; Supervisor app/tests/docs only. No new tables, columns, migrations, RLS or RPC changes. No Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18 work. Bottom Nav/Shared Sheets/Team groups/KPI cards not rebuilt.
+- **OWNER CLICK_OK:** READY / PENDING; physical-device and visual acceptance checklist in `Reports/TASK_G16B_FINAL_REPORT.md`.
+- **NEXT:** Owner CLICK_OK, then prioritize remaining G16B-UX-* debts under separate approval.
+- **REPORT:** `Reports/TASK_G16B_FINAL_REPORT.md`.
+- **UNKNOWN:** device-native iOS/Android rendering and owner-authenticated visual acceptance remain manual; protected-secret cases are CI SKIP and were not claimed as pass.
 
 ---
 

@@ -1,18 +1,18 @@
-## 0. G16B-CLOSE-1 — REGRESSION GATE PASS / GOLDEN QA PASS (2026-12-30)
+## 0. G16B-CLOSE-2 — COMPLETE / ALL PHASES DONE (2026-12-30)
 
-- **LAST LVE:** G16B-CLOSE-1 — إصلاح اختبارين stale، CI ناجح، Browser E2E منفذ، Golden QA منفذ، ومزامنة سجل المعالم.
+- **LAST LVE:** G16B-CLOSE-2 — إثبات Mobile Cards عند 390px، Phase4 skeleton/retry/pull-to-refresh، Phase5 dark/a11y/RTL، Phase7 review.
 - **BRANCH:** `main` فقط.
-- **CI-VERIFIED APP / TEST / QA HEAD:** `54f81b9a35482abebd2894091dfe9922296e9bda`; baseline `280ebfbf8407e16871e2e5470d707680f04ab0f0`; assertion-fix commit `ed820a983e219d6b0ddf0126d2558798ed3f8d25`.
-- **CI QUALITY:** run `52832807922` SUCCESS — Unit/Source 391/391 PASS; Chromium Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
-- **CI COUNTER:** run `52832807901` SUCCESS — Unit/Source 391/391 PASS; Chromium Browser E2E 77 PASS / 0 final FAIL / 6 SKIP / 1 flaky passed on retry. Flaky test is Counter status bar (`smoke.spec.ts:3915`), outside this task.
-- **PHASES:** 0 DONE; 1 DONE; 2 PARTIAL (mobile Supervisor cards need a dedicated phone-viewport Browser proof); 3 DONE; 4 NOT_STARTED; 5 PARTIAL; 6 DONE; 7 NOT_STARTED; 8 DONE.
-- **MILESTONES:** M-01 → M-11 PASS at verified HEAD. M-12 → M-15 added only for tested bottom nav, shared sheet, Team three groups, and four KPI metrics. Mobile Cards and undefined Option 1 were not promoted to accepted milestones.
-- **GOLDEN QA:** commit `54f81b9a35482abebd2894091dfe9922296e9bda`; `tests/QA_G16B_bottom_nav_sheets_rollback.sql` executed on Staging. DB contracts PASS; BEGIN/ROLLBACK; zero `QA_G16B_` residual rows; no persistent fixtures or schema changes.
-- **SCOPE PROOF:** no Supervisor HTML/app source rebuild, no Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18 changes; no new tables or schema changes. Only the two test contracts, QA SQL, report, and authority docs changed.
-- **OWNER CLICK_OK:** READY / PENDING — report contains the short visual checklist; actual device/Owner acceptance has not been claimed.
-- **NEXT STEP:** G16B-CLOSE-2 (Phase 4/5/7) under separate authorization.
-- **REPORT:** `Reports/TASK_G16B_CLOSE1_REPORT.md` (report commit `66a1c71c5cf038938588bd8b34b9987ebc9f5013`).
-- **UNKNOWN:** local `npm test` not separately run; mobile Supervisor cards on a 390px phone viewport need direct visual confirmation; Option 1 reference is undefined.
+- **VERIFIED APP / TEST HEAD:** `a9870030e1a43eea649b1d5745e3014f00b717b2`; CLOSE-1 baseline `681825fdb9c4aadf4a88b88e7c568a45042db35a`.
+- **CI QUALITY:** `52840473775` SUCCESS — 393/393 Unit PASS; Browser E2E 82 PASS / 0 FAIL / 5 SKIP / 0 flaky.
+- **CI COUNTER:** `52840473728` SUCCESS — 393/393 Unit PASS; Browser E2E 81 PASS / 0 FAIL / 6 SKIP / 0 flaky.
+- **PHASE STATUS:** 0–8 DONE. Mobile cards tested on 390×844; Phase4 refresh/retry/skeletons tested on Today/Team/KPIs; Phase5 dark/focus/reduced/RTL/touch tested.
+- **MILESTONES:** M-01 → M-18 PASS. M-16 mobile proof, M-17 skeleton/retry/pull, M-18 dark/accessibility/RTL. M-01 → M-15 remain protected.
+- **GOLDEN QA:** `tests/QA_G16B2_supervisor_mobile_refresh_theme_rollback.sql` rerun on Staging; `qa_status=PASS`, `qa_g16b2_residual_rows=0`; transaction rolled back; no schema or persistent data.
+- **AFTER-SCORES:** Functional 4/5 · Visual 4/5 · Competitive 3/5 (before: 4/5 · 2/5 · 2/5). Aspects <5/5 are listed as G16B-UX-* debts with fix plans in DEFERRED_ITEMS.
+- **SCOPE PROOF:** app/test changes confined to `Countflow-supervisor.html`, `tests/e2e/smoke.spec.ts`, `tests/unit/countflow-quality.test.mjs`, Golden QA SQL; docs updated only for report/registry/state. No Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18.
+- **OWNER CLICK_OK:** READY / PENDING — 10-step checklist in `Reports/TASK_G16B_FINAL_REPORT.md`. Real-device proof remains manual.
+- **NEXT STEP:** Owner CLICK_OK and separately prioritized UX debt closure.
+- **REPORT:** `Reports/TASK_G16B_FINAL_REPORT.md`.
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 

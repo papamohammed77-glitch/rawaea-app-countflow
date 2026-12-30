@@ -20,6 +20,38 @@
 | M-14 | Team workspace يعرض 3 مجموعات منفصلة: assignment / roster / history. | 2026-12-30 | 8298971c60f404e7ec066f3fb8e552ad8822fc00 | Unit #320؛ E2E tests/e2e/smoke.spec.ts:1952–2095 |
 | M-15 | KPI primary summary يعرض 4 metrics، مع alert metric ديناميكي وتفاصيل progressive disclosure. | 2026-12-30 | 4e483b8c629877c3b0f65dd3a5c3f3a7e0d45fd3 | Unit #320 / dynamic KPI contract؛ E2E tests/e2e/smoke.spec.ts:1854–1937 |
 
+| M-16 | Supervisor Mobile Cards على 390×844: Today operation / Operations / Team member / 4 KPI cards ظاهرة بلا horizontal overflow، وأزرار الإجراء الأساسية ≥44px. | 2026-12-30 | 789429f9bb9b8af7f3eb1c2ea1dcdd7cbbd67fc7 | E2E `tests/e2e/smoke.spec.ts:1952` — viewport 390×844 + overflow + touch targets |
+| M-17 | Supervisor loading skeletons للأقسام الأولية، Inline Retry بعد فشل Team/Operations، وPull-to-Refresh في Today/Team/KPIs مع timestamps. | 2026-12-30 | e86c578c69ded1b9a1562e51a28229117449cd65 | E2E `tests/e2e/smoke.spec.ts:2026`؛ Unit `tests/unit/countflow-quality.test.mjs:6963` — مصادر RPC الحالية دون تغيير |
+| M-18 | Supervisor system dark mode، focus-visible، reduced-motion، RTL logical properties، وحد لمس 44px. | 2026-12-30 | af80fbc8640c1c3d5e055edd7cfbd322df0e2ff5 | E2E `tests/e2e/smoke.spec.ts:2140`؛ Unit `tests/unit/countflow-quality.test.mjs:6992` — dark + reduced motion + contrast sample + keyboard focus |
+
+
+## G16B-CLOSE-2 — Final re-certification at `a9870030e1a43eea649b1d5745e3014f00b717b2`
+
+**CI:** Quality `52840473775` SUCCESS (393 Unit PASS; 82 Browser PASS / 0 FAIL / 5 SKIP); Counter `52840473728` SUCCESS (393 Unit PASS; 81 Browser PASS / 0 FAIL / 6 SKIP). All 18 milestones passed their applicable regression tests. Phase2/4/5 Browser E2E ran in both workflows.
+
+| id | state | final evidence |
+|---|---|---|
+| M-01 | **PASS** | E2E `smoke.spec.ts:1449,2171` — scoped selectors/locations |
+| M-02 | **PASS** | E2E :2171 add counter; Unit :537 |
+| M-03 | **PASS** | E2E :1741,2171 removal/history |
+| M-04 | **PASS** | E2E :1854 rotation |
+| M-05 | **PASS** | E2E :2171; Unit :595,6863 presence |
+| M-06 | **PASS** | E2E :3560; Unit :233,497 device telemetry |
+| M-07 | **PASS** | Unit :2865,4711 shelf-photo/barcode |
+| M-08 | **PASS** | Unit :910 + previous Owner/Admin waiver Golden QA |
+| M-09 | **PASS** | Unit :6878 Storage Persist/Wake Lock |
+| M-10 | **PASS** | E2E :1449,2171; Unit :6841 |
+| M-11 | **PASS** | E2E :2362; Unit :6935 smart search |
+| M-12 | **PASS** | Unit #319; Supervisor workspace keyboard/nav E2E |
+| M-13 | **PASS** | Unit #391; E2E :2316 sheet open/swipe/close/focus |
+| M-14 | **PASS** | Unit #320; E2E :2171 Team group/roster workflow |
+| M-15 | **PASS** | Unit #320; E2E :1854 four KPI cards |
+| M-16 | **PASS** | E2E :1952 390×844 overflow/card/44px proof |
+| M-17 | **PASS** | Unit #391; E2E :2026 skeleton/retry/pull on three tabs |
+| M-18 | **PASS** | Unit #392; E2E :2140 dark/focus/reduced/RTL/touch |
+
+### After-scores
+Functional **4/5** · Visual **4/5** · Competitive **3/5**. Remaining aspect-level gaps are registered in `DEFERRED_ITEMS.md` as G16B-UX-* items with explicit remediation plans.
 
 ## G16B-CLOSE-1 — Regression re-certification at `54f81b9a35482abebd2894091dfe9922296e9bda`
 
@@ -46,6 +78,24 @@
 - **M-15 PASS:** four KPI cards — Unit #320 and KPI E2E.
 - **Mobile Cards:** not registered as an accepted milestone yet; source contract exists but no dedicated 390px Browser viewport assertion.
 - **Option 1:** UNKNOWN / not defined in the authority registry.
+
+
+## G16B-CLOSE-2 — After-review scorecard (2026-12-30)
+
+| الجانب | الدرجة بعد التحديث | فجوة 5/5 المسجلة |
+|---|---:|---|
+| Navigation | 4/5 | تخصيص/تثبيت وجهات للمشرف حسب الدور |
+| Cards | 4/5 | إجراءات/تخطيطات بطاقات قابلة للتخصيص |
+| Empty states | 3/5 | Empty state غني مع CTA وإرشاد سياقي |
+| Feedback | 4/5 | لغة feedback موحدة عبر جميع الإجراءات وحالات الاتصال |
+| Sheets | 4/5 | تعميم نمط sheet على بقية dialogs عند اعتماد النطاق |
+| Search | 3/5 | بحث موحد/command palette ومرشحات محفوظة |
+| Dark mode | 4/5 | تغطية كل القيم القديمة/inline وخيار High Contrast |
+| Typography | 4/5 | مقياس tokens موحد للحجم/السطر/الوزن |
+| Colors | 4/5 | قياس contrast شامل لكل الحالات والمكونات |
+| Spacing | 4/5 | spacing scale tokens موحدة |
+| Motion | 4/5 | micro-interactions موحدة مع بقاء reduced-motion |
+
 
 
 ## Quality baseline — before G16-B
