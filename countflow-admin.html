@@ -6092,15 +6092,21 @@ async function openClientLocations(clientId,options={}){
    renderLocationRows();
   };
   const locationTypeOptions=Object.entries({branch:'فرع',site:'موقع',store:'متجر',warehouse:'مستودع',floor:'دور',department:'قسم',zone:'منطقة',aisle:'ممر',rack:'رف تخزين',shelf:'رف',bin:'خانة',role:'موقع مخصص'}).map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('');
-  const html='<div class="cf-client-location-manager" dir="rtl"><div class="cf-client-modal-head"><div><b>فروع ومواقع '+esc(client.name)+'</b><small>'+esc(client.code)+'</small></div><button id="cfClientLocationsClose" type="button" class="soft">إغلاق</button></div><div class="cf-client-location-form"><form id="cfClientLocationForm" class="fields"><input id="cfClientLocationEditId" type="hidden"><div class="field"><label for="cfClientLocationType">نوع السجل</label><select id="cfClientLocationType" '+(canAddLocations?'':'disabled')+'>'+locationTypeOptions+'</select></div><div class="field"><label for="cfClientLocationParent">يتبع</label><select id="cfClientLocationParent" '+(canAddLocations?'':'disabled')+'><option value="">مستوى العميل — فرع رئيسي</option></select></div><div class="field"><label for="cfClientLocationCode">الكود</label><input id="cfClientLocationCode" maxlength="80" dir="ltr" placeholder="يُنشأ تلقائياً عند تركه فارغاً" '+(canAddLocations?'':'disabled')+'></div><div class="field"><label for="cfClientLocationName">الاسم</label><input id="cfClientLocationName" required maxlength="150" placeholder="مثال: سيتي سنتر الإسكندرية" '+(canAddLocations?'':'disabled')+'></div><div class="field full actions"><button id="cfClientLocationCancelEdit" class="soft" type="button" hidden>إلغاء التعديل</button><button type="submit" id="cfClientLocationSave" class="primary" '+(canAddLocations?'':'disabled')+'>'+(canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع')+'</button></div></form><p id="cfClientLocationFeedback" class="hint" role="status" aria-live="polite"></p></div><div class="cf-client-location-list"><div class="headrow"><h4>الفروع والمواقع المسجلة</h4><span id="cfClientLocationCount" class="hint"></span></div><div id="cfClientLocationRows" class="tablewrap" aria-live="polite"></div></div><p class="hint">أضف مستويات المواقع تحت الفرع: متجر / مستودع ثم دور أو قسم أو منطقة أو ممر أو رف تخزين أو رف أو خانة. يظهر المسار الهرمي بالكود والاسم، ويمكن مسح كود أي موقع من تطبيق العداد. التعديل يغيّر الاسم فقط ويحافظ على الهوية والارتباطات التاريخية؛ لا يوجد حذف آمن لأن الجدول الحالي لا يملك حالة أرشفة.</p></div>';
+  const html='<div class="cf-client-location-manager" dir="rtl"><div class="cf-client-modal-head"><div><b>فروع ومواقع '+esc(client.name)+'</b><small>'+esc(client.code)+'</small></div><button id="cfClientLocationsClose" type="button" class="soft">إغلاق</button></div><div class="cf-client-location-form"><form id="cfClientLocationForm" class="fields"><input id="cfClientLocationEditId" type="hidden"><div class="field"><label for="cfClientLocationType">نوع السجل</label><select id="cfClientLocationType" '+(canAddLocations?'':'disabled')+'>'+locationTypeOptions+'</select></div><div class="field"><label for="cfClientLocationParent">يتبع</label><select id="cfClientLocationParent" '+(canAddLocations?'':'disabled')+'><option value="">مستوى العميل — فرع رئيسي</option></select></div><div class="field"><label for="cfClientLocationCode">الكود</label><input id="cfClientLocationCode" maxlength="80" dir="ltr" placeholder="يُنشأ تلقائياً عند تركه فارغاً" '+(canAddLocations?'':'disabled')+'></div><div class="field"><label for="cfClientLocationName">الاسم</label><input id="cfClientLocationName" required maxlength="150" placeholder="مثال: سيتي سنتر الإسكندرية" '+(canAddLocations?'':'disabled')+'></div><div class="field full actions"><button id="cfClientLocationCancelEdit" class="soft" type="button" hidden>إلغاء التعديل</button><button type="submit" id="cfClientLocationSave" class="primary" '+(canAddLocations?'':'disabled')+'>'+(canAddLocations?'إضافة':'العميل غير نشط؛ لا يمكن إضافة فروع')+'</button></div></form><p id="cfClientLocationFeedback" class="hint" role="status" aria-live="polite"></p><section class="panel cf-client-location-import"><h4>استيراد مواقع الفرع (CSV / XLSX)</h4><p class="hint">الأعمدة المطلوبة: Code · Name · Type · Parent Code. يتم التحقق من الأكواد وأنواع المواقع وتسلسل الآباء قبل الحفظ؛ لا تُنقل المواقع التاريخية إلى فرع آخر.</p><div class="fields"><div class="field full"><label for="cfClientLocationImportFile">ملف المواقع</label><input id="cfClientLocationImportFile" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></div></div><div class="actions"><button id="cfClientLocationImportPreview" type="button" class="soft">معاينة الملف</button><button id="cfClientLocationImportCommit" type="button" class="primary" disabled>استيراد المواقع</button><button id="cfClientLocationImportReset" type="button" class="soft">إلغاء الملف</button></div><div id="cfClientLocationImportStatus" class="hint" role="status" aria-live="polite">لم يتم اختيار ملف.</div><div id="cfClientLocationImportPreviewRows" class="tablewrap"></div></section></div><div class="cf-client-location-list"><div class="headrow"><h4>الفروع والمواقع المسجلة</h4><span id="cfClientLocationCount" class="hint"></span></div><div id="cfClientLocationRows" class="tablewrap" aria-live="polite"></div></div><p class="hint">أضف مستويات المواقع تحت الفرع: متجر / مستودع ثم دور أو قسم أو منطقة أو ممر أو رف تخزين أو رف أو خانة. يظهر المسار الهرمي بالكود والاسم، ويمكن مسح كود أي موقع من تطبيق العداد. التعديل يغيّر الاسم فقط ويحافظ على الهوية والارتباطات التاريخية؛ لا يوجد حذف آمن لأن الجدول الحالي لا يملك حالة أرشفة.</p></div>';
   window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didClose:()=>{managerOpen=false;renderLocationRows=()=>{};},didOpen:popup=>{
    // Scope modal lookups to this popup; async refreshes may finish after it closes.
    const popupElement=id=>popup?.querySelector('#'+id)||null;
    const feedback=popupElement('cfClientLocationFeedback'),locationCount=popupElement('cfClientLocationCount'),locationRows=popupElement('cfClientLocationRows');
    const type=popupElement('cfClientLocationType'),parent=popupElement('cfClientLocationParent'),form=popupElement('cfClientLocationForm'),code=popupElement('cfClientLocationCode'),name=popupElement('cfClientLocationName'),editId=popupElement('cfClientLocationEditId'),save=popupElement('cfClientLocationSave'),cancel=popupElement('cfClientLocationCancelEdit');
+   const locationImportFile=popupElement('cfClientLocationImportFile'),locationImportPreview=popupElement('cfClientLocationImportPreview'),locationImportCommit=popupElement('cfClientLocationImportCommit'),locationImportReset=popupElement('cfClientLocationImportReset'),locationImportStatus=popupElement('cfClientLocationImportStatus'),locationImportPreviewHost=popupElement('cfClientLocationImportPreviewRows');
    if(!popup||!type||!parent||!form||!code||!name||!editId||!save||!cancel||!feedback||!locationCount||!locationRows)return;
    const branchTypes=['site','store','warehouse'];
    const internalParentTypes=new Set(['branch','site','store','warehouse','floor','department','zone','aisle','rack','shelf']);
+   const internalLocationTypes=new Set(['site','store','warehouse','floor','department','zone','aisle','rack','shelf','bin']);
+   const locationTypeAliases={'موقع':'site','متجر':'store','مخزن':'warehouse','مستودع':'warehouse','دور':'floor','قسم':'department','منطقة':'zone','ممر':'aisle','رف':'shelf','رف تخزين':'rack','خانة':'bin','صندوق':'bin'};
+   const normalizeImportValue=value=>String(value??'').normalize('NFKC').trim();
+   const normalizeImportType=value=>{const raw=normalizeImportValue(value).toLocaleLowerCase('ar');return locationTypeAliases[raw]||raw.replace(/[\\s-]+/g,'_')};
+   let locationImportRows=[],locationImportOrdered=[];
    const depthOf=x=>{let depth=0,current=x,guard=0;while(current?.parent_id&&guard++<12){depth++;current=locations.find(y=>y.id===current.parent_id);}return depth;};
    const renderParents=()=>{
     if(!managerOpen||!type?.isConnected||!parent?.isConnected)return;
@@ -6128,6 +6134,96 @@ async function openClientLocations(clientId,options={}){
      const row=locations.find(x=>x.id===button.dataset.clientLocationEdit);if(!row)return;
      editId.value=row.id;type.value=row.location_type;renderParents();type.disabled=true;parent.value=row.parent_id||'';parent.disabled=true;code.value=row.code;code.disabled=true;name.value=row.name;name.disabled=false;save.disabled=false;save.textContent='حفظ الاسم';cancel.hidden=false;if(feedback?.isConnected)feedback.textContent='تحرير اسم السجل المحدد. لن تتغير هويته أو ارتباطاته التاريخية.';name.focus();
     });
+   };
+   const importHeaderKey=value=>{const key=normalizeImportValue(value).toLocaleLowerCase('ar').replace(/[\\s_-]+/g,'');const aliases={code:'code',الكود:'code',رمز:'code',barcode:'code',name:'name',الاسم:'name',type:'type',النوع:'type',parentcode:'parent_code',parent:'parent_code',parentlocationcode:'parent_code',كودالأب:'parent_code',كودالموقعالأب:'parent_code',كودالاب:'parent_code'};return aliases[key]||null};
+   const renderImportPreview=()=>{
+    const errors=locationImportRows.filter(row=>row.error);
+    locationImportPreviewHost.innerHTML=locationImportRows.length?'<table><thead><tr><th>السطر</th><th>Code</th><th>Name</th><th>Type</th><th>Parent Code</th><th>التحقق</th></tr></thead><tbody>'+locationImportRows.slice(0,300).map(row=>'<tr><td>'+row.sourceRow+'</td><td dir="ltr">'+esc(row.code)+'</td><td>'+esc(row.name)+'</td><td>'+esc(locationTypeName(row.type))+'</td><td dir="ltr">'+esc(row.parentCode)+'</td><td>'+esc(row.error||'جاهز')+'</td></tr>').join('')+'</tbody></table>'+(locationImportRows.length>300?'<p class="hint">تُعرض أول 300 صف؛ شمل التحقق كامل الملف.</p>':''):'';
+    locationImportStatus.textContent='الصفوف: '+locationImportRows.length+' · جاهزة: '+(locationImportRows.length-errors.length)+' · أخطاء: '+errors.length+(errors.length?' · صحح الملف ثم أعد المعاينة.':' · المعاينة سليمة ويمكن الاستيراد.');
+    locationImportCommit.disabled=!canAddLocations||!locationImportOrdered.length||errors.length>0;
+   };
+   const resetLocationImport=()=>{locationImportRows=[];locationImportOrdered=[];locationImportFile.value='';locationImportPreviewHost.innerHTML='';locationImportCommit.disabled=true;locationImportStatus.textContent='لم يتم اختيار ملف.';};
+   locationImportReset.onclick=resetLocationImport;
+   locationImportPreview.onclick=async()=>{
+    const file=locationImportFile.files?.[0];if(!file){locationImportStatus.textContent='اختر ملف CSV أو XLSX أولاً.';return}
+    locationImportPreview.disabled=true;locationImportCommit.disabled=true;locationImportStatus.textContent='جار قراءة الملف والتحقق من الأكواد والآباء…';locationImportPreviewHost.innerHTML='';
+    try{
+     if(!projectId)throw new Error('أنشئ الفرع الرئيسي أولاً حتى تتوفر مساحة العميل.');
+     if(file.size>10*1024*1024)throw new Error('الحد الأقصى لحجم الملف 10MB. قسّم الملف إلى أجزاء أصغر.');
+     let rawRows=[];
+     if(/\\.csv$/i.test(file.name)||file.type==='text/csv'){
+      if(!window.Papa?.parse)throw new Error('قارئ CSV غير متاح حالياً.');
+      const parsed=window.Papa.parse(await file.text(),{header:true,skipEmptyLines:'greedy',dynamicTyping:false,transformHeader:value=>String(value||'').trim()});
+      if(parsed.errors?.length)throw new Error('تعذر قراءة CSV: '+parsed.errors[0].message);rawRows=parsed.data||[];
+     }else{
+      if(!window.XLSX?.read)throw new Error('قارئ Excel غير متاح حالياً.');
+      const workbook=XLSX.read(await file.arrayBuffer(),{type:'array',cellDates:false});
+      const sheet=workbook.Sheets[workbook.SheetNames[0]];if(!sheet)throw new Error('الملف لا يحتوي على ورقة بيانات.');
+      rawRows=XLSX.utils.sheet_to_json(sheet,{defval:'',raw:false,blankrows:false});
+     }
+     if(!rawRows.length)throw new Error('الملف لا يحتوي على صفوف بيانات.');
+     if(rawRows.length>5000)throw new Error('الحد الأقصى 5000 موقع في الدفعة الواحدة. قسّم الملف إلى دفعات.');
+     const rows=rawRows.map((raw,index)=>{
+      const mapped={};for(const [header,value] of Object.entries(raw)){const key=importHeaderKey(header);if(key)mapped[key]=normalizeImportValue(value)}
+      const row={sourceRow:index+2,code:mapped.code||'',name:mapped.name||'',type:normalizeImportType(mapped.type||''),parentCode:mapped.parent_code||'',error:''};
+      if(!row.code)row.error='كود الموقع مطلوب.';else if(row.code.length>80)row.error='الكود يتجاوز 80 حرفاً.';
+      if(!row.name)row.error=row.error||'اسم الموقع مطلوب.';else if(row.name.length>150)row.error=row.error||'الاسم يتجاوز 150 حرفاً.';
+      if(!internalLocationTypes.has(row.type))row.error=row.error||'نوع الموقع غير مسموح: '+row.type;
+      if(!row.parentCode)row.error=row.error||'Parent Code مطلوب للمواقع الداخلية.';
+      return row;
+     });
+     const keyCounts=new Map();for(const row of rows){const key=row.type+'|'+row.code.toLocaleLowerCase('en');keyCounts.set(key,(keyCounts.get(key)||0)+1)}
+     for(const row of rows)if(keyCounts.get(row.type+'|'+row.code.toLocaleLowerCase('en'))>1)row.error=row.error||'كود ونوع مكرران داخل الملف.';
+     const byCode=new Map();for(const row of locations){const key=String(row.code||'').trim().toLocaleLowerCase('en');if(!byCode.has(key))byCode.set(key,[]);byCode.get(key).push({id:row.id,location_type:row.location_type,code:row.code,source:'existing'});}
+     const pending=rows.filter(row=>!row.error),ordered=[];let safety=0;
+     while(pending.length&&safety++<=rows.length){let progress=false;
+      for(let index=pending.length-1;index>=0;index--){
+       const row=pending[index],parents=byCode.get(row.parentCode.toLocaleLowerCase('en'))||[];if(parents.length!==1)continue;
+       const parentRow=parents[0],allowedParent=(row.type==='site'||row.type==='store'||row.type==='warehouse')?parentRow.location_type==='branch':internalParentTypes.has(parentRow.location_type);
+       if(!allowedParent){row.error='نوع الموقع الأب غير صالح لهذا المستوى.';pending.splice(index,1);progress=true;continue}
+       const existing=locations.find(item=>item.location_type===row.type&&String(item.code||'').toLocaleLowerCase('en')===row.code.toLocaleLowerCase('en'));
+       if(existing&&existing.parent_id!==parentRow.id){row.error='الكود موجود بالفعل تحت موقع أب مختلف؛ لم يتم نقل السجل.';pending.splice(index,1);progress=true;continue}
+       row.parentId=parentRow.id;ordered.push(row);
+       if(!existing){const codeKey=row.code.toLocaleLowerCase('en');if(!byCode.has(codeKey))byCode.set(codeKey,[]);byCode.get(codeKey).push({id:'pending:'+row.sourceRow,location_type:row.type,code:row.code,source:'pending',sourceRow:row.sourceRow});}
+       pending.splice(index,1);progress=true;
+      }
+      if(!progress)break;
+     }
+     for(const row of pending){const matches=byCode.get(row.parentCode.toLocaleLowerCase('en'))||[];row.error=matches.length>1?'Parent Code غير فريد؛ استخدم كوداً مميزاً للموقع الأب.':'Parent Code غير معروف أو توجد حلقة في التسلسل.';}
+     locationImportRows=rows;locationImportOrdered=ordered.sort((a,b)=>a.sourceRow-b.sourceRow);renderImportPreview();
+    }catch(error){locationImportRows=[];locationImportOrdered=[];locationImportStatus.textContent=error?.message||'تعذر قراءة الملف.';locationImportPreviewHost.innerHTML='';}
+    finally{locationImportPreview.disabled=false;}
+   };
+   locationImportCommit.onclick=async()=>{
+    if(!canAddLocations||!projectId||!locationImportOrdered.length||locationImportRows.some(row=>row.error))return;
+    locationImportCommit.disabled=true;locationImportPreview.disabled=true;let inserted=0,updated=0,failed=[];
+    const codeMap=new Map();for(const row of locations){const key=String(row.code||'').toLocaleLowerCase('en');if(!codeMap.has(key))codeMap.set(key,[]);codeMap.get(key).push(row)}
+    try{
+     for(let index=0;index<locationImportOrdered.length;index++){
+      const row=locationImportOrdered[index],parentMatches=codeMap.get(row.parentCode.toLocaleLowerCase('en'))||[];
+      if(parentMatches.length!==1){failed.push({row,message:'Parent Code لم يعد فريداً أثناء الاستيراد.'});continue}
+      const parentRow=parentMatches[0],existing=locations.find(item=>item.location_type===row.type&&String(item.code||'').toLocaleLowerCase('en')===row.code.toLocaleLowerCase('en'));
+      try{
+       let saved;
+       if(existing){
+        if(existing.parent_id!==parentRow.id)throw new Error('الكود موجود تحت موقع أب مختلف؛ لم يتم نقل السجل.');
+        const result=await db.from('count_locations').update({name:row.name}).eq('id',existing.id).eq('project_id',projectId).select('id,project_id,parent_id,location_type,code,name,sort_order,created_at').maybeSingle();
+        if(result.error)throw result.error;if(!result.data)throw new Error('لم يتم تأكيد تحديث الموقع من قاعدة البيانات.');saved=result.data;updated++;
+       }else{
+        const result=await db.from('count_locations').insert({project_id:projectId,parent_id:parentRow.id,location_type:row.type,code:row.code,name:row.name,sort_order:locations.length}).select('id,project_id,parent_id,location_type,code,name,sort_order,created_at').single();
+        if(result.error)throw result.error;if(!result.data)throw new Error('لم يُرجع الخادم سجل الموقع بعد الإدراج.');saved=result.data;locations.push(saved);if(!codeMap.has(row.code.toLocaleLowerCase('en')))codeMap.set(row.code.toLocaleLowerCase('en'),[]);codeMap.get(row.code.toLocaleLowerCase('en')).push(saved);inserted++;
+       }
+       if(existing){locations=locations.map(item=>item.id===saved.id?saved:item);const list=codeMap.get(row.code.toLocaleLowerCase('en'))||[];codeMap.set(row.code.toLocaleLowerCase('en'),list.map(item=>item.id===saved.id?saved:item));}
+       try{await writeClientAudit(clientId,existing?'location.renamed':'location.created','location',saved.id,{project_id:projectId,parent_id:saved.parent_id,location_type:saved.location_type,code:saved.code,name:saved.name,source:'excel_import'});}catch(auditError){console.warn('[CountFlow] location import audit warning',auditError);}
+      }catch(error){failed.push({row,message:error?.message||'تعذر حفظ السجل.'});}
+      locationImportStatus.textContent='جار الاستيراد: '+(index+1)+' / '+locationImportOrdered.length+' · جديد '+inserted+' · تحديث '+updated+' · أخطاء '+failed.length;
+     }
+     render();await refresh();
+     if(failed.length){locationImportPreviewHost.innerHTML='<table><thead><tr><th>السطر</th><th>Code</th><th>الخطأ</th></tr></thead><tbody>'+failed.map(item=>'<tr><td>'+item.row.sourceRow+'</td><td dir="ltr">'+esc(item.row.code)+'</td><td>'+esc(item.message)+'</td></tr>').join('')+'</tbody></table>';locationImportStatus.textContent='اكتمل جزئياً: جديد '+inserted+' · تحديث '+updated+' · أخطاء '+failed.length+'.';}
+     else{locationImportPreviewHost.innerHTML='';locationImportStatus.textContent='تم الاستيراد: جديد '+inserted+' · تحديث '+updated+' · لا توجد أخطاء.';}
+     locationImportOrdered=[];locationImportRows=[];locationImportCommit.disabled=true;locationImportFile.value='';
+    }catch(error){locationImportStatus.textContent='توقف الاستيراد مع الاحتفاظ بما تم حفظه: '+(error?.message||'خطأ غير معروف');}
+    finally{locationImportPreview.disabled=false;locationImportCommit.disabled=locationImportCommit.disabled||!locationImportOrdered.length;}
    };
    renderLocationRows=render;$('cfClientLocationsClose').onclick=()=>window.Swal.close();type.onchange=renderParents;cancel.onclick=resetEditor;resetEditor();
    form.addEventListener('submit',async event=>{
