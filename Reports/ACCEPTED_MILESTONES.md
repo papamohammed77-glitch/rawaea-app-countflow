@@ -24,6 +24,8 @@
 | M-17 | Supervisor loading skeletons للأقسام الأولية، Inline Retry بعد فشل Team/Operations، وPull-to-Refresh في Today/Team/KPIs مع timestamps. | 2026-12-30 | e86c578c69ded1b9a1562e51a28229117449cd65 | E2E `tests/e2e/smoke.spec.ts:2026`؛ Unit `tests/unit/countflow-quality.test.mjs:6963` — مصادر RPC الحالية دون تغيير |
 | M-18 | Supervisor system dark mode، focus-visible، reduced-motion، RTL logical properties، وحد لمس 44px. | 2026-12-30 | af80fbc8640c1c3d5e055edd7cfbd322df0e2ff5 | E2E `tests/e2e/smoke.spec.ts:2140`؛ Unit `tests/unit/countflow-quality.test.mjs:6992` — dark + reduced motion + contrast sample + keyboard focus |
 
+| M-19 | Admin/Owner location tree create/update and CSV/XLSX topological upsert; Counter can select/scan assigned Shelf/Rack/Bin and persist location_id offline-capably; Supervisor sees scoped Bin assignment and location-level expected/count/variance. | 2026-12-31 | f750d8354f33de4880c2f65d68c04d05a14e410e | Admin E2E `smoke.spec.ts:6997` (tree + CSV + XLSX + child-before-parent); Supervisor E2E :1494; Counter E2E :4298; Unit :7043,:7060; `QA_G18_internal_locations_rollback.sql`; CI Quality 52858636859 / Counter 52858636778. Soft archive is explicitly excluded because no archive column exists. |
+
 
 ## G16B-CLOSE-2 — Final re-certification at `a9870030e1a43eea649b1d5745e3014f00b717b2`
 

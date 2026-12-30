@@ -1,8 +1,27 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.2 — READ THIS FIRST before any task.
+**Version:** 4.3 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16B-CLOSE-2 — COMPLETE / ALL G16-B PHASES DONE (2026-12-30)
+## 0. G18 — CORE MVP IMPLEMENTED / PARTIAL ARCHIVE GAP (2026-12-31)
+
+- **LAST LVE:** TASK G18 — Admin internal location tree, CSV/XLSX upsert, Counter Shelf/Rack/Bin selection + location_id, Supervisor scoped assignment/variance.
+- **BASELINE:** main HEAD at task start `d0d03450c77c64fe29d5aff9a5768d3e432b01b6`.
+- **APP / TEST HEAD:** `f750d8354f33de4880c2f65d68c04d05a14e410e`; docs sync follows.
+- **COMMITS:** Tree `26df8d21`; import `50fe8398`; Counter `636526ac`; tests/QA/fixes `3dddf76a`, `9b6094ca`, `5ec072f5`, `7f5107cc`, `f750d835`.
+- **CI QUALITY:** `52858636859` SUCCESS — 396 Unit/Source PASS; Browser E2E 84 PASS / 0 FAIL / 5 SKIP.
+- **CI COUNTER:** `52858636778` SUCCESS — 396 Unit/Source PASS; Browser E2E 83 PASS / 0 FAIL / 6 SKIP.
+- **G18 E2E:** Admin tree + CSV + real XLSX upsert; child-before-parent import; Supervisor Bin scope; Counter Bin selection + IndexedDB cache + location_id save.
+- **REGRESSION:** M-01 → M-18 PASS; M-19 added for internal location tree/import/counter/supervisor flow.
+- **GOLDEN QA:** `tests/QA_G18_internal_locations_rollback.sql` PASS on `rawaea-staging`; BEGIN/ROLLBACK; `QA_G18_` residual rows = 0; RLS enabled.
+- **DB SCOPE:** no new tables/columns/migrations/RPCs and no RLS changes. Admin direct writes remain gated by Owner or `location.manage`; Supervisor/Counter read scope remains enforced.
+- **PARTIAL LIMITATION:** `count_locations` has no `is_active/status/deleted_at/archived_at`; multiple operational FKs use RESTRICT. Soft delete is not implemented; hard delete is intentionally not exposed.
+- **OWNER CLICK_OK:** READY for real create/import/count/variance check; actual Admin account + real branch verification remains manual. Soft archive requires separate schema decision.
+- **REPORT:** `Reports/TASK_G18_INTERNAL_LOCATIONS_REPORT.md`.
+- **NEXT:** Owner CLICK_OK for the core audit flow; keep G18 row PARTIAL until a safe soft-archive design is separately approved.
+
+---
+
+## Historical baseline — G16B-CLOSE-2 — COMPLETE / ALL G16-B PHASES DONE (2026-12-30)
 
 - **LAST LVE:** G16B-CLOSE-2 — Mobile proof, skeleton/retry/pull-refresh, dark mode/accessibility, competitive review and final regression gate.
 - **BASELINE:** CLOSE-1 main HEAD `681825fdb9c4aadf4a88b88e7c568a45042db35a`.
@@ -12,14 +31,13 @@
 - **NEW TESTS:** 390×844 card proof; skeleton/retry/pull-refresh on Today/Team/KPIs; dark mode/contrast sample/focus/reduced-motion/RTL/44px targets. All three ran and passed in both Browser suites.
 - **G16-B PHASES:** Phase 0 DONE; Phase 1 DONE; Phase 2 DONE; Phase 3 DONE; Phase 4 DONE; Phase 5 DONE; Phase 6 DONE; Phase 7 DONE; Phase 8 DONE.
 - **REGRESSION:** M-01 → M-18 PASS; M-01 → M-15 retained; M-16 mobile cards; M-17 loading/retry/pull; M-18 dark/a11y/RTL.
-- **AFTER-SCORES:** Functional 4/5 (baseline 4); Visual 4/5 (baseline 2); Competitive 3/5 (baseline 2). Every aspect below 5 has a 🔴 item with a concrete plan in `Reports/DEFERRED_ITEMS.md`.
-- **GOLDEN QA:** `tests/QA_G16B2_supervisor_mobile_refresh_theme_rollback.sql` PASS on `rawaea-staging`; BEGIN/ROLLBACK; `QA_G16B2_` residual rows = 0. No persistent QA fixture.
-- **SCOPE:** main only; Supervisor app/tests/docs only. No new tables, columns, migrations, RLS or RPC changes. No Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18 work. Bottom Nav/Shared Sheets/Team groups/KPI cards not rebuilt.
-- **OWNER CLICK_OK:** READY / PENDING; physical-device and visual acceptance checklist in `Reports/TASK_G16B_FINAL_REPORT.md`.
-- **NEXT:** Owner CLICK_OK, then prioritize remaining G16B-UX-* debts under separate approval.
+- **AFTER-SCORES:** Functional 4/5 (baseline 4); Visual 4/5 (baseline 2); Competitive 3/5 (baseline 2).
+- **GOLDEN QA:** `tests/QA_G16B2_supervisor_mobile_refresh_theme_rollback.sql` PASS; BEGIN/ROLLBACK; `QA_G16B2_` residual rows = 0.
+- **SCOPE:** main only; Supervisor app/tests/docs only; no G18 work was included in G16B.
+- **OWNER CLICK_OK:** READY / PENDING; visual acceptance checklist in `Reports/TASK_G16B_FINAL_REPORT.md`.
 - **REPORT:** `Reports/TASK_G16B_FINAL_REPORT.md`.
-- **UNKNOWN:** device-native iOS/Android rendering and owner-authenticated visual acceptance remain manual; protected-secret cases are CI SKIP and were not claimed as pass.
 
+---
 ---
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)

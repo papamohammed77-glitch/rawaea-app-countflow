@@ -1,18 +1,20 @@
-## 0. G16B-CLOSE-2 — COMPLETE / ALL PHASES DONE (2026-12-30)
+## 0. TASK G18 — PARTIAL / CORE INTERNAL AUDIT FLOW PASS (2026-12-31)
 
-- **LAST LVE:** G16B-CLOSE-2 — إثبات Mobile Cards عند 390px، Phase4 skeleton/retry/pull-to-refresh، Phase5 dark/a11y/RTL، Phase7 review.
-- **BRANCH:** `main` فقط.
-- **VERIFIED APP / TEST HEAD:** `a9870030e1a43eea649b1d5745e3014f00b717b2`; CLOSE-1 baseline `681825fdb9c4aadf4a88b88e7c568a45042db35a`.
-- **CI QUALITY:** `52840473775` SUCCESS — 393/393 Unit PASS; Browser E2E 82 PASS / 0 FAIL / 5 SKIP / 0 flaky.
-- **CI COUNTER:** `52840473728` SUCCESS — 393/393 Unit PASS; Browser E2E 81 PASS / 0 FAIL / 6 SKIP / 0 flaky.
-- **PHASE STATUS:** 0–8 DONE. Mobile cards tested on 390×844; Phase4 refresh/retry/skeletons tested on Today/Team/KPIs; Phase5 dark/focus/reduced/RTL/touch tested.
-- **MILESTONES:** M-01 → M-18 PASS. M-16 mobile proof, M-17 skeleton/retry/pull, M-18 dark/accessibility/RTL. M-01 → M-15 remain protected.
-- **GOLDEN QA:** `tests/QA_G16B2_supervisor_mobile_refresh_theme_rollback.sql` rerun on Staging; `qa_status=PASS`, `qa_g16b2_residual_rows=0`; transaction rolled back; no schema or persistent data.
-- **AFTER-SCORES:** Functional 4/5 · Visual 4/5 · Competitive 3/5 (before: 4/5 · 2/5 · 2/5). Aspects <5/5 are listed as G16B-UX-* debts with fix plans in DEFERRED_ITEMS.
-- **SCOPE PROOF:** app/test changes confined to `Countflow-supervisor.html`, `tests/e2e/smoke.spec.ts`, `tests/unit/countflow-quality.test.mjs`, Golden QA SQL; docs updated only for report/registry/state. No Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18.
-- **OWNER CLICK_OK:** READY / PENDING — 10-step checklist in `Reports/TASK_G16B_FINAL_REPORT.md`. Real-device proof remains manual.
-- **NEXT STEP:** Owner CLICK_OK and separately prioritized UX debt closure.
-- **REPORT:** `Reports/TASK_G16B_FINAL_REPORT.md`.
+- **BRANCH:** `main` فقط؛ baseline `d0d03450c77c64fe29d5aff9a5768d3e432b01b6`; app/test HEAD `f750d8354f33de4880c2f65d68c04d05a14e410e`.
+- **Admin:** محرر شجرة مواقع العميل الحالي موسّع؛ إضافة/تعديل Store/Warehouse/Rack/Shelf/Bin، وOwner/Admin عبر `location.manage`.
+- **Import:** CSV + XLSX مع preview/upsert والتحقق؛ commit يحترم parent-first order حتى عند وجود الابن قبل الأب في الملف.
+- **Counter:** قائمة مواقع الإسناد + scan field للرف/الخانة؛ `count_entries.location_id` محفوظ؛ IndexedDB `counter_state` cache دون تغيير إصدار DB.
+- **Supervisor:** M-10 محفوظ؛ Bin يظهر داخل نطاق العملية ولا يتسرب موقع فرع آخر؛ الفروق لكل location متاحة من `count_operation_live_variance`.
+- **DB:** `count_locations` ثمانية أعمدة فقط؛ `count_expected_balances.location_id` و`count_entries.location_id` موجودان. لا schema/migration/RPC/RLS تغييرات.
+- **RLS:** Insert/Update لOwner أو `location.manage`; قراءة Supervisor/Counter scoped؛ السياسات الحالية محفوظة.
+- **Golden QA:** `QA_G18_internal_locations_rollback.sql` PASS، `qa_g18_residual_rows=0`, RLS enabled.
+- **CI Quality:** `52858636859` SUCCESS — 396 Unit/Source PASS؛ 84 Browser PASS / 0 FAIL / 5 SKIP.
+- **CI Counter:** `52858636778` SUCCESS — 396 Unit/Source PASS؛ 83 Browser PASS / 0 FAIL / 6 SKIP.
+- **Regression:** M-01 → M-18 PASS؛ M-19 سجل مسار المواقع الداخلية.
+- **PARTIAL:** لا يوجد status/archive field في `count_locations`، والحذف المادي محمي بعلاقات FK عديدة. لم يُنفذ حذف مادي أو اصطناعي؛ soft archive يحتاج قرار schema مستقل.
+- **OWNER CLICK_OK:** تحقق يدوي على فرع حقيقي بعد الدخول بحساب Admin مخوّل؛ checklist في `Reports/TASK_G18_INTERNAL_LOCATIONS_REPORT.md`.
+
+## Historical baseline — G16B-CLOSE-2 — COMPLETE / ALL PHASES DONE (2026-12-30)
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 
