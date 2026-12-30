@@ -215,6 +215,17 @@ body.supervisor-sheet-open{overflow:hidden;overscroll-behavior:none}
 @media(prefers-reduced-motion:reduce){
  .supervisor-sheet-backdrop,.supervisor-sheet-panel{transition:none}
 }
+/* G16-B Phase 4 — loading, retry and pull-to-refresh states. */
+.cf-skeleton-card{min-height:72px;display:grid;align-content:center;gap:10px;padding:14px;margin:8px 0;border:1px solid var(--line);border-radius:15px;background:var(--surface,#fff);overflow:hidden}
+.cf-skeleton-kpi{min-height:104px;margin:0}
+.cf-skeleton-line{display:block;width:68%;height:10px;border-radius:999px;background:linear-gradient(90deg,var(--surface-soft,#f1f5f9) 20%,color-mix(in srgb,var(--muted) 18%,var(--surface-soft,#f1f5f9)) 48%,var(--surface-soft,#f1f5f9) 76%);background-size:220% 100%;animation:cf-skeleton-shimmer 1.25s ease-in-out infinite}
+.cf-skeleton-line-wide{width:88%;height:13px}.cf-skeleton-line-short{width:42%}
+.cf-skeleton-host[aria-busy="true"]{min-height:68px}
+@keyframes cf-skeleton-shimmer{to{background-position-x:-220%}}
+.supervisor-inline-retry{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;border:1px solid #d97706;border-radius:14px;background:#fffbeb;color:#78350f;font-size:13px;font-weight:700}
+.supervisor-inline-retry button{min-height:44px}.supervisor-refresh-meta{display:block;font-size:11px;font-variant-numeric:tabular-nums}
+.supervisor-pull-active .supervisor-refresh-meta{color:var(--teal);font-weight:800}
+@media(prefers-reduced-motion:reduce){.cf-skeleton-line{animation:none;background:var(--surface-soft,#f1f5f9)}}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
@@ -273,7 +284,7 @@ body.supervisor-sheet-open{overflow:hidden;overscroll-behavior:none}
 </div>
 <div id="tab-team" class="hidden" role="tabpanel" aria-labelledby="tabBtn-team" tabindex="0">
  <section class="panel team-section" data-team-section="assignment">
-  <div class="row"><div class="grow"><h3>الإسناد</h3><small class="muted">توزيع العدادات على نطاق العملية</small></div><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div>
+  <div class="row"><div class="grow"><h3>الإسناد</h3><small class="muted">توزيع العدادات على نطاق العملية</small></div><span class="pill" id="teamSessionStatus">لا توجد عملية</span><small id="teamLastRefresh" class="muted supervisor-refresh-meta" role="status" aria-live="polite">لم يتم تحديث الفريق بعد</small></div>
   <div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div>
   <div class="team-assignment-form">
    <div class="field"><label for="assignMember">العداد</label><select id="assignMember"></select></div>
@@ -299,7 +310,7 @@ body.supervisor-sheet-open{overflow:hidden;overscroll-behavior:none}
 </div>
 <div id="tab-kpis" class="hidden" role="tabpanel" aria-labelledby="tabBtn-kpis" tabindex="0">
  <section class="panel kpi-primary-section">
-  <div class="row"><div class="grow"><h3>مؤشرات العملية</h3><small class="muted">أربعة أرقام أساسية لاتخاذ القرار</small></div><button class="soft" id="refreshKpis" type="button">تحديث</button></div>
+  <div class="row"><div class="grow"><h3>مؤشرات العملية</h3><small class="muted">أربعة أرقام أساسية لاتخاذ القرار</small></div><small id="kpiLastRefresh" class="muted supervisor-refresh-meta" role="status" aria-live="polite">لم يتم تحديث المؤشرات بعد</small><button class="soft" id="refreshKpis" type="button">تحديث</button></div>
   <div id="kpiSummary" class="kpi-grid"><div class="heat-empty">لا توجد عملية محددة.</div></div>
  </section>
  <details id="kpiDiagnostics" class="supervisor-disclosure kpi-diagnostics">
@@ -571,8 +582,54 @@ async function loadProjects(preferredProjectId=null){
  member=supervisorMemberships.find(x=>x.project_id===project.id&&x.status==='active')||supervisorMemberships[0]||null;
  $('projectSelect').value=project.id;await loadAll();
 }
+const supervisorLoadedTabs=new Set();
+function renderSupervisorSkeleton(hostId,count=2,kind='card'){
+ const host=$(hostId);if(!host)return;
+ host.setAttribute('aria-busy','true');
+ host.innerHTML=Array.from({length:count},()=>'<div class="cf-skeleton-card cf-skeleton-'+kind+'" aria-hidden="true"><span class="cf-skeleton-line cf-skeleton-line-wide"></span><span class="cf-skeleton-line"></span><span class="cf-skeleton-line cf-skeleton-line-short"></span></div>').join('');
+}
+function renderSupervisorInitialSkeletons(){
+ if(!supervisorLoadedTabs.has('today'))renderSupervisorSkeleton('todayOperations',2,'card');
+ if(!supervisorLoadedTabs.has('operations'))renderSupervisorSkeleton('operationsList',2,'card');
+ if(!supervisorLoadedTabs.has('team')){
+  renderSupervisorSkeleton('assignmentList',2,'line');renderSupervisorSkeleton('membersList',2,'card');
+  renderSupervisorSkeleton('teamHistoryList',1,'line');renderSupervisorSkeleton('teamPulse',2,'line');
+ }
+ if(!supervisorLoadedTabs.has('kpis')){renderSupervisorSkeleton('kpiSummary',4,'kpi');renderSupervisorSkeleton('memberKpiTable',3,'line')}
+}
+function renderSupervisorTabSkeletons(tab){
+ if(tab==='today')renderSupervisorSkeleton('heatmapGrid',3,'heat');
+ if(tab==='operations'){renderSupervisorSkeleton('operationMonitorSummary',3,'kpi');renderSupervisorSkeleton('supervisorVarianceTable',3,'line')}
+ if(tab==='team'){
+  renderSupervisorSkeleton('assignmentList',2,'line');renderSupervisorSkeleton('membersList',2,'card');
+  renderSupervisorSkeleton('teamHistoryList',1,'line');renderSupervisorSkeleton('teamPulse',2,'line');
+ }
+ if(tab==='kpis'){renderSupervisorSkeleton('kpiSummary',4,'kpi');renderSupervisorSkeleton('memberKpiTable',3,'line')}
+}
+function clearSupervisorSkeletonState(tab){
+ const hosts={today:['todayOperations','heatmapGrid'],operations:['operationMonitorSummary','supervisorVarianceTable','operationsList'],team:['assignmentList','membersList','teamHistoryList','teamPulse'],kpis:['kpiSummary','memberKpiTable']}[tab]||[];
+ hosts.forEach(id=>$(id)?.removeAttribute('aria-busy'));
+}
+function renderSupervisorInlineRetry(tab,message){
+ const root=$('tab-'+tab);if(!root)return;
+ const id='supervisorInlineRetry-'+tab;let notice=$(id);
+ if(!notice){notice=document.createElement('section');notice.id=id;notice.className='supervisor-inline-retry';notice.setAttribute('role','alert');notice.setAttribute('aria-live','assertive');root.insertAdjacentElement('afterbegin',notice)}
+ notice.innerHTML='<span>'+esc(message||'تعذر تحميل البيانات.')+'</span><button type="button" class="soft" data-supervisor-retry="'+tab+'">إعادة المحاولة</button>';
+}
+function clearSupervisorInlineRetry(tab){$('supervisorInlineRetry-'+tab)?.remove()}
+function updateSupervisorLastRefresh(tab){
+ const ids={today:'todayLastRefresh',team:'teamLastRefresh',kpis:'kpiLastRefresh'},node=$(ids[tab]||'');
+ if(!node)return;const now=new Date();
+ node.textContent='آخر تحديث: '+now.toLocaleString('ar-EG',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'short'});
+ node.setAttribute('datetime',now.toISOString());
+}
+async function refreshSupervisorFromRetry(){
+ if(cockpitRefreshBusy)return;
+ try{await refreshCockpitAuthoritatively()}catch(error){console.warn('[CountFlow Supervisor] inline retry failed',error)}
+}
 async function loadAll(){
  if(!project){await loadSupervisorTab('today');return}
+ renderSupervisorInitialSkeletons();
  projectMembers=[];assignmentRows=[];countCapableMembers=[];
  $('projectTitle').textContent=project.name;$('projectCode').textContent=project.code+' · '+statusLabel(project.status);
  await loadSessions();
@@ -582,6 +639,20 @@ async function loadAll(){
 }
 function activeSupervisorTab(){return document.querySelector('.nav-tabs [data-tab][aria-selected="true"]')?.dataset.tab||'today'}
 async function loadSupervisorTab(tab=activeSupervisorTab()){
+ if(!supervisorLoadedTabs.has(tab))renderSupervisorTabSkeletons(tab);
+ clearSupervisorInlineRetry(tab);
+ try{
+  await loadSupervisorTabContent(tab);
+  clearSupervisorSkeletonState(tab);
+  if(!$('supervisorInlineRetry-'+tab)){supervisorLoadedTabs.add(tab);updateSupervisorLastRefresh(tab)}
+ }catch(error){
+  clearSupervisorSkeletonState(tab);
+  console.warn('[CountFlow Supervisor] '+tab+' data load failed:',error);
+  renderSupervisorInlineRetry(tab,'تعذر تحميل بيانات هذا القسم. تحقق من الاتصال ثم أعد المحاولة.');
+  throw error;
+ }
+}
+async function loadSupervisorTabContent(tab=activeSupervisorTab()){
  if(tab!=='operations')stopSupervisorVariancePolling();
  if(!project){
   if(tab==='today'){await loadLive();return}
@@ -598,9 +669,6 @@ async function loadSupervisorTab(tab=activeSupervisorTab()){
  if(tab==='operations'){renderOperationLists();await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()]);startSupervisorVariancePolling();return}
  if(tab==='team'){
   assignmentRows=[];
-  $('assignmentList').innerHTML='<div class="heat-empty">جار تحميل توزيع الفريق…</div>';
-  $('membersList').innerHTML='<div class="heat-empty">جار تحميل أعضاء التكليف…</div>';
-  $('teamHistoryList').innerHTML='<div class="heat-empty">جار تحميل التاريخ…</div>';
   $('assignMember').innerHTML='<option value="">اختر عملية أولاً</option>';$('assignMember').disabled=true;
   $('assignLocation').innerHTML='<option value="">اختر عملية أولاً</option>';$('assignLocation').disabled=true;
   $('assignTask').disabled=true;
@@ -650,7 +718,7 @@ async function loadOperationMonitorSummary(){
  const operationLocation=locationRows.find(row=>String(row.id)===String(session.site_location_id||session.branch_location_id||''));
  $('operationMonitorMeta').textContent=[session.operation_code||'',operationLocation?.name||'الموقع غير محدد',operationScheduleLabel(session)].filter(Boolean).join(' · ');
  const projectId=project.id,sessionId=session.id;
- box.innerHTML='<div class="heat-empty">جار تحديث بيانات متابعة العملية…</div>';
+ if(!box.hasAttribute('aria-busy'))box.innerHTML='<div class="heat-empty">جار تحديث بيانات متابعة العملية…</div>';
  try{
   const [kpiResult,assignments,presenceRows,alerts]=await Promise.all([
    sb.rpc('count_session_kpis',{p_session_id:sessionId}),
@@ -811,7 +879,7 @@ async function loadMembers(){
  }catch(error){
   console.warn('Supervisor active roster RPC failed',error);
   projectMembers=[];$('activeMembers').textContent='—';$('membersListCount').textContent='—';
-  $('membersList').textContent='تعذر تحميل قائمة الفريق النشط. حاول التحديث.';
+  $('membersList').textContent='تعذر تحميل قائمة الفريق النشط.';renderSupervisorInlineRetry('team','تعذر تحميل قائمة الفريق النشط. أعد المحاولة.');
  }
 }function operationLocationRoot(target=session){
  return target?.site_location_id||target?.branch_location_id||null;
@@ -917,6 +985,7 @@ async function loadLocations(){
   console.warn('Supervisor assignments load failed',error);
   $('assignmentList').textContent='تعذر تحميل الإسنادات النشطة.';
   $('teamHistoryList').textContent='تعذر تحميل التاريخ.';
+  renderSupervisorInlineRetry('team','تعذر تحميل إسنادات الفريق أو تاريخه. أعد المحاولة.');
   return;
  }
  const mm=Object.fromEntries(projectMembers.map(row=>[String(row.id),row]));
@@ -1275,7 +1344,7 @@ async function loadSessions(){
   const openStatuses=new Set(['planned','active','paused','review']);
   sessionRows=projectSessions.filter(row=>openStatuses.has(row.status)&&(row.supervisor_member_id==null||String(row.supervisor_member_id)===String(member.id)));
   sessionRows.sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||'')));
- }catch(error){console.warn('Supervisor sessions load failed',error);toast('تعذر تحميل جلسات المتابعة. حاول مرة أخرى.');return}
+ }catch(error){console.warn('Supervisor sessions load failed',error);renderSupervisorInlineRetry('today','تعذر تحميل عمليات اليوم. أعد المحاولة.');renderSupervisorInlineRetry('operations','تعذر تحميل قائمة العمليات. أعد المحاولة.');return}
  const previousSelection=sessionRows.find(x=>x.id===session?.id)||null;
  const assignedSelection=sessionRows.find(x=>String(x.supervisor_member_id||'')===String(member.id));
  session=previousSelection||assignedSelection||(sessionRows.length===1?sessionRows[0]:null);
@@ -1428,7 +1497,7 @@ async function loadLive(){
   setText('liveToday','0');setText('liveMinute','0');setText('todayActivityEvents','0');setText('todayActivityMinute','0');setText('progressText','0 / —');setText('progressHint','لا توجد عملية محددة.');
   const progressBar=$('progressBar');if(progressBar)progressBar.style.width='0%';
   heatmapData=null;renderHeatmap(null);return;
- }let entryQuery=sb.from('count_entries').select('id,quantity,unit,scan_code,counted_at,member_id,product_id,location_id').eq('project_id',project.id).eq('session_id',session.id);if(heatmapLocationFilter!==undefined)entryQuery=heatmapLocationFilter?entryQuery.eq('location_id',heatmapLocationFilter):entryQuery.is('location_id',null);const {data,error}=await entryQuery.order('counted_at',{ascending:false}).limit(150);if(error){console.warn('Supervisor entries load failed',error);toast('تعذر تحميل عمليات الجرد. حاول مرة أخرى.');return}const rows=data||[];const ids=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],entryIds=rows.map(x=>x.id);const liveMemberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))];const [m,p,l,k,e]=await Promise.all([liveMemberIds.length?sb.from('count_members').select('id,display_name').eq('project_id',project.id).in('id',liveMemberIds):Promise.resolve({data:[]}),ids.length?sb.from('count_products').select('id,name,sku,image_url,base_unit,catalog_product_id').eq('project_id',project.id).in('id',ids):Promise.resolve({data:[]}),locIds.length?sb.from('count_locations').select('id,name').eq('project_id',project.id).in('id',locIds):Promise.resolve({data:[]}),sb.rpc('count_session_kpis',{p_session_id:session.id}),entryIds.length?sb.from('count_entry_images').select('entry_id,storage_path').eq('project_id',project.id).in('entry_id',entryIds):Promise.resolve({data:[]})]);if(k.error)console.warn('session kpis',k.error.message);const mm=Object.fromEntries((m.data||[]).map(x=>[x.id,x.display_name])),pp=Object.fromEntries((p.data||[]).map(x=>[x.id,x])),ll=Object.fromEntries((l.data||[]).map(x=>[x.id,x.name]));const paths=[...new Set((p.data||[]).filter(x=>{
+ }let entryQuery=sb.from('count_entries').select('id,quantity,unit,scan_code,counted_at,member_id,product_id,location_id').eq('project_id',project.id).eq('session_id',session.id);if(heatmapLocationFilter!==undefined)entryQuery=heatmapLocationFilter?entryQuery.eq('location_id',heatmapLocationFilter):entryQuery.is('location_id',null);const {data,error}=await entryQuery.order('counted_at',{ascending:false}).limit(150);if(error){console.warn('Supervisor entries load failed',error);renderSupervisorInlineRetry('today','تعذر تحميل عمليات العد. أعد المحاولة.');return}const rows=data||[];const ids=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],entryIds=rows.map(x=>x.id);const liveMemberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))];const [m,p,l,k,e]=await Promise.all([liveMemberIds.length?sb.from('count_members').select('id,display_name').eq('project_id',project.id).in('id',liveMemberIds):Promise.resolve({data:[]}),ids.length?sb.from('count_products').select('id,name,sku,image_url,base_unit,catalog_product_id').eq('project_id',project.id).in('id',ids):Promise.resolve({data:[]}),locIds.length?sb.from('count_locations').select('id,name').eq('project_id',project.id).in('id',locIds):Promise.resolve({data:[]}),sb.rpc('count_session_kpis',{p_session_id:session.id}),entryIds.length?sb.from('count_entry_images').select('entry_id,storage_path').eq('project_id',project.id).in('entry_id',entryIds):Promise.resolve({data:[]})]);if(k.error)console.warn('session kpis',k.error.message);const mm=Object.fromEntries((m.data||[]).map(x=>[x.id,x.display_name])),pp=Object.fromEntries((p.data||[]).map(x=>[x.id,x])),ll=Object.fromEntries((l.data||[]).map(x=>[x.id,x.name]));const paths=[...new Set((p.data||[]).filter(x=>{
   const value=String(x.image_url||'');if(!value||/^https:\/\//i.test(value))return false;
   const projectPrefix=project.id+'/products/',catalogPrefix=x.catalog_product_id?'catalog/products/'+x.catalog_product_id+'/':'';
   const prefix=value.startsWith(projectPrefix)?projectPrefix:value.startsWith(catalogPrefix)?catalogPrefix:'';
@@ -1454,10 +1523,10 @@ async function loadLive(){
    +'<div class="kpi-card" id="supervisorAlertMetric"><small class="muted">تنبيهات مفتوحة</small><strong id="supervisorAlertCount">—</strong><small class="muted">تحتاج إلى متابعة</small></div>';
   renderSupervisorAlertMetric();
   $('memberKpiTable').innerHTML=memberKpiRows.length?'<table><thead><tr><th>عضو الفريق</th><th>حالة الإسناد</th><th>عمليات العد</th><th>أصناف</th><th>مواقع</th><th>آخر نشاط</th></tr></thead><tbody>'+memberKpiRows.map(x=>'<tr><td>'+esc(x.display_name||x.username||'عضو')+'</td><td>'+esc(x.assignment_status==='غير مسند'?'غير مسند':statusLabel(x.assignment_status))+'</td><td>'+Number(x.count_events||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.counted_products||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.counted_locations||0).toLocaleString('ar-EG')+'</td><td>'+esc(x.last_counted_at?new Date(x.last_counted_at).toLocaleString('ar-EG'):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="heat-empty">لا توجد بيانات أداء لأعضاء هذه العملية.</div>';
- }catch(error){console.warn('Supervisor KPI load failed',error);$('kpiSummary').innerHTML='<div class="heat-empty">تعذر تحميل مؤشرات العملية.</div>';$('memberKpiTable').innerHTML='<div class="heat-empty">تعذر تحميل أداء الفريق.</div>'}
+ }catch(error){console.warn('Supervisor KPI load failed',error);$('kpiSummary').innerHTML='<div class="heat-empty">تعذر تحميل مؤشرات العملية.</div>';$('memberKpiTable').innerHTML='<div class="heat-empty">تعذر تحميل أداء الفريق.</div>';renderSupervisorInlineRetry('kpis','تعذر تحميل مؤشرات العملية وأداء الفريق. أعد المحاولة.')}
 }
 function renderHeatmap(data){heatmapData=data||null;const rows=heatmapData?.locations||[];if(!heatmapData){const emptyMessage=(!project||!sessionRows.length)?'لا توجد مهام مسندة إليك حالياً.':'لا توجد جلسة محددة.';$('heatmapSummary').textContent='بانتظار المهمة';$('heatmapGrid').innerHTML='<div class="heat-empty">'+emptyMessage+'</div>';return}const total=Number(heatmapData.expected_positions_total||0),done=Number(heatmapData.counted_positions_total||0),coverage=Number(heatmapData.coverage_percent_total||0);$('heatmapSummary').textContent=total>0?coverage.toFixed(1)+'% · '+done+'/'+total+' موضع':'بلا رصيد دفتري · '+done.toLocaleString('ar-EG')+' موضع معدود';const q=($('heatmapSearch').value||'').trim().toLowerCase(),filter=$('heatmapFilter').value||'all';const filtered=rows.filter(r=>(filter==='all'||r.status===filter)&&(!q||[r.code,r.name,r.path].some(v=>String(v||'').toLowerCase().includes(q))));const labels={complete:'مكتمل',in_progress:'قيد التنفيذ',not_started:'لم يبدأ',unexpected:'أصناف غير متوقعة',no_baseline:'بلا رصيد دفتري'};$('heatmapGrid').innerHTML=filtered.map(r=>{const pct=Number(r.coverage_percent||0),width=Math.max(0,Math.min(100,pct)),id=r.location_id||'__unassigned__';return '<div class="heat-card '+esc(r.status)+'" data-heatmap-location="'+esc(id)+'" role="button" tabindex="0" title="اضغط لعرض تفاصيل فرق الأصناف"><div class="heat-card-title">'+esc(r.code||'')+' · '+esc(r.name||'غير محدد')+'</div><div class="heat-card-path">'+esc(r.path||'')+'</div><div class="heat-meter"><i style="width:'+width+'%"></i></div><div class="heat-card-stats"><span>'+Number(r.counted_positions||0)+' / '+(Number(r.expected_positions||0)>0?Number(r.expected_positions||0).toLocaleString('ar-EG'):'—')+' موضع</span><b>'+(Number(r.expected_positions||0)>0?pct.toFixed(1)+'%':'—')+'</b></div><div class="heat-card-foot"><span>'+esc(labels[r.status]||r.status)+'</span><span>فرق: '+Number(r.variance_quantity||0).toLocaleString('ar-EG')+'</span></div><div class="heat-card-foot"><span>عمليات: '+Number(r.count_events||0)+'</span><span>'+(r.last_count_at?new Date(r.last_count_at).toLocaleTimeString('ar-EG'):'—')+'</span></div></div>'}).join('')||'<div class="heat-empty">لا توجد مواقع تطابق البحث أو الحالة المحددة.</div>'}
-async function refreshHeatmapAuthoritatively(){if(!session||heatmapPollBusy)return;heatmapPollBusy=true;try{const {data,error}=await sb.rpc('count_session_heatmap',{p_session_id:session.id});if(error){console.warn('Supervisor coverage map failed',error);$('heatmapGrid').innerHTML='<div class="heat-empty">تعذر تحديث خريطة التغطية. أعد المحاولة بعد قليل.</div>';return}renderHeatmap(data)}finally{heatmapPollBusy=false}}
+async function refreshHeatmapAuthoritatively(){if(!session||heatmapPollBusy)return;heatmapPollBusy=true;try{const {data,error}=await sb.rpc('count_session_heatmap',{p_session_id:session.id});if(error){console.warn('Supervisor coverage map failed',error);$('heatmapGrid').innerHTML='<div class="heat-empty">تعذر تحديث خريطة التغطية.</div>';renderSupervisorInlineRetry('today','تعذر تحديث خريطة التغطية. أعد المحاولة.');return}renderHeatmap(data)}finally{heatmapPollBusy=false}}
 
 async function fetchLocationScopeRows(table,columns,projectId,sessionId,locationId){
  const pageSize=1000,maxRows=200000;let rows=[],offset=0;
@@ -1689,7 +1758,7 @@ function renderSupervisorAlertMetric(){
 async function loadAlerts(){
  if(!session){supervisorAlertCount=0;renderSupervisorAlertMetric();$('alertsList').textContent='لا توجد مهام مسندة إليك حالياً.';return}
  const {data,error}=await sb.from('count_alerts').select('id,title,severity,status,details,created_at,alert_type').eq('project_id',project.id).eq('session_id',session.id).order('created_at',{ascending:false}).limit(100);
- if(error){console.warn('Supervisor alerts load failed',error);$('alertsList').textContent='تعذر تحميل التنبيهات. حاول تحديث الصفحة.';return}
+ if(error){console.warn('Supervisor alerts load failed',error);$('alertsList').textContent='تعذر تحميل التنبيهات.';renderSupervisorInlineRetry('kpis','تعذر تحميل التنبيهات. أعد المحاولة.');return}
  const rows=data||[];
  supervisorAlertCount=rows.filter(row=>row.status!=='resolved').length;
  renderSupervisorAlertMetric();
@@ -1712,7 +1781,7 @@ async function loadPresence(){
   ],['session_id','member_id','device_id']);
  }catch(error){
   console.warn('Supervisor team presence load failed',error);
-  $('teamPulse').textContent='تعذر تحميل حضور الفريق. حاول تحديث القائمة.';
+  $('teamPulse').textContent='تعذر تحميل حضور الفريق.';renderSupervisorInlineRetry('team','تعذر تحميل حضور الفريق. أعد المحاولة.');
   return;
  }
  const latestByMember=new Map();
@@ -1753,7 +1822,7 @@ async function refreshCockpitAuthoritatively(){
    await Promise.all([loadProducts(),subscribe()]);
   }
   await loadSupervisorTab();
- }catch(e){console.warn('[CountFlow Supervisor] authoritative refresh failed:',e);toast('تعذر تحديث بيانات التبويب الحالية؛ ستتم إعادة المحاولة.')}
+ }catch(e){console.warn('[CountFlow Supervisor] authoritative refresh failed:',e);renderSupervisorInlineRetry(activeSupervisorTab(),'تعذر تحديث بيانات التبويب الحالية. أعد المحاولة.')}
  finally{cockpitRefreshBusy=false}
 }
 async function handleMembershipBroadcast(msg){
@@ -1980,6 +2049,30 @@ $('todayDetailsOpen').onclick=()=>{
 $('todayDetails')?.addEventListener('toggle',event=>{
  if(event.target?.id==='todayDetails')$('todayDetailsOpen')?.setAttribute('aria-expanded',event.target.open?'true':'false');
 });
+let supervisorPullStart=null,supervisorPullBusy=false;
+document.addEventListener('click',event=>{
+ const button=event.target.closest?.('[data-supervisor-retry]');if(!button)return;
+ const tab=button.dataset.supervisorRetry;if(!['today','operations','team','kpis'].includes(tab))return;
+ button.disabled=true;refreshSupervisorFromRetry().finally(()=>{if(button.isConnected)button.disabled=false});
+});
+document.addEventListener('touchstart',event=>{
+ const tab=activeSupervisorTab(),touch=event.touches?.[0];
+ if(!touch||supervisorPullBusy||!['today','team','kpis'].includes(tab)||document.body.classList.contains('supervisor-sheet-open')){supervisorPullStart=null;return}
+ if(event.target?.closest?.('input,textarea,select,button,a,[role="button"],.supervisor-sheet')){supervisorPullStart=null;return}
+ const top=Math.max(window.scrollY||0,document.scrollingElement?.scrollTop||0,document.body.scrollTop||0);
+ if(top>2){supervisorPullStart=null;return}
+ supervisorPullStart={x:touch.clientX,y:touch.clientY,tab};
+},{passive:true});
+document.addEventListener('touchend',event=>{
+ const start=supervisorPullStart;supervisorPullStart=null;if(!start||supervisorPullBusy)return;
+ const touch=event.changedTouches?.[0];if(!touch)return;
+ if(touch.clientY-start.y<72||Math.abs(touch.clientX-start.x)>55||start.tab!==activeSupervisorTab())return;
+ supervisorPullBusy=true;document.body.classList.add('supervisor-pull-active');
+ const stamp=$(start.tab==='today'?'todayLastRefresh':start.tab==='team'?'teamLastRefresh':'kpiLastRefresh');
+ if(stamp)stamp.textContent='جار تحديث البيانات بالسحب…';
+ refreshCockpitAuthoritatively().catch(error=>console.warn('[CountFlow Supervisor] pull refresh failed',error))
+  .finally(()=>{supervisorPullBusy=false;document.body.classList.remove('supervisor-pull-active')});
+},{passive:true});
 const supervisorTablist=document.querySelector('.nav-tabs');
 const supervisorTabButtons=[...supervisorTablist.querySelectorAll('[data-tab]')];
 supervisorTabButtons.forEach(button=>button.addEventListener('click',()=>activateSupervisorTab(button)));
@@ -2027,7 +2120,7 @@ $('membersList').addEventListener('click',async event=>{
  if(switchMember)openRotationModal(switchMember.dataset.teamSwitch,null);
 });
 $('closeRotation').onclick=closeRotationModal;
-$('confirmRotation').onclick=()=>runRotation();$('refreshKpis').onclick=loadKpis;$('refreshOperationMonitor').onclick=async()=>{await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()])};
+$('confirmRotation').onclick=()=>runRotation();$('refreshKpis').onclick=()=>loadSupervisorTab('kpis');$('refreshOperationMonitor').onclick=async()=>{await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()])};
 $('refreshSupervisorVariance').onclick=()=>loadSupervisorVarianceLedger();
 $('supervisorVariancePrev').onclick=()=>{if(supervisorVariancePage>0){supervisorVariancePage--;loadSupervisorVarianceLedger()}};
 $('supervisorVarianceNext').onclick=()=>{supervisorVariancePage++;loadSupervisorVarianceLedger()};
