@@ -31,6 +31,37 @@ window.CF_SUPABASE_READY=(async function(){
 
 /* Direct trigger-linked unknown count entries: read-only, visually aligned with pending intake cards. */
 .unknown-count-entry-card{margin:8px 0;padding:11px 12px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:11px;background:#fff7cc;color:#7f1d1d}.unknown-count-entry-card strong{display:block;color:#991b1b;font-size:12px}.unknown-count-entry-card .unknown-code{margin-top:5px;font-weight:900;overflow-wrap:anywhere}.unknown-count-entry-card .unknown-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:5px;font-size:10px;line-height:1.7}.unknown-count-entry-card .unknown-badge{display:inline-flex;padding:2px 7px;border-radius:99px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:900}
+
+/* G16-B Phase 1 — mobile-first, thumb-reachable primary navigation. */
+main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
+.supervisor-bottom-nav{
+ position:fixed;z-index:80;inset-inline-start:50%;bottom:0;transform:translateX(50%);
+ width:min(1200px,calc(100vw - 24px));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:6px;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));
+ border:1px solid color-mix(in srgb,var(--line) 80%,transparent);border-bottom:0;
+ border-radius:18px 18px 0 0;background:color-mix(in srgb,#fff 94%,transparent);
+ box-shadow:0 -12px 38px rgba(15,23,42,.10);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+.supervisor-bottom-nav button{
+ position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:4px;min-width:44px;min-height:56px;padding:6px 4px;border-radius:13px;
+ background:transparent;color:var(--muted);font-size:11px;font-weight:800;white-space:nowrap;
+}
+.supervisor-bottom-nav button i{font-size:19px;line-height:1}
+.supervisor-bottom-nav button.active{background:#eff6ff;color:var(--teal)}
+.supervisor-bottom-nav button.active::before{
+ content:"";position:absolute;top:0;inset-inline:30%;height:3px;border-radius:0 0 4px 4px;background:var(--teal)
+}
+.supervisor-bottom-nav button:focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+@media(max-width:600px){
+ main{padding-bottom:calc(106px + env(safe-area-inset-bottom,0px))}
+ .supervisor-bottom-nav{inset-inline-start:0;transform:none;width:100%;gap:2px;padding-inline:8px;border-inline:0;border-radius:18px 18px 0 0}
+ .supervisor-bottom-nav button{min-height:56px;font-size:10px}
+ .supervisor-bottom-nav button i{font-size:18px}
+}
+@media(min-width:601px){
+ .supervisor-bottom-nav{width:min(720px,calc(100vw - 32px));border-radius:18px}
+}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
@@ -39,7 +70,7 @@ window.CF_SUPABASE_READY=(async function(){
  <section id="app" class="hidden">
 <div class="panel"><div class="row"><div class="grow"><small class="muted">مشروع الجرد</small><h2 id="projectTitle" style="margin:3px 0">—</h2><small id="projectCode" class="muted"></small></div><select id="projectSelect" style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"></select><select id="monitorSessionSelect" aria-label="جلسة المتابعة" hidden style="max-width:260px;padding:10px;border:1px solid var(--line);border-radius:10px"><option value="">لا توجد عملية محددة</option></select></div></div>
 
-<div class="tabs nav-tabs" role="tablist" aria-label="أقسام مشرف الجرد" aria-orientation="horizontal"><button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> اليوم</button><button id="tabBtn-operations" data-tab="operations" role="tab" aria-selected="false" aria-controls="tab-operations" tabindex="-1"><i class="fa-solid fa-list-check" aria-hidden="true"></i> العمليات</button><button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1"><i class="fa-solid fa-people-group" aria-hidden="true"></i> الفريق</button><button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> مؤشرات الأداء</button></div>
+
 <div id="tab-today" role="tabpanel" aria-labelledby="tabBtn-today" tabindex="0">
  <div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><p>لا توجد عمليات مسندة إليك حاليًا. ستظهر مهامك هنا عند إسنادها إليك.</p></div>
  <div class="panel"><div class="row"><b class="grow">العملية المحددة</b><span class="pill" id="selectedOperationStatus">لا توجد عملية</span></div><div id="selectedOperationSummary" class="muted mini">لا توجد عملية محددة.</div></div>
@@ -90,6 +121,12 @@ window.CF_SUPABASE_READY=(async function(){
 </div>
 
 
+<nav id="supervisorBottomNav" class="tabs nav-tabs supervisor-bottom-nav" role="tablist" aria-label="التنقل الرئيسي لمشرف الجرد" aria-orientation="horizontal">
+<button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0" aria-label="اليوم"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i><span>اليوم</span></button>
+<button id="tabBtn-operations" data-tab="operations" role="tab" aria-selected="false" aria-controls="tab-operations" tabindex="-1" aria-label="العمليات"><i class="fa-solid fa-list-check" aria-hidden="true"></i><span>العمليات</span></button>
+<button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1" aria-label="الفريق"><i class="fa-solid fa-people-group" aria-hidden="true"></i><span>الفريق</span></button>
+<button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1" aria-label="مؤشرات الأداء"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>المؤشرات</span></button>
+</nav>
 </section></main><div id="entryDetailModal" class="cf-modal hidden" role="dialog" aria-modal="true" aria-labelledby="entryDetailTitle">
  <section class="cf-modal-card">
   <div class="cf-modal-head"><div class="grow"><h2 id="entryDetailTitle" style="margin:0">تفاصيل الصنف في العملية</h2><small id="entryDetailMeta" class="muted">بيانات العد المسجلة لهذه العملية</small></div><button type="button" class="soft" id="closeEntryDetails">إغلاق</button></div>
