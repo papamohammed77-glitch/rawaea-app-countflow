@@ -1544,6 +1544,7 @@ test("Supervisor does not expose legacy system-private Pending intakes", async (
   await expect(page.locator("#login")).toBeHidden();
   await page.locator('#todayOperations [data-open-session="00000000-0000-4000-8000-000000000141"]').click();
   await page.locator('[data-tab="team"]').click();
+  await page.locator("#teamDiagnostics > summary").click();
   await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
   await expect(page.locator("#pendingIntakesPanel")).toHaveCount(0);
   await expect(page.locator("#pendingIntakeRows, #pendingIntakeCount, #refreshPendingIntakes")).toHaveCount(0);
