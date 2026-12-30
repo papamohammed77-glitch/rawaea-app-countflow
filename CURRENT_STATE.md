@@ -1,21 +1,13 @@
-## 0. G16A4-HOTFIX-2 — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-30)
+## 0. G16-B — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
 
-- **CODE / TEST HEAD:** `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705` on main.
-- **PHASE 0 DOCS-FIRST:** `a57976e5d3e426964ab98988a983c570992ce990`; polish `24158015048db5e05e803be3a01f0e5740268213`. ACCEPTED_MILESTONES M-01–M-10, Law 7, deferred re-evaluation and G18/search rows were committed before code.
-- **CAUSE:** modal and main Team already consumed the same global D2 candidate RPC. Defect was the modal's local display-name-only filter and missing debounce; not project scope or RLS.
-- **FIX:** secure server RPC searches the candidate helper output by display_name, target-project username and auth.users.email; results expose user_id/display_name only. UI uses input event, 250ms debounce, stale-result guard and distinct empty states.
-- **MIGRATION:** `20261230165728_countflow_g16a4_hotfix2_mission_team_candidate_search_v1` applied. Public wrapper invoker; private helper definer; empty search_path; authenticated allowed, anon denied. No table/column/RLS change.
-- **DATABASE VERIFIED:** assigned Supervisor search name/username/email each returned 1, no-match returned 0. No private email/username in RPC result.
-- **GOLDEN QA:** `tests/QA_G16A4H2_team_modal_search_rollback.sql` PASS; search + add/remove lifecycle, snapshot/audit verified, transaction rolled back; QA sessions/locations/teams/members/active assignments = 0.
-- **UNIT / SOURCE:** both workflows 389 PASS / 0 FAIL / 0 SKIP.
-- **CI QUALITY GATE:** run 52799290883 SUCCESS; Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
-- **CI COUNTER QUALITY:** run 52799290714 SUCCESS; Browser E2E 78 PASS / 0 FAIL / 6 SKIP.
-- **ACCEPTED:** M-01–M-10 preserved; M-11 added to `Reports/ACCEPTED_MILESTONES.md` after automated regression PASS. Law 7 remains.
-- **DEFERRED:** G18 internal locations stays 🔴 OPEN / not implemented. Search bug closed in registry. Nothing moved to «مُلغى» without evidence.
-- **SCOPE:** main only; no new tables/columns; preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Law 7, Principle 11. No G16-B/G18/G17; no historic shelf photos/Storage deleted.
-- **MANUAL ACCEPTANCE:** Owner CLICK_OK for the new modal search remains PENDING; report §11 has search-only steps.
-- **REPORT:** `Reports/TASK_G16A4_HOTFIX2_REPORT.md`.
-
+- **STARTED FROM:** latest main/docs HEAD `9743a1a9e36c6935641730c0d623a681774223f7`; verified app/test baseline `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705`.
+- **PHASE 0 DOCS COMMIT PENDING:** add Law 8 competitive quality standard + `ACCEPTED_MILESTONES.md` quality baseline. No code or DB changes yet.
+- **DESIGN:** Owner-approved Option A mobile-first minimal. Requested `Reports/CONSULT_MOBILE_DEVICE_REVIEW.md` is absent from current main; use available Supervisor UX study/rebuild plan as historical evidence and the explicit Option A task brief as the current owner decision.
+- **BASELINE RATINGS:** Functional 4/5; visual 2/5; competitive rank 2/5. Detailed evidence and target gaps are recorded in `Reports/ACCEPTED_MILESTONES.md`.
+- **REGRESSION GATE:** M-01→M-11 must pass before first code edit and again after every phase that can touch their behavior. Stop on a failure.
+- **SCOPE:** Supervisor app + tests/docs only. No Admin, Counter, Items, Clients, P1, D-01–D-04. No new tables/schema; no G17/G18. Preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Law 7 and Principle 11.
+- **NEXT:** Commit documentation-only Phase 0; then run M-01–M-11 regression baseline. Implementation has not started.
+- **REPORT:** `Reports/TASK_G16B_SUPERVISOR_MOBILE_REPORT.md`.
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 

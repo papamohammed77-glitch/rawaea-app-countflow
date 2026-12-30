@@ -1,25 +1,18 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.1 — READ THIS FIRST before any task.
+**Version:** 4.2 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16A4-HOTFIX-2 — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-30)
+## 0. G16-B — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
 
-- **LAST LVE:** G16A4-HOTFIX-2 — Team modal smart search fixed, tested and accepted by regression gate.
-- **DOCS-FIRST PHASE 0:** Commit `a57976e5d3e426964ab98988a983c570992ce990` (format polish `24158015048db5e05e803be3a01f0e5740268213`) preceded every code change. Created `Reports/ACCEPTED_MILESTONES.md` M-01–M-10; Card §4 Law 7 + deferred re-evaluation rule added; G18 and Team modal search registered 🔴.
-- **DIAGNOSIS:** Modal and main Team use the same platform-wide `count_mission_team_candidates` RPC; not project-scoped and not RLS-blocked. Original modal already had delegated input handling but filtered display_name only, with no debounce and no username/email matching.
-- **SEARCH FIX:** Server search RPC uses the canonical platform candidate helper; matches display_name, target-project `count_members.username` and Auth email; returns only `user_id, display_name`. UI uses direct `input` + 250ms debounce + stale-request guard and separate matched-empty/system-empty states.
-- **SECURITY:** Public wrapper is SECURITY INVOKER; private helper SECURITY DEFINER with empty search_path. authenticated EXECUTE=true; anon EXECUTE=false. No email/username returned to browser.
-- **DATABASE:** migration `20261230165728_countflow_g16a4_hotfix2_mission_team_candidate_search_v1` applied. No table/column schema changes and no RLS/table policies changed.
-- **GOLDEN QA:** PASS — `tests/QA_G16A4H2_team_modal_search_rollback.sql`; name/username/email search + real eligible add/remove lifecycle; BEGIN/ROLLBACK; QA sessions/locations/teams/members/active assignments all 0 afterward.
-- **LIVE SEARCH RPC:** name=1, username=1, email=1, non-match=0. authenticated allowed; anon denied.
-- **UNIT / SOURCE:** both workflows 389 PASS / 0 FAIL / 0 SKIP.
-- **CI QUALITY GATE:** run `52799290883` (run 1900) SUCCESS; Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
-- **CI COUNTER QUALITY:** run `52799290714` (run 1141) SUCCESS; Browser E2E 78 PASS / 0 FAIL / 6 SKIP.
-- **ACCEPTED MILESTONES:** M-01–M-10 preserved; M-11 added after source, SQL, E2E and CI PASS. Law 7 remains mandatory.
-- **DEFERRED:** G18 internal locations remains 🔴 OPEN and unimplemented. Team modal search moved to Closed. No obsolete items moved to «مُلغى» without evidence.
-- **SCOPE:** main only; D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Law 7 and Principle 11 preserved. No G16-B/G18/G17 implementation; no shelf-photo history or Storage objects deleted.
-- **REPORT:** `Reports/TASK_G16A4_HOTFIX2_REPORT.md`. **OWNER CLICK_OK:** PENDING — search-only checklist in §11.
-
+- **LAST LVE:** G16A4-HOTFIX-2 — PASS; this task is the authorized next Supervisor-only visual/product redesign (Option A).
+- **STARTED FROM MAIN:** latest actual main/docs HEAD `9743a1a9e36c6935641730c0d623a681774223f7`; latest verified Supervisor app/test HEAD `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705`.
+- **PHASE 0:** G16-B quality standard (Law 8) and baseline ratings recorded in `Reports/ACCEPTED_MILESTONES.md` before code changes. No app, tests, schema or DB changed in Phase 0.
+- **DESIGN BASELINE:** Owner-confirmed Option A. The requested `Reports/CONSULT_MOBILE_DEVICE_REVIEW.md` is not present in the current main tree; older Supervisor UX studies are available and are the fallback reference. No content is being attributed to the missing file.
+- **QUALITY BASELINE:** Functional 4/5; visual 2/5; competitive rank 2/5. See `Reports/ACCEPTED_MILESTONES.md` for evidence and gaps.
+- **ACCEPTED MILESTONES:** M-01 through M-11 are protected. Run their regression tests before touching app behavior; after edits run them again. Fail → stop and report.
+- **SCOPE:** `Countflow-supervisor.html` + its tests and docs only. No Admin/Counter/Items/Clients, no P1/D-01–D-04, no G17/G18. No new tables or schema changes. Preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Principle 11 and Law 7.
+- **NEXT:** Run M-01–M-11 regression baseline before any code edit. Implement mobile bottom navigation, responsive cards, accessible sheets, loading/feedback, pull-to-refresh, dark mode, RTL and minimalist density in tested phases.
+- **REPORT:** `Reports/TASK_G16B_SUPERVISOR_MOBILE_REPORT.md` will contain before/after scores, evidence, QA, CI and Owner CLICK_OK checklist.
 
 ---
 
@@ -96,6 +89,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 5. No fake verification. No broken code on session expiry. If blocked → STOP and report, do not guess.
 6. Complete removal: before removing any feature, grep source/tests and inspect pg_proc + information_schema for consumers. Remove all parts in the same task — UI, JS, RPC, tables, data and tests. No partial removal and no deferred leftovers. Preserve an explicit owner-approved data-retention exception; do not delete retained shelf-photo history under D3.
 7. Protect accepted milestones. End of every task = update ACCEPTED_MILESTONES + run its regression tests as a gate before the next edit. Before touching accepted behavior → run its test. Fail → STOP and report. No silent regressions.
+8. Competitive quality standard. Every phase self-assessment MUST rate functional quality (1–5), visual quality (1–5), and competitive rank against Linear / Vercel / Notion (1–5). If any rating is below 5/5, fix the gap in the same task when in scope; otherwise record 🔴 debt in DEFERRED_ITEMS.md with the exact remediation plan and evidence. Record before/after ratings; do not claim 5/5 without specific test/source/visual evidence.
 **No-deferred-without-record rule:** every postponed item MUST be in Reports/DEFERRED_ITEMS.md with id, title, reason, priority (🔴/🟡/🟢), date, status and reference. No exception.
 **Re-evaluate before starting:** before executing any deferred item, verify it is still needed against the current product vision and priority. If obsolete, move it to «مُلغى» with the evidence/reason; do not implement stale backlog by default.
 

@@ -15,3 +15,15 @@
 | M-09 | Counter source يطلب navigator.storage.persist ويستخدم Wake Lock أثناء العد فقط، مع تحريره عند الإيقاف. | 2026-12-30 | e059fbd037e2b48fca603d243fe3026e13db05be | countflow.html: requestCounterStoragePersistence / syncCounterWakeLock؛ tests/unit/countflow-quality.test.mjs |
 | M-10 | قائمة موقع الإسناد تعرض المواقع الداخلية التابعة للعملية فقط، ولا تستخدم الفرع الجغرافي كخيار داخلي أو fallback عام. | 2026-12-30 | ac914b0b39b3266a029df9361c2c717e9ed6b0bf | Countflow-supervisor.html: assignableLocationsForSession؛ tests/e2e/smoke.spec.ts: branch-root scoped location assertions |
 | M-11 | Operations → Today → Team modal: بحث المنصة بالاسم/اسم المستخدم/البريد مع debounce ≤250ms، حالات فراغ دقيقة، ونتائج لا تكشف إلا user_id/display_name؛ الإضافة تبقى عبر C2 RPC. | 2026-12-30 | e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705 | Countflow-supervisor.html:731,871–894؛ tests/e2e/smoke.spec.ts:2084,2110؛ tests/unit/countflow-quality.test.mjs:6884؛ QA_G16A4H2 |
+
+
+## Quality baseline — before G16-B
+**Recorded:** 2026-12-30 · **Baseline app/test commit:** `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705` · **Baseline docs HEAD:** `9743a1a9e36c6935641730c0d623a681774223f7`.
+
+| dimension | baseline | evidence on current main | gap to 5/5 |
+|---|---:|---|---|
+| Functional quality | **4/5** | M-01→M-11 accepted; G16A4 CI: 389 Unit/Source PASS; Quality Gate 79 Browser PASS / 5 SKIP; Counter Quality 78 Browser PASS / 6 SKIP. | G16-B changes still need responsive-device and accepted-milestone regression proof. |
+| Visual quality | **2/5** | `Countflow-supervisor.html` has horizontal/top `.nav-tabs` (mobile becomes 2×2), dense panel-and-table surfaces, centered `.cf-modal` (mobile bottom aligned only for that modal), no system dark-mode tokens, no universal skeleton/loading patterns, and no safe-area bottom navigation. | Native bottom nav; card-first hierarchy; reusable accessible sheets; skeleton/retry/toast states; dark tokens; thumb and safe-area spacing; visible keyboard focus. |
+| Competitive rank vs Linear / Vercel / Notion | **2/5** | Existing source has a capable operations dashboard, but its navigation, modal model, density, theme, and gesture/feedback patterns do not yet meet the selected mobile-first benchmark. | Reach the 5/5 gate with a tested mobile navigation system, progressive disclosure, consistent surfaces, accessible sheets, system dark mode, and motion/refresh polish. |
+
+**Baseline limitations:** The requested `Reports/CONSULT_MOBILE_DEVICE_REVIEW.md` was checked in the recursive `main` tree and returned NOT_FOUND; this baseline uses the current source plus available older Supervisor UX studies, not an invented reconstruction of that file. Ratings are an engineering baseline, not an external laboratory benchmark. Every G16-B phase must re-rate and attach evidence.
