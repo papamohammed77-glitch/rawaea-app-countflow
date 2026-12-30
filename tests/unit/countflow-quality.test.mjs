@@ -5654,7 +5654,9 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
     assert.ok(kpis.includes('id="' + id + '"'), "KPI workspace missing " + id);
   }
   assert.match(kpis,/<details id="kpiDiagnostics"/);
-  assert.match(kpis,/id="supervisorAlertCount"/);
+  assert.match(supervisor,/id="supervisorAlertCount"/);
+  assert.match(supervisor,/function renderSupervisorAlertMetric\(\)/);
+  assert.match(supervisor,/supervisorAlertCount=rows\.filter\(row=>row\.status!=='resolved'\)\.length/);
   assert.match(operations,/<details id="operationMonitorDisclosure"/);
   assert.match(operations,/id="operationMonitorSummary"/);
 
