@@ -24,7 +24,7 @@ window.CF_SUPABASE_READY=(async function(){
 </script><script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js"></script><script src="./countflow-core.js"></script>
 <style>
 :root{--navy:#111827;--teal:#2563eb;--bg:#f8fafc;--ink:#111827;--muted:#64748b;--line:#e5e7eb;--red:#dc2626;--green:#059669;--shadow:0 8px 30px rgba(15,23,42,.05)}*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:"Cairo",system-ui,"Segoe UI",sans-serif;color:var(--ink)}button,input,select{font:inherit}button{border:0;border-radius:11px;padding:11px 15px;font-weight:700;cursor:pointer}.primary{background:var(--teal);color:#fff}.dark{background:var(--navy);color:#fff}.soft{background:#e8f6f3;color:var(--teal)}.danger{background:#fff0f0;color:var(--red)}.hidden{display:none!important}.muted{color:var(--muted)}header{background:linear-gradient(120deg,#102b3f,#174a5a);color:white;padding:17px max(16px,calc((100vw - 1200px)/2));display:flex;justify-content:space-between;align-items:center;gap:12px;}main{max-width:1200px;margin:auto;padding:18px 14px 70px}.panel{background:white;border:1px solid var(--line);border-radius:22px;padding:17px;box-shadow:var(--shadow);margin-bottom:14px}.login{max-width:420px;margin:10vh auto}.field{display:grid;gap:6px;margin:10px 0}.field label{font-size:13px;color:var(--muted);font-weight:700}.field input,.field select{border:1px solid var(--line);border-radius:10px;padding:12px;width:100%;min-width:0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{background:#f5f9fa;border-radius:13px;padding:14px}.stat b{font-size:24px;display:block}.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:14px}.tabs button{white-space:nowrap;background:#e7eef1;color:#4d626f}.tabs button.active{background:var(--navy);color:white}.split{display:grid;grid-template-columns:1fr 1fr;gap:14px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap}.grow{flex:1}.scroll{overflow:auto;max-height:430px}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:right;padding:10px;border-bottom:1px solid var(--line);font-size:13px}th{color:var(--muted);position:sticky;top:0;background:#fff}.pill{background:#e8f6f3;color:#087e80;padding:4px 9px;border-radius:20px;font-size:11px}.bar{height:9px;background:#e8eef1;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}.notice{background:#fff8e9;color:#8b5b14;border-radius:12px;padding:11px;font-size:13px}.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:12px 18px;border-radius:30px;z-index:9;max-width:90vw}.file{padding:15px;border:1px dashed #b9c9d0;border-radius:12px;background:#f9fbfc}.mini{font-size:12px}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}}@media(max-width:500px){main{padding:10px}.panel{padding:13px}header{padding:13px}}
-.heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.heat-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}.heat-card:hover{transform:translateY(-2px);border-color:var(--teal)}.heat-card.complete{background:#f0fdf4;border-color:#86efac}.heat-card.in_progress{background:#fffbeb;border-color:#fcd34d}.heat-card.not_started{background:#f8fafc;border-color:#cbd5e1}.heat-card.unexpected{background:#fff1f2;border-color:#fda4af}.heat-card.no_baseline{background:#f8fafc;border-color:#cbd5e1}.heat-meter{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:9px 0}.heat-meter i{display:block;height:100%;background:var(--teal);border-radius:999px}.heat-card-title{font-size:13px;font-weight:900;overflow-wrap:anywhere}.heat-card-path{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.heat-card-stats{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}.heat-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}.heat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.heat-toolbar input{flex:1;min-width:180px}.heat-toolbar select{min-width:145px}.heat-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}.cf-entry-row{cursor:pointer}.cf-entry-row:hover{background:#eff6ff}.cf-modal{position:fixed;inset:0;background:rgba(15,23,42,.62);z-index:100;display:flex;align-items:center;justify-content:center;padding:12px}.cf-modal.hidden{display:none!important}.cf-modal-card{width:min(1200px,100%);max-height:92vh;overflow:auto;background:#fff;border-radius:20px;padding:18px;box-shadow:0 24px 70px rgba(15,23,42,.28)}.cf-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.cf-detail-filters{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(150px,220px)) auto;gap:9px;margin:14px 0}.cf-detail-filters input,.cf-detail-filters select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.cf-detail-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px}.cf-detail-scroll table{min-width:900px}.cf-entry-row:focus{outline:3px solid #93c5fd;outline-offset:-3px}@media(max-width:700px){.cf-modal{padding:6px;align-items:flex-end}.cf-modal-card{max-height:94vh;border-radius:18px 18px 8px 8px;padding:12px}.cf-detail-filters{grid-template-columns:1fr 1fr}.cf-detail-filters input{grid-column:1/-1}.cf-detail-scroll{max-height:52vh}}
+.heatmap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:12px}.heat-card{border:1px solid var(--line);border-radius:14px;padding:12px;background:#fff;cursor:pointer;min-width:0;transition:transform .15s,border-color .15s}.heat-card:hover{transform:translateY(-2px);border-color:var(--teal)}.heat-card.complete{background:#f0fdf4;border-color:#86efac}.heat-card.in_progress{background:#fffbeb;border-color:#fcd34d}.heat-card.not_started{background:#f8fafc;border-color:#cbd5e1}.heat-card.unexpected{background:#fff1f2;border-color:#fda4af}.heat-card.no_baseline{background:#f8fafc;border-color:#cbd5e1}.heat-meter{height:7px;border-radius:999px;background:#e5e7eb;overflow:hidden;margin:9px 0}.heat-meter i{display:block;height:100%;background:var(--teal);border-radius:999px}.heat-card-title{font-size:13px;font-weight:900;overflow-wrap:anywhere}.heat-card-path{font-size:10px;color:var(--muted);margin-top:3px;overflow-wrap:anywhere}.heat-card-stats{display:flex;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}.heat-card-foot{display:flex;justify-content:space-between;gap:8px;margin-top:8px;font-size:10px;color:var(--muted)}.heat-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.heat-toolbar input{flex:1;min-width:180px}.heat-toolbar select{min-width:145px}.heat-empty{padding:18px;text-align:center;color:var(--muted);font-size:12px}.cf-entry-row{cursor:pointer}.cf-entry-row:hover{background:#eff6ff}.supervisor-sheet-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.cf-detail-filters{display:grid;grid-template-columns:minmax(180px,1fr) repeat(2,minmax(150px,220px)) auto;gap:9px;margin:14px 0}.cf-detail-filters input,.cf-detail-filters select{min-width:0;border:1px solid var(--line);border-radius:10px;padding:10px;background:#fff}.cf-detail-scroll{overflow:auto;max-height:58vh;border:1px solid var(--line);border-radius:12px}.cf-detail-scroll table{min-width:900px}.cf-entry-row:focus{outline:3px solid #93c5fd;outline-offset:-3px}@media(max-width:700px){.cf-detail-filters{grid-template-columns:1fr 1fr}.cf-detail-filters input{grid-column:1/-1}.cf-detail-scroll{max-height:52vh}}
 .nav-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}.nav-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;background:#e7eef1;color:#4d626f}.nav-tabs button.active{background:var(--navy);color:#fff}.op-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}.op-card-row{display:flex;align-items:stretch;gap:8px;min-width:0}.op-card-row .op-card{flex:1;min-width:0}.op-card-team{align-self:stretch;white-space:nowrap;background:#e8f6f3;color:#087e80;padding:8px 11px;border:1px solid #b7e4dc}.op-card{border:1px solid var(--line);border-radius:15px;padding:13px;background:#fff;cursor:pointer;min-width:0;text-align:right}.op-card.selected{border:2px solid var(--teal);background:#f0fdfa}.mission-team-dialog{text-align:right}.mission-team-list{display:grid;gap:8px;max-height:34vh;overflow:auto;margin:12px 0}.mission-team-row{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:9px}.mission-team-row .grow{min-width:0}.mission-team-confirm{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:7px;padding:8px;border-radius:9px;background:#fff7ed;color:#9a3412;font-size:12px}.mission-team-controls{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:8px}.mission-team-controls input,.mission-team-controls select{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px;background:#fff}.mission-team-feedback{min-height:20px;margin-top:8px;font-size:12px;color:#b91c1c}@media(max-width:600px){.op-card-row{flex-direction:column}.mission-team-controls{grid-template-columns:1fr}}.op-card strong{display:block;overflow-wrap:anywhere}.op-card small{display:block;color:var(--muted);margin-top:5px;line-height:1.7}.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}.kpi-card{background:#f5f9fa;border:1px solid var(--line);border-radius:14px;padding:13px}.kpi-card strong{display:block;font-size:23px;margin-top:5px}.assignment-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}.assignment-card .grow{min-width:150px}@media(max-width:600px){.nav-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.op-grid{grid-template-columns:1fr}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pending-field-card{margin:9px 0;padding:12px;border:1px solid #dc2626;border-inline-start:4px solid #dc2626;border-radius:12px;background:#fff7cc;color:#7f1d1d}.pending-field-card.is-resolved{border-color:#15803d;border-inline-start-color:#15803d;background:#f0fdf4;color:#166534}.pending-field-code{font-weight:900;color:#991b1b;overflow-wrap:anywhere}.pending-field-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;color:#7f1d1d;font-size:11px}.pending-field-state{display:inline-flex;align-items:center;padding:3px 8px;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:10px;font-weight:900}.pending-field-card.is-resolved .pending-field-state{background:#dcfce7;color:#166534}.pending-field-duplicate{display:inline-flex;align-items:center;gap:4px;margin-inline-start:6px;padding:3px 7px;border-radius:999px;background:#ffedd5;color:#9a3412;font-size:10px;font-weight:900}.pending-field-note{font-size:11px;line-height:1.7;color:#7f1d1d}
 @media(max-width:600px){.pending-field-meta{gap:6px}}
@@ -177,6 +177,44 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 .operation-monitor-heading strong{font-size:14px;overflow-wrap:anywhere}
 .operation-monitor-summary{flex-wrap:wrap}
 .operation-monitor-summary .pill{flex-shrink:0}
+
+/* G16-B Phase 3 — shared iOS-style accessible bottom sheet. */
+body.supervisor-sheet-open{overflow:hidden;overscroll-behavior:none}
+.supervisor-sheet{position:fixed;inset:0;z-index:130;display:flex;align-items:flex-end;justify-content:center;padding:0;isolation:isolate}
+.supervisor-sheet.hidden{display:none!important}
+.supervisor-sheet-backdrop{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:rgba(15,23,42,.48);opacity:0;transition:opacity .2s}
+.supervisor-sheet-panel{position:relative;z-index:1;display:flex;flex-direction:column;width:min(900px,100vw);max-height:min(86dvh,900px);min-height:min(34dvh,330px);margin-inline:auto;margin-bottom:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 85%,transparent);border-bottom:0;border-radius:24px 24px 0 0;background:var(--surface,#fff);color:var(--ink);box-shadow:0 -18px 65px rgba(15,23,42,.22);transform:translateY(105%);transition:transform .25s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom,0px)}
+.supervisor-sheet.is-open .supervisor-sheet-backdrop{opacity:1}
+.supervisor-sheet.is-open .supervisor-sheet-panel{transform:translateY(0)}
+.supervisor-sheet-panel.is-expanded{max-height:min(94dvh,1100px)}
+.supervisor-sheet-grab-area{display:flex;align-items:center;justify-content:center;flex:0 0 30px;min-height:30px;cursor:grab;touch-action:none;outline:none}
+.supervisor-sheet-grab-area span{display:block;width:42px;height:5px;border-radius:99px;background:#cbd5e1}
+.supervisor-sheet-grab-area:focus-visible{outline:3px solid #60a5fa;outline-offset:-2px}
+.supervisor-sheet-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 18px 12px;border-bottom:1px solid var(--line)}
+.supervisor-sheet-header h2{margin:0;font-size:16px;font-weight:900}
+.supervisor-sheet-header button,.supervisor-sheet-view button{min-height:44px}
+.supervisor-sheet-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 16px 20px}
+.supervisor-sheet-view{display:block;min-width:0}
+.supervisor-sheet-view.hidden{display:none!important}
+.supervisor-sheet-card{width:100%;min-width:0;background:transparent;border:0;border-radius:0;padding:0;box-shadow:none}
+.supervisor-sheet-card-compact{max-width:560px;margin-inline:auto}
+.supervisor-sheet-section-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.supervisor-sheet-section-head h2{font-size:18px;font-weight:900}
+.mission-team-sheet{padding-bottom:8px}
+.mission-team-sheet .mission-team-list{max-height:min(32dvh,320px)}
+.supervisor-sheet :focus-visible{outline:3px solid #60a5fa;outline-offset:2px}
+.supervisor-sheet .cf-detail-scroll{max-height:min(46dvh,470px)}
+@media(max-width:700px){
+ .supervisor-sheet-panel{width:100vw;max-height:88dvh;border-radius:22px 22px 0 0}
+ .supervisor-sheet-panel.is-expanded{max-height:95dvh}
+ .supervisor-sheet-header{padding-inline:14px}
+ .supervisor-sheet-body{padding:12px 12px calc(18px + env(safe-area-inset-bottom,0px))}
+ .supervisor-sheet-section-head{align-items:center}
+ .supervisor-sheet .cf-detail-scroll{max-height:42dvh}
+}
+@media(prefers-reduced-motion:reduce){
+ .supervisor-sheet-backdrop,.supervisor-sheet-panel{transition:none}
+}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
@@ -282,15 +320,37 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 <button id="tabBtn-team" data-tab="team" role="tab" aria-selected="false" aria-controls="tab-team" tabindex="-1" aria-label="الفريق"><i class="fa-solid fa-people-group" aria-hidden="true"></i><span>الفريق</span></button>
 <button id="tabBtn-kpis" data-tab="kpis" role="tab" aria-selected="false" aria-controls="tab-kpis" tabindex="-1" aria-label="مؤشرات الأداء"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>المؤشرات</span></button>
 </nav>
-</section></main><div id="entryDetailModal" class="cf-modal hidden" role="dialog" aria-modal="true" aria-labelledby="entryDetailTitle">
- <section class="cf-modal-card">
-  <div class="cf-modal-head"><div class="grow"><h2 id="entryDetailTitle" style="margin:0">تفاصيل الصنف في العملية</h2><small id="entryDetailMeta" class="muted">بيانات العد المسجلة لهذه العملية</small></div><button type="button" class="soft" id="closeEntryDetails">إغلاق</button></div>
-  <div class="cf-detail-filters"><input id="entryDetailSearch" type="search" placeholder="بحث في الباركود أو الملاحظات"><select id="entryDetailLocation"><option value="">كل المواقع</option></select><select id="entryDetailMember"><option value="">كل أفراد الفريق</option></select><button type="button" class="soft" id="refreshEntryDetails">تحديث</button></div>
-  <div id="entryDetailTable" class="cf-detail-scroll" aria-live="polite"><div class="heat-empty">لا توجد تفاصيل محددة.</div></div>
-  <div class="row" style="justify-content:space-between;margin-top:12px"><small id="entryDetailPageInfo" class="muted">—</small><div class="row"><button type="button" class="soft" id="entryDetailPrev" disabled>السابق</button><button type="button" class="soft" id="entryDetailNext" disabled>التالي</button></div></div>
+</section></main><div id="supervisorSheet" class="supervisor-sheet hidden" aria-hidden="true">
+ <button id="supervisorSheetBackdrop" class="supervisor-sheet-backdrop" type="button" aria-label="إغلاق النافذة"></button>
+ <section id="supervisorSheetPanel" class="supervisor-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="supervisorSheetTitle" tabindex="-1">
+  <div id="supervisorSheetHandle" class="supervisor-sheet-grab-area" aria-label="اسحب لتوسيع النافذة أو إغلاقها" role="button" tabindex="0"><span></span></div>
+  <header class="supervisor-sheet-header">
+   <h2 id="supervisorSheetTitle">التفاصيل</h2>
+   <button id="closeSupervisorSheet" class="soft" type="button" aria-label="إغلاق النافذة">إغلاق</button>
+  </header>
+  <div id="supervisorSheetBody" class="supervisor-sheet-body">
+   <section id="entryDetailModal" class="supervisor-sheet-view hidden" aria-labelledby="entryDetailTitle">
+    <div class="supervisor-sheet-card">
+     <div class="supervisor-sheet-section-head"><div class="grow"><h2 id="entryDetailTitle" style="margin:0">تفاصيل الصنف في العملية</h2><small id="entryDetailMeta" class="muted">بيانات العد المسجلة لهذه العملية</small></div><button type="button" class="soft" id="closeEntryDetails">إغلاق</button></div>
+     <div class="cf-detail-filters"><input id="entryDetailSearch" type="search" placeholder="بحث في الباركود أو الملاحظات"><select id="entryDetailLocation"><option value="">كل المواقع</option></select><select id="entryDetailMember"><option value="">كل أفراد الفريق</option></select><button type="button" class="soft" id="refreshEntryDetails">تحديث</button></div>
+     <div id="entryDetailTable" class="cf-detail-scroll" aria-live="polite"><div class="heat-empty">لا توجد تفاصيل محددة.</div></div>
+     <div class="row" style="justify-content:space-between;margin-top:12px"><small id="entryDetailPageInfo" class="muted">—</small><div class="row"><button type="button" class="soft" id="entryDetailPrev" disabled>السابق</button><button type="button" class="soft" id="entryDetailNext" disabled>التالي</button></div></div>
+    </div>
+   </section>
+   <section id="rotationModal" class="supervisor-sheet-view hidden" aria-labelledby="rotationTitle">
+    <div class="supervisor-sheet-card supervisor-sheet-card-compact">
+     <div class="supervisor-sheet-section-head"><div class="grow"><h2 id="rotationTitle" style="margin:0">تبديل عضو</h2><small id="rotationMemberMeta" class="muted"></small></div><button type="button" class="soft" id="closeRotation">إغلاق</button></div>
+     <div class="field"><label for="replacementMember">العضو البديل</label><select id="replacementMember"></select></div>
+     <div class="row"><button type="button" class="primary" id="confirmRotation">تبديل العضو</button></div>
+    </div>
+   </section>
+   <section id="missionTeamDialog" class="supervisor-sheet-view hidden mission-team-sheet" aria-label="فريق العملية">
+    <div class="heat-empty">جار تحميل فريق العملية…</div>
+   </section>
+  </div>
  </section>
 </div>
-<div id="rotationModal" class="cf-modal hidden" role="dialog" aria-modal="true" aria-labelledby="rotationTitle"><section class="cf-modal-card" style="max-width:520px"><div class="cf-modal-head"><div class="grow"><h2 id="rotationTitle" style="margin:0">تبديل عضو</h2><small id="rotationMemberMeta" class="muted"></small></div><button type="button" class="soft" id="closeRotation">إغلاق</button></div><div class="field"><label>العضو البديل</label><select id="replacementMember"></select></div><div class="row"><button type="button" class="primary" id="confirmRotation">تبديل العضو</button></div></section></div><div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+<div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script>
 (async()=>{
  try{
@@ -312,6 +372,80 @@ sb.auth.onAuthStateChange((event)=>{
  $('loginError').textContent='انتهت جلسة الدخول. سجّل الدخول مرة أخرى.';
 });
 function toast(s,bad=false){$('toast').textContent=s;$('toast').classList.toggle('bad',!!bad);$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),3600)}
+
+let activeSupervisorSheetView=null,supervisorSheetTrigger=null,supervisorSheetTouchStartY=null;
+function supervisorSheetFocusable(){
+ return [...$('supervisorSheetPanel').querySelectorAll('a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+  .filter(node=>!node.closest('.hidden')&&node.getAttribute('aria-hidden')!=='true');
+}
+function openSupervisorSheet(viewId,title,trigger=document.activeElement){
+ const root=$('supervisorSheet'),panel=$('supervisorSheetPanel');
+ const view=$(viewId);
+ if(!root||!panel||!view)return false;
+ root.querySelectorAll('.supervisor-sheet-view').forEach(item=>item.classList.add('hidden'));
+ view.classList.remove('hidden');
+ activeSupervisorSheetView=viewId;
+ supervisorSheetTrigger=trigger&&trigger!==document.body?trigger:null;
+ $('supervisorSheetTitle').textContent=String(title||'التفاصيل');
+ root.classList.remove('hidden');
+ root.setAttribute('aria-hidden','false');
+ panel.classList.remove('is-expanded');
+ document.body.classList.add('supervisor-sheet-open');
+ const appRoot=$('app');if(appRoot)appRoot.inert=true;
+ requestAnimationFrame(()=>root.classList.add('is-open'));
+ const focusTarget=view.querySelector('[autofocus],input:not([disabled]),select:not([disabled]),button:not([disabled]),[tabindex]:not([tabindex="-1"])')||$('closeSupervisorSheet');
+ setTimeout(()=>{if(activeSupervisorSheetView===viewId&&focusTarget?.isConnected)focusTarget.focus({preventScroll:true})},40);
+ return true;
+}
+function closeSupervisorSheet(){
+ if(!activeSupervisorSheetView)return;
+ const view=$(activeSupervisorSheetView),root=$('supervisorSheet'),panel=$('supervisorSheetPanel');
+ const closingView=activeSupervisorSheetView;
+ activeSupervisorSheetView=null;
+ if(closingView==='entryDetailModal'){
+  entryDetailState.productId=null;entryDetailState.requestToken++;entryDetailState.busy=false;clearTimeout(entryDetailSearchTimer);
+ }
+ if(closingView==='rotationModal')rotationContext=null;
+ view?.classList.add('hidden');
+ root.classList.remove('is-open');
+ root.setAttribute('aria-hidden','true');
+ panel.classList.remove('is-expanded');
+ document.body.classList.remove('supervisor-sheet-open');
+ const appRoot=$('app');if(appRoot)appRoot.inert=false;
+ const trigger=supervisorSheetTrigger;supervisorSheetTrigger=null;
+ setTimeout(()=>root.classList.add('hidden'),190);
+ if(trigger?.isConnected)setTimeout(()=>trigger.focus({preventScroll:true}),50);
+}
+function handleSupervisorSheetKeydown(event){
+ if(!activeSupervisorSheetView||window.Swal?.isVisible?.())return;
+ if(event.key==='Escape'){event.preventDefault();event.stopPropagation();closeSupervisorSheet();return}
+ if(event.key!=='Tab')return;
+ const focusables=supervisorSheetFocusable();
+ if(!focusables.length){event.preventDefault();$('supervisorSheetPanel').focus();return}
+ const first=focusables[0],last=focusables[focusables.length-1],active=document.activeElement;
+ if(event.shiftKey&&(active===first||!$('supervisorSheetPanel').contains(active))){event.preventDefault();last.focus()}
+ else if(!event.shiftKey&&(active===last||!$('supervisorSheetPanel').contains(active))){event.preventDefault();first.focus()}
+}
+$('closeSupervisorSheet').onclick=closeSupervisorSheet;
+$('supervisorSheetBackdrop').onclick=closeSupervisorSheet;
+$('supervisorSheetHandle').addEventListener('keydown',event=>{
+ if(event.key==='Enter'||event.key===' '){event.preventDefault();$('supervisorSheetPanel').classList.toggle('is-expanded')}
+});
+$('supervisorSheetHandle').addEventListener('touchstart',event=>{
+ supervisorSheetTouchStartY=event.touches?.[0]?.clientY??null;
+},{passive:true});
+$('supervisorSheetHandle').addEventListener('touchend',event=>{
+ if(supervisorSheetTouchStartY===null)return;
+ const endY=event.changedTouches?.[0]?.clientY??supervisorSheetTouchStartY;
+ const delta=endY-supervisorSheetTouchStartY;supervisorSheetTouchStartY=null;
+ if(delta<-55){$('supervisorSheetPanel').classList.add('is-expanded');return}
+ if(delta>90){
+  const panel=$('supervisorSheetPanel');
+  if(panel.classList.contains('is-expanded'))panel.classList.remove('is-expanded');
+  else closeSupervisorSheet();
+ }
+},{passive:true});
+document.addEventListener('keydown',handleSupervisorSheetKeydown);
 function friendlyErrorMessage(error){const raw=String(error?.message||error||'');if(/invalid login credentials|invalid credentials/i.test(raw))return 'بيانات الدخول غير صحيحة. راجع البريد وكلمة المرور.';if(/network|fetch|timeout|503|502/i.test(raw))return 'تعذر الاتصال بالخدمة حالياً. تحقق من الاتصال ثم أعد المحاولة.';return 'تعذر إتمام العملية. حاول مرة أخرى أو تواصل مع مالك المنظومة.'}
 function alertDetailsSummary(details){const d=details&&typeof details==='object'?details:{},parts=[];if(d.product_name||d.item_name)parts.push('الصنف: '+(d.product_name||d.item_name));if(d.location_name||d.location_code)parts.push('الموقع: '+(d.location_name||d.location_code));if(d.quantity!==undefined)parts.push('الكمية: '+d.quantity);if(d.threshold!==undefined)parts.push('الحد: '+d.threshold);if(d.reason)parts.push('السبب: '+d.reason);return parts.join(' · ')||'تفاصيل التنبيه محفوظة في سجل المتابعة.'}
 function statusLabel(value){const map={planned:'مخططة',active:'قيد التنفيذ',paused:'متوقفة مؤقتاً',review:'قيد المراجعة',completed:'مكتملة',cancelled:'ملغاة',open:'مفتوحة',acknowledged:'تم الاطلاع',resolved:'تم الحل',online:'متصل',idle:'غير نشط',offline:'غير متصل',pending:'بانتظار الاعتماد',assigned:'مسندة',in_progress:'قيد التنفيذ',escalated:'مصعّدة',critical:'حرج',high:'مرتفع',medium:'متوسط',low:'منخفض',removed:'مسحوبة',revoked:'مبطل','غير مسند':'غير مسند'};return map[value]||'—'}
@@ -874,9 +1008,14 @@ function openRotationModal(memberId,locationId){
  const activeScopes=assignmentRows.filter(row=>String(row.member_id)===String(memberId)&&['assigned','active'].includes(row.status));
  $('rotationMemberMeta').textContent=(current?.display_name||'عضو')+' · جميع نطاقات الإسناد النشطة ('+activeScopes.length+')';
  $('replacementMember').innerHTML='<option value="">اختر البديل</option>'+candidates.map(x=>'<option value="'+esc(x.user_id)+'">'+esc(x.display_name||'عضو')+'</option>').join('');
- $('confirmRotation').disabled=!candidates.length;$('rotationModal').classList.remove('hidden');$('rotationModal').setAttribute('aria-hidden','false');$('replacementMember').focus();
+ $('confirmRotation').disabled=!candidates.length;
+ openSupervisorSheet('rotationModal','تبديل عضو',document.activeElement);
+ $('replacementMember').focus();
 }
-function closeRotationModal(){$('rotationModal').classList.add('hidden');$('rotationModal').setAttribute('aria-hidden','true');rotationContext=null}
+function closeRotationModal(){
+ if(activeSupervisorSheetView==='rotationModal')closeSupervisorSheet();
+ else{$('rotationModal').classList.add('hidden');rotationContext=null}
+}
 async function runRotation(){
  if(!session||!rotationContext)return;
  if(!member?.id||String(session.supervisor_member_id||'')!==String(member.id))return toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);
@@ -1095,9 +1234,11 @@ async function populateMissionTeamDialog(sessionId,root){
  }
 }
 async function openMissionTeamManager(sessionId){
- if(!window.Swal||typeof window.Swal.fire!=='function')return toast('تعذر فتح إدارة فريق العملية.',true);
  const operation=(sessionRows||[]).find(row=>String(row.id)===String(sessionId));if(!operation)return toast('العملية غير متاحة في قائمة تكليفاتك.',true);
- await window.Swal.fire({title:'فريق العملية',html:'<div id="missionTeamDialog"><div class="heat-empty">جار تحميل فريق العملية…</div></div>',width:'min(760px,96vw)',showConfirmButton:false,showCancelButton:true,cancelButtonText:'إغلاق',allowOutsideClick:true,allowEscapeKey:true,didOpen:()=>populateMissionTeamDialog(sessionId,window.Swal.getHtmlContainer()?.querySelector('#missionTeamDialog'))});
+ const root=$('missionTeamDialog');
+ root.innerHTML='<div class="heat-empty">جار تحميل فريق العملية…</div>';
+ openSupervisorSheet('missionTeamDialog','فريق العملية',document.activeElement);
+ await populateMissionTeamDialog(sessionId,root);
 }
 function renderSelectedOperationSummary(){
  if(!session){$('selectedOperationStatus').textContent='لا توجد عملية';$('selectedOperationSummary').textContent='لا توجد عملية محددة.';return}
@@ -1168,8 +1309,7 @@ async function openEntryDetails(productId,productName){
  try{entryDetailMembers=(await loadSessionCounterMembers(session.id)).map(({id,display_name,username})=>({id,display_name,username}));}
  catch(error){console.warn('Supervisor detail members failed',error);toast('تعذر تحميل أسماء الفريق في شاشة التفاصيل.',true);return}
  $('entryDetailMember').innerHTML='<option value="">كل أفراد الفريق</option>'+entryDetailMembers.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.display_name)+' · '+esc(x.username||'')+'</option>').join('');
- $('entryDetailModal').classList.remove('hidden');
- $('entryDetailModal').setAttribute('aria-hidden','false');
+ openSupervisorSheet('entryDetailModal',entryDetailState.productName,document.activeElement);
  await loadEntryDetailPage();
  $('closeEntryDetails').focus();
 }
@@ -1216,7 +1356,8 @@ async function loadEntryDetailPage(quiet=false){
  }finally{if(entryDetailState.productId===productId&&requestToken===entryDetailState.requestToken)entryDetailState.busy=false;}
 }
 function closeEntryDetails(){
- $('entryDetailModal').classList.add('hidden');$('entryDetailModal').setAttribute('aria-hidden','true');
+ if(activeSupervisorSheetView==='entryDetailModal'){closeSupervisorSheet();return}
+ $('entryDetailModal').classList.add('hidden');
  entryDetailState.productId=null;entryDetailState.requestToken++;entryDetailState.busy=false;clearTimeout(entryDetailSearchTimer);
 }
 // legacy — Owner decision — system-private: Supervisor must not read or render count_pending_intakes or count_pending_intake_resolutions.
@@ -1777,14 +1918,13 @@ document.addEventListener('click',event=>{const button=event.target.closest?.('[
 $('liveRows').addEventListener('click',event=>{const row=event.target.closest('tr[data-entry-product]');if(row)openEntryDetails(row.dataset.entryProduct,row.dataset.entryName)});
 $('liveRows').addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){const row=event.target.closest('tr[data-entry-product]');if(row){event.preventDefault();openEntryDetails(row.dataset.entryProduct,row.dataset.entryName)}}});
 $('closeEntryDetails').onclick=closeEntryDetails;
-$('entryDetailModal').addEventListener('click',event=>{if(event.target===$('entryDetailModal'))closeEntryDetails()});
 $('entryDetailPrev').onclick=()=>{if(entryDetailState.page>0){entryDetailState.page--;loadEntryDetailPage()}};
 $('entryDetailNext').onclick=()=>{if((entryDetailState.page+1)*entryDetailState.pageSize<entryDetailState.total){entryDetailState.page++;loadEntryDetailPage()}};
 $('refreshEntryDetails').onclick=()=>{entryDetailState.page=0;loadEntryDetailPage()};
 $('entryDetailLocation').onchange=()=>{entryDetailState.locationId=$('entryDetailLocation').value;entryDetailState.page=0;loadEntryDetailPage()};
 $('entryDetailMember').onchange=()=>{entryDetailState.memberId=$('entryDetailMember').value;entryDetailState.page=0;loadEntryDetailPage()};
 $('entryDetailSearch').oninput=()=>{entryDetailState.search=$('entryDetailSearch').value;entryDetailState.page=0;clearTimeout(entryDetailSearchTimer);entryDetailSearchTimer=setTimeout(()=>loadEntryDetailPage(),250)};
-document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('entryDetailModal').classList.contains('hidden'))closeEntryDetails()});
+
 $('refreshToday').onclick=async()=>{const button=$('refreshToday');button.disabled=true;try{await refreshCockpitAuthoritatively();if(activeSupervisorTab()==='today')toast('تم تحديث عمليات اليوم والتغطية.')}finally{button.disabled=false}};$('refreshLive').onclick=()=>refreshCockpitAuthoritatively();$('refreshHeatmap').onclick=refreshHeatmapAuthoritatively;$('heatmapSearch').addEventListener('input',()=>renderHeatmap(heatmapData));$('heatmapFilter').addEventListener('change',()=>renderHeatmap(heatmapData));$('heatmapGrid').addEventListener('click',handleHeatmapClick);$('heatmapGrid').addEventListener('keydown',handleHeatmapKeydown);$('heatmapClear').onclick=()=>{heatmapLocationFilter=undefined;$('heatmapClear').classList.add('hidden');loadLive()};setInterval(()=>{if(project&&session&&!document.hidden&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()},10000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&project&&session&&activeSupervisorTab()==='today')refreshHeatmapAuthoritatively()});
 async function fetchAllRows(table,columns,filters=[],orderColumns=['id']){
  const maxRows=200000,pageSize=1000,inBatchSize=200,orderKeys=Array.isArray(orderColumns)&&orderColumns.length?orderColumns:['id'];
@@ -1886,7 +2026,7 @@ $('membersList').addEventListener('click',async event=>{
  }
  if(switchMember)openRotationModal(switchMember.dataset.teamSwitch,null);
 });
-$('closeRotation').onclick=closeRotationModal;$('rotationModal').addEventListener('click',event=>{if(event.target===$('rotationModal'))closeRotationModal()});
+$('closeRotation').onclick=closeRotationModal;
 $('confirmRotation').onclick=()=>runRotation();$('refreshKpis').onclick=loadKpis;$('refreshOperationMonitor').onclick=async()=>{await Promise.all([loadOperationMonitorSummary(),loadSupervisorVarianceLedger()])};
 $('refreshSupervisorVariance').onclick=()=>loadSupervisorVarianceLedger();
 $('supervisorVariancePrev').onclick=()=>{if(supervisorVariancePage>0){supervisorVariancePage--;loadSupervisorVarianceLedger()}};

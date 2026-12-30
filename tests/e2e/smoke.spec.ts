@@ -1813,11 +1813,14 @@ test("G16-A-FIX-3 Supervisor removal creates a removed event, returns the counte
   await expect(page.locator("#membersList")).not.toContainText(/موقوف مؤقت|إيقاف مؤقت|استئناف|إراحة/);
 
   await page.locator('#membersList [data-team-switch]').click();
+  await expect(page.locator("#supervisorSheet")).toBeVisible();
+  await expect(page.locator("#supervisorSheetPanel")).toHaveAttribute("aria-modal","true");
   await expect(page.locator("#rotationModal")).toBeVisible();
   await expect(page.locator('#replacementMember option[value="00000000-0000-4000-8000-000000000195"]')).toHaveCount(1);
   await page.locator("#replacementMember").selectOption("00000000-0000-4000-8000-000000000195");
   await page.locator("#confirmRotation").click();
   const incomingCard = page.locator('#membersList [data-assigned-member="00000000-0000-4000-8000-000000000194"]');
+  await expect(page.locator("#supervisorSheet")).toBeHidden();
   await expect(incomingCard).toBeVisible();
   await expect(incomingCard.locator("[data-team-remove]")).toBeVisible();
 
@@ -2112,9 +2115,29 @@ test("Supervisor Today Team modal reports an empty platform candidate source dis
   });
   await page.locator("#todayOperations [data-open-mission-team]").click();
   await expect(page.locator("#missionTeamDialog")).toBeVisible();
+  await expect(page.locator("#supervisorSheet")).toBeVisible();
+  await expect(page.locator("#supervisorSheetPanel")).toHaveAttribute("aria-modal","true");
+  await expect(page.locator("#supervisorSheetTitle")).toHaveText("فريق العملية");
   await expect(page.locator("#missionTeamSearchFeedback")).toHaveText("لا يوجد عدادات متاحون في النظام");
   await expect(page.locator("#missionTeamSearch")).toBeDisabled();
   await expect(page.locator("#missionTeamCandidate option")).toHaveCount(1);
+  expect(await page.evaluate(()=>document.activeElement?.closest("#supervisorSheet")!==null)).toBe(true);
+  await page.locator("#supervisorSheetHandle").evaluate(element=>{
+    const start=new Event("touchstart",{bubbles:true});Object.defineProperty(start,"touches",{value:[{clientY:220}]});element.dispatchEvent(start);
+    const end=new Event("touchend",{bubbles:true});Object.defineProperty(end,"changedTouches",{value:[{clientY:120}]});element.dispatchEvent(end);
+  });
+  await expect(page.locator("#supervisorSheetPanel")).toHaveClass(/is-expanded/);
+  await page.locator("#supervisorSheetHandle").evaluate(element=>{
+    const start=new Event("touchstart",{bubbles:true});Object.defineProperty(start,"touches",{value:[{clientY:120}]});element.dispatchEvent(start);
+    const end=new Event("touchend",{bubbles:true});Object.defineProperty(end,"changedTouches",{value:[{clientY:230}]});element.dispatchEvent(end);
+  });
+  await expect(page.locator("#supervisorSheetPanel")).not.toHaveClass(/is-expanded/);
+  await page.locator("#supervisorSheetHandle").evaluate(element=>{
+    const start=new Event("touchstart",{bubbles:true});Object.defineProperty(start,"touches",{value:[{clientY:120}]});element.dispatchEvent(start);
+    const end=new Event("touchend",{bubbles:true});Object.defineProperty(end,"changedTouches",{value:[{clientY:230}]});element.dispatchEvent(end);
+  });
+  await expect(page.locator("#supervisorSheet")).toBeHidden();
+  await expect(page.locator("#todayOperations [data-open-mission-team]")).toBeFocused();
 });
 
 test("Supervisor mission team preserves history and displays telemetry without a device approval gate", async ({ page }) => {
@@ -2330,7 +2353,7 @@ test("Supervisor mission team preserves history and displays telemetry without a
   await page.locator("[data-request-mission-add]").click();
   await page.locator("[data-confirm-mission-add]").click();
   await expect(page.locator("#missionTeamDialog")).toContainText("محمود البديل");
-  await page.locator("#qa-swal-close").click();
+  await page.locator("#closeSupervisorSheet").click();
 
   const lifecycle=await page.evaluate(()=>({
     calls:(window as any).__countflowImportMock.rpcCalls.filter((call:any)=>["count_mission_team_remove","count_mission_team_add"].includes(call.name)),

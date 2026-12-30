@@ -6952,3 +6952,30 @@ test("G16A4-HOTFIX-2 Team modal search uses the platform candidate source, serve
  assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_mission_team_candidate_search\(uuid,text\) TO authenticated/);
  assert.doesNotMatch(migration,/CREATE\s+TABLE|ALTER\s+TABLE|ADD\s+COLUMN/i);
 });
+
+
+test("G16-B Phase 3 Supervisor uses one reusable accessible bottom sheet for mission team, item details and rotation",()=>{
+ const source=read("Countflow-supervisor.html");
+ assert.match(source,/id="supervisorSheet" class="supervisor-sheet hidden"/);
+ assert.match(source,/id="supervisorSheetPanel" class="supervisor-sheet-panel" role="dialog" aria-modal="true"/);
+ for(const id of ["entryDetailModal","rotationModal","missionTeamDialog"])assert.match(source,new RegExp('id="'+id+'" class="supervisor-sheet-view hidden"'));
+ assert.match(source,/function openSupervisorSheet\(viewId,title,trigger=document\.activeElement\)/);
+ assert.match(source,/function closeSupervisorSheet\(\)/);
+ assert.match(source,/function handleSupervisorSheetKeydown\(event\)/);
+ assert.match(source,/event\.key==='Escape'/);
+ assert.match(source,/event\.key!=='Tab'/);
+ assert.match(source,/supervisorSheetFocusable\(\)/);
+ assert.match(source,/supervisorSheetHandle.*addEventListener\('touchstart'/);
+ assert.match(source,/supervisorSheetHandle.*addEventListener\('touchend'/);
+ assert.match(source,/panel\.classList\.add\('is-expanded'\)/);
+ assert.match(source,/panel\.classList\.remove\('is-expanded'\)/);
+ assert.match(source,/supervisorSheetBackdrop.*onclick=closeSupervisorSheet/);
+ assert.match(source,/if\(closingView==='entryDetailModal'\)/);
+ assert.match(source,/if\(closingView==='rotationModal'\)/);
+ assert.match(source,/function confirmSupervisorAction\(message\)/);
+ assert.match(source,/window\.Swal\.fire\(/);
+ assert.match(source,/supervisor-sheet-panel\.is-expanded/);
+ assert.match(source,/prefers-reduced-motion:reduce/);
+ assert.doesNotMatch(source,/<div id="(?:entryDetailModal|rotationModal)" class="cf-modal/);
+ assert.doesNotMatch(source,/window\.Swal\.fire\(\{title:'فريق العملية'/);
+});
