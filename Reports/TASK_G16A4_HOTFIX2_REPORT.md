@@ -145,13 +145,13 @@ Quality Gate اجتاز أيضاً Deno Edge type-check، وفحص ملفات ا
 
 ## 10. commits والتراجع
 
-**المراحل المطلوبة:**
-1. Phase 0 docs-first: `a57976e5d3e426964ab98988a983c570992ce990`.
-2. Fix app + migration: `08518177358a3354a6d4937b409916c75dbf5d5f`.
-3. Tests + Golden QA: `a309d12aa39a53cbbb820e344cbaf3ea40d3d10b`.
-4. Final docs sync: سيظهر SHA النهائي في Card/CURRENT_STATE بعد اعتماد هذا التقرير.
+**المراحل والـcommits:**
+1. Phase 0 docs-first: `a57976e5d3e426964ab98988a983c570992ce990`؛ Polish: `24158015048db5e05e803be3a01f0e5740268213`.
+2. Fix app + initial migration: `08518177358a3354a6d4937b409916c75dbf5d5f`.
+3. Unit/Playwright tests: `ada95cd2751870a0ba20f8b3091cb87595db7403`؛ Golden QA SQL file: `a309d12aa39a53cbbb820e344cbaf3ea40d3d10b`.
+4. Closeout docs sync: `587992788d51b4997563c0388c908e065626de7c`؛ هذا تحديث توثيقي لاحق لتدقيق أثر الاختبارات والـcommits.
 
-**تصحيحات لاحقة ضمن السلسلة:** `24158015048db5e05e803be3a01f0e5740268213`، `eb24c95c1ced7d389e070ec13d98b7926e357906`، `2e5b06b143cc11c01b77a917ae0839415cdce27b`، `fbf79dca77f34c8b7e2babccb5f63e95352b8ed0`، `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705`.
+**تصحيحات لاحقة ضمن السلسلة:** `eb24c95c1ced7d389e070ec13d98b7926e357906` (اختبار المصدر الفارغ)، `2e5b06b143cc11c01b77a917ae0839415cdce27b` (مطابقة مسار migration لرقم Staging)، `fbf79dca77f34c8b7e2babccb5f63e95352b8ed0` و`e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705` (انتظار كل debounced search في Playwright).
 
 - Rollback للواجهة والاختبارات: استخدام `git revert` على commits المعنية، لا reset أو force-push.
 - Rollback للـRPC migration عند الحاجة: بعد تحقق عدم وجود callers، إسقاط wrapper العام ثم helper الخاص؛ لا توجد بيانات بحث محفوظة أو تغييرات جداول.
