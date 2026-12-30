@@ -1,17 +1,25 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.0 — READ THIS FIRST before any task.
+**Version:** 4.1 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16A4-HOTFIX-2 — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
+## 0. G16A4-HOTFIX-2 — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-30)
 
-- **LAST LVE:** G16A4-HOTFIX-2 — documentation baseline committed before any code change; diagnosis and implementation not yet started.
-- **BASELINE CODE / TEST HEAD:** e059fbd037e2b48fca603d243fe3026e13db05be. Docs baseline started from main HEAD 6535ca3d0ba517f5c648f0265bf8fe3e26c7a493.
-- **ACCEPTED MILESTONES:** Reports/ACCEPTED_MILESTONES.md records Owner-confirmed M-01 through M-10. Law 7 now requires milestone regression tests before any touching edit and registry update at task end.
-- **TASK GAP:** Operations → Today → Team modal smart search is owner-reported broken; Phase 1 will compare its candidate RPC/source and listener with the main Team tab. Not yet diagnosed.
-- **DEFERRED UPDATES:** G18 internal locations and G16A4-TEAM-MODAL-SEARCH are recorded 🔴; re-evaluate-before-starting rule added. No existing row was moved to «مُلغى» without evidence it became obsolete.
-- **PHASE 0 SCOPE:** Docs-only; no application code, database writes, schema, RLS, RPC, or policy changes.
-- **NEXT:** Phase 1 read-only diagnosis. Before Phase 2 code, run the M-01–M-10 regression gate and stop on any failed accepted milestone.
-- **REPORT:** Reports/TASK_G16A4_HOTFIX2_REPORT.md will hold final evidence. G16-B, G18 and G17 implementation remain out of scope.
+- **LAST LVE:** G16A4-HOTFIX-2 — Team modal smart search fixed, tested and accepted by regression gate.
+- **DOCS-FIRST PHASE 0:** Commit `a57976e5d3e426964ab98988a983c570992ce990` (format polish `24158015048db5e05e803be3a01f0e5740268213`) preceded every code change. Created `Reports/ACCEPTED_MILESTONES.md` M-01–M-10; Card §4 Law 7 + deferred re-evaluation rule added; G18 and Team modal search registered 🔴.
+- **DIAGNOSIS:** Modal and main Team use the same platform-wide `count_mission_team_candidates` RPC; not project-scoped and not RLS-blocked. Original modal already had delegated input handling but filtered display_name only, with no debounce and no username/email matching.
+- **SEARCH FIX:** Server search RPC uses the canonical platform candidate helper; matches display_name, target-project `count_members.username` and Auth email; returns only `user_id, display_name`. UI uses direct `input` + 250ms debounce + stale-request guard and separate matched-empty/system-empty states.
+- **SECURITY:** Public wrapper is SECURITY INVOKER; private helper SECURITY DEFINER with empty search_path. authenticated EXECUTE=true; anon EXECUTE=false. No email/username returned to browser.
+- **DATABASE:** migration `20261230165728_countflow_g16a4_hotfix2_mission_team_candidate_search_v1` applied. No table/column schema changes and no RLS/table policies changed.
+- **GOLDEN QA:** PASS — `tests/QA_G16A4H2_team_modal_search_rollback.sql`; name/username/email search + real eligible add/remove lifecycle; BEGIN/ROLLBACK; QA sessions/locations/teams/members/active assignments all 0 afterward.
+- **LIVE SEARCH RPC:** name=1, username=1, email=1, non-match=0. authenticated allowed; anon denied.
+- **UNIT / SOURCE:** both workflows 389 PASS / 0 FAIL / 0 SKIP.
+- **CI QUALITY GATE:** run `52799290883` (run 1900) SUCCESS; Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
+- **CI COUNTER QUALITY:** run `52799290714` (run 1141) SUCCESS; Browser E2E 78 PASS / 0 FAIL / 6 SKIP.
+- **ACCEPTED MILESTONES:** M-01–M-10 preserved; M-11 added after source, SQL, E2E and CI PASS. Law 7 remains mandatory.
+- **DEFERRED:** G18 internal locations remains 🔴 OPEN and unimplemented. Team modal search moved to Closed. No obsolete items moved to «مُلغى» without evidence.
+- **SCOPE:** main only; D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Law 7 and Principle 11 preserved. No G16-B/G18/G17 implementation; no shelf-photo history or Storage objects deleted.
+- **REPORT:** `Reports/TASK_G16A4_HOTFIX2_REPORT.md`. **OWNER CLICK_OK:** PENDING — search-only checklist in §11.
+
 
 ---
 

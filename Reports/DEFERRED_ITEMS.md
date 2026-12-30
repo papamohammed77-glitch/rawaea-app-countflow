@@ -15,7 +15,7 @@
 | SUP-G3-RECOUNT | Supervisor recount ACL + false-shortage classification | G3 recorded a read-ACL gap for count_recount_tasks and a false shortage when an uncounted location was treated as zero; actual Supervisor JWT runtime was not verified in that report. | 🔴 | 2026-12-22 | OPEN — owner decision / revalidation required | Reports/admin_sections8/SUPERVISOR_STUDY_AND_PLAN.md §§1,4,9 |
 | QA-P3-RETAIN | QA_P3 fixture retention / cleanup | Card says not to delete this fixture before Owner CLICK_OK; retain until owner confirms cleanup is safe. | 🔴 | 2026-12-28 (inherited) | OPEN — retained pending Owner CLICK_OK | Card §7 |
 | G18-INTERNAL-LOCATIONS | Internal locations under a branch | Future scope: Admin UI to create store/warehouse/shelf/bin beneath a branch; Excel import; Counter bin/rack support; variance by bin. Owner explicitly says do not implement G18 in G16A4-HOTFIX-2. Re-evaluate scope/priority before starting. | 🔴 | 2026-12-30 | OPEN — deferred; implementation prohibited in current task | Owner task G16A4-HOTFIX-2 |
-| G16A4-TEAM-MODAL-SEARCH | Operations Today → Team modal counter smart search | Owner reports search shows no results; cause still UNKNOWN at Phase 0 and is being fixed in G16A4-HOTFIX-2. Close only after source/RPC diagnosis, live filter test, Golden QA rollback and both CI workflows PASS. | 🔴 | 2026-12-30 | IN PROGRESS — current task; close on verified PASS, otherwise retain OPEN with exact blocker | Owner task G16A4-HOTFIX-2; Countflow-supervisor.html: populateMissionTeamDialog |
+
 
 ## 🟡 Medium Priority (improvements postponed by decision)
 | id | title | reason | priority | since | status | reference |
@@ -53,6 +53,8 @@
 | G16A4-D-WAIVER | Restricted device queue waiver to platform Owner/Admin; Admin UI caller retained | 2026-12-29 | a541951d8ae0aad34a861f811173e278f51f0c81 |
 | G16A4-GOLDEN-QA | Executed rollback Golden QA; all 13 QA residual categories returned 0 | 2026-12-29 | 2b51de0b4235bd7110e286772f3841b0488116b9 |
 | G16A4-CI | Both Quality Gate and Counter Quality workflows green; both target E2E cases pass | 2026-12-29 | fb09fbf583b25960218bd667fa0d39e88c17b09d |
+| G16A4-TEAM-MODAL-SEARCH | Operations Today → Team modal platform-wide smart search by display name, project username and Auth email; 250ms debounce; privacy-safe result contract; add path preserves C2 | 2026-12-30 | e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705 |
+| G16A4-HOTFIX2-QA-CI | Search regression E2E + Unit/Source + rollback Golden QA + both CI workflows PASS | 2026-12-30 | e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705 |
 
 
 ## 🚫 مُلغى (Cancelled)

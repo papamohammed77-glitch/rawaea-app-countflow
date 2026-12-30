@@ -1,13 +1,21 @@
-## 0. G16A4-HOTFIX-2 — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
+## 0. G16A4-HOTFIX-2 — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-30)
 
-- **STARTED FROM MAIN:** 6535ca3d0ba517f5c648f0265bf8fe3e26c7a493. Baseline application/test HEAD: e059fbd037e2b48fca603d243fe3026e13db05be.
-- **PHASE 0:** Reports/ACCEPTED_MILESTONES.md added with Owner-confirmed M-01–M-10. Card §4 adds Law 7 + deferred re-evaluation rule. DEFERRED_ITEMS adds G18, G16A4-TEAM-MODAL-SEARCH and «مُلغى» section.
-- **PHASE 0 SCOPE:** Documentation only. No code or database change.
-- **OWNER CONFIRMATION:** M-01–M-10 visually/operationally accepted by Owner on 2026-12-30. The Owner's only remaining task defect is smart search in the Operations Today → Team modal.
-- **DIAGNOSIS:** NOT STARTED. Suspects (old project-scoped source, listener, empty candidate state, RLS) remain hypotheses until Phase 1 evidence.
-- **NEXT:** Inspect modal data source, event binding/debounce, main Team candidate source, RPC definition/signature/privileges and authenticated Supervisor result. Run accepted milestone regression tests before any code edit.
-- **SCOPE:** main only; no new table/column; no G16-B/G18/G17 implementation; preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6 and Principle 11.
-- **REPORT:** Reports/TASK_G16A4_HOTFIX2_REPORT.md (to be created/updated during closeout).
+- **CODE / TEST HEAD:** `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705` on main.
+- **PHASE 0 DOCS-FIRST:** `a57976e5d3e426964ab98988a983c570992ce990`; polish `24158015048db5e05e803be3a01f0e5740268213`. ACCEPTED_MILESTONES M-01–M-10, Law 7, deferred re-evaluation and G18/search rows were committed before code.
+- **CAUSE:** modal and main Team already consumed the same global D2 candidate RPC. Defect was the modal's local display-name-only filter and missing debounce; not project scope or RLS.
+- **FIX:** secure server RPC searches the candidate helper output by display_name, target-project username and auth.users.email; results expose user_id/display_name only. UI uses input event, 250ms debounce, stale-result guard and distinct empty states.
+- **MIGRATION:** `20261230165728_countflow_g16a4_hotfix2_mission_team_candidate_search_v1` applied. Public wrapper invoker; private helper definer; empty search_path; authenticated allowed, anon denied. No table/column/RLS change.
+- **DATABASE VERIFIED:** assigned Supervisor search name/username/email each returned 1, no-match returned 0. No private email/username in RPC result.
+- **GOLDEN QA:** `tests/QA_G16A4H2_team_modal_search_rollback.sql` PASS; search + add/remove lifecycle, snapshot/audit verified, transaction rolled back; QA sessions/locations/teams/members/active assignments = 0.
+- **UNIT / SOURCE:** both workflows 389 PASS / 0 FAIL / 0 SKIP.
+- **CI QUALITY GATE:** run 52799290883 SUCCESS; Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
+- **CI COUNTER QUALITY:** run 52799290714 SUCCESS; Browser E2E 78 PASS / 0 FAIL / 6 SKIP.
+- **ACCEPTED:** M-01–M-10 preserved; M-11 added to `Reports/ACCEPTED_MILESTONES.md` after automated regression PASS. Law 7 remains.
+- **DEFERRED:** G18 internal locations stays 🔴 OPEN / not implemented. Search bug closed in registry. Nothing moved to «مُلغى» without evidence.
+- **SCOPE:** main only; no new tables/columns; preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Law 7, Principle 11. No G16-B/G18/G17; no historic shelf photos/Storage deleted.
+- **MANUAL ACCEPTANCE:** Owner CLICK_OK for the new modal search remains PENDING; report §11 has search-only steps.
+- **REPORT:** `Reports/TASK_G16A4_HOTFIX2_REPORT.md`.
+
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 
