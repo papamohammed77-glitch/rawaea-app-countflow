@@ -1949,6 +1949,80 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
 });
 
 
+test("G16-B Phase 2 Supervisor mobile cards fit 390px viewport with 44px touch targets", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await expect(page.locator("#tab-today")).toBeVisible();
+
+  // Mobile collapses the secondary Today disclosure by default; open it to audit its operation cards.
+  const todayDetails = page.locator("#todayDetails");
+  if (!(await todayDetails.evaluate(element => (element as HTMLDetailsElement).open))) {
+    await todayDetails.locator(":scope > summary").click();
+  }
+  const todayOperationCard = page.locator("#todayOperations [data-open-session]").first();
+  await expect(todayOperationCard).toBeVisible();
+  await expect(page.locator("#todayPrimaryCard")).toBeVisible();
+
+  const auditNoHorizontalOverflow = async (label: string) => {
+    const metrics = await page.evaluate(() => ({
+      viewport: window.innerWidth,
+      document: document.documentElement.scrollWidth,
+      body: document.body.scrollWidth,
+      main: document.querySelector("main")?.scrollWidth || 0,
+    }));
+    expect(metrics.document, label + " document overflow").toBeLessThanOrEqual(metrics.viewport + 1);
+    expect(metrics.body, label + " body overflow").toBeLessThanOrEqual(metrics.viewport + 1);
+    expect(metrics.main, label + " main overflow").toBeLessThanOrEqual(metrics.viewport + 1);
+  };
+  const assertContained = async (locator: any, label: string) => {
+    const box = await locator.boundingBox();
+    expect(box, label + " should have a layout box").not.toBeNull();
+    expect(box!.x, label + " left edge").toBeGreaterThanOrEqual(-0.5);
+    expect(box!.x + box!.width, label + " right edge").toBeLessThanOrEqual(390.5);
+  };
+  const assertTouchTarget = async (locator: any, label: string) => {
+    const box = await locator.boundingBox();
+    expect(box, label + " should have a layout box").not.toBeNull();
+    expect(box!.height, label + " height").toBeGreaterThanOrEqual(44);
+    expect(box!.width, label + " width").toBeGreaterThanOrEqual(44);
+  };
+
+  await assertContained(todayOperationCard, "Today operation card");
+  await auditNoHorizontalOverflow("Today");
+  await page.locator('[data-tab="operations"]').click();
+  const operationsCard = page.locator("#operationsList [data-open-session]").first();
+  await expect(operationsCard).toBeVisible();
+  await assertContained(operationsCard, "Operations card");
+  await auditNoHorizontalOverflow("Operations");
+
+  await page.locator('[data-tab="team"]').click();
+  const teamMemberCard = page.locator("#membersList [data-assigned-member]").first();
+  await expect(teamMemberCard).toBeVisible();
+  await assertContained(teamMemberCard, "Team member card");
+  const teamPrimaryAction = teamMemberCard.locator("button.primary,button.danger").first();
+  await expect(teamPrimaryAction).toBeVisible();
+  await assertTouchTarget(teamPrimaryAction, "Team member primary action");
+  await assertTouchTarget(page.locator("#assignTask"), "Team assign action");
+  await auditNoHorizontalOverflow("Team");
+
+  await page.locator('[data-tab="kpis"]').click();
+  const kpiCards = page.locator("#kpiSummary .kpi-card");
+  await expect(kpiCards).toHaveCount(4);
+  await expect(kpiCards.first()).toBeVisible();
+  for (let index = 0; index < 4; index++) {
+    await assertContained(kpiCards.nth(index), "KPI card " + (index + 1));
+  }
+  await assertTouchTarget(page.locator("#refreshKpis"), "KPI refresh action");
+  await auditNoHorizontalOverflow("KPIs");
+});
+
 test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, and keeps presence-only UI", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
