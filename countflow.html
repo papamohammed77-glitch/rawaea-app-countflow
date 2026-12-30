@@ -248,8 +248,9 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
  <div class="scan-input-row counter-scan-field" data-scan-stage="branch"><label for="branchBarcodeInput">الفرع (الماركت/المخزن)</label>
   <div class="scan-input-wrap"><input id="branchBarcodeInput" type="text" placeholder="امسح باركود الفرع أو اكتب اسمه" autocomplete="off" inputmode="text" aria-label="الفرع (الماركت/المخزن)" aria-controls="branchSearchResults" aria-expanded="false"><button class="camera-toggle" id="branchCameraBtn" type="button" aria-label="فتح كاميرا الفرع" aria-controls="video" aria-expanded="false"><i class="fa-solid fa-camera" aria-hidden="true"></i></button><button class="primary" id="branchFindBtn" type="button">تحديد الفرع</button></div>
   <div id="branchSearchResults" class="counter-search-results hidden" role="group" aria-label="اقتراحات الفروع المسندة" aria-busy="false"></div><small id="branchSearchStatus" class="counter-search-status hidden" role="status" aria-live="polite"></small></div>
- <div class="scan-input-row counter-scan-field" data-scan-stage="shelf"><label for="shelfBarcodeInput">الرف</label>
-  <div class="scan-input-wrap"><input id="shelfBarcodeInput" type="text" placeholder="امسح باركود الرف" autocomplete="off" inputmode="text" aria-label="الرف" disabled><button class="camera-toggle" id="shelfCameraBtn" type="button" aria-label="فتح كاميرا الرف" aria-controls="video" aria-expanded="false" disabled><i class="fa-solid fa-camera" aria-hidden="true"></i></button><button class="primary" id="shelfFindBtn" type="button" disabled>تحديد الرف</button></div></div>
+ <div class="scan-input-row counter-scan-field" data-scan-stage="shelf"><label for="shelfBarcodeInput">الرف / الرف التخزيني / الخانة</label>
+  <div class="scan-input-wrap"><input id="shelfBarcodeInput" type="text" placeholder="امسح باركود الرف أو الخانة" autocomplete="off" inputmode="text" aria-label="الرف أو الخانة" disabled><button class="camera-toggle" id="shelfCameraBtn" type="button" aria-label="فتح كاميرا الرف أو الخانة" aria-controls="video" aria-expanded="false" disabled><i class="fa-solid fa-camera" aria-hidden="true"></i></button><button class="primary" id="shelfFindBtn" type="button" disabled>تحديد الموقع</button></div>
+  <div class="field counter-location-picker"><label for="shelfLocationSelect">أو اختر موقع العد من القائمة</label><select id="shelfLocationSelect" disabled><option value="">اختر الفرع أولاً لعرض الرفوف والخانات</option></select></div></div>
  <div class="scan-input-row counter-scan-field" data-scan-stage="item"><label for="itemBarcodeInput">الصنف</label>
   <div class="scan-input-wrap"><input id="itemBarcodeInput" type="text" placeholder="امسح باركود الصنف أو اكتب اسمه" autocomplete="off" inputmode="text" aria-label="الصنف" aria-controls="itemSearchResults" aria-expanded="false" disabled><button class="camera-toggle" id="itemCameraBtn" type="button" aria-label="فتح كاميرا الصنف" aria-controls="video" aria-expanded="false" disabled><i class="fa-solid fa-camera" aria-hidden="true"></i></button><button class="primary" id="itemFindBtn" type="button" disabled>تأكيد الصنف</button></div>
   <div id="itemSearchResults" class="counter-search-results hidden" role="group" aria-label="نتائج البحث عن الأصناف" aria-busy="false"></div><small id="itemSearchStatus" class="counter-search-status hidden" role="status" aria-live="polite"></small>
@@ -601,7 +602,7 @@ function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermissio
  if($('recountTasksDisclosure'))$('recountTasksDisclosure').classList.toggle('hidden',document.querySelector('#counterBottomNav button[data-tab="count"]')?.classList.contains('active')!==true);
  $('saveBtn').disabled=!allowed;
  const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused;
- ['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
+ ['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
  updateCounterFastScanUI();updateCounterScanSequenceUI();
  const beforeStart=session?.status==='planned';
  // Planned operations keep every navigation destination available, but all count-entry controls remain locked.
@@ -616,8 +617,8 @@ function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermissio
 }
 async function persistCounterDraft(paused=localPaused){
  if(!counterStateKey()){renderCounterStatus();return}
- const file=$('evidenceFile')?.files?.[0]||null;
- await counterStatePut({
+ const file=$('evidenceFile')?.files?.[0]||null,previousState=await counterStateGet().catch(()=>null);
+ await counterStatePut({...previousState,
   paused:!!paused,fast_mode:!!fastMode,product:product?JSON.parse(JSON.stringify(product)):null,
   scanned_product_code:scannedProductCode,product_location_id:productLocationId,
   location_id:$('location')?.value||null,site_location_id:selectedCounterSiteId||$('counterSite')?.value||null,
@@ -1285,6 +1286,7 @@ function updateCounterScanSequenceUI(){
  const branch=$('branchBarcodeInput'),shelfInput=$('shelfBarcodeInput'),item=$('itemBarcodeInput');
  if(branch)branch.disabled=blocked||state!==0;
  if(shelfInput)shelfInput.disabled=blocked||state!==1;
+ const shelfSelect=$('shelfLocationSelect');if(shelfSelect)shelfSelect.disabled=blocked||state!==1;
  if(item)item.disabled=blocked||state!==2;
  for(const [id,disabled] of [['branchFindBtn',blocked||state!==0],['branchCameraBtn',blocked||state!==0],['shelfFindBtn',blocked||state!==1],['shelfCameraBtn',blocked||state!==1],['itemFindBtn',blocked||state!==2],['itemCameraBtn',blocked||state!==2]]){const node=$(id);if(node)node.disabled=disabled}
  for(const [id,index] of [['branchBarcodeInput',0],['shelfBarcodeInput',1],['itemBarcodeInput',2]]){
@@ -1311,6 +1313,12 @@ function renderCounterShelves(preferredId=null){
  $('location').value=selected?.id||'';activeCounterShelfId=selected?.id||null;
  if(selected)$('shelfBarcodeInput').value=selected.code||selected.name||'';
  else if(!rawShelfBarcode)$('shelfBarcodeInput').value='';
+ const select=$('shelfLocationSelect');
+ if(select){
+  const pathLabel=row=>{const path=[],byId=new Map((allLocations||[]).map(item=>[item.id,item]));let current=row,seen=new Set();while(current&&!seen.has(current.id)&&path.length<24){seen.add(current.id);path.unshift([current.code,current.name].filter(Boolean).join(' · ')||'موقع');current=byId.get(current.parent_id)}return path.join(' › ')};
+  select.innerHTML='<option value="">اختر رفاً أو خانة</option>'+options.map(row=>'<option value="'+esc(row.id)+'">'+esc(pathLabel(row))+' · '+esc(row.location_type==='bin'?'خانة':row.location_type==='rack'?'رف تخزيني':row.location_type==='shelf'?'رف':row.location_type)+'</option>').join('');
+  select.value=selected?.id||'';
+ }
  return options;
 }
 function renderCounterSites(preferredSiteId=null,preferredShelfId=null){
@@ -1340,12 +1348,32 @@ async function chooseCounterSite(siteId,{silent=false}={}){
  updateCounterScanSequenceUI();renderLocationNavigation();await persistCounterDraft();if(!silent)toast('تم تحديد الموقع: '+site.name);return true;
 }
 
+async function cacheCounterLocations(scope){
+ const previous=await counterStateGet().catch(()=>null);
+ await counterStatePut({...previous,location_cache:{project_id:project.id,session_id:session.id,member_id:member.id,device_id:deviceId,
+  all_locations:!!scope?.all_locations,locations:JSON.parse(JSON.stringify(locations)),allLocations:JSON.parse(JSON.stringify(allLocations)),
+  selected_site_id:selectedCounterSiteId||null,selected_location_id:$('location')?.value||null,cached_at:new Date().toISOString()}});
+}
+function restoreCachedCounterLocations(cache){
+ if(!cache||cache.project_id!==project?.id||cache.session_id!==session?.id||cache.member_id!==member?.id||cache.device_id!==deviceId
+  ||!Array.isArray(cache.locations)||!Array.isArray(cache.allLocations))return false;
+ locations=cache.locations.filter(row=>row&&typeof row.id==='string');
+ allLocations=cache.allLocations.filter(row=>row&&typeof row.id==='string');
+ $('assignmentHint').textContent='تعذر الاتصال؛ استُعيدت شجرة المواقع التي سبق التحقق من إسنادها على هذا الجهاز. سيظل اعتماد القيود خاضعاً لتحقق الخادم عند المزامنة.';
+ renderCounterSites(cache.selected_site_id||null,cache.selected_location_id||null);updateCounterScanSequenceUI();renderLocationNavigation();return true;
+}
 async function loadLocations(){
  locations=[];allLocations=[];counterSites=[];selectedCounterSiteId=null;activeCounterShelfId=null;$('counterSite').value='';$('location').value='';
  if(!session||!member){$('assignmentHint').textContent='لا توجد عملية جرد مسندة إلى حسابك.';renderLocationNavigation();return false}
+ const savedState=await counterStateGet().catch(()=>null),cachedLocationTree=savedState?.location_cache||null;
  const {data:scope,error:scopeErr}=await sb.rpc('count_get_assignment_scope',{p_session_id:session.id});
- if(scopeErr||scope?.has_assignments!==true||(!scope.all_locations&&!(scope.location_ids||[]).length)){
-  console.warn('Counter assignment scope denied or unavailable',scopeErr||scope);$('assignmentHint').textContent='لا يوجد إسناد نشط مثبت لك في هذه العملية. تواصل مع المشرف.';$('saveBtn').disabled=true;renderLocationNavigation();return false;
+ if(scopeErr){
+  const transient=!navigator.onLine||/network|fetch|timeout|503|502|failed to fetch/i.test(String(scopeErr.message||scopeErr));
+  if(transient&&restoreCachedCounterLocations(cachedLocationTree))return true;
+  console.warn('Counter assignment scope denied or unavailable',scopeErr);$('assignmentHint').textContent='تعذر التحقق من إسناد المواقع. لا يمكن فتح العد حتى استعادة الاتصال والتحقق من النطاق.';$('saveBtn').disabled=true;renderLocationNavigation();return false;
+ }
+ if(scope?.has_assignments!==true||(!scope.all_locations&&!(scope.location_ids||[]).length)){
+  console.warn('Counter assignment scope denied or unavailable',scope);$('assignmentHint').textContent='لا يوجد إسناد نشط مثبت لك في هذه العملية. تواصل مع المشرف.';$('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
  let assigned=[];
  if(scope.all_locations){for(let offset=0;offset<20000;offset+=1000){
@@ -1397,6 +1425,7 @@ async function loadLocations(){
  if(ancestorFrontier.length){toast('تعذر التحقق من اكتمال مسار الموقع. أوقفنا الحفظ.',true);$('saveBtn').disabled=true;return false}
  locations=[...byId.values()].filter(row=>assignedLocationIds.has(row.id));
  allLocations=[...byId.values()];
+ await cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
  $('assignmentHint').textContent=scope.all_locations?'تم إسناد العملية إليك على مستوى جميع مواقعها.':'تظهر لك المواقع المسندة إليك فقط؛ بقية مواقع المشروع غير متاحة في هذا التطبيق.';
  const saved=productLocationId||$('location').value;
  renderCounterSites(null,saved||null);
@@ -2686,6 +2715,7 @@ const bindCounterBarcodeField=(inputId,stage,searchField)=>{
  });
 };
 bindCounterBarcodeField('branchBarcodeInput',0,'branch');bindCounterBarcodeField('shelfBarcodeInput',1,null);bindCounterBarcodeField('itemBarcodeInput',2,'item');
+$('shelfLocationSelect').addEventListener('change',()=>{const locationId=$('shelfLocationSelect').value;if(locationId)applyCounterLocation(locationId).catch(error=>{console.warn('Counter shelf/bin selection failed',error);toast('تعذر تحديد موقع العد.',true)});});
 const bindCounterSearchResults=(boxId,stage)=>{
  const box=$(boxId);
  box.addEventListener('click',event=>{const button=event.target.closest('[data-product-search-id]');if(button)selectCounterSearchProduct(button.dataset.productSearchId).catch(error=>{console.warn('Counter smart search selection failed',error);toast('تعذر اختيار النتيجة.',true)})});
