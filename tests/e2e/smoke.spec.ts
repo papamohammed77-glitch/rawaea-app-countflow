@@ -2091,14 +2091,14 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
   await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#operationMonitorSummary .cf-skeleton-card")).toHaveCount(3);
   await expect(page.locator("#supervisorVarianceTable .cf-skeleton-card")).toHaveCount(3);
-  await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(3);
+  await expect(page.locator("#operationMonitorSummary > .kpi-card")).toHaveCount(3);
 
   await page.evaluate(()=>{(window as any).__g16b2PullState.failKpi=true;});
   await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#supervisorInlineRetry-operations")).toBeVisible();
   await page.locator('[data-supervisor-retry="operations"]').click();
   await expect(page.locator("#supervisorInlineRetry-operations")).toBeHidden();
-  await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(3);
+  await expect(page.locator("#operationMonitorSummary > .kpi-card")).toHaveCount(3);
 
   await page.evaluate(()=>{(window as any).__g16b2PullState.delayKpi=true;});
   await page.locator('[data-tab="kpis"]').click();
