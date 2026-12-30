@@ -2,6 +2,7 @@ CREATE OR REPLACE FUNCTION public.count_operation_live_variance(p_session_id uui
  RETURNS TABLE(product_id uuid, barcode text, product_name text, image_url text, unit_name text, expected numeric, counted_total numeric, counted_by_location jsonb, variance numeric, locations_count integer, is_duplicate boolean, unit_cost numeric, total_cost numeric, notes text)
  LANGUAGE plpgsql
  STABLE
+ SECURITY INVOKER
  SET search_path TO ''
 AS $function$
 DECLARE

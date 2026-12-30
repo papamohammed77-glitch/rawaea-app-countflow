@@ -7075,6 +7075,7 @@ test("G18 Supervisor location ledger exposes per-location expected, counted and 
  const supervisor=read("Countflow-supervisor.html");
  const migration=read("database/migrations/20261230220000_countflow_g18_per_location_variance_v1.sql");
  assert.match(migration,/SECURITY INVOKER/);
+ assert.match(migration,/CREATE OR REPLACE FUNCTION public\.count_operation_live_variance/);
  assert.match(migration,/expected_scoped[\s\S]*GROUP BY b\.product_id,b\.location_id/);
  assert.match(migration,/'expected_quantity',x\.expected_quantity/);
  assert.match(migration,/'counted_quantity',coalesce\(x\.counted_quantity,0\)/);
