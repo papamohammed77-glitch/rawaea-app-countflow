@@ -6967,7 +6967,7 @@ test("G16-B Phase 3 Supervisor uses one reusable accessible bottom sheet for mis
  assert.match(source,/supervisorSheetFocusable\(\)/);
  assert.match(source,/supervisorSheetHandle.*addEventListener\('touchstart'/);
  assert.match(source,/supervisorSheetHandle.*addEventListener\('touchend'/);
- assert.match(source,/panel\.classList\.add\('is-expanded'\)/);
+ assert.match(source,/\$\('supervisorSheetPanel'\)\.classList\.add\('is-expanded'\)/);
  assert.match(source,/panel\.classList\.remove\('is-expanded'\)/);
  assert.match(source,/supervisorSheetBackdrop.*onclick=closeSupervisorSheet/);
  assert.match(source,/if\(closingView==='entryDetailModal'\)/);
