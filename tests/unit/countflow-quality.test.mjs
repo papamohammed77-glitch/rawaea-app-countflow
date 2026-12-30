@@ -5579,6 +5579,33 @@ test("Supervisor product variance drill-down keeps product images and location t
  assert.ok(source.includes("غير نهائي — توجد مواقع لم يكتمل عدها"));
 });
 
+test("G16-B Phase 1 Supervisor primary navigation is a four-item accessible safe-area bottom bar",()=>{
+ const source=read("Countflow-supervisor.html");
+ const start=source.indexOf('<nav id="supervisorBottomNav"');
+ const end=source.indexOf('</nav>',start);
+ assert.ok(start>=0&&end>start,"Supervisor bottom navigation must exist after the tab panels.");
+ const nav=source.slice(start,end+6);
+ for(const [tab,id,label] of [
+  ["today","tabBtn-today","اليوم"],
+  ["operations","tabBtn-operations","العمليات"],
+  ["team","tabBtn-team","الفريق"],
+  ["kpis","tabBtn-kpis","مؤشرات الأداء"]
+ ]){
+  assert.match(nav,new RegExp('data-tab="'+tab+'"'));
+  assert.match(nav,new RegExp('id="'+id+'"'));
+  assert.match(nav,new RegExp('aria-controls="tab-'+tab+'"'));
+  assert.ok(nav.includes('aria-label="'+label+'"')||nav.includes('<span>'+label+'</span>'));
+ }
+ assert.match(nav,/role="tablist"/);
+ assert.match(nav,/aria-orientation="horizontal"/);
+ assert.match(source,/\.supervisor-bottom-nav button\{[\s\S]*?min-width:44px;min-height:56px/);
+ assert.match(source,/safe-area-inset-bottom/);
+ assert.match(source,/\.supervisor-bottom-nav button:focus-visible/);
+ assert.match(source,/function activateSupervisorTab\(button,moveFocus=false\)/);
+ assert.match(source,/supervisorTablist\.addEventListener\('keydown'/);
+ assert.doesNotMatch(source,/<div class="tabs nav-tabs" role="tablist"/);
+});
+
 test("Supervisor task workspaces separate monitoring, team exceptions and performance while preserving source paths", () => {
   const supervisor = read("Countflow-supervisor.html");
   const todayStart = supervisor.indexOf('<div id="tab-today"');
@@ -5589,8 +5616,10 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.ok(todayStart >= 0 && operationsStart > todayStart && teamStart > operationsStart && kpisStart > teamStart && detailStart > kpisStart);
 
   const appStart = supervisor.indexOf('<section id="app"');
-  const navStart = supervisor.indexOf('<div class="tabs nav-tabs"');
-  const projectContext = supervisor.slice(appStart, navStart);
+  const navStart = supervisor.indexOf('<nav id="supervisorBottomNav"');
+  const projectContext = supervisor.slice(appStart, todayStart);
+  assert.ok(navStart > kpisStart && navStart < detailStart,
+    "Primary navigation must follow the tab workspaces and stay inside the Supervisor app.");
   const today = supervisor.slice(todayStart, operationsStart);
   const operations = supervisor.slice(operationsStart, teamStart);
   const team = supervisor.slice(teamStart, kpisStart);
