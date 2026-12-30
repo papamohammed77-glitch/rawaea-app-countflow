@@ -2123,8 +2123,13 @@ test("G16-B Phase 5 Supervisor dark theme, focus, reduced motion, RTL and touch 
   expect(theme.mutedContrast).toBeGreaterThanOrEqual(4.5);
   expect(theme.transition).toBe("0s");
 
-  await page.locator("#tabBtn-kpis").focus();
-  await page.keyboard.press("Tab");
+  await page.evaluate(()=>{ if(document.activeElement instanceof HTMLElement)document.activeElement.blur(); });
+  let reachedKpiRefresh=false;
+  for(let index=0;index<12;index++){
+    await page.keyboard.press("Tab");
+    if(await page.evaluate(()=>document.activeElement?.id==="refreshKpis")){reachedKpiRefresh=true;break;}
+  }
+  expect(reachedKpiRefresh).toBe(true);
   const focus=await page.evaluate(()=>{
     const active=document.activeElement as HTMLElement;
     const style=getComputedStyle(active);
