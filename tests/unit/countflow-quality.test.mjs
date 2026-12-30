@@ -6979,6 +6979,9 @@ test("G16-B Phase 4 Supervisor renders loading skeletons, retries and pull refre
  assert.match(source,/aria-busy/);
  assert.match(source,/touch\.clientY-start\.y<72/);
  assert.match(source,/refreshCockpitAuthoritatively\(\)/);
+ assert.ok(source.includes("renderSupervisorInlineRetry('operations','تعذر تحميل ملخص متابعة العملية"));
+ assert.ok(source.includes("renderSupervisorInlineRetry('operations','تعذر تحميل سجل الفروقات"));
+ assert.ok(source.includes("if(!quiet&&!host.hasAttribute('aria-busy'))"));
 });
 
 test("G16-B Phase 5 Supervisor supports dark tokens, visible focus, reduced motion, logical RTL and 44px targets",()=>{

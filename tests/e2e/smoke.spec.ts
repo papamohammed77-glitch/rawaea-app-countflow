@@ -2034,7 +2034,7 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
   await expect(page.locator("#login")).toBeHidden();
   await page.evaluate(() => {
     const db=(window as any).__countflowMockDb,original=db.rpc.bind(db);
-    const state={rosterReads:0,delayFirst:true,failNext:false};
+    const state={rosterReads:0,delayFirst:true,failNext:false,kpiReads:0,delayKpi:false,failKpi:false};
     (window as any).__g16b2PullState=state;
     db.rpc=async(name:string,args:any)=>{
       if(name==="count_mission_team_active_roster"){
@@ -2042,12 +2042,18 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
         if(state.delayFirst){state.delayFirst=false;await new Promise(resolve=>setTimeout(resolve,450));}
         if(state.failNext){state.failNext=false;return {data:null,error:{message:"QA_G16B2_FORCED_ROSTER_FAILURE"}};}
       }
+      if(name==="count_session_kpis"){
+        state.kpiReads++;
+        if(state.delayKpi)await new Promise(resolve=>setTimeout(resolve,450));
+        if(state.failKpi){state.failKpi=false;return {data:null,error:{message:"QA_G16B2_FORCED_KPI_FAILURE"}};}
+      }
       return original(name,args);
     };
   });
 
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#membersList .cf-skeleton-card")).toHaveCount(2);
+  await expect(page.locator("#teamPulse .cf-skeleton-card")).toHaveCount(2);
   await expect(page.locator("#membersList [data-assigned-member]").first()).toBeVisible();
   await expect(page.locator("#teamLastRefresh")).toContainText("آخر تحديث:");
 
@@ -2072,6 +2078,25 @@ test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work 
   });
   await expect.poll(()=>page.evaluate(()=> (window as any).__g16b2PullState.rosterReads)).toBeGreaterThan(readsBefore);
   await expect(page.locator("#teamLastRefresh")).toContainText("آخر تحديث:");
+
+  await page.evaluate(()=>{(window as any).__g16b2PullState.delayKpi=true;});
+  await page.locator('[data-tab="operations"]').click();
+  await expect(page.locator("#operationMonitorSummary .cf-skeleton-card")).toHaveCount(3);
+  await expect(page.locator("#supervisorVarianceTable .cf-skeleton-card")).toHaveCount(3);
+  await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(3);
+
+  await page.evaluate(()=>{(window as any).__g16b2PullState.failKpi=true;});
+  await page.locator('[data-tab="operations"]').click();
+  await expect(page.locator("#supervisorInlineRetry-operations")).toBeVisible();
+  await page.locator('[data-supervisor-retry="operations"]').click();
+  await expect(page.locator("#supervisorInlineRetry-operations")).toBeHidden();
+  await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(3);
+
+  await page.evaluate(()=>{(window as any).__g16b2PullState.delayKpi=true;});
+  await page.locator('[data-tab="kpis"]').click();
+  await expect(page.locator("#kpiSummary .cf-skeleton-card")).toHaveCount(4);
+  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(4);
+  await expect(page.locator("#kpiLastRefresh")).toContainText("آخر تحديث:");
 });
 
 test("G16-B Phase 5 Supervisor dark theme, focus, reduced motion, RTL and touch targets", async ({ page }) => {

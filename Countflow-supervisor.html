@@ -864,6 +864,7 @@ async function loadOperationMonitorSummary(){
   console.warn('[CountFlow Supervisor] operation monitor summary failed',error);
   box.innerHTML='<div class="heat-empty">تعذر تحميل ملخص متابعة العملية. تحقق من الاتصال والصلاحية ثم أعد المحاولة.</div>';
   if(updated)updated.textContent='تعذر التحديث';
+  renderSupervisorInlineRetry('operations','تعذر تحميل ملخص متابعة العملية. أعد المحاولة.');
  }
 }
 let supervisorVariancePage=0,supervisorVarianceRequest=0,supervisorVariancePollTimer=null,supervisorVarianceSearchTimer=null;
@@ -911,7 +912,7 @@ async function loadSupervisorVarianceLedger(quiet=false){
  const request=++supervisorVarianceRequest,sessionId=session.id,projectId=project.id;
  const status=$('supervisorVarianceStatus')?.value||'all';
  const search=String($('supervisorVarianceSearch')?.value||'').trim().slice(0,80);
- if(!quiet)host.innerHTML='<div class="heat-empty">جار تحميل سجل الفروقات…</div>';
+ if(!quiet&&!host.hasAttribute('aria-busy'))host.innerHTML='<div class="heat-empty">جار تحميل سجل الفروقات…</div>';
  try{
   const {data,error}=await sb.rpc('count_operation_live_variance',{
    p_session_id:sessionId,p_branch_id:null,p_shelf_id:null,p_status:status,
@@ -943,6 +944,7 @@ async function loadSupervisorVarianceLedger(quiet=false){
   host.innerHTML='<div class="heat-empty">تعذر تحميل سجل الفروقات. تحقق من اتصال العملية وصلاحية القراءة ثم أعد المحاولة.</div>';
   $('supervisorVariancePrev').disabled=true;$('supervisorVarianceNext').disabled=true;
   if(meta)meta.textContent='تعذر تحديث السجل';
+  renderSupervisorInlineRetry('operations','تعذر تحميل سجل الفروقات. أعد المحاولة.');
   if(!quiet)toast('تعذر تحميل سجل العد والفروقات.',true);
  }
 }
