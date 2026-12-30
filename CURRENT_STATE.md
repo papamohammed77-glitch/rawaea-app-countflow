@@ -1,13 +1,14 @@
-## 0. G16-B — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
+## 0. G16-B — IN PROGRESS · PARTIAL IMPLEMENTATION / CI FAIL (2026-12-30)
 
-- **STARTED FROM:** latest main/docs HEAD `9743a1a9e36c6935641730c0d623a681774223f7`; verified app/test baseline `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705`.
-- **PHASE 0 DOCS COMMIT PENDING:** add Law 8 competitive quality standard + `ACCEPTED_MILESTONES.md` quality baseline. No code or DB changes yet.
-- **DESIGN:** Owner-approved Option A mobile-first minimal. Requested `Reports/CONSULT_MOBILE_DEVICE_REVIEW.md` is absent from current main; use available Supervisor UX study/rebuild plan as historical evidence and the explicit Option A task brief as the current owner decision.
-- **BASELINE RATINGS:** Functional 4/5; visual 2/5; competitive rank 2/5. Detailed evidence and target gaps are recorded in `Reports/ACCEPTED_MILESTONES.md`.
-- **REGRESSION GATE:** M-01→M-11 must pass before first code edit and again after every phase that can touch their behavior. Stop on a failure.
-- **SCOPE:** Supervisor app + tests/docs only. No Admin, Counter, Items, Clients, P1, D-01–D-04. No new tables/schema; no G17/G18. Preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Law 7 and Principle 11.
-- **NEXT:** Commit documentation-only Phase 0; then run M-01–M-11 regression baseline. Implementation has not started.
-- **REPORT:** `Reports/TASK_G16B_SUPERVISOR_MOBILE_REPORT.md`.
+- **AUDIT MAIN BEFORE STATE SYNC:** d44a227fce7babea45d19de899ea6557f06fed7e (recovery report commit); audited main position at task start: 0cd61770fd73715abe1ec676ef6f75338d87a856.
+- **VERIFIED APP / TEST HEAD:** 280ebfbf8407e16871e2e5470d707680f04ab0f0, exactly 9 commits after 9743a1a9e36c6935641730c0d623a681774223f7.
+- **PHASE STATUS:** 0 DONE; 1–3 PARTIAL; 4 NOT_STARTED; 5 PARTIAL; 6 PARTIAL; 7 NOT_STARTED; 8 PARTIAL. Bottom navigation, mobile cards, and shared bottom sheets already exist; do not rebuild them.
+- **CI:** Quality Gate run 52815249077 FAIL; Counter Quality run 52815248999 FAIL. Unit/Source in each: 389 PASS / 2 FAIL / 391 total. Browser E2E steps were skipped, so M-01→M-11 are not fully re-certified on this HEAD.
+- **MILESTONES:** ACCEPTED_MILESTONES remains M-01→M-11; no M-12+. DEFERRED_ITEMS has no G16-B delta. Keep accepted behaviors protected.
+- **QA / DATABASE:** Read-only Staging audit found zero QA_G16B_ marker rows in CountFlow tables. No G16-B schema/migration/data writes occurred.
+- **DESIGN / SCORES:** Owner-approved Option A; starting ratings remain functional 4/5, visual 2/5, competitive 2/5. No after-score or competitive review has been proven.
+- **RECOMMENDATION:** FIX_PARTIAL, not rollback. Continue from 280ebfbf; only close proven gaps, then re-run both CI suites and E2E before proceeding to remaining phases.
+- **REPORT:** Reports/G16B_RECOVERY_DIAGNOSIS.md.
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 

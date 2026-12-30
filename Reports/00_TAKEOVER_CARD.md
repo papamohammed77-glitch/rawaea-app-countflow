@@ -2,17 +2,20 @@
 **Version:** 4.2 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16-B — IN PROGRESS · PHASE 0 DOCS-FIRST (2026-12-30)
+## 0. G16-B — IN PROGRESS · PARTIAL IMPLEMENTATION / CI FAIL (2026-12-30)
 
-- **LAST LVE:** G16A4-HOTFIX-2 — PASS; this task is the authorized next Supervisor-only visual/product redesign (Option A).
-- **STARTED FROM MAIN:** latest actual main/docs HEAD `9743a1a9e36c6935641730c0d623a681774223f7`; latest verified Supervisor app/test HEAD `e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705`.
-- **PHASE 0:** G16-B quality standard (Law 8) and baseline ratings recorded in `Reports/ACCEPTED_MILESTONES.md` before code changes. No app, tests, schema or DB changed in Phase 0.
-- **DESIGN BASELINE:** Owner-confirmed Option A. The requested `Reports/CONSULT_MOBILE_DEVICE_REVIEW.md` is not present in the current main tree; older Supervisor UX studies are available and are the fallback reference. No content is being attributed to the missing file.
-- **QUALITY BASELINE:** Functional 4/5; visual 2/5; competitive rank 2/5. See `Reports/ACCEPTED_MILESTONES.md` for evidence and gaps.
-- **ACCEPTED MILESTONES:** M-01 through M-11 are protected. Run their regression tests before touching app behavior; after edits run them again. Fail → stop and report.
-- **SCOPE:** `Countflow-supervisor.html` + its tests and docs only. No Admin/Counter/Items/Clients, no P1/D-01–D-04, no G17/G18. No new tables or schema changes. Preserve D1–D5, D-RLS, D-EmptyState, D1/D2/D3, Law 6, Principle 11 and Law 7.
-- **NEXT:** Run M-01–M-11 regression baseline before any code edit. Implement mobile bottom navigation, responsive cards, accessible sheets, loading/feedback, pull-to-refresh, dark mode, RTL and minimalist density in tested phases.
-- **REPORT:** `Reports/TASK_G16B_SUPERVISOR_MOBILE_REPORT.md` will contain before/after scores, evidence, QA, CI and Owner CLICK_OK checklist.
+- **LAST LVE:** G16A4-HOTFIX-2 remains the last green verified task. G16-B recovery diagnosis recommends FIX_PARTIAL; no rollback authorized or performed.
+- **AUDIT POSITION:** main at audit start = 0cd61770fd73715abe1ec676ef6f75338d87a856 (the v3.1 takeover-report commit). The recovery report was committed as d44a227fce7babea45d19de899ea6557f06fed7e; this state synchronization follows it.
+- **APP / TEST HEAD:** 280ebfbf8407e16871e2e5470d707680f04ab0f0. Exactly 9 commits after baseline 9743a1a9e36c6935641730c0d623a681774223f7; the tenth commit to main was documentation-only (0cd61770).
+- **G16-B PHASES:** Phase 0 docs-first DONE; phases 1–3 and 5–6 PARTIAL; phase 4 and 7 NOT_STARTED; phase 8 PARTIAL. Do not rebuild the implemented bottom navigation, mobile cards, or shared sheets.
+- **QUALITY BASELINE:** functional 4/5; visual 2/5; competitive rank 2/5. Post-change ratings and competitive review are not verified.
+- **CI AT APP/TEST HEAD:** Quality Gate 52815249077 FAIL; Counter Quality 52815248999 FAIL. Both report 389/391 Unit/Source PASS, 2 FAIL; browser E2E skipped. Two source-contract tests need re-alignment to the current sheet DOM before a green run can establish acceptance.
+- **ACCEPTED MILESTONES:** M-01 through M-11 remain protected. Their full regression is NOT re-certified at 280ebfbf because both workflows failed and browser E2E did not run. No M-12+ added.
+- **QA / DB:** Staging was read-only; no QA_G16B_ rows found in CountFlow tables. No migration, schema, or data change in the nine commits or this audit.
+- **DESIGN BASELINE:** Owner-confirmed Option A. No content is attributed to missing CONSULT_MOBILE_DEVICE_REVIEW.md.
+- **SCOPE:** Supervisor app + related tests/docs only. No Admin/Counter/Items/Clients; no P1/D-01–D-04; no G17/G18; no new tables/schema. Preserve D1–D5, D-RLS, D-EmptyState, Law 6, Law 7, Law 8 and Principle 11.
+- **NEXT:** Resume from app/test HEAD 280ebfbf. Close only the proven test/verification gaps under the next authorized implementation task; then run both full CI workflows and E2E, complete the unstarted phases, and obtain device/Owner acceptance.
+- **REPORT:** Reports/G16B_RECOVERY_DIAGNOSIS.md — commit d44a227fce7babea45d19de899ea6557f06fed7e. Recommendation: FIX_PARTIAL; no rollback.
 
 ---
 
