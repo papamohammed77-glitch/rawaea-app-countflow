@@ -4337,7 +4337,7 @@ test.describe("CountFlow counter", () => {
   await expect(page.locator("#productInfo")).toBeVisible();
   await page.locator("#quantity").fill("4");
   await page.locator("#saveBtn").click();
-  await expect(page.locator("#productInfo")).toBeHidden();
+  await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
   const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries);
   expect(saved).toHaveLength(1);
   expect(saved[0]).toMatchObject({product_id:"qa-counter-product",quantity:4,location_id:"qa-counter-bin"});

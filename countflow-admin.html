@@ -6116,7 +6116,7 @@ async function openClientLocations(clientId,options={}){
    const internalLocationTypes=new Set(['site','store','warehouse','floor','department','zone','aisle','rack','shelf','bin']);
    const locationTypeAliases={'موقع':'site','متجر':'store','مخزن':'warehouse','مستودع':'warehouse','دور':'floor','قسم':'department','منطقة':'zone','ممر':'aisle','رف':'shelf','رف تخزين':'rack','خانة':'bin','صندوق':'bin'};
    const normalizeImportValue=value=>String(value??'').normalize('NFKC').trim();
-   const normalizeImportType=value=>{const raw=normalizeImportValue(value).toLocaleLowerCase('ar');return locationTypeAliases[raw]||raw.replace(/[\\s-]+/g,'_')};
+   const normalizeImportType=value=>{const raw=normalizeImportValue(value).toLocaleLowerCase('ar');return locationTypeAliases[raw]||raw.replace(/[\s-]+/g,'_')};
    let locationImportRows=[],locationImportOrdered=[];
    const depthOf=x=>{let depth=0,current=x,guard=0;while(current?.parent_id&&guard++<12){depth++;current=locations.find(y=>y.id===current.parent_id);}return depth;};
    const renderParents=()=>{
@@ -6146,7 +6146,7 @@ async function openClientLocations(clientId,options={}){
      editId.value=row.id;type.value=row.location_type;renderParents();type.disabled=true;parent.value=row.parent_id||'';parent.disabled=true;code.value=row.code;code.disabled=true;name.value=row.name;name.disabled=false;save.disabled=false;save.textContent='حفظ الاسم';cancel.hidden=false;if(feedback?.isConnected)feedback.textContent='تحرير اسم السجل المحدد. لن تتغير هويته أو ارتباطاته التاريخية.';name.focus();
     });
    };
-   const importHeaderKey=value=>{const key=normalizeImportValue(value).toLocaleLowerCase('ar').replace(/[\\s_-]+/g,'');const aliases={code:'code',الكود:'code',رمز:'code',barcode:'code',name:'name',الاسم:'name',type:'type',النوع:'type',parentcode:'parent_code',parent:'parent_code',parentlocationcode:'parent_code',كودالأب:'parent_code',كودالموقعالأب:'parent_code',كودالاب:'parent_code'};return aliases[key]||null};
+   const importHeaderKey=value=>{const key=normalizeImportValue(value).toLocaleLowerCase('ar').replace(/[\s_-]+/g,'');const aliases={code:'code',الكود:'code',رمز:'code',barcode:'code',name:'name',الاسم:'name',type:'type',النوع:'type',parentcode:'parent_code',parent:'parent_code',parentlocationcode:'parent_code',كودالأب:'parent_code',كودالموقعالأب:'parent_code',كودالاب:'parent_code'};return aliases[key]||null};
    const renderImportPreview=()=>{
     const errors=locationImportRows.filter(row=>row.error);
     locationImportPreviewHost.innerHTML=locationImportRows.length?'<table><thead><tr><th>السطر</th><th>Code</th><th>Name</th><th>Type</th><th>Parent Code</th><th>التحقق</th></tr></thead><tbody>'+locationImportRows.slice(0,300).map(row=>'<tr><td>'+row.sourceRow+'</td><td dir="ltr">'+esc(row.code)+'</td><td>'+esc(row.name)+'</td><td>'+esc(locationTypeName(row.type))+'</td><td dir="ltr">'+esc(row.parentCode)+'</td><td>'+esc(row.error||'جاهز')+'</td></tr>').join('')+'</tbody></table>'+(locationImportRows.length>300?'<p class="hint">تُعرض أول 300 صف؛ شمل التحقق كامل الملف.</p>':''):'';
@@ -6162,7 +6162,7 @@ async function openClientLocations(clientId,options={}){
      if(!projectId)throw new Error('أنشئ الفرع الرئيسي أولاً حتى تتوفر مساحة العميل.');
      if(file.size>10*1024*1024)throw new Error('الحد الأقصى لحجم الملف 10MB. قسّم الملف إلى أجزاء أصغر.');
      let rawRows=[];
-     if(/\\.csv$/i.test(file.name)||file.type==='text/csv'){
+     if(/\.csv$/i.test(file.name)||file.type==='text/csv'){
       if(!window.Papa?.parse)throw new Error('قارئ CSV غير متاح حالياً.');
       const parsed=window.Papa.parse(await file.text(),{header:true,skipEmptyLines:'greedy',dynamicTyping:false,transformHeader:value=>String(value||'').trim()});
       if(parsed.errors?.length)throw new Error('تعذر قراءة CSV: '+parsed.errors[0].message);rawRows=parsed.data||[];

@@ -1425,13 +1425,15 @@ async function loadLocations(){
  if(ancestorFrontier.length){toast('تعذر التحقق من اكتمال مسار الموقع. أوقفنا الحفظ.',true);$('saveBtn').disabled=true;return false}
  locations=[...byId.values()].filter(row=>assignedLocationIds.has(row.id));
  allLocations=[...byId.values()];
- await cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
  $('assignmentHint').textContent=scope.all_locations?'تم إسناد العملية إليك على مستوى جميع مواقعها.':'تظهر لك المواقع المسندة إليك فقط؛ بقية مواقع المشروع غير متاحة في هذا التطبيق.';
  const saved=productLocationId||$('location').value;
  renderCounterSites(null,saved||null);
  if(saved&&!locations.some(x=>x.id===saved)){$('location').value='';$('locationScanState').textContent='الرف المحفوظ في المسودة لم يعد ضمن نطاق إسنادك؛ اختر رفاً مسنداً قبل الحفظ.'}
  else if(saved&&counterIsDescendantOf(saved,$('counterSite').value)){$('location').value=saved;activeCounterShelfId=saved;}
- renderLocationNavigation();return true;
+ renderLocationNavigation();
+ // UI can proceed immediately; keep the existing IndexedDB store write off the scan critical path.
+ cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
+ return true;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 const PRODUCT_IMAGE_FALLBACK='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="80"%3E%3Crect width="100%25" height="100%25" rx="12" fill="%23edf2f4"/%3E%3C/svg%3E';
