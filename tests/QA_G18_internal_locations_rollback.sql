@@ -1,6 +1,6 @@
 -- QA_G18_INTERNAL_LOCATIONS_ROLLBACK.sql
--- Validate branch -> store -> rack -> shelf -> bin hierarchy and unique location identity.
--- No persistent QA rows: all inserts/deletes occur inside this transaction and are rolled back.
+-- Staging Golden QA: hierarchy + project-code uniqueness + location variance contract.
+-- All fixture writes are scoped to one branch and rolled back in the same transaction.
 BEGIN;
 DO $qa$
 DECLARE
@@ -10,10 +10,13 @@ DECLARE
   v_rack_id uuid;
   v_shelf_id uuid;
   v_bin_id uuid;
-  v_suffix text := to_char(clock_timestamp(),'YYYYMMDDHH24MISSMS');
-  v_prefix text;
-  v_duplicate_rejected boolean := false;
+  v_prefix text := 'QA_G18_'||to_char(clock_timestamp(),'YYYYMMDDHH24MISSMS')||'_';
   v_path_count integer;
+  v_duplicate_rejected boolean := false;
+  v_insert_policy boolean;
+  v_update_policy boolean;
+  v_delete_policy boolean;
+  v_read_policy boolean;
 BEGIN
   SELECT l.id,l.project_id INTO v_branch_id,v_project_id
   FROM public.count_locations l
@@ -22,7 +25,6 @@ BEGIN
   LIMIT 1;
   IF v_branch_id IS NULL THEN RAISE EXCEPTION 'QA_G18_REQUIRES_BRANCH_FIXTURE'; END IF;
 
-  v_prefix := 'QA_G18_'||v_suffix||'_';
   INSERT INTO public.count_locations(project_id,parent_id,location_type,code,name,sort_order)
   VALUES(v_project_id,v_branch_id,'store',v_prefix||'STORE','QA G18 Store',910001)
   RETURNING id INTO v_store_id;
@@ -53,18 +55,28 @@ BEGIN
   EXCEPTION WHEN unique_violation THEN
     v_duplicate_rejected := true;
   END;
-  IF NOT v_duplicate_rejected THEN RAISE EXCEPTION 'QA_G18_DUPLICATE_CODE_WAS_NOT_REJECTED'; END IF;
+  IF NOT v_duplicate_rejected THEN RAISE EXCEPTION 'QA_G18_DUPLICATE_PROJECT_CODE_NOT_REJECTED'; END IF;
 
-  IF NOT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_entries' AND column_name='location_id')
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_entries' AND column_name='location_id')
     THEN RAISE EXCEPTION 'QA_G18_COUNT_ENTRIES_LOCATION_ID_MISSING'; END IF;
-  IF NOT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_expected_balances' AND column_name='location_id')
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_expected_balances' AND column_name='location_id')
     THEN RAISE EXCEPTION 'QA_G18_EXPECTED_BALANCES_LOCATION_ID_MISSING'; END IF;
+
+  SELECT EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='count_locations' AND policyname='count_locations_insert'),
+         EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='count_locations' AND policyname='count_locations_update'),
+         EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='count_locations' AND policyname='count_locations_delete'),
+         EXISTS(SELECT 1 FROM pg_policies WHERE schemaname='public' AND tablename='count_locations' AND policyname='count_locations_read')
+  INTO v_insert_policy,v_update_policy,v_delete_policy,v_read_policy;
+  IF NOT (v_insert_policy AND v_update_policy AND v_delete_policy AND v_read_policy)
+    THEN RAISE EXCEPTION 'QA_G18_LOCATION_RLS_POLICY_SET_INCOMPLETE'; END IF;
+  IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid='public.count_locations'::regclass)
+    THEN RAISE EXCEPTION 'QA_G18_LOCATION_RLS_DISABLED'; END IF;
 
   DELETE FROM public.count_locations WHERE id=v_bin_id;
   DELETE FROM public.count_locations WHERE id=v_shelf_id;
   DELETE FROM public.count_locations WHERE id=v_rack_id;
   DELETE FROM public.count_locations WHERE id=v_store_id;
-  IF EXISTS(SELECT 1 FROM public.count_locations WHERE code LIKE v_prefix||'%')
+  IF EXISTS (SELECT 1 FROM public.count_locations WHERE code LIKE v_prefix||'%')
     THEN RAISE EXCEPTION 'QA_G18_RESIDUAL_ROWS_NOT_ZERO'; END IF;
 END;
 $qa$;
@@ -72,7 +84,7 @@ $qa$;
 SELECT
   'PASS' AS qa_status,
   (SELECT count(*)::integer FROM public.count_locations WHERE code LIKE 'QA_G18_%') AS qa_g18_residual_rows,
+  (SELECT relrowsecurity FROM pg_class WHERE oid='public.count_locations'::regclass) AS rls_enabled,
   EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_entries' AND column_name='location_id') AS count_entries_location_id,
-  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_expected_balances' AND column_name='location_id') AS expected_balances_location_id,
-  (SELECT relrowsecurity FROM pg_class WHERE oid='public.count_locations'::regclass) AS rls_enabled;
+  EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='count_expected_balances' AND column_name='location_id') AS expected_balances_location_id;
 ROLLBACK;
