@@ -62,6 +62,115 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 @media(min-width:601px){
  .supervisor-bottom-nav{width:min(720px,calc(100vw - 32px));border-radius:18px}
 }
+
+/* G16-B Phase 2 — mobile-first card hierarchy and progressive disclosure. */
+.supervisor-disclosure{border:1px solid var(--line);border-radius:20px;background:var(--surface,#fff);padding:0;overflow:hidden}
+.supervisor-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:14px 16px;cursor:pointer;list-style:none;font-weight:800}
+.supervisor-disclosure>summary::-webkit-details-marker{display:none}
+.supervisor-disclosure>summary::after{content:"⌄";font-size:20px;color:var(--muted);transition:transform .18s}
+.supervisor-disclosure[open]>summary::after{transform:rotate(180deg)}
+.supervisor-disclosure>summary:focus-visible{outline:3px solid #60a5fa;outline-offset:-3px}
+.supervisor-disclosure .disclosure-content{padding:0 12px 12px;display:grid;gap:12px}
+.today-primary-card{display:grid;gap:16px;padding:20px}
+.today-primary-title{margin:4px 0;font-size:clamp(20px,4vw,28px);font-weight:900;line-height:1.3}
+.today-progress-card{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft,#f8fafc)}
+.today-activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.today-activity-stat{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft,#f8fafc)}
+.today-activity-stat small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+.today-activity-stat strong{display:block;margin-top:4px;font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
+.today-primary-actions{justify-content:space-between}
+.today-details,.operation-monitor-disclosure,.team-diagnostics,.kpi-diagnostics{margin-bottom:14px}
+.today-details .disclosure-content,.team-diagnostics .disclosure-content,.kpi-diagnostics .disclosure-content{padding-top:12px}
+.team-section{display:grid;gap:12px}
+.team-section h3{margin:0;font-size:17px}
+.team-assignment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.team-assignment-form .field{margin:0;min-width:0}
+.team-assignment-form button{min-height:48px}
+#membersList{display:grid;gap:8px}
+#membersList>.panel{margin:0;border-radius:16px;box-shadow:none}
+.diagnostic-section{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft,#f8fafc)}
+.diagnostic-section h3{margin:0 0 8px}
+.unknown-count-diagnostics{padding:14px;border:1px solid var(--line);border-radius:16px}
+.kpi-primary-section{padding:18px}
+.kpi-primary-section .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.kpi-primary-section .kpi-card{min-height:108px;display:flex;flex-direction:column;justify-content:space-between;padding:15px;border-radius:16px;background:var(--surface-soft,#f8fafc)}
+.kpi-primary-section .kpi-card strong{font-size:clamp(22px,4vw,30px);font-variant-numeric:tabular-nums}
+.kpi-primary-section .kpi-card:first-child{border-inline-start:3px solid var(--teal)}
+.operation-monitor-disclosure{background:var(--surface,#fff)}
+.operation-monitor-disclosure>summary{gap:10px}
+.operation-monitor-disclosure .panel{margin:0;border:0;box-shadow:none;padding:0 14px 14px}
+.operation-monitor-disclosure .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.operation-monitor-disclosure .kpi-card{border-radius:14px;padding:12px}
+.operation-monitor-disclosure .monitor-diagnostics{margin-top:10px;border-top:1px solid var(--line)}
+.operation-monitor-disclosure .monitor-diagnostics>summary{padding:12px 4px}
+.operations-list-panel{margin-top:14px}
+@media(max-width:700px){
+ .today-primary-card{padding:15px;border-radius:20px}
+ .today-primary-title{font-size:21px}
+ .today-details,.operation-monitor-disclosure,.team-diagnostics,.kpi-diagnostics{border-radius:18px}
+ .team-assignment-form{grid-template-columns:1fr}
+ .team-assignment-form button{width:100%}
+ .operation-monitor-disclosure .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .operations-list-panel .heat-toolbar{display:grid;grid-template-columns:1fr}
+ .operations-list-panel .heat-toolbar input,.operations-list-panel .heat-toolbar select{width:100%;min-width:0}
+}
+@media(min-width:701px){
+ .team-assignment-form{grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto}
+}
+
+/* G16-B Phase 2 — responsive cards and disclosure layers. */
+:root{--surface:#fff;--surface-soft:#f8fafc}
+.supervisor-disclosure{border:1px solid var(--line);border-radius:20px;background:var(--surface);padding:0;overflow:hidden}
+.supervisor-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:14px 16px;cursor:pointer;list-style:none;font-weight:800}
+.supervisor-disclosure>summary::-webkit-details-marker{display:none}
+.supervisor-disclosure>summary::after{content:"⌄";font-size:20px;color:var(--muted);transition:transform .18s}
+.supervisor-disclosure[open]>summary::after{transform:rotate(180deg)}
+.supervisor-disclosure>summary:focus-visible{outline:3px solid #60a5fa;outline-offset:-3px}
+.supervisor-disclosure .disclosure-content{padding:0 12px 12px;display:grid;gap:12px}
+.today-primary-card{display:grid;gap:16px;padding:20px}
+.today-primary-title{margin:4px 0;font-size:clamp(20px,4vw,28px);font-weight:900;line-height:1.3}
+.today-progress-card{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft)}
+.today-activity-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.today-activity-stat{padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-soft)}
+.today-activity-stat small{display:block;color:var(--muted);font-size:11px;font-weight:700}
+.today-activity-stat strong{display:block;margin-top:4px;font-size:23px;font-weight:900;font-variant-numeric:tabular-nums}
+.today-primary-actions{justify-content:space-between}
+.today-details,.operation-monitor-disclosure,.team-diagnostics,.kpi-diagnostics{margin-bottom:14px}
+.today-details .disclosure-content,.team-diagnostics .disclosure-content,.kpi-diagnostics .disclosure-content{padding-top:12px}
+.team-section{display:grid;gap:12px}
+.team-section h3{margin:0;font-size:17px}
+.team-assignment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:10px;padding-top:12px;border-top:1px solid var(--line)}
+.team-assignment-form .field{margin:0;min-width:0}
+.team-assignment-form button{min-height:48px}
+#membersList{display:grid;gap:8px}
+#membersList>.panel{margin:0;border-radius:16px;box-shadow:none}
+.diagnostic-section{padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--surface-soft)}
+.diagnostic-section h3{margin:0 0 8px}
+.unknown-count-diagnostics{padding:14px;border:1px solid var(--line);border-radius:16px}
+.kpi-primary-section{padding:18px}
+.kpi-primary-section .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.kpi-primary-section .kpi-card{min-height:108px;display:flex;flex-direction:column;justify-content:space-between;padding:15px;border-radius:16px;background:var(--surface-soft)}
+.kpi-primary-section .kpi-card strong{font-size:clamp(22px,4vw,30px);font-variant-numeric:tabular-nums}
+.kpi-primary-section .kpi-card:first-child{border-inline-start:3px solid var(--teal)}
+.operation-monitor-disclosure{background:var(--surface)}
+.operation-monitor-disclosure>summary{gap:10px}
+.operation-monitor-disclosure .panel{margin:0;border:0;box-shadow:none;padding:0 14px 14px}
+.operation-monitor-disclosure .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.operation-monitor-disclosure .kpi-card{border-radius:14px;padding:12px}
+.operation-monitor-disclosure .monitor-diagnostics{margin-top:10px;border-top:1px solid var(--line)}
+.operation-monitor-disclosure .monitor-diagnostics>summary{padding:12px 4px}
+.operations-list-panel{margin-top:14px}
+@media(max-width:700px){
+ .today-primary-card{padding:15px;border-radius:20px}
+ .today-primary-title{font-size:21px}
+ .today-details,.operation-monitor-disclosure,.team-diagnostics,.kpi-diagnostics{border-radius:18px}
+ .team-assignment-form{grid-template-columns:1fr}
+ .team-assignment-form button{width:100%}
+ .operation-monitor-disclosure .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .operations-list-panel .heat-toolbar{display:grid;grid-template-columns:1fr}
+ .operations-list-panel .heat-toolbar input,.operations-list-panel .heat-toolbar select{width:100%;min-width:0}
+}
+@media(min-width:701px){.team-assignment-form{grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto}}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
@@ -73,22 +182,36 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 
 <div id="tab-today" role="tabpanel" aria-labelledby="tabBtn-today" tabindex="0">
  <div id="supervisorNoMembership" class="panel hidden" role="status" aria-live="polite"><p>لا توجد عمليات مسندة إليك حاليًا. ستظهر مهامك هنا عند إسنادها إليك.</p></div>
- <div class="panel"><div class="row"><b class="grow">العملية المحددة</b><span class="pill" id="selectedOperationStatus">لا توجد عملية</span></div><div id="selectedOperationSummary" class="muted mini">لا توجد عملية محددة.</div></div>
- <div class="panel"><div class="row"><b class="grow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> عمليات اليوم والجارية</b><span class="pill" id="todayCount">0</span><button class="soft" id="refreshToday" type="button">تحديث اليوم</button></div><div id="todayOperations" class="op-grid"><div class="heat-empty">لا توجد عمليات اليوم أو عمليات جارية.</div></div></div>
- <div class="panel"><div class="row"><b class="grow">تقدم العملية</b><strong id="progressText">0 / 0</strong></div><div class="bar"><i id="progressBar" style="width:0%"></i></div><small class="muted" id="progressHint"></small></div>
- <div class="panel" id="heatmapPanel">
-  <div class="row"><b class="grow"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> تغطية المواقع</b><span class="pill" id="heatmapSummary">بانتظار الجلسة</span><button class="soft" id="refreshHeatmap" type="button">تحديث</button></div>
-  <div class="heat-toolbar"><input id="heatmapSearch" placeholder="بحث عن موقع"><select id="heatmapFilter" aria-label="حالة تغطية المواقع"><option value="all">كل الحالات</option><option value="complete">مكتمل</option><option value="in_progress">قيد التنفيذ</option><option value="not_started">لم يبدأ</option><option value="unexpected">أصناف غير متوقعة</option><option value="no_baseline">بلا رصيد دفتري</option></select><button class="soft hidden" id="heatmapClear" type="button">إلغاء التصفية</button></div>
-  <div id="heatmapGrid" class="heatmap-grid"><div class="heat-empty">لا توجد بيانات تغطية.</div></div>
- </div>
+ <section class="panel today-primary-card" id="todayPrimaryCard" aria-labelledby="selectedOperationHeading">
+  <div class="row"><div class="grow"><small class="muted">العملية المحددة</small><h2 id="selectedOperationHeading" class="today-primary-title">العملية الحالية</h2></div><span class="pill" id="selectedOperationStatus">لا توجد عملية</span></div>
+  <div id="selectedOperationSummary" class="muted mini">لا توجد عملية محددة.</div>
+  <div class="today-progress-card"><div class="row"><b class="grow">تقدم الجرد</b><strong id="progressText">0 / 0</strong></div><div class="bar"><i id="progressBar" style="width:0%"></i></div><small class="muted" id="progressHint"></small></div>
+  <div class="today-activity-grid" aria-label="آخر نشاط">
+   <div class="today-activity-stat"><small>عمليات اليوم</small><strong id="todayActivityEvents">0</strong></div>
+   <div class="today-activity-stat"><small>آخر دقيقة</small><strong id="todayActivityMinute">0</strong></div>
+  </div>
+  <div class="row today-primary-actions"><span class="muted mini" id="todayLastRefresh">تظهر البيانات حسب آخر تحديث</span><button class="primary" id="todayDetailsOpen" type="button" aria-controls="todayDetails" aria-expanded="true">عرض التفاصيل</button></div>
+ </section>
+ <details id="todayDetails" class="supervisor-disclosure today-details" data-mobile-collapse open>
+  <summary><span>العمليات والتغطية</span><small class="muted">قائمة العمليات وخريطة الإنجاز</small></summary>
+  <div class="disclosure-content">
+   <section class="panel"><div class="row"><b class="grow"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i> عمليات اليوم والجارية</b><span class="pill" id="todayCount">0</span><button class="soft" id="refreshToday" type="button">تحديث اليوم</button></div><div id="todayOperations" class="op-grid"><div class="heat-empty">لا توجد عمليات اليوم أو عمليات جارية.</div></div></section>
+   <section class="panel" id="heatmapPanel">
+    <div class="row"><b class="grow"><i class="fa-solid fa-map-location-dot" aria-hidden="true"></i> تغطية المواقع</b><span class="pill" id="heatmapSummary">بانتظار الجلسة</span><button class="soft" id="refreshHeatmap" type="button">تحديث</button></div>
+    <div class="heat-toolbar"><input id="heatmapSearch" placeholder="بحث عن موقع"><select id="heatmapFilter" aria-label="حالة تغطية المواقع"><option value="all">كل الحالات</option><option value="complete">مكتمل</option><option value="in_progress">قيد التنفيذ</option><option value="not_started">لم يبدأ</option><option value="unexpected">أصناف غير متوقعة</option><option value="no_baseline">بلا رصيد دفتري</option></select><button class="soft hidden" id="heatmapClear" type="button">إلغاء التصفية</button></div>
+    <div id="heatmapGrid" class="heatmap-grid"><div class="heat-empty">لا توجد بيانات تغطية.</div></div>
+   </section>
+  </div>
+ </details>
 </div>
 <div id="tab-operations" class="hidden" role="tabpanel" aria-labelledby="tabBtn-operations" tabindex="0">
- <section class="panel" id="operationMonitorPanel" aria-live="polite">
-  <div class="row"><div class="grow"><b>متابعة العملية المحددة</b><small class="muted" style="display:block">التغطية، نشاط العدّ، الحضور، المزامنة والتنبيهات في لوحة واحدة.</small></div><small id="operationMonitorUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshOperationMonitor" type="button">تحديث</button></div>
-  <div class="row" style="margin:8px 0"><b id="operationMonitorName" class="grow">لم يتم تحديد عملية</b><span id="operationMonitorStatus" class="pill">لا توجد عملية</span></div>
-  <div id="operationMonitorMeta" class="muted mini" style="margin-bottom:10px"></div>
-  <div id="operationMonitorSummary" class="kpi-grid"><div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div></div>
- </section>
+ <details id="operationMonitorDisclosure" class="supervisor-disclosure operation-monitor-disclosure">
+  <summary><span>متابعة العملية المحددة</span><small class="muted">3 مؤشرات أساسية · مزامنة وتشخيصات عند الطلب</small></summary>
+  <section class="panel" id="operationMonitorPanel" aria-live="polite">
+   <div class="row"><div class="grow"><b id="operationMonitorName">لم يتم تحديد عملية</b><small id="operationMonitorMeta" class="muted" style="display:block"></small></div><span id="operationMonitorStatus" class="pill">لا توجد عملية</span><small id="operationMonitorUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshOperationMonitor" type="button">تحديث</button></div>
+   <div id="operationMonitorSummary" class="kpi-grid"><div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div></div>
+  </section>
+ </details>
  <section class="panel" id="supervisorVarianceLedgerPanel" aria-live="polite">
   <div class="row"><div class="grow"><b>سجل العد والفروقات</b><small class="muted" style="display:block">عرض مباشر للقراءة فقط — مقيّد بالعملية المحددة وصلاحيات المشرف.</small></div><span id="supervisorVarianceCount" class="pill">0</span><small id="supervisorVarianceUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshSupervisorVariance" type="button">تحديث السجل</button></div>
   <div class="heat-toolbar" style="margin-top:10px">
@@ -98,28 +221,50 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
   <div id="supervisorVarianceTable" class="scroll" aria-live="polite"><div class="heat-empty">اختر عملية لعرض سجل العد والفروقات.</div></div>
   <div class="row" style="justify-content:space-between;margin-top:10px"><small id="supervisorVariancePageInfo" class="muted">—</small><div class="row"><button class="soft" id="supervisorVariancePrev" type="button" disabled>السابق</button><button class="soft" id="supervisorVarianceNext" type="button" disabled>التالي</button></div></div>
  </section>
- <div class="panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></div>
+ <section class="panel operations-list-panel"><div class="row"><b class="grow">العمليات</b><span class="pill" id="operationCount">0</span></div><div class="heat-toolbar"><input id="operationSearch" type="search" placeholder="بحث باسم العملية أو الكود أو الموقع"><select id="operationStatusFilter" aria-label="حالة العملية"><option value="all">كل الحالات</option><option value="planned">مخططة</option><option value="active">قيد التنفيذ</option><option value="paused">متوقفة مؤقتاً</option><option value="review">قيد المراجعة</option><option value="completed">مكتملة</option><option value="cancelled">ملغاة</option></select></div><div id="operationsList" class="op-grid"><div class="heat-empty">لا توجد عمليات.</div></div></section>
 </div>
 <div id="tab-team" class="hidden" role="tabpanel" aria-labelledby="tabBtn-team" tabindex="0">
- <div class="panel"><div class="row"><b class="grow">الإسنادات النشطة</b><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div><div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div></div>
- <div class="panel"><div class="row"><b class="grow">التاريخ</b><span class="muted mini">إسنادات سابقة أو مكتملة أو مُزالة — للرجوع فقط</span></div><div id="teamHistoryList" class="muted mini">لا توجد عملية محددة.</div></div>
- <div class="split">
-  <div class="panel"><h3>إسناد عضو</h3><div class="field"><label>المندوب</label><select id="assignMember"></select></div><div class="field"><label>الموقع / الرف</label><select id="assignLocation" disabled></select><small id="assignLocationScopeHint" class="muted">اختر عملية لعرض المواقع ضمن نطاقها.</small></div><button class="primary" id="assignTask" disabled>إسناد للعملية</button></div>
-  <div class="panel"><div class="row"><h3 class="grow">أعضاء التكليف</h3><span class="pill" id="membersListCount">0</span></div><div id="membersList"></div></div>
- </div>
- <div class="panel"><b>حضور الفريق</b><div id="teamPulse" class="scroll"></div></div>
-
-  <section id="unknownCountEntriesPanel" class="panel" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
+ <section class="panel team-section" data-team-section="assignment">
+  <div class="row"><div class="grow"><h3>الإسناد</h3><small class="muted">توزيع العدادات على نطاق العملية</small></div><span class="pill" id="teamSessionStatus">لا توجد عملية</span></div>
+  <div id="assignmentList" class="muted mini">لا توجد عملية محددة.</div>
+  <div class="team-assignment-form">
+   <div class="field"><label for="assignMember">العداد</label><select id="assignMember"></select></div>
+   <div class="field"><label for="assignLocation">الموقع / الرف</label><select id="assignLocation" disabled></select><small id="assignLocationScopeHint" class="muted">اختر عملية لعرض المواقع ضمن نطاقها.</small></div>
+   <button class="primary" id="assignTask" disabled>إسناد للعملية</button>
+  </div>
+ </section>
+ <section class="panel team-section" data-team-section="roster">
+  <div class="row"><div class="grow"><h3>فريق العملية</h3><small class="muted">الأعضاء النشطون وإجراءات التبديل والإزالة</small></div><span class="pill" id="membersListCount">0</span></div>
+  <div id="membersList"></div>
+ </section>
+ <section class="panel team-section" data-team-section="history">
+  <div class="row"><div class="grow"><h3>التاريخ</h3><small class="muted">إسنادات سابقة أو مكتملة أو مُزالة — للرجوع فقط</small></div></div>
+  <div id="teamHistoryList" class="muted mini">لا توجد عملية محددة.</div>
+ </section>
+ <details id="teamDiagnostics" class="supervisor-disclosure team-diagnostics">
+  <summary><span>التشخيصات والحضور</span><small class="muted">الحضور والسجلات غير المعروفة</small></summary>
+  <div class="disclosure-content">
+   <section class="diagnostic-section"><h3>حضور الفريق</h3><div id="teamPulse" class="scroll"></div></section>
+   <section id="unknownCountEntriesPanel" class="unknown-count-diagnostics" aria-labelledby="unknownCountEntriesTitle"><div class="row"><b class="grow" id="unknownCountEntriesTitle">باركودات غير معروفة</b><span id="unknownCountEntriesCount" class="pill">0</span></div><div id="unknownCountEntriesRows" aria-live="polite"><div class="muted">جارٍ تحميل السجلات…</div></div></section>
+  </div>
+ </details>
 </div>
 <div id="tab-kpis" class="hidden" role="tabpanel" aria-labelledby="tabBtn-kpis" tabindex="0">
- <div class="panel"><b>ملخص المشروع</b><div class="grid" style="margin-top:12px"><div class="stat"><small>أعضاء نشطون</small><b id="activeMembers">0</b></div><div class="stat"><small>أصناف المشروع</small><b id="productTotal">0</b></div><div class="stat"><small>مواقع المشروع</small><b id="locationTotal">0</b></div></div></div>
- <div class="panel"><div class="row"><b class="grow">مؤشرات العملية</b><button class="soft" id="refreshKpis" type="button">تحديث</button></div><div id="kpiSummary" class="kpi-grid"><div class="heat-empty">لا توجد عملية محددة.</div></div></div>
- <div class="panel"><div class="row"><b class="grow">نشاط العد</b><span class="pill" id="liveBadge">مزامنة دورية</span><button class="soft" id="refreshLive" type="button">تحديث النشاط</button></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><div class="stat"><small>عمليات اليوم</small><b id="liveToday">0</b></div><div class="stat"><small>آخر دقيقة</small><b id="liveMinute">0</b></div></div></div>
- <div class="panel"><b>أداء أعضاء الفريق</b><div id="memberKpiTable" class="scroll"><div class="heat-empty">لا توجد بيانات أداء.</div></div></div>
- <div class="panel"><div class="row"><b class="grow">آخر عمليات العد</b></div><div class="scroll"><table><thead><tr><th>الوقت</th><th>المندوب</th><th>الصنف</th><th>الموقع</th><th>الكمية</th><th>الوحدة</th><th>الحالة</th><th>الدليل</th></tr></thead><tbody id="liveRows"></tbody></table></div></div>
- <div class="panel"><div class="row"><b class="grow">التنبيهات</b></div><div id="alertsList" class="scroll muted">لا توجد تنبيهات.</div></div>
+ <section class="panel kpi-primary-section">
+  <div class="row"><div class="grow"><h3>مؤشرات العملية</h3><small class="muted">أربعة أرقام أساسية لاتخاذ القرار</small></div><button class="soft" id="refreshKpis" type="button">تحديث</button></div>
+  <div id="kpiSummary" class="kpi-grid"><div class="heat-empty">لا توجد عملية محددة.</div></div>
+ </section>
+ <details id="kpiDiagnostics" class="supervisor-disclosure kpi-diagnostics">
+  <summary><span>تفاصيل الأداء والنشاط</span><small class="muted">ملخص المشروع · أداء الأعضاء · سجل العد · التنبيهات</small></summary>
+  <div class="disclosure-content">
+   <section class="panel"><b>ملخص المشروع</b><div class="grid" style="margin-top:12px"><div class="stat"><small>أعضاء نشطون</small><b id="activeMembers">0</b></div><div class="stat"><small>أصناف المشروع</small><b id="productTotal">0</b></div><div class="stat"><small>مواقع المشروع</small><b id="locationTotal">0</b></div></div></section>
+   <section class="panel"><div class="row"><b class="grow">نشاط العد</b><span class="pill" id="liveBadge">مزامنة دورية</span><button class="soft" id="refreshLive" type="button">تحديث النشاط</button></div><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr));margin-top:10px"><div class="stat"><small>عمليات اليوم</small><b id="liveToday">0</b></div><div class="stat"><small>آخر دقيقة</small><b id="liveMinute">0</b></div></div></section>
+   <section class="panel"><b>أداء أعضاء الفريق</b><div id="memberKpiTable" class="scroll"><div class="heat-empty">لا توجد بيانات أداء.</div></div></section>
+   <section class="panel"><div class="row"><b class="grow">آخر عمليات العد</b></div><div class="scroll"><table><thead><tr><th>الوقت</th><th>المندوب</th><th>الصنف</th><th>الموقع</th><th>الكمية</th><th>الوحدة</th><th>الحالة</th><th>الدليل</th></tr></thead><tbody id="liveRows"></tbody></table></div></section>
+   <section class="panel"><div class="row"><b class="grow">التنبيهات</b></div><div id="alertsList" class="scroll muted">لا توجد تنبيهات.</div></section>
+  </div>
+ </details>
 </div>
-
 
 <nav id="supervisorBottomNav" class="tabs nav-tabs supervisor-bottom-nav" role="tablist" aria-label="التنقل الرئيسي لمشرف الجرد" aria-orientation="horizontal">
 <button class="active" id="tabBtn-today" data-tab="today" role="tab" aria-selected="true" aria-controls="tab-today" tabindex="0" aria-label="اليوم"><i class="fa-solid fa-calendar-day" aria-hidden="true"></i><span>اليوم</span></button>
@@ -408,15 +553,18 @@ async function loadOperationMonitorSummary(){
   const onlineMembers=kpi.online_members!==undefined&&kpi.online_members!==null?Number(kpi.online_members)||0:onlinePresence.size;
   const assignedMembers=Math.max(0,Number(kpi.active_members)||0);
   const stats=[
-   ['تغطية العملية',noImportedData?'لم يبدأ الجرد':coverage===null?'—':coverage.toFixed(1)+'%',noImportedData?'لا توجد أصناف/رصيد مستورد بعد — لم يبدأ الجرد':expected>0?counted.toLocaleString('ar-EG')+' / '+expected.toLocaleString('ar-EG')+' موضع':totalProducts>0?'تغطية الأصناف المسجلة دون رصيد دفتري':'لا يوجد رصيد مرجعي؛ لا يمكن حساب التغطية'],
+   ['تغطية الجرد',noImportedData?'لم يبدأ':coverage===null?'—':coverage.toFixed(1)+'%',noImportedData?'لا توجد بيانات مرجعية مستوردة':expected>0?counted.toLocaleString('ar-EG')+' / '+expected.toLocaleString('ar-EG')+' موضع':'تغطية الأصناف المسجلة'],
+   ['الفريق المتصل',onlineMembers.toLocaleString('ar-EG')+' / '+assignedMembers.toLocaleString('ar-EG'),'من أعضاء التكليف'],
+   ['تنبيهات مفتوحة',unresolved.length.toLocaleString('ar-EG'),highAlerts.toLocaleString('ar-EG')+' تنبيه حرج أو مرتفع']
+  ];
+  const diagnostics=[
    ['عمليات العدّ',Number(kpi.count_events||0).toLocaleString('ar-EG'),'إجمالي عمليات العدّ المسجلة'],
    ['نشاط آخر دقيقة',Number(kpi.events_last_minute||0).toLocaleString('ar-EG'),'عمليات عدّ حديثة'],
-   ['العدّادون المتصلون',onlineMembers.toLocaleString('ar-EG')+' / '+assignedMembers.toLocaleString('ar-EG'),'من أعضاء التكليف وفق KPI قاعدة البيانات'],
    ['عمليات تنتظر المزامنة',pendingTotal.toLocaleString('ar-EG'),pendingRows.length.toLocaleString('ar-EG')+' جهاز لديه طابور'],
-   ['أجهزة بلا تقرير مزامنة حديث',staleDeviceCount.toLocaleString('ar-EG'),activeDevices.length.toLocaleString('ar-EG')+' جهاز نشط مسجل'],
-   ['تنبيهات غير محلولة',unresolved.length.toLocaleString('ar-EG'),highAlerts.toLocaleString('ar-EG')+' تنبيه حرج أو مرتفع']
+   ['أجهزة بلا تقرير مزامنة حديث',staleDeviceCount.toLocaleString('ar-EG'),activeDevices.length.toLocaleString('ar-EG')+' جهاز نشط مسجل']
   ];
-  box.innerHTML=stats.map(item=>'<div class="kpi-card"><small class="muted">'+esc(item[0])+'</small><strong>'+esc(item[1])+'</strong><small class="muted">'+esc(item[2])+'</small></div>').join('');
+  box.innerHTML=stats.map(item=>'<div class="kpi-card"><small class="muted">'+esc(item[0])+'</small><strong>'+esc(item[1])+'</strong><small class="muted">'+esc(item[2])+'</small></div>').join('')
+   +'<details class="monitor-diagnostics"><summary>تفاصيل النشاط والمزامنة</summary><div class="kpi-grid">'+diagnostics.map(item=>'<div class="kpi-card"><small class="muted">'+esc(item[0])+'</small><strong>'+esc(item[1])+'</strong><small class="muted">'+esc(item[2])+'</small></div>').join('')+'</div></details>';
   if(updated)updated.textContent='آخر تحديث '+new Date().toLocaleTimeString('ar-EG');
  }catch(error){
   console.warn('[CountFlow Supervisor] operation monitor summary failed',error);
@@ -1126,7 +1274,7 @@ async function loadLive(){
  if(!session){
   const emptyMessage=(!project||!sessionRows.length)?'لا توجد عمليات متاحة في هذا المشروع حالياً.':'اختر عملية لعرض نشاط العد.';
   $('liveRows').innerHTML='<tr><td colspan="8">'+emptyMessage+'</td></tr>';
-  setText('liveToday','0');setText('liveMinute','0');setText('progressText','0 / —');setText('progressHint','لا توجد عملية محددة.');
+  setText('liveToday','0');setText('liveMinute','0');setText('todayActivityEvents','0');setText('todayActivityMinute','0');setText('progressText','0 / —');setText('progressHint','لا توجد عملية محددة.');
   const progressBar=$('progressBar');if(progressBar)progressBar.style.width='0%';
   heatmapData=null;renderHeatmap(null);return;
  }let entryQuery=sb.from('count_entries').select('id,quantity,unit,scan_code,counted_at,member_id,product_id,location_id').eq('project_id',project.id).eq('session_id',session.id);if(heatmapLocationFilter!==undefined)entryQuery=heatmapLocationFilter?entryQuery.eq('location_id',heatmapLocationFilter):entryQuery.is('location_id',null);const {data,error}=await entryQuery.order('counted_at',{ascending:false}).limit(150);if(error){console.warn('Supervisor entries load failed',error);toast('تعذر تحميل عمليات الجرد. حاول مرة أخرى.');return}const rows=data||[];const ids=[...new Set(rows.map(x=>x.product_id).filter(Boolean))],locIds=[...new Set(rows.map(x=>x.location_id).filter(Boolean))],entryIds=rows.map(x=>x.id);const liveMemberIds=[...new Set(rows.map(x=>x.member_id).filter(Boolean))];const [m,p,l,k,e]=await Promise.all([liveMemberIds.length?sb.from('count_members').select('id,display_name').eq('project_id',project.id).in('id',liveMemberIds):Promise.resolve({data:[]}),ids.length?sb.from('count_products').select('id,name,sku,image_url,base_unit,catalog_product_id').eq('project_id',project.id).in('id',ids):Promise.resolve({data:[]}),locIds.length?sb.from('count_locations').select('id,name').eq('project_id',project.id).in('id',locIds):Promise.resolve({data:[]}),sb.rpc('count_session_kpis',{p_session_id:session.id}),entryIds.length?sb.from('count_entry_images').select('entry_id,storage_path').eq('project_id',project.id).in('entry_id',entryIds):Promise.resolve({data:[]})]);if(k.error)console.warn('session kpis',k.error.message);const mm=Object.fromEntries((m.data||[]).map(x=>[x.id,x.display_name])),pp=Object.fromEntries((p.data||[]).map(x=>[x.id,x])),ll=Object.fromEntries((l.data||[]).map(x=>[x.id,x.name]));const paths=[...new Set((p.data||[]).filter(x=>{
@@ -1135,7 +1283,7 @@ async function loadLive(){
   const prefix=value.startsWith(projectPrefix)?projectPrefix:value.startsWith(catalogPrefix)?catalogPrefix:'';
   if(!prefix)return false;const filename=value.slice(prefix.length);
   return prefix===projectPrefix?/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(filename)&&/\.(jpg|jpeg|png)$/i.test(filename):/^[A-Za-z0-9][A-Za-z0-9._-]{0,180}$/.test(filename)&&/\.(jpg|jpeg|png)$/i.test(filename);
- }).map(x=>x.image_url))];let signed={};if(paths.length){const {data:urls}=await sb.storage.from('counting-product-images').createSignedUrls(paths,3600);for(const u of urls||[])signed[u.path]=u.signedUrl}const evPaths=[...new Set((e.data||[]).map(v=>v.storage_path))];let evSigned={};if(evPaths.length){const {data:urls}=await sb.storage.from('counting-evidence').createSignedUrls(evPaths,3600);for(const u of urls||[])evSigned[u.path]=u.signedUrl}const evByEntry={};for(const ev of e.data||[])(evByEntry[ev.entry_id]??=[]).push(ev);const imageFor=v=>!v?'':/^https:\/\//i.test(v)?v:(signed[v]||'');$('liveRows').innerHTML=rows.map(x=>{const prod=pp[x.product_id]||{},src=imageFor(prod.image_url),proof=evByEntry[x.id]||[],proofUrl=proof[0]?evSigned[proof[0].storage_path]:null;return '<tr data-entry-product="'+esc(x.product_id)+'" data-entry-name="'+esc(prod.name||x.scan_code||'صنف')+'" class="cf-entry-row" tabindex="0" role="button" aria-label="تفاصيل الصنف"> <td>'+new Date(x.counted_at).toLocaleTimeString('ar-EG')+'</td><td>'+esc(mm[x.member_id]||'—')+'</td><td><div style="display:flex;align-items:center;gap:8px">'+(src?'<img src="'+esc(src)+'" alt="'+esc(prod.name||'صنف')+'" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:#f3f6f8">':'<span style="width:42px;height:42px;display:inline-grid;place-items:center;background:#f3f6f8;border-radius:8px">📦</span>')+'<span>'+esc(prod.name||x.scan_code||'—')+'<br><small class="muted">'+esc(prod.sku||'')+'</small></span></div></td><td>'+esc(ll[x.location_id]||'—')+'</td><td><b>'+x.quantity+'</b></td><td>'+esc(x.unit||prod.base_unit||'')+'</td><td><span class="pill">مسجل</span></td><td>'+(proofUrl?'<a href="'+esc(proofUrl)+'" target="_blank" rel="noopener">عرض ('+proof.length+')</a>':'—')+'</td></tr>'}).join('')||'<tr><td colspan="8">لا توجد عمليات عد حتى الآن.</td></tr>';const v=k.data||{};sessionKpiData=v;setText('liveToday',v.events_today??0);setText('liveMinute',v.events_last_minute??0);const hasExpected=Number(v.expected_positions||0)>0,hasProducts=Number(v.total_products||0)>0,hasCountEvents=Number(v.count_events||0)>0,noImportedData=!hasExpected&&!hasProducts&&!hasCountEvents,done=hasExpected?Number(v.counted_positions||0):Number(v.counted_products||0),total=hasExpected?Number(v.expected_positions||0):Number(v.total_products||0);setText('progressText',done.toLocaleString('ar-EG')+' / '+(total>0?total.toLocaleString('ar-EG'):'—'));setText('progressHint',noImportedData?'لا توجد أصناف/رصيد مستورد بعد — لم يبدأ الجرد':hasExpected?'تقدم تغطية مواقع الأصناف ذات الأرصدة الدفترية':hasProducts?'تقدم تغطية الأصناف المسجلة دون رصيد دفتري':'توجد عمليات عد بلا خط أساس/أصناف مرجعية؛ التغطية غير قابلة للحساب.');const progressBar=$('progressBar');if(progressBar)progressBar.style.width=Math.min(100,total?done/total*100:0)+'%';if(activeSupervisorTab()==='today')await refreshHeatmapAuthoritatively()}
+ }).map(x=>x.image_url))];let signed={};if(paths.length){const {data:urls}=await sb.storage.from('counting-product-images').createSignedUrls(paths,3600);for(const u of urls||[])signed[u.path]=u.signedUrl}const evPaths=[...new Set((e.data||[]).map(v=>v.storage_path))];let evSigned={};if(evPaths.length){const {data:urls}=await sb.storage.from('counting-evidence').createSignedUrls(evPaths,3600);for(const u of urls||[])evSigned[u.path]=u.signedUrl}const evByEntry={};for(const ev of e.data||[])(evByEntry[ev.entry_id]??=[]).push(ev);const imageFor=v=>!v?'':/^https:\/\//i.test(v)?v:(signed[v]||'');$('liveRows').innerHTML=rows.map(x=>{const prod=pp[x.product_id]||{},src=imageFor(prod.image_url),proof=evByEntry[x.id]||[],proofUrl=proof[0]?evSigned[proof[0].storage_path]:null;return '<tr data-entry-product="'+esc(x.product_id)+'" data-entry-name="'+esc(prod.name||x.scan_code||'صنف')+'" class="cf-entry-row" tabindex="0" role="button" aria-label="تفاصيل الصنف"> <td>'+new Date(x.counted_at).toLocaleTimeString('ar-EG')+'</td><td>'+esc(mm[x.member_id]||'—')+'</td><td><div style="display:flex;align-items:center;gap:8px">'+(src?'<img src="'+esc(src)+'" alt="'+esc(prod.name||'صنف')+'" style="width:42px;height:42px;object-fit:contain;border-radius:8px;background:#f3f6f8">':'<span style="width:42px;height:42px;display:inline-grid;place-items:center;background:#f3f6f8;border-radius:8px">📦</span>')+'<span>'+esc(prod.name||x.scan_code||'—')+'<br><small class="muted">'+esc(prod.sku||'')+'</small></span></div></td><td>'+esc(ll[x.location_id]||'—')+'</td><td><b>'+x.quantity+'</b></td><td>'+esc(x.unit||prod.base_unit||'')+'</td><td><span class="pill">مسجل</span></td><td>'+(proofUrl?'<a href="'+esc(proofUrl)+'" target="_blank" rel="noopener">عرض ('+proof.length+')</a>':'—')+'</td></tr>'}).join('')||'<tr><td colspan="8">لا توجد عمليات عد حتى الآن.</td></tr>';const v=k.data||{};sessionKpiData=v;setText('liveToday',v.events_today??0);setText('liveMinute',v.events_last_minute??0);setText('todayActivityEvents',Number(v.events_today||0).toLocaleString('ar-EG'));setText('todayActivityMinute',Number(v.events_last_minute||0).toLocaleString('ar-EG'));const hasExpected=Number(v.expected_positions||0)>0,hasProducts=Number(v.total_products||0)>0,hasCountEvents=Number(v.count_events||0)>0,noImportedData=!hasExpected&&!hasProducts&&!hasCountEvents,done=hasExpected?Number(v.counted_positions||0):Number(v.counted_products||0),total=hasExpected?Number(v.expected_positions||0):Number(v.total_products||0);setText('progressText',done.toLocaleString('ar-EG')+' / '+(total>0?total.toLocaleString('ar-EG'):'—'));setText('progressHint',noImportedData?'لا توجد أصناف/رصيد مستورد بعد — لم يبدأ الجرد':hasExpected?'تقدم تغطية مواقع الأصناف ذات الأرصدة الدفترية':hasProducts?'تقدم تغطية الأصناف المسجلة دون رصيد دفتري':'توجد عمليات عد بلا خط أساس/أصناف مرجعية؛ التغطية غير قابلة للحساب.');const progressBar=$('progressBar');if(progressBar)progressBar.style.width=Math.min(100,total?done/total*100:0)+'%';if(activeSupervisorTab()==='today')await refreshHeatmapAuthoritatively()}
 // KPIs use permission-checked server projections, not browser-side ledger aggregation.
  async function loadKpis(){
  if(!session){sessionKpiData=null;memberKpiRows=[];$('activeMembers').textContent='0';$('membersListCount').textContent='0';$('kpiSummary').innerHTML='<div class="heat-empty">لا توجد عملية محددة.</div>';$('memberKpiTable').innerHTML='<div class="heat-empty">لا توجد بيانات أداء.</div>';return}
@@ -1146,8 +1294,14 @@ async function loadLive(){
   sessionKpiData=summary.data||{};memberKpiRows=members.data||[];const v=sessionKpiData,total=Number(v.expected_positions||0),done=Number(v.counted_positions||0),totalProducts=Number(v.total_products||0),noImportedData=total===0&&totalProducts===0&&Number(v.count_events||0)===0,coverage=total>0?done/total*100:(totalProducts>0?Number(v.counted_products||0)/totalProducts*100:null);
   const assignedCount=Math.max(0,Number(v.active_members)||0);
   $('activeMembers').textContent=assignedCount.toLocaleString('ar-EG');$('membersListCount').textContent=assignedCount.toLocaleString('ar-EG');
-  const metrics=[['تغطية العملية',noImportedData?'لم يبدأ الجرد':coverage===null?'—':coverage.toFixed(1)+'%',noImportedData?'لا توجد أصناف/رصيد مستورد بعد — لم يبدأ الجرد':''],['مواضع معدودة',done.toLocaleString('ar-EG')+' / '+(total>0?total.toLocaleString('ar-EG'):'—')],['أعضاء التكليف',assignedCount.toLocaleString('ar-EG')],['أصناف معدودة',Number(v.counted_products||0).toLocaleString('ar-EG')],['مواقع مغطاة',Number(v.counted_locations||0).toLocaleString('ar-EG')],['عمليات العد',Number(v.count_events||0).toLocaleString('ar-EG')],['آخر دقيقة',Number(v.events_last_minute||0).toLocaleString('ar-EG')],['أفراد متصلون',Number(v.online_members||0).toLocaleString('ar-EG')],['أفراد بدأوا العد',Number(v.members_with_activity||0).toLocaleString('ar-EG')]];
-  $('kpiSummary').innerHTML=metrics.map(x=>'<div class="kpi-card"><small class="muted">'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong>'+(x[2]?'<small class="muted">'+esc(x[2])+'</small>':'')+'</div>').join('');
+  const metrics=[
+   ['تغطية العملية',noImportedData?'لم يبدأ الجرد':coverage===null?'—':coverage.toFixed(1)+'%',noImportedData?'لا توجد أصناف/أرصدة مستوردة':''],
+   ['مواضع معدودة',done.toLocaleString('ar-EG')+' / '+(total>0?total.toLocaleString('ar-EG'):'—'),'المواضع المتوقع عدّها'],
+   ['أعضاء التكليف',assignedCount.toLocaleString('ar-EG'),'عدادون نشطون في العملية']
+  ];
+  $('kpiSummary').innerHTML=metrics.map(x=>'<div class="kpi-card"><small class="muted">'+esc(x[0])+'</small><strong>'+esc(x[1])+'</strong>'+(x[2]?'<small class="muted">'+esc(x[2])+'</small>':'')+'</div>').join('')
+   +'<div class="kpi-card" id="supervisorAlertMetric"><small class="muted">تنبيهات مفتوحة</small><strong id="supervisorAlertCount">—</strong><small class="muted">تحتاج إلى متابعة</small></div>';
+  renderSupervisorAlertMetric();
   $('memberKpiTable').innerHTML=memberKpiRows.length?'<table><thead><tr><th>عضو الفريق</th><th>حالة الإسناد</th><th>عمليات العد</th><th>أصناف</th><th>مواقع</th><th>آخر نشاط</th></tr></thead><tbody>'+memberKpiRows.map(x=>'<tr><td>'+esc(x.display_name||x.username||'عضو')+'</td><td>'+esc(x.assignment_status==='غير مسند'?'غير مسند':statusLabel(x.assignment_status))+'</td><td>'+Number(x.count_events||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.counted_products||0).toLocaleString('ar-EG')+'</td><td>'+Number(x.counted_locations||0).toLocaleString('ar-EG')+'</td><td>'+esc(x.last_counted_at?new Date(x.last_counted_at).toLocaleString('ar-EG'):'—')+'</td></tr>').join('')+'</tbody></table>':'<div class="heat-empty">لا توجد بيانات أداء لأعضاء هذه العملية.</div>';
  }catch(error){console.warn('Supervisor KPI load failed',error);$('kpiSummary').innerHTML='<div class="heat-empty">تعذر تحميل مؤشرات العملية.</div>';$('memberKpiTable').innerHTML='<div class="heat-empty">تعذر تحميل أداء الفريق.</div>'}
 }
@@ -1376,11 +1530,19 @@ function handleHeatmapKeydown(event){
  event.preventDefault();handleHeatmapClick({target:card});
 }
 
+let supervisorAlertCount=0;
+function renderSupervisorAlertMetric(){
+ const value=document.getElementById('supervisorAlertCount');
+ if(value)value.textContent=Number(supervisorAlertCount||0).toLocaleString('ar-EG');
+}
 async function loadAlerts(){
- if(!session){$('alertsList').textContent='لا توجد مهام مسندة إليك حالياً.';return}
+ if(!session){supervisorAlertCount=0;renderSupervisorAlertMetric();$('alertsList').textContent='لا توجد مهام مسندة إليك حالياً.';return}
  const {data,error}=await sb.from('count_alerts').select('id,title,severity,status,details,created_at,alert_type').eq('project_id',project.id).eq('session_id',session.id).order('created_at',{ascending:false}).limit(100);
  if(error){console.warn('Supervisor alerts load failed',error);$('alertsList').textContent='تعذر تحميل التنبيهات. حاول تحديث الصفحة.';return}
- $('alertsList').innerHTML=(data||[]).map(a=>'<div class="row" style="padding:8px;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(a.title)+'</b><br><small class="muted">'+esc(statusLabel(a.severity))+' · '+esc(alertTypeLabel(a.alert_type))+' · '+new Date(a.created_at).toLocaleString('ar-EG')+'</small><br><small>'+esc(alertDetailsSummary(a.details))+'</small></div><span class="pill">'+esc(statusLabel(a.status))+'</span></div>').join('')||'لا توجد تنبيهات.';
+ const rows=data||[];
+ supervisorAlertCount=rows.filter(row=>row.status!=='resolved').length;
+ renderSupervisorAlertMetric();
+ $('alertsList').innerHTML=rows.map(a=>'<div class="row" style="padding:8px;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(a.title)+'</b><br><small class="muted">'+esc(statusLabel(a.severity))+' · '+esc(alertTypeLabel(a.alert_type))+' · '+new Date(a.created_at).toLocaleString('ar-EG')+'</small><br><small>'+esc(alertDetailsSummary(a.details))+'</small></div><span class="pill">'+esc(statusLabel(a.status))+'</span></div>').join('')||'لا توجد تنبيهات.';
 }
 async function loadPresence(){
  const assignedIds=[...new Set((projectMembers||[])
@@ -1658,6 +1820,16 @@ function activateSupervisorTab(button,moveFocus=false){
  const work=loadSupervisorTab(tab);
  Promise.resolve(work).catch(error=>{console.warn('[CountFlow Supervisor] tab load failed:',error);toast('تعذر تحميل بيانات هذا القسم. حاول التحديث.',true)});
 }
+if(window.matchMedia&&window.matchMedia('(max-width:700px)').matches){
+ document.querySelectorAll('details[data-mobile-collapse][open]').forEach(details=>{details.open=false});
+}
+$('todayDetailsOpen').onclick=()=>{
+ const details=$('todayDetails');
+ if(details){details.open=true;details.querySelector('summary')?.focus();$('todayDetailsOpen').setAttribute('aria-expanded','true')}
+};
+$('todayDetails')?.addEventListener('toggle',event=>{
+ if(event.target?.id==='todayDetails')$('todayDetailsOpen')?.setAttribute('aria-expanded',event.target.open?'true':'false');
+});
 const supervisorTablist=document.querySelector('.nav-tabs');
 const supervisorTabButtons=[...supervisorTablist.querySelectorAll('[data-tab]')];
 supervisorTabButtons.forEach(button=>button.addEventListener('click',()=>activateSupervisorTab(button)));

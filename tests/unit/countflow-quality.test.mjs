@@ -5635,14 +5635,28 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.match(today, /id="heatmapPanel"/);
   assert.doesNotMatch(today, /pendingIntakesPanel|unknownCountEntriesPanel|teamPulse|liveRows|alertsList/,
     "Today must remain a focused operational overview.");
+  assert.match(today,/id="todayPrimaryCard"/);
+  assert.match(today,/id="todayDetailsOpen"/);
+  assert.match(today,/id="todayDetails"/);
+  assert.match(today,/id="todayActivityEvents"/);
+  assert.match(today,/id="todayActivityMinute"/);
   assert.match(operations, /id="operationSearch"/);
   assert.match(operations, /id="operationStatusFilter"/);
-  for (const id of ["assignmentList", "assignMember", "assignLocation", "membersList", "teamHistoryList", "teamPulse", "unknownCountEntriesPanel"]) {
+  for (const id of ["assignmentList", "assignMember", "assignLocation", "assignTask", "membersList", "teamHistoryList", "teamPulse", "unknownCountEntriesPanel"]) {
     assert.ok(team.includes('id="' + id + '"'), "Team workspace missing " + id);
   }
-  for (const id of ["kpiSummary", "memberKpiTable", "liveRows", "alertsList", "liveToday", "liveMinute"]) {
+  assert.match(team,/data-team-section="assignment"/);
+  assert.match(team,/data-team-section="roster"/);
+  assert.match(team,/data-team-section="history"/);
+  assert.match(team,/<details id="teamDiagnostics"/);
+  assert.match(team,/حضور الفريق/);
+  for (const id of ["kpiSummary", "memberKpiTable", "liveRows", "alertsList", "liveToday", "liveMinute", "activeMembers", "productTotal", "locationTotal"]) {
     assert.ok(kpis.includes('id="' + id + '"'), "KPI workspace missing " + id);
   }
+  assert.match(kpis,/<details id="kpiDiagnostics"/);
+  assert.match(kpis,/id="supervisorAlertCount"/);
+  assert.match(operations,/<details id="operationMonitorDisclosure"/);
+  assert.match(operations,/id="operationMonitorSummary"/);
 
   assert.match(supervisor, /async function loadSupervisorTab\(tab=activeSupervisorTab\(\)\)/);
   assert.match(supervisor, /if\(tab==='team'\)\{\s*assignmentRows=\[\];[\s\S]*?\$\('assignMember'\)\.disabled=true;[\s\S]*?\$\('assignTask'\)\.disabled=true/);
