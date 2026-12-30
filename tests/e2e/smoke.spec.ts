@@ -2288,18 +2288,30 @@ test("Supervisor mission team preserves history and displays telemetry without a
   await expect(page.locator("#missionTeamDialog [data-mission-member-row=\"00000000-0000-4000-8000-000000000192\"]")).toHaveCount(0);
   const candidates=page.locator("#missionTeamCandidate option");
   const searchFeedback=page.locator("#missionTeamSearchFeedback");
+  const waitForTeamSearch=async(term:string)=>{
+    await page.waitForFunction((expected:string)=>{
+      const state=(window as any).__countflowImportMock;
+      return Array.isArray(state?.teamSearchCalls)&&state.teamSearchCalls.includes(expected);
+    },term);
+  };
   await page.locator("#missionTeamSearch").fill("عداد له تاريخ موقوف");
   await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
   await expect(searchFeedback).toHaveText("لا يوجد عدادات متاحون مطابقون");
   await page.locator("#missionTeamSearch").fill("qa-g15-null-history");
+  await waitForTeamSearch("qa-g15-null-history");
+  await expect(searchFeedback).toHaveText("");
   await expect(candidates.filter({hasText:"عداد بسجل شامل موقوف"})).toHaveCount(1);
   await page.locator("#missionTeamCandidate").selectOption("QA_G15_NULL_HISTORY_USER");
   await page.locator("[data-request-mission-add]").click();
   await page.locator("[data-confirm-mission-add]").click();
   await expect(page.locator("#missionTeamDialog")).toContainText("عداد بسجل شامل موقوف");
   await page.locator("#missionTeamSearch").fill("محمود البديل");
+  await waitForTeamSearch("محمود البديل");
+  await expect(searchFeedback).toHaveText("");
   await expect(candidates.filter({hasText:"محمود البديل"})).toHaveCount(1);
   await page.locator("#missionTeamSearch").fill("qa-g15-new@example.invalid");
+  await waitForTeamSearch("qa-g15-new@example.invalid");
+  await expect(searchFeedback).toHaveText("");
   await expect(candidates.filter({hasText:"محمود البديل"})).toHaveCount(1);
   await page.locator("#missionTeamCandidate").selectOption("QA_G15_NEW_USER");
   await page.locator("[data-request-mission-add]").click();
