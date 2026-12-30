@@ -6960,6 +6960,43 @@ test("G16A4-HOTFIX-2 Team modal search uses the platform candidate source, serve
 });
 
 
+test("G16-B Phase 4 Supervisor renders loading skeletons, retries and pull refresh timestamps",()=>{
+ const source=read("Countflow-supervisor.html");
+ for(const marker of [
+  "function renderSupervisorSkeleton(",
+  "function renderSupervisorInitialSkeletons()",
+  "function renderSupervisorInlineRetry(",
+  "function updateSupervisorLastRefresh(",
+  "data-supervisor-retry=",
+  "document.addEventListener('touchstart'",
+  "document.addEventListener('touchend'",
+  "supervisorPullBusy",
+  "id=\"teamLastRefresh\"",
+  "id=\"kpiLastRefresh\"",
+  "id=\"todayLastRefresh\""
+ ])assert.ok(source.includes(marker),"Missing Phase 4 contract: "+marker);
+ for(const rpc of ["count_mission_team_active_roster","count_mission_team_removed_assignment_ids","count_mission_team_candidates","count_presence","count_session_kpis","count_operation_member_kpis","count_session_heatmap"])assert.ok(source.includes(rpc),"Phase 4 must retain existing data source "+rpc);
+ assert.match(source,/aria-busy/);
+ assert.match(source,/deltaY<72/);
+ assert.match(source,/refreshCockpitAuthoritatively\(\)/);
+});
+
+test("G16-B Phase 5 Supervisor supports dark tokens, visible focus, reduced motion, logical RTL and 44px targets",()=>{
+ const source=read("Countflow-supervisor.html");
+ assert.match(source,/@media\(prefers-color-scheme:dark\)/);
+ assert.match(source,/color-scheme:dark/);
+ for(const token of ["--bg:#0b1220","--ink:#f8fafc","--muted:#cbd5e1","--surface:#111827","--surface-soft:#1e293b"])assert.ok(source.includes(token),"Missing dark token "+token);
+ assert.match(source,/:focus-visible/);
+ assert.match(source,/@media\(prefers-reduced-motion:reduce\)/);
+ assert.match(source,/animation:none!important/);
+ assert.match(source,/scroll-behavior:auto!important/);
+ assert.match(source,/padding-inline/);
+ assert.match(source,/margin-inline/);
+ assert.match(source,/inset-inline/);
+ assert.match(source,/min-height:44px/);
+ assert.match(source,/text-align:start/);
+});
+
 test("G16-B Phase 3 Supervisor uses one reusable accessible bottom sheet for mission team, item details and rotation",()=>{
  const source=read("Countflow-supervisor.html");
  assert.match(source,/id="supervisorSheet" class="supervisor-sheet hidden"/);

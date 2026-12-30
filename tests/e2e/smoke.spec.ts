@@ -2023,6 +2023,121 @@ test("G16-B Phase 2 Supervisor mobile cards fit 390px viewport with 44px touch t
   await auditNoHorizontalOverflow("KPIs");
 });
 
+test("G16-B Phase 4 Supervisor skeletons, inline retry and pull-to-refresh work without changing data contracts", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.evaluate(() => {
+    const db=(window as any).__countflowMockDb,original=db.rpc.bind(db);
+    const state={rosterReads:0,delayFirst:true,failNext:false};
+    (window as any).__g16b2PullState=state;
+    db.rpc=async(name:string,args:any)=>{
+      if(name==="count_mission_team_active_roster"){
+        state.rosterReads++;
+        if(state.delayFirst){state.delayFirst=false;await new Promise(resolve=>setTimeout(resolve,450));}
+        if(state.failNext){state.failNext=false;return {data:null,error:{message:"QA_G16B2_FORCED_ROSTER_FAILURE"}};}
+      }
+      return original(name,args);
+    };
+  });
+
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#membersList .cf-skeleton-card")).toHaveCount(2);
+  await expect(page.locator("#membersList [data-assigned-member]").first()).toBeVisible();
+  await expect(page.locator("#teamLastRefresh")).toContainText("آخر تحديث:");
+
+  await page.evaluate(() => { (window as any).__g16b2PullState.failNext=true; });
+  await page.locator('[data-tab="team"]').click();
+  await expect(page.locator("#supervisorInlineRetry-team")).toBeVisible();
+  await page.locator('[data-supervisor-retry="team"]').click();
+  await expect(page.locator("#supervisorInlineRetry-team")).toBeHidden();
+  await expect(page.locator("#membersList [data-assigned-member]").first()).toBeVisible();
+  await expect(page.locator("#teamLastRefresh")).toContainText("آخر تحديث:");
+
+  const readsBefore=await page.evaluate(()=> (window as any).__g16b2PullState.rosterReads);
+  await page.evaluate(()=>{
+    window.scrollTo(0,0);
+    const host=document.querySelector("#tab-team")!;
+    const start=new Event("touchstart",{bubbles:true});
+    Object.defineProperty(start,"touches",{value:[{clientX:120,clientY:100}]});
+    host.dispatchEvent(start);
+    const end=new Event("touchend",{bubbles:true});
+    Object.defineProperty(end,"changedTouches",{value:[{clientX:122,clientY:190}]});
+    host.dispatchEvent(end);
+  });
+  await expect.poll(()=>page.evaluate(()=> (window as any).__g16b2PullState.rosterReads)).toBeGreaterThan(readsBefore);
+  await expect(page.locator("#teamLastRefresh")).toContainText("آخر تحديث:");
+});
+
+test("G16-B Phase 5 Supervisor dark theme, focus, reduced motion, RTL and touch targets", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200, contentType: "application/javascript",
+    body: "window.Swal={fire:async function(){return {isConfirmed:true};}};",
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.locator('[data-tab="kpis"]').click();
+  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(4);
+
+  const theme=await page.evaluate(()=>{
+    const root=getComputedStyle(document.documentElement),body=getComputedStyle(document.body);
+    const cards=document.querySelectorAll("#kpiSummary .kpi-card");
+    const muted=cards[0]?.querySelector(".muted") as HTMLElement|null;
+    const mutedStyle=muted?getComputedStyle(muted):null;
+    const cardStyle=cards[0]?getComputedStyle(cards[0]):null;
+    const rgb=(value:string)=>value.match(/[\\d.]+/g)?.slice(0,3).map(Number)||[0,0,0];
+    const luminance=(values:number[])=>{
+      const channels=values.map(v=>v/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2));
+      return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];
+    };
+    const contrast=(a:string,b:string)=>{
+      const l1=luminance(rgb(a)),l2=luminance(rgb(b));
+      return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05);
+    };
+    const panel=document.querySelector("#supervisorSheetPanel") as HTMLElement;
+    return {
+      dark:matchMedia("(prefers-color-scheme: dark)").matches,
+      reduced:matchMedia("(prefers-reduced-motion: reduce)").matches,
+      dir:document.documentElement.dir,
+      bg:root.getPropertyValue("--bg").trim(),
+      bodyContrast:contrast(body.color,body.backgroundColor),
+      mutedContrast:muted&&cardStyle&&mutedStyle?contrast(mutedStyle.color,cardStyle.backgroundColor):0,
+      transition:getComputedStyle(panel).transitionDuration,
+      surface:root.getPropertyValue("--surface").trim(),
+    };
+  });
+  expect(theme.dark).toBe(true);
+  expect(theme.reduced).toBe(true);
+  expect(theme.dir).toBe("rtl");
+  expect(theme.bg).toBe("#0b1220");
+  expect(theme.surface).toBe("#111827");
+  expect(theme.bodyContrast).toBeGreaterThanOrEqual(4.5);
+  expect(theme.mutedContrast).toBeGreaterThanOrEqual(4.5);
+  expect(theme.transition).toBe("0s");
+
+  await page.locator("#tabBtn-kpis").focus();
+  await page.keyboard.press("Tab");
+  const focus=await page.evaluate(()=>{
+    const active=document.activeElement as HTMLElement;
+    const style=getComputedStyle(active);
+    return {id:active.id,outline:style.outlineStyle,width:parseFloat(style.outlineWidth)};
+  });
+  expect(focus.id).toBe("refreshKpis");
+  expect(focus.outline).not.toBe("none");
+  expect(focus.width).toBeGreaterThanOrEqual(3);
+  const refreshBox=await page.locator("#refreshKpis").boundingBox();
+  expect(refreshBox?.height||0).toBeGreaterThanOrEqual(44);
+  expect(refreshBox?.width||0).toBeGreaterThanOrEqual(44);
+});
+
 test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, and keeps presence-only UI", async ({ page }) => {
   const pageErrors: string[] = [];
   page.on("pageerror", error => pageErrors.push(error.message));
