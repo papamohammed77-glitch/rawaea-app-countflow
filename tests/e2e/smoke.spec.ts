@@ -7096,6 +7096,27 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#cfClientLocationRows")).toContainText("خانة QA 01");
   await expect(page.locator("#cfClientLocationCount")).toHaveText("٥ سجل");
 
+  const xlsxBase64 = await page.evaluate(() => {
+    const worksheet = (window as any).XLSX.utils.aoa_to_sheet([
+      ["Code","Name","Type","Parent Code"],
+      ["QA_G18_SHELF_01","رف QA 01 — تحديث Excel","shelf",(window as any).__countflowImportMock.tables.count_locations.find((row:any)=>row.name==="متجر QA داخل الفرع")?.code],
+    ]);
+    const workbook = (window as any).XLSX.utils.book_new();
+    (window as any).XLSX.utils.book_append_sheet(workbook,worksheet,"Locations");
+    return (window as any).XLSX.write(workbook,{bookType:"xlsx",type:"base64"});
+  });
+  await page.locator("#cfClientLocationImportFile").setInputFiles({
+    name: "QA_G18_locations.xlsx",
+    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    buffer: Buffer.from(xlsxBase64,"base64"),
+  });
+  await page.locator("#cfClientLocationImportPreview").click();
+  await expect(page.locator("#cfClientLocationImportStatus")).toContainText("جاهزة: 1");
+  await page.locator("#cfClientLocationImportCommit").click();
+  await expect(page.locator("#cfClientLocationImportStatus")).toContainText("لا توجد أخطاء");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("رف QA 01 — تحديث Excel");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٥ سجل");
+
   await page.locator('[data-client-location-edit="mock-row-0"]').click();
   await page.locator("#cfClientLocationName").fill("فرع QA السيوف بعد التعديل");
   await page.locator("#cfClientLocationForm button[type='submit']").click();
@@ -7115,10 +7136,10 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
     { id: "mock-row-0", type: "branch", name: "فرع QA السيوف بعد التعديل", parent_id: null },
     { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع", parent_id: "mock-row-0" },
     { id: "mock-row-2", type: "warehouse", name: "مستودع QA داخل الفرع", parent_id: "mock-row-0" },
-    { id: "mock-row-3", type: "shelf", name: "رف QA 01", parent_id: "mock-row-1" },
+    { id: "mock-row-3", type: "shelf", name: "رف QA 01 — تحديث Excel", parent_id: "mock-row-1" },
     { id: "mock-row-4", type: "bin", name: "خانة QA 01", parent_id: "mock-row-3" },
   ]);
-  expect(persisted.audit).toEqual(["location.created", "location.created", "location.created", "location.created", "location.created", "location.renamed"]);
+  expect(persisted.audit).toEqual(["location.created", "location.created", "location.created", "location.created", "location.created", "location.renamed", "location.renamed"]);
 
   await page.locator("#cfClientLocationsClose").click();
   await page.locator('[data-client-edit="' + clientId + '"]').click();
