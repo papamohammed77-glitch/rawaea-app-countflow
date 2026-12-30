@@ -768,7 +768,7 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   for(const id of ["branchCameraBtn","shelfCameraBtn","itemCameraBtn"])assert.equal((counter.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
   assert.ok(!counter.includes('id="cameraBtn"'));
   assert.ok(counter.includes("async function handleCameraCode(raw)"));
-  assert.match(counter, /id="shelfCameraBtn"[^>]*aria-label="فتح كاميرا الرف"/);
+  assert.match(counter, /id="shelfCameraBtn"[^>]*aria-label="فتح كاميرا الرف أو الخانة"/);
   assert.doesNotMatch(counter, /امسح كود الموقع أولاً، ثم باركود الصنف|امسح كود الموقع أولاً ثم الصنف|تكرار مسح الصنف يزيد الكمية تلقائياً|الكاميرا متوقفة\. يمكنك استخدام قارئ باركود/);
   assert.match(counter, /id="cameraStatus" data-state="idle" role="status" aria-live="polite"/);
   assert.ok(counter.includes('id="cameraStatus" data-state="idle" role="status" aria-live="polite"'), "Camera status must be announced accessibly");
@@ -7045,6 +7045,9 @@ test("G18 Admin creates hierarchical internal locations and previews, validates,
  assert.ok(admin.includes("cfClientLocationImportFile"));
  assert.ok(admin.includes("cfClientLocationImportPreview"));
  assert.ok(admin.includes("cfClientLocationImportCommit"));
+ assert.match(admin,/options\.forTask!==true\|\|!hasAdminApp/);
+ assert.match(admin,/state\.projects\|\|\[\]\)\.filter\(project=>project\.client_id===clientId&&hasProjectPermission\(project\.id,'location\.manage'\)\)/);
+ assert.match(admin,/const canAddLocations=client\.status==='active'&&\(state\.platformOwner\|\|adminLocationContext\)/);
  assert.match(admin,/internalLocationTypes=new Set\(\['site','store','warehouse','floor','department','zone','aisle','rack','shelf','bin'\]\)/);
  assert.match(admin,/Papa\.parse\(await file\.text\(\)/);
  assert.match(admin,/XLSX\.read\(await file\.arrayBuffer\(\)/);

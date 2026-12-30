@@ -6071,19 +6071,30 @@ function isClientCodeUniqueConflict(error){
  * must be idempotent. Do not expose internal RPC, Auth, database, or batch implementation notes.
  */
 async function openClientLocations(clientId,options={}){
-  if(!state.platformOwner)return notify('إدارة فروع العملاء متاحة لمالك المنصة فقط.',true);
   const client=clientById(clientId);if(!client)return notify('تعذر العثور على العميل.',true);
   const previousProjectId=state.project?.id||null;
   const canonicalCode=('CF-CLIENT-'+String(client.code||'CLIENT').replace(/[^A-Z0-9_-]/gi,'').toUpperCase()).slice(0,40);
-  const {data:workspaceRows,error:workspaceLookupError}=await db.from('count_projects').select('id,client_id,name,code,status,created_at').eq('client_id',clientId).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(1000);
-  if(workspaceLookupError)throw workspaceLookupError;
-  const workspaces=workspaceRows||[];
-  const workspace=workspaces.find(x=>x.code===canonicalCode)||(workspaces.length===1?workspaces[0]:null);
-  if(workspaces.length>1&&!workspaces.some(x=>x.code===canonicalCode))throw new Error('لدى العميل أكثر من مساحة بيانات تاريخية دون مساحة أساسية معتمدة. لم يتم دمجها أو تعديلها.');
-  let projectId=workspace?.id||null;
+  let workspace=null,projectId=null,adminLocationContext=false;
+  if(state.platformOwner){
+   const {data:workspaceRows,error:workspaceLookupError}=await db.from('count_projects').select('id,client_id,name,code,status,created_at').eq('client_id',clientId).order('created_at',{ascending:true}).order('id',{ascending:true}).limit(1000);
+   if(workspaceLookupError)throw workspaceLookupError;
+   const workspaces=workspaceRows||[];
+   workspace=workspaces.find(x=>x.code===canonicalCode)||(workspaces.length===1?workspaces[0]:null);
+   if(workspaces.length>1&&!workspaces.some(x=>x.code===canonicalCode))throw new Error('لدى العميل أكثر من مساحة بيانات تاريخية دون مساحة أساسية معتمدة. لم يتم دمجها أو تعديلها.');
+   projectId=workspace?.id||null;
+  }else{
+   const hasAdminApp=state.allowedApplicationCodes?.has('app.admin.access')===true;
+   if(options.forTask!==true||!hasAdminApp)return notify('إدارة المواقع متاحة للمالك أو لمدير Admin المصرح له من داخل العملية.',true);
+   const permitted=(state.projects||[]).filter(project=>project.client_id===clientId&&hasProjectPermission(project.id,'location.manage'));
+   workspace=permitted.find(project=>project.code===canonicalCode)
+    ||permitted.find(project=>project.id===state.project?.id)
+    ||(permitted.length===1?permitted[0]:null);
+   if(!workspace)return notify('لا يوجد لديك مشروع متاح لهذا العميل بصلاحية location.manage. لم تُحمّل أو تُعدّل أي مواقع.',true);
+   projectId=workspace.id;adminLocationContext=true;
+  }
   let locations=[],renderLocationRows=()=>{},managerOpen=true;
   const locationRequestToken=(state.clientLocationRequestToken||0)+1;state.clientLocationRequestToken=locationRequestToken;
-  const canAddLocations=client.status==='active';
+  const canAddLocations=client.status==='active'&&(state.platformOwner||adminLocationContext);
   const refresh=async()=>{
    const refreshed=projectId?await loadProjectLocations(projectId):[];
    if(!managerOpen||state.clientLocationRequestToken!==locationRequestToken)return;
