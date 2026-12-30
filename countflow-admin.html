@@ -6201,7 +6201,7 @@ async function openClientLocations(clientId,options={}){
       if(!progress)break;
      }
      for(const row of pending){const matches=byCode.get(row.parentCode.toLocaleLowerCase('en'))||[];row.error=matches.length>1?'Parent Code غير فريد؛ استخدم كوداً مميزاً للموقع الأب.':'Parent Code غير معروف أو توجد حلقة في التسلسل.';}
-     locationImportRows=rows;locationImportOrdered=ordered.sort((a,b)=>a.sourceRow-b.sourceRow);renderImportPreview();
+     locationImportRows=rows;locationImportOrdered=ordered;renderImportPreview();
     }catch(error){locationImportRows=[];locationImportOrdered=[];locationImportStatus.textContent=error?.message||'تعذر قراءة الملف.';locationImportPreviewHost.innerHTML='';}
     finally{locationImportPreview.disabled=false;}
    };

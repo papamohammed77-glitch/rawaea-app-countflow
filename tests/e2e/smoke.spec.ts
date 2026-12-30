@@ -7086,7 +7086,7 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   const storeCode = await page.evaluate(() => (window as any).__countflowImportMock.tables.count_locations.find((row:any)=>row.name==="متجر QA داخل الفرع")?.code);
   await page.locator("#cfClientLocationImportFile").setInputFiles({
     name: "QA_G18_locations.csv", mimeType: "text/csv",
-    buffer: Buffer.from("Code,Name,Type,Parent Code\nQA_G18_SHELF_01,رف QA 01,shelf,"+storeCode+"\nQA_G18_BIN_01,خانة QA 01,bin,QA_G18_SHELF_01"),
+    buffer: Buffer.from("Code,Name,Type,Parent Code\nQA_G18_BIN_01,خانة QA 01,bin,QA_G18_SHELF_01\nQA_G18_SHELF_01,رف QA 01,shelf,"+storeCode),
   });
   await page.locator("#cfClientLocationImportPreview").click();
   await expect(page.locator("#cfClientLocationImportStatus")).toContainText("جاهزة: 2");

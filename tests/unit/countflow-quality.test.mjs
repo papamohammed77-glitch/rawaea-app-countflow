@@ -7052,6 +7052,8 @@ test("G18 Admin creates hierarchical internal locations and previews, validates,
  assert.match(admin,/Papa\.parse\(await file\.text\(\)/);
  assert.match(admin,/XLSX\.read\(await file\.arrayBuffer\(\)/);
  assert.match(admin,/parentCode\.toLocaleLowerCase\('en'\)/);
+ assert.match(admin,/locationImportOrdered=ordered;/);
+ assert.doesNotMatch(admin,/locationImportOrdered=ordered\.sort/);
  assert.match(admin,/count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentRow\.id/);
  assert.match(admin,/الكود موجود بالفعل تحت موقع أب مختلف؛ لم يتم نقل السجل/);
  assert.match(admin,/source:'excel_import'/);
