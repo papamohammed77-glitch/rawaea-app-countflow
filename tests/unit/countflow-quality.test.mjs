@@ -6883,7 +6883,7 @@ test("G16-A-FIX-4 D2: device_id cannot be rebound to another Counter; physical-p
 
 test("G16A4-HOTFIX-2 Team modal search uses the platform candidate source, server-side identity matching, debounce and privacy-safe results",()=>{
  const supervisor=read("Countflow-supervisor.html");
- const migration=read("database/migrations/20261230190000_countflow_g16a4_hotfix2_mission_team_candidate_search_v1.sql");
+ const migration=read("database/migrations/20261230165728_countflow_g16a4_hotfix2_mission_team_candidate_search_v1.sql");
  const start=supervisor.indexOf("async function populateMissionTeamDialog(sessionId,root){");
  const end=supervisor.indexOf("async function openMissionTeamManager(sessionId){",start);
  assert.ok(start>=0&&end>start);
