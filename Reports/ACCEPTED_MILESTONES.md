@@ -15,6 +15,37 @@
 | M-09 | Counter source يطلب navigator.storage.persist ويستخدم Wake Lock أثناء العد فقط، مع تحريره عند الإيقاف. | 2026-12-30 | e059fbd037e2b48fca603d243fe3026e13db05be | countflow.html: requestCounterStoragePersistence / syncCounterWakeLock؛ tests/unit/countflow-quality.test.mjs |
 | M-10 | قائمة موقع الإسناد تعرض المواقع الداخلية التابعة للعملية فقط، ولا تستخدم الفرع الجغرافي كخيار داخلي أو fallback عام. | 2026-12-30 | ac914b0b39b3266a029df9361c2c717e9ed6b0bf | Countflow-supervisor.html: assignableLocationsForSession؛ tests/e2e/smoke.spec.ts: branch-root scoped location assertions |
 | M-11 | Operations → Today → Team modal: بحث المنصة بالاسم/اسم المستخدم/البريد مع debounce ≤250ms، حالات فراغ دقيقة، ونتائج لا تكشف إلا user_id/display_name؛ الإضافة تبقى عبر C2 RPC. | 2026-12-30 | e8a92eeb2c05f00ca9b1b8ff934d47f9479c0705 | Countflow-supervisor.html:731,871–894؛ tests/e2e/smoke.spec.ts:2084,2110؛ tests/unit/countflow-quality.test.mjs:6884؛ QA_G16A4H2 |
+| M-12 | Supervisor primary navigation أربع وجهات مع safe-area وfocus-visible وتنقل لوحة المفاتيح. | 2026-12-30 | 65dbd6d183081b5729f77af89e0ebcbd562db660 | Unit #319 في tests/unit/countflow-quality.test.mjs؛ E2E Supervisor workspace في tests/e2e/smoke.spec.ts:1854 |
+| M-13 | Shared bottom sheet موحد accessible لفريق العملية وتفاصيل الصنف والتدوير؛ فتح/إغلاق/Swipe/استعادة التركيز. | 2026-12-30 | 74e73c5ccbd2dc37ef26ec9cf2e8e39214d1e6c3 | Unit #391؛ E2E tests/e2e/smoke.spec.ts:2097–2141 |
+| M-14 | Team workspace يعرض 3 مجموعات منفصلة: assignment / roster / history. | 2026-12-30 | 8298971c60f404e7ec066f3fb8e552ad8822fc00 | Unit #320؛ E2E tests/e2e/smoke.spec.ts:1952–2095 |
+| M-15 | KPI primary summary يعرض 4 metrics، مع alert metric ديناميكي وتفاصيل progressive disclosure. | 2026-12-30 | 4e483b8c629877c3b0f65dd3a5c3f3a7e0d45fd3 | Unit #320 / dynamic KPI contract؛ E2E tests/e2e/smoke.spec.ts:1854–1937 |
+
+
+## G16B-CLOSE-1 — Regression re-certification at `54f81b9a35482abebd2894091dfe9922296e9bda`
+
+**CI evidence:** Quality run `52832807922` SUCCESS (391 Unit PASS; 79 Browser PASS / 0 FAIL / 5 SKIP); Counter run `52832807901` SUCCESS (391 Unit PASS; 77 Browser PASS / 0 final FAIL / 6 SKIP / 1 unrelated flaky passed on retry).
+
+| id | state | re-certification evidence |
+|---|---|---|
+| M-01 | **PASS** | E2E `smoke.spec.ts:1449,1952` — Team selectors and operation location scope |
+| M-02 | **PASS** | E2E `:1952` — add counter and active roster; Unit `:537` |
+| M-03 | **PASS** | E2E `:1741,1952` — remove, history snapshot, retained membership |
+| M-04 | **PASS** | E2E `:1854` — rotation and refreshed roster |
+| M-05 | **PASS** | E2E `:1952`; Unit `countflow-quality.test.mjs:595,6863` — presence only |
+| M-06 | **PASS** | E2E `:3341`; Unit `:233,497` — device is telemetry, not count gate |
+| M-07 | **PASS** | Unit `countflow-quality.test.mjs:2865,4711` — shelf-photo capture removed; barcode and private history preserved |
+| M-08 | **PASS** | Unit `:910` plus existing `tests/QA_G16A4_device_removal_rollback.sql` permission proof |
+| M-09 | **PASS** | Unit `countflow-quality.test.mjs:6878` — persist + Wake Lock lifecycle |
+| M-10 | **PASS** | E2E `smoke.spec.ts:1449,1952`; Unit `countflow-quality.test.mjs:6841` |
+| M-11 | **PASS** | Unit `:6935`; E2E `smoke.spec.ts:2143–2354` — smart search, privacy, and add lifecycle |
+
+### G16-B additions
+- **M-12 PASS:** four-tab bottom navigation — Unit #319 and Supervisor workspace E2E.
+- **M-13 PASS:** reusable shared sheet — Unit #391 and E2E open/swipe/close/focus restoration.
+- **M-14 PASS:** Team three groups — Unit #320 and Team E2E.
+- **M-15 PASS:** four KPI cards — Unit #320 and KPI E2E.
+- **Mobile Cards:** not registered as an accepted milestone yet; source contract exists but no dedicated 390px Browser viewport assertion.
+- **Option 1:** UNKNOWN / not defined in the authority registry.
 
 
 ## Quality baseline — before G16-B
@@ -22,8 +53,8 @@
 
 | dimension | baseline | evidence on current main | gap to 5/5 |
 |---|---:|---|---|
-| Functional quality | **4/5** | M-01→M-11 accepted; G16A4 CI: 389 Unit/Source PASS; Quality Gate 79 Browser PASS / 5 SKIP; Counter Quality 78 Browser PASS / 6 SKIP. | G16-B changes still need responsive-device and accepted-milestone regression proof. |
-| Visual quality | **2/5** | `Countflow-supervisor.html` has horizontal/top `.nav-tabs` (mobile becomes 2×2), dense panel-and-table surfaces, centered `.cf-modal` (mobile bottom aligned only for that modal), no system dark-mode tokens, no universal skeleton/loading patterns, and no safe-area bottom navigation. | Native bottom nav; card-first hierarchy; reusable accessible sheets; skeleton/retry/toast states; dark tokens; thumb and safe-area spacing; visible keyboard focus. |
+| Functional quality | **4/5** | M-01→M-15 verified source/UI contracts; CLOSE-1 Quality 391 Unit PASS + 79 Browser PASS; Counter 391 Unit PASS + 77 Browser PASS, 1 unrelated flaky retry, both workflows SUCCESS. | Owner CLICK_OK and real-device visual acceptance remain pending. |
+| Visual quality | **2/5** | G16-B has a four-item safe-area bottom nav, reusable sheets, card/progressive-disclosure structure, Team 3 groups and 4 primary KPI cards. Mobile card layout still needs a dedicated 390px browser proof; dark mode and loading/refresh polish remain open. | Validate mobile cards on device; complete remaining Phase 4/5 improvements without rebuilding accepted components. |
 | Competitive rank vs Linear / Vercel / Notion | **2/5** | Existing source has a capable operations dashboard, but its navigation, modal model, density, theme, and gesture/feedback patterns do not yet meet the selected mobile-first benchmark. | Reach the 5/5 gate with a tested mobile navigation system, progressive disclosure, consistent surfaces, accessible sheets, system dark mode, and motion/refresh polish. |
 
 **Baseline limitations:** The requested `Reports/CONSULT_MOBILE_DEVICE_REVIEW.md` was checked in the recursive `main` tree and returned NOT_FOUND; this baseline uses the current source plus available older Supervisor UX studies, not an invented reconstruction of that file. Ratings are an engineering baseline, not an external laboratory benchmark. Every G16-B phase must re-rate and attach evidence.

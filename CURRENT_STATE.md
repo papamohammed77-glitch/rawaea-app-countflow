@@ -1,14 +1,18 @@
-## 0. G16-B — IN PROGRESS · PARTIAL IMPLEMENTATION / CI FAIL (2026-12-30)
+## 0. G16B-CLOSE-1 — REGRESSION GATE PASS / GOLDEN QA PASS (2026-12-30)
 
-- **AUDIT MAIN BEFORE STATE SYNC:** d44a227fce7babea45d19de899ea6557f06fed7e (recovery report commit); audited main position at task start: 0cd61770fd73715abe1ec676ef6f75338d87a856.
-- **VERIFIED APP / TEST HEAD:** 280ebfbf8407e16871e2e5470d707680f04ab0f0, exactly 9 commits after 9743a1a9e36c6935641730c0d623a681774223f7.
-- **PHASE STATUS:** 0 DONE; 1–3 PARTIAL; 4 NOT_STARTED; 5 PARTIAL; 6 PARTIAL; 7 NOT_STARTED; 8 PARTIAL. Bottom navigation, mobile cards, and shared bottom sheets already exist; do not rebuild them.
-- **CI:** Quality Gate run 52815249077 FAIL; Counter Quality run 52815248999 FAIL. Unit/Source in each: 389 PASS / 2 FAIL / 391 total. Browser E2E steps were skipped, so M-01→M-11 are not fully re-certified on this HEAD.
-- **MILESTONES:** ACCEPTED_MILESTONES remains M-01→M-11; no M-12+. DEFERRED_ITEMS has no G16-B delta. Keep accepted behaviors protected.
-- **QA / DATABASE:** Read-only Staging audit found zero QA_G16B_ marker rows in CountFlow tables. No G16-B schema/migration/data writes occurred.
-- **DESIGN / SCORES:** Owner-approved Option A; starting ratings remain functional 4/5, visual 2/5, competitive 2/5. No after-score or competitive review has been proven.
-- **RECOMMENDATION:** FIX_PARTIAL, not rollback. Continue from 280ebfbf; only close proven gaps, then re-run both CI suites and E2E before proceeding to remaining phases.
-- **REPORT:** Reports/G16B_RECOVERY_DIAGNOSIS.md.
+- **LAST LVE:** G16B-CLOSE-1 — إصلاح اختبارين stale، CI ناجح، Browser E2E منفذ، Golden QA منفذ، ومزامنة سجل المعالم.
+- **BRANCH:** `main` فقط.
+- **CI-VERIFIED APP / TEST / QA HEAD:** `54f81b9a35482abebd2894091dfe9922296e9bda`; baseline `280ebfbf8407e16871e2e5470d707680f04ab0f0`; assertion-fix commit `ed820a983e219d6b0ddf0126d2558798ed3f8d25`.
+- **CI QUALITY:** run `52832807922` SUCCESS — Unit/Source 391/391 PASS; Chromium Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
+- **CI COUNTER:** run `52832807901` SUCCESS — Unit/Source 391/391 PASS; Chromium Browser E2E 77 PASS / 0 final FAIL / 6 SKIP / 1 flaky passed on retry. Flaky test is Counter status bar (`smoke.spec.ts:3915`), outside this task.
+- **PHASES:** 0 DONE; 1 DONE; 2 PARTIAL (mobile Supervisor cards need a dedicated phone-viewport Browser proof); 3 DONE; 4 NOT_STARTED; 5 PARTIAL; 6 DONE; 7 NOT_STARTED; 8 DONE.
+- **MILESTONES:** M-01 → M-11 PASS at verified HEAD. M-12 → M-15 added only for tested bottom nav, shared sheet, Team three groups, and four KPI metrics. Mobile Cards and undefined Option 1 were not promoted to accepted milestones.
+- **GOLDEN QA:** commit `54f81b9a35482abebd2894091dfe9922296e9bda`; `tests/QA_G16B_bottom_nav_sheets_rollback.sql` executed on Staging. DB contracts PASS; BEGIN/ROLLBACK; zero `QA_G16B_` residual rows; no persistent fixtures or schema changes.
+- **SCOPE PROOF:** no Supervisor HTML/app source rebuild, no Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18 changes; no new tables or schema changes. Only the two test contracts, QA SQL, report, and authority docs changed.
+- **OWNER CLICK_OK:** READY / PENDING — report contains the short visual checklist; actual device/Owner acceptance has not been claimed.
+- **NEXT STEP:** G16B-CLOSE-2 (Phase 4/5/7) under separate authorization.
+- **REPORT:** `Reports/TASK_G16B_CLOSE1_REPORT.md` (report commit `66a1c71c5cf038938588bd8b34b9987ebc9f5013`).
+- **UNKNOWN:** local `npm test` not separately run; mobile Supervisor cards on a 390px phone viewport need direct visual confirmation; Option 1 reference is undefined.
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 

@@ -2,20 +2,23 @@
 **Version:** 4.2 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G16-B — IN PROGRESS · PARTIAL IMPLEMENTATION / CI FAIL (2026-12-30)
+## 0. G16B-CLOSE-1 — REGRESSION GATE PASS / GOLDEN QA PASS (2026-12-30)
 
-- **LAST LVE:** G16A4-HOTFIX-2 remains the last green verified task. G16-B recovery diagnosis recommends FIX_PARTIAL; no rollback authorized or performed.
-- **AUDIT POSITION:** main at audit start = 0cd61770fd73715abe1ec676ef6f75338d87a856 (the v3.1 takeover-report commit). The recovery report was committed as d44a227fce7babea45d19de899ea6557f06fed7e; this state synchronization follows it.
-- **APP / TEST HEAD:** 280ebfbf8407e16871e2e5470d707680f04ab0f0. Exactly 9 commits after baseline 9743a1a9e36c6935641730c0d623a681774223f7; the tenth commit to main was documentation-only (0cd61770).
-- **G16-B PHASES:** Phase 0 docs-first DONE; phases 1–3 and 5–6 PARTIAL; phase 4 and 7 NOT_STARTED; phase 8 PARTIAL. Do not rebuild the implemented bottom navigation, mobile cards, or shared sheets.
-- **QUALITY BASELINE:** functional 4/5; visual 2/5; competitive rank 2/5. Post-change ratings and competitive review are not verified.
-- **CI AT APP/TEST HEAD:** Quality Gate 52815249077 FAIL; Counter Quality 52815248999 FAIL. Both report 389/391 Unit/Source PASS, 2 FAIL; browser E2E skipped. Two source-contract tests need re-alignment to the current sheet DOM before a green run can establish acceptance.
-- **ACCEPTED MILESTONES:** M-01 through M-11 remain protected. Their full regression is NOT re-certified at 280ebfbf because both workflows failed and browser E2E did not run. No M-12+ added.
-- **QA / DB:** Staging was read-only; no QA_G16B_ rows found in CountFlow tables. No migration, schema, or data change in the nine commits or this audit.
-- **DESIGN BASELINE:** Owner-confirmed Option A. No content is attributed to missing CONSULT_MOBILE_DEVICE_REVIEW.md.
-- **SCOPE:** Supervisor app + related tests/docs only. No Admin/Counter/Items/Clients; no P1/D-01–D-04; no G17/G18; no new tables/schema. Preserve D1–D5, D-RLS, D-EmptyState, Law 6, Law 7, Law 8 and Principle 11.
-- **NEXT:** Resume from app/test HEAD 280ebfbf. Close only the proven test/verification gaps under the next authorized implementation task; then run both full CI workflows and E2E, complete the unstarted phases, and obtain device/Owner acceptance.
-- **REPORT:** Reports/G16B_RECOVERY_DIAGNOSIS.md — commit d44a227fce7babea45d19de899ea6557f06fed7e. Recommendation: FIX_PARTIAL; no rollback.
+- **LAST LVE:** G16B-CLOSE-1 — إصلاح عقدَي الاختبار، تشغيل Browser E2E، Golden QA، وإعادة توثيق المعالم.
+- **BASELINE:** G16B-RECOVER `280ebfbf8407e16871e2e5470d707680f04ab0f0`; لا rollback.
+- **CI-VERIFIED APP / TEST / QA HEAD:** `54f81b9a35482abebd2894091dfe9922296e9bda`. Test fix: `ed820a983e219d6b0ddf0126d2558798ed3f8d25`; report commit: `66a1c71c5cf038938588bd8b34b9987ebc9f5013`.
+- **CI — QUALITY:** run `52832807922` SUCCESS · 391/391 Unit PASS · Browser E2E 79 PASS / 0 FAIL / 5 SKIP.
+- **CI — COUNTER:** run `52832807901` SUCCESS · 391/391 Unit PASS · Browser E2E 77 PASS / 0 final FAIL / 6 SKIP / 1 flaky succeeded on retry (Counter status bar; outside G16-B).
+- **ASSERTIONS:** 2/2 fixed without weakening intent. App source/HTML unchanged.
+- **G16-B PHASE STATUS:** Phase 0 DONE; Phase 1 DONE; Phase 2 PARTIAL (no dedicated 390px Supervisor card Browser test); Phase 3 DONE; Phase 4 NOT_STARTED; Phase 5 PARTIAL; Phase 6 DONE; Phase 7 NOT_STARTED; Phase 8 DONE.
+- **REGRESSION GATE:** M-01 → M-11 PASS at CI-verified HEAD. Added proven milestones M-12 → M-15. No Mobile Cards milestone added without viewport proof.
+- **GOLDEN QA:** `tests/QA_G16B_bottom_nav_sheets_rollback.sql` PASS on `rawaea-staging`; explicit BEGIN/ROLLBACK; DB contract checks PASS; `QA_G16B_` rows after rollback = 0. No persistent fixture, migration, schema change, or new table.
+- **NEW EVIDENCE:** Supervisor four-tab navigation, shared bottom sheet, Team three groups, and KPI four metrics are listed in `Reports/ACCEPTED_MILESTONES.md` with test evidence.
+- **OWNER ACCEPTANCE:** CLICK_OK READY / PENDING. Mobile cards on a real 390px viewport and physical device acceptance remain manual checks.
+- **SCOPE:** main only. No Admin/Counter/Items/Clients/P1/D-01–D-04/G17/G18 changes. Preserve D1–D5, D-RLS, D-EmptyState, Law 6, Law 7, Law 8 and Principle 11.
+- **NEXT:** G16B-CLOSE-2 — Phase 4 / Phase 5 / Phase 7 only. Do not rebuild bottom nav, mobile cards, Team groups, KPI cards, or shared sheets.
+- **REPORT:** `Reports/TASK_G16B_CLOSE1_REPORT.md`.
+- **UNKNOWN:** local `npm test` was not run (CI ran the Node test command 391/391); Option 1 reference in the task is not defined in the authority files.
 
 ---
 
