@@ -394,8 +394,9 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         const count = rows.length;
         if (operation === "insert" || operation === "upsert") {
           const values = Array.isArray(payload) ? payload : [payload];
-          for (const value of values) state.tables[table].push({ id: "mock-row-" + state.tables[table].length, ...value });
-          rows = values;
+          const insertedRows = values.map((value: any) => ({ id: "mock-row-" + state.tables[table].length, ...value }));
+          state.tables[table].push(...insertedRows);
+          rows = insertedRows;
         } else if (operation === "update") {
           rows.forEach(row => Object.assign(row, payload));
         } else if (operation === "delete") {
@@ -4337,6 +4338,8 @@ test.describe("CountFlow counter", () => {
   await expect(page.locator("#productInfo")).toBeVisible();
   await page.locator("#quantity").fill("4");
   await page.locator("#saveBtn").click();
+  const confirmDiscrepancy = page.locator(".swal2-confirm");
+  if (await confirmDiscrepancy.count()) await confirmDiscrepancy.click();
   await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
   const saved = await page.evaluate(() => (window as any).__countflowMockTables.count_entries);
   expect(saved).toHaveLength(1);

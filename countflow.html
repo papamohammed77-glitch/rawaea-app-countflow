@@ -432,7 +432,7 @@ function initCounterInstall(){
   if(button){event.preventDefault();requestCounterInstall()}
  });
 }
-let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,rawBranchBarcode=null,rawShelfBarcode=null,unknownCountDraft=null,locations=[],allLocations=[],counterSites=[],selectedCounterSiteId=null,activeCounterShelfId=null,entries=[],stream=null,cameraTarget='branch',detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,localPaused=false,counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionInFlight=false,expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={},counterQueuePendingCount=0,counterQueueRejectedCount=0,counterBusyReasons=new Set();
+let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,rawBranchBarcode=null,rawShelfBarcode=null,unknownCountDraft=null,locations=[],allLocations=[],counterSites=[],selectedCounterSiteId=null,activeCounterShelfId=null,counterLocationCacheWritePromise=Promise.resolve(),entries=[],stream=null,cameraTarget='branch',detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,localPaused=false,counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionInFlight=false,expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={},counterQueuePendingCount=0,counterQueueRejectedCount=0,counterBusyReasons=new Set();
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
 let queueReportPromise=null,queueReportRequested=false;
@@ -617,6 +617,7 @@ function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermissio
 }
 async function persistCounterDraft(paused=localPaused){
  if(!counterStateKey()){renderCounterStatus();return}
+ await counterLocationCacheWritePromise;
  const file=$('evidenceFile')?.files?.[0]||null,previousState=await counterStateGet().catch(()=>null);
  await counterStatePut({...previousState,
   paused:!!paused,fast_mode:!!fastMode,product:product?JSON.parse(JSON.stringify(product)):null,
@@ -1365,9 +1366,10 @@ function restoreCachedCounterLocations(cache){
 async function loadLocations(){
  locations=[];allLocations=[];counterSites=[];selectedCounterSiteId=null;activeCounterShelfId=null;$('counterSite').value='';$('location').value='';
  if(!session||!member){$('assignmentHint').textContent='لا توجد عملية جرد مسندة إلى حسابك.';renderLocationNavigation();return false}
- const savedState=await counterStateGet().catch(()=>null),cachedLocationTree=savedState?.location_cache||null;
+ const cachedLocationStatePromise=counterStateGet().catch(()=>null);
  const {data:scope,error:scopeErr}=await sb.rpc('count_get_assignment_scope',{p_session_id:session.id});
  if(scopeErr){
+  const savedState=await cachedLocationStatePromise,cachedLocationTree=savedState?.location_cache||null;
   const transient=!navigator.onLine||/network|fetch|timeout|503|502|failed to fetch/i.test(String(scopeErr.message||scopeErr));
   if(transient&&restoreCachedCounterLocations(cachedLocationTree))return true;
   console.warn('Counter assignment scope denied or unavailable',scopeErr);$('assignmentHint').textContent='تعذر التحقق من إسناد المواقع. لا يمكن فتح العد حتى استعادة الاتصال والتحقق من النطاق.';$('saveBtn').disabled=true;renderLocationNavigation();return false;
@@ -1432,7 +1434,7 @@ async function loadLocations(){
  else if(saved&&counterIsDescendantOf(saved,$('counterSite').value)){$('location').value=saved;activeCounterShelfId=saved;}
  renderLocationNavigation();
  // UI can proceed immediately; keep the existing IndexedDB store write off the scan critical path.
- cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
+ counterLocationCacheWritePromise=cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
  return true;
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
