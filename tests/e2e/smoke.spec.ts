@@ -1510,6 +1510,7 @@ test("Supervisor renders direct unknown count_entries in yellow/red and clears t
   });
   await page.locator('#todayOperations [data-open-session="00000000-0000-4000-8000-000000000141"]').click();
   await page.locator('[data-tab="team"]').click();
+  await page.locator("#teamDiagnostics > summary").click();
   await expect(page.locator("#unknownCountEntriesPanel")).toBeVisible();
   await expect(page.locator("#unknownCountEntriesCount")).toHaveText("١");
   await expect(page.locator("#unknownCountEntriesRows .unknown-count-entry-card")).toHaveCount(1);
@@ -1870,11 +1871,15 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   await expect(page.locator('#operationsList [data-open-session][aria-pressed="true"]')).toHaveCount(1);
   await expect(page.locator("#operationMonitorName")).toContainText("Supervisor Session");
   await expect(page.locator("#operationMonitorStatus")).toBeVisible();
+  await expect(page.locator("#operationMonitorDisclosure")).not.toHaveAttribute("open", "");
+  await page.locator("#operationMonitorDisclosure > summary").click();
   await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(7);
-  await expect(page.locator("#operationMonitorSummary")).toContainText("تغطية العملية");
+  await expect(page.locator("#operationMonitorSummary")).toContainText("تغطية الجرد");
+  await expect(page.locator("#operationMonitorSummary")).toContainText("الفريق المتصل");
+  await expect(page.locator("#operationMonitorSummary")).toContainText("تنبيهات مفتوحة");
+  await page.locator("#operationMonitorSummary .monitor-diagnostics > summary").click();
   await expect(page.locator("#operationMonitorSummary")).toContainText("عمليات العدّ");
   await expect(page.locator("#operationMonitorSummary")).toContainText("عمليات تنتظر المزامنة");
-  await expect(page.locator("#operationMonitorSummary")).toContainText("تنبيهات غير محلولة");
 
   await page.locator("#refreshOperationMonitor").click();
   await expect(page.locator("#operationMonitorSummary .kpi-card")).toHaveCount(7);
@@ -1918,8 +1923,11 @@ test("Supervisor workspace selects today's operation, rotates team members, and 
   expect(rotationState.entries[0].id).toBe("QA_ENTRY_KEEP_1");
 
   await page.locator('[data-tab="kpis"]').click();
-  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(9);
+  await expect(page.locator("#kpiSummary .kpi-card")).toHaveCount(4);
   await expect(page.locator("#kpiSummary")).toContainText("أعضاء التكليف");
+  await expect(page.locator("#kpiSummary")).toContainText("تنبيهات مفتوحة");
+  await expect(page.locator("#kpiDiagnostics")).not.toHaveAttribute("open", "");
+  await page.locator("#kpiDiagnostics > summary").click();
   await expect(page.locator("#activeMembers")).toHaveText("١");
   await expect(page.locator("#membersListCount")).toHaveText("١");
   await expect(page.locator("#memberKpiTable")).toContainText("علي العداد");
@@ -2057,6 +2065,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   await addedCard.locator("[data-team-remove]").click();
   await expect(page.locator("#membersList [data-assigned-member='a4600000-0000-4000-8000-000000000251']")).toHaveCount(0);
   await expect(page.locator("#teamHistoryList")).toContainText("مزال من العملية");
+  await page.locator("#teamDiagnostics > summary").click();
   await expect(page.locator("#teamPulse")).toContainText("حضور الفريق");
   await expect(page.locator("#teamPulse")).toContainText("علي العداد");
   await expect(page.locator("#teamPulse")).toContainText("متصل");
@@ -2274,6 +2283,8 @@ test("Supervisor mission team preserves history and displays telemetry without a
   await expect(page.locator('[data-tab="today"]')).toHaveAttribute("aria-selected", "true");
   await page.locator('[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
+  await page.locator("#operationMonitorDisclosure > summary").click();
+  await page.locator("#operationMonitorSummary .monitor-diagnostics > summary").click();
   const operationMonitorText=await page.locator("#operationMonitorSummary").innerText();
   const normalizedMonitorText=operationMonitorText.replace(/[٠-٩]/g,digit=>String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
   expect(normalizedMonitorText).toContain("507");
@@ -2346,6 +2357,7 @@ test("Supervisor mission team preserves history and displays telemetry without a
 
   await page.locator('[data-tab="team"]').click();
   await expect(page.locator("#membersList")).toContainText("عداد نطاق 205");
+  await page.locator("#teamDiagnostics > summary").click();
   await expect(page.locator("#teamPulse")).toContainText("حضور الفريق");
   await expect(page.locator("#teamPulse")).toContainText("آخر ظهور");
   await expect(page.locator("#teamPulse")).not.toContainText(/الأجهزة|جهاز|المزامنة|طابور|عملية معلقة/);

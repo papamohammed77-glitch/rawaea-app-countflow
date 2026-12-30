@@ -171,6 +171,12 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
  .operations-list-panel .heat-toolbar input,.operations-list-panel .heat-toolbar select{width:100%;min-width:0}
 }
 @media(min-width:701px){.team-assignment-form{grid-template-columns:minmax(180px,1fr) minmax(180px,1fr) auto}}
+
+/* G16-B Phase 2 correction — persistent operation identity in collapsed monitor summary. */
+.operation-monitor-heading{display:grid;gap:3px;min-width:0}
+.operation-monitor-heading strong{font-size:14px;overflow-wrap:anywhere}
+.operation-monitor-summary{flex-wrap:wrap}
+.operation-monitor-summary .pill{flex-shrink:0}
 </style></head><body>
 <header><div><b><i class="fa-solid fa-tower-broadcast" aria-hidden="true"></i> CountFlow Supervisor</b></div><div style="text-align:left"><div id="who">غير متصل</div><small id="connection">● انتظار الاتصال</small><br><button id="installApp" class="soft" type="button" style="display:inline-flex;margin-top:7px"><i class="fa-solid fa-download" aria-hidden="true"></i> تثبيت التطبيق</button><button id="logout" class="soft" style="display:none;margin-top:7px">تسجيل الخروج</button></div></header>
 <main>
@@ -206,9 +212,13 @@ main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}
 </div>
 <div id="tab-operations" class="hidden" role="tabpanel" aria-labelledby="tabBtn-operations" tabindex="0">
  <details id="operationMonitorDisclosure" class="supervisor-disclosure operation-monitor-disclosure">
-  <summary><span>متابعة العملية المحددة</span><small class="muted">3 مؤشرات أساسية · مزامنة وتشخيصات عند الطلب</small></summary>
+  <summary class="operation-monitor-summary">
+   <span class="operation-monitor-heading"><b>متابعة العملية</b><strong id="operationMonitorName">لم يتم تحديد عملية</strong><small id="operationMonitorUpdated" class="muted">بانتظار اختيار عملية</small></span>
+   <span id="operationMonitorStatus" class="pill">لا توجد عملية</span>
+   <small class="muted">3 مؤشرات أساسية · مزامنة وتشخيصات عند الطلب</small>
+  </summary>
   <section class="panel" id="operationMonitorPanel" aria-live="polite">
-   <div class="row"><div class="grow"><b id="operationMonitorName">لم يتم تحديد عملية</b><small id="operationMonitorMeta" class="muted" style="display:block"></small></div><span id="operationMonitorStatus" class="pill">لا توجد عملية</span><small id="operationMonitorUpdated" class="muted">بانتظار اختيار عملية</small><button class="soft" id="refreshOperationMonitor" type="button">تحديث</button></div>
+   <div class="row"><div id="operationMonitorMeta" class="grow muted mini"></div><button class="soft" id="refreshOperationMonitor" type="button">تحديث</button></div>
    <div id="operationMonitorSummary" class="kpi-grid"><div class="heat-empty">اختر عملية مسندة لعرض متابعتها.</div></div>
   </section>
  </details>
