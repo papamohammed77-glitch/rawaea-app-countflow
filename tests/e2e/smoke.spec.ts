@@ -2081,7 +2081,33 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   expect(pageErrors).toEqual([]);
 });
 
+test("Supervisor Today Team modal reports an empty platform candidate source distinctly", async ({ page }) => {
+  await installMockOwnerImportSession(page, true, true);
+  await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
+    status: 200,
+    contentType: "application/javascript",
+    body: 'window.Swal={_root:null,fire:async function(options){if(options&&options.html){const shell=document.createElement("div");shell.id="qa-swal-shell";shell.style.cssText="position:fixed;inset:8%;z-index:10000;background:white;padding:16px";const html=document.createElement("div");html.className="swal2-html-container";html.innerHTML=options.html;shell.appendChild(html);document.body.appendChild(shell);window.Swal._root=html;if(options.didOpen)await options.didOpen();}return {isConfirmed:true};},getHtmlContainer:function(){return window.Swal._root;}};',
+  }));
+  await page.goto("/Countflow-supervisor.html");
+  await expect(page.locator("#login")).toBeHidden();
+  await page.evaluate(()=>{
+    const db=(window as any).__countflowMockDb,original=db.rpc.bind(db);
+    db.rpc=async(name:string,args:any)=>{
+      if(name==="count_mission_team_candidates")return {data:[],error:null};
+      if(name==="count_mission_team_candidate_search")return {data:[],error:null};
+      return original(name,args);
+    };
+  });
+  await page.locator("#todayOperations [data-open-mission-team]").click();
+  await expect(page.locator("#missionTeamDialog")).toBeVisible();
+  await expect(page.locator("#missionTeamSearchFeedback")).toHaveText("لا يوجد عدادات متاحون في النظام");
+  await expect(page.locator("#missionTeamSearch")).toBeDisabled();
+  await expect(page.locator("#missionTeamCandidate option")).toHaveCount(1);
+});
+
 test("Supervisor mission team preserves history and displays telemetry without a device approval gate", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
   await installMockOwnerImportSession(page, true, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200,
@@ -2164,17 +2190,36 @@ test("Supervisor mission team preserves history and displays telemetry without a
         device_label:"جهاز إضافي "+suffix,platform:"web",app_version:"qa",status:"active",last_seen_at:seenAt,
       });
     }
+    state.teamSearchCalls=[];
+    const availableTeamCandidates=(sessionId:string)=>{
+      const sessionTeamIds=new Set(state.tables.count_session_teams.filter((team:any)=>team.session_id===sessionId).map((team:any)=>team.id));
+      const removedMembers=new Set(state.tables.count_session_team_members.filter((snapshot:any)=>sessionTeamIds.has(snapshot.session_team_id)&&snapshot.status==="removed").map((snapshot:any)=>snapshot.member_id));
+      const blocked=new Set(state.tables.count_assignments
+        .filter((a:any)=>a.session_id===sessionId&&(["assigned","active","done"].includes(a.status)||(a.status==="paused"&&a.location_id!==null&&a.location_id!==undefined)||removedMembers.has(a.member_id)))
+        .map((a:any)=>state.tables.count_members.find((m:any)=>m.id===a.member_id)?.user_id).filter(Boolean));
+      return state.tables.count_user_accounts.filter((account:any)=>
+        account.status==="active"&&account.default_role_id==="mock-counter-role"&&!blocked.has(account.user_id)
+      ).map((account:any)=>({user_id:account.user_id,display_name:account.display_name}));
+    };
     const originalRpc=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
       if(name==="count_mission_team_candidates"){
-        const sessionTeamIds=new Set(state.tables.count_session_teams.filter((team:any)=>team.session_id===args.p_session_id).map((team:any)=>team.id));
-        const removedMembers=new Set(state.tables.count_session_team_members.filter((snapshot:any)=>sessionTeamIds.has(snapshot.session_team_id)&&snapshot.status==="removed").map((snapshot:any)=>snapshot.member_id));
-        const blocked=new Set(state.tables.count_assignments
-          .filter((a:any)=>a.session_id===args.p_session_id&&(["assigned","active","done"].includes(a.status)||(a.status==="paused"&&a.location_id!==null&&a.location_id!==undefined)||removedMembers.has(a.member_id)))
-          .map((a:any)=>state.tables.count_members.find((m:any)=>m.id===a.member_id)?.user_id).filter(Boolean));
-        return {data:state.tables.count_user_accounts
-          .filter((account:any)=>account.status==="active"&&account.default_role_id==="mock-counter-role"&&!blocked.has(account.user_id))
-          .map((account:any)=>({user_id:account.user_id,display_name:account.display_name})),error:null};
+        return {data:availableTeamCandidates(args.p_session_id),error:null};
+      }
+      if(name==="count_mission_team_candidate_search"){
+        const term=String(args.p_search||"").trim().toLowerCase();
+        state.teamSearchCalls.push(term);
+        const available=availableTeamCandidates(args.p_session_id);
+        const results=available.filter((candidate:any)=>{
+          const account=state.tables.count_user_accounts.find((row:any)=>row.user_id===candidate.user_id);
+          const membership=state.tables.count_members.find((row:any)=>
+            row.user_id===candidate.user_id&&row.project_id===projectId
+          );
+          return String(candidate.display_name||"").toLowerCase().includes(term)
+            ||String(account?.email||"").toLowerCase().includes(term)
+            ||String(membership?.username||"").toLowerCase().includes(term);
+        });
+        return {data:results,error:null};
       }
       if(name==="count_mission_team_remove"){
         const target=state.tables.count_members.find((m:any)=>m.id===args.p_member_id);
@@ -2240,15 +2285,19 @@ test("Supervisor mission team preserves history and displays telemetry without a
   await primaryRow.locator("[data-confirm-mission-remove]").click();
   await expect(page.locator("#missionTeamDialog [data-mission-member-row=\"00000000-0000-4000-8000-000000000192\"]")).toHaveCount(0);
   const candidates=page.locator("#missionTeamCandidate option");
+  const searchFeedback=page.locator("#missionTeamSearchFeedback");
   await page.locator("#missionTeamSearch").fill("عداد له تاريخ موقوف");
   await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
-  await page.locator("#missionTeamSearch").fill("عداد بسجل شامل موقوف");
+  await expect(searchFeedback).toHaveText("لا يوجد عدادات متاحون مطابقون");
+  await page.locator("#missionTeamSearch").fill("qa-g15-null-history");
   await expect(candidates.filter({hasText:"عداد بسجل شامل موقوف"})).toHaveCount(1);
   await page.locator("#missionTeamCandidate").selectOption("QA_G15_NULL_HISTORY_USER");
   await page.locator("[data-request-mission-add]").click();
   await page.locator("[data-confirm-mission-add]").click();
   await expect(page.locator("#missionTeamDialog")).toContainText("عداد بسجل شامل موقوف");
   await page.locator("#missionTeamSearch").fill("محمود البديل");
+  await expect(candidates.filter({hasText:"محمود البديل"})).toHaveCount(1);
+  await page.locator("#missionTeamSearch").fill("qa-g15-new@example.invalid");
   await expect(candidates.filter({hasText:"محمود البديل"})).toHaveCount(1);
   await page.locator("#missionTeamCandidate").selectOption("QA_G15_NEW_USER");
   await page.locator("[data-request-mission-add]").click();
@@ -2258,12 +2307,16 @@ test("Supervisor mission team preserves history and displays telemetry without a
 
   const lifecycle=await page.evaluate(()=>({
     calls:(window as any).__countflowImportMock.rpcCalls.filter((call:any)=>["count_mission_team_remove","count_mission_team_add"].includes(call.name)),
+    searchCalls:(window as any).__countflowImportMock.teamSearchCalls,
     assignments:(window as any).__countflowImportMock.tables.count_assignments,
     members:(window as any).__countflowImportMock.tables.count_members,
     accounts:(window as any).__countflowImportMock.tables.count_user_accounts,
     entries:(window as any).__countflowImportMock.tables.count_entries,
   }));
   expect(lifecycle.calls.map((call:any)=>call.name)).toEqual(["count_mission_team_remove","count_mission_team_add","count_mission_team_add"]);
+  expect(lifecycle.searchCalls).toEqual([
+    "عداد له تاريخ موقوف","qa-g15-null-history","محمود البديل","qa-g15-new@example.invalid"
+  ]);
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_ASSIGNMENT_1")?.status).toBe("paused");
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_PAUSED_HISTORY")?.status).toBe("paused");
   expect(lifecycle.assignments.find((row:any)=>row.id==="QA_G15_PAUSED_NULL_HISTORY")?.status).toBe("assigned");
@@ -2298,6 +2351,7 @@ test("Supervisor mission team preserves history and displays telemetry without a
   expect(deviceTelemetry.pendingPresence?.pending_queue_count).toBe(3);
   expect(deviceTelemetry.pendingPresence?.queue_resolution).toBeNull();
   expect(deviceTelemetry.supervisorDeviceActions).toHaveLength(0);
+  expect(pageErrors).toEqual([]);
 });
 
 test("Supervisor product variance opens all locations with effective counts, variances and product image", async ({ page }) => {

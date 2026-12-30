@@ -6879,3 +6879,31 @@ test("G16-A-FIX-4 D2: device_id cannot be rebound to another Counter; physical-p
  assert.match(register,/IF v_device\.member_id<>p_member_id THEN RAISE EXCEPTION 'DEVICE_OWNED_BY_ANOTHER_MEMBER'/);
  assert.match(counter,/const key='countflow-device-id:'\+p\.id\+':'\+m\.id/);
 });
+
+
+test("G16A4-HOTFIX-2 Team modal search uses the platform candidate source, server-side identity matching, debounce and privacy-safe results",()=>{
+ const supervisor=read("Countflow-supervisor.html");
+ const migration=read("database/migrations/20261230190000_countflow_g16a4_hotfix2_mission_team_candidate_search_v1.sql");
+ const start=supervisor.indexOf("async function populateMissionTeamDialog(sessionId,root){");
+ const end=supervisor.indexOf("async function openMissionTeamManager(sessionId){",start);
+ assert.ok(start>=0&&end>start);
+ const modal=supervisor.slice(start,end);
+ assert.match(modal,/sb\.rpc\('count_mission_team_candidates',\{p_session_id:sessionId\}\)/);
+ assert.match(modal,/sb\.rpc\('count_mission_team_candidate_search',\{[\s\S]*?p_session_id:sessionId,[\s\S]*?p_search:term/);
+ assert.match(modal,/searchInput\.addEventListener\('input'/);
+ assert.match(modal,/clearTimeout\(searchTimer\)/);
+ assert.match(modal,/setTimeout\(async\(\)=>/);
+ assert.match(modal,/\},250\)/);
+ assert.match(modal,/searchRevision/);
+ assert.match(modal,/لا يوجد عدادات متاحون مطابقون/);
+ assert.match(modal,/لا يوجد عدادات متاحون في النظام/);
+ assert.match(modal,/candidateOptions=rows=>/);
+ assert.doesNotMatch(modal,/row\.email|row\.username|candidate\.email|candidate\.username/);
+ assert.match(migration,/counting_private\.count_mission_team_candidates_impl\(p_session_id\)/);
+ assert.match(migration,/account_auth\.email/);
+ assert.match(migration,/target_membership\.username/);
+ assert.match(migration,/RETURNS TABLE\(user_id uuid, display_name text\)/);
+ assert.match(migration,/REVOKE ALL ON FUNCTION public\.count_mission_team_candidate_search\(uuid,text\) FROM PUBLIC,anon/);
+ assert.match(migration,/GRANT EXECUTE ON FUNCTION public\.count_mission_team_candidate_search\(uuid,text\) TO authenticated/);
+ assert.doesNotMatch(migration,/CREATE\s+TABLE|ALTER\s+TABLE|ADD\s+COLUMN/i);
+});
