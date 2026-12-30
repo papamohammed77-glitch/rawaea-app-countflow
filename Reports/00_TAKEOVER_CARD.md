@@ -15,7 +15,7 @@
 
 ---
 
-## 0. G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
+## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 
 - **LAST LVE:** G16A4-HOTFIX — Team selectors/add/remove restored; Team presence simplified.
 - **CODE / TEST HEAD:** e059fbd037e2b48fca603d243fe3026e13db05be on main.

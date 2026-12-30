@@ -1,6 +1,8 @@
 # CountFlow — Deferred Items Registry
 **Last updated:** 2026-12-30 · **Maintained by:** whoever commits
-**Rule:** Every postponed item MUST be here. No exceptions. (Card §4)\n**Re-evaluate before starting:** before executing any deferred item, verify that it is still needed against current product vision and priority. If obsolete, move it to «مُلغى» with evidence/reason; do not implement stale backlog by default.
+**Rule:** Every postponed item MUST be here. No exceptions. (Card §4)
+
+**Re-evaluate before starting:** before executing any deferred item, verify that it is still needed against current product vision and priority. If obsolete, move it to «مُلغى» with evidence/reason; do not implement stale backlog by default.
 
 **Field contract:** since is the first evidenced date or registry-entry date; status records whether the item is open, explicitly deferred, awaiting owner decision, or needs revalidation. Priority is shown in its table and row.
 
