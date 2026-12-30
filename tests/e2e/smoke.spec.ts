@@ -2295,8 +2295,9 @@ test("Supervisor mission team preserves history and displays telemetry without a
     },term);
   };
   await page.locator("#missionTeamSearch").fill("عداد له تاريخ موقوف");
-  await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
+  await waitForTeamSearch("عداد له تاريخ موقوف");
   await expect(searchFeedback).toHaveText("لا يوجد عدادات متاحون مطابقون");
+  await expect(candidates.filter({hasText:"عداد له تاريخ موقوف"})).toHaveCount(0);
   await page.locator("#missionTeamSearch").fill("qa-g15-null-history");
   await waitForTeamSearch("qa-g15-null-history");
   await expect(searchFeedback).toHaveText("");
