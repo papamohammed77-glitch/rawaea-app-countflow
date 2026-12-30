@@ -2093,7 +2093,7 @@ test("G16-B Phase 5 Supervisor dark theme, focus, reduced motion, RTL and touch 
     const muted=cards[0]?.querySelector(".muted") as HTMLElement|null;
     const mutedStyle=muted?getComputedStyle(muted):null;
     const cardStyle=cards[0]?getComputedStyle(cards[0]):null;
-    const rgb=(value:string)=>value.match(/[\\d.]+/g)?.slice(0,3).map(Number)||[0,0,0];
+    const rgb=(value:string)=>value.match(/[\d.]+/g)?.slice(0,3).map(Number)||[0,0,0];
     const luminance=(values:number[])=>{
       const channels=values.map(v=>v/255).map(v=>v<=0.04045?v/12.92:Math.pow((v+0.055)/1.055,2));
       return .2126*channels[0]+.7152*channels[1]+.0722*channels[2];

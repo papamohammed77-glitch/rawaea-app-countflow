@@ -6977,7 +6977,7 @@ test("G16-B Phase 4 Supervisor renders loading skeletons, retries and pull refre
  ])assert.ok(source.includes(marker),"Missing Phase 4 contract: "+marker);
  for(const rpc of ["count_mission_team_active_roster","count_mission_team_removed_assignment_ids","count_mission_team_candidates","count_presence","count_session_kpis","count_operation_member_kpis","count_session_heatmap"])assert.ok(source.includes(rpc),"Phase 4 must retain existing data source "+rpc);
  assert.match(source,/aria-busy/);
- assert.match(source,/deltaY<72/);
+ assert.match(source,/touch\.clientY-start\.y<72/);
  assert.match(source,/refreshCockpitAuthoritatively\(\)/);
 });
 
