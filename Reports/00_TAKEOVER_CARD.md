@@ -38,7 +38,6 @@
 - **REPORT:** `Reports/TASK_G16B_FINAL_REPORT.md`.
 
 ---
----
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
 

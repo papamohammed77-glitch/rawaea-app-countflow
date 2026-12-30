@@ -1,5 +1,5 @@
 # CountFlow — Deferred Items Registry
-**Last updated:** 2026-12-30 · G16B-CLOSE-2 after-review · **Maintained by:** whoever commits
+**Last updated:** 2026-12-31 · G18 — core path partial closure · **Maintained by:** whoever commits
 **Rule:** Every postponed item MUST be here. No exceptions. (Card §4)
 
 **Re-evaluate before starting:** before executing any deferred item, verify that it is still needed against current product vision and priority. If obsolete, move it to «مُلغى» with evidence/reason; do not implement stale backlog by default.
