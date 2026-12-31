@@ -1,6 +1,14 @@
 -- G19C-2A — Store/warehouse assignment + scoped Counter + known/unknown count + resolution.
 -- Staging-only transactional proof. All fixture writes are rolled back.
 BEGIN;
+-- The temporary default-role fixture requires UPDATE on count_user_accounts.
+-- Perform only this one fixture mutation with service_role, then execute the
+-- application RPC assertions as authenticated and roll back the entire transaction.
+SET LOCAL ROLE service_role;
+UPDATE public.count_user_accounts
+SET default_role_id='8bce631e-2822-4041-acea-5745526c853f'
+WHERE user_id='5aea70a2-810c-432f-bb78-7c04db5355a7' AND status='active';
+RESET ROLE;
 SET LOCAL ROLE authenticated;
 
 DO $g19c2a$
@@ -58,13 +66,12 @@ BEGIN
   VALUES(v_product_id,v_project_id,'QA_G19C2A_SKU','QA_G19C2A_KNOWN_BARCODE',
          'QA G19C2A Known Product','QA','pcs','[]'::jsonb,true);
 
-  -- A currently active platform account has no project membership and an Auditor
-  -- default role; switch its role only inside this transaction to exercise the
-  -- existing atomic membership-creation path. ROLLBACK restores the original value.
-  UPDATE public.count_user_accounts
-  SET default_role_id='8bce631e-2822-4041-acea-5745526c853f'
-  WHERE user_id=v_new_counter_id AND status='active';
-  IF NOT FOUND THEN RAISE EXCEPTION 'QA_NEW_COUNTER_ACCOUNT_NOT_AVAILABLE'; END IF;
+  -- Verify the temporary default role is available and no project membership exists.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.count_user_accounts
+    WHERE user_id=v_new_counter_id AND status='active'
+      AND default_role_id='8bce631e-2822-4041-acea-5745526c853f'
+  ) THEN RAISE EXCEPTION 'QA_NEW_COUNTER_ACCOUNT_NOT_AVAILABLE'; END IF;
   IF EXISTS (SELECT 1 FROM public.count_members WHERE project_id=v_project_id AND user_id=v_new_counter_id) THEN
     RAISE EXCEPTION 'QA_NEW_COUNTER_ALREADY_HAS_PROJECT_MEMBERSHIP';
   END IF;
