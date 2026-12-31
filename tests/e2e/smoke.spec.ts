@@ -480,9 +480,18 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
         if (name === "count_assignment_location_options") {
           const session=state.tables.count_sessions.find((row:any)=>row.id===args?.p_session_id);
           if(!session)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
-          const options=(state.tables.count_locations||[]).filter((row:any)=>
-            row.project_id===session.project_id&&["store","warehouse"].includes(String(row.location_type||"").toLowerCase())
-            &&row.id!==session.site_location_id&&row.id!==session.branch_location_id);
+          const rootId=session.site_location_id||session.branch_location_id;
+          const rows=(state.tables.count_locations||[]).filter((row:any)=>row.project_id===session.project_id);
+          const byId=new Map(rows.map((row:any)=>[row.id,row]));
+          const children=new Map<string,any[]>();
+          for(const row of rows){const list=children.get(row.parent_id||"")||[];list.push(row);children.set(row.parent_id||"",list);}
+          const seen=new Set<string>(),queue:string[]=rootId?[rootId]:[],options:any[]=[];
+          for(let cursor=0;cursor<queue.length;cursor++){
+            const id=queue[cursor];if(seen.has(id))continue;seen.add(id);
+            const row=byId.get(id);
+            if(row&&["store","warehouse"].includes(String(row.location_type||"").toLowerCase()))options.push(row);
+            for(const child of children.get(id)||[])queue.push(child.id);
+          }
           return {data:options.map((row:any)=>({location_id:row.id,code:row.code,name:row.name,location_type:row.location_type,depth:1})),error:null};
         }
         if (name === "count_assign_member_to_location") {
@@ -490,7 +499,10 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           if(!session)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
           let member=state.tables.count_members.find((row:any)=>row.project_id===session.project_id&&row.user_id===args?.p_user_id);
           if(!member){
-            member={id:"qa-new-counter-member-"+state.tables.count_members.length,user_id:args.p_user_id,project_id:session.project_id,role:"counter",status:"active",display_name:"QA New Counter",username:"qa-new-counter"};
+            const stableMemberId=args.p_user_id==="a4600000-0000-4000-8000-000000000250"
+              ?"a4600000-0000-4000-8000-000000000251"
+              :"qa-new-counter-member-"+state.tables.count_members.length;
+            member={id:stableMemberId,user_id:args.p_user_id,project_id:session.project_id,role:"counter",role_id:"mock-counter-role",status:"active",display_name:"QA New Counter",username:"qa-new-counter"};
             state.tables.count_members.push(member);
           }
           let assignment=state.tables.count_assignments.find((row:any)=>row.session_id===session.id&&row.member_id===member.id&&["assigned","active","paused"].includes(row.status));
@@ -1028,6 +1040,10 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             id: "QA_F2_BRANCH_ID", project_id: project.id, parent_id: null,
             code: "QA_F2_BRANCH", name: "QA_F2_Branch", location_type: "branch", sort_order: 1,
           };
+          const f2Store={id:"QA_F2_STORE_ID",project_id:project.id,parent_id:branch.id,
+            code:"QA_F2_STORE",name:"QA_F2 Assigned Store",location_type:"store",sort_order:1};
+          const f2Shelf={id:"QA_F2_SHELF_ID",project_id:project.id,parent_id:f2Store.id,
+            code:"QA_F2_SHELF",name:"رف QA_F2",location_type:"shelf",sort_order:1};
           const member = state.tables.count_members[0];
           member.display_name = "QA_F2_Counter";
           member.username = "qa_f2_counter";
@@ -1100,7 +1116,7 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
                 membership_role_name: memberRow.role, application_permissions: grants, default_role_permissions: grants }],
             });
           }
-          state.tables.count_locations = [branch];
+          state.tables.count_locations = [branch,f2Store,f2Shelf];
           state.tables.count_teams = [team];
           state.tables.count_team_members = [teamMember];
           state.tables.count_session_teams = [sessionTeam];
@@ -1494,7 +1510,7 @@ test("Supervisor assignment locations stay inside the selected operation site an
     value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
   })));
   expect(firstOptions.map(option => option.value)).toEqual([
-    "", "00000000-0000-4000-8000-000000000185", "00000000-0000-4000-8000-000000000186",
+    "", "00000000-0000-4000-8000-000000000185",
   ]);
   expect(firstOptions.some(option => option.label.includes("فرع خارج النطاق") || option.label.includes("رف خارج النطاق"))).toBe(false);
   await expect(page.locator("#assignLocationScopeHint")).toContainText("ماركت QA");
@@ -1505,7 +1521,7 @@ test("Supervisor assignment locations stay inside the selected operation site an
   const secondOptions = await page.locator("#assignLocation option").evaluateAll(options => options.map(option => ({
     value: (option as HTMLOptionElement).value, label: (option as HTMLOptionElement).textContent || "",
   })));
-  expect(secondOptions.map(option => option.value)).toEqual(["", "QA_SCOPE_SITE_2", "QA_SCOPE_SHELF_2"]);
+  expect(secondOptions.map(option => option.value)).toEqual(["", "QA_SCOPE_SITE_2"]);
   expect(secondOptions.some(option => option.label.includes("ماركت QA") || option.label.includes("رف خارج النطاق"))).toBe(false);
   await expect(page.locator("#assignLocationScopeHint")).toContainText("مخزن العملية الثانية");
   await page.locator("#monitorSessionSelect").selectOption("QA_SCOPE_SESSION_LEGACY");
@@ -1518,7 +1534,7 @@ test("Supervisor assignment locations stay inside the selected operation site an
 });
 
 
-test("G18 Supervisor assignment picker includes new internal bin descendants without leaking another branch", async ({ page }) => {
+test("Supervisor assignment picker never assigns a shelf or bin directly; Counter chooses descendants inside its store", async ({ page }) => {
   await installMockOwnerImportSession(page, true, true, true);
   await page.addInitScript(() => {
     const state=(window as any).__countflowImportMock;
@@ -1536,9 +1552,9 @@ test("G18 Supervisor assignment picker includes new internal bin descendants wit
   await expect(page.locator("#login")).toBeHidden();
   await page.locator("#monitorSessionSelect").selectOption("00000000-0000-4000-8000-000000000141");
   await page.locator('[data-tab="team"]').click();
-  await expect(page.locator("#assignLocation option[value='QA_G18_SCOPE_BIN']")).toContainText("خانة QA ضمن النطاق");
+  await expect(page.locator("#assignLocation option[value='QA_G18_SCOPE_BIN']")).toHaveCount(0);
   const options=await page.locator("#assignLocation option").evaluateAll(nodes=>nodes.map(node=>(node as HTMLOptionElement).value));
-  expect(options).toContain("QA_G18_SCOPE_BIN");
+  expect(options).toEqual(["", "00000000-0000-4000-8000-000000000185"]);
   expect(options).not.toContain("00000000-0000-4000-8000-000000000188");
 });
 
@@ -2311,7 +2327,7 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
     };
     const originalRpc=db.rpc.bind(db);
     db.rpc=async(name:string,args:any)=>{
-      if(["count_mission_team_add","count_mission_team_remove"].includes(name))state.teamTabRpcCalls.push({name,args});
+      if(["count_assign_member_to_location","count_mission_team_remove"].includes(name))state.teamTabRpcCalls.push({name,args});
       if(name==="count_mission_team_add"){
         const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
         const candidate=state.tables.count_user_accounts.find((row:any)=>row.user_id===args.p_user_id);
@@ -2377,8 +2393,9 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
   });
   expect(teamSectionReads).not.toContain("count_devices");
 
-  await page.locator("#assignLocation").selectOption("");
+  await page.locator("#assignLocation").selectOption("00000000-0000-4000-8000-000000000185");
   await page.locator("#assignMember").selectOption("a4600000-0000-4000-8000-000000000250");
+  await expect(page.locator("#assignTask")).toBeEnabled();
   await page.locator("#assignTask").click();
   const addedCard=page.locator('#membersList [data-assigned-member="a4600000-0000-4000-8000-000000000251"]');
   await expect(addedCard).toBeVisible();
@@ -2401,7 +2418,8 @@ test("G16A4 HOTFIX Team tab enables branch-root selects, adds/removes counters, 
     snapshot:(window as any).__countflowImportMock.tables.count_session_team_members.find((row:any)=>row.id==="QA_G16A4H_SNAPSHOT"),
     roster:(window as any).__countflowImportMock.tables.count_members.find((row:any)=>row.id==="a4600000-0000-4000-8000-000000000251"),
   }),teamSectionReads);
-  expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_add");
+  expect(state.calls.map((call:any)=>call.name)).toContain("count_assign_member_to_location");
+  expect(state.calls.find((call:any)=>call.name==="count_assign_member_to_location")?.args.p_location_id).toBe("00000000-0000-4000-8000-000000000185");
   expect(state.calls.map((call:any)=>call.name)).toContain("count_mission_team_remove");
   expect(state.reads).not.toContain("count_devices");
   expect(state.assignment?.status).toBe("paused");
@@ -7059,7 +7077,7 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await installMockOwnerImportSession(page, true, false, false, false, false, true);
   await page.route("**/sweetalert2.all.min.js", route => route.fulfill({
     status: 200, contentType: "application/javascript",
-    body: "(()=>{let popup=null,options=null,resolvePending=null;window.Swal={fire:async function(opts){if(!opts||!opts.didOpen)return {isConfirmed:true,value:true};options=opts;popup=document.createElement('div');popup.className='swal2-popup';popup.innerHTML=opts.html||'';document.body.appendChild(popup);opts.didOpen();return await new Promise(resolve=>{resolvePending=resolve;});},getPopup(){return popup;},close(){const current=options;popup?.remove();popup=null;current?.didClose?.();const resolve=resolvePending;resolvePending=null;resolve?.({isConfirmed:false});}};})();",
+    body: "(()=>{let popup=null,options=null,resolvePending=null;window.Swal={fire:async function(opts){if(opts?.title==='تعيين موقع العداد'){const value=(String(opts.html||'').match(/<option value=\"([^\"]+)\"/)||[])[1]||'';return {isConfirmed:!!value,value};}if(!opts||!opts.didOpen)return {isConfirmed:true,value:true};options=opts;popup=document.createElement('div');popup.className='swal2-popup';popup.innerHTML=opts.html||'';document.body.appendChild(popup);opts.didOpen();return await new Promise(resolve=>{resolvePending=resolve;});},getPopup(){return popup;},close(){const current=options;popup?.remove();popup=null;current?.didClose?.();const resolve=resolvePending;resolvePending=null;resolve?.({isConfirmed:false});}};})();",
   }));
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
@@ -7113,6 +7131,10 @@ test("QA_F2_ single operation, one team and one counter exercise the compact Ope
   await page.locator("#operationEditUnifiedCounterSearch").fill("QA_F2_Counter_B");
   await page.locator('[data-unified-add="QA_F2_USER_B"]').click();
   await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2_Counter_B");
+  await expect(page.locator("#operationEditTeamRoster")).toContainText("QA_F2 Assigned Store");
+  const firstAssignedLocation=await page.evaluate(()=>((window as any).__countflowImportMock.tables.count_assignments.find((row:any)=>row.member_id==="QA_F2_COUNTER_B")||{}).location_id);
+  expect(firstAssignedLocation).toBe("QA_F2_STORE_ID");
+  expect(await page.locator('[data-unified-assign-location="QA_F2_COUNTER_B"]').count()).toBe(1);
   await page.locator('[data-unified-switch="QA_F2_COUNTER_B"]').click();
   await page.locator("#operationEditSwitchSearch").fill("QA_F2_Counter_C");
   await page.locator('[data-unified-switch="QA_F2_USER_C"]').click();
