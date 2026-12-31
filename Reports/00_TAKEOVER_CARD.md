@@ -2,7 +2,28 @@
 **Version:** 4.3 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G18 — CORE MVP IMPLEMENTED / PARTIAL ARCHIVE GAP (2026-12-31)
+## 0. G19A — IMPLEMENTED / GOLDEN QA PASS / OWNER CLICK_OK PENDING (2026-12-31)
+
+- **LAST LVE:** TASK G19A — فصل الفروع الجغرافية عن المواقع الداخلية في Clients، وإعادة استخدام محرر G18 من Operations Edit ضمن فرع العملية.
+- **BASELINE:** G18 app/test f750d8354f33de4880c2f65d68c04d05a14e410e؛ G19A baseline docs 046be9ee173b5000ba97b4dac0ef9330855facb5.
+- **COMMITS:** Clients split 67bb0ef08559d5e3582c80ceda041d9985547d3c؛ Operations Edit reuse 91b07919536d2ca14fcc4cb847e5a0b93bf24aa6؛ G19A tests + Golden QA b2ee6026f0d0ab0b49779cff45e0743872ed29e؛ docs/milestones commit follows.
+- **DIAGNOSIS:** محرر G18 كان يعرض branch وsite/store/warehouse/floor/department/zone/aisle/rack/shelf/bin داخل نموذج وجدول واحد بلا فصل بصري يوضح الفرق بين فرع العميل والمستويات الداخلية.
+- **CLIENTS:** قسم «الفروع الجغرافية» مستقل للقراءة فقط بالنص «فروع العميل الجغرافية — لا تُعدّل من هنا»، وإنشاء الفرع الجغرافي له نموذج منفصل. قسم «المواقع الداخلية لهذا الفرع» يعرض شجرة قابلة للطي؛ النوع والأب والإضافة والاستيراد مقيدة بالفرع المحدد.
+- **OPERATIONS EDIT:** أضيف قسم «المواقع الداخلية للفرع» ويستخدم renderer G18 المشترك renderLocationTreeEditor. يمرر project_id وbranch_location_id للعملية إلى openClientLocations. عند غياب الفرع تظهر «حدد الفرع أولاً» ولا يوجد fallback عام. ينتظر فتح المحرر اكتمال Promise الإغلاق/الحفظ ثم يعيد تحميل الشجرة.
+- **G18 PRESERVED:** CSV/XLSX preview/topological upsert، تعديل الاسم مع حفظ الهوية، audit logging، Counter location_id/cache، Supervisor M-10 scope والفروق حسب الموقع. لم يُعد بناء شيفرة Supervisor أو Counter.
+- **RPC / DB:** لا توجد CRUD RPC جديدة؛ الكتابة تظل INSERT/UPDATE مباشرة على count_locations تحت RLS القائم. لا جداول أو أعمدة أو migrations أو RPCs أو RLS/GRANT changes.
+- **RLS:** INSERT/UPDATE الحاليان Owner أو location.manage. M-10 وM-19 محفوظان.
+- **TESTS:** Clients split E2E، geographic-branch creation + internal import/edit E2E، Operations Edit → shared editor → shelf E2E على 390×844، source/unit contracts، واختبارات G18 Supervisor/Counter الحالية.
+- **GOLDEN QA:** tests/QA_G19A_internal_locations_branch_scope_rollback.sql PASS على rawaea-staging؛ BEGIN/ROLLBACK؛ qa_g19a_residual_rows=0؛ RLS enabled؛ parent hierarchy unchanged.
+- **CI:** إعادة تشغيل Quality وCounter على tree النهائي قيد التحقق؛ لا تسجل PASS قبل مخرجات GitHub Actions.
+- **REGRESSION:** M-01 → M-19 محمية؛ M-20 يضيف الفصل وإعادة الاستخدام. لا تغييرات على Counter / Supervisor / Items / Control / P1 / G17.
+- **SCORES:** Functional 4/5؛ Visual 4/5؛ Competitive 3/5. لا يُدّعى قبول بصري فعلي دون Owner CLICK_OK.
+- **OWNER CLICK_OK:** PENDING — ست خطوات Staging في Reports/TASK_G19A_LOCATIONS_CLARITY_REPORT.md.
+- **REPORT:** Reports/TASK_G19A_LOCATIONS_CLARITY_REPORT.md.
+- **NEXT:** Owner CLICK_OK على Staging. قيد G18 الخاص بالـsoft archive ما زال PARTIAL وخارج قرار G19A.
+
+### Historical baseline — G18 CORE MVP (2026-12-31)
+## G18 — CORE MVP IMPLEMENTED / PARTIAL ARCHIVE GAP (2026-12-31)
 
 - **LAST LVE:** TASK G18 — Admin internal location tree, CSV/XLSX upsert, Counter Shelf/Rack/Bin selection + location_id, Supervisor scoped assignment/variance.
 - **BASELINE:** main HEAD at task start `d0d03450c77c64fe29d5aff9a5768d3e432b01b6`.
@@ -18,7 +39,6 @@
 - **OWNER CLICK_OK:** READY for real create/import/count/variance check; actual Admin account + real branch verification remains manual. Soft archive requires separate schema decision.
 - **REPORT:** `Reports/TASK_G18_INTERNAL_LOCATIONS_REPORT.md`.
 - **NEXT:** Owner CLICK_OK for the core audit flow; keep G18 row PARTIAL until a safe soft-archive design is separately approved.
-
 ---
 
 ## Historical baseline — G16B-CLOSE-2 — COMPLETE / ALL G16-B PHASES DONE (2026-12-30)

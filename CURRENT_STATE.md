@@ -1,4 +1,26 @@
-## 0. TASK G18 — PARTIAL / CORE INTERNAL AUDIT FLOW PASS (2026-12-31)
+## 0. TASK G19A — IMPLEMENTED / GOLDEN QA PASS / OWNER CLICK_OK PENDING (2026-12-31)
+
+- **MAIN:** main only. G19A app/test commit b2ee6026f0d0ab0b49779cff45e0743872ed29e2؛ docs commit follows.
+- **CLIENTS diagnosis:** G18 combined branch with internal site/store/warehouse/floor/department/zone/aisle/rack/shelf/bin in one type selector and flat table. The Owner could not distinguish geographic branch setup from the locations inside that branch.
+- **CLIENTS after:** geographic branches are a distinct, read-only section with a separate geographic-branch creation form. Internal locations have a separate branch picker, expandable hierarchy tree, internal type/parent form, and branch-scoped CSV/XLSX import.
+- **SHARED RENDERER:** countflow-admin.html locationBranchDescendants + renderLocationTreeEditor؛ Clients and Operations Edit call the same renderer/editor. No duplicated G18 tree logic.
+- **OPERATIONS EDIT:** panel operationEditInternalLocations؛ branch from count_sessions.branch_location_id؛ project from session.project_id؛ optional site_location_id stays an internal selector and is not used as the geographic branch. Missing branch shows instruction and no project-wide fallback.
+- **AWAITED CLOSE:** openClientLocations now returns the SweetAlert Promise. Operations Edit waits for close/save before reloading the same operation-branch tree.
+- **RPCs:** no location CRUD RPC exists or was added. Direct count_locations INSERT/UPDATE and existing RLS remain. Existing task/create/update/assignment/barcode/variance RPC contracts remain unchanged.
+- **STAGING DB:** branch_location_id and site_location_id nullable uuid; project_id non-null uuid. count_locations remains 8 columns. No new table/column/migration/RPC/RLS/GRANT change.
+- **SECURITY:** existing count_locations INSERT/UPDATE policies remain Owner or location.manage. Golden QA checks RLS enabled and policy permission predicates; service-level SQL QA is not a claim of authenticated JWT-denial testing.
+- **OPERATIONAL FLOW:** G18 Counter continues reading assigned internal descendants and saving count_entries.location_id. G18 Supervisor stays scoped under M-10. Counter and Supervisor source files were not changed by G19A.
+- **TESTS:** G19A Clients split, geographic-branch form, internal import/edit, Operations Edit shared editor/shelf E2E; G18 Supervisor scope E2E :1494 and Counter bin/cache/location_id E2E :4298; unit/source contracts; 390×844 viewport assertion.
+- **GOLDEN QA:** tests/QA_G19A_internal_locations_branch_scope_rollback.sql PASS; transaction rolled back; QA_G19A residual rows = 0; RLS enabled.
+- **CI:** final Quality and Counter run results are recorded in the G19A report after GitHub Actions verification.
+- **MILESTONES:** M-01 → M-19 retained; M-20 added.
+- **SCORES:** functional 4/5; visual 4/5; competitive 3/5. Real Owner visual acceptance remains PENDING.
+- **OPEN:** Owner CLICK_OK on Staging. G18 soft archive remains excluded by the existing schema/retention constraint.
+
+---
+
+### Historical baseline — G18 CORE MVP (2026-12-31)
+## TASK G18 — PARTIAL / CORE INTERNAL AUDIT FLOW PASS (2026-12-31)
 
 - **BRANCH:** `main` فقط؛ baseline `d0d03450c77c64fe29d5aff9a5768d3e432b01b6`; app/test HEAD `f750d8354f33de4880c2f65d68c04d05a14e410e`.
 - **Admin:** محرر شجرة مواقع العميل الحالي موسّع؛ إضافة/تعديل Store/Warehouse/Rack/Shelf/Bin، وOwner/Admin عبر `location.manage`.
@@ -13,7 +35,6 @@
 - **Regression:** M-01 → M-18 PASS؛ M-19 سجل مسار المواقع الداخلية.
 - **PARTIAL:** لا يوجد status/archive field في `count_locations`، والحذف المادي محمي بعلاقات FK عديدة. لم يُنفذ حذف مادي أو اصطناعي؛ soft archive يحتاج قرار schema مستقل.
 - **OWNER CLICK_OK:** تحقق يدوي على فرع حقيقي بعد الدخول بحساب Admin مخوّل؛ checklist في `Reports/TASK_G18_INTERNAL_LOCATIONS_REPORT.md`.
-
 ## Historical baseline — G16B-CLOSE-2 — COMPLETE / ALL PHASES DONE (2026-12-30)
 
 ## Historical baseline — G16A4-HOTFIX — IMPLEMENTED / GOLDEN QA + BOTH CI PASS (2026-12-29)
