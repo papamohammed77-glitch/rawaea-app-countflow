@@ -3015,8 +3015,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       count_user_accounts: [{ user_id: user.id, status: accountStatus }],
       count_locations: [site, location, secondLocation], count_products: [product, secondProduct], count_entries: [],
       count_assignments: assignmentMode === "assigned" ? [
-        { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: location.id, status: "assigned" },
-        { id: "qa-assignment-b", project_id: project.id, session_id: session.id, member_id: member.id, location_id: secondLocation.id, status: "assigned" },
+        { id: "qa-assignment-a", project_id: project.id, session_id: session.id, member_id: member.id, location_id: site.id, status: "assigned" },
       ] : [],
       count_recount_tasks: [], count_presence: [],
     };
@@ -3033,11 +3032,11 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     }
     let assignmentScope:any = assignmentMode==="none"
       ? {has_assignments:false,all_locations:false,location_ids:[]}
-      : {has_assignments:true,all_locations:false,location_ids:[location.id,secondLocation.id]};
+      : {has_assignments:true,all_locations:false,location_ids:[site.id]};
     if(assignmentMode==="hierarchical"){
-      const assignedDepartment={id:"qa-counter-department",project_id:project.id,parent_id:site.id,location_type:"department",code:"QA_DEPT_ASSIGNED",name:"القسم المسند",sort_order:1};
+      const assignedDepartment={id:"qa-counter-department",project_id:project.id,parent_id:site.id,location_type:"store",code:"QA_STORE_ASSIGNED",name:"المتجر المسند",sort_order:1};
       const assignedShelf={id:"qa-counter-assigned-shelf",project_id:project.id,parent_id:assignedDepartment.id,location_type:"shelf",code:"QA_SHELF_ASSIGNED",name:"رف داخل القسم المسند",sort_order:1};
-      const siblingDepartment={id:"qa-counter-sibling-department",project_id:project.id,parent_id:site.id,location_type:"department",code:"QA_DEPT_SIBLING",name:"قسم غير مسند",sort_order:2};
+      const siblingDepartment={id:"qa-counter-sibling-department",project_id:project.id,parent_id:site.id,location_type:"store",code:"QA_STORE_SIBLING",name:"متجر غير مسند",sort_order:2};
       const siblingShelf={id:"qa-counter-sibling-shelf",project_id:project.id,parent_id:siblingDepartment.id,location_type:"shelf",code:"QA_SHELF_SIBLING",name:"رف خارج الإسناد",sort_order:1};
       session.site_location_id=site.id;
       tables.count_locations=[site,assignedDepartment,assignedShelf,siblingDepartment,siblingShelf];
@@ -3047,8 +3046,8 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       session.site_location_id=site.id;
       session.branch_location_id=null;
       tables.count_locations=[site];
-      tables.count_assignments=[{id:"qa-counter-assignment-empty",project_id:project.id,session_id:session.id,member_id:member.id,location_id:null,status:"assigned"}];
-      assignmentScope={has_assignments:true,all_locations:true,location_ids:[]};
+      tables.count_assignments=[{id:"qa-counter-assignment-empty",project_id:project.id,session_id:session.id,member_id:member.id,location_id:site.id,status:"assigned"}];
+      assignmentScope={has_assignments:true,all_locations:false,location_ids:[site.id]};
     }
     const calls: any[] = [];
     const queryCalls: any[] = [];
