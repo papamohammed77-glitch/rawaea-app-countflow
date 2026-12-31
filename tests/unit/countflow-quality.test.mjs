@@ -7114,3 +7114,19 @@ test("G18 Supervisor location ledger exposes per-location expected, counted and 
  assert.match(supervisor,/متوقع '\+expected\+' · معدود '\+counted\+' · فرق '\+variance/);
  assert.match(supervisor,/رف \/ تفاصيل المواقع/);
 });
+
+
+test("G19C1 Admin unknown resolution is Owner-gated and updates count_entries before summing project totals", () => {
+  const admin = read("countflow-admin.html");
+  assert.match(admin, /id="unknownItemsNav"[^>]*data-owner-only/);
+  assert.match(admin, /id="tab-unknown-items" class="section" data-owner-only/);
+  assert.match(admin, /\.is\('product_id',null\)/);
+  for (const id of ["unknownItemsSession","unknownItemsProject","unknownItemsLocation","unknownItemsCounter","unknownItemsDate","unknownResolveCreateProduct"]) {
+    assert.match(admin, new RegExp('id="'+id+'"'));
+  }
+  assert.match(admin, /db\.from\('count_products'\)\.insert\(/);
+  assert.match(admin, /db\.from\('count_entries'\)\.update\(/);
+  assert.match(admin, /async function aggregateUnknownResolvedProduct\(projectId,productId\)/);
+  assert.match(admin, /sum\+Number\(item\.base_quantity\?\?0\)/);
+  assert.match(admin, /if\(!state\.platformOwner\)return notify\('لا تملك صلاحية حلّ الأصناف المجهولة/);
+});

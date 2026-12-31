@@ -398,7 +398,12 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
           state.tables[table].push(...insertedRows);
           rows = insertedRows;
         } else if (operation === "update") {
-          rows.forEach(row => Object.assign(row, payload));
+          rows.forEach(row => {
+            Object.assign(row, payload);
+            if (table === "count_entries" && ("product_id" in payload || "quantity" in payload || "unit" in payload)) {
+              row.base_quantity = Number(row.quantity || 0) * Number(row.unit_factor_to_base || 1);
+            }
+          });
         } else if (operation === "delete") {
           state.tables[table] = (state.tables[table] || []).filter(row => !rows.includes(row));
           rows = [];
@@ -4985,9 +4990,9 @@ test("six-tab navigation keeps role management separate from users for an isolat
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
 
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(7);
   await expect(page.locator(".side .nav-sub[data-subtab]")).toHaveCount(3);
-  for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
+  for (const tab of ["overview", "clients", "operations", "products", "unknown-items", "roles", "members"]) {
     await page.locator('.side .nav[data-tab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toHaveAttribute("aria-current", "page");
@@ -5021,6 +5026,133 @@ test("six-tab navigation keeps role management separate from users for an isolat
   expect(uncaughtPageErrors).toEqual([]);
 });
 
+test("G19C1 Owner resolves unknown rows to existing or new project products and sums all counted entries", async ({ page }) => {
+  await installMockOwnerImportSession(page, true);
+  await page.addInitScript(() => {
+    const state = (window as any).__countflowImportMock;
+    const project = state.tables.count_projects[0];
+    const session = state.tables.count_sessions[0];
+    const member = state.tables.count_members[0];
+    const locationId = "QA_G19C1_INTERNAL_LOCATION";
+    const existingProductId = "QA_G19C1_EXISTING_PRODUCT";
+    state.tables.count_locations = [{
+      id: locationId, project_id: project.id, parent_id: null, location_type: "shelf",
+      name: "رف QA G19C1", code: "G19C1-S1", sort_order: 1,
+    }];
+    state.tables.count_products = [{
+      id: existingProductId, project_id: project.id, sku: "QA-G19C1-EXISTING",
+      barcode: "4006381333931", name: "صنف موجود للاختبار", base_unit: "قطعة",
+      units: [{__countflow_unit_meta:true,unit_class:"count",decimal_precision:0,item_kind:"BARCODED",barcode_type:"AUTO"}],
+      is_active: true,
+    }];
+    const marker = (description:string) => "وصف مجهول: " + description + "\nنوع العد: piece\nملاحظات العداد:\nملاحظة QA";
+    state.tables.count_entries = [
+      {
+        id:"QA_G19C1_UNKNOWN_EXISTING", project_id:project.id, session_id:session.id,
+        member_id:member.id, product_id:null, location_id:locationId, branch_location_id:null,
+        quantity:3, unit:"قطعة", unit_factor_to_base:1, base_quantity:3,
+        raw_barcode:null, scan_code:null, raw_shelf_barcode:null, raw_branch_barcode:null,
+        note:marker("عبوة اختبار تحتاج ربطاً"), counted_at:"2026-12-31T08:00:00.000Z", device_id:"QA-G19C1",
+      },
+      {
+        id:"QA_G19C1_UNKNOWN_NEW", project_id:project.id, session_id:session.id,
+        member_id:member.id, product_id:null, location_id:locationId, branch_location_id:null,
+        quantity:2, unit:"قطعة", unit_factor_to_base:1, base_quantity:2,
+        raw_barcode:null, scan_code:null, raw_shelf_barcode:null, raw_branch_barcode:null,
+        note:marker("صنف جديد يحتاج إنشاء"), counted_at:"2026-12-31T08:05:00.000Z", device_id:"QA-G19C1",
+      },
+      {
+        id:"QA_G19C1_EXISTING_COUNT", project_id:project.id, session_id:session.id,
+        member_id:member.id, product_id:existingProductId, location_id:locationId, branch_location_id:null,
+        quantity:7, unit:"قطعة", unit_factor_to_base:1, base_quantity:7,
+        raw_barcode:null, scan_code:"4006381333931", note:null,
+        counted_at:"2026-12-31T07:55:00.000Z", device_id:"QA-G19C1-OTHER",
+      },
+    ];
+  });
+  await page.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="unknown-items"]').click();
+  await expect(page.locator("#tab-unknown-items")).toBeVisible();
+  await expect(page.locator("#unknownItemsTable")).toContainText("عبوة اختبار تحتاج ربطاً");
+  await expect(page.locator("#unknownItemsTable tbody tr")).toHaveCount(2);
+  await page.locator("#unknownItemsSession").selectOption("00000000-0000-4000-8000-000000000141");
+  await page.locator("#unknownItemsLocation").selectOption("QA_G19C1_INTERNAL_LOCATION");
+  await page.locator("#unknownItemsCounter").selectOption("00000000-0000-4000-8000-000000000192");
+  await page.locator("#unknownItemsDate").fill("2026-12-31");
+  await expect(page.locator("#unknownItemsTable tbody tr")).toHaveCount(2);
+  await page.locator('[data-unknown-resolve-entry="QA_G19C1_UNKNOWN_EXISTING"]').click();
+  await expect(page.locator("#unknownResolveModal")).toBeVisible();
+  await expect(page.locator("#unknownResolveName")).toHaveValue("عبوة اختبار تحتاج ربطاً");
+  await expect(page.locator("#unknownResolveQuantity")).toHaveValue("3");
+  await page.locator("#unknownResolveName").fill("عبوة اختبار بعد المراجعة");
+  await page.locator("#unknownResolveBarcode").fill("4006381333931");
+  await page.locator("#unknownResolveQuantity").fill("4");
+  await page.locator("#unknownResolveProductSearch").fill("صنف موجود للاختبار");
+  await page.locator("#unknownResolveProductSearchBtn").click();
+  await expect(page.locator('[data-unknown-resolve-product="QA_G19C1_EXISTING_PRODUCT"]')).toBeVisible();
+  await page.locator('[data-unknown-resolve-product="QA_G19C1_EXISTING_PRODUCT"]').click();
+  await page.evaluate(() => {
+    const swal = (window as any).Swal;
+    if (swal?.fire) {
+      const original = swal.fire.bind(swal);
+      swal.fire = async (options:any) => options?.showCancelButton
+        ? { isConfirmed:true, isDismissed:false }
+        : original(options);
+    }
+  });
+  await page.locator("#unknownResolveSubmit").click();
+  await expect(page.locator("#unknownResolveModal")).toBeHidden();
+  const afterExisting = await page.evaluate(() => {
+    const rows = (window as any).__countflowImportMock.tables.count_entries;
+    return {
+      resolved: rows.find((row:any)=>row.id==="QA_G19C1_UNKNOWN_EXISTING"),
+      existing: rows.find((row:any)=>row.id==="QA_G19C1_EXISTING_COUNT"),
+      status: document.querySelector("#unknownItemsStatus")?.textContent || "",
+    };
+  });
+  expect(afterExisting.resolved.product_id).toBe("QA_G19C1_EXISTING_PRODUCT");
+  expect(afterExisting.resolved.quantity).toBe(4);
+  expect(afterExisting.resolved.raw_barcode).toBe("4006381333931");
+  expect(afterExisting.resolved.base_quantity).toBe(4);
+  expect(afterExisting.resolved.note).toContain("عبوة اختبار بعد المراجعة");
+  const firstAggregateToast = await page.locator("#toast").textContent() || "";
+  const normalizedFirstAggregateToast = firstAggregateToast.replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  expect(normalizedFirstAggregateToast).toContain("إجمالي العد عبر جميع الإدخالات: 11 قطعة");
+  expect(afterExisting.existing.product_id).toBe("QA_G19C1_EXISTING_PRODUCT");
+  expect(afterExisting.status).toContain("1 قيد مجهول");
+  await expect(page.locator("#unknownItemsTable tbody tr")).toHaveCount(1);
+  await expect(page.locator("#unknownItemsTable")).toContainText("صنف جديد يحتاج إنشاء");
+
+  await page.locator('[data-unknown-resolve-entry="QA_G19C1_UNKNOWN_NEW"]').click();
+  await page.locator("#unknownResolveCreateProduct").check();
+  await page.locator("#unknownResolveBarcode").fill("990000019C1");
+  await page.locator("#unknownResolveName").fill("صنف جديد من شاشة الحل");
+  await page.locator("#unknownResolveUnit").fill("قطعة");
+  await page.locator("#unknownResolveQuantity").fill("2");
+  await page.locator("#unknownResolveSubmit").click();
+  await expect(page.locator("#unknownResolveModal")).toBeHidden();
+  const afterCreate = await page.evaluate(() => {
+    const state = (window as any).__countflowImportMock;
+    return {
+      entry: state.tables.count_entries.find((row:any)=>row.id==="QA_G19C1_UNKNOWN_NEW"),
+      product: state.tables.count_products.find((row:any)=>row.barcode==="990000019C1"),
+      unknownRows: state.tables.count_entries.filter((row:any)=>row.project_id==="00000000-0000-4000-8000-000000000131"&&!row.product_id).length,
+      status: document.querySelector("#unknownItemsStatus")?.textContent || "",
+    };
+  });
+  expect(afterCreate.product?.name).toBe("صنف جديد من شاشة الحل");
+  expect(afterCreate.entry.product_id).toBe(afterCreate.product.id);
+  expect(afterCreate.entry.base_quantity).toBe(2);
+  expect(afterCreate.entry.note).toContain("صنف جديد من شاشة الحل");
+  const secondAggregateToast = await page.locator("#toast").textContent() || "";
+  const normalizedSecondAggregateToast = secondAggregateToast.replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)));
+  expect(normalizedSecondAggregateToast).toContain("إجمالي العد عبر جميع الإدخالات: 2 قطعة");
+  expect(afterCreate.unknownRows).toBe(0);
+  expect(afterCreate.status).toContain("0 قيد مجهول");
+});
+
+
 
 test("only the authenticated platform owner can access License and update owner credentials there", async ({ page }) => {
   await installMockOwnerSession(page, true);
@@ -5049,6 +5181,8 @@ test("only the authenticated platform owner can access License and update owner 
   await nonOwnerPage.goto((baseUrl || "https://rawaea-app-countflow.pages.dev") + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(nonOwnerPage.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(nonOwnerPage.locator('.side .nav-sub[data-subtab="license"]')).toBeHidden();
+  await expect(nonOwnerPage.locator('.side .nav[data-tab="unknown-items"]')).toBeHidden();
+  await expect(nonOwnerPage.locator("#tab-unknown-items")).toBeHidden();
   await expect(nonOwnerPage.locator("#tab-license")).toBeHidden();
   await expect(nonOwnerPage.locator("#ownerNewPassword")).toBeHidden();
   await nonOwnerContext.close();
@@ -5060,7 +5194,7 @@ test("Owner count tools are scoped to the selected operation details", async ({ 
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
 
-  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(7);
   await expect(page.locator('.side .nav-sub[data-subtab="owner-cockpit"]')).toHaveCount(0);
   await page.locator('.side .nav[data-tab="operations"]').click();
   await expect(page.locator("#tab-operations")).toBeVisible();
@@ -5302,7 +5436,7 @@ test("Live Owner confirms QA fixture projects stay out of the normal Operations 
   await expect(page.locator("#ownerCockpitTable")).toHaveCount(0);
 });
 
-test("authenticated Owner sees six primary domains including the independent roles workspace", async ({ page }) => {
+test("authenticated Owner sees seven primary domains including unknown-item resolution and the independent roles workspace", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Owner acceptance requires protected COUNTFLOW_OWNER_EMAIL and COUNTFLOW_OWNER_PASSWORD CI secrets.");
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html");
@@ -5310,7 +5444,7 @@ test("authenticated Owner sees six primary domains including the independent rol
   await page.locator("#password").fill(ownerPassword);
   await page.locator("#loginForm button[type=submit]").click();
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
-  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(6);
+  await expect(page.locator(".side .nav[data-tab]")).toHaveCount(7);
   for (const tab of ["audit", "license"]) {
     await page.locator('.side .nav-sub[data-subtab="' + tab + '"]').click();
     await expect(page.locator("#tab-" + tab)).toBeVisible();
@@ -6755,7 +6889,7 @@ test("platform owner bypasses every Admin permission gate and retains all workfl
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await expect(page.locator("#identity")).toContainText("مالك المنصة");
-  for (const tab of ["overview", "clients", "operations", "products", "roles", "members"]) {
+  for (const tab of ["overview", "clients", "operations", "products", "unknown-items", "roles", "members"]) {
     await expect(page.locator('.side .nav[data-tab="' + tab + '"]')).toBeVisible();
   }
   await page.locator('.side .nav[data-tab="members"]').click();

@@ -551,6 +551,7 @@
     <div class="nav-group" aria-label="الأصناف">
      <div class="nav-group-title">الأصناف</div>
      <button class="nav" data-tab="products" data-short="صن" data-icon="boxes-stacked" type="button">الأصناف</button>
+      <button id="unknownItemsNav" class="nav" data-tab="unknown-items" data-owner-only data-short="مج" data-icon="link" type="button">الأصناف المجهولة</button>
     </div>
     <div class="nav-group" aria-label="الأدوار والصلاحيات">
      <div class="nav-group-title">الأدوار والصلاحيات</div>
@@ -718,7 +719,22 @@
       <div id="productImportDetails" class="tablewrap" style="margin-top:10px"></div>
      </div>
      </div></details></div></div></div></div>
-    <section id="tab-roles" class="section">
+    <section id="tab-unknown-items" class="section" data-owner-only>
+ <div class="headrow"><div><h2>الأصناف المجهولة</h2><p class="hint">مراجعة قيود العد غير المرتبطة بمنتج، وتعديل بياناتها أو ربطها بدليل الأصناف.</p></div><button id="unknownItemsRefresh" class="soft" type="button">تحديث</button></div>
+ <div class="panel">
+  <div class="fields">
+   <div class="field"><label for="unknownItemsProject">ملف التكليف</label><select id="unknownItemsProject"></select></div>
+   <div class="field"><label for="unknownItemsSession">العملية</label><select id="unknownItemsSession"><option value="">كل العمليات</option></select></div>
+   <div class="field"><label for="unknownItemsLocation">الموقع</label><select id="unknownItemsLocation"><option value="">كل المواقع</option></select></div>
+   <div class="field"><label for="unknownItemsCounter">العداد</label><select id="unknownItemsCounter"><option value="">كل العدّادين</option></select></div>
+   <div class="field"><label for="unknownItemsDate">التاريخ</label><input id="unknownItemsDate" type="date"></div>
+   <div class="field"><label for="unknownItemsSearch">بحث بالوصف أو الباركود</label><input id="unknownItemsSearch" type="search" maxlength="120" placeholder="اكتب وصف الصنف أو امسح باركوده"></div>
+  </div>
+  <div id="unknownItemsStatus" class="hint" role="status" aria-live="polite">اختر ملف التكليف لعرض القيود المجهولة.</div>
+  <div id="unknownItemsTable" class="tablewrap"><div class="empty">لا توجد بيانات معروضة.</div></div>
+ </div>
+</section>
+<section id="tab-roles" class="section">
      <div class="headrow">
       <div><h2>الأدوار والصلاحيات</h2></div>
       <div class="actions"><button id="roleCreateOpen" class="primary" type="button" aria-haspopup="dialog" aria-controls="roleManagementPanel">دور جديد</button></div>
@@ -1126,7 +1142,32 @@
     </section>
 
     
-   </main>
+   <div id="unknownResolveModal" class="dialog-backdrop hidden" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="unknownResolveTitle">
+ <div class="dialog-card cf-modal-wide">
+  <div class="headrow"><div><h3 id="unknownResolveTitle">حلّ الصنف المجهول</h3><p id="unknownResolveEntryContext" class="hint"></p></div><button id="unknownResolveClose" type="button" class="soft">إغلاق</button></div>
+  <form id="unknownResolveForm">
+   <div class="fields">
+    <div class="field"><label for="unknownResolveBarcode">الباركود</label><input id="unknownResolveBarcode" maxlength="120" autocomplete="off"></div>
+    <div class="field"><label for="unknownResolveName">اسم الصنف / الوصف</label><input id="unknownResolveName" maxlength="240" required></div>
+    <div class="field"><label for="unknownResolveUnit">وحدة العد</label><input id="unknownResolveUnit" maxlength="40" required></div>
+    <div class="field"><label for="unknownResolveQuantity">الكمية</label><input id="unknownResolveQuantity" type="number" min="0" max="999999999" step="any" required></div>
+    <div class="field"><label for="unknownResolveKind">طريقة العد</label><select id="unknownResolveKind"><option value="piece">قطعة</option><option value="weight">وزن</option></select></div>
+    <div class="field full"><label for="unknownResolveNotes">ملاحظات</label><textarea id="unknownResolveNotes" rows="2" maxlength="1000"></textarea></div>
+   </div>
+   <div class="panel">
+    <label><input id="unknownResolveCreateProduct" type="checkbox"> إنشاء صنف جديد في ملف التكليف الحالي</label>
+    <div id="unknownResolveProductSearchPanel">
+     <div class="field"><label for="unknownResolveProductSearch">البحث عن صنف موجود</label><div class="row"><input id="unknownResolveProductSearch" type="search" maxlength="100" class="grow" placeholder="الاسم أو الباركود أو SKU"><button id="unknownResolveProductSearchBtn" type="button" class="soft">بحث</button></div></div>
+     <div id="unknownResolveProductChoice" class="hint" role="status">لم يتم اختيار صنف موجود.</div>
+     <div id="unknownResolveProductResults" class="tablewrap"><div class="empty">ابحث عن صنف موجود في ملف التكليف نفسه.</div></div>
+    </div>
+    <p id="unknownResolveAggregate" class="hint" role="status" aria-live="polite">بعد الربط سيُحسب مجموع جميع إدخالات الصنف بوحدة الأساس.</p>
+   </div>
+   <div class="actions"><button id="unknownResolveCancel" type="button" class="soft">إلغاء</button><button id="unknownResolveSubmit" type="submit" class="primary" disabled>تأكيد الربط وحفظ السطر</button></div>
+  </form>
+ </div>
+</div>
+</main>
   </div>
  </div>
 </div>
@@ -1298,11 +1339,18 @@
  });
  
  Object.assign(state,{operationEditSession:null,operationEditCurrentTeams:new Set(),operationEditCurrentMembers:new Set(),operationEditCurrentManualMembers:new Set(),operationEditTeamSnapshot:new Set(),operationEditMemberSnapshot:new Set()});
+ Object.assign(state,{
+  unknownItems:[],unknownItemsProjectId:null,unknownItemsSessions:[],unknownItemsLocations:[],
+  unknownItemsMembers:[],unknownItemsLoadedProjectId:null,unknownItemsLoading:false,unknownItemsTruncated:false,
+  unknownResolveEntry:null,unknownResolveSelectedProduct:null,unknownResolveProductResults:[],
+  unknownResolveSearchToken:0,unknownResolveBusy:false
+ });
 const TAB_PRIMARY_FOR_VIEW=Object.freeze({
    overview:'overview',audit:'overview',license:'overview',
    clients:'clients',
    operations:'operations','operation-preview':'operations','operation-edit':'operations',
    products:'products',
+   'unknown-items':'unknown-items',
    members:'members',
    teams:'members',
    roles:'roles'
@@ -1469,6 +1517,265 @@ function statusName(s){const key=String(s||'').toLowerCase(),labels={active:'ق�
   });
  }
  
+
+function parseAdminUnknownItemNote(note){
+ const value=String(note||''),match=value.match(/^وصف مجهول: ([^\r\n]+)\nنوع العد: (weight|piece)\nملاحظات العداد:\n?([\s\S]*)$/);
+ return match?{description:match[1].trim(),kind:match[2],notes:match[3]||''}:null;
+}
+function makeAdminUnknownItemNote(description,kind,notes){
+ const clean=String(description||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+ return 'وصف مجهول: '+clean+'\nنوع العد: '+(kind==='weight'?'weight':'piece')+'\nملاحظات العداد:\n'+String(notes||'').trim();
+}
+function adminUnknownDateKey(value){
+ const d=new Date(value||'');if(Number.isNaN(d.getTime()))return '';
+ const parts=new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+ const get=name=>parts.find(part=>part.type===name)?.value||'';
+ return get('year')+'-'+get('month')+'-'+get('day');
+}
+function adminUnknownProductName(row){
+ const parsed=parseAdminUnknownItemNote(row?.note);
+ return parsed?.description||row?.raw_barcode||row?.scan_code||'صنف مجهول بدون وصف';
+}
+function adminUnknownLocationLabel(row){
+ const locations=state.unknownItemsLocations||[];
+ const shelf=locations.find(item=>item.id===row.location_id);
+ const branch=locations.find(item=>item.id===row.branch_location_id);
+ return [branch?.name||branch?.code||row.raw_branch_barcode||'',shelf?.name||shelf?.code||row.raw_shelf_barcode||''].filter(Boolean).join(' · ')||'موقع غير محدد';
+}
+function populateUnknownItemsProjectFilter(){
+ const select=$('unknownItemsProject');if(!select)return;
+ const current=select.value||state.unknownItemsProjectId||state.project?.id||state.projects?.[0]?.id||'';
+ select.innerHTML=(state.projects||[]).map(project=>'<option value="'+esc(project.id)+'">'+esc(project.name)+' · '+esc(project.code)+'</option>').join('');
+ state.unknownItemsProjectId=(state.projects||[]).some(project=>project.id===current)?current:(state.projects?.[0]?.id||null);
+ select.value=state.unknownItemsProjectId||'';
+}
+async function loadUnknownItemsMetadata(projectId){
+ if(state.unknownItemsLoadedProjectId===projectId)return true;
+ const [sessions,locations,members]=await Promise.all([
+  db.from('count_sessions').select('id,name,status,created_at,started_at,closed_at').eq('project_id',projectId).order('created_at',{ascending:false}).limit(2000),
+  db.from('count_locations').select('id,parent_id,location_type,name,code,sort_order').eq('project_id',projectId).order('sort_order',{ascending:true}).limit(10000),
+  db.from('count_members').select('id,display_name,username,role,status').eq('project_id',projectId).order('display_name',{ascending:true}).limit(5000)
+ ]);
+ for(const [label,result] of [['العمليات',sessions],['المواقع',locations],['العدادون',members]])if(result.error)throw new Error(label+': '+result.error.message);
+ state.unknownItemsSessions=sessions.data||[];
+ state.unknownItemsLocations=locations.data||[];
+ state.unknownItemsMembers=members.data||[];
+ state.unknownItemsLoadedProjectId=projectId;
+ const keepSession=$('unknownItemsSession').value,keepLocation=$('unknownItemsLocation').value,keepCounter=$('unknownItemsCounter').value;
+ $('unknownItemsSession').innerHTML='<option value="">كل العمليات</option>'+state.unknownItemsSessions.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name||'عملية')+' · '+esc(statusName(row.status))+'</option>').join('');
+ $('unknownItemsLocation').innerHTML='<option value="">كل المواقع</option>'+state.unknownItemsLocations.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.name||row.code||'موقع')+' · '+esc(row.code||row.location_type||'')+'</option>').join('');
+ $('unknownItemsCounter').innerHTML='<option value="">كل العدّادين</option>'+state.unknownItemsMembers.map(row=>'<option value="'+esc(row.id)+'">'+esc(row.display_name||row.username||'عداد')+'</option>').join('');
+ if(state.unknownItemsSessions.some(row=>row.id===keepSession))$('unknownItemsSession').value=keepSession;
+ if(state.unknownItemsLocations.some(row=>row.id===keepLocation))$('unknownItemsLocation').value=keepLocation;
+ if(state.unknownItemsMembers.some(row=>row.id===keepCounter))$('unknownItemsCounter').value=keepCounter;
+ return true;
+}
+function renderUnknownItems(){
+ const host=$('unknownItemsTable'),status=$('unknownItemsStatus');if(!host||!status)return;
+ const sessionId=$('unknownItemsSession').value,locationId=$('unknownItemsLocation').value,
+  memberId=$('unknownItemsCounter').value,dateKey=$('unknownItemsDate').value,
+  search=String($('unknownItemsSearch').value||'').trim().toLocaleLowerCase();
+ const rows=(state.unknownItems||[]).filter(row=>{
+  if(sessionId&&row.session_id!==sessionId)return false;
+  if(locationId&&row.location_id!==locationId&&row.branch_location_id!==locationId)return false;
+  if(memberId&&row.member_id!==memberId)return false;
+  if(dateKey&&adminUnknownDateKey(row.counted_at)!==dateKey)return false;
+  if(search&&![
+   adminUnknownProductName(row),row.raw_barcode,row.scan_code,row.note
+  ].some(value=>String(value||'').toLocaleLowerCase().includes(search)))return false;
+  return true;
+ });
+ status.textContent=rows.length.toLocaleString('ar-EG')+' قيد مجهول ظاهر من '+(state.unknownItems||[]).length.toLocaleString('ar-EG')+' قيد في ملف التكليف المحدد.'
+  +(state.unknownItemsTruncated?' · تم بلوغ حد التحميل؛ ضيّق المرشحات ثم حدّث البيانات.':'');
+ if(!rows.length){host.innerHTML='<div class="empty">لا توجد أصناف مجهولة تطابق المرشحات الحالية.</div>';return;}
+ host.innerHTML='<table><thead><tr><th>الوصف</th><th>الكمية</th><th>الموقع</th><th>العداد</th><th>وقت العد</th><th>الإجراء</th></tr></thead><tbody>'+
+  rows.map(row=>{
+   const parsed=parseAdminUnknownItemNote(row.note),counter=state.unknownItemsMembers.find(item=>item.id===row.member_id);
+   const description=adminUnknownProductName(row),kind=parsed?.kind==='weight'?'وزن':'قطعة';
+   return '<tr><td><strong>'+esc(description)+'</strong><span class="sub">'+esc(row.raw_barcode?'باركود: '+row.raw_barcode:'بدون باركود')+(parsed?' · '+kind:'')+'</span></td>'+
+    '<td>'+Number(row.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+esc(row.unit||'')+'</td>'+
+    '<td>'+esc(adminUnknownLocationLabel(row))+'</td>'+
+    '<td>'+esc(counter?.display_name||counter?.username||'عضو '+String(row.member_id||'').slice(0,8))+'</td>'+
+    '<td>'+esc(row.counted_at?new Date(row.counted_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'}):'—')+'</td>'+
+    '<td><button type="button" class="soft" data-unknown-resolve-entry="'+esc(row.id)+'">حلّ</button></td></tr>';
+  }).join('')+'</tbody></table>';
+}
+async function loadUnknownItems(){
+ if(!state.platformOwner){notify('شاشة حلّ الأصناف المجهولة متاحة لمالك المنصة فقط.',true);activateTab('overview');return false;}
+ populateUnknownItemsProjectFilter();
+ const projectId=$('unknownItemsProject').value||'';
+ if(!projectId){$('unknownItemsStatus').textContent='لا توجد ملفات تكليف متاحة.';$('unknownItemsTable').innerHTML='<div class="empty">لا توجد ملفات تكليف.</div>';return false;}
+ state.unknownItemsLoading=true;$('unknownItemsTable').setAttribute('aria-busy','true');
+ $('unknownItemsStatus').textContent='جار تحميل قيود الأصناف المجهولة…';
+ try{
+  await loadUnknownItemsMetadata(projectId);
+  const rows=[],pageSize=1000,maxRows=200000;let offset=0;
+  while(offset<maxRows){
+   const result=await db.from('count_entries')
+    .select('id,project_id,session_id,member_id,product_id,location_id,branch_location_id,quantity,unit,scan_code,raw_barcode,raw_shelf_barcode,raw_branch_barcode,counted_at,note,base_quantity,unit_factor_to_base,device_id')
+    .eq('project_id',projectId).is('product_id',null)
+    .order('counted_at',{ascending:false}).order('id',{ascending:false})
+    .range(offset,offset+pageSize-1);
+   if(result.error)throw result.error;
+   const page=result.data||[];rows.push(...page);
+   if(page.length<pageSize)break;
+   offset+=pageSize;
+  }
+  state.unknownItemsTruncated=rows.length>=maxRows;
+  state.unknownItems=rows.filter(row=>!row.product_id&&(!!String(row.raw_barcode||'').trim()||!!parseAdminUnknownItemNote(row.note)));
+  state.unknownItemsProjectId=projectId;
+  renderUnknownItems();return true;
+ }catch(error){
+  $('unknownItemsStatus').textContent='تعذر تحميل الأصناف المجهولة. لم يتم تعديل أي قيد.';
+  $('unknownItemsTable').innerHTML='<div class="empty">تعذر تحميل البيانات؛ تحقق من صلاحية المالك والاتصال ثم أعد المحاولة.</div>';
+  throw error;
+ }finally{
+  state.unknownItemsLoading=false;$('unknownItemsTable').setAttribute('aria-busy','false');
+ }
+}
+function syncUnknownResolutionEditor(){
+ const create=$('unknownResolveCreateProduct')?.checked===true;
+ $('unknownResolveProductSearchPanel')?.classList.toggle('hidden',create);
+ $('unknownResolveProductChoice').textContent=state.unknownResolveSelectedProduct
+  ?'الصنف المحدد: '+(state.unknownResolveSelectedProduct.name||state.unknownResolveSelectedProduct.sku||state.unknownResolveSelectedProduct.barcode)
+  :'لم يتم اختيار صنف موجود.';
+ $('unknownResolveSubmit').disabled=state.unknownResolveBusy||(!create&&!state.unknownResolveSelectedProduct);
+ $('unknownResolveSubmit').textContent=create?'إنشاء الصنف وربط سطر العد':'تأكيد الربط وحفظ السطر';
+}
+function openUnknownResolution(entryId){
+ if(!state.platformOwner)return notify('لا تملك صلاحية حلّ الأصناف المجهولة.',true);
+ const row=(state.unknownItems||[]).find(item=>item.id===entryId);if(!row)return notify('لم يعد سطر الصنف المجهول ضمن القائمة؛ حدّث البيانات.',true);
+ const parsed=parseAdminUnknownItemNote(row.note);
+ state.unknownResolveEntry=row;state.unknownResolveSelectedProduct=null;state.unknownResolveProductResults=[];
+ $('unknownResolveEntryContext').textContent=adminUnknownLocationLabel(row)+' · '+(row.counted_at?new Date(row.counted_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'}):'—');
+ $('unknownResolveBarcode').value=row.raw_barcode||'';
+ $('unknownResolveName').value=parsed?.description||row.raw_barcode||row.scan_code||'';
+ $('unknownResolveUnit').value=row.unit||'قطعة';
+ $('unknownResolveQuantity').value=String(row.quantity??0);
+ $('unknownResolveKind').value=parsed?.kind||'piece';
+ $('unknownResolveNotes').value=parsed?.notes||'';
+ $('unknownResolveCreateProduct').checked=false;
+ $('unknownResolveProductSearch').value='';
+ $('unknownResolveProductResults').innerHTML='<div class="empty">ابحث عن صنف موجود في ملف التكليف نفسه.</div>';
+ $('unknownResolveAggregate').textContent='بعد الربط سيُحسب مجموع جميع إدخالات الصنف بوحدة الأساس.';
+ syncUnknownResolutionEditor();
+ openWorkspaceDialog('unknownResolveModal','unknownResolveName');
+}
+async function searchUnknownResolutionProducts(){
+ const row=state.unknownResolveEntry;if(!row||!state.platformOwner)return;
+ const query=String($('unknownResolveProductSearch').value||'').trim().replace(/[(),%_]/g,' ').replace(/\s+/g,' ').slice(0,100);
+ if(query.length<2){$('unknownResolveProductResults').innerHTML='<div class="empty">اكتب حرفين على الأقل للبحث.</div>';return;}
+ const token=++state.unknownResolveSearchToken;
+ $('unknownResolveProductResults').innerHTML='<div class="empty">جار البحث…</div>';
+ const safe='%'+query+'%';
+ const result=await db.from('count_products').select('id,project_id,sku,barcode,name,base_unit,units,is_active')
+  .eq('project_id',row.project_id).eq('is_active',true)
+  .or('name.ilike.'+safe+',sku.ilike.'+safe+',barcode.ilike.'+safe)
+  .order('name',{ascending:true}).limit(30);
+ if(result.error)throw result.error;
+ if(token!==state.unknownResolveSearchToken||state.unknownResolveEntry?.id!==row.id)return;
+ state.unknownResolveProductResults=result.data||[];
+ $('unknownResolveProductResults').innerHTML=state.unknownResolveProductResults.length
+  ?state.unknownResolveProductResults.map(product=>'<button type="button" class="soft" data-unknown-resolve-product="'+esc(product.id)+'" style="display:block;width:100%;text-align:right;margin:4px 0">'+
+    '<strong>'+esc(product.name||product.sku||'صنف')+'</strong><span class="sub">'+esc(product.barcode||'بدون باركود')+' · '+esc(product.base_unit||'—')+'</span></button>').join('')
+  :'<div class="empty">لا توجد أصناف نشطة مطابقة في ملف التكليف المحدد.</div>';
+}
+function chooseUnknownResolutionProduct(productId){
+ const product=(state.unknownResolveProductResults||[]).find(item=>item.id===productId);
+ if(!product)return;
+ state.unknownResolveSelectedProduct=product;
+ if(!String($('unknownResolveBarcode').value||'').trim())$('unknownResolveBarcode').value=product.barcode||'';
+ const allowed=[product.base_unit,...(Array.isArray(product.units)?product.units:[]).filter(unit=>unit&&unit.__countflow_unit_meta!==true).map(unit=>String(unit.name||unit).trim())].filter(Boolean);
+ if(!allowed.includes($('unknownResolveUnit').value))$('unknownResolveUnit').value=product.base_unit||'';
+ const meta=(Array.isArray(product.units)?product.units:[]).find(unit=>unit?.__countflow_unit_meta===true);
+ $('unknownResolveKind').value=(meta?.unit_class==='mass'||/^(kg|g|gm|mg|كجم|كيلو|كيلوجرام|جرام|غرام)$/i.test(String(product.base_unit||'')))?'weight':'piece';
+ syncUnknownResolutionEditor();
+}
+function unknownResolutionProductUnitAllowed(product,unit){
+ if(String(product.base_unit||'')===unit)return true;
+ return (Array.isArray(product.units)?product.units:[]).some(item=>item&&item.__countflow_unit_meta!==true&&String(item.name||item).trim()===unit);
+}
+function unknownResolutionPrecision(product,kind){
+ const meta=(Array.isArray(product.units)?product.units:[]).find(item=>item?.__countflow_unit_meta===true);
+ const configured=Number(meta?.decimal_precision);
+ if(Number.isInteger(configured)&&configured>=0&&configured<=6)return configured;
+ return kind==='weight'?3:0;
+}
+async function aggregateUnknownResolvedProduct(projectId,productId){
+ const rows=[],pageSize=1000;let offset=0;
+ while(true){
+  const result=await db.from('count_entries').select('id,base_quantity')
+   .eq('project_id',projectId).eq('product_id',productId)
+   .order('counted_at',{ascending:true}).range(offset,offset+pageSize-1);
+  if(result.error)throw result.error;
+  const page=result.data||[];rows.push(...page);
+  if(page.length<pageSize)break;
+  offset+=pageSize;
+  if(rows.length>=200000)throw new Error('تجاوز عدد إدخالات هذا الصنف حد الجمع الآمن؛ لم نعرض إجمالياً جزئياً.');
+ }
+ return {count:rows.length,total:rows.reduce((sum,item)=>sum+Number(item.base_quantity??0),0)};
+}
+async function saveUnknownResolution(event){
+ event?.preventDefault();
+ if(!state.platformOwner||state.unknownResolveBusy)return;
+ const row=state.unknownResolveEntry;if(!row)return;
+ const name=String($('unknownResolveName').value||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
+ const barcode=String($('unknownResolveBarcode').value||'').trim()||null;
+ const unit=String($('unknownResolveUnit').value||'').trim();
+ const quantity=Number($('unknownResolveQuantity').value);
+ const kind=$('unknownResolveKind').value==='weight'?'weight':'piece';
+ const notes=String($('unknownResolveNotes').value||'').trim();
+ const create=$('unknownResolveCreateProduct').checked===true;
+ if(!name||name.length>240)return notify('اسم الصنف مطلوب وبحد أقصى 240 حرفاً.',true);
+ if(!unit||unit.length>40)return notify('وحدة العد مطلوبة وبحد أقصى 40 حرفاً.',true);
+ if(!Number.isFinite(quantity)||quantity<0||quantity>999999999)return notify('أدخل كمية صحيحة بين صفر و999,999,999.',true);
+ if(barcode&&barcode.length>120)return notify('الباركود لا يتجاوز 120 حرفاً.',true);
+ let product=create?null:state.unknownResolveSelectedProduct;
+ if(!create&&!product)return notify('ابحث عن صنف موجود واختره أولاً، أو فعّل إنشاء صنف جديد.',true);
+ if(!create&&(!product||product.project_id!==row.project_id||product.is_active!==true))return notify('الصنف المحدد ليس صنفاً نشطاً في ملف التكليف نفسه.',true);
+ if(create&&!barcode)return notify('الباركود مطلوب لإنشاء صنف جديد.',true);
+ if(create&&kind==='piece'&&!Number.isInteger(quantity))return notify('كمية القطع يجب أن تكون عدداً صحيحاً.',true);
+ if(!await confirmAction(create?'سيُنشأ صنف جديد في ملف التكليف ثم يُربط بسطر العد. تأكيد؟':'سيُربط سطر العد بالصنف المحدد وتُحدّث بياناته. تأكيد؟',{title:'تأكيد حل الصنف المجهول',confirmText:'تأكيد الحل'}))return;
+ state.unknownResolveBusy=true;syncUnknownResolutionEditor();
+ try{
+  if(create){
+   const duplicate=await db.from('count_products').select('id,name,barcode').eq('project_id',row.project_id).eq('barcode',barcode).maybeSingle();
+   if(duplicate.error)throw duplicate.error;
+   if(duplicate.data)throw new Error('هذا الباركود مرتبط بالفعل بصنف داخل ملف التكليف. استخدم البحث لربط السطر به.');
+   const units=[{
+    __countflow_unit_meta:true,unit_class:kind==='weight'?'mass':'count',
+    decimal_precision:kind==='weight'?3:0,item_kind:kind==='weight'?'WEIGHED':'BARCODED',barcode_type:'AUTO'
+   }];
+   const inserted=await db.from('count_products').insert({
+    project_id:row.project_id,barcode,name,base_unit:unit,units,is_active:true
+   }).select('id,project_id,sku,barcode,name,base_unit,units,is_active').single();
+   if(inserted.error)throw inserted.error;
+   product=inserted.data;
+   if(!product?.id)throw new Error('لم تُرجع قاعدة البيانات معرف الصنف الجديد.');
+  }
+  if(!unknownResolutionProductUnitAllowed(product,unit))throw new Error('وحدة العد غير مسجلة ضمن وحدات الصنف المحدد. اختر الوحدة الأساسية أو وحدة بديلة مسجلة.');
+  const precision=unknownResolutionPrecision(product,kind);
+  if(quantity!==Number(quantity.toFixed(precision)))throw new Error('دقة الكمية تتجاوز ما تسمح به وحدة الصنف ('+precision+' منازل عشرية).');
+  const current=await db.from('count_entries').select('id,product_id').eq('id',row.id).eq('project_id',row.project_id).maybeSingle();
+  if(current.error)throw current.error;
+  if(!current.data)throw new Error('سطر العد لم يعد موجوداً في ملف التكليف.');
+  if(current.data.product_id&&current.data.product_id!==product.id)throw new Error('تم ربط السطر بصنف آخر بالفعل؛ أعد تحميل القائمة قبل أي تعديل.');
+  const update=await db.from('count_entries').update({
+   product_id:product.id,raw_barcode:barcode,scan_code:barcode,
+   quantity,unit,note:makeAdminUnknownItemNote(name,kind,notes)
+  }).eq('id',row.id).eq('project_id',row.project_id)
+   .select('id,project_id,session_id,product_id,quantity,unit,base_quantity,raw_barcode,note').maybeSingle();
+  if(update.error)throw update.error;
+  if(!update.data||update.data.product_id!==product.id)throw new Error('لم تؤكد قاعدة البيانات ربط سطر العد بالصنف المحدد.');
+  const aggregate=await aggregateUnknownResolvedProduct(row.project_id,product.id);
+  closeWorkspaceDialog('unknownResolveModal');
+  state.unknownResolveEntry=null;state.unknownResolveSelectedProduct=null;
+  await loadUnknownItems();
+  notify('تم حل الصنف "'+(product.name||name)+'". إجمالي العد عبر جميع الإدخالات: '+aggregate.total.toLocaleString('ar-EG',{maximumFractionDigits:6})+' '+(product.base_unit||unit)+' · '+aggregate.count.toLocaleString('ar-EG')+' إدخال.');
+ }catch(error){fail('تعذر حل الصنف المجهول',error);}
+ finally{state.unknownResolveBusy=false;syncUnknownResolutionEditor();}
+}
+
 function renderProductImportSessions(){
   const select=$('productImportSession');if(!select)return;
   const keep=select.value;
@@ -7516,7 +7823,19 @@ $('projectClient').addEventListener('change',async()=>{if(state.platformOwner){s
    if(tab==='members')renderMembers();
    if(tab==='teams')loadTeams().catch(e=>fail('تعذر تحميل فرق العمل',e));
    if(tab==='products')switchCatalogView(state.catalogView||'global');
+   if(tab==='unknown-items'&&state.platformOwner)loadUnknownItems().catch(e=>fail('تعذر تحميل الأصناف المجهولة',e));
   }));
+  $('unknownItemsProject').addEventListener('change',async()=>{state.unknownItemsLoadedProjectId=null;$('unknownItemsSession').value='';$('unknownItemsLocation').value='';$('unknownItemsCounter').value='';try{await loadUnknownItems();}catch(error){fail('تعذر تحميل الأصناف المجهولة',error);}});
+  ['unknownItemsSession','unknownItemsLocation','unknownItemsCounter','unknownItemsDate','unknownItemsSearch'].forEach(id=>$(id).addEventListener(id==='unknownItemsSearch'?'input':'change',renderUnknownItems));
+  $('unknownItemsRefresh').addEventListener('click',()=>loadUnknownItems().catch(error=>fail('تعذر تحديث الأصناف المجهولة',error)));
+  $('unknownItemsTable').addEventListener('click',event=>{const button=event.target instanceof Element?event.target.closest('[data-unknown-resolve-entry]'):null;if(button)openUnknownResolution(button.dataset.unknownResolveEntry);});
+  $('unknownResolveClose').addEventListener('click',()=>closeWorkspaceDialog('unknownResolveModal'));
+  $('unknownResolveCancel').addEventListener('click',()=>closeWorkspaceDialog('unknownResolveModal'));
+  $('unknownResolveForm').addEventListener('submit',saveUnknownResolution);
+  $('unknownResolveCreateProduct').addEventListener('change',()=>{if($('unknownResolveCreateProduct').checked)state.unknownResolveSelectedProduct=null;syncUnknownResolutionEditor();});
+  $('unknownResolveProductSearchBtn').addEventListener('click',()=>searchUnknownResolutionProducts().catch(error=>fail('تعذر البحث عن الصنف',error)));
+  $('unknownResolveProductSearch').addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();searchUnknownResolutionProducts().catch(error=>fail('تعذر البحث عن الصنف',error));}});
+  $('unknownResolveProductResults').addEventListener('click',event=>{const button=event.target instanceof Element?event.target.closest('[data-unknown-resolve-product]'):null;if(button)chooseUnknownResolutionProduct(button.dataset.unknownResolveProduct);});
   $('refreshBtn').onclick=async()=>{try{await loadProjects();notify('تم تحديث البيانات من قاعدة CountFlow');}catch(e){fail('تعذر التحديث',e);}};
  $('logoutBtn').onclick=async()=>{stopGlobalRealtime();await db.auth.signOut({scope:'local'});state.user=null;state.project=null;showLogin();};
 
