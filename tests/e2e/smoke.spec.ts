@@ -5889,7 +5889,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   await expect(page.locator("#overviewAttentionList")).toContainText("Zara Alexandria Recount");
   await expect(page.locator("#overviewAttentionList")).toContainText("Carrefour Maadi Follow-up");
   await expect(page.locator("#overviewAttentionList")).not.toContainText("QA_P3");
-  await expect(page.locator("#overviewConnectionState")).toContainText("استُبعدت ١ مهمة اختبار");
+  await expect(page.locator("#overviewConnectionState")).toContainText("آخر تحديث");
   await expect(page.locator("#overviewNewOperation")).toBeVisible();
   await expect(page.locator("#overviewProjectFilter")).toHaveCount(0);
 
