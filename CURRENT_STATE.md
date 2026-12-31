@@ -1,17 +1,19 @@
-## 0. TASK G19C-1 — UNKNOWN ITEM FLOW IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
+## 0. TASK G19C-2A — PARTIAL IMPLEMENTATION / RECOVERY AUDIT · COUNTER CI PASS / QUALITY GATE PENDING (2027-01-01)
 
-- **LAST LVE:** Counter unknown-item modal + offline sync; Owner Admin resolution; aggregate all product entries.
-- **BASELINE:** G19B 76016befd677d1b61867b7673bb30fdd429a7173; application/test HEAD 3cf3666a0b26abd0a27069b5d305533f17c1cb1f.
-- **COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43 + SKU identity follow-up 3cf3666a0b26abd0a27069b5d305533f17c1cb1f; docs follow.
-- **NO SCHEMA CHANGE:** existing count_entries.note; table remains 26 columns. No new tables/columns.
-- **COUNTER:** Modal description, quantity, piece/weight, unit, optional barcode, notes; product_id=NULL/raw_barcode optional; reuses IndexedDB v3 queue/sync.
-- **ADMIN:** Owner-only unknown-items screen with filters; edit line; link active same-project product or create new by barcode or SKU; SKU-only creation gets the system-generated CFI barcode through the existing Master trigger; aggregate all base_quantity rows after resolution.
-- **PRESERVATION:** Existing AAA/Products barcode resolvers retained. Counter UPDATE/DELETE blocked. No RLS/GRANT/policy changes. Other apps untouched.
-- **QA:** Golden rollback PASS; 7+4=11 over 2 entries; joins2; orphans0; columns26; AAA resolver1; append-only PASS; SKU-only creation generated CFI barcode/catalog link; residual QA entries/products/catalog0; session planned.
-- **CI:** Quality 53042967480 SUCCESS (399 Unit; 88 Browser PASS/6 SKIP); Counter 53042967230 SUCCESS (399 Unit; 87 Browser PASS/7 SKIP).
-- **AUDIT:** Existing Owner audit suppression trigger disclosed and unchanged.
-- **MILESTONES:** M-01→M-21 retained; M-22 covers optional barcode, SKU-only identity, resolution and aggregation.
-- **OWNER CLICK_OK:** PENDING — see six-step checklist in Reports/TASK_G19C1_UNKNOWN_FLOW_REPORT.md.
+- **LAST COMPLETED LVE:** G19C-1 — unknown-item Counter capture, offline sync and Owner Admin resolution. Owner-approved G19C-1 CLICK_OK is deferred to G19C-2A closure.
+- **RECOVERY BASELINE:** `23e473f439d11dbbb279d8e5d663eac2a8f8f18f`.
+- **AUDIT SNAPSHOT HEAD:** `1c4d1c6741d15d8b05802687e1a743f7d01be20b`; report commit `68eca712b1f70b661c1f94b000930a3f7b50b85a`.
+- **LATEST APP CODE:** `281dbaae69c568c72e10ec97deeab50a2dfcdcb9`; **LATEST APP/TEST HEAD:** `279e155ac9644ea0e12bd734d6592db8db07bdb0`.
+- **COMMITS AFTER BASELINE AT AUDIT START:** six; five G19C-2A-related and one prior takeover report.
+- **PHASE STATUS:** P0 DONE; P0B STOP=NO (`count_assignments.location_id UUID NULL` exists); P1 DONE with planned gate preserved; P2/P3/P4/P5 PARTIAL; P6 recovery diagnosis written, functional closeout report pending.
+- **COUNTER:** planned stays locked with visible guidance; save/scan require `counterLocationScopeReady`.
+- **ASSIGNMENT:** Supervisor supports existing active Counter location upsert only; new/paused location assignment is rejected. Admin add path does not select a location.
+- **STAGING QA:** no G19C-2A fixture/Golden QA run; marker search across 42 public CountFlow tables = 0; nine orphan checks = 0. No database writes occurred.
+- **CI:** Counter Quality #1215 (`53051885325`) SUCCESS; Quality Gate #1974 (`53051885406`) IN_PROGRESS at last check.
+- **NEXT:** RESUME from Phase 2; do not remove the planned gate or alter schema. Finish assignment, integrated tabs/unknown-flow edge tests, Golden QA, both CI and the G19C-2A functional report.
+- **MILESTONES:** M-01 → M-22 remain unchanged and protected. `DEFERRED_ITEMS.md` remains unchanged.
+- **REPORT:** `Reports/G19C2A_RECOVERY_DIAGNOSIS.md`.
+
 
 ---
 
