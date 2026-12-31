@@ -8,6 +8,11 @@ SET LOCAL ROLE service_role;
 UPDATE public.count_user_accounts
 SET default_role_id='8bce631e-2822-4041-acea-5745526c853f'
 WHERE user_id='5aea70a2-810c-432f-bb78-7c04db5355a7' AND status='active';
+UPDATE public.count_members
+SET status='paused'
+WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
+  AND user_id='4857b07c-4a54-4718-b8a2-daa5991a2acb'
+  AND status='active';
 RESET ROLE;
 SET LOCAL ROLE authenticated;
 
@@ -102,8 +107,12 @@ BEGIN
     RAISE EXCEPTION 'QA_SUPERVISOR_LOCATION_ASSIGNMENT_FAILED: %',v_assignment;
   END IF;
 
-  -- Supervisor also resumes the existing paused Counter assignment using the
-  -- existing rotation lifecycle, then sets the chosen Store scope.
+  -- Supervisor also resumes a paused project membership and its paused Counter
+  -- assignment using the existing rotation lifecycle, then sets the Store scope.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.count_members
+    WHERE project_id=v_project_id AND user_id=v_paused_counter_id AND status='paused'
+  ) THEN RAISE EXCEPTION 'QA_PAUSED_COUNTER_MEMBERSHIP_FIXTURE_NOT_READY'; END IF;
   v_assignment:=public.count_assign_member_to_location(v_session_id,v_paused_counter_id,v_store_supervisor);
   IF v_assignment->>'location_assignment_saved'<>'true'
      OR (v_assignment->>'location_id')::uuid<>v_store_supervisor THEN
@@ -114,6 +123,7 @@ BEGIN
     JOIN public.count_members m ON m.id=a.member_id
     WHERE a.session_id=v_session_id AND m.user_id=v_paused_counter_id
       AND a.location_id=v_store_supervisor AND a.status='assigned'
+      AND m.status='active'
   ) THEN
     RAISE EXCEPTION 'QA_PAUSED_COUNTER_NOT_RESUMED';
   END IF;
