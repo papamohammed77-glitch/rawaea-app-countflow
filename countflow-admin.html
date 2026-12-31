@@ -1147,7 +1147,8 @@
   <div class="headrow"><div><h3 id="unknownResolveTitle">حلّ الصنف المجهول</h3><p id="unknownResolveEntryContext" class="hint"></p></div><button id="unknownResolveClose" type="button" class="soft">إغلاق</button></div>
   <form id="unknownResolveForm">
    <div class="fields">
-    <div class="field"><label for="unknownResolveBarcode">الباركود</label><input id="unknownResolveBarcode" maxlength="120" autocomplete="off"></div>
+    <div class="field"><label for="unknownResolveBarcode">الباركود (اختياري)</label><input id="unknownResolveBarcode" maxlength="120" autocomplete="off"></div>
+    <div class="field"><label for="unknownResolveSku">SKU / كود الصنف (اختياري)</label><input id="unknownResolveSku" maxlength="120" autocomplete="off"></div>
     <div class="field"><label for="unknownResolveName">اسم الصنف / الوصف</label><input id="unknownResolveName" maxlength="240" required></div>
     <div class="field"><label for="unknownResolveUnit">وحدة العد</label><input id="unknownResolveUnit" maxlength="40" required></div>
     <div class="field"><label for="unknownResolveQuantity">الكمية</label><input id="unknownResolveQuantity" type="number" min="0" max="999999999" step="any" required></div>
@@ -1649,6 +1650,7 @@ function openUnknownResolution(entryId){
  state.unknownResolveEntry=row;state.unknownResolveSelectedProduct=null;state.unknownResolveProductResults=[];
  $('unknownResolveEntryContext').textContent=adminUnknownLocationLabel(row)+' · '+(row.counted_at?new Date(row.counted_at).toLocaleString('ar-EG',{timeZone:'Africa/Cairo'}):'—');
  $('unknownResolveBarcode').value=row.raw_barcode||'';
+ $('unknownResolveSku').value='';
  $('unknownResolveName').value=parsed?.description||row.raw_barcode||row.scan_code||'';
  $('unknownResolveUnit').value=row.unit||'قطعة';
  $('unknownResolveQuantity').value=String(row.quantity??0);
@@ -1685,6 +1687,7 @@ function chooseUnknownResolutionProduct(productId){
  if(!product)return;
  state.unknownResolveSelectedProduct=product;
  if(!String($('unknownResolveBarcode').value||'').trim())$('unknownResolveBarcode').value=product.barcode||'';
+ if(!String($('unknownResolveSku').value||'').trim())$('unknownResolveSku').value=product.sku||'';
  const allowed=[product.base_unit,...(Array.isArray(product.units)?product.units:[]).filter(unit=>unit&&unit.__countflow_unit_meta!==true).map(unit=>String(unit.name||unit).trim())].filter(Boolean);
  if(!allowed.includes($('unknownResolveUnit').value))$('unknownResolveUnit').value=product.base_unit||'';
  const meta=(Array.isArray(product.units)?product.units:[]).find(unit=>unit?.__countflow_unit_meta===true);
@@ -1721,6 +1724,7 @@ async function saveUnknownResolution(event){
  const row=state.unknownResolveEntry;if(!row)return;
  const name=String($('unknownResolveName').value||'').replace(/[\r\n]+/g,' ').replace(/\s+/g,' ').trim();
  const barcode=String($('unknownResolveBarcode').value||'').trim()||null;
+ const sku=String($('unknownResolveSku').value||'').trim()||null;
  const unit=String($('unknownResolveUnit').value||'').trim();
  const quantity=Number($('unknownResolveQuantity').value);
  const kind=$('unknownResolveKind').value==='weight'?'weight':'piece';
@@ -1730,24 +1734,32 @@ async function saveUnknownResolution(event){
  if(!unit||unit.length>40)return notify('وحدة العد مطلوبة وبحد أقصى 40 حرفاً.',true);
  if(!Number.isFinite(quantity)||quantity<0||quantity>999999999)return notify('أدخل كمية صحيحة بين صفر و999,999,999.',true);
  if(barcode&&barcode.length>120)return notify('الباركود لا يتجاوز 120 حرفاً.',true);
+ if(sku&&sku.length>120)return notify('SKU لا يتجاوز 120 حرفاً.',true);
  let product=create?null:state.unknownResolveSelectedProduct;
  if(!create&&!product)return notify('ابحث عن صنف موجود واختره أولاً، أو فعّل إنشاء صنف جديد.',true);
  if(!create&&(!product||product.project_id!==row.project_id||product.is_active!==true))return notify('الصنف المحدد ليس صنفاً نشطاً في ملف التكليف نفسه.',true);
- if(create&&!barcode)return notify('الباركود مطلوب لإنشاء صنف جديد.',true);
+ if(create&&!barcode&&!sku)return notify('أدخل الباركود أو SKU لإنشاء الصنف الجديد؛ تكفي إحدى الهويتين.',true);
  if(create&&kind==='piece'&&!Number.isInteger(quantity))return notify('كمية القطع يجب أن تكون عدداً صحيحاً.',true);
  if(!await confirmAction(create?'سيُنشأ صنف جديد في ملف التكليف ثم يُربط بسطر العد. تأكيد؟':'سيُربط سطر العد بالصنف المحدد وتُحدّث بياناته. تأكيد؟',{title:'تأكيد حل الصنف المجهول',confirmText:'تأكيد الحل'}))return;
  state.unknownResolveBusy=true;syncUnknownResolutionEditor();
  try{
   if(create){
-   const duplicate=await db.from('count_products').select('id,name,barcode').eq('project_id',row.project_id).eq('barcode',barcode).maybeSingle();
-   if(duplicate.error)throw duplicate.error;
-   if(duplicate.data)throw new Error('هذا الباركود مرتبط بالفعل بصنف داخل ملف التكليف. استخدم البحث لربط السطر به.');
+   if(barcode){
+    const duplicateBarcode=await db.from('count_products').select('id,name,barcode').eq('project_id',row.project_id).eq('barcode',barcode).maybeSingle();
+    if(duplicateBarcode.error)throw duplicateBarcode.error;
+    if(duplicateBarcode.data)throw new Error('هذا الباركود مرتبط بالفعل بصنف داخل ملف التكليف. استخدم البحث لربط السطر به.');
+   }
+   if(sku){
+    const duplicateSku=await db.from('count_products').select('id,name,sku').eq('project_id',row.project_id).eq('sku',sku).maybeSingle();
+    if(duplicateSku.error)throw duplicateSku.error;
+    if(duplicateSku.data)throw new Error('هذا SKU مرتبط بالفعل بصنف داخل ملف التكليف. استخدم البحث لربط السطر به.');
+   }
    const units=[{
     __countflow_unit_meta:true,unit_class:kind==='weight'?'mass':'count',
     decimal_precision:kind==='weight'?3:0,item_kind:kind==='weight'?'WEIGHED':'BARCODED',barcode_type:'AUTO'
    }];
    const inserted=await db.from('count_products').insert({
-    project_id:row.project_id,barcode,name,base_unit:unit,units,is_active:true
+    project_id:row.project_id,sku,barcode,name,base_unit:unit,units,is_active:true
    }).select('id,project_id,sku,barcode,name,base_unit,units,is_active').single();
    if(inserted.error)throw inserted.error;
    product=inserted.data;

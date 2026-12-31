@@ -7122,10 +7122,12 @@ test("G19C1 Admin unknown resolution is Owner-gated and updates count_entries be
   assert.match(admin, /id="unknownItemsNav"[^>]*data-owner-only/);
   assert.match(admin, /id="tab-unknown-items" class="section" data-owner-only/);
   assert.match(admin, /\.is\('product_id',null\)/);
-  for (const id of ["unknownItemsSession","unknownItemsProject","unknownItemsLocation","unknownItemsCounter","unknownItemsDate","unknownResolveCreateProduct"]) {
+  for (const id of ["unknownItemsSession","unknownItemsProject","unknownItemsLocation","unknownItemsCounter","unknownItemsDate","unknownResolveCreateProduct","unknownResolveSku"]) {
     assert.match(admin, new RegExp('id="'+id+'"'));
   }
   assert.match(admin, /db\.from\('count_products'\)\.insert\(/);
+  assert.match(admin, /if\(create&&!barcode&&!sku\)/);
+  assert.match(admin, /project_id:row\.project_id,sku,barcode,name,base_unit:unit,units,is_active:true/);
   assert.match(admin, /db\.from\('count_entries'\)\.update\(/);
   assert.match(admin, /async function aggregateUnknownResolvedProduct\(projectId,productId\)/);
   assert.match(admin, /sum\+Number\(item\.base_quantity\?\?0\)/);

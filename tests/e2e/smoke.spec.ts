@@ -5119,7 +5119,8 @@ test("G19C1 Owner resolves unknown rows to existing or new project products and 
 
   await page.locator('[data-unknown-resolve-entry="QA_G19C1_UNKNOWN_NEW"]').click();
   await page.locator("#unknownResolveCreateProduct").check();
-  await page.locator("#unknownResolveBarcode").fill("990000019C1");
+  await expect(page.locator("#unknownResolveBarcode")).toHaveValue("");
+  await page.locator("#unknownResolveSku").fill("990000019C1");
   await page.locator("#unknownResolveName").fill("صنف جديد من شاشة الحل");
   await page.locator("#unknownResolveUnit").fill("قطعة");
   await page.locator("#unknownResolveQuantity").fill("2");
@@ -5129,12 +5130,14 @@ test("G19C1 Owner resolves unknown rows to existing or new project products and 
     const state = (window as any).__countflowImportMock;
     return {
       entry: state.tables.count_entries.find((row:any)=>row.id==="QA_G19C1_UNKNOWN_NEW"),
-      product: state.tables.count_products.find((row:any)=>row.barcode==="990000019C1"),
+      product: state.tables.count_products.find((row:any)=>row.sku==="990000019C1"),
       unknownRows: state.tables.count_entries.filter((row:any)=>row.project_id==="00000000-0000-4000-8000-000000000131"&&!row.product_id).length,
       status: document.querySelector("#unknownItemsStatus")?.textContent || "",
     };
   });
   expect(afterCreate.product?.name).toBe("صنف جديد من شاشة الحل");
+  expect(afterCreate.product?.sku).toBe("990000019C1");
+  expect(afterCreate.product?.barcode).toBeNull();
   expect(afterCreate.entry.product_id).toBe(afterCreate.product.id);
   expect(afterCreate.entry.note).toContain("صنف جديد من شاشة الحل");
   expect(afterCreate.unknownRows).toBe(0);

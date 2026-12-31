@@ -28,6 +28,14 @@ INSERT INTO public.count_products(
  )),true
 );
 
+-- SKU-only Owner creation: existing project-master trigger supplies a CFI barcode.
+INSERT INTO public.count_products(
+ project_id,sku,barcode,name,base_unit,units,is_active
+) VALUES (
+ '5086b36c-ee5d-44ae-83e0-50b76c26029a',
+ 'QA-G19C1-SKU-ONLY-ROLLBACK',NULL,'G19C1 QA SKU-only Product','قطعة','[]'::jsonb,true
+);
+
 -- Counter inserts known + description-only unknown rows with product_id=NULL/raw_barcode=NULL.
 RESET ROLE;
 SET LOCAL ROLE authenticated;
@@ -120,6 +128,11 @@ SELECT jsonb_build_object(
      FROM public.count_entries
      WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
        AND product_id='c19c1000-0000-4000-8000-000000000001')
+   AND (SELECT count(*)=1 AND bool_and(sku='QA-G19C1-SKU-ONLY-ROLLBACK'
+       AND barcode IS NOT NULL AND catalog_product_id IS NOT NULL)
+     FROM public.count_products
+     WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
+       AND sku='QA-G19C1-SKU-ONLY-ROLLBACK')
    AND (SELECT count(*)=2
      FROM public.count_assignments a
      JOIN public.count_sessions s ON s.id=a.session_id AND s.project_id=a.project_id
@@ -135,6 +148,9 @@ SELECT jsonb_build_object(
   WHERE client_event_id='c19c1000-0000-4000-8000-000000000102'),
  'existing_product_total',(SELECT jsonb_build_object('entry_count',count(*),'sum_base_quantity',sum(base_quantity))
   FROM public.count_entries WHERE product_id='c19c1000-0000-4000-8000-000000000001'),
+ 'sku_only_product',(SELECT jsonb_build_object('sku',sku,'barcode',barcode,'catalog_product_id',catalog_product_id)
+  FROM public.count_products WHERE project_id='5086b36c-ee5d-44ae-83e0-50b76c26029a'
+   AND sku='QA-G19C1-SKU-ONLY-ROLLBACK'),
  'assignment_session_entry_product_join_rows',(SELECT count(*)::integer
   FROM public.count_assignments a
   JOIN public.count_sessions s ON s.id=a.session_id AND s.project_id=a.project_id
