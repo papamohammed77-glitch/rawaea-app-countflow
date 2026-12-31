@@ -3763,6 +3763,97 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(enabledTransitions).toEqual([]);
   });
 
+  test("G19C-2A integrated Counter flow: Today → assigned location → Counting → My Log → Completed; planned stays locked", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.addInitScript(() => {
+      const tables=(window as any).__countflowMockTables;
+      const active=tables.count_sessions[0],assignment=tables.count_assignments[0];
+      const plannedId="qa-g19c2a-planned-locked";
+      tables.count_sessions.push({...active,id:plannedId,name:"QA G19C2A Planned Guard",status:"planned",started_at:null});
+      tables.count_assignments.push({...assignment,id:"qa-g19c2a-planned-assignment",session_id:plannedId,status:"assigned"});
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+
+    const planned=page.locator('#todaySections [data-session-id="qa-g19c2a-planned-locked"]');
+    await expect(planned).toBeVisible();
+    await expect(planned).toContainText("المشرف لم يبدأ العملية بعد");
+    await expect(planned.locator("button[data-open-session]")).toBeDisabled();
+
+    const active=page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await expect(active).toBeVisible();
+    await active.locator("button[data-open-session]").click();
+    await expect(page.locator("#tab-count")).toBeVisible();
+    await expect(page.locator('#counterBottomNav button[data-tab="count"]')).toHaveAttribute("aria-current","page");
+    await expect(page.locator("#counterAssignedLocationHeader")).toContainText("موقعك: QA Main Warehouse");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+
+    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+    await page.locator("#branchBarcodeInput").press("Enter");
+    await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
+    await page.locator("#shelfLocationSelect").selectOption("qa-counter-location");
+    await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await page.locator("#quantity").fill("48");
+    await expect(page.locator("#saveBtn")).toBeEnabled();
+    await page.locator("#saveBtn").click();
+    await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(1);
+    await expect(page.locator("#productInfo")).toBeHidden();
+
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
+    await expect(page.locator("#tab-history")).toBeVisible();
+    await expect(page.locator("#myLogCards .my-log-card")).toHaveCount(1);
+    await expect(page.locator("#myLogCards")).toContainText("QA Test Item");
+    await expect(page.locator("#myLogCards")).toContainText("48");
+
+    await page.evaluate(()=>{
+      const tables=(window as any).__countflowMockTables;
+      tables.count_assignments.find((row:any)=>row.id==="qa-assignment-a").status="done";
+      Object.assign(tables.count_sessions.find((row:any)=>row.id==="qa-counter-session"),{
+        status:"completed",closed_at:new Date().toISOString(),updated_at:new Date().toISOString()
+      });
+    });
+    await page.locator('#counterBottomNav button[data-tab="completed"]').click();
+    await expect(page.locator("#tab-completed")).toBeVisible();
+    await expect(page.locator("#completedOperationsList")).toContainText("QA Counter Session");
+    const proof=await page.evaluate(()=>({
+      assignment:(window as any).__countflowMockTables.count_assignments.find((row:any)=>row.id==="qa-assignment-a"),
+      entry:(window as any).__countflowMockTables.count_entries[0],
+      plannedCalls:(window as any).__countflowMockCalls.filter((call:any)=>call.name==="count_get_assignment_scope"&&call.args?.p_session_id==="qa-g19c2a-planned-locked")
+    }));
+    expect(proof.assignment.status).toBe("done");
+    expect(proof.entry).toMatchObject({product_id:"qa-counter-product",location_id:"qa-counter-location",quantity:48});
+    expect(proof.plannedCalls).toHaveLength(0);
+  });
+
+  test("G19C-2A barcode with a null product name falls back to SKU, then barcode", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.addInitScript(()=>{
+      const product=(window as any).__countflowMockTables.count_products[0];
+      product.name=null;product.sku=null;product.barcode="QA_NULL_NAME_BARCODE";
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
+    await expect(page.locator("#counterAssignedLocationHeader")).toContainText("QA Main Warehouse");
+    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+    await page.locator("#branchBarcodeInput").press("Enter");
+    await page.locator("#shelfLocationSelect").selectOption("qa-counter-location");
+    await page.locator("#itemBarcodeInput").fill("QA_NULL_NAME_BARCODE");
+    await page.locator("#itemBarcodeInput").press("Enter");
+    await expect(page.locator("#productInfo")).toBeVisible();
+    await expect(page.locator("#productName")).toHaveText("QA_NULL_NAME_BARCODE");
+    expect(await page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(0);
+  });
+
   test("G16-A-FIX-4 D1: device status is telemetry; active account + operation assignment allow counting", async ({ page }) => {
     await installMockCounterSession(page, 0, "active", "assigned", "visible", "active", "pending");
     await page.goto("/countflow.html");
