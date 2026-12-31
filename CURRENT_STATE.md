@@ -1,24 +1,21 @@
-## 0. TASK G19B — COUNTER-ASSIGNED-OP FIXED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
+## 0. TASK G19C-1 — UNKNOWN ITEM FLOW IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
 
-- **LAST LVE:** TASK G19B — Counter Today keeps every assigned open operation visible across schedule dates.
-- **BASELINE:** G19A final docs/main HEAD `d796ec85daa0c3a8897b007f544b410a8beeccb5`.
-- **COMMITS:** diagnosis `bbe16f4c962b2562d3069aca52cf63c1d6deafcf`; Counter fix `af243b5871598bfd980d47c0717a5461f0b104fe`; tests + QA `0811169027b422cdc539fe331e6ed66ddc945696`; docs/milestones commit follows.
-- **ROOT CAUSE:** Counter fetched assigned rows correctly, but `renderTodayView` placed `planned` rows only in Today or Unscheduled. A planned assignment with a different calendar date was omitted from all visible buckets.
-- **FIX:** Today now has Today / ongoing / upcoming / unscheduled / overdue buckets. Every fetched open assigned session is represented. A `planned` card stays disabled until Supervisor activates the session; no bypass of the active-session gate.
-- **QUERY / RLS:** `count_assignments` remains filtered by current project + member + assigned/active; `count_sessions` remains filtered by the assignment IDs and planned/active/paused/review. Real Counter JWT-claim SQL saw its active membership, assignment, and planned session. No RLS, RPC, GRANT, Realtime, schema, or migration change.
-- **REAL DATA CAVEAT:** `countflow1@rawaea.com` has one visible `assigned` session, currently `planned`, scheduled 2026-12-31 19:10 Africa/Cairo. That is today's date, so this particular row does not reproduce the date-mismatch symptom. The project currently has no active products and the branch has no internal child locations; a full real count cannot be demonstrated with this fixture until those are prepared and the Supervisor starts the operation.
-- **G18 / M-10:** Counter bin selection, IndexedDB/cache, `count_entries.location_id`, and Supervisor operation-scoped locations remain unchanged.
-- **TESTS:** G19B upcoming/overdue mobile E2E on 390×844; existing Today active/planned operation flow; G18 Counter Bin + `location_id` E2E; Unit/source contract. Live-authenticated Counter E2E is present but skipped by CI because Counter credentials are not configured in the workflow environment.
-- **GOLDEN QA:** `tests/QA_G19B_counter_assigned_op_rollback.sql` PASS on `rawaea-staging`; authenticated role saw 1 assignment and 1 planned session; BEGIN/ROLLBACK; `qa_g19b_residual_rows=0`.
-- **CI G19B:** Quality `52897679260` SUCCESS — Browser E2E 86 PASS / 6 SKIP; Counter `52897679277` SUCCESS — Browser E2E 85 PASS / 7 SKIP. Both Browser E2E steps completed successfully; G19B mocked UI tests passed.
-- **CI G19A SYNC:** Quality `52890223967` SUCCESS — Browser 84 PASS / 5 SKIP (1 flaky passed on retry); Counter `52890224008` SUCCESS — Browser 84 PASS / 6 SKIP.
-- **REGRESSION:** M-01 → M-20 retained and re-run by both G19B workflows; M-21 records date-independent assigned-operation visibility.
-- **SCOPE:** Counter source + tests + reports only. No Admin, Supervisor, Items, Control, P1, D-01–D-04, G17, or visual-polish work.
-- **OWNER CLICK_OK:** PENDING — four-step live Counter→count→Supervisor checklist in `Reports/TASK_G19B_COUNTER_ASSIGNED_OP_REPORT.md`.
-- **REPORT:** `Reports/TASK_G19B_COUNTER_ASSIGNED_OP_REPORT.md`.
-
+- **LAST LVE:** Counter unknown-item modal + offline sync; Owner Admin resolution; aggregate all product entries.
+- **BASELINE:** G19B 76016befd677d1b61867b7673bb30fdd429a7173; Phase 3 HEAD b208ae30a9207f58ed76bd8a0a2b3195582b6d43.
+- **COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43; P4 documentation commit follows.
+- **NO SCHEMA CHANGE:** existing count_entries.note; table remains 26 columns. No new tables/columns.
+- **COUNTER:** Modal description, quantity, piece/weight, unit, optional barcode, notes; product_id=NULL/raw_barcode optional; reuses IndexedDB v3 queue/sync.
+- **ADMIN:** Owner-only unknown-items screen with filters; edit line; link active same-project product or create new; aggregate all base_quantity rows after resolution.
+- **PRESERVATION:** Existing AAA/Products barcode resolvers retained. Counter UPDATE/DELETE blocked. No RLS/GRANT/policy changes. Other apps untouched.
+- **QA:** Golden rollback PASS; 7+4=11 over 2 entries; joins2; orphans0; columns26; AAA resolver1; append-only PASS; residual QA rows/products0; session restored planned.
+- **CI:** Quality 53040312756 SUCCESS (88 PASS/6 SKIP); Counter 53040312677 SUCCESS (87 PASS/7 SKIP).
+- **AUDIT:** Existing Owner audit suppression trigger disclosed and unchanged.
+- **MILESTONES:** M-01→M-21 retained; M-22 added.
+- **OWNER CLICK_OK:** PENDING — see six-step checklist in Reports/TASK_G19C1_UNKNOWN_FLOW_REPORT.md.
 
 ---
+
+### Historical baseline — G19B (2026-12-31)
 
 ### Historical baseline — G19A (2026-12-31)
 

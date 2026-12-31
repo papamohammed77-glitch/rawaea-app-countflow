@@ -1,8 +1,27 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.4 — READ THIS FIRST before any task.
+**Version:** 4.5 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19B — COUNTER-ASSIGNED-OP FIXED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
+## 0. G19C-1 — UNKNOWN ITEM FLOW IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
+
+- **LAST LVE:** G19C-1 Counter unknown item modal + offline queue/sync; Owner Admin resolution; cross-entry aggregation.
+- **BASELINE:** G19B final 76016befd677d1b61867b7673bb30fdd429a7173; Phase 3 HEAD b208ae30a9207f58ed76bd8a0a2b3195582b6d43.
+- **PHASE COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43; P4 documentation commit follows.
+- **SCHEMA:** Reused count_entries.note TEXT for description/type/notes. count_entries remains 26 columns; no new tables/columns.
+- **COUNTER:** Owner-approved «إضافة صنف مجهول» modal; optional barcode; product_id=NULL; existing IndexedDB queue/sync; My Log displays manual descriptions.
+- **ADMIN:** Owner-only «الأصناف المجهولة» project/session/location/counter/date filters; edit line; link active same-project product or create new; aggregate all base_quantity entries.
+- **RESOLVERS:** Existing aaa_resolve_count_entry_identifiers and trg_resolve_products retained; no duplicate resolver.
+- **PRESERVATION:** Counter append-only. No RLS/GRANT/policy changes. Supervisor/Items/Clients/Control untouched.
+- **QA:** Golden rollback PASS; previous 7 + resolved 4 = total 11 across 2 entries; joins2; orphans0; columns26; AAA trigger1; Counter update/delete PASS; residual QA rows/products0; original session planned.
+- **CI:** Quality 53040312756 SUCCESS — 88 PASS / 6 SKIP / 0 FAIL. Counter 53040312677 SUCCESS — 87 PASS / 7 SKIP / 0 FAIL. Both new G19C1 E2E paths PASS.
+- **MILESTONES:** M-01 → M-21 retained unchanged; M-22 added.
+- **AUDIT LIMITATION:** Existing count_audit_skip_platform_owner_actor suppresses Owner actor rows in count_audit_log. Not changed; disclosed separately.
+- **OWNER CLICK_OK:** PENDING — six-step checklist in Reports/TASK_G19C1_UNKNOWN_FLOW_REPORT.md.
+- **REPORT:** Reports/TASK_G19C1_UNKNOWN_FLOW_REPORT.md.
+
+### Historical baseline — G19B (2026-12-31)
+
+### G19B — COUNTER-ASSIGNED-OP FIXED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
 
 - **LAST LVE:** TASK G19B — Counter Today keeps every assigned open operation visible across schedule dates.
 - **BASELINE:** G19A final docs/main HEAD `d796ec85daa0c3a8897b007f544b410a8beeccb5`.
