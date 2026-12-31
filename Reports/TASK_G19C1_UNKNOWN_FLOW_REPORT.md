@@ -140,47 +140,47 @@ order by ordinal_position;
 - شاشة Owner-only unknownItemsNav / tab-unknown-items: countflow-admin.html:554,722-740.
 - المرشحات: project/session/location/counter/date/search: :725-735. القائمة تجلب product_id IS NULL وتعرض وصف/كمية/موقع/عداد/وقت: :1603-1644.
 - محرر الباركود والاسم والوحدة والكمية والنوع والملاحظات: :1145-1174,1645-1663.
-- بحث وربط منتج نشط من نفس المشروع: :1664-1703؛ أو إنشاء منتج جديد بالباركود والاسم والوحدة ثم الربط: :1718-1804.
+- بحث وربط منتج نشط من نفس المشروع: :1664-1703؛ أو إنشاء منتج جديد بهوية واحدة على الأقل (باركود أو SKU) مع الاسم والوحدة: :1718-1804. اختُبر إنشاء SKU-only فعليًا؛ trigger Master القائم أنشأ CFI barcode وربط catalog_product_id.
 - اسم السطر المعدل محفوظ في note marker؛ لا يُعاد تسمية Master Product عند ربط منتج موجود.
 - aggregateUnknownResolvedProduct يقرأ كل إدخالات count_entries للمنتج ويجمع base_quantity: :1704-1716.
 - Unit Admin contract tests/unit/countflow-quality.test.mjs:7120-7137 PASS؛ Owner E2E tests/e2e/smoke.spec.ts:5029-5142 PASS.
 
 ## PHASE 3 — Integrity + Golden QA + CI (COMMIT VERIFIED)
 
-**Commit:** b208ae30a9207f58ed76bd8a0a2b3195582b6d43.
+**Commits:** implementation + baseline QA b208ae30a9207f58ed76bd8a0a2b3195582b6d43؛ SKU-only identity follow-up 3cf3666a0b26abd0a27069b5d305533f17c1cb1f.
 
-- Golden QA: tests/QA_G19C1_integrity_rollback.sql:1-175، على Staging داخل BEGIN/ROLLBACK.
+- Golden QA: tests/QA_G19C1_integrity_rollback.sql:1-191، على Staging داخل BEGIN/ROLLBACK.
 - qa_status=PASS؛ السطر المحلول product_id=c19c1000-0000-4000-8000-000000000001، quantity=4، unit_factor_to_base=1، base_quantity=4. كان للمنتج إدخال سابق 7؛ الإجمالي بعد الربط 11 من إدخالين.
 - Join count_assignments→count_sessions→count_entries→count_products = 2؛ orphan counts كلها صفر.
 - محاولتا Counter UPDATE/DELETE أعادتا 0 صفوف؛ counter_update_delete_gate=PASS. سياسات UPDATE/DELETE لغير المالك=0.
-- count_entries_columns=26؛ aaa_resolve_trigger_count=1. بعد ROLLBACK: QA entries=0، products=0، catalog_products=0، والجلسة رجعت planned.
+- SKU-only: `count_products` أُدخل بـSKU وbarcode=NULL؛ `ensure_project_item_master` الحالي ولّد CFI barcode وربط `catalog_product_id`. Golden QA أكد الكيان الناتج؛ بعد ROLLBACK بقيت QA entries/products/catalog=0 والجلسة planned. count_entries_columns=26؛ aaa_resolve_trigger_count=1.
 
 ### CI — final Phase 3 HEAD
 | Workflow | Run ID | Result |
 |---|---:|---|
-| Quality | 53040312756 | SUCCESS — Browser 88 PASS / 6 SKIP / 0 FAIL |
-| Counter | 53040312677 | SUCCESS — Browser 87 PASS / 7 SKIP / 0 FAIL |
+| Quality | 53042967480 | SUCCESS — 399 Unit PASS; Browser 88 PASS / 6 SKIP / 0 FAIL |
+| Counter | 53042967230 | SUCCESS — 399 Unit PASS; Browser 87 PASS / 7 SKIP / 0 FAIL |
 
-Counter offline→sync E2E وAdmin existing/new resolution E2E اجتازا. M-01→M-21 محفوظة؛ regression gate PASS في المسارين.
+Counter offline→sync E2E وAdmin existing/new/SKU-only product resolution E2E اجتازا في المسارين. M-01→M-21 محفوظة؛ regression gate PASS.
 
 ## Integrity boundaries / UNKNOWN
 
 1. Trigger count_entries_audit_update_delete مفعّل. لكن count_audit_skip_platform_owner_actor القائم على count_audit_log يحجب إدخالات Owner بإرجاع NULL. Golden QA أثبت owner_entry_audit_suppressed_by_existing_policy=1 وowner_entry_audit_log_rows=0. لم أغير هذه السياسة العامة؛ تسجيل عمليات Owner يتطلب قرارًا حوكميًا مستقلًا.
 2. Live Owner CLICK_OK لم ينفذ بحساب حي؛ CI يستخدم Mock E2E، بينما SQL أثبت المسار على Staging الحقيقي داخل rollback.
 3. لا عمود description/is_weight/weight_grams؛ استخدمنا note marker. note مفرد وليس notes.
-4. ربط صنف قائم لا يغير اسمه العام؛ الوصف المعدل يبقى في note. إنشاء صنف جديد يتطلب باركودًا حسب D-Resolve.
+4. ربط صنف قائم لا يغير اسمه العام؛ الوصف المعدل يبقى في note. إنشاء صنف جديد يقبل SKU أو barcode؛ عند SKU-only ولّد الـMaster trigger باركود CFI كما أثبت SQL QA.
 5. DEFERRED_ITEMS لم يتغير. لم نلمس Supervisor/Items/Clients/Control أو G17/P1 أو visual polish.
 
 ## PHASE 4 — Report + milestones + handover
 
-M-22: Counter description-only unknown capture + offline sync + Owner resolution to existing/new project product + aggregate all base_quantity entries. Evidence: Counter E2E :4343, Admin E2E :5029, Golden QA, Quality run 53040312756, Counter run 53040312677.
+M-22: Counter description-only unknown capture + offline sync + Owner resolution to existing/new project product; create by SKU or barcode including SKU-only with generated CFI barcode; aggregate all base_quantity entries. Evidence: Counter E2E :4343, Admin SKU-only E2E :5029-5144, Golden QA, Quality 53042967480, Counter 53042967230.
 
 ### Owner CLICK_OK — six steps
 1. سجّل الدخول إلى Counter بحساب فعّال وافتح عملية نشطة مسندة إليك.
 2. حدّد الفرع والرف/الخانة واضغط «إضافة صنف مجهول».
 3. أدخل الوصف والكمية والنوع (قطعة/وزن) والوحدة؛ اترك الباركود فارغًا، وأضف ملاحظات ثم احفظ.
 4. اختبر offline وتأكد من وجود الصف في IndexedDB queue؛ أعد الاتصال وانتظر تأكيد المزامنة وإفراغ الطابور.
-5. كمالك المنصة افتح «الأصناف المجهولة»، استخدم مرشحات العملية/الموقع/العداد/التاريخ، ثم عدّل السطر واربطه بمنتج قائم أو أنشئ منتجًا جديدًا.
+5. كمالك المنصة افتح «الأصناف المجهولة»، استخدم مرشحات العملية/الموقع/العداد/التاريخ، ثم عدّل السطر واربطه بمنتج قائم أو أنشئ منتجًا جديدًا بهوية SKU أو Barcode.
 6. تحقق من اختفاء السطر من قائمة المجهول، وثبوت product_id، وأن إجمالي المنتج يشمل الإدخالات السابقة والجديدة بوحدة الأساس.
 
 قبل CLICK_OK: جلسة Staging عادت planned بعد rollback؛ يجب أن يبدأ المشرف عملية حقيقية ويكون للعداد رف داخلي مسند وسياق منتج/جرد مناسب. لا تُحسب تجربة Owner المباشرة من CI/SQL.
@@ -194,5 +194,5 @@ Phase commits:
 - P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544
 - P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f
 - P2 d6a33a4feeff11c080aaa619c78f884866e1bca2
-- P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43
+- P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43 + SKU-only identity follow-up 3cf3666a0b26abd0a27069b5d305533f17c1cb1f
 - P4 this report/milestones commit.

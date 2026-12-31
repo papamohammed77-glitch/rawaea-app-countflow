@@ -1,16 +1,16 @@
 ## 0. TASK G19C-1 — UNKNOWN ITEM FLOW IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
 
 - **LAST LVE:** Counter unknown-item modal + offline sync; Owner Admin resolution; aggregate all product entries.
-- **BASELINE:** G19B 76016befd677d1b61867b7673bb30fdd429a7173; Phase 3 HEAD b208ae30a9207f58ed76bd8a0a2b3195582b6d43.
-- **COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43; P4 docs d104cddcad572845a06d71900b533729180e92f9.
+- **BASELINE:** G19B 76016befd677d1b61867b7673bb30fdd429a7173; application/test HEAD 3cf3666a0b26abd0a27069b5d305533f17c1cb1f.
+- **COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43 + SKU identity follow-up 3cf3666a0b26abd0a27069b5d305533f17c1cb1f; docs follow.
 - **NO SCHEMA CHANGE:** existing count_entries.note; table remains 26 columns. No new tables/columns.
 - **COUNTER:** Modal description, quantity, piece/weight, unit, optional barcode, notes; product_id=NULL/raw_barcode optional; reuses IndexedDB v3 queue/sync.
-- **ADMIN:** Owner-only unknown-items screen with filters; edit line; link active same-project product or create new; aggregate all base_quantity rows after resolution.
+- **ADMIN:** Owner-only unknown-items screen with filters; edit line; link active same-project product or create new by barcode or SKU; SKU-only creation gets the system-generated CFI barcode through the existing Master trigger; aggregate all base_quantity rows after resolution.
 - **PRESERVATION:** Existing AAA/Products barcode resolvers retained. Counter UPDATE/DELETE blocked. No RLS/GRANT/policy changes. Other apps untouched.
-- **QA:** Golden rollback PASS; 7+4=11 over 2 entries; joins2; orphans0; columns26; AAA resolver1; append-only PASS; residual QA rows/products0; session restored planned.
-- **CI:** Quality 53040312756 SUCCESS (88 PASS/6 SKIP); Counter 53040312677 SUCCESS (87 PASS/7 SKIP).
+- **QA:** Golden rollback PASS; 7+4=11 over 2 entries; joins2; orphans0; columns26; AAA resolver1; append-only PASS; SKU-only creation generated CFI barcode/catalog link; residual QA entries/products/catalog0; session planned.
+- **CI:** Quality 53042967480 SUCCESS (399 Unit; 88 Browser PASS/6 SKIP); Counter 53042967230 SUCCESS (399 Unit; 87 Browser PASS/7 SKIP).
 - **AUDIT:** Existing Owner audit suppression trigger disclosed and unchanged.
-- **MILESTONES:** M-01→M-21 retained; M-22 added.
+- **MILESTONES:** M-01→M-21 retained; M-22 covers optional barcode, SKU-only identity, resolution and aggregation.
 - **OWNER CLICK_OK:** PENDING — see six-step checklist in Reports/TASK_G19C1_UNKNOWN_FLOW_REPORT.md.
 
 ---
