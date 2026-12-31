@@ -477,6 +477,28 @@ async function installMockOwnerImportSession(page: Page, configureOwnerWorkflow 
             && snapshot.status === "removed" && snapshot.assignment_id);
           return { data: [...new Map(removedRows.map((row: any) => [row.assignment_id, { assignment_id: row.assignment_id }])).values()], error: null };
         }
+        if (name === "count_assignment_location_options") {
+          const session=state.tables.count_sessions.find((row:any)=>row.id===args?.p_session_id);
+          if(!session)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
+          const options=(state.tables.count_locations||[]).filter((row:any)=>
+            row.project_id===session.project_id&&["store","warehouse"].includes(String(row.location_type||"").toLowerCase())
+            &&row.id!==session.site_location_id&&row.id!==session.branch_location_id);
+          return {data:options.map((row:any)=>({location_id:row.id,code:row.code,name:row.name,location_type:row.location_type,depth:1})),error:null};
+        }
+        if (name === "count_assign_member_to_location") {
+          const session=state.tables.count_sessions.find((row:any)=>row.id===args?.p_session_id);
+          if(!session)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
+          let member=state.tables.count_members.find((row:any)=>row.project_id===session.project_id&&row.user_id===args?.p_user_id);
+          if(!member){
+            member={id:"qa-new-counter-member-"+state.tables.count_members.length,user_id:args.p_user_id,project_id:session.project_id,role:"counter",status:"active",display_name:"QA New Counter",username:"qa-new-counter"};
+            state.tables.count_members.push(member);
+          }
+          let assignment=state.tables.count_assignments.find((row:any)=>row.session_id===session.id&&row.member_id===member.id&&["assigned","active","paused"].includes(row.status));
+          if(assignment){assignment.location_id=args.p_location_id;assignment.status="assigned";}
+          else {assignment={id:"qa-location-assignment-"+state.tables.count_assignments.length,project_id:session.project_id,session_id:session.id,member_id:member.id,location_id:args.p_location_id,status:"assigned"};state.tables.count_assignments.push(assignment);}
+          state.rpcCalls.push({name,args});
+          return {data:{assignment_id:assignment.id,member_id:member.id,location_id:assignment.location_id,location_assignment_saved:true,status:assignment.status},error:null};
+        }
         if (name === "count_mission_team_candidates") {
           const session = state.tables.count_sessions.find((row: any) => row.id === args?.p_session_id);
           if (!session) return { data: null, error: { message: "SESSION_NOT_FOUND" } };

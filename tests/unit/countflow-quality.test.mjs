@@ -1622,7 +1622,6 @@ test("Supervisor scopes project visibility and team reassignment without deletin
   assert.match(supervisor,/sb\.rpc\('count_assign_member_to_location',[\s\S]*?p_session_id:session\.id,p_user_id:userId,p_location_id:locationId/);
   assert.match(supervisor,/assignableCounterRootsForSession\(\)/);
   assert.doesNotMatch(supervisor,/\.from\('count_assignments'\)\.upsert\(/,"Assignment scope changes must go through the guarded RPC, not direct client upsert");
-  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
   assert.match(assignmentMigration,/guard_count_assignment_no_overlap|count_rotate_session_member/);
   assert.doesNotMatch(supervisor, /data-remove-assignment|\.from\('count_assignments'\)\.delete\(/, "Assignment history must not be physically deleted by the supervisor app");
 });
