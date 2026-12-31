@@ -1393,8 +1393,8 @@ test("Admin startup event listeners target existing DOM elements and exclude rem
 test("Admin UI uses grouped accessible navigation, icons, SweetAlert2 and sticky table headers", () => {
   const admin = read("countflow-admin.html");
   const navTabs = [...admin.matchAll(/class="nav[^"]*" data-tab="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(navTabs, ["overview", "clients", "operations", "products", "roles", "members"]);
-  assert.equal(new Set(navTabs).size, 6);
+  assert.deepEqual(navTabs, ["overview", "clients", "operations", "products", "unknown-items", "roles", "members"]);
+  assert.equal(new Set(navTabs).size, 7);
   assert.ok(navTabs.includes("operations"));
   assert.ok(!navTabs.includes("projects") && !navTabs.includes("sessions"));
   const subTabs = [...admin.matchAll(/<button class="nav-sub" data-subtab="([^"]+)"/g)].map((match) => match[1]);
@@ -3250,14 +3250,14 @@ test("Admin Operations section has one root and balanced list-panel markup with 
 });
 
 
-test("Admin five-domain navigation activates the correct contextual parent and child section", () => {
+test("Admin primary navigation activates the correct contextual parent and child section", () => {
   const admin = read("countflow-admin.html");
   const script = inlineScripts(admin).find(source => source.includes("const TAB_PRIMARY_FOR_VIEW=Object.freeze") && source.includes("function activateTab(tab)"));
   assert.ok(script, "Missing domain-aware navigation activation");
   const start = script.indexOf("const TAB_PRIMARY_FOR_VIEW=Object.freeze");
   const end = script.indexOf("async function loadProjects()", start);
   assert.ok(start >= 0 && end > start, "Could not isolate navigation state resolver");
-  const primary = ["overview", "clients", "operations", "products", "members", "roles"].map(tab => ({
+  const primary = ["overview", "clients", "operations", "products", "unknown-items", "members", "roles"].map(tab => ({
     dataset: { tab }, classList: createClassList(), attributes: {},
     setAttribute(name, value) { this.attributes[name] = value; },
     removeAttribute(name) { delete this.attributes[name]; },
@@ -3283,6 +3283,7 @@ test("Admin five-domain navigation activates the correct contextual parent and c
   vm.runInContext(source, context, { timeout: 10000 });
   for (const [view, expectedPrimary, expectedSection] of [
     ["teams", "members", "teams"], ["roles", "roles", "roles"],
+    ["unknown-items", "unknown-items", "unknown-items"],
     ["audit", "overview", "audit"], ["license", "overview", "license"],
   ]) {
     context.__activateTab(view);
