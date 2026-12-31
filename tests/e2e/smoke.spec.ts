@@ -5130,6 +5130,58 @@ test("Owner planned operation opens all editable fields and saves the visible ad
   ]);
 });
 
+test("G19A Operations Edit opens shared G18 editor for the operation branch and saves a scoped shelf", async ({ page }) => {
+  await installMockOwnerImportSession(page, true);
+  const branchA="QA_G19A_BRANCH_A",storeA="QA_G19A_STORE_A",branchB="QA_G19A_BRANCH_B",storeB="QA_G19A_STORE_B";
+  await page.addInitScript(({branchA,storeA,branchB,storeB})=>{
+    const state=(window as any).__countflowImportMock;
+    const session=state.tables.count_sessions[0];
+    session.status="planned";session.started_at=null;session.branch_location_id=branchA;session.site_location_id=storeA;
+    session.planned_start_at="2026-12-03T10:00:00.000Z";session.planned_end_at="2026-12-03T18:00:00.000Z";
+    const projectId=session.project_id;
+    state.tables.count_locations=[
+      {id:branchA,project_id:projectId,parent_id:null,location_type:"branch",code:"QA_G19A_BR_A",name:"فرع الجرد A",sort_order:1},
+      {id:storeA,project_id:projectId,parent_id:branchA,location_type:"store",code:"QA_G19A_STORE_A",name:"مخزن A",sort_order:1},
+      {id:branchB,project_id:projectId,parent_id:null,location_type:"branch",code:"QA_G19A_BR_B",name:"فرع آخر B",sort_order:2},
+      {id:storeB,project_id:projectId,parent_id:branchB,location_type:"warehouse",code:"QA_G19A_STORE_B",name:"مستودع خارج السياق",sort_order:1},
+    ];
+    const overview=(state.tables.count_operation_overview||[]).find((row:any)=>row.session_id===session.id);
+    if(overview)overview.operation_status="planned";
+  },{branchA,storeA,branchB,storeB});
+  await page.setViewportSize({width:390,height:844});
+  const origin=baseUrl||"https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin+"/countflow-admin.html",{waitUntil:"domcontentloaded"});
+  await expect(page.locator("#appView")).toBeVisible({timeout:30000});
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();
+  await expect(page.locator("#operationEditInternalLocations")).toBeVisible();
+  await expect(page.locator("#operationEditLocationTree")).toContainText("مخزن A");
+  await expect(page.locator("#operationEditLocationTree")).not.toContainText("مستودع خارج السياق");
+  await expect(page.locator("#operationEditLocationTree [data-location-tree-manage]")).toBeVisible();
+  await page.locator("#operationEditLocationTree [data-location-tree-manage]").click();
+  await expect(page.locator(".cf-client-location-manager")).toBeVisible();
+  await expect(page.locator(".cf-location-readonly")).toContainText("لا تُعدّل من هنا");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع الجرد A");
+  await expect(page.locator("#cfClientLocationRows")).not.toContainText("مستودع خارج السياق");
+  await expect(page.locator("#cfClientLocationBranch")).toBeDisabled();
+  await expect(page.locator("#cfClientLocationType option[value='branch']")).toHaveCount(0);
+  await page.locator("#cfClientLocationType").selectOption("shelf");
+  await page.locator("#cfClientLocationParent").selectOption(storeA);
+  await page.locator("#cfClientLocationName").fill("رف G19A من تعديل العملية");
+  await page.locator("#cfClientLocationForm button[type='submit']").click();
+  await expect(page.locator("#cfClientLocationRows")).toContainText("رف G19A من تعديل العملية");
+  const saved=await page.evaluate(()=>{
+    const state=(window as any).__countflowImportMock;
+    const row=state.tables.count_locations.find((item:any)=>item.name==="رف G19A من تعديل العملية");
+    return row?{project_id:row.project_id,parent_id:row.parent_id,location_type:row.location_type,code:row.code}:null;
+  });
+  expect(saved).toMatchObject({parent_id:storeA,location_type:"shelf"});
+  await page.locator("#cfClientLocationsClose").click();
+  await expect(page.locator("#operationEditLocationTree")).toContainText("رف G19A من تعديل العملية");
+  const viewport=await page.evaluate(()=>({width:innerWidth,scrollWidth:document.documentElement.scrollWidth}));
+  expect(viewport.scrollWidth).toBeLessThanOrEqual(viewport.width+1);
+});
+
 test("Live Owner confirms QA fixture projects stay out of the normal Operations register", async ({ page }) => {
   test.skip(!ownerEmail || !ownerPassword, "Read-only Owner acceptance requires protected Owner CI credentials.");
   test.setTimeout(90000);
@@ -5228,7 +5280,7 @@ test("production login shell renders without an authenticated session", async ({
 });
 
 
-test("Client Directory edits branch names, audits the change, and isolates branch/site selection by client", async ({ page }) => {
+test("G19A Clients separates read-only geographic branches from branch-scoped internal locations", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientId = "00000000-0000-4000-8000-000000000011";
   const clientB = "00000000-0000-4000-8000-000000000012";
@@ -5274,33 +5326,18 @@ test("Client Directory edits branch names, audits the change, and isolates branc
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
   await page.locator('.side .nav[data-tab="clients"]').click();
   await page.locator('[data-client-locations="' + clientId + '"]').click();
-  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع القاهرة");
-  await page.locator('[data-client-location-edit="' + branchA + '"]').click();
-  await expect(page.locator("#cfClientLocationType")).toBeDisabled();
-  await expect(page.locator("#cfClientLocationParent")).toBeDisabled();
-  await expect(page.locator("#cfClientLocationCode")).toBeDisabled();
-  await page.locator("#cfClientLocationName").fill("فرع القاهرة الرئيسي");
-  await page.locator("#cfClientLocationSave").click();
-  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع القاهرة الرئيسي");
-  await expect(page.locator("#cfClientLocationFeedback")).toContainText("تم حفظ اسم الفرع");
-  const renamed = await page.evaluate((id) => {
-    const row = (window as any).__countflowImportMock.tables.count_locations.find((x: any) => x.id === id);
-    return { id: row?.id, project_id: row?.project_id, code: row?.code, name: row?.name, parent_id: row?.parent_id };
-  }, branchA);
-  expect(renamed).toEqual({ id: branchA, project_id: projectId, code: "QA-BR-A", name: "فرع القاهرة الرئيسي", parent_id: null });
-  const renameAudit = await page.evaluate((id) => (window as any).__countflowImportMock.tables.count_client_audit_log.filter((row: any) => row.action === "location.renamed" && row.entity_id === id), branchA);
-  expect(renameAudit).toHaveLength(1);
-  expect(renameAudit[0]).toMatchObject({
-    client_id: clientId, entity_type: "location",
-    details: { project_id: projectId, location_type: "branch", code: "QA-BR-A", previous_name: "فرع القاهرة", name: "فرع القاهرة الرئيسي" },
-  });
-
-  await page.locator('[data-client-location-edit="' + branchB + '"]').click();
-  await page.locator("#cfClientLocationName").fill("فرع القاهرة الرئيسي");
-  await page.locator("#cfClientLocationSave").click();
-  await expect(page.locator("#toast")).toContainText("اسم الفرع مستخدم بالفعل");
-  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع الإسكندرية");
-  await expect(page.locator("#cfClientLocationSave")).toBeEnabled();
+  await expect(page.locator("#cfClientGeographicBranches")).toContainText("فرع القاهرة");
+  await expect(page.locator("#cfClientGeographicBranches")).toContainText("فرع الإسكندرية");
+  await expect(page.locator(".cf-location-readonly")).toContainText("لا تُعدّل من هنا");
+  await expect(page.locator("#cfClientLocationBranch")).toHaveValue(branchA);
+  await expect(page.locator("#cfClientLocationRows")).toContainText("مخزن القاهرة");
+  await expect(page.locator("#cfClientLocationRows")).not.toContainText("مخزن الإسكندرية");
+  await expect(page.locator('#cfClientLocationRows [data-client-location-edit="' + branchA + '"]')).toHaveCount(0);
+  await expect(page.locator('#cfClientLocationRows [data-client-location-edit="' + branchB + '"]')).toHaveCount(0);
+  await expect(page.locator("#cfClientLocationType option[value='branch']")).toHaveCount(0);
+  await page.locator("#cfClientLocationBranch").selectOption(branchB);
+  await expect(page.locator("#cfClientLocationRows")).toContainText("مخزن الإسكندرية");
+  await expect(page.locator("#cfClientLocationRows")).not.toContainText("مخزن القاهرة");
   await page.locator("#cfClientLocationsClose").click();
 
   await page.locator('.side .nav[data-tab="operations"]').click();
@@ -6994,7 +7031,7 @@ test("client workspace exposes branches inside Clients and task creator requires
   await expect(page.locator("#taskSiteLocation")).toBeDisabled();
 });
 
-test("Owner client location manager saves branch/store hierarchy and tolerates refresh finishing after popup close", async ({ page }) => {
+test("G19A Owner Clients separates geographic branch creation and G18 internal tree/import", async ({ page }) => {
   await installMockOwnerImportSession(page);
   const clientId = "00000000-0000-4000-8000-000000000011";
   const projectId = "00000000-0000-4000-8000-000000000021";
@@ -7027,7 +7064,7 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#cfClientLocationSummary")).toContainText("المتاجر: ٠");
   await page.locator("#cfClientLocations").click();
   await expect(page.locator(".cf-client-location-manager")).toBeVisible();
-  await expect(page.locator("#cfClientLocationCount")).toHaveText("٠ سجل");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٠ موقع داخلي");
 
   await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
@@ -7051,9 +7088,8 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
     };
   });
 
-  await page.locator("#cfClientLocationType").selectOption("branch");
-  await page.locator("#cfClientLocationName").fill("فرع QA السيوف");
-  await page.locator("#cfClientLocationForm button[type='submit']").click();
+  await page.locator("#cfClientBranchName").fill("فرع QA السيوف");
+  await page.locator("#cfClientBranchForm button[type='submit']").click();
   await page.waitForFunction(() => (window as any).__countflowImportMock.tables.count_locations.length === 1);
   await page.locator("#cfClientLocationsClose").click();
   await expect(page.locator(".cf-client-location-manager")).toHaveCount(0);
@@ -7061,7 +7097,7 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await page.locator('[data-client-locations="' + clientId + '"]').click();
   await expect(page.locator(".cf-client-location-manager")).toBeVisible();
   await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
-  await expect(page.locator("#cfClientLocationCount")).toHaveText("١ سجل");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٠ موقع داخلي");
   await page.waitForTimeout(1100);
   expect(refreshWarnings).toHaveLength(0);
   expect(pageErrors).toHaveLength(0);
@@ -7073,7 +7109,7 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await page.locator("#cfClientLocationForm button[type='submit']").click();
   await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع");
   await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
-  await expect(page.locator("#cfClientLocationCount")).toHaveText("٢ سجل");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("١ موقع داخلي");
 
   await page.locator("#cfClientLocationType").selectOption("warehouse");
   await expect(page.locator("#cfClientLocationParent option")).toContainText(["فرع QA السيوف"]);
@@ -7081,7 +7117,7 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await page.locator("#cfClientLocationName").fill("مستودع QA داخل الفرع");
   await page.locator("#cfClientLocationForm button[type='submit']").click();
   await expect(page.locator("#cfClientLocationRows")).toContainText("مستودع QA داخل الفرع");
-  await expect(page.locator("#cfClientLocationCount")).toHaveText("٣ سجل");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٢ موقع داخلي");
 
   const storeCode = await page.evaluate(() => (window as any).__countflowImportMock.tables.count_locations.find((row:any)=>row.name==="متجر QA داخل الفرع")?.code);
   await page.locator("#cfClientLocationImportFile").setInputFiles({
@@ -7094,7 +7130,7 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await page.locator("#cfClientLocationImportCommit").click();
   await expect(page.locator("#cfClientLocationImportStatus")).toContainText("لا توجد أخطاء");
   await expect(page.locator("#cfClientLocationRows")).toContainText("خانة QA 01");
-  await expect(page.locator("#cfClientLocationCount")).toHaveText("٥ سجل");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٤ موقع داخلي");
 
   const xlsxBase64 = await page.evaluate(() => {
     const worksheet = (window as any).XLSX.utils.aoa_to_sheet([
@@ -7115,13 +7151,13 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await page.locator("#cfClientLocationImportCommit").click();
   await expect(page.locator("#cfClientLocationImportStatus")).toContainText("لا توجد أخطاء");
   await expect(page.locator("#cfClientLocationRows")).toContainText("رف QA 01 — تحديث Excel");
-  await expect(page.locator("#cfClientLocationCount")).toHaveText("٥ سجل");
+  await expect(page.locator("#cfClientLocationCount")).toHaveText("٤ موقع داخلي");
 
-  await page.locator('[data-client-location-edit="mock-row-0"]').click();
-  await page.locator("#cfClientLocationName").fill("فرع QA السيوف بعد التعديل");
+  await page.locator('[data-client-location-edit="mock-row-1"]').click();
+  await page.locator("#cfClientLocationName").fill("متجر QA داخل الفرع بعد التعديل");
   await page.locator("#cfClientLocationForm button[type='submit']").click();
-  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف بعد التعديل");
-  await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("فرع QA السيوف");
+  await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع بعد التعديل");await expect(page.locator("#cfClientLocationRows")).toContainText("متجر QA داخل الفرع");
 
   const persisted = await page.evaluate(() => {
     const state = (window as any).__countflowImportMock;
@@ -7133,8 +7169,8 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
     };
   });
   expect(persisted.locations).toEqual([
-    { id: "mock-row-0", type: "branch", name: "فرع QA السيوف بعد التعديل", parent_id: null },
-    { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع", parent_id: "mock-row-0" },
+    { id: "mock-row-0", type: "branch", name: "فرع QA السيوف", parent_id: null },
+    { id: "mock-row-1", type: "store", name: "متجر QA داخل الفرع بعد التعديل", parent_id: "mock-row-0" },
     { id: "mock-row-2", type: "warehouse", name: "مستودع QA داخل الفرع", parent_id: "mock-row-0" },
     { id: "mock-row-3", type: "shelf", name: "رف QA 01 — تحديث Excel", parent_id: "mock-row-1" },
     { id: "mock-row-4", type: "bin", name: "خانة QA 01", parent_id: "mock-row-3" },
@@ -7146,8 +7182,8 @@ test("Owner client location manager saves branch/store hierarchy and tolerates r
   await expect(page.locator("#cfClientLocationSummary")).toContainText("الفروع: ١");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("المتاجر: ١");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("المستودعات: ١");
-  await expect(page.locator("#cfClientLocationSummary")).toContainText("فرع QA السيوف بعد التعديل");
-  await expect(page.locator("#cfClientLocationSummary")).toContainText("متجر QA داخل الفرع");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("فرع QA السيوف");
+  await expect(page.locator("#cfClientLocationSummary")).toContainText("متجر QA داخل الفرع بعد التعديل");
   await expect(page.locator("#cfClientLocationSummary")).toContainText("مستودع QA داخل الفرع");
   expect(pageErrors).toHaveLength(0);
 });

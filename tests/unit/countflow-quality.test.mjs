@@ -3475,38 +3475,36 @@ test("Client Balance export is limited to counted rows from the latest approved 
 });
 
 
-test("client branch editing confirms persisted rows, handles conflicts, and keeps hierarchy-scoped selection", () => {
-  const admin = read("countflow-admin.html");
-  const migration = read("database/migrations/20261202140000_countflow_client_branch_name_integrity_v1.sql");
-  const taskMigration = read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
-  const sql = read("tests/client-locations-and-task-branch-rollback.sql");
-  assert.doesNotMatch(admin, /data-subtab="locations"/);
-  assert.match(admin, /id="tab-locations" class="section hidden" aria-hidden="true"/);
-  assert.match(admin, /data-client-locations=/);
-  assert.match(admin, /async function loadProjectLocations\(projectId\)[\s\S]*?\.range\(offset,offset\+pageSize-1\)/);
-  assert.match(admin, /async function openClientLocations\(clientId,options=\{\}\)[\s\S]*?count_projects[\s\S]*?count_ensure_client_workspace/);
-  assert.match(admin, /\.update\(\{name:title\}\)[\s\S]*?\.select\('id,project_id,parent_id,location_type,code,name,sort_order,created_at'\)\.maybeSingle\(\)/);
-  assert.match(admin, /if\(!data\)throw new Error\('لم يتم العثور على سجل الفرع أو الموقع/);
-  assert.match(admin, /type="submit" id="cfClientLocationSave"/);
-  assert.match(admin, /if\(String\(error\?\.code\|\|''\)==='23505'\)/);
-  assert.match(admin, /form\.addEventListener\('submit',async event=>\{[\s\S]*?catch\(error\)\{[\s\S]*?finally\{/);
-  assert.match(admin, /if\(!managerOpen\|\|!form\.isConnected\|\|form\.dataset\.saving==='true'\)return/);
-  assert.match(admin, /const candidates=kind==='branch'\?\[\]:branchTypes\.includes\(kind\)\?locations\.filter\(x=>x\.location_type==='branch'\)/);
-  assert.match(admin, /count_locations'\)\.insert\(\{project_id:targetProjectId,parent_id:parentId/);
-  assert.match(admin, /renderLocationRows=render/);
-  assert.match(admin, /id="cfClientLocationsClose"/);
-  assert.match(admin, /id="cfClientLocationFeedback" class="hint" role="status" aria-live="polite"/);
-  assert.ok(admin.includes("writeClientAudit(clientId,'location.renamed'"));
-  assert.ok(admin.includes("writeClientAudit(clientId,'location.created'"));
-  assert.ok(admin.includes('editId.value=row.id;type.value=row.location_type;renderParents();'));
-  assert.match(admin, /id="taskBranchLocation" required><option value="">اختر الفرع/);
-  assert.match(admin, /p_branch_location_id:\$\('taskBranchLocation'\)\.value/);
-  assert.match(admin, /manageTaskClientLocations/);
-  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS count_locations_project_branch_name_uq/);
-  assert.match(sql, /unique_violation/);
-  assert.match(sql, /SITE_NOT_IN_SELECTED_BRANCH/);
-  assert.match(taskMigration, /count_create_task_for_client_v3/);
-  assert.match(taskMigration, /BRANCH_NOT_FOUND_OR_NOT_IN_CLIENT/);
+test("G19A separates geographic branches from the shared branch-scoped internal location editor", () => {
+  const admin=read("countflow-admin.html");
+  const migration=read("database/migrations/20261202140000_countflow_client_branch_name_integrity_v1.sql");
+  const taskMigration=read("database/migrations/20261202150000_countflow_task_branch_identity_rpc_v1.sql");
+  const sql=read("tests/client-locations-and-task-branch-rollback.sql");
+  assert.doesNotMatch(admin,/data-subtab="locations"/);
+  assert.match(admin,/data-client-locations=/);
+  assert.match(admin,/فروع العميل الجغرافية — لا تُعدّل من هنا/);
+  assert.match(admin,/المواقع الداخلية لهذا الفرع/);
+  assert.match(admin,/id="cfClientBranchForm"/);
+  assert.match(admin,/id="cfClientGeographicBranches"/);
+  assert.match(admin,/function renderLocationTreeEditor\(container,branchId,options=\{\}\)/);
+  assert.match(admin,/locationBranchDescendants\(rows,branchId\)/);
+  assert.match(admin,/const branchPinned=Boolean\(options\.branchId\)/);
+  assert.match(admin,/internalFormAllowed=\(\)=>Boolean\(canAddLocations&&selectedBranchId\(\)\)/);
+  assert.match(admin,/الموقع الأب خارج الفرع المحدد؛ لم يتم حفظ أي تغيير/);
+  assert.match(admin,/importScope=\[locations\.find\(row=>row\.id===importBranchId\),\.\.\.locationBranchDescendants\(locations,importBranchId\)\]/);
+  assert.match(admin,/id="cfClientLocationImportFile"/);
+  assert.match(admin,/Papa\.parse\(await file\.text\(\)/);
+  assert.match(admin,/XLSX\.read\(await file\.arrayBuffer\(\)/);
+  assert.match(admin,/writeClientAudit\(clientId,'location\.created','location',data\.id/);
+  assert.match(admin,/async function operationEditRefreshLocationEditor\(\)/);
+  assert.match(admin,/openClientLocations\(clientId,\{forTask:true,projectId,branchId\}\)/);
+  assert.match(admin,/حدد الفرع أولاً لعرض المواقع الداخلية\. لا يتم استخدام كل مواقع المشروع كبديل/);
+  assert.match(admin,/id="operationEditInternalLocations"/);
+  assert.match(migration,/CREATE UNIQUE INDEX IF NOT EXISTS count_locations_project_branch_name_uq/);
+  assert.match(sql,/unique_violation/);
+  assert.match(sql,/SITE_NOT_IN_SELECTED_BRANCH/);
+  assert.match(taskMigration,/count_create_task_for_client_v3/);
+  assert.match(taskMigration,/BRANCH_NOT_FOUND_OR_NOT_IN_CLIENT/);
   assert.ok(sql.trimEnd().endsWith("ROLLBACK;"));
 });
 
@@ -5949,15 +5947,13 @@ test("Client location refresh is scoped to its live popup and cannot throw after
  assert.match(manager,/const locationRequestToken=\(state\.clientLocationRequestToken\|\|0\)\+1;state\.clientLocationRequestToken=locationRequestToken/);
  assert.match(manager,/state\.clientLocationRequestToken!==locationRequestToken/);
  assert.match(manager,/if\(!managerOpen\|\|!popup\?\.isConnected\)return/);
- assert.match(manager,/const currentCount=popup\.querySelector\('#cfClientLocationCount'\),currentRows=popup\.querySelector\('#cfClientLocationRows'\)/);
- assert.match(manager,/currentCount\.textContent=/);
- assert.match(manager,/currentRows\.innerHTML=/);
- assert.doesNotMatch(manager,/locationCount\.textContent=/);
- assert.doesNotMatch(manager,/\$\('cfClientLocation(?:Count|Rows|Feedback)'\)\.textContent/);
- assert.match(manager,/branch:'فرع'/);
- assert.match(manager,/store:'متجر'/);
- assert.match(manager,/warehouse:'مستودع'/);
+ assert.match(manager,/const branchSelect=popupElement\('cfClientLocationBranch'\)/);
+ assert.match(manager,/const branchPinned=Boolean\(options\.branchId\)/);
+ assert.match(manager,/renderLocationTreeEditor\(locationRows,branchId/);
+ assert.match(manager,/فروع العميل الجغرافية — لا تُعدّل من هنا/);
+ assert.match(manager,/branchForm\?\.addEventListener\('submit'/);
  assert.match(manager,/const branchTypes=\['site','store','warehouse'\]/);
+ assert.match(manager,/if\(!internalFormAllowed\(\)\)return notify/);
 });
 
 test("Operations ledger loads all persisted session statuses, including completed and cancelled history", () => {
@@ -7040,13 +7036,13 @@ test("G16-B Phase 3 Supervisor uses one reusable accessible bottom sheet for mis
 });
 
 
-test("G18 Admin creates hierarchical internal locations and previews, validates, and upserts CSV/XLSX rows by parent code", () => {
+test("G19A Admin Clients and Operations Edit share branch-scoped G18 internal locations", () => {
  const admin=read("countflow-admin.html");
  assert.ok(admin.includes("cfClientLocationImportFile"));
  assert.ok(admin.includes("cfClientLocationImportPreview"));
  assert.ok(admin.includes("cfClientLocationImportCommit"));
  assert.match(admin,/options\.forTask!==true\|\|!hasAdminApp/);
- assert.match(admin,/state\.projects\|\|\[\]\)\.filter\(project=>project\.client_id===clientId&&hasProjectPermission\(project\.id,'location\.manage'\)\)/);
+ assert.match(admin,/const permitted=\(state\.projects\|\|\[\]\)\.filter\(p=>p\.client_id===clientId&&hasProjectPermission\(p\.id,'location\.manage'\)\)/);
  assert.match(admin,/const canAddLocations=client\.status==='active'&&\(state\.platformOwner\|\|adminLocationContext\)/);
  assert.match(admin,/internalLocationTypes=new Set\(\['site','store','warehouse','floor','department','zone','aisle','rack','shelf','bin'\]\)/);
  assert.match(admin,/Papa\.parse\(await file\.text\(\)/);
@@ -7057,6 +7053,9 @@ test("G18 Admin creates hierarchical internal locations and previews, validates,
  assert.match(admin,/count_locations'\)\.insert\(\{project_id:projectId,parent_id:parentRow\.id/);
  assert.match(admin,/الكود موجود بالفعل تحت موقع أب مختلف؛ لم يتم نقل السجل/);
  assert.match(admin,/source:'excel_import'/);
+ assert.match(admin,/async function operationEditRefreshLocationEditor\(\)/);
+ assert.match(admin,/openClientLocations\(clientId,\{forTask:true,projectId,branchId\}\)/);
+ assert.match(admin,/id="operationEditInternalLocations"/);
 });
 
 test("G18 Counter exposes assigned rack, shelf and bin picker, preserves scoped offline IndexedDB cache and saves location_id", () => {
