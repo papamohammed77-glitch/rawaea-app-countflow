@@ -77,7 +77,7 @@
 - E2E مضافة/محدثة: فصل Clients، نموذج إنشاء الفرع، internal import/edit، Operations Edit يفتح المحرر المقيد، إنشاء Shelf، وفحص 390×844 دون horizontal overflow.
 - Unit/source contracts محدثة لتطابق الفصل والـrenderer المشترك ونطاق العملية.
 - اختبارات G18 Supervisor وCounter باقية في بوابتي الاختبار.
-- CI النهائي: قيد إعادة التشغيل على commit التوثيق؛ لا يتم تسجيل PASS حتى تتأكد نتيجة Quality Gate وCounter Quality وأن Browser E2E نفذ فعليًا.
+- CI النهائي على tree التوثيق `d796ec8`: Quality `52890223967` SUCCESS — Browser E2E 84 PASS / 5 SKIP (1 flaky passed on retry)؛ Counter `52890224008` SUCCESS — Browser E2E 84 PASS / 6 SKIP. اكتمل Browser E2E في المسارين.
 
 ## 8. Rollback وقيود الإثبات
 - Rollback code-only: اعكس commit الاختبارات ثم Operations Edit ثم Clients بالترتيب العكسي.

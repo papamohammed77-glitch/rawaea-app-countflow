@@ -1,8 +1,27 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.3 — READ THIS FIRST before any task.
+**Version:** 4.4 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19A — IMPLEMENTED / GOLDEN QA PASS / OWNER CLICK_OK PENDING (2026-12-31)
+## 0. G19B — COUNTER-ASSIGNED-OP FIXED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2026-12-31)
+
+- **LAST LVE:** TASK G19B — Counter Today keeps every assigned open operation visible across schedule dates.
+- **BASELINE:** G19A final docs/main HEAD `d796ec85daa0c3a8897b007f544b410a8beeccb5`.
+- **COMMITS:** diagnosis `bbe16f4c962b2562d3069aca52cf63c1d6deafcf`; Counter fix `af243b5871598bfd980d47c0717a5461f0b104fe`; tests + QA `0811169027b422cdc539fe331e6ed66ddc945696`; docs/milestones commit follows.
+- **ROOT CAUSE:** Counter fetched assigned rows correctly, but `renderTodayView` placed `planned` rows only in Today or Unscheduled. A planned assignment with a different calendar date was omitted from all visible buckets.
+- **FIX:** Today now has Today / ongoing / upcoming / unscheduled / overdue buckets. Every fetched open assigned session is represented. A `planned` card stays disabled until Supervisor activates the session; no bypass of the active-session gate.
+- **QUERY / RLS:** `count_assignments` remains filtered by current project + member + assigned/active; `count_sessions` remains filtered by the assignment IDs and planned/active/paused/review. Real Counter JWT-claim SQL saw its active membership, assignment, and planned session. No RLS, RPC, GRANT, Realtime, schema, or migration change.
+- **REAL DATA CAVEAT:** `countflow1@rawaea.com` has one visible `assigned` session, currently `planned`, scheduled 2026-12-31 19:10 Africa/Cairo. That is today's date, so this particular row does not reproduce the date-mismatch symptom. The project currently has no active products and the branch has no internal child locations; a full real count cannot be demonstrated with this fixture until those are prepared and the Supervisor starts the operation.
+- **G18 / M-10:** Counter bin selection, IndexedDB/cache, `count_entries.location_id`, and Supervisor operation-scoped locations remain unchanged.
+- **TESTS:** G19B upcoming/overdue mobile E2E on 390×844; existing Today active/planned operation flow; G18 Counter Bin + `location_id` E2E; Unit/source contract. Live-authenticated Counter E2E is present but skipped by CI because Counter credentials are not configured in the workflow environment.
+- **GOLDEN QA:** `tests/QA_G19B_counter_assigned_op_rollback.sql` PASS on `rawaea-staging`; authenticated role saw 1 assignment and 1 planned session; BEGIN/ROLLBACK; `qa_g19b_residual_rows=0`.
+- **CI G19B:** Quality `52897679260` SUCCESS — Browser E2E 86 PASS / 6 SKIP; Counter `52897679277` SUCCESS — Browser E2E 85 PASS / 7 SKIP. Both Browser E2E steps completed successfully; G19B mocked UI tests passed.
+- **CI G19A SYNC:** Quality `52890223967` SUCCESS — Browser 84 PASS / 5 SKIP (1 flaky passed on retry); Counter `52890224008` SUCCESS — Browser 84 PASS / 6 SKIP.
+- **REGRESSION:** M-01 → M-20 retained and re-run by both G19B workflows; M-21 records date-independent assigned-operation visibility.
+- **SCOPE:** Counter source + tests + reports only. No Admin, Supervisor, Items, Control, P1, D-01–D-04, G17, or visual-polish work.
+- **OWNER CLICK_OK:** PENDING — four-step live Counter→count→Supervisor checklist in `Reports/TASK_G19B_COUNTER_ASSIGNED_OP_REPORT.md`.
+- **REPORT:** `Reports/TASK_G19B_COUNTER_ASSIGNED_OP_REPORT.md`.
+
+### Historical baseline — G19A (2026-12-31)
 
 - **LAST LVE:** TASK G19A — فصل الفروع الجغرافية عن المواقع الداخلية في Clients، وإعادة استخدام محرر G18 من Operations Edit ضمن فرع العملية.
 - **BASELINE:** G18 app/test f750d8354f33de4880c2f65d68c04d05a14e410e؛ G19A baseline docs 046be9ee173b5000ba97b4dac0ef9330855facb5.
@@ -15,7 +34,7 @@
 - **RLS:** INSERT/UPDATE الحاليان Owner أو location.manage. M-10 وM-19 محفوظان.
 - **TESTS:** Clients split E2E، geographic-branch creation + internal import/edit E2E، Operations Edit → shared editor → shelf E2E على 390×844، source/unit contracts، واختبارات G18 Supervisor/Counter الحالية.
 - **GOLDEN QA:** tests/QA_G19A_internal_locations_branch_scope_rollback.sql PASS على rawaea-staging؛ BEGIN/ROLLBACK؛ qa_g19a_residual_rows=0؛ RLS enabled؛ parent hierarchy unchanged.
-- **CI:** إعادة تشغيل Quality وCounter على tree النهائي قيد التحقق؛ لا تسجل PASS قبل مخرجات GitHub Actions.
+- **CI:** Quality `52890223967` SUCCESS — Browser 84 PASS / 5 SKIP (1 flaky passed on retry)؛ Counter `52890224008` SUCCESS — Browser 84 PASS / 6 SKIP. Both Browser steps completed.
 - **REGRESSION:** M-01 → M-19 محمية؛ M-20 يضيف الفصل وإعادة الاستخدام. لا تغييرات على Counter / Supervisor / Items / Control / P1 / G17.
 - **SCORES:** Functional 4/5؛ Visual 4/5؛ Competitive 3/5. لا يُدّعى قبول بصري فعلي دون Owner CLICK_OK.
 - **OWNER CLICK_OK:** PENDING — ست خطوات Staging في Reports/TASK_G19A_LOCATIONS_CLARITY_REPORT.md.
