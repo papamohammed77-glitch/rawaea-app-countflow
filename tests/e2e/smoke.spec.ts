@@ -4335,7 +4335,55 @@ test.describe("CountFlow counter local unit totals", () => {
 });
 
 test.describe("CountFlow counter", () => {
-  test("G18 Counter selects a bin from the assigned subtree, caches locations offline and records the bin location_id", async ({ page }) => {
+  test("G19C1 Counter manually captures a description-only unknown item offline and syncs the queued row", async ({ page }) => {
+   await installMockCounterSession(page);
+   await page.goto("/countflow.html");
+   await page.locator("#email").fill("qa.counter@example.invalid");
+   await page.locator("#password").fill("qa-counter-password");
+   await page.locator("#loginBtn").click();
+   await expectCounterLoggedIn(page);
+   await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+   await page.locator("#branchBarcodeInput").press("Enter");
+   await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
+   await page.locator("#shelfLocationSelect").selectOption("qa-counter-location");
+   await expect(page.locator("#location")).toHaveValue("qa-counter-location");
+   await expect(page.locator("#unknownItemOpenBtn")).toBeEnabled();
+   await page.context().setOffline(true);
+   await page.locator("#unknownItemOpenBtn").click();
+   await expect(page.locator("#unknownItemModal")).toBeVisible();
+   await page.locator("#unknownItemDescription").fill("عبوة بلاستيكية شفافة 500 مل");
+   await page.locator("#unknownItemQuantity").fill("3");
+   await page.locator("#unknownItemKind").selectOption("piece");
+   await page.locator("#unknownItemUnit").fill("قطعة");
+   await page.locator("#unknownItemNotes").fill("الملصق ممسوح ولا يظهر باركود");
+   await page.locator("#unknownItemSaveBtn").click();
+   await expect(page.locator("#unknownItemModal")).toBeHidden();
+   const offlineState=await page.evaluate(async()=>{
+     const opened=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("countflow-offline-v1",3);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+     const rows=await new Promise<any[]>((resolve,reject)=>{const request=opened.transaction("queue").objectStore("queue").getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+     opened.close();
+     return {rows,tables:(window as any).__countflowMockTables.count_entries};
+   });
+   expect(offlineState.rows).toHaveLength(1);
+   expect(offlineState.rows[0]).toMatchObject({entry_kind:"unknown_count_entry",product_id:null,raw_barcode:null,quantity:3,unit:"قطعة",location_id:"qa-counter-location"});
+   expect(offlineState.rows[0].note).toContain("وصف مجهول: عبوة بلاستيكية شفافة 500 مل");
+   expect(offlineState.rows[0].note).toContain("ملاحظة العداد:\nالملصق ممسوح ولا يظهر باركود");
+   expect(offlineState.tables).toHaveLength(0);
+   await page.context().setOffline(false);
+   await page.evaluate(()=>window.dispatchEvent(new Event("online")));
+   await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(1);
+   const synced=await page.evaluate(()=> (window as any).__countflowMockTables.count_entries[0]);
+   expect(synced).toMatchObject({product_id:null,raw_barcode:null,quantity:3,unit:"قطعة",location_id:"qa-counter-location"});
+   expect(synced.note).toContain("عبوة بلاستيكية شفافة 500 مل");
+   await expect.poll(async()=>page.evaluate(async()=>{
+     const opened=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("countflow-offline-v1",3);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+     const rows=await new Promise<any[]>((resolve,reject)=>{const request=opened.transaction("queue").objectStore("queue").getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+     opened.close();return rows.length;
+   })).toBe(0);
+   expect(await page.evaluate(()=> (window as any).__countflowMockCalls.some((call:any)=>call.name==="count_record_entry"))).toBe(false);
+ });
+
+ test("G18 Counter selects a bin from the assigned subtree, caches locations offline and records the bin location_id", async ({ page }) => {
   await installMockCounterSession(page);
   await page.addInitScript(() => {
     const rows = (window as any).__countflowMockTables.count_locations;

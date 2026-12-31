@@ -329,6 +329,18 @@ test("G19B Counter Today keeps planned assignments visible across schedule dates
   assert.match(counter, /if\(next\.status==='planned'\)/, "planned assignments remain unopenable until Supervisor activates the operation");
 });
 
+test("G19C1 Counter unknown-item entry supports description-only, unit kind and offline IndexedDB sync", () => {
+  const counter=read("countflow.html");
+  assert.match(counter,/id="unknownItemOpenBtn"[^>]*>إضافة صنف مجهول/);
+  for(const id of ["unknownItemDescription","unknownItemQuantity","unknownItemKind","unknownItemUnit","unknownItemBarcode","unknownItemNotes"]) assert.match(counter,new RegExp('id="'+id+'"'));
+  assert.match(counter,/function counterUnknownItemNote\(description,kind,notes\)/);
+  assert.match(counter,/function counterParseUnknownItemNote\(note\)/);
+  assert.match(counter,/raw_barcode:barcode/);
+  assert.match(counter,/await queuePut\(eventRow\);\s*const syncOk=await syncQueue\(\)/);
+  assert.match(counter,/row\.entry_kind==='unknown_count_entry'&&!row\.product_id&&\s*\(\!\!row\.raw_barcode\|\|\!\!counterParseUnknownItemNote\(row\.note\)\)/);
+  assert.match(counter,/unknownItemOpenBtn.*getCounterScanSequenceState\(\)!==2/);
+});
+
 test("planned assignments cannot enter the Counter workbench and active-session switches clear the previous context", () => {
   const counter=read("countflow.html");
   const activateStart=counter.indexOf("async function activateAssignedSession(next)");
