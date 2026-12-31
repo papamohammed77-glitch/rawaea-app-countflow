@@ -4533,6 +4533,7 @@ test.describe("CountFlow counter", () => {
    await page.locator("#password").fill("qa-counter-password");
    await page.locator("#loginBtn").click();
    await expectCounterLoggedIn(page);
+   await expect(page.locator("#counterAssignedLocationHeader")).toContainText("موقعك: QA Main Warehouse");
    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
    await page.locator("#branchBarcodeInput").press("Enter");
    await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
