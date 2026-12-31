@@ -5722,6 +5722,10 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
   const assignmentQA = "00000000-0000-4000-8000-000000000104";
 
   await page.addInitScript((ids: any) => {
+    const cairoMonthParts=new Intl.DateTimeFormat("en-US",{timeZone:"Africa/Cairo",year:"numeric",month:"2-digit"}).formatToParts(new Date());
+    const cairoYear=Number(cairoMonthParts.find(part=>part.type==="year")?.value||0);
+    const cairoMonth=Number(cairoMonthParts.find(part=>part.type==="month")?.value||0);
+    const currentCairoMonthAt=new Date(Date.UTC(cairoYear,cairoMonth-1,10,12,0,0)).toISOString();
     const state = (window as any).__countflowImportMock;
     state.tables.count_teams ||= [];
     state.tables.count_team_members ||= [];
@@ -5757,32 +5761,32 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
       default_timezone: "Africa/Cairo", default_currency: "EGP", created_at: "2026-12-02T00:00:00.000Z",
     });
     state.tables.count_sessions.push(
-      { id: ids.sessionA, project_id: ids.projectA, name: "Carrefour Maadi Count", status: "active", operation_type: "full_inventory", operation_code: "CF-OP-A", created_at: "2026-12-03T00:00:00.000Z", planned_start_at: "2026-12-05T08:00:00.000Z" },
-      { id: ids.sessionB, project_id: ids.projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: "2026-11-28T01:00:00.000Z", closed_at: "2026-12-05T09:00:00.000Z", planned_start_at: "2026-12-05T09:00:00.000Z" },
-      { id: ids.sessionPaused, project_id: ids.projectB, name: "Zara Alexandria Recount", status: "paused", operation_type: "recount", operation_code: "ZR-OP-C", created_at: "2026-12-03T02:00:00.000Z", planned_start_at: "2026-12-05T10:00:00.000Z" },
-      { id: ids.sessionPlanned, project_id: ids.projectA, name: "Carrefour Maadi Follow-up", status: "planned", operation_type: "cycle_count", operation_code: "CF-OP-D", created_at: "2026-12-03T02:30:00.000Z", planned_start_at: "2026-12-10T08:00:00.000Z" },
+      { id: ids.sessionA, project_id: ids.projectA, name: "Carrefour Maadi Count", status: "active", operation_type: "full_inventory", operation_code: "CF-OP-A", created_at: currentCairoMonthAt, planned_start_at: currentCairoMonthAt },
+      { id: ids.sessionB, project_id: ids.projectB, name: "Zara Alexandria Count", status: "completed", operation_type: "full_inventory", operation_code: "ZR-OP-B", created_at: currentCairoMonthAt, closed_at: currentCairoMonthAt, planned_start_at: currentCairoMonthAt },
+      { id: ids.sessionPaused, project_id: ids.projectB, name: "Zara Alexandria Recount", status: "paused", operation_type: "recount", operation_code: "ZR-OP-C", created_at: currentCairoMonthAt, planned_start_at: currentCairoMonthAt },
+      { id: ids.sessionPlanned, project_id: ids.projectA, name: "Carrefour Maadi Follow-up", status: "planned", operation_type: "cycle_count", operation_code: "CF-OP-D", created_at: currentCairoMonthAt, planned_start_at: currentCairoMonthAt },
       { id: ids.sessionQA, project_id: ids.projectQA, name: "QA_P3 Owner Cockpit Operation", status: "active", operation_type: "full_inventory", operation_code: "QAP3-OP", created_at: "2026-12-03T03:00:00.000Z", planned_start_at: "2026-12-05T11:00:00.000Z" },
     );
     state.tables.count_operation_overview = [
       {
         client_id: ids.clientA, project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01",
         session_id: ids.sessionA, operation_name: "Carrefour Maadi Count", operation_status: "active",
-        active_products: 20, counted_products: 5, operation_created_at: "2026-12-03T00:00:00.000Z",
+        active_products: 20, counted_products: 5, operation_created_at: currentCairoMonthAt,
       },
       {
         client_id: ids.clientB, project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
         session_id: ids.sessionB, operation_name: "Zara Alexandria Count", operation_status: "completed",
-        active_products: 10, counted_products: 10, operation_created_at: "2026-11-28T01:00:00.000Z",
+        active_products: 10, counted_products: 10, operation_created_at: currentCairoMonthAt,
       },
       {
         client_id: ids.clientB, project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
         session_id: ids.sessionPaused, operation_name: "Zara Alexandria Recount", operation_status: "paused",
-        active_products: 0, counted_products: 0, operation_created_at: "2026-12-03T02:00:00.000Z",
+        active_products: 0, counted_products: 0, operation_created_at: currentCairoMonthAt,
       },
       {
         client_id: ids.clientA, project_id: ids.projectA, project_name: "Carrefour Maadi Workspace", project_code: "CF-MD-01",
         session_id: ids.sessionPlanned, operation_name: "Carrefour Maadi Follow-up", operation_status: "planned",
-        active_products: 0, counted_products: 0, operation_created_at: "2026-12-03T02:30:00.000Z",
+        active_products: 0, counted_products: 0, operation_created_at: currentCairoMonthAt,
       },
       {
         client_id: null, project_id: ids.projectQA, project_name: "QA_P3 Owner Cockpit", project_code: "QAP3-OWNER-20261215",
