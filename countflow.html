@@ -748,7 +748,7 @@ async function reportDeviceQueue(){
    if(data?.session_status)session.status=data.session_status;
    if(session.status!=='active')clearCounterExpectedBalance();
    $('sessionStatus').textContent=session.status==='active'?'جلسة نشطة':session.status==='paused'?'الجلسة متوقفة مؤقتاً':session.status==='review'?'قيد المراجعة':'غير نشطة';
-   $('saveBtn').disabled=session.status!=='active'||member.status!=='active'||member.app_permission!=='app.counter.access'||localPaused;
+   updateCounterSaveState();
    const ack=$('queueBarrierState');
    if(ack)ack.textContent='حالة المزامنة: '+Number(data?.pending_queue_count||0)+' عملية بانتظار الإرسال';
    renderCounterStatus();

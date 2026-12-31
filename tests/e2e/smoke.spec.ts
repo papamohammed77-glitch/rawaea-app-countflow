@@ -3790,7 +3790,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#tab-count")).toBeVisible();
     await expect(page.locator('#counterBottomNav button[data-tab="count"]')).toHaveAttribute("aria-current","page");
     await expect(page.locator("#counterAssignedLocationHeader")).toContainText("موقعك: QA Main Warehouse");
-    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await expect(page.locator("#saveBtn")).toBeEnabled();
 
     await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
     await page.locator("#branchBarcodeInput").press("Enter");
