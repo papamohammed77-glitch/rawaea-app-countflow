@@ -312,6 +312,23 @@ test("Counter planned assignments remain gated while the unified barcode resolve
 });
 
 
+test("G19B Counter Today keeps planned assignments visible across schedule dates", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function renderTodayView(message){");
+  const end = counter.indexOf("async function openAssignedSession(", start);
+  const renderer = counter.slice(start, end);
+  assert.match(renderer, /buckets=\{today:\[\],ongoing:\[\],upcoming:\[\],unscheduled:\[\],overdue:\[\]\}/);
+  assert.match(renderer, /if\(!scheduled\|\|!startKey\)buckets\.unscheduled\.push\(item\)/);
+  assert.match(renderer, /startKey<todayKey\)buckets\.overdue\.push\(item\)/);
+  assert.match(renderer, /startKey===todayKey\)buckets\.today\.push\(item\)/);
+  assert.match(renderer, /else buckets\.upcoming\.push\(item\)/);
+  assert.match(renderer, /Object\.values\(buckets\)\.reduce/);
+  assert.match(renderer, /عمليات قادمة مسندة إليك/);
+  assert.match(renderer, /عمليات مجدولة بموعد سابق/);
+  assert.match(renderer, /plannedCount[\s\S]*buckets\.overdue/);
+  assert.match(counter, /if\(next\.status==='planned'\)/, "planned assignments remain unopenable until Supervisor activates the operation");
+});
+
 test("planned assignments cannot enter the Counter workbench and active-session switches clear the previous context", () => {
   const counter=read("countflow.html");
   const activateStart=counter.indexOf("async function activateAssignedSession(next)");

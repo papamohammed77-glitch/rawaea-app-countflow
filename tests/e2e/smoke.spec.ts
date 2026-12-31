@@ -3628,6 +3628,43 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
   });
 
+  test("G19B future and past planned assignments remain visible in Counter Today at 390x844", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "assigned", "visible", "planned");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/countflow.html");
+    await page.evaluate(() => {
+      const tables = (window as any).__countflowMockTables;
+      const baseSession = tables.count_sessions[0];
+      const baseAssignment = tables.count_assignments[0];
+      const futureId = "qa-counter-session-upcoming";
+      const overdueId = "qa-counter-session-overdue";
+      tables.count_sessions.push(
+        { ...baseSession, id: futureId, name: "QA Future Assigned Operation", planned_start_at: new Date(Date.now() + 2 * 86400000).toISOString() },
+        { ...baseSession, id: overdueId, name: "QA Past Assigned Operation", planned_start_at: new Date(Date.now() - 2 * 86400000).toISOString() },
+      );
+      tables.count_assignments.push(
+        { ...baseAssignment, id: "qa-assignment-upcoming", session_id: futureId },
+        { ...baseAssignment, id: "qa-assignment-overdue", session_id: overdueId },
+      );
+    });
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    const futureCard = page.locator('#todaySections [data-session-id="qa-counter-session-upcoming"]');
+    const overdueCard = page.locator('#todaySections [data-session-id="qa-counter-session-overdue"]');
+    await expect(futureCard).toBeVisible();
+    await expect(futureCard).toContainText("QA Future Assigned Operation");
+    await expect(futureCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(overdueCard).toBeVisible();
+    await expect(overdueCard).toContainText("QA Past Assigned Operation");
+    await expect(overdueCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(page.locator('#todaySections [data-today-section="upcoming"]')).toBeVisible();
+    await expect(page.locator('#todaySections [data-today-section="overdue"]')).toBeVisible();
+    const width = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+    expect(width.document).toBeLessThanOrEqual(width.viewport + 1);
+  });
+
   test("G16-A-FIX-4 D1: device status is telemetry; active account + operation assignment allow counting", async ({ page }) => {
     await installMockCounterSession(page, 0, "active", "assigned", "visible", "active", "pending");
     await page.goto("/countflow.html");
@@ -3682,7 +3719,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
       const isoTomorrow = new Date(now + 36 * 60 * 60 * 1000).toISOString();
       const planned = { ...base, id: "qa-today-planned", name: "QA Planned Today", status: "planned", started_at: null, planned_start_at: isoToday, planned_end_at: null, schedule_timezone: "Africa/Cairo", operation_code: "QA-PLAN" };
       const ongoing = { ...base, id: "qa-ongoing-active", name: "QA Ongoing Previous Day", status: "active", planned_start_at: isoYesterday, schedule_timezone: "Africa/Cairo", operation_code: "QA-ONGOING" };
-      const future = { ...base, id: "qa-tomorrow-planned", name: "QA Tomorrow Must Not Be Today", status: "planned", started_at: null, planned_start_at: isoTomorrow, schedule_timezone: "Africa/Cairo", operation_code: "QA-TOMORROW" };
+      const future = { ...base, id: "qa-tomorrow-planned", name: "QA Tomorrow Assigned Operation", status: "planned", started_at: null, planned_start_at: isoTomorrow, schedule_timezone: "Africa/Cairo", operation_code: "QA-TOMORROW" };
       tables.count_sessions = [{ ...base, name: "QA Active Today", planned_start_at: isoToday, schedule_timezone: "Africa/Cairo", operation_code: "QA-ACTIVE" }, planned, ongoing, future];
       tables.count_assignments = tables.count_sessions.map((item: any, index: number) => ({
         id: "qa-today-assignment-" + index, project_id: item.project_id, session_id: item.id,
@@ -3696,7 +3733,10 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterToday(page);
     await expect(page.locator('#todaySections [data-today-section="today"] [data-session-id]')).toHaveCount(2);
     await expect(page.locator('#todaySections [data-today-section="ongoing"] [data-session-id]')).toHaveCount(1);
-    await expect(page.locator("#todaySections")).not.toContainText("QA Tomorrow Must Not Be Today");
+    const futureCard = page.locator('#todaySections [data-today-section="upcoming"] [data-session-id="qa-tomorrow-planned"]');
+    await expect(futureCard).toContainText("QA Tomorrow Assigned Operation");
+    await expect(futureCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(page.locator('#todaySections [data-today-section="upcoming"] [data-session-id]')).toHaveCount(1);
     const todayCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await expect(todayCard).toContainText("QA Active Today");
     await expect(page.locator('#todaySections [data-session-id="qa-today-planned"] button[data-open-session]')).toBeDisabled();
@@ -4514,6 +4554,23 @@ test("mock-only Counter resolves a primary item barcode to the base unit without
     });
     const recordCalls = await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"));
     expect(recordCalls).toHaveLength(1);
+  });
+
+  test("G19B authenticated assigned Counter sees an operation card in Today before opening it", async ({ page }) => {
+    requireEnv(baseUrl, counterEmail, counterPassword);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill(counterEmail);
+    await page.locator("#password").fill(counterPassword);
+    await page.locator("#loginBtn").click();
+    await expect(page.locator("#login")).toBeHidden({ timeout: 20000 });
+    await expect(page.locator("#todayView")).toBeVisible({ timeout: 20000 });
+    await expect(page.locator("#counterWorkbench")).toBeHidden();
+    const assignedCards = page.locator("#todaySections .today-card[data-session-id]");
+    await expect(assignedCards.first()).toBeVisible({ timeout: 20000 });
+    await expect(assignedCards.first().locator("h3")).not.toBeEmpty();
+    const mobileWidth = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
+    expect(mobileWidth.document).toBeLessThanOrEqual(mobileWidth.viewport + 1);
   });
 
   test("authenticates and loads the field-counting workspace", async ({ page }) => {
