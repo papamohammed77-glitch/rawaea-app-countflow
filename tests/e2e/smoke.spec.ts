@@ -3692,6 +3692,38 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#shelfLocationSelect option")).toHaveCount(1);
   });
 
+  test("G19C-2A keeps Counter save disabled throughout activation when internal location scope is empty", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "empty-internal", "visible", "active");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+
+    await page.evaluate(() => {
+      const button=document.querySelector<HTMLButtonElement>("#saveBtn");
+      const enabledTransitions:number[]=[];
+      if(!button)throw new Error("Counter save button missing");
+      const observer=new MutationObserver(() => {
+        if(!button.disabled)enabledTransitions.push(performance.now());
+      });
+      observer.observe(button,{attributes:true,attributeFilter:["disabled"]});
+      (window as any).__g19c2aSaveEnabledTransitions=enabledTransitions;
+    });
+
+    const operation=page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await expect(operation).toBeVisible();
+    await operation.locator("button[data-open-session]").click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#counterFlowGuidance")).toContainText("لا توجد مواقع داخلية قابلة للجرد");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await expect(page.locator("#branchBarcodeInput")).toBeDisabled();
+    await expect(page.locator("#shelfLocationSelect")).toBeDisabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
+    const enabledTransitions=await page.evaluate(()=>(window as any).__g19c2aSaveEnabledTransitions as number[]);
+    expect(enabledTransitions).toEqual([]);
+  });
+
   test("G16-A-FIX-4 D1: device status is telemetry; active account + operation assignment allow counting", async ({ page }) => {
     await installMockCounterSession(page, 0, "active", "assigned", "visible", "active", "pending");
     await page.goto("/countflow.html");

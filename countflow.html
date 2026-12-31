@@ -1152,7 +1152,7 @@ async function activateAssignedSession(next){
  if(!session){await returnToToday();return}
  if(session.status==='planned'){await returnToToday('العملية مجدولة وتنتظر بدء المشرف.');return}
  const locationScopeReady=await loadLocations();await restoreCounterDraft();
- $('assignmentHint').textContent='—';$('saveBtn').disabled=session.status!=='active'||member.status!=='active'||member.app_permission!=='app.counter.access';
+ $('assignmentHint').textContent='—';updateCounterSaveState();
  let ok=false;
  if(['active','paused'].includes(session.status)){ok=await touchPresence('online');if(ok){if(session.status==='active')await loadCounterExpectedBalance();await loadHistory()}}
  else if(session.status==='review')await loadHistory();
