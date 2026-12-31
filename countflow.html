@@ -1026,13 +1026,15 @@ function renderTodaySection(title,items,kind){
 }
 function renderTodayView(message){
  const sections=$('todaySections'),empty=$('todayEmpty');if(!sections||!empty)return;
- const now=new Date(),buckets={today:[],ongoing:[],unscheduled:[]};
+ const now=new Date(),buckets={today:[],ongoing:[],upcoming:[],unscheduled:[],overdue:[]};
  for(const item of assignedSessions||[]){
   const status=String(item.status||'').toLowerCase(),scheduled=!!item.planned_start_at,zone=counterTimeZone(item.schedule_timezone);
   const startKey=scheduled?counterDateKeyInZone(item.planned_start_at,zone):null,todayKey=counterDateKeyInZone(now,zone);
   if(status==='planned'){
-   if(!scheduled)buckets.unscheduled.push(item);
+   if(!scheduled||!startKey)buckets.unscheduled.push(item);
+   else if(startKey<todayKey)buckets.overdue.push(item);
    else if(startKey===todayKey)buckets.today.push(item);
+   else buckets.upcoming.push(item);
    continue;
   }
   if(['active','paused','review'].includes(status)){
@@ -1049,13 +1051,15 @@ function renderTodayView(message){
  Object.values(buckets).forEach(rows=>rows.sort(order));
  $('todayCount').textContent=String(buckets.today.length);
  $('ongoingCount').textContent=String(buckets.ongoing.length);
- $('plannedCount').textContent=String(buckets.today.filter(item=>item.status==='planned').length+buckets.unscheduled.length);
+ $('plannedCount').textContent=String([...buckets.today,...buckets.upcoming,...buckets.unscheduled,...buckets.overdue].filter(item=>item.status==='planned').length);
  sections.innerHTML=[
   renderTodaySection('عمليات اليوم',buckets.today,'today'),
   renderTodaySection('عمليات مستمرة من أيام سابقة',buckets.ongoing,'ongoing'),
-  renderTodaySection('عمليات بموعد غير محدد',buckets.unscheduled,'unscheduled')
+  renderTodaySection('عمليات قادمة مسندة إليك',buckets.upcoming,'upcoming'),
+  renderTodaySection('عمليات بموعد غير محدد',buckets.unscheduled,'unscheduled'),
+  renderTodaySection('عمليات مجدولة بموعد سابق',buckets.overdue,'overdue')
  ].filter(Boolean).join('');
- const visibleCount=buckets.today.length+buckets.ongoing.length+buckets.unscheduled.length;
+ const visibleCount=Object.values(buckets).reduce((total,items)=>total+items.length,0);
  empty.classList.toggle('hidden',visibleCount>0);
  if(!visibleCount){
   const hasAssigned=(assignedSessions||[]).length>0;
