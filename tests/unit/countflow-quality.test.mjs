@@ -387,7 +387,9 @@ test("separate Supervisor app exposes Today, Operations, Team and KPI workspaces
   assert.ok(supervisor.includes(".from('count_alerts').select('id,title,severity,status,details,created_at,alert_type').eq('project_id',project.id).eq('session_id',session.id)"));
   assert.match(supervisor, /count_session_kpis/);
   assert.match(supervisor, /count_operation_member_kpis/);
-  assert.match(supervisor, /count_rotate_session_member/);
+  assert.match(supervisor, /count_assign_member_to_location/);
+  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.match(assignmentMigration,/count_rotate_session_member/);
   assert.doesNotMatch(supervisor, /count_create_import_batch|count_commit_import_batch|count_set_alert_status|count_transition_session|count_approve_reconciliation/);
 });
 
@@ -563,22 +565,25 @@ test("G16-A D4 Supervisor does not read legacy Pending intake tables", () => {
   assert.doesNotMatch(migration,/DROP TABLE|DROP POLICY/i);
 });
 
-test("G16-A D5 retains direct upsert and atomic membership-creating RPC with C2 feedback", () => {
+test("G19C-2A Supervisor assigns one internal store/warehouse root through the guarded location RPC", () => {
   const supervisor=read("Countflow-supervisor.html");
   const start=supervisor.indexOf("$('assignTask').onclick=async()=>{");
   const end=supervisor.indexOf("async function refreshSupervisorMembershipsIfAvailable()",start);
   assert.ok(start>=0&&end>start);
   const assignment=supervisor.slice(start,end);
-  assert.match(assignment,/from\('count_members'\)/);
-  assert.match(assignment,/count_assignments'\)\.upsert/);
-  assert.match(assignment,/count_mission_team_add/);
-  assert.match(assignment,/membership\?\.status==='active'/);
-  assert.match(assignment,/العضو مسند لعملية أخرى — أزله أولاً/);
-  assert.match(assignment,/TARGET_MEMBERSHIP_NOT_COUNTER_ELIGIBLE/);
-  assert.match(assignment,/supervisorAssignmentScopesOverlap/);
-  const atomic=read("database/migrations/20261227013009_countflow_g12_unify_supervisor_mission_assignment_v1.sql");
-  assert.match(atomic,/count_ensure_membership_and_assign_member/);
-  assert.match(atomic,/is_assigned_session_supervisor/);
+  assert.match(supervisor,/assignableCounterRootsForSession\(target=session\)/);
+  assert.match(supervisor,/assignableLocationsForSession\(target=session\)\.filter\(row=>\['store','warehouse'\]/);
+  assert.match(supervisor,/data-team-assign-location/);
+  assert.match(assignment,/count_assign_member_to_location/);
+  assert.match(assignment,/p_session_id:session\.id,p_user_id:userId,p_location_id:locationId/);
+  assert.match(assignment,/assignableCounterRootsForSession\(\)/);
+  assert.match(supervisor,/\$\('assignMember'\)\.onchange=\(\)=>renderAssignmentLocationOptions\(\)/);
+  assert.match(supervisor,/\$\('assignLocation'\)\.onchange=\(\)=>renderAssignmentLocationOptions\(\)/);
+  const migration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.match(migration,/count_ensure_membership_and_assign_member/);
+  assert.match(migration,/count_rotate_session_member/);
+  assert.match(migration,/SET location_id=p_location_id/);
+  assert.match(migration,/guard_count_assignment_no_overlap|session_location_in_scope/);
 });
 
 test("G16-A-FIX-4 Golden QA is rollback-only and covers removal snapshots + D1 device auto-approval",()=>{
@@ -1609,10 +1614,16 @@ test("Supervisor scopes project visibility and team reassignment without deletin
   assert.doesNotMatch(supervisor, /data-resume-assignment|data-team-pause|data-team-resume|pauseOnly|إيقاف مؤقت|استئناف|إراحة/, "Supervisor must not expose pause/resume actions");
   assert.ok(supervisor.includes('id="teamHistoryList"'), "Paused/done/removed assignments have a dedicated history panel");
   assert.ok(supervisor.includes("const historyRows=assignmentRows.filter("), "History reads remain separate from the active roster");
-  assert.ok(supervisor.includes("count_rotate_session_member"), "Explicit reassignment can reactivate a previous paused assignment through the server RPC");
+  assert.ok(supervisor.includes("count_assign_member_to_location"), "Supervisor location assignment uses the authenticated scope-checked RPC");
+  assert.ok(supervisor.includes("data-team-assign-location"), "Each active counter exposes a location reassignment control");
+  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.ok(assignmentMigration.includes("count_rotate_session_member"), "Paused assignments resume through the existing server-side lifecycle RPC");
   assert.ok(supervisor.includes(".eq('project_id',project.id).eq('session_id',session.id)"), "Assignment reads must stay scoped to the authorized project and selected operation");
-  assert.match(supervisor,/from\('count_assignments'\)\.upsert\(\{[\s\S]*?project_id:project\.id[\s\S]*?session_id:session\.id[\s\S]*?member_id:memberId[\s\S]*?location_id:locationId[\s\S]*?status:'assigned'/, "Direct assignment writes must carry project, operation, member and location scope");
-  assert.ok(supervisor.includes("const overlapping=assignmentRows.some("), "Client must block overlapping assignment scopes before submitting");
+  assert.match(supervisor,/sb\.rpc\('count_assign_member_to_location',[\s\S]*?p_session_id:session\.id,p_user_id:userId,p_location_id:locationId/);
+  assert.match(supervisor,/assignableCounterRootsForSession\(\)/);
+  assert.doesNotMatch(supervisor,/\.from\('count_assignments'\)\.upsert\(/,"Assignment scope changes must go through the guarded RPC, not direct client upsert");
+  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.match(assignmentMigration,/guard_count_assignment_no_overlap|count_rotate_session_member/);
   assert.doesNotMatch(supervisor, /data-remove-assignment|\.from\('count_assignments'\)\.delete\(/, "Assignment history must not be physically deleted by the supervisor app");
 });
 
@@ -2072,7 +2083,7 @@ test("Overview global team and assignment pagination has deterministic primary-k
  const admin=read("countflow-admin.html");
  const globalLoader=admin.slice(admin.indexOf("async function loadGlobalRows"),admin.indexOf("async function loadGlobalOperations"));
  assert.match(globalLoader,/\.order\(orderColumn,\{ascending:false\}\)\.order\('id',\{ascending:true\}\)\.range\(offset,offset\+pageSize-1\)/);
- assert.match(admin,/from\('count_assignments'\)\.select\('id,session_id,member_id,status,project_id'\)\.in\('session_id',chunk\)\.order\('id',\{ascending:true\}\)\.range\(offset,offset\+999\)/);
+ assert.match(admin,/from\('count_assignments'\)\.select\('id,session_id,member_id,location_id,status,project_id'\)\.in\('session_id',chunk\)\.order\('id',\{ascending:true\}\)\.range\(offset,offset\+999\)/);
 });
  
 test("Team Now modal uses the loaded assignment snapshot while operation-team and Realtime readers remain separate", () => {
@@ -4526,13 +4537,18 @@ test('Counter My Log displays private effective cards and never reads individual
   assert.ok(source.includes("data-mylog-action=\"delete\""));
   assert.ok(source.includes("count_record_correction_entry"));
 });
-test("Counter explicit location assignments expand only descendant shelves and keep ancestor rows navigation-only", () => {
+test("G19C-2A Counter requires one assigned store/warehouse root and only exposes its descendant shelf scope", () => {
  const counter=read("countflow.html");
- assert.match(counter,/assignedRoots=\[\.\.\.assigned\]/);
+ assert.ok(counter.includes("counterAssignedLocationHeader"));
+ assert.match(counter,/counterAssignedLocation\.location_type\|\|''\)\.toLowerCase\(\)\)\s*\n\s*\&\&\(locations/);
+ assert.match(counter,/scope\.all_locations===true\|\|locationIds\.length!==1/);
+ assert.match(counter,/\['store','warehouse'\]\.includes\(String\(root\.location_type/);
  assert.match(counter,/\.in\('parent_id',descendantFrontier/);
  assert.match(counter,/locations=\[\.\.\.byId\.values\(\)\]\.filter\(row=>assignedLocationIds\.has\(row\.id\)\)/);
+ assert.match(counter,/assigned_location:counterAssignedLocation/);
+ assert.match(counter,/counterAssignedLocation=cachedRoot/);
+ assert.match(counter,/counterLocationScopeReady=false/);
  assert.match(counter,/if\(\(allLocations\|\|\[\]\)\.some\(row=>row\.parent_id===shelf\.id\)\)return 1/);
- assert.match(counter,/هذا مستوى تجميعي وليس رفاً نهائياً/);
  const migration=read("database/migrations/20261210121353_countflow_counter_assigned_subtree_scope_v1.sql");
  const serialized=read("database/migrations/20261210121827_countflow_assignment_overlap_serialization_v1.sql");
  for(const fragment of ["is_location_descendant_or_self","member_has_location_assignment","member_can_read_location_assignment","counter_can_read_location","count_assignments_no_overlapping_scope","COUNT_ASSIGNMENT_SCOPE_OVERLAP"]) assert.ok(migration.includes(fragment),"Missing subtree-scope contract: "+fragment);
@@ -4550,8 +4566,11 @@ test("Supervisor replacement and direct assignments reject any hierarchical scop
  // Replacement creates/reactivates the target membership and replaces all active scopes atomically.
  assert.ok(supervisor.includes("sb.rpc('count_ensure_membership_and_replace_counter'"));
  assert.ok(supervisor.includes("p_outgoing_member_id:rotationContext.memberId,p_user_id:replacement"));
- assert.match(supervisor,/supervisorAssignmentScopesOverlap\(locationId,row\.location_id\|\|null\)/);
+ assert.match(supervisor,/assignableCounterRootsForSession\(\)/);
+ assert.match(supervisor,/count_assign_member_to_location/);
  assert.match(supervisor,/\['assigned','active','paused','done'\]/);
+ const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+ assert.match(assignmentMigration,/count_rotate_session_member/);
 });
 
 test("G16-A-FIX-2 Today includes own and unassigned open sessions only", () => {
@@ -5713,8 +5732,10 @@ test("Supervisor task workspaces separate monitoring, team exceptions and perfor
   assert.match(supervisor, /event\.key==='Home'/);
   assert.match(supervisor, /event\.key==='End'/);
   assert.match(supervisor, /setAttribute\('aria-selected',selected\?'true':'false'\)/);
-  assert.match(supervisor, /count_rotate_session_member/);
+  assert.match(supervisor, /count_assign_member_to_location/);
   assert.match(supervisor, /canAssign=canEdit&&countCapableMembers\.length>0/);
+  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.match(assignmentMigration,/count_rotate_session_member/);
   assert.match(supervisor, /assignmentLocationOptionLabel\(location,locationById\)/);
   assert.match(supervisor, /countCapableMembers\.find\(row=>String\(row\.user_id\)===String\(userId\)\)/);
   assert.match(supervisor, /لا يوجد عدّاد نشط متاح للإسناد/);
@@ -6499,7 +6520,9 @@ test("G5: Supervisor mission team and Counter Today use the same assigned missio
   assert.ok(supervisor.includes("count_mission_team_candidates"));
   assert.ok(supervisor.includes("count_mission_team_add"));
   assert.ok(supervisor.includes("count_mission_team_remove"));
-  assert.ok(supervisor.includes("count_rotate_session_member"));
+  assert.ok(supervisor.includes("count_assign_member_to_location"));
+  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.ok(assignmentMigration.includes("count_rotate_session_member"));
   assert.match(supervisor,/async function populateMissionTeamDialog\([\s\S]*?count_mission_team_candidates[\s\S]*?count_mission_team_add[\s\S]*?count_mission_team_remove/);
 
   const counterStart=counter.indexOf("async function loadAssignedSessionsForCurrentMember(){");
@@ -6602,7 +6625,12 @@ test("G9 safe unlock aligns assigned Supervisor rotation with the existing RPC w
  const addStart=admin.indexOf("async function operationEditAddCounter(");
  const addEnd=admin.indexOf("async function operationEditRemoveCounter(",addStart);
  assert.match(admin.slice(addStart,addEnd),/if\(!operationEditCanAssignTeam\(session\.project_id\)\)/);
-  assert.match(admin.slice(addStart,addEnd),/count_ensure_membership_and_assign_member/);
+  assert.match(admin.slice(addStart,addEnd),/operationEditApplyCounterLocation\(userId\)/);
+  assert.match(admin,/count_assignment_location_options/);
+  assert.match(admin,/count_assign_member_to_location/);
+  assert.match(admin,/select\('id,member_id,location_id,status'\)\.eq\('session_id',session\.id\)/);
+  const assignmentMigration=read("database/migrations/20261231231840_countflow_g19c2a_counter_location_assignment_v1.sql");
+  assert.match(assignmentMigration,/count_ensure_membership_and_assign_member/);
  const rotateStart=admin.indexOf("async function operationEditReplaceCounter(");
  const rotateEnd=admin.indexOf("function operationEditRenderSmartPicker(",rotateStart);
   assert.match(admin.slice(rotateStart,rotateEnd),/replaceCounterOnOperation\(session\.id,outgoingMemberId,incomingUserId\)/);
