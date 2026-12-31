@@ -1992,6 +1992,8 @@ $('projectSelect').onchange=async()=>{
  session=null;heatmapLocationFilter=undefined;
  await loadAll();
 };
+$('assignMember').onchange=()=>renderAssignmentLocationOptions();
+$('assignLocation').onchange=()=>renderAssignmentLocationOptions();
 $('assignTask').onclick=async()=>{
  if(!session)return toast('لا توجد عملية محددة.',true);
  if(!operationLocationRoot(session))return toast('العملية بلا موقع تشغيلي',true);
