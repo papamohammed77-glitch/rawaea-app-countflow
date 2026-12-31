@@ -3738,7 +3738,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
+    await expectCounterToday(page);
 
     await page.evaluate(() => {
       const button=document.querySelector<HTMLButtonElement>("#saveBtn");
@@ -3777,7 +3777,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
+    await expectCounterToday(page);
 
     const planned=page.locator('#todaySections [data-session-id="qa-g19c2a-planned-locked"]');
     await expect(planned).toBeVisible();
@@ -3842,7 +3842,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
+    await expectCounterToday(page);
     await page.locator('#todaySections [data-session-id="qa-counter-session"] button[data-open-session]').click();
     await expect(page.locator("#counterAssignedLocationHeader")).toContainText("QA Main Warehouse");
     await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
@@ -7684,7 +7684,16 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     const db = (window as any).__countflowMockDb;
     const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
     if (!session) throw new Error("G11_TEST_SESSION_MISSING");
+    const branchId="QA_G13_OPERATION_BRANCH";
+    const storeId="QA_G13_ASSIGNED_STORE";
     session.supervisor_member_id = null;
+    session.branch_location_id=branchId;
+    session.site_location_id=null;
+    state.tables.count_locations ||= [];
+    state.tables.count_locations.push(
+      {id:branchId,project_id:session.project_id,parent_id:null,location_type:"branch",code:"QA_G13_BRANCH",name:"ماركت QA",sort_order:1},
+      {id:storeId,project_id:session.project_id,parent_id:branchId,location_type:"store",code:"QA_G13_STORE",name:"متجر QA G13",sort_order:1}
+    );
     state.tables.count_assignments = [];
     state.tables.count_session_teams = [];
     state.tables.count_session_team_members = [];
@@ -7741,6 +7750,35 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
       return member;
     };
     db.rpc = async (name: string, args: any) => {
+      if (name === "count_assignment_location_options") {
+        const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
+        if(!target)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
+        if(target.project_id!==session.project_id)return {data:null,error:{message:"PROJECT_SCOPE_DENIED"}};
+        return {data:[{location_id:storeId,code:"QA_G13_STORE",name:"متجر QA G13",location_type:"store",depth:1}],error:null};
+      }
+      if (name === "count_assign_member_to_location") {
+        const target=state.tables.count_sessions.find((row:any)=>row.id===args.p_session_id);
+        if(!target)return {data:null,error:{message:"SESSION_NOT_FOUND"}};
+        if(args.p_location_id!==storeId)return {data:null,error:{message:"LOCATION_OUTSIDE_OPERATION_SCOPE"}};
+        const hadMember=state.tables.count_members.some((row:any)=>row.user_id===args.p_user_id&&row.project_id===target.project_id);
+        const member=ensureMember(args.p_user_id);
+        let assignment=state.tables.count_assignments.find((row:any)=>
+          row.session_id===target.id&&row.member_id===member.id&&["assigned","active","paused"].includes(row.status)
+        );
+        const previousLocationId=assignment?.location_id??null;
+        if(assignment){assignment.location_id=args.p_location_id;assignment.status="assigned";assignment.assigned_at=new Date().toISOString();}
+        else{
+          assignment={id:"QA_G19C2A_ADMIN_ASSIGNMENT_"+member.id,project_id:target.project_id,
+            session_id:target.id,member_id:member.id,location_id:args.p_location_id,
+            status:"assigned",assigned_at:new Date().toISOString()};
+          state.tables.count_assignments.push(assignment);
+        }
+        state.rpcCalls.push({name,args,member_id:member.id});
+        return {data:{session_id:target.id,project_id:target.project_id,member_id:member.id,
+          assignment_id:assignment.id,previous_location_id:previousLocationId,
+          location_id:assignment.location_id,location_assignment_saved:true,
+          membership_created:!hadMember,status:assignment.status},error:null};
+      }
       if (name === "count_user_directory") {
         const openStatuses = ["planned", "active", "paused", "review"];
         return { data: state.tables.count_user_accounts.map((account: any) => {
@@ -7901,6 +7939,17 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
   const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
   await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.evaluate(() => {
+    const swal=(window as any).Swal;
+    if(!swal?.fire)return;
+    const original=swal.fire.bind(swal);
+    swal.fire=async (options:any)=>{
+      if(options?.title==="تعيين موقع العداد"){
+        return {isConfirmed:true,isDismissed:false,value:"QA_G13_ASSIGNED_STORE"};
+      }
+      return original(options);
+    };
+  });
   const operationEditRpcCallsStart = await page.evaluate(() => (window as any).__countflowImportMock.rpcCalls.length);
   await page.locator('.side .nav[data-tab="operations"]').click();
   await page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]').click();

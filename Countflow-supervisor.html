@@ -1028,6 +1028,7 @@ function renderAssignmentLocationOptions(){
   $('assignTask').disabled=true;$('assignMember').disabled=true;return;
  }
  const roots=assignableCounterRootsForSession(),byId=new Map(locationRows.map(row=>[String(row.id),row]));
+ const operationRoot=byId.get(String(rootId));
  select.innerHTML='<option value="">اختر متجرًا أو مستودعًا</option>'+roots.map(row=>
   '<option value="'+esc(row.id)+'">'+esc(assignmentLocationOptionLabel(row,byId))+'</option>'
  ).join('');
@@ -1039,7 +1040,7 @@ function renderAssignmentLocationOptions(){
  $('assignTask').disabled=!canEdit||!hasScopedRoot||!roots.length||!select.value||!$('assignMember').value;
  $('assignMember').disabled=!canEdit||!hasScopedRoot||!roots.length||countCapableMembers.length===0;
  if(hint)hint.textContent=roots.length
-  ?'اختر متجرًا أو مستودعًا داخل نطاق العملية. سيختار العداد الرف أو الخانة ضمن هذا الموقع فقط.'
+  ?'النطاق: '+(operationRoot?.name||operationRoot?.code||'الموقع المحدد')+'؛ اختر متجرًا أو مستودعًا. سيختار العداد الرف أو الخانة داخل هذا الموقع فقط.'
   :'لا توجد متاجر أو مستودعات داخلية معرفة تحت موقع العملية؛ أضف موقعًا داخليًا أولاً.';
 }
 async function loadLocations(){

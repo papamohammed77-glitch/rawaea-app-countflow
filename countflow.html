@@ -1512,7 +1512,7 @@ async function loadLocations(){
  const selectableLocations=locations.filter(row=>!counterIsSiteLocation(row)
   &&!(allLocations||[]).some(child=>child.parent_id===row.id));
  if(!selectableLocations.length){
-  setCounterFlowGuidance('empty-locations','لا توجد مواقع داخلية قابلة للجرد تحت موقعك.','اطلب من المشرف أو المدير إضافة رفوف أو خانات تحت المتجر أو المستودع المسند.');
+  setCounterFlowGuidance('empty-locations','لا توجد مواقع داخلية قابلة للجرد تحت موقعك.','اطلب من المشرف أو المدير إضافة مواقع داخلية (رفوف أو خانات) تحت المتجر أو المستودع المسند.');
   $('saveBtn').disabled=true;renderLocationNavigation();updateCounterScanSequenceUI();return false;
  }
  counterLocationScopeReady=true;
