@@ -3656,7 +3656,7 @@ async function commitClientCatalogImport(){
      const chunk=sessionIds.slice(i,i+80);let offset=0;
      while(true){
       if(!isCurrent())return false;
-      const {data,error}=await db.from('count_assignments').select('id,session_id,member_id,status,project_id').in('session_id',chunk).order('id',{ascending:true}).range(offset,offset+999);
+      const {data,error}=await db.from('count_assignments').select('id,session_id,member_id,location_id,status,project_id').in('session_id',chunk).order('id',{ascending:true}).range(offset,offset+999);
       if(!isCurrent())return false;
       if(error)throw error;const page=data||[];
       nextAssignments.push(...page);
@@ -4253,13 +4253,13 @@ document.querySelectorAll('[data-sort-operation]').forEach(b=>b.onclick=()=>{
    const source='فريق '+(teamByLink.get(snapshot.session_team_id)?.team_name||'غير معروف');
    const current=byMember.get(snapshot.member_id);
    if(current){if(!current.sources.includes(source))current.sources.push(source);}
-   else byMember.set(snapshot.member_id,{member_id:snapshot.member_id,assignment_id:snapshot.assignment_id||null,location_id:assignmentById.get(snapshot.assignment_id)?.location_id||null,display_name:member.display_name||member.username||'عداد',username:member.username||'',sources:[source],status_label:snapshot.status==='active'?'يعمل':'مسند'});
+   else byMember.set(snapshot.member_id,{member_id:snapshot.member_id,assignment_id:snapshot.assignment_id||null,location_id:assignmentById.get(snapshot.assignment_id)?.location_id||null,user_id:member.user_id||null,display_name:member.display_name||member.username||'عداد',username:member.username||'',sources:[source],status_label:snapshot.status==='active'?'يعمل':'مسند'});
   }
   for(const assignment of (assignments||[]).filter(row=>!teamAssignmentIds.has(row.id)&&['assigned','active'].includes(row.status))){
    const member=memberById.get(assignment.member_id)||{display_name:'عضو غير متاح'};
    const current=byMember.get(assignment.member_id);
    if(current){if(!current.sources.includes('مباشر'))current.sources.push('مباشر');}
-   else byMember.set(assignment.member_id,{member_id:assignment.member_id,assignment_id:assignment.id,location_id:assignment.location_id,display_name:member.display_name||member.username||'عداد',username:member.username||'',sources:['مباشر'],status_label:assignment.status==='active'?'يعمل':'مسند'});
+   else byMember.set(assignment.member_id,{member_id:assignment.member_id,assignment_id:assignment.id,location_id:assignment.location_id,user_id:member.user_id||null,display_name:member.display_name||member.username||'عداد',username:member.username||'',sources:['مباشر'],status_label:assignment.status==='active'?'يعمل':'مسند'});
   }
   const rows=[...byMember.values()].map(row=>({...row,source_label:row.sources.join(' + ')})).sort((a,b)=>String(a.display_name).localeCompare(String(b.display_name),'ar',{numeric:true,sensitivity:'base'}));
   state.operationUnifiedCounterRows=rows;
@@ -5080,9 +5080,11 @@ function operationEditRenderUnifiedCounters(rows=[]){
  const supervisor=(state.allMembers||[]).find(member=>member.id===session?.supervisor_member_id);
  const supervisorMarkup='<section class="cf-user-manage-section"><h4>مشرف الجرد</h4><div><b>'+esc(supervisor?.display_name||supervisor?.username||(session?.supervisor_member_id?'المشرف الحالي غير ظاهر في الدليل':'لم يُسند مشرف جرد لهذه العملية'))+'</b><span class="sub">'+esc(supervisor?.username||'')+'</span></div></section>';
  if(!list.length){host.innerHTML=supervisorMarkup+'<div class="empty">لا يوجد مسؤولو جرد مسندون حالياً. أضف مسؤول جرد مؤهلاً أو اربط فريقاً.</div>';return;}
- host.innerHTML=supervisorMarkup+'<table><thead><tr><th>مسؤول الجرد</th><th>مصدر الإسناد</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>'+list.map(row=>'<tr><td><b>'+esc(row.display_name||row.username||'عضو')+'</b><span class="sub">'+esc(row.username||'')+'</span></td><td><span class="pill">'+esc(row.source_label||'مباشر')+'</span></td><td>'+esc(row.status_label||'مسند')+'</td><td><div class="actions"><button type="button" class="soft" data-unified-switch="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>تعديل العداد</button><button type="button" class="danger" data-unified-remove="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>× إزالة</button></div></td></tr>').join('')+'</tbody></table>';
+ const locationLabel=locationId=>{const row=(state.locations||[]).find(item=>String(item.id)===String(locationId||''));return row?[row.name,row.code].filter(Boolean).join(' · '):locationId?'موقع داخلي مسند':'لم يُعيّن موقع داخلي';};
+ host.innerHTML=supervisorMarkup+'<table><thead><tr><th>مسؤول الجرد</th><th>موقع العداد</th><th>مصدر الإسناد</th><th>الحالة</th><th>الإجراءات</th></tr></thead><tbody>'+list.map(row=>'<tr><td><b>'+esc(row.display_name||row.username||'عضو')+'</b><span class="sub">'+esc(row.username||'')+'</span></td><td>'+esc(locationLabel(row.location_id))+'</td><td><span class="pill">'+esc(row.source_label||'مباشر')+'</span></td><td>'+esc(row.status_label||'مسند')+'</td><td><div class="actions"><button type="button" class="soft" data-unified-assign-location="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>تعيين موقع</button><button type="button" class="soft" data-unified-switch="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>تعديل العداد</button><button type="button" class="danger" data-unified-remove="'+esc(row.member_id)+'" '+(!canChange?'disabled':'')+'>× إزالة</button></div></td></tr>').join('')+'</tbody></table>';
  host.querySelectorAll('[data-unified-remove]').forEach(button=>button.onclick=()=>operationEditRemoveCounter(button.dataset.unifiedRemove).catch(error=>fail('تعذر إزالة إسناد مسؤول الجرد',error)));
  host.querySelectorAll('[data-unified-switch]').forEach(button=>button.onclick=()=>operationEditOpenSwitch(button.dataset.unifiedSwitch).catch(error=>fail('تعذر تحميل المرشحين المؤهلين للتبديل',error)));
+ host.querySelectorAll('[data-unified-assign-location]').forEach(button=>button.onclick=()=>operationEditAssignCounterLocation(button.dataset.unifiedAssignLocation).catch(error=>fail('تعذر تحديث موقع العداد',error)));
 }
 async function operationEditEnsureProjectMembersLoaded(projectId){
  if(!projectId)throw new Error('PROJECT_REQUIRED');
@@ -5160,12 +5162,53 @@ async function operationEditOpenSwitch(memberId){
  $('operationEditSwitchCurrent').textContent='العداد الحالي: '+(row.display_name||row.username||'عداد')+' · '+(row.source_label||'مباشر');$('operationEditSwitchSearch').value='';
  operationEditRenderCounterCandidates('operationEditSwitchResults','operationEditSwitchSearch','unified-switch',memberId);$('operationEditSwitchSearch').focus();
 }
+async function operationEditChooseCounterLocation(){
+ const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
+ if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
+ const {data,error}=await db.rpc('count_assignment_location_options',{p_session_id:session.id});
+ if(error)throw error;
+ const options=(Array.isArray(data)?data:[]).filter(row=>row.location_id&&['store','warehouse'].includes(String(row.location_type||'').toLowerCase()));
+ if(!options.length)throw new Error('لا توجد متاجر أو مستودعات داخلية تحت موقع العملية؛ أضف موقعًا داخليًا أولاً.');
+ const inputId='operationEditCounterLocationChoice';
+ const optionHtml=options.map(row=>'<option value="'+esc(row.location_id)+'">'+esc([row.name,row.code].filter(Boolean).join(' · ')||'موقع')+' · '+esc(row.location_type==='warehouse'?'مستودع':'متجر')+'</option>').join('');
+ const choice=await window.Swal.fire({
+  title:'تعيين موقع العداد',
+  html:'<div dir="rtl" style="text-align:right"><label for="'+inputId+'">متجر أو مستودع داخل نطاق العملية</label><select id="'+inputId+'" class="swal2-select" style="width:100%">'+optionHtml+'</select></div>',
+  showCancelButton:true,confirmButtonText:'حفظ الموقع',cancelButtonText:'إلغاء',
+  preConfirm:()=>{const value=document.getElementById(inputId)?.value||'';if(!value){window.Swal.showValidationMessage('اختر موقعًا داخليًا.');return false;}return value;}
+ });
+ return choice?.isConfirmed?String(choice.value||''):null;
+}
+async function operationEditApplyCounterLocation(userId){
+ const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
+ if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
+ const locationId=await operationEditChooseCounterLocation();if(!locationId)return false;
+ const {data,error}=await db.rpc('count_assign_member_to_location',{
+  p_session_id:session.id,p_user_id:userId,p_location_id:locationId
+ });
+ if(error)throw error;
+ if(!data||data.location_assignment_saved!==true||data.location_id!==locationId)throw new Error('COUNTER_LOCATION_ASSIGNMENT_NOT_CONFIRMED');
+ return data;
+}
+async function operationEditAssignCounterLocation(memberId){
+ const row=(state.operationUnifiedCounterRows||[]).find(item=>String(item.member_id)===String(memberId));
+ if(!row)throw new Error('SESSION_MEMBER_ASSIGNMENT_NOT_FOUND');
+ const member=[...(state.allMembers||[]),...(state.members||[])].find(item=>String(item.id)===String(memberId)&&item.project_id===state.operationEditSession?.project_id);
+ const userId=row.user_id||member?.user_id;
+ if(!userId)throw new Error('COUNTER_AUTH_ID_NOT_AVAILABLE');
+ const result=await operationEditApplyCounterLocation(userId);if(!result)return false;
+ notify('تم تحديث موقع العداد.');
+ await Promise.all([loadGlobalOperations(),loadOperationTeam()]);
+ return true;
+}
 async function operationEditAddCounter(userId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
  if(!operationEditCanAssignTeam(session.project_id))throw new Error('TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED');
  if(!operationEditEligibleCounterCandidates().some(account=>account.user_id===userId))throw new Error('ACCOUNT_NOT_COUNT_CAPABLE');
- const {error}=await db.rpc('count_ensure_membership_and_assign_member',{p_session_id:session.id,p_user_id:userId});if(error)throw error;
- notify('تم إسناد مسؤول الجرد إلى العملية.');$('operationEditAddCounterPanel').classList.add('hidden');await operationEditRefreshAssignmentState();
+ const result=await operationEditApplyCounterLocation(userId);if(!result)return false;
+ notify('تم إسناد مسؤول الجرد إلى الموقع المحدد.');$('operationEditAddCounterPanel').classList.add('hidden');
+ await Promise.all([loadGlobalOperations(),loadOperationTeam()]);
+ return true;
 }
 async function operationEditRemoveCounter(memberId){
  const session=state.operationEditSession;if(!session||!operationEditCanManageCounterRows())throw new Error('OPERATION_EDIT_MODE_REQUIRED');
@@ -5270,7 +5313,7 @@ async function openOperationEdit(sessionId){
   }catch(error){fail('تعذر تحميل بيانات العملية والفريق',error);return;}
   const [links,assignments]=await Promise.all([
    db.from('count_session_teams').select('id,team_id,status').eq('project_id',project.id).eq('session_id',session.id),
-   db.from('count_assignments').select('id,member_id,location_id,status').eq('session_id',session.id).is('location_id',null)
+   db.from('count_assignments').select('id,member_id,location_id,status').eq('session_id',session.id)
   ]);
   if(links.error)throw links.error;if(assignments.error)throw assignments.error;
   const teamLinks=(links.data||[]).filter(row=>row.status==='active');
