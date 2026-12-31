@@ -2913,7 +2913,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
   }, { membershipMode, accountRoleAccess, accountStatus, accountStatusLookupError });
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active", accountStatus: "active" | "paused" = "active") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" | "empty-internal" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active", accountStatus: "active" | "paused" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -2956,7 +2956,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var container=document.createElement("div");container.className="swal2-container swal2-center swal2-backdrop-show";container.style.cssText="position:fixed;inset:0;display:grid;place-items:center;z-index:1300;pointer-events:auto;visibility:visible;opacity:1";var popup=document.createElement("div");popup.className="swal2-popup swal2-modal swal2-show";popup.style.cssText="display:flex;visibility:visible;opacity:1";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){container.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);container.appendChild(popup);document.body.appendChild(container);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked"; accountStatus: "active" | "paused" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical" | "empty-internal"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked"; accountStatus: "active" | "paused" }) => {
     const seedEntries = options.seedEntries;
     const accountStatus = options.accountStatus;
     const membershipMode = options.membershipMode;
@@ -3043,6 +3043,12 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       tables.count_locations=[site,assignedDepartment,assignedShelf,siblingDepartment,siblingShelf];
       tables.count_assignments=[{id:"qa-counter-parent-assignment",project_id:project.id,session_id:session.id,member_id:member.id,location_id:assignedDepartment.id,status:"assigned"}];
       assignmentScope={has_assignments:true,all_locations:false,location_ids:[assignedDepartment.id]};
+    }else if(assignmentMode==="empty-internal"){
+      session.site_location_id=site.id;
+      session.branch_location_id=null;
+      tables.count_locations=[site];
+      tables.count_assignments=[{id:"qa-counter-assignment-empty",project_id:project.id,session_id:session.id,member_id:member.id,location_id:null,status:"assigned"}];
+      assignmentScope={has_assignments:true,all_locations:true,location_ids:[]};
     }
     const calls: any[] = [];
     const queryCalls: any[] = [];
@@ -3660,6 +3666,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     const overdueCard = page.locator('#todaySections [data-session-id="qa-counter-session-overdue"]');
     await expect(futureCard).toBeVisible();
     await expect(futureCard).toContainText("QA Future Assigned Operation");
+    await expect(futureCard).toContainText("المشرف لم يبدأ العملية بعد");
     await expect(futureCard.locator("button[data-open-session]")).toBeDisabled();
     await expect(overdueCard).toBeVisible();
     await expect(overdueCard).toContainText("QA Past Assigned Operation");
@@ -3668,6 +3675,21 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator('#todaySections [data-today-section="overdue"]')).toBeVisible();
     const width = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
     expect(width.document).toBeLessThanOrEqual(width.viewport + 1);
+  });
+
+  test("G19C-2A shows a visible empty-internal-location message and keeps count blocked", async ({ page }) => {
+    await installMockCounterSession(page, 0, "active", "empty-internal", "visible", "active");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+    await expect(page.locator("#counterFlowGuidance")).toBeVisible();
+    await expect(page.locator("#counterFlowGuidance")).toContainText("لا توجد مواقع داخلية قابلة للجرد");
+    await expect(page.locator("#counterFlowGuidance")).toContainText("اطلب من المشرف أو المدير إضافة مواقع داخلية");
+    await expect(page.locator("#saveBtn")).toBeDisabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
+    await expect(page.locator("#shelfLocationSelect option")).toHaveCount(1);
   });
 
   test("G16-A-FIX-4 D1: device status is telemetry; active account + operation assignment allow counting", async ({ page }) => {
@@ -3744,6 +3766,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator('#todaySections [data-today-section="upcoming"] [data-session-id]')).toHaveCount(1);
     const todayCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await expect(todayCard).toContainText("QA Active Today");
+    await expect(page.locator('#todaySections [data-session-id="qa-today-planned"]')).toContainText("المشرف لم يبدأ العملية بعد");
     await expect(page.locator('#todaySections [data-session-id="qa-today-planned"] button[data-open-session]')).toBeDisabled();
     await expect(page.locator('#todaySections [data-session-id="qa-ongoing-active"]')).toContainText("QA Ongoing Previous Day");
     await expect(page.locator("#counterWorkbench")).toBeHidden();

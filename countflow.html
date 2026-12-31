@@ -240,6 +240,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
 <div id="tab-count"><div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد.</div><div class="counter-layout"><div class="counter-main">
 <div class="scanbox" aria-labelledby="scanHeading">
  <div class="row scanbox-header"><div class="grow"><b id="scanHeading">المسح الفوري</b></div></div>
+ <div id="counterFlowGuidance" class="panel hidden" role="status" aria-live="polite" aria-atomic="true"></div>
  <label class="fast-mode-row" for="fastMode"><input id="fastMode" type="checkbox" checked><span>Fast Scan</span><span id="fastModeBadge" class="fast-mode-badge" data-mode="on" role="status" aria-live="polite">ON · BASE UNIT ONLY</span></label>
  <small id="fastModeHint" class="fast-mode-hint" role="note">العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي».</small>
  <div class="camera-stage hidden" id="cameraStage"><video id="video" class="camera" playsinline muted autoplay aria-label="معاينة كاميرا قراءة الباركود"></video><span class="camera-frame" aria-hidden="true"></span></div>
@@ -961,6 +962,13 @@ touchPresence=async function(...args){
 };
 
 function counterSessionStatusLabel(status){return ({planned:'مجدولة',active:'نشطة',paused:'متوقفة مؤقتاً',review:'قيد المراجعة'})[status]||'غير نشطة'}
+function setCounterFlowGuidance(kind,title,detail=''){
+ const node=$('counterFlowGuidance');if(!node)return;
+ node.dataset.state=kind||'';
+ if(!kind){node.innerHTML='';node.classList.add('hidden');return}
+ node.innerHTML='<strong>'+esc(title)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'');
+ node.classList.remove('hidden');
+}
 function paintCounterTab(tab){
  if(!['today','count','history','completed','account'].includes(tab))return;
  const isToday=tab==='today';
@@ -1034,6 +1042,7 @@ function renderTodaySection(title,items,kind){
    '<div class="today-card-top"><span class="today-card-status '+statusClass+'">'+esc(counterSessionStatusLabel(status))+'</span><span class="muted" style="font-size:10px">عملية مستقلة</span></div>'+
    '<h3>'+esc(item.name||'عملية جرد')+'</h3>'+
    '<div class="today-card-meta">'+meta.map(value=>'<span>'+esc(value)+'</span>').join('')+'</div>'+
+   (planned?'<p class="today-card-guidance" role="status">المشرف لم يبدأ العملية بعد. تواصل مع المشرف لبدء الجرد قبل إدخال الكميات.</p>':'')+
    '<button type="button" class="today-card-action '+actionClass+'" data-open-session="'+esc(item.id)+'" '+(planned?'disabled aria-disabled="true"':'')+'>'+action+'</button>'+
   '</article>';
  }).join('');
@@ -1086,7 +1095,7 @@ function renderTodayView(message){
 async function openAssignedSession(sessionId){
  const item=(assignedSessions||[]).find(row=>row.id===sessionId);
  if(!item){toast('لم يعد هذا التكليف متاحاً. حدّث قائمة عمليات اليوم.',true);return}
- if(item.status==='planned'){toast('هذه العملية مجدولة وتنتظر بدء المشرف.',true);return}
+ if(item.status==='planned'){toast('المشرف لم يبدأ العملية بعد. تواصل معه لبدء الجرد قبل إدخال الكميات.',true);return}
  if(!['active','paused','review'].includes(item.status)){toast('حالة العملية لا تسمح بفتحها حالياً.',true);return}
  await activateAssignedSession(item);
 }
@@ -1101,6 +1110,7 @@ async function returnToToday(message){
  cameraStop('تم إيقاف الكاميرا عند العودة إلى قائمة العمليات.');
  
  session=null;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;localPaused=false;
+ setCounterFlowGuidance(null);
  clearCounterExpectedBalance();expectedSnapshot=null;expectedRequestSeq++;
  paintCounterTab('today');
  $('projectSwitch').classList.toggle('hidden',availableMemberships.length<2);$('projectSwitch').disabled=false;
@@ -1133,6 +1143,7 @@ async function activateAssignedSession(next){
  if(next.status==='planned'){toast('هذه العملية مجدولة وتنتظر بدء المشرف.',true);return}
  if(session?.id&&session.id!==(next?.id||null))await persistCounterDraft(localPaused);
  cameraStop();rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next;myLogRows=[];myLogProducts={};myLogImageUrls={};myLogLoadedFor=null;localPaused=false;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;
+ setCounterFlowGuidance('loading','جارٍ التحقق من موقع الإسناد','لن يبدأ الحفظ حتى يكتمل التحقق من نطاق الموقع الداخلي.');
  clearCounterExpectedBalance();expectedSnapshot=null;
  paintCounterTab('count');$('projectSwitch').classList.add('hidden');$('projectSwitchLabel').classList.add('hidden');$('workbenchOperationLabel').textContent=next.name||'عملية جرد';
  $('productInfo').classList.add('hidden');$('emptyProduct').classList.remove('hidden');$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('quantity').value='1';$('note').value='';$('evidenceFile').value='';
@@ -1386,27 +1397,34 @@ function restoreCachedCounterLocations(cache){
 }
 async function loadLocations(){
  locations=[];allLocations=[];counterSites=[];selectedCounterSiteId=null;activeCounterShelfId=null;$('counterSite').value='';$('location').value='';
- if(!session||!member){$('assignmentHint').textContent='لا توجد عملية جرد مسندة إلى حسابك.';renderLocationNavigation();return false}
+ if(!session||!member){$('assignmentHint').textContent='لا توجد عملية جرد مسندة إلى حسابك.';setCounterFlowGuidance('unassigned','لا توجد عملية جرد محددة.','ارجع إلى «اليوم» وافتح عملية نشطة مسندة إليك.');renderLocationNavigation();return false}
+ setCounterFlowGuidance('loading','جارٍ التحقق من موقع الإسناد','لن تُفعّل حقول الصنف أو الحفظ قبل تأكيد الموقع.');
  const cachedLocationStatePromise=counterStateGet().catch(()=>null);
  const {data:scope,error:scopeErr}=await sb.rpc('count_get_assignment_scope',{p_session_id:session.id});
  if(scopeErr){
   const savedState=await cachedLocationStatePromise,cachedLocationTree=savedState?.location_cache||null;
   const transient=!navigator.onLine||/network|fetch|timeout|503|502|failed to fetch/i.test(String(scopeErr.message||scopeErr));
-  if(transient&&restoreCachedCounterLocations(cachedLocationTree))return true;
-  console.warn('Counter assignment scope denied or unavailable',scopeErr);$('assignmentHint').textContent='تعذر التحقق من إسناد المواقع. لا يمكن فتح العد حتى استعادة الاتصال والتحقق من النطاق.';$('saveBtn').disabled=true;renderLocationNavigation();return false;
+  if(transient&&restoreCachedCounterLocations(cachedLocationTree)){setCounterFlowGuidance(null);return true;}
+  console.warn('Counter assignment scope denied or unavailable',scopeErr);$('assignmentHint').textContent='تعذر التحقق من إسناد المواقع. لا يمكن فتح العد حتى استعادة الاتصال والتحقق من النطاق.';setCounterFlowGuidance('error','تعذر التحقق من موقع الإسناد.','تحقق من الاتصال ثم أعد فتح العملية. لن يُسمح بالحفظ قبل اكتمال التحقق.');$('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
  if(scope?.has_assignments!==true||(!scope.all_locations&&!(scope.location_ids||[]).length)){
-  console.warn('Counter assignment scope denied or unavailable',scope);$('assignmentHint').textContent='لا يوجد إسناد نشط مثبت لك في هذه العملية. تواصل مع المشرف.';$('saveBtn').disabled=true;renderLocationNavigation();return false;
+  console.warn('Counter assignment scope denied or unavailable',scope);$('assignmentHint').textContent='لا يوجد إسناد نشط مثبت لك في هذه العملية. تواصل مع المشرف.';
+  setCounterFlowGuidance('unassigned','لم يتم تعيين موقع لك بعد.','اطلب من المشرف أو المدير إسناد متجر أو مستودع لهذه العملية قبل اختيار الرف أو تسجيل الكميات.');
+  $('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
  let assigned=[];
  if(scope.all_locations){for(let offset=0;offset<20000;offset+=1000){
   const {data:page,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order').eq('project_id',project.id).order('sort_order').order('id').range(offset,offset+999);
-  if(error){console.warn('Counter locations load failed',error);toast('تعذر تحميل المواقع. حاول مرة أخرى.',true);return false}assigned.push(...(page||[]));if((page||[]).length<1000)break;
+  if(error){console.warn('Counter locations load failed',error);setCounterFlowGuidance('error','تعذر تحميل المواقع الداخلية.','تحقق من الاتصال وأعد المحاولة؛ لن نفتح الحفظ بنطاق غير متحقق.');toast('تعذر تحميل المواقع. حاول مرة أخرى.',true);return false}assigned.push(...(page||[]));if((page||[]).length<1000)break;
  }}else{const ids=[...new Set(scope.location_ids||[])];for(let offset=0;offset<ids.length;offset+=200){
   const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order').eq('project_id',project.id).in('id',ids.slice(offset,offset+200));
-  if(error){console.warn('Counter assigned locations load failed',error);toast('تعذر تحميل المواقع المسندة. حاول مرة أخرى.',true);return false}assigned.push(...(data||[]));
+  if(error){console.warn('Counter assigned locations load failed',error);setCounterFlowGuidance('error','تعذر تحميل الموقع المسند إليك.','تحقق من الاتصال ثم اطلب إعادة التحقق من الإسناد.');toast('تعذر تحميل المواقع المسندة. حاول مرة أخرى.',true);return false}assigned.push(...(data||[]));
  }}
  const assignedRoots=[...assigned],byId=new Map(assignedRoots.map(x=>[x.id,x]));
+ if(!scope.all_locations&&!assignedRoots.length){
+  setCounterFlowGuidance('error','تعذر عرض موقع الإسناد.','الإسناد موجود لكن قاعدة البيانات لم تعرض موقعه ضمن نطاقك. لا تتابع العد؛ اطلب من المشرف مراجعة الإسناد والصلاحيات.');
+  $('saveBtn').disabled=true;renderLocationNavigation();return false;
+ }
  const assignedLocationIds=new Set(assignedRoots.map(x=>x.id));
  if(!scope.all_locations){
   // Each explicit assignment is a subtree root. RLS exposes only its descendants plus ancestor navigation rows.
@@ -1419,7 +1437,7 @@ async function loadLocations(){
      const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order')
       .eq('project_id',project.id).in('parent_id',descendantFrontier.slice(off,off+100))
       .order('sort_order').order('id').range(pageOffset,pageOffset+999);
-     if(error){console.warn('Counter assigned descendant lookup failed',error);toast('تعذر تحميل الرفوف التابعة للإسناد. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}
+     if(error){console.warn('Counter assigned descendant lookup failed',error);setCounterFlowGuidance('error','تعذر تحميل المواقع التابعة للإسناد.','تحقق من الاتصال ثم أعد فتح العملية؛ لن يسمح النظام بالحفظ بنطاق ناقص.');toast('تعذر تحميل الرفوف التابعة للإسناد. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}
      const rows=data||[];
      for(const row of rows){
       if(!byId.has(row.id))byId.set(row.id,row);
@@ -1431,7 +1449,7 @@ async function loadLocations(){
    }
    descendantFrontier=[...new Set(next)];
   }
-  if(descendantFrontier.length){toast('شجرة المواقع أعمق من الحد الآمن للتحميل. أوقفنا الحفظ حتى مراجعة هيكل المواقع.',true);$('saveBtn').disabled=true;return false}
+  if(descendantFrontier.length){setCounterFlowGuidance('error','شجرة المواقع لم تكتمل.','اطلب من المشرف مراجعة عمق شجرة المواقع؛ أوقفنا الحفظ حتى اكتمال التحقق.');toast('شجرة المواقع أعمق من الحد الآمن للتحميل. أوقفنا الحفظ حتى مراجعة هيكل المواقع.',true);$('saveBtn').disabled=true;return false}
  }
  // Ancestors are loaded separately for breadcrumbs only; they do not expand the writable assignment.
  let ancestorFrontier=[...new Set(assignedRoots.map(x=>x.parent_id).filter(x=>x&&!byId.has(x)))];
@@ -1440,12 +1458,12 @@ async function loadLocations(){
   for(let off=0;off<ancestorFrontier.length;off+=200){
    const {data,error}=await sb.from('count_locations').select('id,name,code,location_type,parent_id,sort_order')
     .eq('project_id',project.id).in('id',ancestorFrontier.slice(off,off+200));
-   if(error){console.warn('Counter parent location lookup failed',error);toast('تعذر التحقق من مسار الموقع المسند. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}
+   if(error){console.warn('Counter parent location lookup failed',error);setCounterFlowGuidance('error','تعذر التحقق من المسار الجغرافي للموقع.','تحقق من اتصال قاعدة البيانات ثم أعد المحاولة.');toast('تعذر التحقق من مسار الموقع المسند. أوقفنا الحفظ حتى اكتمال التحقق.',true);return false}
    for(const row of data||[])if(!byId.has(row.id)){byId.set(row.id,row);if(row.parent_id&&!byId.has(row.parent_id))next.push(row.parent_id)}
   }
   ancestorFrontier=[...new Set(next)];
  }
- if(ancestorFrontier.length){toast('تعذر التحقق من اكتمال مسار الموقع. أوقفنا الحفظ.',true);$('saveBtn').disabled=true;return false}
+ if(ancestorFrontier.length){setCounterFlowGuidance('error','تعذر التحقق من مسار الموقع.','أوقفنا الحفظ حتى يكتمل تحميل تسلسل الموقع.');toast('تعذر التحقق من اكتمال مسار الموقع. أوقفنا الحفظ.',true);$('saveBtn').disabled=true;return false}
  locations=[...byId.values()].filter(row=>assignedLocationIds.has(row.id));
  allLocations=[...byId.values()];
  $('assignmentHint').textContent=scope.all_locations?'تم إسناد العملية إليك على مستوى جميع مواقعها.':'تظهر لك المواقع المسندة إليك فقط؛ بقية مواقع المشروع غير متاحة في هذا التطبيق.';
@@ -1453,6 +1471,18 @@ async function loadLocations(){
  renderCounterSites(null,saved||null);
  if(saved&&!locations.some(x=>x.id===saved)){$('location').value='';$('locationScanState').textContent='الرف المحفوظ في المسودة لم يعد ضمن نطاق إسنادك؛ اختر رفاً مسنداً قبل الحفظ.'}
  else if(saved&&counterIsDescendantOf(saved,$('counterSite').value)){$('location').value=saved;activeCounterShelfId=saved;}
+ const selectableLocations=locations.filter(row=>!counterIsSiteLocation(row)
+  &&!(allLocations||[]).some(child=>child.parent_id===row.id));
+ if(!selectableLocations.length){
+  const assignedRootsPresent=scope.all_locations===true||assignedRoots.length>0;
+  setCounterFlowGuidance(assignedRootsPresent?'empty-locations':'unassigned',
+   assignedRootsPresent?'لا توجد مواقع داخلية قابلة للجرد تحت هذا النطاق.':'لم يتم تعيين موقع لك بعد.',
+   assignedRootsPresent
+    ?'اطلب من المشرف أو المدير إضافة مواقع داخلية (رفوف أو خانات) تحت الفرع أو المستودع ثم أعد فتح العملية.'
+    :'اطلب من المشرف أو المدير إسناد متجر أو مستودع لهذه العملية قبل اختيار الرف أو تسجيل الكميات.');
+  $('saveBtn').disabled=true;renderLocationNavigation();updateCounterScanSequenceUI();return false;
+ }
+ setCounterFlowGuidance(null);
  renderLocationNavigation();
  // UI can proceed immediately; keep the existing IndexedDB store write off the scan critical path.
  counterLocationCacheWritePromise=cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
