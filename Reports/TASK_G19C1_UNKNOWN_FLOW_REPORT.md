@@ -1,8 +1,8 @@
-# تقرير G19C-1 — تشخيص مسار الصنف المجهول (Phase 0)
+# تقرير G19C-1 — الإغلاق النهائي لمسار الصنف المجهول
 
 **الحالة:** G19C-1 IMPLEMENTED · Golden QA PASS · Quality + Counter CI PASS · Owner CLICK_OK PENDING  
 **التاريخ:** 2026-12-31 · **الفرع:** main فقط  
-**Baseline:** `76016befd677d1b61867b7673bb30fdd429a7173` · Phase 3 HEAD `b208ae30a9207f58ed76bd8a0a2b3195582b6d43` · Staging: `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
+**Baseline:** `76016befd677d1b61867b7673bb30fdd429a7173` · Phase 3 HEAD `b208ae30a9207f58ed76bd8a0a2b3195582b6d43` · docs HEAD `d104cddcad572845a06d71900b533729180e92f9` · Staging: `rawaea-staging` / `hfzznsiprnwkpayskzhu`  
 **الحوكمة:** Card §0 + أول 200 سطر من CURRENT_STATE + تقرير G19B + milestones M-01→M-21 تمت قراءتها. `Reports/DEFERRED_ITEMS.md` تمت قراءته ولم يتغير.
 
 ## 0A — Counter: الوضع الحالي

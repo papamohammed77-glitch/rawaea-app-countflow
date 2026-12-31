@@ -6,7 +6,7 @@
 
 - **LAST LVE:** G19C-1 Counter unknown item modal + offline queue/sync; Owner Admin resolution; cross-entry aggregation.
 - **BASELINE:** G19B final 76016befd677d1b61867b7673bb30fdd429a7173; Phase 3 HEAD b208ae30a9207f58ed76bd8a0a2b3195582b6d43.
-- **PHASE COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43; P4 documentation commit follows.
+- **PHASE COMMITS:** P0 d74e1e0d3e286caa32ac64508d6b1a52ae961544; P1 e48166fbe47c7ac16ac9e9b9fc2293961347bb6f; P2 d6a33a4feeff11c080aaa619c78f884866e1bca2; P3 b208ae30a9207f58ed76bd8a0a2b3195582b6d43; P4 docs d104cddcad572845a06d71900b533729180e92f9.
 - **SCHEMA:** Reused count_entries.note TEXT for description/type/notes. count_entries remains 26 columns; no new tables/columns.
 - **COUNTER:** Owner-approved «إضافة صنف مجهول» modal; optional barcode; product_id=NULL; existing IndexedDB queue/sync; My Log displays manual descriptions.
 - **ADMIN:** Owner-only «الأصناف المجهولة» project/session/location/counter/date filters; edit line; link active same-project product or create new; aggregate all base_quantity entries.
