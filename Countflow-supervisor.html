@@ -1001,6 +1001,9 @@ function assignableLocationsForSession(target=session){
  }
  return ordered;
 }
+function assignableCounterRootsForSession(target=session){
+ return assignableLocationsForSession(target).filter(row=>['store','warehouse'].includes(String(row.location_type||'').toLowerCase()));
+}
 function assignmentLocationOptionLabel(row,byId){
  const path=[],seen=new Set();let current=row;
  while(current&&!seen.has(String(current.id))){
@@ -1015,35 +1018,29 @@ function renderAssignmentLocationOptions(){
  const previous=select.value;
  if(!session){
   select.innerHTML='<option value="">اختر عملية أولاً</option>';select.value='';select.disabled=true;
-  if(hint)hint.textContent='اختر عملية أولاً لعرض مواقعها وأرففها فقط.';
-  return;
+  if(hint)hint.textContent='اختر عملية أولاً لعرض متاجرها ومستودعاتها فقط.';
+  $('assignTask').disabled=true;$('assignMember').disabled=true;return;
  }
  const rootId=operationLocationRoot(session);
  if(!rootId){
-  select.innerHTML='<option value="">العملية بلا موقع تشغيلي</option>';
-  select.value='';select.disabled=true;
-  if(hint)hint.textContent='العملية بلا موقع تشغيلي. لا يمكن عرض أو إسناد مواقع من نطاق المشروع العام.';
-  $('assignTask').disabled=true;
-  $('assignMember').disabled=true;
-  return;
+  select.innerHTML='<option value="">العملية بلا موقع تشغيلي</option>';select.value='';select.disabled=true;
+  if(hint)hint.textContent='العملية بلا موقع تشغيلي. لا يمكن إسناد موقع من نطاق المشروع العام.';
+  $('assignTask').disabled=true;$('assignMember').disabled=true;return;
  }
- const allowed=assignableLocationsForSession(),byId=new Map(locationRows.map(row=>[String(row.id),row]));
- const root=byId.get(String(rootId));
- select.innerHTML='<option value="">كل مواقع العملية</option>'+allowed.map(row=>
+ const roots=assignableCounterRootsForSession(),byId=new Map(locationRows.map(row=>[String(row.id),row]));
+ select.innerHTML='<option value="">اختر متجرًا أو مستودعًا</option>'+roots.map(row=>
   '<option value="'+esc(row.id)+'">'+esc(assignmentLocationOptionLabel(row,byId))+'</option>'
  ).join('');
- select.value=allowed.some(row=>String(row.id)===String(previous))?previous:'';
+ select.value=roots.some(row=>String(row.id)===String(previous))?previous:'';
  const canEdit=['planned','active','paused','review'].includes(session.status)
   &&String(session.supervisor_member_id||'')===String(member?.id||'');
  const hasScopedRoot=byId.has(String(rootId));
- select.disabled=!canEdit||!hasScopedRoot;
- $('assignTask').disabled=!canEdit||!hasScopedRoot||countCapableMembers.length===0;
- $('assignMember').disabled=!canEdit||!hasScopedRoot||countCapableMembers.length===0;
- if(hint)hint.textContent=root
-  ?(allowed.length
-    ?'النطاق: '+(root.name||root.code||'الموقع المحدد')+'؛ تظهر المواقع التابعة من الأنواع: مخزن، مستودع، رف، صندوق، رف تخزين.'
-    :'النطاق: '+(root.name||root.code||'الموقع المحدد')+'؛ لا توجد مواقع داخلية تابعة مسجلة حالياً. يمكنك الإسناد على كل مواقع العملية.')
-  :'الموقع التشغيلي غير موجود في قائمة مواقع المشروع؛ راجع ربط العملية بالموقع.';
+ select.disabled=!canEdit||!hasScopedRoot||!roots.length;
+ $('assignTask').disabled=!canEdit||!hasScopedRoot||!roots.length||!select.value||!$('assignMember').value;
+ $('assignMember').disabled=!canEdit||!hasScopedRoot||!roots.length||countCapableMembers.length===0;
+ if(hint)hint.textContent=roots.length
+  ?'اختر متجرًا أو مستودعًا داخل نطاق العملية. سيختار العداد الرف أو الخانة ضمن هذا الموقع فقط.'
+  :'لا توجد متاجر أو مستودعات داخلية معرفة تحت موقع العملية؛ أضف موقعًا داخليًا أولاً.';
 }
 async function loadLocations(){
  locationRows=[];renderAssignmentLocationOptions();
@@ -1129,20 +1126,26 @@ function renderAssignedRoster(){
   if(!person||person.role==='supervisor')return;
   if(!grouped.has(person.id))grouped.set(person.id,{member:person,assignments:[]});
   const location=locationById.get(String(assignment.location_id||''));
-  const scope=location?assignmentLocationOptionLabel(location,locationById):'كل المواقع';
+  const scope=location?assignmentLocationOptionLabel(location,locationById):'لم يُعيّن موقع داخلي';
   grouped.get(person.id).assignments.push({row:assignment,scope});
  });
  const canManage=!!member?.id&&['planned','active','paused','review'].includes(session.status)
   &&String(session.supervisor_member_id||'')===String(member.id);
+ const roots=assignableCounterRootsForSession();
  const rows=[...grouped.values()];
  const authoritativeCount=projectMembers.length;
  $('membersListCount').textContent=authoritativeCount.toLocaleString('ar-EG');
  $('activeMembers').textContent=authoritativeCount.toLocaleString('ar-EG');
  $('membersList').innerHTML=rows.map(group=>{
   const scopes=group.assignments.map(item=>item.scope).join(' / ');
+  const current=group.assignments.length===1?String(group.assignments[0].row.location_id||''):'';
+  const locationPicker=canManage
+   ?'<div class="field" style="min-width:220px;flex:1;margin:0"><label>موقع العداد</label><select data-team-location-select="'+esc(group.member.id)+'"><option value="">اختر متجرًا أو مستودعًا</option>'+roots.map(row=>'<option value="'+esc(row.id)+'" '+(String(row.id)===current?'selected':'')+'>'+esc(assignmentLocationOptionLabel(row,locationById))+'</option>').join('')+'</select></div>'
+   +'<button type="button" class="soft" data-team-assign-location="'+esc(group.member.id)+'" '+(!roots.length?'disabled':'')+'>تعيين موقع</button>'
+   :'';
   const switchButton=canManage?'<button type="button" class="primary" data-team-switch="'+esc(group.member.id)+'">تبديل العداد</button>':'';
   const removeButton=canManage?'<button type="button" class="danger" data-team-remove="'+esc(group.member.id)+'">إزالة من العملية</button>':'';
-  return '<div class="panel" data-assigned-member="'+esc(group.member.id)+'" style="padding:10px;margin:8px 0"><div class="row"><div class="grow"><b>'+esc(group.member.display_name||group.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(group.member.role))+' · '+esc(scopes)+'</small></div><span class="pill">نشط</span></div>'+(canManage?'<div class="row" style="flex-wrap:wrap;margin-top:8px">'+switchButton+removeButton+'</div>':'')+'</div>';
+  return '<div class="panel" data-assigned-member="'+esc(group.member.id)+'" style="padding:10px;margin:8px 0"><div class="row"><div class="grow"><b>'+esc(group.member.display_name||group.member.username||'عضو')+'</b><br><small class="muted">'+esc(roleLabel(group.member.role))+' · '+esc(scopes)+'</small></div><span class="pill">نشط</span></div>'+(canManage?'<div class="row" style="flex-wrap:wrap;margin-top:8px">'+locationPicker+switchButton+removeButton+'</div>':'')+'</div>';
  }).join('')||'<div class="heat-empty">لا يوجد أعضاء نشطون مسندون لهذه العملية.</div>';
 }
 function supervisorLocationDescendantOrSelf(locationId,ancestorId){
@@ -1990,78 +1993,35 @@ $('projectSelect').onchange=async()=>{
  await loadAll();
 };
 $('assignTask').onclick=async()=>{
-  if(!session)return toast('لا توجد عملية محددة.',true);
-  if(!operationLocationRoot(session))return toast('العملية بلا موقع تشغيلي',true);
-  if(!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.',true);
-  if(!member?.id||String(session.supervisor_member_id||'')!==String(member.id))return toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);
-
-  const userId=$('assignMember').value,locationId=$('assignLocation').value||null;
-  if(!userId)return toast('اختر عدّاداً.',true);
-  const candidate=countCapableMembers.find(row=>String(row.user_id)===String(userId));
-  if(!candidate)return toast('العدّاد المحدد لم يعد متاحاً؛ حدّث قائمة المرشحين.',true);
-  if(locationId&&!assignableLocationsForSession().some(row=>String(row.id)===String(locationId)))return toast('الموقع خارج نطاق العملية المحدد؛ اختر موقعاً تابعاً لها.',true);
-
-  const button=$('assignTask');button.disabled=true;
-  const assignmentErrorMessage=error=>{
-   const message=String(error?.message||error||'');
-   if(/SESSION_MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION|COUNT_ASSIGNMENT_SCOPE_OVERLAP|MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPEN_SESSION|MEMBER_HAS_OPEN_ASSIGNMENT/i.test(message))
-    return 'العضو مسند لعملية أخرى — أزله أولاً';
-   if(/SUPERVISOR_MISSION_ASSIGNMENT_REQUIRED|SESSION_NOT_FOUND_OR_FORBIDDEN|TEAM_AND_OPERATION_MANAGE_PERMISSION_REQUIRED/i.test(message))
-    return 'لا تملك صلاحية إسناد عضو إلى هذه العملية.';
-   return friendlyErrorMessage(error);
-  };
-
-  try{
-   const {data:membership,error:membershipError}=await sb.from('count_members')
-    .select('id,user_id,role,status,role_id')
-    .eq('project_id',project.id).eq('user_id',userId).maybeSingle();
-   if(membershipError)throw membershipError;
-
-   // Existing active Counter membership: keep the legacy direct-upsert route.
-   if(membership?.status==='active'&&membership.role==='counter'){
-    const memberId=membership.id;
-    const existing=assignmentRows.find(row=>String(row.member_id)===String(memberId)&&(row.location_id||null)===locationId);
-    if(existing&&['assigned','active','done'].includes(existing.status)){
-     toast('هذا العضو مسند بالفعل إلى النطاق المحدد.',true);return;
-    }
-    const overlapping=assignmentRows.some(row=>String(row.member_id)===String(memberId)&&row.id!==existing?.id
-      &&['assigned','active','paused','done'].includes(row.status)
-      &&supervisorAssignmentScopesOverlap(locationId,row.location_id||null));
-    if(overlapping){toast('هذا العضو مسند بالفعل إلى نطاق متداخل في العملية.',true);return;}
-
-    let error=null;
-    if(existing?.status==='paused'){
-     ({error}=await sb.rpc('count_rotate_session_member',{
-      p_session_id:session.id,p_member_id:memberId,p_location_id:locationId,
-      p_action:'resume',p_replacement_member_id:null
-     }));
-    }else{
-     ({error}=await sb.from('count_assignments').upsert({
-      project_id:project.id,session_id:session.id,member_id:memberId,
-      location_id:locationId,status:'assigned'
-     },{onConflict:'session_id,member_id,location_id'}));
-    }
-    if(error)throw error;
-    toast(existing?.status==='paused'?'تمت إعادة إسناد العضو إلى العملية.':'تم إسناد العضو إلى العملية.');
-   }else{
-    // New or paused project membership uses the atomic RPC, which creates/reactivates
-    // the Counter membership before assigning the user under the same C2 lock.
-    if(membership&&membership.role!=='counter')throw new Error('TARGET_MEMBERSHIP_NOT_COUNTER_ELIGIBLE');
-    if(locationId)return toast('إضافة حساب من المنصة تنشئ إسناداً لكل مواقع العملية. اختر «كل مواقع العملية» أولاً.');
-    const {error}=await sb.rpc('count_mission_team_add',{p_session_id:session.id,p_user_id:userId});
-    if(error)throw error;
-    toast('تم إنشاء/تفعيل عضوية العدّاد وإسناده إلى العملية.');
-   }
-
-   await loadMembers();
-   await loadSupervisorTab('team');
-   await Promise.all([loadPresence(),loadKpis()]);
-  }catch(error){
-   console.warn('[CountFlow Supervisor] assignment failed:',error);
-   toast(assignmentErrorMessage(error),true);
-  }finally{
-   button.disabled=false;
-  }
+ if(!session)return toast('لا توجد عملية محددة.',true);
+ if(!operationLocationRoot(session))return toast('العملية بلا موقع تشغيلي',true);
+ if(!['planned','active','paused','review'].includes(session.status))return toast('لا يمكن تعديل فريق عملية مكتملة أو ملغاة.',true);
+ if(!member?.id||String(session.supervisor_member_id||'')!==String(member.id))return toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);
+ const userId=$('assignMember').value,locationId=$('assignLocation').value||null;
+ if(!userId)return toast('اختر عدّاداً.',true);
+ if(!locationId||!assignableCounterRootsForSession().some(row=>String(row.id)===String(locationId)))return toast('اختر متجرًا أو مستودعًا داخل نطاق العملية.',true);
+ const candidate=countCapableMembers.find(row=>String(row.user_id)===String(userId));
+ if(!candidate)return toast('العدّاد المحدد لم يعد متاحاً؛ حدّث قائمة المرشحين.',true);
+ const button=$('assignTask');button.disabled=true;
+ try{
+  const {data,error}=await sb.rpc('count_assign_member_to_location',{
+   p_session_id:session.id,p_user_id:userId,p_location_id:locationId
+  });
+  if(error)throw error;
+  if(!data||data.location_assignment_saved!==true||data.location_id!==locationId)throw new Error('COUNTER_LOCATION_ASSIGNMENT_NOT_CONFIRMED');
+  toast('تم إسناد العداد إلى الموقع المحدد.');
+  $('assignMember').value='';$('assignLocation').value='';
+  await loadMembers();await loadSupervisorTab('team');await Promise.all([loadPresence(),loadKpis()]);
+ }catch(error){
+  console.warn('[CountFlow Supervisor] location assignment failed:',error);
+  const message=String(error?.message||error||'');
+  toast(/COUNT_ASSIGNMENT_SCOPE_OVERLAP|SESSION_MEMBER_ALREADY_ASSIGNED_TO_ANOTHER_OPERATION|COUNTER_HAS_MULTIPLE_OPERATION_SCOPES/.test(message)
+    ?'العداد لديه إسناد متداخل أو مهمة أخرى مفتوحة؛ أزل الإسناد السابق أو اختر عدادًا متاحًا.'
+    :friendlyErrorMessage(error),true);
+ }finally{
+  renderAssignmentLocationOptions();
+  button.disabled=!$('assignLocation').value||!$('assignMember').value;
+ }
 };
 async function refreshSupervisorMembershipsIfAvailable(){
  if(!user||project||(supervisorMemberships||[]).length||document.hidden)return;
@@ -2190,7 +2150,8 @@ $('assignmentList').addEventListener('click',event=>{
 $('membersList').addEventListener('click',async event=>{
  const remove=event.target.closest('[data-team-remove]');
  const switchMember=event.target.closest('[data-team-switch]');
- if(!remove&&!switchMember)return;
+ const assignLocation=event.target.closest('[data-team-assign-location]');
+ if(!remove&&!switchMember&&!assignLocation)return;
  if(!session||!member?.id||String(session.supervisor_member_id||'')!==String(member.id)){
   toast('لا تملك صلاحية إدارة فريق هذه العملية.',true);return;
  }
@@ -2209,6 +2170,31 @@ $('membersList').addEventListener('click',async event=>{
    await loadMembers();await loadAssignments();await Promise.all([loadPresence(),loadKpis()]);
   }catch(error){console.warn('[CountFlow Supervisor] team removal failed',error);toast(friendlyErrorMessage(error),true)}
   finally{remove.disabled=false}
+  return;
+ }
+ if(assignLocation){
+  const memberId=assignLocation.dataset.teamAssignLocation;
+  const target=projectMembers.find(row=>String(row.id)===String(memberId));
+  const select=assignLocation.closest('[data-assigned-member]')?.querySelector('[data-team-location-select]');
+  const locationId=select?.value||'';
+  if(!target?.user_id)return toast('تعذر تحديد هوية العداد؛ حدّث قائمة الفريق.',true);
+  if(!locationId||!assignableCounterRootsForSession().some(row=>String(row.id)===String(locationId)))return toast('اختر متجرًا أو مستودعًا أولاً.',true);
+  assignLocation.disabled=true;
+  try{
+   const {data,error}=await sb.rpc('count_assign_member_to_location',{
+    p_session_id:session.id,p_user_id:target.user_id,p_location_id:locationId
+   });
+   if(error)throw error;
+   if(!data||data.location_assignment_saved!==true||data.location_id!==locationId)throw new Error('COUNTER_LOCATION_ASSIGNMENT_NOT_CONFIRMED');
+   toast('تم تحديث موقع إسناد '+(target.display_name||'العداد')+'.');
+   await loadMembers();await loadSupervisorTab('team');
+  }catch(error){
+   console.warn('[CountFlow Supervisor] location reassignment failed',error);
+   const message=String(error?.message||error||'');
+   toast(/COUNT_ASSIGNMENT_SCOPE_OVERLAP|COUNTER_HAS_MULTIPLE_OPERATION_SCOPES/.test(message)
+    ?'تعذر تغيير الموقع بسبب إسناد متداخل أو أكثر من نطاق نشط.'
+    :friendlyErrorMessage(error),true);
+  }finally{assignLocation.disabled=false}
   return;
  }
  if(switchMember)openRotationModal(switchMember.dataset.teamSwitch,null);
