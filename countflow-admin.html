@@ -974,6 +974,10 @@
        </div>
        <p id="operationEdittaskWorkspaceNotice" class="hint" role="status" aria-live="polite">نطاق العميل والفرع يحددان بيانات هذه العملية.</p>
       </section>
+      <section id="operationEditInternalLocations" class="panel cf-operation-edit-section cf-operation-location-panel">
+       <div class="headrow"><div><h3>📍 المواقع الداخلية للفرع</h3><p class="hint">شجرة المواقع التابعة للفرع المحدد في هذه العملية فقط.</p></div></div>
+       <div id="operationEditLocationTree" aria-live="polite"><div class="empty">جار تحميل مواقع الفرع…</div></div>
+      </section>
       <section id="operationEditTeamManagement" class="panel cf-operation-edit-section cf-operation-edit-team-management">
        <div class="headrow"><div><h3>فريق التنفيذ والإسناد</h3><p class="hint">حدد مشرفاً مسؤولاً، ثم اربط الفرق وأضف العدادات المباشرين عند الحاجة.</p></div></div>
        <div class="field full cf-operation-edit-supervisor">
@@ -4723,7 +4727,34 @@ function operationEditFormatLocalDate(value){
   $('operationEdittaskSiteHint').textContent=sites.length?'اختر الموقع الفرعي أو كامل الفرع.':'لا توجد مواقع فرعية معرفة؛ سيظل نطاق الاختيار هو كامل الفرع.';
   $('operationEdittaskSiteLocation').disabled=!sites.length;
  }
- function operationEditRenderUnifiedCounters(rows=[]){
+  async function operationEditRefreshLocationEditor(){
+  const host=$('operationEditLocationTree');if(!host)return;
+  const session=state.operationEditSession||state.selectedSession;
+  const branchField=$('operationEdittaskBranchLocation');
+  const branchId=branchField?String(branchField.value||''):String(session?.branch_location_id||'');
+  const projectId=session?.project_id;
+  if(!projectId){host.innerHTML='<div class="cf-location-tree-empty">لا توجد مساحة بيانات معتمدة لهذه العملية.</div>';return;}
+  if(!branchId){host.innerHTML='<div class="cf-location-tree-empty" role="status">حدد الفرع أولاً لعرض المواقع الداخلية. لا يتم استخدام كل مواقع المشروع كبديل.</div>';return;}
+  const requestToken=(state.operationEditLocationRequestToken||0)+1;state.operationEditLocationRequestToken=requestToken;
+  host.innerHTML='<div class="empty">جار تحميل المواقع الداخلية لهذا الفرع…</div>';
+  try{
+   const locations=await loadProjectLocations(projectId);
+   if(state.operationEditLocationRequestToken!==requestToken||state.operationEditSession?.id!==session?.id||!host.isConnected)return;
+   const project=(state.projects||[]).find(row=>row.id===projectId),clientId=project?.client_id||null;
+   const canManage=Boolean(state.platformOwner||hasProjectPermission(projectId,'location.manage'));
+   const canOpenEditor=Boolean(state.platformOwner||(canManage&&state.allowedApplicationCodes?.has('app.admin.access')===true));
+   const onManage=canOpenEditor?async()=>{
+    if(!clientId)return notify('تعذر تحديد عميل العملية؛ لم يتم فتح محرر مواقع عميل آخر.',true);
+    try{await openClientLocations(clientId,{forTask:true,projectId,branchId});await operationEditRefreshLocationEditor();}
+    catch(error){fail('تعذر فتح محرر المواقع الداخلية للعملية',error);}
+   }:null;
+   renderLocationTreeEditor(host,branchId,{locations,onManage});
+   if(!canOpenEditor){const note=document.createElement('p');note.className='hint';note.textContent='العرض متاح ضمن نطاق العملية؛ الإضافة والتعديل تتطلب صلاحية location.manage من تطبيق Admin.';host.appendChild(note);}
+  }catch(error){
+   if(state.operationEditLocationRequestToken===requestToken&&host.isConnected){host.innerHTML='<div class="cf-location-tree-empty" role="alert">تعذر تحميل المواقع الداخلية لهذا الفرع. أعد فتح العملية أو تحديث البيانات.</div>';console.warn('[CountFlow Admin] operation internal locations render failed',{projectId,branchId,message:error?.message||String(error)});}
+  }
+ }
+function operationEditRenderUnifiedCounters(rows=[]){
  const host=$('operationEditTeamRoster');if(!host)return;
  const list=Array.isArray(rows)?rows:[];state.operationUnifiedCounterRows=list;$('operationEditUnifiedCounterCount').textContent=list.length.toLocaleString('ar-EG');
  const canChange=operationEditCanManageCounterRows(),session=state.operationEditSession||state.selectedSession;
@@ -4942,6 +4973,7 @@ async function openOperationEdit(sessionId){
    $('operationEditClientName').textContent='العميل: '+(client?.name||project.name||'—')+(client?.code?' · '+client.code:'');
   operationEditSetField('operationEditsessionName',session.name||'');
   operationEditFillLocations(session.branch_location_id,session.site_location_id);
+   operationEditRefreshLocationEditor().catch(error=>console.warn('[CountFlow Admin] operation location tree refresh failed',error));
   operationEditSetField('operationEditsessionStart',operationEditFormatLocalDate(session.planned_start_at));
   operationEditSetField('operationEditsessionEnd',session.planned_end_at?operationEditFormatLocalDate(session.planned_end_at)+'T'+new Date(session.planned_end_at).toISOString().slice(11,16):'');
   operationEditSetField('operationEditsessionOperationType',session.operation_type||'full_inventory');
@@ -4991,7 +5023,7 @@ async function openOperationEdit(sessionId){
   state.operationEditAssignmentOnly=assignmentOnly;
    state.selectedSession=session;state.workflowSessionId=session.id;
    $('operationEditPreview').onclick=()=>openOperationPreview(session.id).catch(error=>fail('تعذر فتح معاينة العملية',error));
-   $('operationEdittaskBranchLocation').onchange=()=>operationEditFillLocations($('operationEdittaskBranchLocation').value,'');
+   $('operationEdittaskBranchLocation').onchange=()=>{operationEditFillLocations($('operationEdittaskBranchLocation').value,'');operationEditRefreshLocationEditor().catch(error=>console.warn('[CountFlow Admin] operation location tree refresh failed',error));};
    const canReadKpi=Boolean(state.platformOwner||state.memberManageProjects?.has(project.id)||state.operationManageProjects?.has(project.id)||state.operationEditAssignedSupervisor);
    $('operationTeamKpiOpen').hidden=!canReadKpi;
    const showWorkflow=!state.operationEditAssignedSupervisor&&canViewSessionWorkflow(project.id);
@@ -6164,7 +6196,7 @@ async function openClientLocations(clientId,options={}){
     '<div id="cfClientLocationRows" class="cf-location-branch-context" aria-live="polite"></div>'+
     '<div class="cf-client-location-form"><div class="headrow"><h5 id="cfClientLocationFormTitle">إضافة موقع داخلي</h5></div><form id="cfClientLocationForm" class="fields"><input id="cfClientLocationEditId" type="hidden"><div class="field"><label for="cfClientLocationType">نوع الموقع الداخلي</label><select id="cfClientLocationType" '+(canAddLocations?'':'disabled')+'>'+locationTypeOptions+'</select></div><div class="field"><label for="cfClientLocationParent">الموقع الأب</label><select id="cfClientLocationParent" '+(canAddLocations?'':'disabled')+'><option value="">اختر الفرع أولاً</option></select></div><div class="field"><label for="cfClientLocationCode">الكود</label><input id="cfClientLocationCode" maxlength="80" dir="ltr" placeholder="يُنشأ تلقائياً عند تركه فارغاً" '+(canAddLocations?'':'disabled')+'></div><div class="field"><label for="cfClientLocationName">الاسم</label><input id="cfClientLocationName" required maxlength="150" placeholder="مثال: مستودع رئيسي / رف A" '+(canAddLocations?'':'disabled')+'></div><div class="field full actions"><button id="cfClientLocationCancelEdit" class="soft" type="button" hidden>إلغاء التعديل</button><button type="submit" id="cfClientLocationSave" class="primary" '+(canAddLocations?'':'disabled')+'>إضافة موقع داخلي</button></div></form><p id="cfClientLocationFeedback" class="hint cf-location-editor-feedback" role="status" aria-live="polite"></p>'+
     '<section class="panel cf-client-location-import"><h5>استيراد مواقع هذا الفرع (CSV / XLSX)</h5><p class="hint">الأعمدة: Code · Name · Type · Parent Code. يتم الاستيراد داخل الفرع المحدد فقط، مع التحقق من الأب والتسلسل قبل الحفظ.</p><div class="fields"><div class="field full"><label for="cfClientLocationImportFile">ملف المواقع</label><input id="cfClientLocationImportFile" type="file" accept=".csv,.xlsx,.xls,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"></div></div><div class="actions"><button id="cfClientLocationImportPreview" type="button" class="soft">معاينة الملف</button><button id="cfClientLocationImportCommit" type="button" class="primary" disabled>استيراد المواقع</button><button id="cfClientLocationImportReset" type="button" class="soft">إلغاء الملف</button></div><div id="cfClientLocationImportStatus" class="hint" role="status" aria-live="polite">لم يتم اختيار ملف.</div><div id="cfClientLocationImportPreviewRows" class="tablewrap"></div></section></div></section></div>';
-   window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didClose:()=>{managerOpen=false;renderLocationRows=()=>{};},didOpen:popup=>{
+   return window.Swal.fire({html,width:1050,showConfirmButton:false,showCancelButton:false,allowOutsideClick:false,customClass:{popup:'cf-swal-popup cf-client-swal'},didClose:()=>{managerOpen=false;renderLocationRows=()=>{};},didOpen:popup=>{
    // Scope modal lookups to this popup; async refreshes may finish after it closes.
    const popupElement=id=>popup?.querySelector('#'+id)||null;
    const feedback=popupElement('cfClientLocationFeedback'),locationCount=popupElement('cfClientLocationCount'),locationRows=popupElement('cfClientLocationRows');
@@ -6177,7 +6209,7 @@ async function openClientLocations(clientId,options={}){
     const ensureProjectId=async()=>{
      if(projectId)return projectId;
      if(!client.status||client.status!=='active')throw new Error('العميل غير نشط ولا يمكن إنشاء مساحة بيانات جديدة.');
-     const {data:workspaceData,error:workspaceError}=await db.rpc('count_ensure_client_workspace',{p_client_id:clientId});if(error=workspaceError)throw error;
+     const {data:workspaceData,error:workspaceError}=await db.rpc('count_ensure_client_workspace',{p_client_id:clientId});if(workspaceError)throw workspaceError;
      const resolved=Array.isArray(workspaceData)?(workspaceData[0]||{}):(workspaceData||{}),target=resolved.project_id||null;if(!target)throw new Error('تعذر تجهيز مساحة بيانات العميل.');
      const {data:verifiedWorkspace,error:verifyError}=await db.from('count_projects').select('id,client_id,code').eq('id',target).eq('client_id',clientId).maybeSingle();
      if(verifyError)throw verifyError;if(!verifiedWorkspace)throw new Error('مساحة البيانات التي أعادها النظام لا تتبع العميل المحدد.');
