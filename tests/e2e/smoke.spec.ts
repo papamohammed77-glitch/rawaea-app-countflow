@@ -5726,6 +5726,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
     const cairoYear=Number(cairoMonthParts.find(part=>part.type==="year")?.value||0);
     const cairoMonth=Number(cairoMonthParts.find(part=>part.type==="month")?.value||0);
     const currentCairoMonthAt=new Date(Date.UTC(cairoYear,cairoMonth-1,10,12,0,0)).toISOString();
+    const previousCairoMonthAt=new Date(Date.UTC(cairoYear,cairoMonth-2,10,12,0,0)).toISOString();
     const state = (window as any).__countflowImportMock;
     state.tables.count_teams ||= [];
     state.tables.count_team_members ||= [];
@@ -5776,7 +5777,7 @@ test("Admin Overview separates team roster, task assignments and counter eligibi
       {
         client_id: ids.clientB, project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
         session_id: ids.sessionB, operation_name: "Zara Alexandria Count", operation_status: "completed",
-        active_products: 10, counted_products: 10, operation_created_at: currentCairoMonthAt,
+        active_products: 10, counted_products: 10, operation_created_at: previousCairoMonthAt,
       },
       {
         client_id: ids.clientB, project_id: ids.projectB, project_name: "Zara Alexandria Workspace", project_code: "ZR-AX-01",
