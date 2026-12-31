@@ -572,7 +572,7 @@ test("G19C-2A Supervisor assigns one internal store/warehouse root through the g
   assert.ok(start>=0&&end>start);
   const assignment=supervisor.slice(start,end);
   assert.match(supervisor,/assignableCounterRootsForSession\(target=session\)/);
-  assert.match(supervisor,/assignableLocationsForSession\(target=session\)\.filter\(row=>\['store','warehouse'\]/);
+  assert.match(supervisor,/return assignableLocationsForSession\(target\)\.filter\(row=>\['store','warehouse'\]/);
   assert.match(supervisor,/data-team-assign-location/);
   assert.match(assignment,/count_assign_member_to_location/);
   assert.match(assignment,/p_session_id:session\.id,p_user_id:userId,p_location_id:locationId/);
