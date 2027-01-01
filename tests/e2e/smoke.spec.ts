@@ -3810,7 +3810,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#tab-history")).toBeVisible();
     await expect(page.locator("#myLogCards .my-log-card")).toHaveCount(1);
     await expect(page.locator("#myLogCards")).toContainText("QA Test Item");
-    await expect(page.locator("#myLogCards")).toContainText("48");
+    await expect(page.locator("#myLogCards")).toContainText("٤٨");
 
     await page.evaluate(()=>{
       const tables=(window as any).__countflowMockTables;
@@ -7685,7 +7685,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     const session = state.tables.count_sessions.find((row: any) => row.id === "00000000-0000-4000-8000-000000000141");
     if (!session) throw new Error("G11_TEST_SESSION_MISSING");
     const branchId="QA_G13_OPERATION_BRANCH";
-    const storeId="QA_G13_ASSIGNED_STORE";
+    const storeId="QA_G13_BRANCH_ALT";
     session.supervisor_member_id = null;
     session.branch_location_id=branchId;
     session.site_location_id=null;
@@ -7945,7 +7945,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     const original=swal.fire.bind(swal);
     swal.fire=async (options:any)=>{
       if(options?.title==="تعيين موقع العداد"){
-        return {isConfirmed:true,isDismissed:false,value:"QA_G13_ASSIGNED_STORE"};
+        return {isConfirmed:true,isDismissed:false,value:"QA_G13_BRANCH_ALT"};
       }
       return original(options);
     };
