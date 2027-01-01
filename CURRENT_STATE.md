@@ -1,20 +1,15 @@
-## 0. TASK G19C-2A — IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2027-01-01)
+## 0. G19C-2A-FIX — P0 CONSTITUTION + P1 DIAGNOSIS COMPLETE · IMPLEMENTATION NEXT (2027-01-01)
 
-- **LAST COMPLETED LVE:** G19C-2A implementation complete; unified G19C-1 + G19C-2A Owner CLICK_OK remains pending.
-- **RECOVERY BASELINE:** `23e473f439d11dbbb279d8e5d663eac2a8f8f18f`.
-- **APP/TEST HEAD VERIFIED BY CI:** `6391573a4fef6e8b299a9275c739b677fe72fd37`.
-- **PHASE STATUS:** P0–P6 DONE. Phase commits and implementation paths are recorded in the takeover Card §0 and `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md`.
-- **LOCATION ASSIGNMENT:** Supervisor and Admin assign one Store/Warehouse root through the new authenticated location RPC. Active/new/paused membership flows work; roster read includes assigned location.
-- **COUNTER SCOPE:** One assigned root only, with descendant Shelf/Rack/Bin choices; «موقعك» is shown read-only. Scope is fail-closed and `counterLocationScopeReady` guards save/scan.
-- **PLANNED:** Planned operation remains visible and disabled. Do not remove this gate in G19C-2A; next task G19C-2A-FIX.
-- **TABS:** E2E proves Today → Counting → My Log → Completed. No-assignment/empty-internal-scope and no-temporary-save-enable tests pass.
-- **UNKNOWN:** G19C-1 offline description-only capture/sync and Owner resolution remain intact under assigned location. Barcode with `name IS NULL` falls back to barcode when SKU is empty.
-- **STAGING GOLDEN QA:** PASS with BEGIN/ROLLBACK. Active/new/paused assignments, Admin location change, Counter subtree RLS, known + unknown count, Owner resolution; aggregation 5 over 2 entries; residual sweep 43 public CountFlow tables = 0.
-- **DATABASE:** migration `20261231231840_countflow_g19c2a_counter_location_assignment_v1` applied. `count_assignments.location_id UUID NULL` is column 4/7. No new table/column; no RLS policy broadening. Existing C2/assignment triggers retained.
-- **CI:** Quality Gate #1998 (`53059365843`) SUCCESS — 92 Browser PASS / 6 SKIP / 0 FAIL. Counter Quality #1239 (`53059365682`) SUCCESS — 91 Browser PASS / 7 SKIP / 0 FAIL. Both Unit/Source checks passed.
-- **REGRESSION:** M-01 → M-22 retained; M-23 → M-25 added only for proven behavior. `DEFERRED_ITEMS.md` untouched.
-- **OWNER CLICK_OK:** PENDING — unified 10-step checklist in `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md`.
-- **NEXT:** G19C-2A-FIX (planned gate only); visual refinement remains G19C-2B.
+- **LAST LVE:** G19C-2A-FIX — Counter may count immediately when assigned; first valid entry activates planned; time KPIs derived from count_entries.counted_at.
+- **MAIN:** P0 parent `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 diagnosis is being committed now; `main` only.
+- **PHASE STATUS:** P0 PASS; P1 PASS (read-only); P2–P6 NOT STARTED.
+- **P1 GATE:** Counter UI `countflow.html:620,1046–1047,1099,1144,1154,1328,1781,2146`; RPC `count_record_entry` checks `status<>'active'`; RLS `count_entries_insert` delegates to helper `can_insert_count_entry`, which checks `status='active'`.
+- **ACTIVE PATH:** Admin «بدء» → `count_transition_session`; lifecycle trigger sets `started_at` and `updated_at`.
+- **TIME:** `count_entries.counted_at` is timestamptz NOT NULL DEFAULT now(); existing use is last activity / minute/day rate, not work duration or idle time. Offline timestamp is set on sync due the five-minute RLS window.
+- **THE LEAP:** Removing the start gate + deriving time from entries = the counter works the moment he's assigned — no admin wait, no friction. One step less between assignment and first scan.
+- **P1 REPORT:** `Reports/G19C2AFIX_DIAGNOSIS.md`.
+- **DEFERRED:** read, unchanged.
+- **NEXT:** Phase 2 remove gate.
 
 
 ---

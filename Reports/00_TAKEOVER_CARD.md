@@ -2,26 +2,36 @@
 **Version:** 4.7 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A-FIX — CONSTITUTION UPDATED / IMPLEMENTATION IN PROGRESS (2027-01-01)
+## 0. G19C-2A-FIX — P0 CONSTITUTION / P1 DIAGNOSIS COMPLETE · IMPLEMENTATION NEXT (2027-01-01)
 
-- **LAST LVE:** G19C-2A-FIX — remove the planned start gate, activate on first valid entry, and derive Counter work-time KPIs from `count_entries.counted_at`.
-- **MAIN BASELINE (Phase 0 parent HEAD):** `d6eb60526d1556543723f222710fc5f4eb90e77a`; `main` is the only branch.
-- **PHASE STATUS:** P0 CONSTITUTION COMMITTED FIRST; P1 diagnosis next; P2–P6 NOT STARTED.
-- **CONSTITUTION:** Principle 12 (Quality & Delight Card) and Law 9 (Real Leap) are now binding. Preserve M-01 → M-25, D1–D5, D-RLS, D-EmptyState, Law 6/7/8 and Principle 11.
+- **LAST LVE:** G19C-2A-FIX — assigned Counter may count immediately; first valid entry auto-activates planned; per-Counter time KPIs derived from count_entries.counted_at.
+- **MAIN HEAD:** `2fcff0bed952d23c4b1cdf2585413619863b57db` (P0 constitution) → P1 diagnosis commit follows; `main` only.
+- **PHASE STATUS:** P0 DONE; P1 READ-ONLY DIAGNOSIS DONE; P2–P6 NOT STARTED.
+- **P1 ROOT CAUSE:** Counter UI gate at `countflow.html:620,1046–1047,1099,1144,1154,1328,1781,2146`; RPC direct predicate `v_session.status<>'active'`; RLS helper `counting_private.can_insert_count_entry` also requires session status active. Policy `count_entries_insert` delegates to that helper; it has no independent status condition.
+- **ACTIVE SETTER TODAY:** Admin start button `countflow-admin.html:3290,3396` → `runSessionAction` at `:3461` → `public.count_transition_session(p_session_id,p_target_status='active')`; lifecycle trigger sets `started_at` and updates `updated_at`.
+- **TIMESTAMP:** `count_entries.counted_at timestamptz NOT NULL DEFAULT now()` (column 12/26). Current KPIs use last activity / minute / day only; no per-counter active duration, idle gaps, entries/hour or time/item.
 - **THE LEAP:** Removing the start gate + deriving time from entries = the counter works the moment he's assigned — no admin wait, no friction. One step less between assignment and first scan.
-- **SCOPE:** No new tables, no breaking schema changes, no deferred-item edits. Read-only RLS/RPC diagnosis precedes any DB change.
-- **OWNER ACCEPTANCE:** Unified G19C-2A CLICK_OK remains a separate historical acceptance; this task's live acceptance remains pending until Owner performs the checklist.
-- **DEFERRED:** `Reports/DEFERRED_ITEMS.md` read and not modified.
-- **NEXT:** Phase 1 — diagnose UI/RPC/RLS start gate, lifecycle transitions and timestamp availability.
+- **SCOPE:** No new tables, no breaking schema changes, no deferred-item edits. Keep current assignment/location/RLS checks and terminal lifecycle blocks.
+- **OWNER ACCEPTANCE:** Pending; CLICK_OK will be requested after E2E, SQL rollback QA, both CI and docs sync.
+- **REPORT:** `Reports/G19C2AFIX_DIAGNOSIS.md`.
 
 ### Phase 0 — Constitution Quality & Delight Card
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 4/5 | Exact binding rules added; Phase 0 changes governance only and leaves existing app contracts untouched. | 4 → 4 |
-| Visual / UX | 4/5 | Docs-only diff; no app UI or existing accepted visuals changed. | 4 → 4 |
-| Delight / الإبهار | 4/5 | Owner-approved leap is explicit and measurable; no unsupported claim of user-facing delight before implementation. | 4 → 4 |
-| Competitive vs Linear/Vercel/Notion | 4/5 | Law 9 adds an evidence-based competitive gap/real-leap gate; no claim that app parity was achieved in this docs-only phase. | 4 → 4 |
+| Functional | 4/5 | Principle 12 + Law 9 inserted verbatim before any code; Card authority preserved. | 4 → 4 |
+| Visual / UX | 4/5 | Documentation-only change; UI untouched. | 4 → 4 |
+| Delight / الإبهار | 4/5 | The owner-approved measurable leap is explicit, without a false UI claim. | 4 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Evidence-based quality gate established; product parity not claimed. | 4 → 4 |
+
+### Phase 1 — Gate and Time Tracking Diagnosis Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 2/5 | Four-layer gate proven: UI + RPC + RLS helper; read-only diagnosis only, code gap remains for P2. | 2 → 2 |
+| Visual / UX | 2/5 | Planned card shows manager-blocked copy and disabled action at `countflow.html:1046–1047`; P2 replaces it with immediate assigned action. | 2 → 2 |
+| Delight / الإبهار | 1/5 | Assigned Counter still waits for manager start; first scan blocked at `:1099,1144,1154`; P2 removes wait. | 1 → 1 |
+| Competitive vs Linear/Vercel/Notion | 2/5 | One avoidable manual activation step remains between assignment and first action; P2/P4 close this workflow/time-visibility gap. | 2 → 2 |
 
 
 ### Historical baseline — G19B (2026-12-31)
