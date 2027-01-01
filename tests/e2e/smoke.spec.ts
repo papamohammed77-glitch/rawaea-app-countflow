@@ -4289,7 +4289,6 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
     await selectCounterSiteAndShelf(page);
-    await page.locator("#itemCameraBtn").click();
     await expect.poll(() => page.evaluate(() => typeof (window as any).__cameraFallbackCallback === "function")).toBe(true);
     await expect(page.locator("#cameraStatus")).toContainText("كاميرا الصنف جاهزة للمسح.");
     await expect(page.locator("#productInfo")).toBeVisible();
@@ -4448,7 +4447,6 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#loginBtn").click();
     await expectCounterLoggedIn(page);
     await selectCounterSiteAndShelf(page);
-    await page.locator("#itemCameraBtn").click();
     await expect(page.locator("#cameraStage")).toBeVisible();
     await expect(page.locator("#cameraStatus")).toContainText("قارئ الباركود غير متاح");
     expect(await page.evaluate(() => (window as any).__cameraPermissionBeforeDecoder)).toBe(true);
@@ -4819,7 +4817,7 @@ test("mock-only Counter resolves a primary item barcode to the base unit without
     expect(recordCalls[0].args).toMatchObject({ p_quantity: 48, p_unit: "pcs", p_scan_code: "QA_EAN_001" });
   });
 
-  test("mock-only Counter E2E covers alternative-unit barcode, expected-unit conversion, pause/resume and discrepancy review", async ({ page }) => {
+  test("G20 Blind Count: alternative units and pause/resume work while expected balances stay hidden", async ({ page }) => {
     await installMockCounterSession(page);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -4844,19 +4842,16 @@ test("mock-only Counter resolves a primary item barcode to the base unit without
     await page.locator("#itemBarcodeInput").fill("QA_CASE_12");
     await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#unit")).toHaveValue("case");
-    await expect(page.locator("#expectedPanel")).toBeVisible();
-    await expect(page.locator("#expectedValue")).toContainText("case");
-    // An active product locks branch/shelf stages until the current draft is saved or cleared.
+    await expect(page.locator("#expectedPanel")).toBeHidden();
+    // Blind Count remains in force even though the legacy test session flag is true.
     await expect(page.locator("#shelfBarcodeInput")).toBeDisabled();
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
     await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
     await expect(page.locator("#productInfo")).toBeVisible();
     await expect(page.locator("#finishShelfBtn")).toBeDisabled();
-    await expect(page.locator("#expectedValue")).toContainText("٤ case");
-    await expect(page.locator("#matchExpectedBtn")).toHaveCount(0);
     await expect(page.locator("#quantity")).toHaveValue("1");
-
     await expect(page.locator("#fastMode")).not.toBeChecked();
+
     await page.locator("#quantity").fill("3");
     await page.locator("details.counter-session-controls > summary").click();
     await page.locator("#pauseCounterBtn").click();
@@ -4883,7 +4878,6 @@ test("mock-only Counter resolves a primary item barcode to the base unit without
     expect(persistedDrafts[0].fast_mode).toBe(false);
     expect(persistedDrafts[0].product_location_id).toBe("qa-counter-location");
 
-    // Corrupt only visible form state; resume must rebuild it from IndexedDB.
     await page.locator("#quantity").evaluate((element: HTMLInputElement) => { element.value = "999"; });
     await page.locator("#fastMode").evaluate((element: HTMLInputElement) => { element.checked = true; });
     await page.locator("#location").evaluate((element: HTMLSelectElement) => { element.value = "qa-counter-location-2"; });
@@ -4894,39 +4888,28 @@ test("mock-only Counter resolves a primary item barcode to the base unit without
     await expect(page.locator("#fastMode")).not.toBeChecked();
     await expect(page.locator("#location")).toHaveValue("qa-counter-location");
     await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
-    await expect(page.locator("#expectedPanel")).toBeVisible();
+    await expect(page.locator("#expectedPanel")).toBeHidden();
 
+    const expectedRpcCalls = await page.evaluate(() =>
+      (window as any).__countflowMockCalls.filter((call:any)=>call.name==="count_get_counter_expected_balance")
+    );
+    expect(expectedRpcCalls).toHaveLength(0);
     await page.locator("#saveBtn").click();
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator(".swal2-title")).toContainText("تنبيه فرق");
-    await expect(page.locator(".swal2-html-container")).toContainText("٣ case");
-    await expect(page.locator(".swal2-html-container")).toContainText("٤ case");
-    await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","none");
-    await page.locator(".swal2-cancel").click();
-    await expect(page.locator(".swal2-popup")).toBeHidden();
-    await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","auto");
-    await expect(page.locator("#productInfo")).toBeVisible();
+    await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
+
     const retainedUnknownBranch = await page.evaluate(() =>
       (window as any).__countflowMockTables.count_entries.filter((row:any) => row.raw_branch_barcode === "QA_INVALID_LOC")
     );
     expect(retainedUnknownBranch).toHaveLength(1);
     expect(retainedUnknownBranch[0]).toMatchObject({ product_id: null, location_id: null, quantity: 0 });
 
-    await page.locator("#saveBtn").click();
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await page.locator(".swal2-confirm").click();
-    await expect(page.locator("#productInfo")).toBeHidden({ timeout: 15000 });
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#myLogCards .my-log-card")).toBeVisible();
     const savedEntries = await page.evaluate(() => (window as any).__countflowMockTables.count_entries);
     expect(savedEntries).toHaveLength(2);
     expect(savedEntries.filter((row:any) => row.raw_branch_barcode === "QA_INVALID_LOC")).toHaveLength(1);
     const saved = savedEntries.find((row:any) => row.product_id === "qa-counter-product");
-    expect(saved).toMatchObject({
-      quantity: 3, unit: "case", base_quantity: 36, location_id: "qa-counter-location",
-    });
-    const recordCalls = await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry"));
-    expect(recordCalls).toHaveLength(1);
+    expect(saved).toMatchObject({ quantity: 3, unit: "case", base_quantity: 36, location_id: "qa-counter-location" });
   });
 
   test("G19B authenticated assigned Counter sees an operation card in Today before opening it", async ({ page }) => {

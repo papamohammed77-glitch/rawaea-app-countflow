@@ -1845,7 +1845,7 @@ function renderProductImportSessions(){
   if(!state.project)return;
   return withTableSkeletons([['itemsTable',7,7]],async()=>{
    const pid=state.project.id,requestToken=++state.productImageToken,limit=100,q=String(query||'').trim().replace(/[(),]/g,' ').replace(/[%_]/g,' ').slice(0,100);
-   let request=db.from('count_products').select('*',{count:'exact'}).eq('project_id',pid);
+   let request=db.from('count_products').select('id,project_id,sku,barcode,name,category,base_unit,units,image_url,is_active,search_text,created_at,updated_at,catalog_product_id,client_product_id',{count:'exact'}).eq('project_id',pid);
    if(q)request=request.or(['name','sku','barcode'].map(k=>k+'.ilike.%'+q+'%').join(','));const category=$('catalogCategoryFilter')?.value.trim();if(category)request=request.ilike('category','%'+category+'%');const status=$('catalogStatusFilter')?.value||'active';if(status==='active')request=request.eq('is_active',true);else if(status==='inactive')request=request.eq('is_active',false);
    const {data,error,count}=await request.order('name',{ascending:true}).order('id',{ascending:true}).range((Math.max(1,page)-1)*limit,Math.max(1,page)*limit-1);
    if(error)throw error;
@@ -7432,7 +7432,9 @@ async function exportProjectCatalogCsv(){
  try{
   const rows=[],pageSize=500;let offset=0;
   while(true){
-   const result=await db.from('count_products').select('sku,barcode,name,category,base_unit,units,expected_qty,image_url,is_active').eq('project_id',project.id).order('name',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+   const result=await db.rpc('count_owner_export_project_catalog_page',{
+    p_project_id:project.id,p_limit:pageSize,p_offset:offset
+   });
    if(result.error)throw result.error;const page=result.data||[];rows.push(...page);if(page.length<pageSize)break;offset+=pageSize;
    if(rows.length>=200000)throw new Error('ملف التصدير كبير جداً. ضيّق نطاق الأصناف ثم أعد المحاولة.');
   }

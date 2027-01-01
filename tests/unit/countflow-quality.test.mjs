@@ -4283,49 +4283,42 @@ test("Task 9: runtime Fast Scan guidance stays Arabic and legacy pause notice st
 });
 
 
-test("expected balance disclosure is protected by a private SECURITY DEFINER implementation and public SECURITY INVOKER wrapper", () => {
-  const source = read("countflow.html");
-  const original = read("database/migrations/20261203170920_countflow_counter_expected_balance_scoped_read_v1.sql");
-  const hardened = read("database/migrations/20261205024911_countflow_counter_expected_balance_private_rpc_v2.sql");
-  assert.match(source, /queue_barrier_requested_at,show_expected_quantity/);
-  assert.ok(source.includes("count_get_counter_expected_balance"));
-  assert.ok(source.includes("counterExpectedQuantityInSelectedUnit"));
-  assert.ok(!source.includes("async function matchCounterExpected()"));
-  assert.ok(!source.includes('id="matchExpectedBtn"'));
-  assert.ok(source.includes("الرصيد المتوقع (للمراجعة فقط)"));
-  assert.ok(source.includes("async function confirmCounterDiscrepancy(quantity)"));
-  assert.ok(source.includes("counterDiscrepancyExceedsThreshold"));
-  assert.doesNotMatch(source, /from\('count_expected_balances'\)/);
-  assert.match(original, /SECURITY DEFINER/);
-  assert.match(hardened, /counting_private\.count_get_counter_expected_balance_impl/);
-  assert.match(hardened, /LANGUAGE plpgsql[\s\S]*?SECURITY DEFINER[\s\S]*?SET search_path = ''/);
-  assert.match(hardened, /LANGUAGE sql[\s\S]*?SECURITY INVOKER[\s\S]*?SET search_path = ''/);
-  assert.match(hardened, /REVOKE ALL ON FUNCTION counting_private\.count_get_counter_expected_balance_impl[\s\S]*?FROM PUBLIC, anon, authenticated/);
-  assert.match(hardened, /REVOKE ALL ON FUNCTION public\.count_get_counter_expected_balance[\s\S]*?FROM PUBLIC, anon/);
-  for (const guard of ["auth.uid()", "show_expected_quantity", "count.entry.create", "d.status = 'active'", "member_has_location_assignment"]) assert.ok(hardened.includes(guard), guard);
+test("G20 Blind Count: Counter has no expected-balance API or visible expected quantity; Owner export remains server-authorized", () => {
+  const counter = read("countflow.html");
+  const admin = read("countflow-admin.html");
+  const migration = read("supabase/migrations/20270101221956_countflow_g20_blind_count_lockdown_v1.sql");
+  assert.doesNotMatch(counter, /count_get_counter_expected_balance/);
+  assert.doesNotMatch(counter, /confirmCounterDiscrepancy|counterExpectedQuantityInSelectedUnit|counterDiscrepancyExceedsThreshold/);
+  assert.doesNotMatch(counter, /expectedPanel['"]?\)?\.classList\.remove\(['"]hidden/);
+  assert.match(counter, /id="expectedPanel" class="counter-expected hidden"/);
+  assert.match(counter, /function clearCounterExpectedBalance\(\)/);
+  assert.doesNotMatch(counter, /from\(['"]count_expected_balances['"]\)/);
+  assert.doesNotMatch(admin, /from\(['"]count_products['"]\)\.select\(['"]\*['"]/);
+  assert.match(admin, /db\.rpc\(['"]count_owner_export_project_catalog_page['"]/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION public\.count_get_counter_expected_balance/);
+  assert.match(migration, /REVOKE ALL ON FUNCTION counting_private\.count_get_counter_expected_balance_impl/);
+  assert.match(migration, /REVOKE SELECT ON TABLE public\.count_products FROM authenticated/);
+  assert.match(migration, /GRANT SELECT \([\s\S]*?base_unit[\s\S]*?units[\s\S]*?image_url[\s\S]*?\) ON TABLE public\.count_products TO authenticated/);
+  assert.match(migration, /count_owner_export_project_catalog_page/);
+  assert.match(migration, /PLATFORM_OWNER_REQUIRED/);
+  assert.match(migration, /SECURITY DEFINER[\s\S]*?SET search_path TO ''/);
+  assert.match(migration, /SECURITY INVOKER[\s\S]*?SET search_path TO ''/);
 });
 
-test("expected quantities convert to the selected count unit without exceeding item precision; 20 percent boundary is strict", () => {
+test("registered CountFlow item units remain sourced from the product's base_unit and units JSONB", () => {
   const source = read("countflow.html");
+  const admin = read("countflow-admin.html");
   const unitStart = source.indexOf("function counterUnitRows(product){");
-  const unitEnd = source.indexOf("function renderCounterProductUnits", unitStart);
-  const expectedStart = source.indexOf("function counterExpectedQuantityInSelectedUnit");
-  const expectedEnd = source.indexOf("async function loadCounterExpectedBalance", expectedStart);
+  const unitEnd = source.indexOf("function counterQuantityToBaseUnit", unitStart);
   assert.ok(unitStart >= 0 && unitEnd > unitStart);
-  assert.ok(expectedStart >= 0 && expectedEnd > expectedStart);
   const unitSource = source.slice(unitStart, unitEnd);
-  const expectedSource = source.slice(expectedStart, expectedEnd);
-  const helpers = vm.runInNewContext("(()=>{" + unitSource + expectedSource + ";return {counterUnitRows,counterExpectedQuantityInSelectedUnit,counterDiscrepancyExceedsThreshold}})()", {
-    counterProductDecimalPrecision: () => 0,
-  });
+  const helpers = vm.runInNewContext("(()=>{" + unitSource + ";return {counterUnitRows}})()");
   const item = { base_unit: "pcs", barcode: "QA_EAN", units: [{ name: "case", factor_to_base: 12, barcode: "QA_CASE" }] };
-  assert.equal(helpers.counterUnitRows(item).length, 2);
-  assert.equal(helpers.counterExpectedQuantityInSelectedUnit({ expected_quantity: 48, unit: "pcs" }, item, "case"), 4);
-  assert.equal(helpers.counterExpectedQuantityInSelectedUnit({ expected_quantity: 50, unit: "pcs" }, item, "case"), null);
-  assert.equal(helpers.counterDiscrepancyExceedsThreshold(38.4, 48), false);
-  assert.equal(helpers.counterDiscrepancyExceedsThreshold(38.39, 48), true);
-  assert.equal(helpers.counterDiscrepancyExceedsThreshold(1, 0), true);
-  assert.equal(helpers.counterDiscrepancyExceedsThreshold(0, 0), false);
+  assert.deepEqual(JSON.parse(JSON.stringify(helpers.counterUnitRows(item))), [
+    { name: "pcs", factor_to_base: 1, isBase: true, barcode: "QA_EAN" },
+    { name: "case", factor_to_base: 12, barcode: "QA_CASE" },
+  ]);
+  assert.match(admin, /base_unit,units/);
 });
 
 test("an uncommitted counter line stays bound to its original location across scanner, selector and location chips", () => {
@@ -4340,35 +4333,32 @@ test("an uncommitted counter line stays bound to its original location across sc
 });
 
 
-test("Counter expected-balance RPC ACL and RLS verification remain tracked and read-only", () => {
+test("G20 Blind Count ACL QA asserts Counter denial, safe product columns and Owner-only export", () => {
   const sql = read("tests/countflow_counter_expected_balance_rpc_acl.sql");
-  const serviceAcl = read("database/migrations/20261205025406_countflow_counter_expected_balance_service_role_acl_v1.sql");
-  assert.match(sql, /v_public_definer IS TRUE OR v_private_definer IS NOT TRUE/);
-  assert.match(sql, /has_function_privilege\('anon', v_public_oid, 'EXECUTE'\)/);
-  assert.match(sql, /has_function_privilege\('service_role', v_public_oid, 'EXECUTE'\)/);
-  assert.match(sql, /has_schema_privilege\('anon', 'counting_private', 'USAGE'\)/);
+  const migration = read("supabase/migrations/20270101221956_countflow_g20_blind_count_lockdown_v1.sql");
+  assert.match(sql, /has_function_privilege\('authenticated', v_public_oid, 'EXECUTE'\)/);
+  assert.match(sql, /has_function_privilege\('authenticated', v_private_oid, 'EXECUTE'\)/);
+  assert.match(sql, /has_column_privilege\('authenticated', 'public\.count_products', 'expected_qty', 'SELECT'\)/);
+  assert.match(sql, /has_column_privilege\('authenticated', 'public\.count_products', 'id', 'SELECT'\)/);
   assert.match(sql, /count_expected_read/);
-  assert.match(serviceAcl, /REVOKE ALL ON FUNCTION public\.count_get_counter_expected_balance[\s\S]*FROM service_role/);
+  assert.match(migration, /REVOKE SELECT ON TABLE public\.count_products FROM authenticated/);
+  assert.match(migration, /GRANT SELECT \([\s\S]*?units[\s\S]*?\) ON TABLE public\.count_products TO authenticated/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION counting_private\.count_owner_export_project_catalog_page_impl/);
+  assert.match(migration, /GRANT EXECUTE ON FUNCTION public\.count_owner_export_project_catalog_page/);
   assert.doesNotMatch(sql, /\b(INSERT|UPDATE|DELETE|TRUNCATE)\s+INTO?\b/i);
 });
 
-
-test("expected balance is removed immediately when session or account membership is disabled", () => {
+test("Counter expected-value panel is permanently hidden, including after session refresh or resume", () => {
   const source = read("countflow.html");
-  assert.ok(source.includes("function clearCounterExpectedBalance()"));
+  assert.match(source, /id="expectedPanel" class="counter-expected hidden"/);
+  assert.match(source, /function clearCounterExpectedBalance\(\)/);
+  assert.doesNotMatch(source, /expectedPanel['"]?\)?\.classList\.remove\(['"]hidden/);
+  assert.doesNotMatch(source, /count_get_counter_expected_balance|confirmCounterDiscrepancy/);
   const touchStart = source.indexOf("async function touchPresence(state)");
   const touchEnd = source.indexOf("function showApp()", touchStart);
   const presence = source.slice(touchStart, touchEnd);
-  assert.match(presence, /if\(!navigator\.onLine\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
-  assert.match(presence, /if\(!memberState\|\|memberState\.status!=='active'\)\{[\s\S]*?clearCounterExpectedBalance\(\)/);
-  assert.match(presence, /if\(!presence\?\.ok\)[\s\S]*?صلاحية العد تعتمد على حالة الحساب/);
-  const broadcastStart = source.indexOf("function handleMemberBroadcast(msg)");
-  const broadcastEnd = source.indexOf("let memberChannel=", broadcastStart);
-  const broadcast = source.slice(broadcastStart, broadcastEnd);
-  assert.match(broadcast,/row\.status!=='active'\)\{clearCounterExpectedBalance\(\)/);
-  assert.doesNotMatch(broadcast,/deviceReady|pending|revoked|count_devices/);
+  assert.match(presence, /clearCounterExpectedBalance\(\)/);
 });
-
 
 test("Counter current-session My Log uses grouped member aggregates; legacy aggregate RPCs are history-only", () => {
   const source=read("countflow.html");
