@@ -3663,8 +3663,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
-    await expect(page.locator("#todayView")).toBeVisible();
+    await expectCounterToday(page);
     const plannedCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await expect(plannedCard).toContainText("مُسندة وجاهزة للعد");
     await expect(plannedCard).toContainText("تم إسناد العملية إليك");
@@ -3703,7 +3702,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");
     await page.locator("#loginBtn").click();
-    await expectCounterLoggedIn(page);
+    await expectCounterToday(page);
     const futureCard = page.locator('#todaySections [data-session-id="qa-counter-session-upcoming"]');
     const overdueCard = page.locator('#todaySections [data-session-id="qa-counter-session-overdue"]');
     await expect(futureCard).toBeVisible();
@@ -3905,7 +3904,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(approvedState.directDeviceWrites).toHaveLength(0);
   });
 
-  test("Today shows every assigned operation separately and opens only the selected active operation", async ({ page }) => {
+  test("Today shows every assigned operation separately and opens the selected active or planned operation", async ({ page }) => {
     await installMockCounterSession(page);
     await page.addInitScript(() => {
       const tables = (window as any).__countflowMockTables;
@@ -3932,12 +3931,13 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator('#todaySections [data-today-section="ongoing"] [data-session-id]')).toHaveCount(1);
     const futureCard = page.locator('#todaySections [data-today-section="upcoming"] [data-session-id="qa-tomorrow-planned"]');
     await expect(futureCard).toContainText("QA Tomorrow Assigned Operation");
-    await expect(futureCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(futureCard).toContainText("تم إسناد العملية إليك");
+    await expect(futureCard.locator("button[data-open-session]")).toBeEnabled();
     await expect(page.locator('#todaySections [data-today-section="upcoming"] [data-session-id]')).toHaveCount(1);
     const todayCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await expect(todayCard).toContainText("QA Active Today");
-    await expect(page.locator('#todaySections [data-session-id="qa-today-planned"]')).toContainText("المشرف لم يبدأ العملية بعد");
-    await expect(page.locator('#todaySections [data-session-id="qa-today-planned"] button[data-open-session]')).toBeDisabled();
+    await expect(page.locator('#todaySections [data-session-id="qa-today-planned"]')).toContainText("تم إسناد العملية إليك");
+    await expect(page.locator('#todaySections [data-session-id="qa-today-planned"] button[data-open-session]')).toBeEnabled();
     await expect(page.locator('#todaySections [data-session-id="qa-ongoing-active"]')).toContainText("QA Ongoing Previous Day");
     await expect(page.locator("#counterWorkbench")).toBeHidden();
     await todayCard.locator("button[data-open-session]").click();
