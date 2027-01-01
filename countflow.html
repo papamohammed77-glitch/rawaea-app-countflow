@@ -1410,7 +1410,7 @@ async function chooseCounterSite(siteId,{silent=false}={}){
 async function cacheCounterLocations(scope){
  const previous=await counterStateGet().catch(()=>null);
  await counterStatePut({...previous,location_cache:{project_id:project.id,session_id:session.id,member_id:member.id,device_id:deviceId,
-  all_locations:false,assigned_location:counterAssignedLocation?JSON.parse(JSON.stringify(counterAssignedLocation)):null,
+  all_locations:scope?.all_locations===true,assigned_location:counterAssignedLocation?JSON.parse(JSON.stringify(counterAssignedLocation)):null,
   locations:JSON.parse(JSON.stringify(locations)),allLocations:JSON.parse(JSON.stringify(allLocations)),
   selected_site_id:selectedCounterSiteId||null,selected_location_id:$('location')?.value||null,cached_at:new Date().toISOString()}});
 }
@@ -1420,12 +1420,16 @@ function restoreCachedCounterLocations(cache){
  locations=cache.locations.filter(row=>row&&typeof row.id==='string');
  allLocations=cache.allLocations.filter(row=>row&&typeof row.id==='string');
  const cachedRoot=cache.assigned_location;
- counterAssignedLocation=cachedRoot&&['store','warehouse'].includes(String(cachedRoot.location_type||'').toLowerCase())
-  &&locations.some(row=>row.id===cachedRoot.id)?cachedRoot:null;
- counterLocationScopeReady=counterHasSelectableInternalLocation();
+ const operationBranchFallback=cache.all_locations===true
+  &&cachedRoot?.id===session?.branch_location_id
+  &&String(cachedRoot?.location_type||'').toLowerCase()==='branch';
+ counterAssignedLocation=(cachedRoot&&['store','warehouse'].includes(String(cachedRoot.location_type||'').toLowerCase())
+  &&locations.some(row=>row.id===cachedRoot.id)||operationBranchFallback)?cachedRoot:null;
+ counterLocationScopeReady=counterHasSelectableInternalLocation()||operationBranchFallback;
  renderCounterAssignedLocation();
- $('assignmentHint').textContent='تعذر الاتصال؛ استُعيد موقع الإسناد وشجرته من آخر تحقق ناجح على هذا الجهاز. سيظل اعتماد القيود خاضعاً لتحقق الخادم عند المزامنة.';
- if(counterLocationScopeReady)setCounterFlowGuidance(null);
+ $('assignmentHint').textContent='تعذر الاتصال؛ استُعيد نطاق العملية المتحقق منه سابقاً. سيظل اعتماد القيود خاضعاً لتحقق الخادم عند المزامنة.';
+ if(operationBranchFallback)setCounterFlowGuidance('fallback','لا يوجد موقع داخلي مسند — اختر فرع العملية ثم امسح باركود الرف.','نطاقك محفوظ داخل فرع العملية، ويمكنك مسح باركود رف غير مسجل مؤقتاً.');
+ else if(counterLocationScopeReady)setCounterFlowGuidance(null);
  else setCounterFlowGuidance('empty-locations','لا يوجد موقع داخلي مسند صالح أو لا توجد رفوف قابلة للجرد.','اتصل بالشبكة واطلب من المشرف أو المدير مراجعة إسناد المتجر أو المستودع.');
  renderCounterSites(cache.selected_site_id||null,cache.selected_location_id||null);updateCounterScanSequenceUI();renderLocationNavigation();return counterLocationScopeReady;
 }
@@ -1447,21 +1451,30 @@ async function loadLocations(){
   $('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
  const locationIds=[...new Set((scope?.location_ids||[]).filter(Boolean).map(String))];
- if(scope?.has_assignments!==true||scope.all_locations===true||locationIds.length!==1){
+ // A NULL assignment.location_id explicitly means operation-wide scope in the RPC.
+ // Accept only the exact geographic branch root of this session as a Counter fallback;
+ // every saved entry is still checked against that branch and assignment by RLS/triggers.
+ const operationBranchFallback=scope?.has_assignments===true
+  &&scope.all_locations===true&&locationIds.length===0
+  &&!session.site_location_id&&!!session.branch_location_id;
+ if(scope?.has_assignments!==true||(!operationBranchFallback&&(scope.all_locations===true||locationIds.length!==1))){
   $('assignmentHint').textContent='يلزم إسناد متجر أو مستودع واحد إلى حسابك في هذه العملية.';
-  setCounterFlowGuidance('unassigned','لم يتم إسناد موقع داخلي واحد لك.','اطلب من المشرف أو المدير تعيين متجر أو مستودع. لا يُسمح بالعد على كل مواقع العملية.');
+  setCounterFlowGuidance('unassigned','لم يتم إسناد موقع داخلي واحد لك.','لم يصل نطاق عملية قابل للاستخدام؛ اطلب من المشرف أو المدير مراجعة الإسناد.');
   $('saveBtn').disabled=true;renderLocationNavigation();updateCounterScanSequenceUI();return false;
  }
+ const assignedRootId=operationBranchFallback?session.branch_location_id:locationIds[0];
  const {data:root,error:rootError}=await sb.from('count_locations')
   .select('id,name,code,location_type,parent_id,sort_order')
-  .eq('project_id',project.id).eq('id',locationIds[0]).maybeSingle();
+  .eq('project_id',project.id).eq('id',assignedRootId).maybeSingle();
  if(rootError||!root){
   console.warn('Counter assigned root load failed',rootError||'ASSIGNED_ROOT_NOT_FOUND');
-  setCounterFlowGuidance('error','تعذر تحميل موقع الإسناد.','الإسناد لا يعرض متجره أو مستودعه ضمن صلاحياتك؛ اطلب من المشرف مراجعة الموقع.');
+  setCounterFlowGuidance('error','تعذر تحميل موقع الإسناد.','الإسناد لا يعرض جذر العملية ضمن صلاحياتك؛ اطلب من المشرف مراجعة الموقع.');
   $('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
- if(!['store','warehouse'].includes(String(root.location_type||'').toLowerCase())){
-  setCounterFlowGuidance('error','نوع موقع الإسناد غير صالح.','يجب أن يكون الموقع المسند متجرًا أو مستودعًا؛ لا تستخدم الفرع الجغرافي أو رفًا مفردًا كجذر للإسناد.');
+ if(operationBranchFallback
+   ?(root.id!==session.branch_location_id||String(root.location_type||'').toLowerCase()!=='branch')
+   :!['store','warehouse'].includes(String(root.location_type||'').toLowerCase())){
+  setCounterFlowGuidance('error','نوع موقع الإسناد غير صالح.','يجب أن يكون الجذر متجرًا أو مستودعًا مسندًا، أو فرع العملية المحدد صراحةً عند نطاق all_locations.');
   $('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
  counterAssignedLocation=root;
@@ -1518,19 +1531,27 @@ async function loadLocations(){
  locations=[...byId.values()].filter(row=>assignedLocationIds.has(row.id));
  allLocations=[...byId.values()];
  renderCounterAssignedLocation();
- $('assignmentHint').textContent='موقع الإسناد ثابت: '+(root.name||root.code||'متجر/مستودع')+'؛ يمكنك اختيار الرف أو الخانة داخل هذا الموقع فقط.';
+ $('assignmentHint').textContent=operationBranchFallback
+  ?'لا يوجد موقع داخلي مسند؛ يمكنك اختيار فرع العملية ثم تسجيل باركود الرف داخل نطاقها.'
+  :'موقع الإسناد ثابت: '+(root.name||root.code||'متجر/مستودع')+'؛ يمكنك اختيار الرف أو الخانة داخل هذا الموقع فقط.';
  const saved=productLocationId||$('location').value;
  renderCounterSites(null,saved||null);
  if(saved&&!locations.some(row=>row.id===saved)){$('location').value='';$('locationScanState').textContent='الرف المحفوظ لم يعد ضمن موقع إسنادك؛ اختر رفًا داخل الموقع المسند.'}
  else if(saved&&counterIsDescendantOf(saved,$('counterSite').value)){$('location').value=saved;activeCounterShelfId=saved}
  const selectableLocations=locations.filter(row=>!counterIsSiteLocation(row)
   &&!(allLocations||[]).some(child=>child.parent_id===row.id));
- if(!selectableLocations.length){
+ if(!selectableLocations.length&&!operationBranchFallback){
   setCounterFlowGuidance('empty-locations','لا توجد مواقع داخلية قابلة للجرد تحت موقعك.','اطلب من المشرف أو المدير إضافة مواقع داخلية (رفوف أو خانات) تحت المتجر أو المستودع المسند.');
   $('saveBtn').disabled=true;renderLocationNavigation();updateCounterScanSequenceUI();return false;
  }
  counterLocationScopeReady=true;
- setCounterFlowGuidance(null);updateCounterScanSequenceUI();renderLocationNavigation();
+ if(operationBranchFallback){
+  const hasSelectable=selectableLocations.length>0;
+  setCounterFlowGuidance('fallback','لا يوجد موقع داخلي مسند — اختر فرع العملية ثم امسح باركود الرف.',hasSelectable
+   ?'العد سيظل داخل نطاق الفرع المحدد. اختر رفاً مسجلاً أو امسح باركوده.'
+   :'الفرع محدد من العملية ولا توجد رفوف مسجلة تحته حالياً؛ امسح/اكتب باركود الرف ثم الصنف.');
+ }else setCounterFlowGuidance(null);
+ updateCounterScanSequenceUI();renderLocationNavigation();
  counterLocationCacheWritePromise=cacheCounterLocations(scope).catch(error=>console.warn('Counter location cache update failed',error));
  return true;
 }

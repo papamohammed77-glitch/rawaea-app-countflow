@@ -2954,7 +2954,7 @@ async function installMockNoMembershipApp(page: Page, membershipMode: "none" | "
   }, { membershipMode, accountRoleAccess, accountStatus, accountStatusLookupError });
 }
 
-async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" | "empty-internal" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active", accountStatus: "active" | "paused" = "active") {
+async function installMockCounterSession(page: Page, seedEntries = 0, membershipMode: "active" | "none" = "active", assignmentMode: "assigned" | "none" | "hierarchical" | "empty-internal" | "operation-wide-fallback" = "assigned", projectVisibility: "visible" | "hidden" = "visible", sessionStatus: "active" | "planned" = "active", deviceStatus: "active" | "pending" | "revoked" = "active", accountStatus: "active" | "paused" = "active") {
   await page.route("**/supabase-js@2", route => route.fulfill({
     status: 200,
     contentType: "application/javascript",
@@ -2997,7 +2997,7 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
     contentType: "application/javascript",
     body: `window.Swal={fire:function(options){return new Promise(function(resolve){var container=document.createElement("div");container.className="swal2-container swal2-center swal2-backdrop-show";container.style.cssText="position:fixed;inset:0;display:grid;place-items:center;z-index:1300;pointer-events:auto;visibility:visible;opacity:1";var popup=document.createElement("div");popup.className="swal2-popup swal2-modal swal2-show";popup.style.cssText="display:flex;visibility:visible;opacity:1";var title=document.createElement("h2");title.className="swal2-title";title.textContent=options.title||"";var body=document.createElement("div");body.className="swal2-html-container";body.textContent=options.text||"";var cancel=document.createElement("button");cancel.className="swal2-cancel";cancel.textContent=options.cancelButtonText||"Cancel";var confirm=document.createElement("button");confirm.className="swal2-confirm";confirm.textContent=options.confirmButtonText||"Confirm";function close(isConfirmed){container.remove();resolve({isConfirmed:isConfirmed,isDismissed:!isConfirmed});}cancel.addEventListener("click",function(){close(false);});confirm.addEventListener("click",function(){close(true);});popup.append(title,body,cancel,confirm);container.appendChild(popup);document.body.appendChild(container);});}};`,
   }));
-  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical" | "empty-internal"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked"; accountStatus: "active" | "paused" }) => {
+  await page.addInitScript((options: { seedEntries: number; membershipMode: "active" | "none"; assignmentMode: "assigned" | "none" | "hierarchical" | "empty-internal" | "operation-wide-fallback"; projectVisibility: "visible" | "hidden"; sessionStatus: "active" | "planned"; deviceStatus: "active" | "pending" | "revoked"; accountStatus: "active" | "paused" }) => {
     const seedEntries = options.seedEntries;
     const accountStatus = options.accountStatus;
     const membershipMode = options.membershipMode;
@@ -3089,6 +3089,13 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
       tables.count_locations=[site];
       tables.count_assignments=[{id:"qa-counter-assignment-empty",project_id:project.id,session_id:session.id,member_id:member.id,location_id:site.id,status:"assigned"}];
       assignmentScope={has_assignments:true,all_locations:false,location_ids:[site.id]};
+    }else if(assignmentMode==="operation-wide-fallback"){
+      const operationBranch={...site,id:"qa-counter-operation-branch",name:"QA Operation Branch",code:"QA_OPERATION_BRANCH",location_type:"branch"};
+      session.site_location_id=null;
+      session.branch_location_id=operationBranch.id;
+      tables.count_locations=[operationBranch];
+      tables.count_assignments=[{id:"qa-counter-assignment-operation-wide",project_id:project.id,session_id:session.id,member_id:member.id,location_id:null,status:"assigned"}];
+      assignmentScope={has_assignments:true,all_locations:true,location_ids:[]};
     }
     const calls: any[] = [];
     const queryCalls: any[] = [];
@@ -3774,6 +3781,55 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
     const enabledTransitions=await page.evaluate(()=>(window as any).__g19c2aSaveEnabledTransitions as number[]);
     expect(enabledTransitions).toEqual([]);
+  });
+
+  test("G20-A: operation-wide assigned Counter can select the session branch, scan an unregistered shelf, and save one count", async ({ page }) => {
+    await installMockCounterSession(page,0,"operation-wide-fallback");
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+
+    const operation=page.locator('#todaySections [data-session-id="qa-counter-session"]');
+    await expect(operation).toBeVisible();
+    await operation.locator("button[data-open-session]").click();
+    await expect(page.locator("#tab-count")).toBeVisible();
+    await expect(page.locator("#counterFlowGuidance")).toContainText("لا يوجد موقع داخلي مسند");
+    await expect(page.locator("#branchBarcodeInput")).toBeEnabled();
+    await expect(page.locator("#saveBtn")).toBeEnabled();
+
+    await page.locator("#branchBarcodeInput").fill("QA_OPERATION_BRANCH");
+    await page.locator("#branchBarcodeInput").press("Enter");
+    await expect(page.locator("#counterSite")).toHaveValue("qa-counter-operation-branch");
+    await expect(page.locator("#shelfBarcodeInput")).toBeEnabled();
+    await expect(page.locator("#itemBarcodeInput")).toBeDisabled();
+
+    await page.locator("#shelfBarcodeInput").fill("QA_G20A_RAW_SHELF");
+    await page.locator("#shelfBarcodeInput").press("Enter");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
+
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await page.locator("#quantity").fill("1");
+    await expect(page.locator("#saveBtn")).toBeEnabled();
+    await page.locator("#saveBtn").click();
+
+    await expect.poll(()=>page.evaluate(()=>(
+      (window as any).__countflowMockTables.count_entries||[]
+    ).filter((row:any)=>row.entry_kind==="count"&&row.product_id==="qa-counter-product"&&Number(row.quantity)===1).length)).toBe(1);
+    const saved=await page.evaluate(()=>(
+      (window as any).__countflowMockTables.count_entries||[]
+    ).find((row:any)=>row.entry_kind==="count"&&row.product_id==="qa-counter-product"&&Number(row.quantity)===1));
+    expect(saved).toMatchObject({
+      product_id:"qa-counter-product",location_id:null,branch_location_id:"qa-counter-operation-branch",
+      raw_shelf_barcode:"QA_G20A_RAW_SHELF",quantity:1,unit:"pcs"
+    });
+
+    await page.locator('#counterBottomNav button[data-tab="history"]').click();
+    await expect(page.locator("#tab-history")).toBeVisible();
+    await expect(page.locator("#myLogCards")).toContainText("QA Test Item");
   });
 
   test("G19C-2A integrated Counter flow: planned assigned workbench + active count → My Log → Completed", async ({ page }) => {

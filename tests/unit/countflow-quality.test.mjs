@@ -4616,7 +4616,11 @@ test("G19C-2A Counter requires one assigned store/warehouse root and only expose
  const counter=read("countflow.html");
  assert.ok(counter.includes("counterAssignedLocationHeader"));
  assert.match(counter,/counterAssignedLocation\.location_type\|\|''\)\.toLowerCase\(\)\)\s*\n\s*\&\&\(locations/);
- assert.match(counter,/scope\.all_locations===true\|\|locationIds\.length!==1/);
+ assert.match(counter,/scope\.all_locations===true&&locationIds.length===0/);
+ assert.match(counter,/!session\.site_location_id&&!!session\.branch_location_id/);
+ assert.match(counter,/const assignedRootId=operationBranchFallback\?session\.branch_location_id:locationIds\[0\]/);
+ assert.match(counter,/root\.id!==session\.branch_location_id/);
+ assert.match(counter,/!selectableLocations.length&&!operationBranchFallback/);
  assert.match(counter,/\['store','warehouse'\]\.includes\(String\(root\.location_type/);
  assert.match(counter,/\.in\('parent_id',descendantFrontier/);
  assert.match(counter,/locations=\[\.\.\.byId\.values\(\)\]\.filter\(row=>assignedLocationIds\.has\(row\.id\)\)/);
@@ -7342,3 +7346,14 @@ test("G20 M9 server resolver links unknown products only after the requested Adm
   assert.match(qa,/v_base_qty IS DISTINCT FROM 84/);
 });
 
+
+test("G20-A operation-wide fallback unlocks only the operation branch and preserves cached scope", () => {
+  const counter=read("countflow.html");
+  assert.match(counter,/cache\.all_locations===true/);
+  assert.match(counter,/cachedRoot\?\.id===session\?\.branch_location_id/);
+  assert.match(counter,/const operationBranchFallback=scope\?\.has_assignments===true[\s\S]{0,180}scope\.all_locations===true/);
+  assert.match(counter,/locationIds\.length===0[\s\S]{0,90}!session\.site_location_id&&!!session\.branch_location_id/);
+  assert.match(counter,/location_type\|\|''\)\.toLowerCase\(\)!=='branch'/);
+  assert.match(counter,/لا يوجد موقع داخلي مسند — اختر فرع العملية ثم امسح باركود الرف/);
+  assert.match(counter,/counterLocationScopeReady=counterHasSelectableInternalLocation\(\)\|\|operationBranchFallback/);
+});
