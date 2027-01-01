@@ -8220,9 +8220,9 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await page.locator("#quantity").fill("48");
     await page.locator("#saveBtn").click();
     const firstAutoActiveUpdatedAt=await page.evaluate(()=> (window as any).__countflowMockTables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry")?.updated_at);
-    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_002");
     await page.locator("#itemBarcodeInput").press("Enter");
-    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item 2");
     await page.locator("#quantity").fill("12");
     await page.locator("#saveBtn").click();
     await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(2);
@@ -8257,25 +8257,27 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
 
 
 test("G19C-2A-FIX completed and cancelled operations stay blocked in Counter", async ({ page }) => {
-  await installMockCounterSession(page);
+  await installMockCounterSession(page,0,"active","assigned","visible","planned");
   await page.goto("/countflow.html");
   await page.locator("#email").fill("qa.counter@example.invalid");
   await page.locator("#password").fill("qa-counter-password");
   await page.locator("#loginBtn").click();
   await expectCounterToday(page);
+  const plannedButton=page.locator('#todaySections button[data-open-session="qa-counter-session"]');
+  await expect(plannedButton).toBeEnabled();
   const before=await page.evaluate(()=>({
     locationReads:(window as any).__countflowMockQueryCalls.filter((query:any)=>query.table==="count_locations").length
   }));
   await page.evaluate(()=>{
-    (window as any).eval(`assignedSessions.push(
-      {id:"qa-terminal-completed",name:"QA Completed Operation",status:"completed"},
-      {id:"qa-terminal-cancelled",name:"QA Cancelled Operation",status:"cancelled"}
-    );`);
+    (window as any).__countflowMockTables.count_sessions[0].status="completed";
   });
-  await page.evaluate(async()=>{await (window as any).openAssignedSession("qa-terminal-completed")});
+  await plannedButton.click();
   await expect(page.locator("#toast")).toHaveText("العملية مكتملة.");
   await expect(page.locator("#counterWorkbench")).toBeHidden();
-  await page.evaluate(async()=>{await (window as any).openAssignedSession("qa-terminal-cancelled")});
+  await page.evaluate(()=>{
+    (window as any).__countflowMockTables.count_sessions[0].status="cancelled";
+  });
+  await plannedButton.click();
   await expect(page.locator("#toast")).toHaveText("العملية ملغاة.");
   await expect(page.locator("#counterWorkbench")).toBeHidden();
   const after=await page.evaluate(()=>({
