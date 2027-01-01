@@ -116,9 +116,9 @@ BEGIN
       v_status,v_updated,v_updated_after_second;
   END IF;
 
-  -- Explicit Supervisor pause still works; paused-session entries stay paused.
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_supervisor,'role','authenticated')::text,true);
-  PERFORM set_config('request.jwt.claim.sub',v_supervisor::text,true);
+  -- Owner/Admin can still pause the session using the existing exception lifecycle RPC.
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_owner,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claim.sub',v_owner::text,true);
   PERFORM set_config('request.jwt.claim.role','authenticated',true);
   PERFORM public.count_transition_session(v_session,'paused');
 
@@ -135,9 +135,9 @@ BEGIN
     RAISE EXCEPTION 'QA_G19C2AFIX_PAUSED_ENTRY_OR_STATE_FAILED';
   END IF;
 
-  -- Resume with the existing Supervisor lifecycle RPC before deriving the time KPIs.
-  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_supervisor,'role','authenticated')::text,true);
-  PERFORM set_config('request.jwt.claim.sub',v_supervisor::text,true);
+  -- Owner/Admin resumes using the same existing lifecycle RPC.
+  PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_owner,'role','authenticated')::text,true);
+  PERFORM set_config('request.jwt.claim.sub',v_owner::text,true);
   PERFORM set_config('request.jwt.claim.role','authenticated',true);
   PERFORM public.count_transition_session(v_session,'active');
 
