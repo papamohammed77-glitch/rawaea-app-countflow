@@ -1,15 +1,12 @@
-## 0. G19C-2A-FIX — P0–P2 COMPLETE · AUTO-ACTIVE NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P1 PASS · P2 IMPLEMENTED, CI REPAIR IN PROGRESS (2027-01-01)
 
-- **LAST LVE:** Start gate removed; assigned Counter can count in planned/active/paused/review.
-- **MAIN:** P0 commit `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 current commit.
-- **P2 DB:** Migration `20270101004626_countflow_g19c2afix_remove_start_gate` applied to rawaea-staging. RPC and RLS helper allow four open states; `count_entries_insert` policy unchanged.
-- **P2 UI:** Planned Today CTA enabled; location subtree and save gates preserved; queue/scan/unknown/camera allow four states. Completed/cancelled stay blocked.
-- **P2 TESTS:** Unit contracts + planned assigned workbench E2E updated. Full CI pending final P5.
-- **TIME:** `count_entries.counted_at` confirmed timestamptz NOT NULL DEFAULT now(); no derived member work-time KPI yet.
-- **THE LEAP:** Assignment → Counter workbench → first scan has no start-button wait.
-- **NEXT:** P3 trigger auto-activates planned only after first successfully inserted count entry; P4 time KPIs.
-- **OWNER CLICK_OK:** PENDING.
-- **DEFERRED_ITEMS:** Read; unchanged.
+- **LAST LVE:** Counter planned-state gate removed in UI/RPC/RLS helper; assigned planned operation now opens the count workbench.
+- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 implementation `2b1e24a7d352ae32651b571ee2e1452ec4671bd4`.
+- **P2 DB:** migration `20270101004626_countflow_g19c2afix_remove_start_gate` applied; RPC + helper allow planned/active/paused/review; RLS insert policy itself unchanged.
+- **P2 UI:** assigned planned CTA now enabled; scan/save/unknown/camera/queue use the open-state predicate; terminal states rejected.
+- **P2 VALIDATION:** CI #2001/#1242 exposed over-escaped unit-test regex at parse time; unit source assertions repaired in current commit. Browser E2E not yet run.
+- **NEXT:** rerun both CI workflows; then P3 first-entry auto-active and P4 derived per-Counter time KPIs.
+- **OWNER CLICK_OK:** pending. `DEFERRED_ITEMS.md` untouched.
 
 
 ---

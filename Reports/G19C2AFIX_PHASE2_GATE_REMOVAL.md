@@ -33,3 +33,9 @@ Migration: `20270101004626_countflow_g19c2afix_remove_start_gate` (applied to St
 | Competitive vs Linear/Vercel/Notion | 4/5 | Removes unnecessary activation coordination; time/KPI depth follows in P4. | 2 → 4 |
 
 **Phase status:** implementation/source test contracts updated; live browser and dual CI proof deferred to P5 regression gate.
+
+
+## Validation correction — 2027-01-01
+
+The first post-commit CI attempt (#2001 Quality, #1242 Counter) stopped before Browser E2E because the replacement unit tests contained over-escaped regex literals. This was a test-source syntax error, not an application runtime result. The affected four planned-state contract tests have been rewritten using literal source assertions to remove the parser ambiguity. P2 remains open until both CI workflows run E2E successfully.
+

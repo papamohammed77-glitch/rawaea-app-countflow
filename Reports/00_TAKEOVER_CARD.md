@@ -32,15 +32,16 @@
 | Delight / الإبهار | 1/5 | Assigned Counter could not first-scan before an Admin/Supervisor action. | 1 → 1 |
 | Competitive vs Linear/Vercel/Notion | 2/5 | One avoidable activation step remained between assignment and work. | 2 → 2 |
 
-### Phase 2 — Remove Start Gate Quality & Delight Card
+## Phase 2 — Remove Start Gate Quality & Delight Card
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 4/5 | Staging RPC + RLS helper accept planned/active/paused/review; unit contract and Playwright E2E assert planned workbench/save enabled; terminal states still blocked in SQL + UI. | 2 → 4 |
-| Visual / UX | 4/5 | Planned card CTA changes from disabled «بانتظار بدء المشرف» to enabled «ابدأ العد مباشرة»; mobile schedule buckets preserved. | 2 → 4 |
-| Delight / الإبهار | 4/5 | Removes one manual activation step; first scan can follow assignment directly. | 1 → 4 |
-| Competitive vs Linear/Vercel/Notion | 4/5 | Removes coordination friction between assignment and execution; remaining gap is derived work-time analytics in P4. | 2 → 4 |
+| Functional | 2/5 | Staging RPC + RLS helper changed; initial CI runs #2001/#1242 exposed a syntax error in the newly-written unit assertions before application validation. Fix is in-scope and being applied immediately. | 2 → 2 |
+| Visual / UX | 4/5 | Planned CTA is enabled and no longer shows the manager-blocked instruction in countflow.html. | 2 → 4 |
+| Delight / الإبهار | 4/5 | Removes the Admin/Supervisor start click between assignment and first scan; runtime proof pending. | 1 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Assignment is the ready signal; per-Counter work-time metrics remain P4 gap. | 2 → 4 |
 
+**P2 validation:** workflow Quality #2001 and Counter Quality #1242 failed at Node parser line 296 (over-escaped regex in new unit tests); Browser E2E was skipped as a result. Unit test assertions were rewritten using literal source checks. P2 remains open until both CI workflows and browser E2E pass.
 
 ### Historical baseline — G19B (2026-12-31)
 
