@@ -398,6 +398,10 @@ test("G19C1 Counter unknown-item entry supports description-only, unit kind and 
   const counter=read("countflow.html");
   assert.match(counter,/id="unknownItemOpenBtn"[^>]*>إضافة صنف مجهول/);
   for(const id of ["unknownItemDescription","unknownItemQuantity","unknownItemKind","unknownItemUnit","unknownItemBarcode","unknownItemNotes"]) assert.match(counter,new RegExp('id="'+id+'"'));
+  assert.match(counter,/id="unknownItemUnit" type="text" value="وحدة" readonly/);
+  assert.match(counter,/id="unknownCountUnit" value="وحدة" readonly/);
+  assert.match(counter,/الوحدة المطلوبة في الملاحظات/);
+  assert.match(counter,/function counterNormalizeUnknownUnitEvent\(context=\{\}\)/);
   assert.match(counter,/function counterUnknownItemNote\(description,kind,notes\)/);
   assert.match(counter,/function counterParseUnknownItemNote\(note\)/);
   assert.match(counter,/raw_barcode:barcode/);
@@ -5336,42 +5340,46 @@ test("Counter three-field handler saves unknown branch, shelf and item identifie
   assert.doesNotMatch(source,/async function findLocation\(\)/);
 });
 
-test("Counter unknown-entry idempotency rejects changed event context, tolerates resolver links and uses sync-time counted_at", () => {
+test("Counter unknown-entry idempotency accepts either exact legacy or normalized unknown-unit pairs", () => {
   const source=read("countflow.html");
   const start=source.indexOf("function counterUnknownDuplicatePayloadMatches(");
   const end=source.indexOf("async function syncUnknownCountEntryDirectly(",start);
   assert.ok(start>=0&&end>start,"Unknown-event replay validator must remain independently testable");
   const helper=source.slice(start,end);
-  const matches=vm.runInNewContext("(()=>{"+helper+";return counterUnknownDuplicatePayloadMatches})()",{Number,Boolean});
-  const payload={
+  const matches=vm.runInNewContext("(()=>{"+helper+";return counterUnknownDuplicatePayloadMatches})()",{
+    Number,Boolean,COUNTER_UNKNOWN_ITEM_NOTE_PREFIX:"وصف مجهول: "
+  });
+  const legacy={
     project_id:"project-1",session_id:"session-1",member_id:"member-1",client_event_id:"event-1",device_id:"device-1",
     product_id:null,location_id:null,branch_location_id:null,quantity:7,unit:"كرتونة",scan_code:"6221000998877",
     counted_at:"2026-12-15T10:00:00.000Z",note:"عبوة مفتوحة",raw_barcode:"6221000998877",
     raw_shelf_barcode:"SHELF-UNKNOWN",raw_branch_barcode:"BRANCH-UNKNOWN",entry_kind:"count",revision:1,count_round:1,
     correction_action:null,correction_target_quantity:null,supersedes_id:null,recount_task_id:null
   };
-  const existing={id:"entry-1",...payload};
-  assert.equal(matches(existing,payload),true,"An exact same-event replay must be idempotent");
-  assert.equal(matches({
-    ...existing,product_id:"resolved-product",location_id:"resolved-shelf",branch_location_id:"resolved-branch"
-  },payload),true,"Database resolver links may fill IDs without changing the original raw identifiers");
-  assert.equal(matches({...existing,location_id:"wrong-shelf",raw_shelf_barcode:"OTHER-SHELF"},payload),false,"A changed raw shelf context must not be accepted");
-  assert.equal(matches({...existing,branch_location_id:"wrong-branch",raw_branch_barcode:"OTHER-BRANCH"},payload),false,"A changed raw branch context must not be accepted");
-  assert.equal(matches({...existing,member_id:"other-member"},payload),false,"An event key cannot be replayed for a different member");
-  assert.equal(matches({...existing,quantity:8},payload),false,"An event key cannot be replayed with a different quantity");
-  assert.equal(matches({...existing,unit:"قطعة"},payload),false,"An event key cannot be replayed with a different unit");
-  assert.equal(matches({...existing,counted_at:"2026-12-15T10:00:01.000Z"},payload),true,"counted_at is sync time and may differ on a retry; immutable event fields still must match");
-  assert.ok(source.includes("counted_at:new Date().toISOString()"),"Authenticated unknown-entry inserts must use the current sync timestamp");
-  assert.ok(source.includes("five-minute freshness window"),"The source must document why the sync timestamp cannot be replaced with an older offline timestamp");
+  const payload={...legacy,unit:"وحدة",note:"عبوة مفتوحة\\nالوحدة المطلوبة: كرتونة"};
+  const normalized={id:"entry-1",...payload};
+  assert.equal(matches(normalized,payload,legacy),true,"The normalized same-event payload is idempotent");
+  assert.equal(matches({...legacy,id:"legacy-entry"},payload,legacy),true,"The exact pre-migration unit/note pair remains retryable");
+  assert.equal(matches({...normalized,product_id:"resolved-product",location_id:"resolved-shelf",branch_location_id:"resolved-branch"},payload,legacy),true,"Resolver-linked IDs may be filled from original raw identifiers");
+  assert.equal(matches({...normalized,location_id:"wrong-shelf",raw_shelf_barcode:"OTHER-SHELF"},payload,legacy),false,"A changed raw shelf context is rejected");
+  assert.equal(matches({...normalized,branch_location_id:"wrong-branch",raw_branch_barcode:"OTHER-BRANCH"},payload,legacy),false,"A changed raw branch context is rejected");
+  assert.equal(matches({...normalized,member_id:"other-member"},payload,legacy),false,"An event key cannot be replayed by another member");
+  assert.equal(matches({...normalized,quantity:8},payload,legacy),false,"An event key cannot be replayed with another quantity");
+  assert.equal(matches({...normalized,unit:"قطعة"},payload,legacy),false,"A mixed unit/note pair is rejected");
+  assert.equal(matches({...normalized,note:"غير مطابق"},payload,legacy),false,"A changed note is rejected");
+  assert.equal(matches({...normalized,counted_at:"2026-12-15T10:00:01.000Z"},payload,legacy),true,"counted_at is sync time and may differ");
+  assert.ok(source.includes("counted_at:new Date().toISOString()"),"Authenticated unknown-entry inserts use current sync time");
+  assert.ok(source.includes("five-minute freshness window"),"The sync timestamp policy remains documented");
   assert.ok(source.includes("IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD"));
 });
 
-test("Counter direct unknown count queue payload preserves raw identifiers, quantity, unit and idempotency", () => {
+test("Counter direct unknown count queue payload preserves raw identifiers and generic unknown units while registered units remain intact", () => {
   const source=read("countflow.html");
   const start=source.indexOf("function buildCounterUnknownCountQueueEvent(");
   const end=source.indexOf("function renderUnknownCountProductDraft(",start);
-  assert.ok(start>=0&&end>start,"Direct unknown count event builder must remain independently testable");
-  const helper=source.slice(start,end);
+  const helperStart=source.indexOf("const COUNTER_UNKNOWN_ITEM_NOTE_PREFIX=");
+  assert.ok(start>=0&&end>start&&helperStart>=0,"Direct unknown event and unit normalizer must remain independently testable");
+  const helper=source.slice(helperStart,end);
   const build=vm.runInNewContext("(()=>{"+helper+";return buildCounterUnknownCountQueueEvent})()",{
     id:()=>"event-unknown-1",session:{id:"session-1"},project:{id:"project-1"},member:{id:"member-1"},deviceId:"device-1",Date,String,Number
   });
@@ -5389,13 +5397,22 @@ test("Counter direct unknown count queue payload preserves raw identifiers, quan
   assert.equal(event.product_id,null);
   assert.equal(event.location_id,null);
   assert.equal(event.quantity,7);
-  assert.equal(event.unit,"كرتونة");
+  assert.equal(event.unit,"وحدة");
+  assert.equal(event.note,"عبوة مفتوحة\\nالوحدة المطلوبة: كرتونة");
   assert.equal(event.scan_code,"6221000998877");
   assert.equal(event.raw_barcode,"6221000998877");
   assert.equal(event.raw_shelf_barcode,"QA_SHELF_UNKNOWN");
   assert.equal(event.raw_branch_barcode,"QA_BRANCH_UNKNOWN");
-  assert.equal(event.note,"عبوة مفتوحة");
   assert.ok(event.created_at);
+
+  const known=build({product_id:"known-product",quantity:2,unit:"كرتونة",note:"معلومة"});
+  assert.equal(known.unit,"كرتونة","Known products retain the Admin-registered unit");
+  assert.equal(known.note,"معلومة");
+
+  const descriptionOnly=build({product_id:null,quantity:3,unit:"قطعة",note:"وصف مجهول: عبوة\\nنوع العد: piece\\nملاحظات العداد:\\n"});
+  assert.equal(descriptionOnly.unit,"وحدة");
+  assert.match(descriptionOnly.note,/الوحدة المطلوبة: قطعة/);
+
   const marker=build({product_id:null,quantity:0,unit:"وحدة",scan_code:"QA_BRANCH_UNKNOWN",raw_branch_barcode:"QA_BRANCH_UNKNOWN"});
   assert.equal(marker.quantity,0);
   assert.equal(marker.raw_branch_barcode,"QA_BRANCH_UNKNOWN");
@@ -7309,3 +7326,19 @@ test("G19C-2A-FIX My Log correction controls use the same four open session stat
   assert.ok(migration.includes("SESSION_COMPLETED"));
   assert.ok(migration.includes("SESSION_CANCELLED"));
 });
+
+test("G20 M9 server resolver links unknown products only after the requested Admin unit is registered", () => {
+  const directGuard=read("supabase/migrations/20270101224421_countflow_g20_unknown_unit_direct_guard_v1.sql");
+  const resolver=read("supabase/migrations/20270101225059_countflow_g20_unknown_unit_registered_resolver_v1.sql");
+  const qa=read("tests/QA_G20_unknown_unit_registered_relink_rollback.sql");
+  assert.match(directGuard,/NEW\.unit := 'وحدة'/);
+  assert.match(directGuard,/الوحدة المطلوبة:/);
+  assert.match(resolver,/v_entry\.unit='وحدة'/);
+  assert.match(resolver,/unit_factor_to_base\(v_product_id,v_requested_unit\) IS NOT NULL/);
+  assert.match(resolver,/v_requested_unit<>'وحدة'/);
+  assert.match(resolver,/SET product_id=v_product_id,unit=v_link_unit/);
+  assert.match(resolver,/v_link_unit := NULL/);
+  assert.match(qa,/UPDATE public\.count_products\s+SET units=/);
+  assert.match(qa,/v_base_qty IS DISTINCT FROM 84/);
+});
+
