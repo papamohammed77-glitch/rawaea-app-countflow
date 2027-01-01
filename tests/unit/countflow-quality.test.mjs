@@ -303,6 +303,8 @@ test("Counter count-entry flow allows planned, active, paused and review while t
   const counter=read("countflow.html");
   assert.ok(counter.includes("const COUNTER_OPEN_SESSION_STATES=new Set(['planned','active','paused','review'])"));
   assert.ok(counter.includes("function counterSessionAllowsCounting(status)"));
+  assert.ok(counter.includes("const retryable=failed.filter(x=>x.entry_kind!=='legacy_unknown_capture'&&currentSessionId&&x.session_id===currentSessionId&&counterSessionAllowsCounting(session?.status))"));
+  assert.ok(counter.includes("counterCanHoldScreenLock"));
   assert.ok(!counter.includes("const beforeStart=session?.status==='planned'"));
   assert.ok(!counter.includes("المشرف لم يبدأ العملية بعد"));
   const resolverStart=counter.indexOf("async function resolveBarcode(");
