@@ -7266,3 +7266,16 @@ test("G19C-2A-FIX planned Counter can read/return assigned count rows only insid
   assert.ok(migration.includes("is_location_descendant_or_self(p_location_id,a.location_id"));
   assert.ok(!/USING\s*\(\s*true\s*\)/i.test(migration));
 });
+
+
+test("G19C-2A-FIX terminal sessions are not countable or openable", () => {
+  const counter=read("countflow.html");
+  assert.match(counter,/function counterSessionAllowsCounting\(status\)\{return COUNTER_OPEN_SESSION_STATES\.has\(String\(status\|\|''\)\)\}/);
+  assert.match(counter,/function counterSessionIsTerminal\(status\)\{return status==='completed'\|\|status==='cancelled'\}/);
+  const start=counter.indexOf("async function openAssignedSession(sessionId)");
+  const end=counter.indexOf("\nasync function returnToToday",start);
+  assert.ok(start>=0&&end>start);
+  assert.match(counter.slice(start,end),/counterSessionIsTerminal\(item\.status\)/);
+  assert.match(counter,/SESSION_COMPLETED/);
+  assert.match(counter,/SESSION_CANCELLED/);
+});

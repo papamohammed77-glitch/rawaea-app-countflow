@@ -8240,11 +8240,11 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await expect(page.locator("#counterSessionLabel")).toHaveText("متوقف");
     await page.locator("#resumeCounterBtn").click();
     await expect(page.locator("#counterSessionLabel")).toHaveText("جاهز");
-    await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(1);
+    await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(2);
     const proof=await page.evaluate(()=>{
       const tables=(window as any).__countflowMockTables;
       const target=tables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry");
-      return {status:target.status,started_at:target.started_at,updated_at:target.updated_at,entry:tables.count_entries[0],transitions:(window as any).__countflowAutoActiveTransitions||[]};
+      return {status:target.status,started_at:target.started_at,updated_at:target.updated_at,entry:tables.count_entries.find((row:any)=>Number(row.quantity)===48),entries:tables.count_entries,transitions:(window as any).__countflowAutoActiveTransitions||[]};
     });
     expect(proof.status).toBe("active");
     expect(proof.started_at).toBeTruthy();
@@ -8254,6 +8254,35 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     expect(proof.entry.quantity).toBe(48);
     expect(proof.transitions).toHaveLength(1);
   });
+
+
+test("G19C-2A-FIX completed and cancelled operations stay blocked in Counter", async ({ page }) => {
+  await installMockCounterSession(page);
+  await page.goto("/countflow.html");
+  await page.locator("#email").fill("qa.counter@example.invalid");
+  await page.locator("#password").fill("qa-counter-password");
+  await page.locator("#loginBtn").click();
+  await expectCounterToday(page);
+  const before=await page.evaluate(()=>({
+    locationReads:(window as any).__countflowMockQueryCalls.filter((query:any)=>query.table==="count_locations").length
+  }));
+  await page.evaluate(()=>{
+    (window as any).eval(`assignedSessions.push(
+      {id:"qa-terminal-completed",name:"QA Completed Operation",status:"completed"},
+      {id:"qa-terminal-cancelled",name:"QA Cancelled Operation",status:"cancelled"}
+    );`);
+  });
+  await page.evaluate(async()=>{await (window as any).openAssignedSession("qa-terminal-completed")});
+  await expect(page.locator("#toast")).toHaveText("العملية مكتملة.");
+  await expect(page.locator("#counterWorkbench")).toBeHidden();
+  await page.evaluate(async()=>{await (window as any).openAssignedSession("qa-terminal-cancelled")});
+  await expect(page.locator("#toast")).toHaveText("العملية ملغاة.");
+  await expect(page.locator("#counterWorkbench")).toBeHidden();
+  const after=await page.evaluate(()=>({
+    locationReads:(window as any).__countflowMockQueryCalls.filter((query:any)=>query.table==="count_locations").length
+  }));
+  expect(after.locationReads).toBe(before.locationReads);
+});
 
 test("G19C-2A-FIX Owner KPI surface renders derived per-Counter work-time metrics", async ({ page }) => {
   await installMockOwnerImportSession(page, true);
