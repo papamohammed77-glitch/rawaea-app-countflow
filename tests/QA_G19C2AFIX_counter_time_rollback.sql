@@ -3,6 +3,9 @@
 BEGIN;
 
 SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims',jsonb_build_object('sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','role','authenticated')::text,true);
+SELECT set_config('request.jwt.claim.sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',true);
+SELECT set_config('request.jwt.claim.role','authenticated',true);
 INSERT INTO public.count_locations(id,project_id,parent_id,location_type,code,name,sort_order)
 VALUES
  ('f19c2af1-0000-4000-8000-000000000001','5086b36c-ee5d-44ae-83e0-50b76c26029a','65457b2a-a5d5-4c41-90fa-358c21aaf2c1','store','QA_G19C2AFIX_STORE','QA G19C2A FIX Store',92001),
