@@ -5356,7 +5356,7 @@ test("Counter unknown-entry idempotency accepts either exact legacy or normalize
     raw_shelf_barcode:"SHELF-UNKNOWN",raw_branch_barcode:"BRANCH-UNKNOWN",entry_kind:"count",revision:1,count_round:1,
     correction_action:null,correction_target_quantity:null,supersedes_id:null,recount_task_id:null
   };
-  const payload={...legacy,unit:"وحدة",note:"عبوة مفتوحة\\nالوحدة المطلوبة: كرتونة"};
+  const payload={...legacy,unit:"وحدة",note:["عبوة مفتوحة","الوحدة المطلوبة: كرتونة"].join(String.fromCharCode(10))};
   const normalized={id:"entry-1",...payload};
   assert.equal(matches(normalized,payload,legacy),true,"The normalized same-event payload is idempotent");
   assert.equal(matches({...legacy,id:"legacy-entry"},payload,legacy),true,"The exact pre-migration unit/note pair remains retryable");
@@ -5398,7 +5398,7 @@ test("Counter direct unknown count queue payload preserves raw identifiers and g
   assert.equal(event.location_id,null);
   assert.equal(event.quantity,7);
   assert.equal(event.unit,"وحدة");
-  assert.equal(event.note,"عبوة مفتوحة\\nالوحدة المطلوبة: كرتونة");
+  assert.deepEqual(event.note.split(String.fromCharCode(10)),["عبوة مفتوحة","الوحدة المطلوبة: كرتونة"]);
   assert.equal(event.scan_code,"6221000998877");
   assert.equal(event.raw_barcode,"6221000998877");
   assert.equal(event.raw_shelf_barcode,"QA_SHELF_UNKNOWN");
@@ -5409,7 +5409,7 @@ test("Counter direct unknown count queue payload preserves raw identifiers and g
   assert.equal(known.unit,"كرتونة","Known products retain the Admin-registered unit");
   assert.equal(known.note,"معلومة");
 
-  const descriptionOnly=build({product_id:null,quantity:3,unit:"قطعة",note:"وصف مجهول: عبوة\\nنوع العد: piece\\nملاحظات العداد:\\n"});
+  const descriptionOnly=build({product_id:null,quantity:3,unit:"قطعة",note:["وصف مجهول: عبوة","نوع العد: piece","ملاحظات العداد:",""].join(String.fromCharCode(10))});
   assert.equal(descriptionOnly.unit,"وحدة");
   assert.match(descriptionOnly.note,/الوحدة المطلوبة: قطعة/);
 
