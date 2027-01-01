@@ -1,24 +1,28 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.6 — READ THIS FIRST before any task.
+**Version:** 4.7 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A — IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2027-01-01)
+## 0. G19C-2A-FIX — CONSTITUTION UPDATED / IMPLEMENTATION IN PROGRESS (2027-01-01)
 
-- **LAST COMPLETED LVE:** G19C-2A — Supervisor/Admin Counter location assignment, Counter store/warehouse subtree scope, integrated tabs flow, and G19C-1 unknown-flow regression. Owner CLICK_OK is the remaining acceptance gate.
-- **RECOVERY BASELINE:** `23e473f439d11dbbb279d8e5d663eac2a8f8f18f`.
-- **APP/TEST HEAD VERIFIED BY CI:** `6391573a4fef6e8b299a9275c739b677fe72fd37`. Both required workflows completed on this exact HEAD.
-- **PHASE COMMITS:** P0 `9f1943ea1a7e1f989adc2f3f264cf6842d5536e4`; P1 `39ccfc1b47c1202dce4181ecf1eeca40e0381702`; P2 Supervisor/Admin/Counter/migration `ac2ac626` / `baa42f5d` / `85e14fcd` / `d31f2e10`; P3 `dc3f470a`; P4 `440a58ec`; P5 QA + regression evidence `f431a4b6` / `4ce04c7b` / `dbd80059`.
-- **PHASES:** P0 DONE; P0B DONE; P1 DONE; P2 DONE; P3 DONE; P4 DONE; P5 DONE; P6 DONE.
-- **ASSIGNMENT:** Supervisor OR Admin assigns one Store/Warehouse root through authenticated RPCs. Active, new and paused Counter memberships are supported. Roster shows assigned location. Existing C2 overlap guard and RLS policies remain unchanged.
-- **COUNTER:** Header shows «موقعك». Counter reads/counts only the single assigned root and its descendants (Shelf/Rack/Bin); all-location/multiple-root/invalid-root scopes fail closed. `counterLocationScopeReady` still gates scan/save.
-- **PLANNED:** The planned-start gate remains locked exactly as approved; do not remove it here. NEXT = G19C-2A-FIX.
-- **GOLDEN QA:** `tests/QA_G19C2A_counter_location_assignment_rollback.sql` PASS on rawaea-staging; active + new + paused membership paths, Admin reassignment, Counter RLS subtree, known/unknown count, Owner resolution, `base_quantity=5` across 2 entries; BEGIN/ROLLBACK; residual sweep 43 public `count_*` tables = 0. Evidence: `Reports/G19C2A_GOLDEN_QA_EVIDENCE.md`.
-- **DB / SECURITY:** `count_assignments.location_id UUID NULL` is ordinal 4 of 7. Migration `20261231231840_countflow_g19c2a_counter_location_assignment_v1` is applied. Functions only; no tables/columns or RLS policy broadening. Private SECURITY DEFINER implementations + public SECURITY INVOKER wrappers, empty search_path, authenticated EXECUTE only.
-- **CI:** Quality Gate #1998 / `53059365843` SUCCESS — Browser 92 PASS / 6 SKIP / 0 FAIL. Counter Quality #1239 / `53059365682` SUCCESS — Browser 91 PASS / 7 SKIP / 0 FAIL. Both Unit/Source checks and Browser E2E completed.
-- **MILESTONES:** M-01 → M-22 preserved; M-23 location assignment/single-root Counter scope, M-24 integrated tabs flow/planned lock, M-25 unknown flow under assigned scope + null-name barcode fallback.
-- **OWNER CLICK_OK:** PENDING — unified checklist in `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md` covers G19C-1 + G19C-2A.
-- **DEFERRED:** `Reports/DEFERRED_ITEMS.md` was read and left unchanged. No deferred item was implemented.
-- **REPORT:** `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md`.
+- **LAST LVE:** G19C-2A-FIX — remove the planned start gate, activate on first valid entry, and derive Counter work-time KPIs from `count_entries.counted_at`.
+- **MAIN BASELINE (Phase 0 parent HEAD):** `d6eb60526d1556543723f222710fc5f4eb90e77a`; `main` is the only branch.
+- **PHASE STATUS:** P0 CONSTITUTION COMMITTED FIRST; P1 diagnosis next; P2–P6 NOT STARTED.
+- **CONSTITUTION:** Principle 12 (Quality & Delight Card) and Law 9 (Real Leap) are now binding. Preserve M-01 → M-25, D1–D5, D-RLS, D-EmptyState, Law 6/7/8 and Principle 11.
+- **THE LEAP:** Removing the start gate + deriving time from entries = the counter works the moment he's assigned — no admin wait, no friction. One step less between assignment and first scan.
+- **SCOPE:** No new tables, no breaking schema changes, no deferred-item edits. Read-only RLS/RPC diagnosis precedes any DB change.
+- **OWNER ACCEPTANCE:** Unified G19C-2A CLICK_OK remains a separate historical acceptance; this task's live acceptance remains pending until Owner performs the checklist.
+- **DEFERRED:** `Reports/DEFERRED_ITEMS.md` read and not modified.
+- **NEXT:** Phase 1 — diagnose UI/RPC/RLS start gate, lifecycle transitions and timestamp availability.
+
+### Phase 0 — Constitution Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4/5 | Exact binding rules added; Phase 0 changes governance only and leaves existing app contracts untouched. | 4 → 4 |
+| Visual / UX | 4/5 | Docs-only diff; no app UI or existing accepted visuals changed. | 4 → 4 |
+| Delight / الإبهار | 4/5 | Owner-approved leap is explicit and measurable; no unsupported claim of user-facing delight before implementation. | 4 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Law 9 adds an evidence-based competitive gap/real-leap gate; no claim that app parity was achieved in this docs-only phase. | 4 → 4 |
+
 
 ### Historical baseline — G19B (2026-12-31)
 
@@ -147,7 +151,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 
 **Owner is NOT a separate tab.** Owner = permission state (full CRUD inside the same tabs). No "Owner Cockpit" tab.
 
-## 3. THE 10 GOVERNING PRINCIPLES (NEVER BREAK)
+## 3. THE 12 GOVERNING PRINCIPLES (NEVER BREAK)
 1. Barcode = item identity (no duplicate items).
 2. No "Global Catalog" concept; items exist linked to a client OR unlinked (future prep).
 3. 3 separate input fields (Branch → Shelf → Item) — never a unified field.
@@ -162,7 +166,28 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 10. Simple & stunning UX (compete with SAP/Odoo) — no visible complexity for Counter.
 11. Identity = user account, not device. App access depends only on account status (نشط / موقوف). Devices are tracking/analytics tools for presence and per-Counter KPIs, never an approval gate.
 
-## 4. THE 5 LAWS (OPERATIONAL — NON-NEGOTIABLE)
+## 12. CONTINUOUS QUALITY, SELF-ASSESSMENT & DELIGHT
+
+Every phase of every task ends with a mandatory **Quality & Delight Card**:
+
+| dimension | 1–5 | evidence | before → after |
+|---|---|---|---|
+| Functional | … | tests · CI · SQL proof | … |
+| Visual / UX | … | compare: Linear · Vercel · Notion | … |
+| Delight / الإبهار | … | what the user FEELS or does FASTER | … |
+| Competitive vs Linear/Vercel/Notion | … | one-line gap to close | … |
+
+**RULES:**
+- No phase closes without the card — the Owner reads it in every report.
+- Any dimension < 4 → fix within scope, OR record 🔴 DEFERRED_ITEMS with a fix plan.
+- Scores are recorded BEFORE and AFTER — no improvement claim without both.
+- «No fake delight» — every score has evidence (file · test · screenshot · run ID).
+- The final report of every task includes the consolidated card of ALL phases.
+
+**Mandatory block in every prompt — pasted by Owner, kept by CTO.**
+
+
+## 4. THE 9 LAWS (OPERATIONAL — NON-NEGOTIABLE)
 1. `main` ONLY. No branches. No new tables. No guessing columns (inspect `information_schema` first).
    **Exception (Owner-approved additions):** New Edge actions or status values that are **necessary, non-breaking, and consistent with existing schema** may be added with explicit Owner approval — **no new tables, no schema breaking**. Document in the report.
 2. Atomic steps: after each → update `CURRENT_STATE.md` + update §0 LIVE STATE + write report + commit + STOP.
@@ -172,6 +197,19 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 6. Complete removal: before removing any feature, grep source/tests and inspect pg_proc + information_schema for consumers. Remove all parts in the same task — UI, JS, RPC, tables, data and tests. No partial removal and no deferred leftovers. Preserve an explicit owner-approved data-retention exception; do not delete retained shelf-photo history under D3.
 7. Protect accepted milestones. End of every task = update ACCEPTED_MILESTONES + run its regression tests as a gate before the next edit. Before touching accepted behavior → run its test. Fail → STOP and report. No silent regressions.
 8. Competitive quality standard. Every phase self-assessment MUST rate functional quality (1–5), visual quality (1–5), and competitive rank against Linear / Vercel / Notion (1–5). If any rating is below 5/5, fix the gap in the same task when in scope; otherwise record 🔴 debt in DEFERRED_ITEMS.md with the exact remediation plan and evidence. Record before/after ratings; do not claim 5/5 without specific test/source/visual evidence.
+
+## 9. REAL LEAP — NOT COSMETIC INCREMENT
+
+- No task may be a letter / word / attribute change.
+- Every task must produce a **MEASURABLE LEAP**:
+  (a) a complete feature end-to-end, OR
+  (b) removal of real complexity, OR
+  (c) a real jump in experience / performance.
+- Each task states in Phase 0: **«THE LEAP = …»** — and proves it in the final report with before/after evidence.
+- If a task is genuinely small → merge into a bigger task instead of wasting a cycle.
+- The Owner's question at every close: **«هل نحن في المرتبة الأولى تنافسياً؟»**
+  If no → the gap is recorded as 🔴 with a plan to the top rank.
+
 **No-deferred-without-record rule:** every postponed item MUST be in Reports/DEFERRED_ITEMS.md with id, title, reason, priority (🔴/🟡/🟢), date, status and reference. No exception.
 **Re-evaluate before starting:** before executing any deferred item, verify it is still needed against the current product vision and priority. If obsolete, move it to «مُلغى» with the evidence/reason; do not implement stale backlog by default.
 
