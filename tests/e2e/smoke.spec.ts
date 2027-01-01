@@ -4626,7 +4626,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
 });
 
 test.describe("CountFlow counter local unit totals", () => {
-  test("converts the unsaved draft and offline pending queue with the scanned product's own conversion factor", async ({ page }) => {
+  test("Blind Count saves a registered alternate unit offline without a book-balance confirmation", async ({ page }) => {
     await installMockCounterSession(page);
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -4643,16 +4643,22 @@ test.describe("CountFlow counter local unit totals", () => {
 
     await page.context().setOffline(true);
     await page.locator("#saveBtn").click();
-    await expect(page.locator(".swal2-popup")).toBeVisible();
-    await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","none");
-    await page.locator(".swal2-confirm").click();
     await expect(page.locator(".swal2-popup")).toBeHidden();
     await expect(page.locator("#counterBottomNav")).toHaveCSS("pointer-events","auto");
     await expect(page.locator("#productInfo")).toBeHidden({ timeout: 10000 });
+
+    const pending=await page.evaluate(async()=>{
+      const opened=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("countflow-offline-v1",3);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+      const rows=await new Promise<any[]>((resolve,reject)=>{const request=opened.transaction("queue").objectStore("queue").getAll();request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
+      opened.close();return rows;
+    });
+    expect(pending).toHaveLength(1);
+    expect(pending[0]).toMatchObject({product_id:"qa-counter-product",quantity:2,unit:"case"});
     await page.locator('#counterBottomNav button[data-tab="history"]').click();
     await expect(page.locator("#myLogCards")).toBeVisible();
     expect(await page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(0);
     expect(await page.evaluate(() => (window as any).__countflowMockCalls.filter((call: any) => call.name === "count_record_entry").length)).toBe(0);
+  });
   });
 });
 
@@ -4677,8 +4683,9 @@ test.describe("CountFlow counter", () => {
    await page.locator("#unknownItemDescription").fill("عبوة بلاستيكية شفافة 500 مل");
    await page.locator("#unknownItemQuantity").fill("3");
    await page.locator("#unknownItemKind").selectOption("piece");
-   await page.locator("#unknownItemUnit").fill("قطعة");
-   await page.locator("#unknownItemNotes").fill("الملصق ممسوح ولا يظهر باركود");
+   await expect(page.locator("#unknownItemUnit")).toHaveValue("وحدة");
+   await expect(page.locator("#unknownItemUnit")).toHaveAttribute("readonly","");
+   await page.locator("#unknownItemNotes").fill("الوحدة المطلوبة: قطعة. الملصق ممسوح ولا يظهر باركود");
    await page.locator("#unknownItemSaveBtn").click();
    await expect(page.locator("#unknownItemModal")).toBeHidden();
    const offlineState=await page.evaluate(async()=>{
@@ -4688,15 +4695,15 @@ test.describe("CountFlow counter", () => {
      return {rows,tables:(window as any).__countflowMockTables.count_entries};
    });
    expect(offlineState.rows).toHaveLength(1);
-   expect(offlineState.rows[0]).toMatchObject({entry_kind:"unknown_count_entry",product_id:null,raw_barcode:null,quantity:3,unit:"قطعة",location_id:"qa-counter-location"});
+   expect(offlineState.rows[0]).toMatchObject({entry_kind:"unknown_count_entry",product_id:null,raw_barcode:null,quantity:3,unit:"وحدة",location_id:"qa-counter-location"});
    expect(offlineState.rows[0].note).toContain("وصف مجهول: عبوة بلاستيكية شفافة 500 مل");
-   expect(offlineState.rows[0].note.replace(/\s+/g," ")).toContain("ملاحظات العداد: الملصق ممسوح ولا يظهر باركود");
+   expect(offlineState.rows[0].note.replace(/\s+/g," ")).toContain("الوحدة المطلوبة: قطعة. الملصق ممسوح ولا يظهر باركود");
    expect(offlineState.tables).toHaveLength(0);
    await page.context().setOffline(false);
    await page.evaluate(()=>window.dispatchEvent(new Event("online")));
    await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(1);
    const synced=await page.evaluate(()=> (window as any).__countflowMockTables.count_entries[0]);
-   expect(synced).toMatchObject({product_id:null,raw_barcode:null,quantity:3,unit:"قطعة",location_id:"qa-counter-location"});
+   expect(synced).toMatchObject({product_id:null,raw_barcode:null,quantity:3,unit:"وحدة",location_id:"qa-counter-location"});
    expect(synced.note).toContain("عبوة بلاستيكية شفافة 500 مل");
    await expect.poll(async()=>page.evaluate(async()=>{
      const opened=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("countflow-offline-v1",3);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error)});
@@ -5157,9 +5164,10 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   await expect(page.locator("#productInfo")).toBeVisible();
   await expect(page.locator("#productName")).toHaveText("صنف غير معروف");
   await expect(page.locator("#unknownUnitField")).toBeVisible();
-  await page.locator("#unknownCountUnit").fill("كرتونة");
-  await page.locator("#quantity").fill("7");
-  await page.locator("#saveBtn").click();
+  await expect(page.locator("#unknownCountUnit")).toHaveValue("وحدة");
+  await expect(page.locator("#unknownCountUnit")).toHaveAttribute("readonly","");
+  await page.locator("#note").fill("الوحدة المطلوبة: كرتونة");
+  await page.locator("#quantity").fill("7");  await page.locator("#saveBtn").click();
   await expect(page.locator("#productInfo")).toBeHidden();
   await expect(page.locator("#queueCount")).toHaveText("3");
 
@@ -5186,7 +5194,7 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   expect(offlineState.entries[0]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",product_id:null,location_id:null});
   expect(offlineState.entries[1]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01",product_id:null,location_id:null});
   expect(offlineState.entries[2]).toMatchObject({
-    quantity:7,unit:"كرتونة",raw_barcode:"QA_UNKNOWN_PRODUCT_01",
+    quantity:7,unit:"وحدة",raw_barcode:"QA_UNKNOWN_PRODUCT_01",
     raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01",product_id:null,location_id:null,
   });
 
@@ -5255,7 +5263,7 @@ test("Counter saves unknown branch, shelf and item directly into count_entries o
   expect(synced.knownCalls).toHaveLength(0);
   expect(synced.entries[0]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01"});
   expect(synced.entries[1]).toMatchObject({quantity:0,raw_branch_barcode:"QA_UNKNOWN_SITE_01",raw_shelf_barcode:"QA_UNKNOWN_SHELF_01"});
-  expect(synced.entries[2]).toMatchObject({entry_kind:"count",product_id:null,quantity:7,unit:"كرتونة",raw_barcode:"QA_UNKNOWN_PRODUCT_01",note:null});
+  expect(synced.entries[2]).toMatchObject({entry_kind:"count",product_id:null,quantity:7,unit:"وحدة",raw_barcode:"QA_UNKNOWN_PRODUCT_01",note:null});
 
   await page.evaluate(() => {
     (window as any).__countflowMockTables.count_entries.push({
