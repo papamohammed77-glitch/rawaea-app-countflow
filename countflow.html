@@ -268,7 +268,7 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
   <span class="loc-nav-label">المواقع الفرعية</span><div id="locChildren" class="loc-chips"><span class="loc-empty">لا توجد مواقع فرعية محددة</span></div>
  </details>
 </div></div>
-<div class="panel" id="productPanel"><div class="muted">الصنف المحدد</div><div class="muted" style="padding:22px 0;text-align:center" id="emptyProduct">لا يوجد صنف محدد.</div><div id="productInfo" class="hidden"><div class="product"><img id="productImage" alt=""><div class="grow"><div class="itemtitle" id="productName"></div><small class="muted" id="productMeta"></small></div><span class="tag" id="productUnit"></span></div><div class="field" id="unitField"><label for="unit">وحدة العد</label><select id="unit" aria-label="وحدة العد"></select><small id="unitConversionHint" class="muted" role="status" aria-live="polite"></small></div><div class="field hidden cf-unknown-context" id="unknownUnitField"><label for="unknownCountUnit">وحدة العد الميدانية</label><input id="unknownCountUnit" maxlength="40" placeholder="مثال: قطعة، كرتونة، كيلو" autocomplete="off"><small>يُحفظ النص مع قيد العد، ويمكن ربط الصنف لاحقاً عند تسجيل باركوده.</small></div><div id="expectedPanel" class="counter-expected hidden" aria-live="polite"><div><small>الرصيد المتوقع (للمراجعة فقط)</small><strong id="expectedValue">—</strong></div></div><div class="field"><label>الكمية المعدودة</label><div class="qty"><button class="soft" id="minus">−</button><input id="quantity" type="number" inputmode="decimal" min="0" step="any" value="1"><button class="soft" id="plus">+</button></div></div><details class="counter-optional-fields"><summary>تفاصيل إضافية (اختياري)</summary><div class="field"><label>ملاحظة</label><input id="note" placeholder="حالة العبوة أو ملاحظة..."></div><div class="field"><label>صورة دليل العد (حتى 5MB)</label><input id="evidenceFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></div></details><button class="primary" style="width:100%;padding:16px" id="saveBtn">تسجيل الكمية ومتابعة الصنف التالي</button></div></div>
+<div class="panel" id="productPanel"><div class="muted">الصنف المحدد</div><div class="muted" style="padding:22px 0;text-align:center" id="emptyProduct">لا يوجد صنف محدد.</div><div id="productInfo" class="hidden"><div class="product"><img id="productImage" alt=""><div class="grow"><div class="itemtitle" id="productName"></div><small class="muted" id="productMeta"></small></div><span class="tag" id="productUnit"></span></div><div class="field" id="unitField"><label for="unit">وحدة العد</label><select id="unit" aria-label="وحدة العد"></select><small id="unitConversionHint" class="muted" role="status" aria-live="polite"></small></div><div class="field hidden cf-unknown-context" id="unknownUnitField"><label for="unknownCountUnit">الوحدة</label><input id="unknownCountUnit" value="وحدة" readonly aria-readonly="true"><small>وحدة الصنف غير معروفة بعد. لا تُنشئ وحدة جديدة هنا؛ اكتب اسم الوحدة المطلوبة في الملاحظات ليعتمدها مسؤول الكتالوج.</small></div><div id="expectedPanel" class="counter-expected hidden" aria-live="polite"><div><small>الرصيد المتوقع (للمراجعة فقط)</small><strong id="expectedValue">—</strong></div></div><div class="field"><label>الكمية المعدودة</label><div class="qty"><button class="soft" id="minus">−</button><input id="quantity" type="number" inputmode="decimal" min="0" step="any" value="1"><button class="soft" id="plus">+</button></div></div><details class="counter-optional-fields"><summary>تفاصيل إضافية (اختياري)</summary><div class="field"><label>ملاحظة</label><input id="note" placeholder="حالة العبوة أو ملاحظة..."></div><div class="field"><label>صورة دليل العد (حتى 5MB)</label><input id="evidenceFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></div></details><button class="primary" style="width:100%;padding:16px" id="saveBtn">تسجيل الكمية ومتابعة الصنف التالي</button></div></div>
 <details class="counter-session-controls">
  <summary>إدارة الجلسة</summary>
  <div id="counterPausedNote" class="counter-paused-note hidden" role="status">الإدخال متوقف مؤقتاً.</div>
@@ -337,9 +337,9 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
   <label for="unknownItemDescription">وصف الصنف <textarea id="unknownItemDescription" maxlength="240" required placeholder="اكتب وصفاً واضحاً للصنف"></textarea></label>
   <label for="unknownItemQuantity">الكمية <input id="unknownItemQuantity" type="number" min="0" max="999999999" step="any" value="1" required></label>
   <label for="unknownItemKind">طريقة العد <select id="unknownItemKind"><option value="piece">قطعة</option><option value="weight">وزن</option></select></label>
-  <label for="unknownItemUnit">الوحدة <input id="unknownItemUnit" type="text" maxlength="40" value="قطعة" required placeholder="مثال: قطعة، كجم، جرام"></label>
+  <label for="unknownItemUnit">الوحدة <input id="unknownItemUnit" type="text" value="وحدة" readonly aria-readonly="true"></label><small>لا تُسجل وحدة جديدة من هذه النافذة. اكتب الوحدة المطلوبة في الملاحظات ليعتمدها مسؤول الكتالوج.</small>
   <label for="unknownItemBarcode">الباركود (اختياري) <input id="unknownItemBarcode" type="text" maxlength="120" autocomplete="off" placeholder="يمكن تركه فارغاً"></label>
-  <label for="unknownItemNotes">ملاحظات <textarea id="unknownItemNotes" maxlength="1000" placeholder="تفاصيل إضافية عن الصنف أو حالة العبوة"></textarea></label>
+  <label for="unknownItemNotes">ملاحظات <textarea id="unknownItemNotes" maxlength="1000" placeholder="تفاصيل الصنف أو حالة العبوة. اكتب اسم الوحدة المطلوبة هنا إذا لم تكن مسجلة."></textarea></label>
   <div class="cf-unknown-item-actions"><button type="button" class="soft" id="unknownItemCancelBtn">إلغاء</button><button type="submit" class="primary" id="unknownItemSaveBtn">حفظ الصنف المجهول</button></div>
  </form>
 </dialog>
@@ -797,14 +797,26 @@ async function renderQueueIssues(){
  }
 }
 // A replayed event is accepted only when its immutable payload still matches. Product/location IDs may be filled by the database's barcode resolver after the original insert, but only when the corresponding raw barcode was present on that original event. counted_at is deliberately regenerated at sync time because RLS accepts authenticated inserts only within the five-minute freshness window; it is not an immutable client-event field.
-function counterUnknownDuplicatePayloadMatches(existing,payload){
+function counterUnknownDuplicatePayloadMatches(existing,payload,legacyPayload=null){
  const exactFields=[
-  'project_id','session_id','member_id','client_event_id','device_id','unit','scan_code','note',
+  'project_id','session_id','member_id','client_event_id','device_id','scan_code',
   'raw_barcode','raw_shelf_barcode','raw_branch_barcode','entry_kind','revision','count_round',
   'correction_action','correction_target_quantity','supersedes_id','recount_task_id'
  ];
  if(exactFields.some(key=>(existing[key]??null)!==(payload[key]??null)))return false;
  if(Number(existing.quantity)!==Number(payload.quantity))return false;
+ const unknownProduct=!payload.product_id&&(
+  !!payload.raw_barcode
+  ||String(payload.note||'').startsWith(COUNTER_UNKNOWN_ITEM_NOTE_PREFIX)
+  ||!!legacyPayload?.raw_barcode
+  ||String(legacyPayload?.note||'').startsWith(COUNTER_UNKNOWN_ITEM_NOTE_PREFIX)
+ );
+ const currentUnit=existing.unit??null,currentNote=existing.note??null;
+ const normalizedPair=currentUnit===(payload.unit??null)&&currentNote===(payload.note??null);
+ const legacyPair=unknownProduct&&legacyPayload
+  &&currentUnit===(legacyPayload.unit??null)
+  &&currentNote===(legacyPayload.note??null);
+ if(!normalizedPair&&!legacyPair)return false;
  const resolvedIdMatches=(key,rawKey)=>{
   const original=payload[key]??null,current=existing[key]??null;
   if(original!==null)return current===original;
@@ -816,12 +828,13 @@ function counterUnknownDuplicatePayloadMatches(existing,payload){
  return true;
 }
 async function syncUnknownCountEntryDirectly(x){
+ const normalizedUnit=counterNormalizeUnknownUnitEvent(x);
  const payload={
   session_id:x.session_id,project_id:x.project_id,product_id:x.product_id||null,location_id:x.location_id||null,branch_location_id:x.branch_location_id||null,
-  member_id:x.member_id,client_event_id:x.client_event_id,quantity:Number(x.quantity),unit:String(x.unit||'وحدة').trim(),
+  member_id:x.member_id,client_event_id:x.client_event_id,quantity:Number(x.quantity),unit:normalizedUnit.unit,
   scan_code:String(x.scan_code||'').trim()||null,device_id:x.device_id,counted_at:new Date().toISOString(),
   revision:1,count_round:1,entry_kind:'count',correction_action:null,correction_target_quantity:null,supersedes_id:null,recount_task_id:null,
-  note:String(x.note||'').trim()||null,raw_barcode:String(x.raw_barcode||'').trim()||null,
+  note:normalizedUnit.note,raw_barcode:String(x.raw_barcode||'').trim()||null,
   raw_shelf_barcode:String(x.raw_shelf_barcode||'').trim()||null,raw_branch_barcode:String(x.raw_branch_barcode||'').trim()||null
  };
  const inserted=await sb.from('count_entries').insert(payload).select('id').single();
@@ -832,7 +845,7 @@ async function syncUnknownCountEntryDirectly(x){
   .eq('session_id',payload.session_id).eq('client_event_id',payload.client_event_id).maybeSingle();
  if(lookupError)return {data:null,error:lookupError};
  if(!existing)return inserted;
- if(!counterUnknownDuplicatePayloadMatches(existing,payload))return {data:null,error:{code:'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD',message:'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD'}};
+ if(!counterUnknownDuplicatePayloadMatches(existing,payload,x))return {data:null,error:{code:'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD',message:'IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_PAYLOAD'}};
  return {data:{id:existing.id},error:null};
 }
 async function syncQueue(){
@@ -1691,12 +1704,27 @@ function counterParseUnknownItemNote(note){
  const value=String(note||''),match=value.match(/^وصف مجهول: ([^\r\n]+)\nنوع العد: (weight|piece)\nملاحظات العداد:\n?([\s\S]*)$/);
  return match?{description:match[1].trim(),kind:match[2],notes:match[3]||''}:null;
 }
+function counterNormalizeUnknownUnitEvent(context={}){
+ const productId=context.product_id||null;
+ const requestedUnit=String(context.unit||'وحدة').trim()||'وحدة';
+ const rawBarcode=String(context.raw_barcode||'').trim();
+ const note=String(context.note||'').trim();
+ const isUnknownProduct=!productId&&(!!rawBarcode||note.startsWith(COUNTER_UNKNOWN_ITEM_NOTE_PREFIX));
+ let normalizedNote=note;
+ if(isUnknownProduct&&requestedUnit!=='وحدة'){
+  const marker='الوحدة المطلوبة: '+requestedUnit;
+  if(!note.split('\n').some(line=>line===marker))normalizedNote=[note,marker].filter(Boolean).join('\n');
+ }
+ return {unit:productId?requestedUnit:'وحدة',note:normalizedNote||null};
+}
 function buildCounterUnknownCountQueueEvent(context={}){
  const eventId=context.client_event_id||id(),createdAt=context.created_at||new Date().toISOString();
+ const rawBarcode=String(context.raw_barcode||'').trim()||null;
+ const normalized=counterNormalizeUnknownUnitEvent({...context,raw_barcode:rawBarcode});
  return {client_event_id:eventId,project_id:project.id,member_id:member.id,session_id:session.id,device_id:deviceId,
   product_id:context.product_id||null,location_id:context.location_id||null,branch_location_id:context.branch_location_id||null,
-  quantity:Number(context.quantity),unit:String(context.unit||'وحدة').trim(),scan_code:String(context.scan_code||'').trim()||null,
-  note:String(context.note||'').trim()||null,raw_barcode:String(context.raw_barcode||'').trim()||null,
+  quantity:Number(context.quantity),unit:normalized.unit,scan_code:String(context.scan_code||'').trim()||null,
+  note:normalized.note,raw_barcode:rawBarcode,
   raw_shelf_barcode:String(context.raw_shelf_barcode||'').trim()||null,raw_branch_barcode:String(context.raw_branch_barcode||'').trim()||null,
   entry_kind:'unknown_count_entry',evidence_file:context.evidence_file||null,created_at:createdAt};
 }
@@ -1705,8 +1733,8 @@ function renderUnknownCountProductDraft(draft){
  if(!draft?.product_id){
   product={id:null,sku:null,barcode:draft?.scan_code||scannedProductCode,name:'صنف غير معروف',base_unit:'',units:[],category:'غير مسجل'};
   $('productName').textContent='صنف غير معروف';$('productMeta').textContent='الباركود '+(draft?.scan_code||'—')+' · سيُربط تلقائياً عند تسجيل بياناته';
-  $('productUnit').textContent='وحدة ميدانية';$('productImage').removeAttribute('src');$('productInfo').classList.add('cf-unknown-product');
-  $('unitField').classList.add('hidden');$('unknownUnitField').classList.remove('hidden');$('unknownCountUnit').value=draft?.unit||'وحدة';
+  $('productUnit').textContent='وحدة غير محددة';$('productImage').removeAttribute('src');$('productInfo').classList.add('cf-unknown-product');
+  $('unitField').classList.add('hidden');$('unknownUnitField').classList.remove('hidden');$('unknownCountUnit').value='وحدة';
  }else{$('productInfo').classList.remove('cf-unknown-product');$('unknownUnitField').classList.add('hidden');$('unitField').classList.remove('hidden')}
  $('emptyProduct').classList.add('hidden');$('productInfo').classList.remove('hidden');$('saveBtn').textContent='حفظ العد والمتابعة';$('saveBtn').classList.add('cf-unknown-save');updateCounterSaveState();
 }
@@ -1738,18 +1766,18 @@ async function beginUnknownProductDraft(code){
   raw_branch_barcode:rawBranchBarcode||null,raw_shelf_barcode:rawShelfBarcode||null};
  if(!context.branch_location_id&&!context.raw_branch_barcode){await showCounterBarcodeAlert('احفظ الصنف بعد تحديد الفرع أولاً.','الفرع مطلوب','warning');return false}
  if(!context.location_id&&!context.raw_shelf_barcode){await showCounterBarcodeAlert('احفظ الصنف بعد تحديد الرف أولاً.','الرف مطلوب','warning');return false}
- scannedProductCode=context.scan_code;renderUnknownCountProductDraft(context);$('quantity').value='1';$('note').value='';$('unknownCountUnit').value='وحدة';$('itemBarcodeInput').value='';await persistCounterDraft();if(!stream)$('quantity').focus();
- toast('صنف غير معروف: أدخل الكمية والوحدة الميدانية ثم احفظ العد مباشرة.');return true;
+ scannedProductCode=context.scan_code;renderUnknownCountProductDraft(context);$('quantity').value='1';$('note').value='';$('note').placeholder='اكتب اسم الوحدة المطلوبة هنا إذا لم تكن مسجلة، مع أي ملاحظات إضافية.';$('note').closest('details')?.setAttribute('open','');$('unknownCountUnit').value='وحدة';$('itemBarcodeInput').value='';await persistCounterDraft();if(!stream)$('quantity').focus();
+ toast('صنف غير معروف: أدخل الكمية، واكتب اسم الوحدة المطلوبة في الملاحظات ثم احفظ العد.');return true;
 }
 async function saveDirectUnknownCountEntry(){
  if(!product||!session||!member)return false;
  if(localPaused||!counterSessionAllowsCounting(session.status)||member.status!=='active'){toast('لا يمكن حفظ العد قبل تفعيل الجلسة والجهاز.',true);return false}
  const qty=Number($('quantity').value),isUnknownProduct=!product.id;
- const unit=isUnknownProduct?String($('unknownCountUnit').value||'').trim():(fastMode?String(product.base_unit||'').trim():String($('unit').value||'').trim());
+ const unit=isUnknownProduct?'وحدة':(fastMode?String(product.base_unit||'').trim():String($('unit').value||'').trim());
  const branchId=rawBranchBarcode?null:(selectedCounterSiteId||$('counterSite').value||null),shelfId=rawShelfBarcode?null:(activeCounterShelfId||$('location').value||null);
  const itemCode=String(scannedProductCode||product.barcode||product.sku||'').trim(),rawProduct=isUnknownProduct?itemCode:null,file=$('evidenceFile').files[0]||null;
  if(!Number.isFinite(qty)||qty<0||qty>999999999){toast('أدخل كمية صحيحة بين صفر و999,999,999.',true);return false}
- if(!unit||unit.length>40){toast('أدخل وحدة عد صحيحة (حتى 40 حرفاً).',true);$('unknownCountUnit').focus();return false}
+ if(!unit||unit.length>40){toast('تعذر تحديد الوحدة؛ أعد تحميل بيانات الصنف.',true);return false}
  if(isUnknownProduct&&!rawProduct){toast('باركود الصنف المجهول غير محفوظ؛ أعد مسح الصنف.',true);return false}
  if(!branchId&&!rawBranchBarcode){toast('حدد الفرع أو احتفظ بباركوده أولاً.',true);return false}
  if(!shelfId&&!rawShelfBarcode){toast('حدد الرف أو احتفظ بباركوده أولاً.',true);return false}
@@ -1767,7 +1795,7 @@ async function saveDirectUnknownCountEntry(){
   if(retained){toast(navigator.onLine?'حُفظ العد محلياً حتى يؤكد الخادم استلامه.':'حُفظ العد محلياً وسيُرسل عند عودة الاتصال.');await renderQueueIssues()}
   else toast('تم تسجيل العد مباشرة في سجل الجرد.');
   entries.unshift({...event,product_name:product.name,local:true});product=null;unknownCountDraft=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;
-  expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');$('quantity').value='1';$('note').value='';$('unknownCountUnit').value='وحدة';$('evidenceFile').value='';
+  expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');$('quantity').value='1';$('note').value='';$('note').placeholder='حالة العبوة أو ملاحظة...';$('note').closest('details')?.removeAttribute('open');$('unknownCountUnit').value='وحدة';$('evidenceFile').value='';
   $('productInfo').classList.add('hidden');$('productInfo').classList.remove('cf-unknown-product');$('unknownUnitField').classList.add('hidden');$('unitField').classList.remove('hidden');$('emptyProduct').classList.remove('hidden');
   $('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('saveBtn').classList.remove('cf-unknown-save');
   await persistCounterDraft(false);updateCounterScanSequenceUI();updateCounterSaveState();activeBarcodeInput()?.focus();await loadMyLog(true);if(retained&&!syncOk)await queueCount();return !retained;
@@ -1787,7 +1815,7 @@ async function openUnknownItemModal(){
  if(!branchId&&!rawBranchBarcode){toast('حدد الفرع أولاً.',true);return false}
  if(!shelfId&&!rawShelfBarcode){toast('حدد الرف أو الخانة أولاً.',true);return false}
  $('unknownItemDescription').value='';$('unknownItemQuantity').value='1';$('unknownItemKind').value='piece';
- $('unknownItemUnit').value='قطعة';$('unknownItemBarcode').value='';$('unknownItemNotes').value='';
+ $('unknownItemUnit').value='وحدة';$('unknownItemBarcode').value='';$('unknownItemNotes').value='';
  const modal=$('unknownItemModal');if(!modal?.showModal){toast('نافذة إدخال الصنف غير متاحة في هذا المتصفح.',true);return false}
  modal.showModal();$('unknownItemDescription').focus();return true;
 }
@@ -1799,11 +1827,10 @@ async function saveUnknownItemFromModal(event){
  }
  const description=String($('unknownItemDescription').value||'').replace(/[\\r\\n]+/g,' ').replace(/\\s+/g,' ').trim();
  const quantity=Number($('unknownItemQuantity').value),kind=$('unknownItemKind').value==='weight'?'weight':'piece';
- const unit=String($('unknownItemUnit').value||'').trim(),barcode=String($('unknownItemBarcode').value||'').trim()||null;
+ const unit='وحدة',barcode=String($('unknownItemBarcode').value||'').trim()||null;
  const notes=String($('unknownItemNotes').value||'').trim();
  if(!description||description.length>240){toast('اكتب وصفاً للصنف لا يتجاوز 240 حرفاً.',true);$('unknownItemDescription').focus();return false}
  if(!Number.isFinite(quantity)||quantity<0||quantity>999999999||(kind==='piece'&&!Number.isInteger(quantity))){toast(kind==='piece'?'كمية القطع يجب أن تكون عدداً صحيحاً أو صفراً.':'أدخل وزناً صحيحاً حتى 999,999,999.',true);$('unknownItemQuantity').focus();return false}
- if(!unit||unit.length>40){toast('أدخل وحدة عد حتى 40 حرفاً.',true);$('unknownItemUnit').focus();return false}
  if(barcode&&barcode.length>120){toast('الباركود يجب ألا يتجاوز 120 حرفاً.',true);$('unknownItemBarcode').focus();return false}
  const branchId=rawBranchBarcode?null:(selectedCounterSiteId||$('counterSite').value||null);
  const shelfId=rawShelfBarcode?null:(activeCounterShelfId||$('location').value||null);
