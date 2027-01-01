@@ -368,21 +368,22 @@ test("G19C1 Counter unknown-item entry supports description-only, unit kind and 
   assert.match(counter,/unknownItemOpenBtn.*getCounterScanSequenceState\(\)!==2/);
 });
 
-test("planned assignments cannot enter the Counter workbench and active-session switches clear the previous context", () => {
+test("assigned planned sessions can enter the Counter workbench and session switches clear prior context", () => {
   const counter=read("countflow.html");
   const activateStart=counter.indexOf("async function activateAssignedSession(next)");
   const activateEnd=counter.indexOf("async function activateMembership",activateStart);
   assert.ok(activateStart>=0&&activateEnd>activateStart);
   const activate=counter.slice(activateStart,activateEnd);
-  const plannedGuard=activate.indexOf("if(next.status==='planned')");
+  const openGate=activate.indexOf("if(!counterSessionAllowsCounting(next.status))");
   const firstContextMutation=activate.indexOf("cameraStop()");
-  assert.ok(plannedGuard>=0&&firstContextMutation>plannedGuard,"planned sessions must be refused before the current workbench context changes");
-  assert.match(activate.slice(plannedGuard,firstContextMutation),/toast\([^;]*العملية مجدولة[^;]*\);return/);
-  assert.match(activate,/cameraStop\(\);rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next/);
-  assert.match(counter,/async function openAssignedSession\(sessionId\)[\s\S]*?if\(item\.status==='planned'\)[\s\S]*?return/);
-  const todayCardRenderer=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
-  assert.ok(todayCardRenderer.includes("data-open-session="));
-  assert.ok(todayCardRenderer.includes("(planned?'disabled aria-disabled=\"true\"':'')"));
+  assert.ok(openGate>=0&&firstContextMutation>openGate,"open-state check precedes context mutation");
+  assert.ok(!activate.includes("returnToToday('العملية مجدولة"));
+  assert.ok(activate.includes("cameraStop();rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next"));
+  assert.ok(counter.includes("async function openAssignedSession(sessionId)"));
+  assert.ok(counter.includes("counterSessionIsTerminal(item.status)"));
+  const todayCard=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
+  assert.ok(todayCard.includes("data-open-session="));
+  assert.ok(!todayCard.includes("disabled aria-disabled"));
 });
 
 test("separate Supervisor app exposes Today, Operations, Team and KPI workspaces without admin lifecycle controls", () => {
@@ -2763,7 +2764,7 @@ test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned uni
   fastModeBadge:{dataset:{},textContent:""},
   fastModeHint:{textContent:""}
  };
- const sandbox={esc:value=>String(value??''),$ : id=>elements[id],fastMode:false,session:{status:"active"},member:{status:"active",app_permission:"app.counter.access"},localPaused:false};
+ const sandbox={counterSessionAllowsCounting:status=>["planned","active","paused","review"].includes(String(status||"")),esc:value=>String(value??''),$ : id=>elements[id],fastMode:false,session:{status:"active"},member:{status:"active",app_permission:"app.counter.access"},localPaused:false};
  vm.runInNewContext(counter.slice(helperStart,helperEnd)+"\nthis.renderCounterUnits=renderCounterProductUnits;this.counterUnitByBarcode=counterUnitByBarcode;",sandbox);
  const product={base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"BOX-12"},{name:"باكيت",factor_to_base:6,barcode:"PACK-6"}]};
  sandbox.renderCounterUnits(product,"كرتونة");
@@ -4054,6 +4055,7 @@ test("Task 8 unified status renderer covers connection, sync and session states"
     counterShellLocation:element(),counterSite:element(),location:element()
   };
   const context={
+    counterSessionAllowsCounting:status=>["planned","active","paused","review"].includes(String(status||"")),
     $:id=>elements[id]||null,
     document:{querySelector:()=>null},
     navigator:{onLine:true},
@@ -4718,7 +4720,7 @@ test('Counter operation and location access fail closed without an explicit assi
   const source = read("countflow.html");
   assert.match(source, /loadAssignedSessionsForCurrentMember/);
   assert.match(source, /count_get_assignment_scope/);
-  assert.ok(source.includes("const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused"));
+  assert.ok(source.includes("const workflowBlocked=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused"));
   assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
   assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
   assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
@@ -5247,6 +5249,7 @@ test("Counter resolveBarcode classifies assigned locations, registered units, pr
   const location={id:"loc-1",code:"LOC-1",name:"رف 1",location_type:"shelf",parent_id:"site-1"};
   let testScanStage=1;
   const context={
+    counterSessionAllowsCounting:status=>["planned","active","paused","review"].includes(String(status||"")),
     session:{status:"active"},member:{status:"active",app_permission:"app.counter.access"},project:{id:"project-1"},sb:fakeSb,navigator:{onLine:true},getCounterScanSequenceState:()=>testScanStage,
     counterSites:[site],locations:[location],allLocations:[site,location],selectedCounterSiteId:null,
     counterIsSiteLocation:row=>["site","warehouse","market"].includes(row.location_type),
@@ -5443,6 +5446,7 @@ test("Counter resolves a previously approved project barcode alias without writi
     from(table){const filters={table};const q={select(){return q},eq(k,v){filters[k]=v;return q},contains(k,v){filters[k]=v;return q},limit(){queryCalls.push({...filters});return Promise.resolve({data:[],error:null})}};return q}
   };
   const context={
+    counterSessionAllowsCounting:status=>["planned","active","paused","review"].includes(String(status||"")),
     session:{id:"session-1",status:"active"},member:{status:"active",app_permission:"app.counter.access"},project:{id:"project-1"},sb:fakeSb,navigator:{onLine:true},
     counterSites:[],locations:[],allLocations:[],selectedCounterSiteId:null,
     getCounterScanSequenceState:()=>2,counterIsSiteLocation:()=>false,counterIsDescendantOf:()=>false,
