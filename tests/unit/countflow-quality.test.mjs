@@ -7255,3 +7255,14 @@ test("G19C-2A-FIX planned Counter can read only the assigned location subtree", 
   assert.ok(migration.includes("s.status='completed' AND a.status='done'"));
   assert.ok(!/USING\s*\(\s*true\s*\)/i.test(migration));
 });
+
+
+test("G19C-2A-FIX planned Counter can read/return assigned count rows only inside the assigned tree", () => {
+  const migration=read("supabase/migrations/20270101013000_countflow_g19c2afix_counter_entry_read_planned.sql");
+  assert.ok(migration.includes("member_can_read_location_assignment"));
+  assert.ok(migration.includes("can_read_count_entry"));
+  assert.equal((migration.match(/'planned','active','paused','review'/g)||[]).length,2);
+  assert.ok(migration.includes("s.status='completed' AND a.status='done'"));
+  assert.ok(migration.includes("is_location_descendant_or_self(p_location_id,a.location_id"));
+  assert.ok(!/USING\s*\(\s*true\s*\)/i.test(migration));
+});
