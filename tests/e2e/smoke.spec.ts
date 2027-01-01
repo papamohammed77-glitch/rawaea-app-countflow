@@ -8219,6 +8219,14 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     await page.locator("#quantity").fill("48");
     await page.locator("#saveBtn").click();
+    await expect.poll(()=>page.evaluate(()=>{
+      const row=(window as any).__countflowMockTables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry");
+      return row?.status;
+    })).toBe("active");
+    await expect.poll(()=>page.evaluate(()=>{
+      const row=(window as any).__countflowMockTables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry");
+      return row?.updated_at;
+    })).not.toBe("2026-12-05T00:00:00.000Z");
     const firstAutoActiveUpdatedAt=await page.evaluate(()=> (window as any).__countflowMockTables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry")?.updated_at);
     await page.locator("#itemBarcodeInput").fill("QA_EAN_002");
     await page.locator("#itemBarcodeInput").press("Enter");
