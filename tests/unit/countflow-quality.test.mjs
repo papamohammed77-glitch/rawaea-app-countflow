@@ -7290,3 +7290,17 @@ test("G19C-2A-FIX recount entries accept all four open session states and block 
   assert.ok(migration.includes("SECURITY DEFINER"));
   assert.ok(migration.includes("SET search_path TO ''"));
 });
+
+
+test("G19C-2A-FIX My Log correction controls use the same four open session states", () => {
+  const counter=read("countflow.html");
+  const migration=read("supabase/migrations/20270101013600_countflow_g19c2afix_correction_open_states.sql");
+  assert.ok(counter.includes("const editable=counterSessionAllowsCounting(session?.status)"));
+  assert.ok(counter.includes("!counterSessionAllowsCounting(session.status)||!member||member.status!=='active'"));
+  assert.ok(counter.includes("!counterSessionAllowsCounting(session?.status)||member?.status!=='active'||localPaused"));
+  assert.ok(migration.includes("count_record_correction_entry(uuid,uuid,uuid,numeric,text,uuid,text)"));
+  assert.ok(migration.includes("count_record_correction_entry(uuid,uuid,uuid,numeric,text,uuid,text,numeric,text)"));
+  assert.ok(migration.includes("v_session.status NOT IN ('planned','active','paused','review')"));
+  assert.ok(migration.includes("SESSION_COMPLETED"));
+  assert.ok(migration.includes("SESSION_CANCELLED"));
+});

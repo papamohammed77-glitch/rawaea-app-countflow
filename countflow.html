@@ -2587,7 +2587,7 @@ function renderMyLogDetail(){
  if(typeof rows==='string'){try{rows=JSON.parse(rows)}catch(_){rows=[]}}
  if(!Array.isArray(rows))rows=[];
  const tbody=rows.map(unit=>'<tr><td>'+esc(unit.unit||'وحدة')+(unit.entry_kind==='correction'?' · تصحيح '+esc(unit.correction_action||''):'')+'</td><td>'+Number(unit.quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.factor_to_base||1).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td><td>'+Number(unit.base_quantity||0).toLocaleString('ar-EG',{maximumFractionDigits:6})+'</td></tr>').join('');
- const editable=session?.status==='active'&&member?.status==='active'&&!localPaused&&!!row.location_id,place=myLogLocationPath(row.location_id),total=Number(row.counted_qty||0),base=String(row.base_unit||item.base_unit||'');
+ const editable=counterSessionAllowsCounting(session?.status)&&member?.status==='active'&&!localPaused&&!!row.location_id,place=myLogLocationPath(row.location_id),total=Number(row.counted_qty||0),base=String(row.base_unit||item.base_unit||'');
  const precision=counterProductDecimalPrecision(item),step=precision===0?'1':String(1/Math.pow(10,precision));
  box.innerHTML='<div class="my-log-detail-product"><img src="'+esc(myLogImageUrls[item.id]||PRODUCT_IMAGE_FALLBACK)+'" alt="'+esc(item.name||'صورة الصنف')+'"><div><strong>'+esc(item.name||item.sku||'صنف')+'</strong><small>الباركود: '+esc(item.barcode||'—')+'</small><small>الوحدة الأساسية: '+esc(base||'—')+'</small><small>الموقع: '+esc(place.siteLabel)+'</small><small>الرف: '+esc(place.shelfLabel)+'</small></div></div>'+
  '<table class="my-log-unit-table"><thead><tr><th>الوحدة / الحدث</th><th>الكمية</th><th>المعامل</th><th>الإجمالي بالأساس</th></tr></thead><tbody>'+(tbody||'<tr><td colspan="4">لا توجد تفاصيل وحدات.</td></tr>')+'</tbody></table>'+
@@ -2620,7 +2620,7 @@ function buildMyLogCorrectionQueueEvent(data){
 async function createCorrectionEvent(productId,locationId,shelfId,quantityDelta,reason,details={}){
  if(!myLogSelected||myLogSelected.item.id!==productId||myLogSelected.row.location_id!==locationId)throw new Error('MY_LOG_CARD_CONTEXT_CHANGED');
  if(!locationId||String(shelfId)!==String(locationId))throw new Error('MY_LOG_SHELF_LOCATION_MISMATCH');
- if(!project||!session||session.status!=='active'||!member||member.status!=='active'||!deviceId||localPaused)throw new Error('COUNTER_CORRECTION_NOT_ALLOWED');
+ if(!project||!session||!counterSessionAllowsCounting(session.status)||!member||member.status!=='active'||!deviceId||localPaused)throw new Error('COUNTER_CORRECTION_NOT_ALLOWED');
  const item=myLogSelected.item,row=myLogSelected.row,baseUnit=String(item.base_unit||'').trim();
  if(!baseUnit)throw new Error('BASE_UNIT_REQUIRED');
  const precision=counterProductDecimalPrecision(item),scale=Math.pow(10,precision),current=Number(row.counted_qty||0),delta=Number(quantityDelta);
@@ -2648,7 +2648,7 @@ async function createCorrectionEvent(productId,locationId,shelfId,quantityDelta,
 }
 async function myLogStageAction(action){
  if(!myLogSelected||myLogActionInFlight)return;
- if(session?.status!=='active'||member?.status!=='active'||localPaused){toast('التعديل يتطلب عملية نشطة وجهازاً معتمداً.',true);return}
+ if(!counterSessionAllowsCounting(session?.status)||member?.status!=='active'||localPaused){toast('التعديل يتطلب عملية مسندة مفتوحة وحساباً معتمداً.',true);return}
  const {row,item}=myLogSelected,productId=item.id,locationId=row.location_id,shelfId=locationId,base=String(item.base_unit||'').trim(),current=Number(row.counted_qty||0);
  if(!base||!Number.isFinite(current)||current<0){toast('بيانات الوحدة أو الإجمالي غير صالحة.',true);return}
  const precision=counterProductDecimalPrecision(item),scale=Math.pow(10,precision),validPrecision=value=>Number.isFinite(value)&&Math.abs(value*scale-Math.round(value*scale))<=1e-7;
