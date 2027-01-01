@@ -1,23 +1,24 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.5 — READ THIS FIRST before any task.
+**Version:** 4.6 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A — PARTIAL IMPLEMENTATION / RECOVERY AUDIT · COUNTER CI PASS / QUALITY GATE PENDING (2027-01-01)
+## 0. G19C-2A — IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2027-01-01)
 
-- **LAST COMPLETED LVE:** G19C-1 — Counter unknown-item capture + offline queue/sync; Owner Admin resolution and cross-entry aggregation. G19C-1 Owner CLICK_OK is deferred by Owner and merges into G19C-2A closure.
-- **RECOVERY BASELINE:** `23e473f439d11dbbb279d8e5d663eac2a8f8f18f` (G19C-1 docs HEAD).
-- **AUDIT SNAPSHOT HEAD:** `1c4d1c6741d15d8b05802687e1a743f7d01be20b` before recovery report commit; **report commit:** `68eca712b1f70b661c1f94b000930a3f7b50b85a`.
-- **LATEST APP CODE:** `281dbaae69c568c72e10ec97deeab50a2dfcdcb9`; **LATEST APP/TEST HEAD:** `279e155ac9644ea0e12bd734d6592db8db07bdb0`; no application/test files were changed by recovery.
-- **DIAGNOSIS:** Phase 0 committed as `1815b22ac18c961d90c61f1862cd5a2aadaebe2e`. Five G19C-2A commits + one prior takeover docs commit = six commits after baseline at audit start.
-- **PHASES:** P0 DONE; P0B field exists / STOP=NO; P1 DONE with planned gate retained; P2 PARTIAL; P3 PARTIAL; P4 PARTIAL; P5 PARTIAL; P6 recovery report written, G19C-2A functional closeout report pending.
-- **SCHEMA / STAGING:** `count_assignments.location_id UUID NULL` exists (7 columns total in count_assignments). No schema or database writes occurred during G19C-2A recovery.
-- **COUNTER:** Planned sessions remain disabled with visible guidance. `counterLocationScopeReady` gates scan/save and requires a validated internal location scope.
-- **SUPERVISOR / ADMIN:** Existing Supervisor selection/upsert is partial for an already-active Counter membership; new/paused membership with selected location is rejected. Admin add Counter route does not assign a selected internal location.
-- **QA:** No `QA_G19C2A_*` SQL fixture or Golden QA run. Read-only marker search across 42 public `count_*` tables returned 0; nine assignment/entry orphan checks returned 0.
-- **CI:** Counter Quality #1215 / `53051885325` SUCCESS; Quality Gate #1974 / `53051885406` IN_PROGRESS at last check.
-- **NEXT:** RESUME at Phase 2; complete Supervisor/Admin assignment, integrated tabs flow, G19C-1 unknown regression + barcode/empty-name edge, Golden QA, both CI, and formal task report.
-- **GUARD:** Do not remove the planned-start gate; G19C-2A-FIX is a separate task. Protect M-01 → M-22 and do not touch deferred decisions.
-- **REPORT:** `Reports/G19C2A_RECOVERY_DIAGNOSIS.md`.
+- **LAST COMPLETED LVE:** G19C-2A — Supervisor/Admin Counter location assignment, Counter store/warehouse subtree scope, integrated tabs flow, and G19C-1 unknown-flow regression. Owner CLICK_OK is the remaining acceptance gate.
+- **RECOVERY BASELINE:** `23e473f439d11dbbb279d8e5d663eac2a8f8f18f`.
+- **APP/TEST HEAD VERIFIED BY CI:** `6391573a4fef6e8b299a9275c739b677fe72fd37`. Both required workflows completed on this exact HEAD.
+- **PHASE COMMITS:** P0 `9f1943ea1a7e1f989adc2f3f264cf6842d5536e4`; P1 `39ccfc1b47c1202dce4181ecf1eeca40e0381702`; P2 Supervisor/Admin/Counter/migration `ac2ac626` / `baa42f5d` / `85e14fcd` / `d31f2e10`; P3 `dc3f470a`; P4 `440a58ec`; P5 QA + regression evidence `f431a4b6` / `4ce04c7b` / `dbd80059`.
+- **PHASES:** P0 DONE; P0B DONE; P1 DONE; P2 DONE; P3 DONE; P4 DONE; P5 DONE; P6 DONE.
+- **ASSIGNMENT:** Supervisor OR Admin assigns one Store/Warehouse root through authenticated RPCs. Active, new and paused Counter memberships are supported. Roster shows assigned location. Existing C2 overlap guard and RLS policies remain unchanged.
+- **COUNTER:** Header shows «موقعك». Counter reads/counts only the single assigned root and its descendants (Shelf/Rack/Bin); all-location/multiple-root/invalid-root scopes fail closed. `counterLocationScopeReady` still gates scan/save.
+- **PLANNED:** The planned-start gate remains locked exactly as approved; do not remove it here. NEXT = G19C-2A-FIX.
+- **GOLDEN QA:** `tests/QA_G19C2A_counter_location_assignment_rollback.sql` PASS on rawaea-staging; active + new + paused membership paths, Admin reassignment, Counter RLS subtree, known/unknown count, Owner resolution, `base_quantity=5` across 2 entries; BEGIN/ROLLBACK; residual sweep 43 public `count_*` tables = 0. Evidence: `Reports/G19C2A_GOLDEN_QA_EVIDENCE.md`.
+- **DB / SECURITY:** `count_assignments.location_id UUID NULL` is ordinal 4 of 7. Migration `20261231231840_countflow_g19c2a_counter_location_assignment_v1` is applied. Functions only; no tables/columns or RLS policy broadening. Private SECURITY DEFINER implementations + public SECURITY INVOKER wrappers, empty search_path, authenticated EXECUTE only.
+- **CI:** Quality Gate #1998 / `53059365843` SUCCESS — Browser 92 PASS / 6 SKIP / 0 FAIL. Counter Quality #1239 / `53059365682` SUCCESS — Browser 91 PASS / 7 SKIP / 0 FAIL. Both Unit/Source checks and Browser E2E completed.
+- **MILESTONES:** M-01 → M-22 preserved; M-23 location assignment/single-root Counter scope, M-24 integrated tabs flow/planned lock, M-25 unknown flow under assigned scope + null-name barcode fallback.
+- **OWNER CLICK_OK:** PENDING — unified checklist in `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md` covers G19C-1 + G19C-2A.
+- **DEFERRED:** `Reports/DEFERRED_ITEMS.md` was read and left unchanged. No deferred item was implemented.
+- **REPORT:** `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md`.
 
 ### Historical baseline — G19B (2026-12-31)
 

@@ -1,18 +1,20 @@
-## 0. TASK G19C-2A — PARTIAL IMPLEMENTATION / RECOVERY AUDIT · COUNTER CI PASS / QUALITY GATE PENDING (2027-01-01)
+## 0. TASK G19C-2A — IMPLEMENTED / GOLDEN QA + BOTH CI PASS / OWNER CLICK_OK PENDING (2027-01-01)
 
-- **LAST COMPLETED LVE:** G19C-1 — unknown-item Counter capture, offline sync and Owner Admin resolution. Owner-approved G19C-1 CLICK_OK is deferred to G19C-2A closure.
+- **LAST COMPLETED LVE:** G19C-2A implementation complete; unified G19C-1 + G19C-2A Owner CLICK_OK remains pending.
 - **RECOVERY BASELINE:** `23e473f439d11dbbb279d8e5d663eac2a8f8f18f`.
-- **AUDIT SNAPSHOT HEAD:** `1c4d1c6741d15d8b05802687e1a743f7d01be20b`; report commit `68eca712b1f70b661c1f94b000930a3f7b50b85a`.
-- **LATEST APP CODE:** `281dbaae69c568c72e10ec97deeab50a2dfcdcb9`; **LATEST APP/TEST HEAD:** `279e155ac9644ea0e12bd734d6592db8db07bdb0`.
-- **COMMITS AFTER BASELINE AT AUDIT START:** six; five G19C-2A-related and one prior takeover report.
-- **PHASE STATUS:** P0 DONE; P0B STOP=NO (`count_assignments.location_id UUID NULL` exists); P1 DONE with planned gate preserved; P2/P3/P4/P5 PARTIAL; P6 recovery diagnosis written, functional closeout report pending.
-- **COUNTER:** planned stays locked with visible guidance; save/scan require `counterLocationScopeReady`.
-- **ASSIGNMENT:** Supervisor supports existing active Counter location upsert only; new/paused location assignment is rejected. Admin add path does not select a location.
-- **STAGING QA:** no G19C-2A fixture/Golden QA run; marker search across 42 public CountFlow tables = 0; nine orphan checks = 0. No database writes occurred.
-- **CI:** Counter Quality #1215 (`53051885325`) SUCCESS; Quality Gate #1974 (`53051885406`) IN_PROGRESS at last check.
-- **NEXT:** RESUME from Phase 2; do not remove the planned gate or alter schema. Finish assignment, integrated tabs/unknown-flow edge tests, Golden QA, both CI and the G19C-2A functional report.
-- **MILESTONES:** M-01 → M-22 remain unchanged and protected. `DEFERRED_ITEMS.md` remains unchanged.
-- **REPORT:** `Reports/G19C2A_RECOVERY_DIAGNOSIS.md`.
+- **APP/TEST HEAD VERIFIED BY CI:** `6391573a4fef6e8b299a9275c739b677fe72fd37`.
+- **PHASE STATUS:** P0–P6 DONE. Phase commits and implementation paths are recorded in the takeover Card §0 and `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md`.
+- **LOCATION ASSIGNMENT:** Supervisor and Admin assign one Store/Warehouse root through the new authenticated location RPC. Active/new/paused membership flows work; roster read includes assigned location.
+- **COUNTER SCOPE:** One assigned root only, with descendant Shelf/Rack/Bin choices; «موقعك» is shown read-only. Scope is fail-closed and `counterLocationScopeReady` guards save/scan.
+- **PLANNED:** Planned operation remains visible and disabled. Do not remove this gate in G19C-2A; next task G19C-2A-FIX.
+- **TABS:** E2E proves Today → Counting → My Log → Completed. No-assignment/empty-internal-scope and no-temporary-save-enable tests pass.
+- **UNKNOWN:** G19C-1 offline description-only capture/sync and Owner resolution remain intact under assigned location. Barcode with `name IS NULL` falls back to barcode when SKU is empty.
+- **STAGING GOLDEN QA:** PASS with BEGIN/ROLLBACK. Active/new/paused assignments, Admin location change, Counter subtree RLS, known + unknown count, Owner resolution; aggregation 5 over 2 entries; residual sweep 43 public CountFlow tables = 0.
+- **DATABASE:** migration `20261231231840_countflow_g19c2a_counter_location_assignment_v1` applied. `count_assignments.location_id UUID NULL` is column 4/7. No new table/column; no RLS policy broadening. Existing C2/assignment triggers retained.
+- **CI:** Quality Gate #1998 (`53059365843`) SUCCESS — 92 Browser PASS / 6 SKIP / 0 FAIL. Counter Quality #1239 (`53059365682`) SUCCESS — 91 Browser PASS / 7 SKIP / 0 FAIL. Both Unit/Source checks passed.
+- **REGRESSION:** M-01 → M-22 retained; M-23 → M-25 added only for proven behavior. `DEFERRED_ITEMS.md` untouched.
+- **OWNER CLICK_OK:** PENDING — unified 10-step checklist in `Reports/TASK_G19C2A_COUNTER_FUNCTIONAL_REPORT.md`.
+- **NEXT:** G19C-2A-FIX (planned gate only); visual refinement remains G19C-2B.
 
 
 ---

@@ -30,6 +30,17 @@
 | M-21 | Counter Today shows every assigned open operation irrespective of scheduled day (Today / upcoming / past / unscheduled); planned sessions remain locked until Supervisor starts them; current project/member/RLS scope is unchanged. | 2026-12-31 | 0811169027b422cdc539fe331e6ed66ddc945696 | Unit `tests/unit/countflow-quality.test.mjs:315`; Counter E2E `tests/e2e/smoke.spec.ts:3631,3711`; G18 Bin + location_id E2E `:4338`; QA `tests/QA_G19B_counter_assigned_op_rollback.sql`; CI Quality 52897679260 / Counter 52897679277. Live Counter auth E2E skipped because CI credentials are not configured. |
 | M-22 | Counter captures a description-only unknown item with optional raw_barcode through offline IndexedDB queue/sync; Owner resolves to existing/new project product; creation accepts SKU or barcode (SKU-only Master trigger supplies CFI barcode); sum all base_quantity entries after linking. | 2026-12-31 | 3cf3666a0b26abd0a27069b5d305533f17c1cb1f | Counter E2E smoke.spec.ts:4343; Admin SKU-only E2E :5029-5144; Unit countflow-quality.test.mjs:332,7120; Golden QA tests/QA_G19C1_integrity_rollback.sql PASS, total11 (prior7+resolved4), SKU-only CFI/catalog link PASS, joins2, orphans0, residual0; Quality 53042967480 (88 PASS/6 SKIP), Counter 53042967230 (87 PASS/7 SKIP). Owner audit suppression unchanged; CLICK_OK pending. |
 
+| M-23 | Supervisor أو Admin يعيّن Counter إلى جذر داخلي واحد من نوع Store/Warehouse؛ يدعم active/new/paused membership؛ Counter يقرأ الجذر وذريته فقط، مع استمرار C2 guard وسياسات RLS الحالية. | 2027-01-01 | `ac2ac626` / `baa42f5d` / `85e14fcd` / `d31f2e10` | Migration `20261231231840_countflow_g19c2a_counter_location_assignment_v1`; Supervisor/Admin source; `QA_G19C2A_counter_location_assignment_rollback.sql`; CI #1998/#1239. |
+| M-24 | تدفق Counter الموحّد Today → Counting → My Log → Completed؛ العملية planned تبقى مقفلة ولا تستدعي assignment scope أو تفعّل الحفظ مؤقتًا. | 2027-01-01 | `dc3f470a` / `39ccfc1b` | E2E `smoke.spec.ts:3735–3833`; Quality #1998 / Counter #1239 Browser PASS. |
+| M-25 | G19C-1 unknown description-only/offline capture/sync وOwner resolution يعمل تحت الموقع المسند؛ barcode موجود مع `product.name IS NULL` يعرض barcode fallback عندما يكون SKU فارغًا. | 2027-01-01 | `440a58ec` / `dc3f470a` | E2E `smoke.spec.ts:3835,4529,5216`; Golden QA under assigned Warehouse; CI #1998/#1239. |
+
+## G19C-2A — Regression certification (2027-01-01)
+
+- M-01 → M-22 definitions are unchanged; both current Unit/Source suites passed and both Browser suites passed at HEAD `6391573a`.
+- M-23 → M-25 are registered only for behavior covered by E2E, Staging rollback Golden QA and the two successful workflows.
+- Quality Gate #1998: 92 PASS / 6 SKIP / 0 FAIL. Counter Quality #1239: 91 PASS / 7 SKIP / 0 FAIL.
+- Owner live acceptance remains pending; automated Staging/mock evidence is not a substitute for Owner CLICK_OK.
+
 ## G16B-CLOSE-2 — Final re-certification at `a9870030e1a43eea649b1d5745e3014f00b717b2`
 
 **CI:** Quality `52840473775` SUCCESS (393 Unit PASS; 82 Browser PASS / 0 FAIL / 5 SKIP); Counter `52840473728` SUCCESS (393 Unit PASS; 81 Browser PASS / 0 FAIL / 6 SKIP). All 18 milestones passed their applicable regression tests. Phase2/4/5 Browser E2E ran in both workflows.
