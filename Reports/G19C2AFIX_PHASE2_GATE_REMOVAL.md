@@ -1,0 +1,35 @@
+# G19C-2A-FIX — Phase 2: Remove the Counter Start Gate
+
+**Date:** 2027-01-01 · **Branch:** `main` · **Staging:** `rawaea-staging`
+
+## Delivered
+- Planned assigned operation card now has an enabled «ابدأ العد مباشرة» action and says that assignment makes the operation ready.
+- Workbench activation accepts planned, active, paused and review. Completed/cancelled are refused with explicit Arabic terminal messages.
+- Scan sequence, item resolver, known and unknown item entry, camera, queue sync, and save-control state use the shared four-state allowlist.
+- Device-local pause/resume remains available for all open states; manager lifecycle and correction paths remain separate.
+- Session assignment and internal Store/Warehouse subtree checks remain required. No global location bypass.
+
+## Database
+Migration: `20270101004626_countflow_g19c2afix_remove_start_gate` (applied to Staging).
+- `public.count_record_entry`: allows planned/active/paused/review; completed/cancelled rejected.
+- `counting_private.can_insert_count_entry`: same four-state predicate.
+- `public.count_entries_insert` remains unchanged and still calls the helper.
+- Membership/account/project permission, device ID, product and unit validity, location assignment, idempotency, quantity bounds, and five-minute counted_at freshness checks remain intact.
+- No table, column, policy or schema shape added.
+
+## Tests
+- Unit source contracts rewritten to assert planned is open, not merely visible.
+- Playwright E2E now opens a planned assigned operation, checks the Counter workbench and save CTA, and confirms no presence/start RPC is required.
+- G19B future/overdue cards stay actionable; integrated G19C-2A regression opens planned first, then completes existing active known-count flow.
+- Full dual CI verification is scheduled at Phase 5 so every final app/test commit shares a passing HEAD.
+
+## Phase 2 Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4/5 | Staging function definitions + unit contract + Browser E2E scenario; terminal statuses still denied server-side. | 2 → 4 |
+| Visual / UX | 4/5 | Enabled planned CTA replaces manager-blocked card copy; same compact Today card layout. | 2 → 4 |
+| Delight / الإبهار | 4/5 | One action removed; assignment itself is the ready signal. | 1 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Removes unnecessary activation coordination; time/KPI depth follows in P4. | 2 → 4 |
+
+**Phase status:** implementation/source test contracts updated; live browser and dual CI proof deferred to P5 regression gate.

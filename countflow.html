@@ -519,7 +519,7 @@ function renderCounterStatus(state={}){
  const hasDraft=typeof state.draft==='boolean'?state.draft:!!product;
  const syncStatus=rejected>0?'Rejected':pending>0?'Queued':hasDraft?'Draft':'Committed';
  const busy=counterBusyReasons.size>0||!!fastSavePending||!!cameraStarting||!!cameraLookupBusy;
- const paused=!!localPaused||!session||session.status!=='active'||member?.status!=='active';
+ const paused=!!localPaused||!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active';
  const sessionStatus=paused?'paused':busy?'busy':'ready';
  const dot=$('counterConnectionDot'),connection=$('counterConnectionLabel'),sync=$('counterSyncLabel'),sessionLabel=$('counterSessionLabel');
  if(dot){dot.classList.toggle('is-online',online);dot.classList.toggle('is-offline',!online)}
@@ -613,23 +613,20 @@ async function counterStateDelete(){
   });
  }finally{d.close()}
 }
-function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermission=member?.app_permission==='app.counter.access',allowed=session?.status==='active'&&member?.status==='active'&&hasCounterPermission&&!paused&&counterLocationScopeReady;
+function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermission=member?.app_permission==='app.counter.access',allowed=counterSessionAllowsCounting(session?.status)&&member?.status==='active'&&hasCounterPermission&&!paused&&counterLocationScopeReady;
  if($('counterNoSessionHint'))$('counterNoSessionHint').classList.toggle('hidden',!!session);
  if($('recountTasksDisclosure'))$('recountTasksDisclosure').classList.toggle('hidden',document.querySelector('#counterBottomNav button[data-tab="count"]')?.classList.contains('active')!==true);
  $('saveBtn').disabled=!allowed;
- const workflowBlocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused||!counterLocationScopeReady;
+ const workflowBlocked=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused||!counterLocationScopeReady;
  if($('unknownItemOpenBtn'))$('unknownItemOpenBtn').disabled=workflowBlocked||getCounterScanSequenceState()!==2||!!product;
  ['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
  updateCounterFastScanUI();updateCounterScanSequenceUI();
- const beforeStart=session?.status==='planned';
- // Planned operations keep every navigation destination available, but all count-entry controls remain locked.
- if(beforeStart)$('saveBtn').disabled=true;
  $('pauseCounterBtn').classList.toggle('hidden',paused);
  $('resumeCounterBtn').classList.toggle('hidden',!paused);
  $('counterPausedNote').classList.add('hidden');
  // LVE-2026-12-09: removed stale reference to the deleted cart-only status node.
- $('pauseCounterBtn').disabled=!session||session.status!=='active'||member?.status!=='active';
- $('resumeCounterBtn').disabled=!session||session.status!=='active'||member?.status!=='active';
+ $('pauseCounterBtn').disabled=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active';
+ $('resumeCounterBtn').disabled=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active';
  renderCounterStatus();
 }
 async function persistCounterDraft(paused=localPaused){
@@ -683,8 +680,8 @@ async function restoreCounterDraft(){
 }
 
 // Pause is device-local; persist local work and stop entry without changing the server session lifecycle.
- async function pauseCounter(){if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('لا يمكن إيقاف الإدخال قبل تفعيل الجلسة والحساب.',true);return}await persistCounterDraft(true);localPaused=true;await releaseCounterWakeLock();expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');cameraStop('توقفت الكاميرا مؤقتاً.');updateCounterSaveState();toast('تم حفظ المسودة وإيقاف الإدخال على هذا الجهاز.')}
-async function resumeCounter(){if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('الجلسة أو الحساب غير نشط؛ لا يمكن استئناف الإدخال.',true);return}await restoreCounterDraft();localPaused=false;await persistCounterDraft(false);updateCounterSaveState();await syncCounterWakeLock();await loadCounterExpectedBalance();toast('تم استئناف الإدخال على هذا الجهاز.');if(product)$('quantity').focus();else activeBarcodeInput()?.focus()}
+ async function pauseCounter(){if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('لا يمكن إيقاف الإدخال قبل تفعيل الجلسة والحساب.',true);return}await persistCounterDraft(true);localPaused=true;await releaseCounterWakeLock();expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');cameraStop('توقفت الكاميرا مؤقتاً.');updateCounterSaveState();toast('تم حفظ المسودة وإيقاف الإدخال على هذا الجهاز.')}
+async function resumeCounter(){if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('الجلسة أو الحساب غير نشط؛ لا يمكن استئناف الإدخال.',true);return}await restoreCounterDraft();localPaused=false;await persistCounterDraft(false);updateCounterSaveState();await syncCounterWakeLock();await loadCounterExpectedBalance();toast('تم استئناف الإدخال على هذا الجهاز.');if(product)$('quantity').focus();else activeBarcodeInput()?.focus()}
 // Clear only the unsaved IndexedDB draft; leave queued and server-committed entries untouched.
  async function clearCounterDraft(){if(!product&&!localPaused&&!unknownCountDraft){toast('لا توجد مسودة حالية لمسحها.');return}if(!await confirmCounterAction({icon:'warning',title:'مسح المسودة الحالية؟',text:'سيتم إلغاء الصنف غير المحفوظ فقط. ستظل قيود المزامنة وباركود الفرع والرف محفوظة.',confirmButtonText:'مسح المسودة',cancelButtonText:'رجوع'}))return;product=null;unknownCountDraft=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');$('productInfo').classList.add('hidden');$('productInfo').classList.remove('cf-unknown-product');$('emptyProduct').classList.remove('hidden');$('unknownUnitField').classList.add('hidden');$('unitField').classList.remove('hidden');$('quantity').value='1';$('note').value='';$('unknownCountUnit').value='';$('evidenceFile').value='';$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('saveBtn').classList.remove('cf-unknown-save');localPaused=false;await persistCounterDraft(false);updateCounterSaveState();await syncCounterWakeLock();activeBarcodeInput()?.focus();toast('تم مسح المسودة الحالية فقط.')}
 async function finishCounterShelf(){
@@ -746,8 +743,8 @@ async function reportDeviceQueue(){
     return null;
    }
    if(data?.session_status)session.status=data.session_status;
-   if(session.status!=='active')clearCounterExpectedBalance();
-   $('sessionStatus').textContent=session.status==='active'?'جلسة نشطة':session.status==='paused'?'الجلسة متوقفة مؤقتاً':session.status==='review'?'قيد المراجعة':'غير نشطة';
+   if(!counterSessionAllowsCounting(session.status))clearCounterExpectedBalance();
+   $('sessionStatus').textContent=session.status==='planned'?'مُسندة وجاهزة للعد':session.status==='active'?'جلسة نشطة':session.status==='paused'?'الجلسة متوقفة مؤقتاً':session.status==='review'?'قيد المراجعة':session.status==='completed'?'العملية مكتملة':session.status==='cancelled'?'العملية ملغاة':'غير متاحة';
    updateCounterSaveState();
    const ack=$('queueBarrierState');
    if(ack)ack.textContent='حالة المزامنة: '+Number(data?.pending_queue_count||0)+' عملية بانتظار الإرسال';
@@ -774,7 +771,7 @@ async function renderQueueIssues(){
  const failed=mine.filter(x=>x.sync_error);
  const queued=mine.filter(x=>!x.sync_error);
  const currentSessionId=session?.id||null;
- const held=queued.filter(x=>!currentSessionId||x.session_id!==currentSessionId||session?.status!=='active');
+ const held=queued.filter(x=>!currentSessionId||x.session_id!==currentSessionId||!counterSessionAllowsCounting(session?.status));
  const retryable=failed.filter(x=>x.entry_kind!=='legacy_unknown_capture'&&currentSessionId&&x.session_id===currentSessionId&&session?.status==='active');
  const sections=[];
  if(held.length){
@@ -837,7 +834,7 @@ async function syncUnknownCountEntryDirectly(x){
  return {data:{id:existing.id},error:null};
 }
 async function syncQueue(){
- if(!navigator.onLine||!session||!member||!project||session.status==='planned')return false;
+ if(!navigator.onLine||!session||!member||!project)return false;
  const sessionId=session.id,projectId=project.id,memberId=member.id,device=deviceId;
  const all=await queueAll();
  const deviceRows=all.filter(x=>x.project_id===projectId&&x.member_id===memberId&&x.device_id===device);
@@ -850,7 +847,7 @@ async function syncQueue(){
   await queueCount();return false;
  }
  session.status=serverSession.status;
- if(session.status!=='active'){
+ if(!counterSessionAllowsCounting(session.status)){
   $('assignmentHint').textContent='توجد '+currentRows.length+' عمليات محفوظة محلياً لهذه الجلسة. الجلسة ليست نشطة؛ لم نرسل العمليات ولم نحذفها. اطلب من المشرف استئناف الجلسة أو معالجة الطابور قبل الاعتماد.';
   await queueCount();return false;
  }
@@ -951,7 +948,7 @@ async function touchPresence(state){
  }else if(presence.session_status){
   session.status=presence.session_status;
  }
- if(session.status!=='active')clearCounterExpectedBalance();
+ if(!counterSessionAllowsCounting(session.status))clearCounterExpectedBalance();
  updateCounterSaveState();
  $('sessionStatus').textContent=session.status==='active'?'جلسة نشطة':session.status==='paused'?'الجلسة متوقفة مؤقتاً':session.status==='review'?'قيد المراجعة':'غير نشطة';
  return true;
@@ -962,7 +959,10 @@ touchPresence=async function(...args){
  finally{renderCounterStatus()}
 };
 
-function counterSessionStatusLabel(status){return ({planned:'مجدولة',active:'نشطة',paused:'متوقفة مؤقتاً',review:'قيد المراجعة'})[status]||'غير نشطة'}
+const COUNTER_OPEN_SESSION_STATES=new Set(['planned','active','paused','review']);
+function counterSessionAllowsCounting(status){return COUNTER_OPEN_SESSION_STATES.has(String(status||''))}
+function counterSessionIsTerminal(status){return status==='completed'||status==='cancelled'}
+function counterSessionStatusLabel(status){return ({planned:'مُسندة وجاهزة للعد',active:'نشطة',paused:'متوقفة مؤقتاً',review:'قيد المراجعة',completed:'مكتملة',cancelled:'ملغاة'})[status]||'غير متاحة'}
 function setCounterFlowGuidance(kind,title,detail=''){
  const node=$('counterFlowGuidance');if(!node)return;
  node.dataset.state=kind||'';
@@ -1036,15 +1036,15 @@ function renderTodaySection(title,items,kind){
  const cards=items.map(item=>{
   const status=item.status||'planned',planned=status==='planned',paused=status==='paused',review=status==='review';
   const statusClass=planned?'is-planned':paused?'is-paused':review?'is-review':'';
-  const action=planned?'بانتظار بدء المشرف':paused?'فتح العملية المتوقفة':review?'عرض نتائج العملية':'فتح مساحة الجرد';
-  const actionClass=planned?'is-locked':'is-ready';
+  const action=planned?'ابدأ العد مباشرة':paused?'فتح العملية المتوقفة':review?'متابعة العد':'فتح مساحة الجرد';
+  const actionClass='is-ready';
   const meta=[counterScheduleLabel(item),item.operation_code?('كود '+item.operation_code):'',counterOperationTypeLabel(item.operation_type)].filter(Boolean);
   return '<article class="today-card '+(kind==='ongoing'?'is-ongoing':'')+(planned?' is-planned':'')+'" data-session-id="'+esc(item.id)+'">'+
    '<div class="today-card-top"><span class="today-card-status '+statusClass+'">'+esc(counterSessionStatusLabel(status))+'</span><span class="muted" style="font-size:10px">عملية مستقلة</span></div>'+
    '<h3>'+esc(item.name||'عملية جرد')+'</h3>'+
    '<div class="today-card-meta">'+meta.map(value=>'<span>'+esc(value)+'</span>').join('')+'</div>'+
-   (planned?'<p class="today-card-guidance" role="status">المشرف لم يبدأ العملية بعد. تواصل مع المشرف لبدء الجرد قبل إدخال الكميات.</p>':'')+
-   '<button type="button" class="today-card-action '+actionClass+'" data-open-session="'+esc(item.id)+'" '+(planned?'disabled aria-disabled="true"':'')+'>'+action+'</button>'+
+   (planned?'<p class="today-card-guidance" role="status">تم إسناد العملية إليك. يمكنك بدء العد مباشرة دون انتظار بدء المشرف.</p>':'')+
+   '<button type="button" class="today-card-action '+actionClass+'" data-open-session="'+esc(item.id)+'">'+action+'</button>'+
   '</article>';
  }).join('');
  return '<section class="today-section" data-today-section="'+kind+'"><div class="today-section-head"><h2>'+title+'</h2><span>'+items.length.toLocaleString('ar-EG')+' عملية</span></div><div class="today-cards">'+cards+'</div></section>';
@@ -1096,8 +1096,8 @@ function renderTodayView(message){
 async function openAssignedSession(sessionId){
  const item=(assignedSessions||[]).find(row=>row.id===sessionId);
  if(!item){toast('لم يعد هذا التكليف متاحاً. حدّث قائمة عمليات اليوم.',true);return}
- if(item.status==='planned'){toast('المشرف لم يبدأ العملية بعد. تواصل معه لبدء الجرد قبل إدخال الكميات.',true);return}
- if(!['active','paused','review'].includes(item.status)){toast('حالة العملية لا تسمح بفتحها حالياً.',true);return}
+ if(counterSessionIsTerminal(item.status)){toast(item.status==='completed'?'العملية مكتملة.':'العملية ملغاة.',true);return}
+ if(!counterSessionAllowsCounting(item.status)){toast('حالة العملية لا تسمح بفتحها حالياً.',true);return}
  await activateAssignedSession(item);
 }
 async function returnToToday(message){
@@ -1141,7 +1141,7 @@ function renderOperationSwitcher(){
 }
 async function activateAssignedSession(next){
  if(!next){await returnToToday();return}
- if(next.status==='planned'){toast('هذه العملية مجدولة وتنتظر بدء المشرف.',true);return}
+ if(!counterSessionAllowsCounting(next.status)){toast(counterSessionIsTerminal(next.status)?(next.status==='completed'?'العملية مكتملة.':'العملية ملغاة.'):'حالة العملية لا تسمح بالعد.',true);return}
  if(session?.id&&session.id!==(next?.id||null))await persistCounterDraft(localPaused);
  cameraStop();rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next;myLogRows=[];myLogProducts={};myLogImageUrls={};myLogLoadedFor=null;localPaused=false;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;counterLocationScopeReady=false;counterAssignedLocation=null;renderCounterAssignedLocation();
  setCounterFlowGuidance('loading','جارٍ التحقق من موقع الإسناد','لن يبدأ الحفظ حتى يكتمل التحقق من نطاق الموقع الداخلي.');
@@ -1151,14 +1151,13 @@ async function activateAssignedSession(next){
  $('sessionName').textContent=session?.name||'لا توجد عملية جرد مسندة إليك حالياً';$('sessionStatus').textContent=session?counterSessionStatusLabel(session.status):'بانتظار الإسناد';
  updateCounterSaveState();
  if(!session){await returnToToday();return}
- if(session.status==='planned'){await returnToToday('العملية مجدولة وتنتظر بدء المشرف.');return}
  const locationScopeReady=await loadLocations();await restoreCounterDraft();
  $('assignmentHint').textContent='—';updateCounterSaveState();
- let ok=false;
+ let ok=true;
  if(['active','paused'].includes(session.status)){ok=await touchPresence('online');if(ok){if(session.status==='active')await loadCounterExpectedBalance();await loadHistory()}}
- else if(session.status==='review')await loadHistory();
- if(session.status!=='review'){await queueCount();if(session.status==='active')await syncQueue()}
- if(session.status==='active'&&member.status==='active'&&member.app_permission==='app.counter.access'&&ok&&locationScopeReady&&counterLocationScopeReady&&!localPaused)$('saveBtn').disabled=false;
+ else await loadHistory();
+ await queueCount();if(counterSessionAllowsCounting(session.status))await syncQueue();
+ if(counterSessionAllowsCounting(session.status)&&member.status==='active'&&member.app_permission==='app.counter.access'&&ok&&locationScopeReady&&counterLocationScopeReady&&!localPaused)$('saveBtn').disabled=false;
  await loadRecountTasks();updateCounterSaveState();await syncCounterWakeLock();
 }
 async function activateMembership(m){
@@ -1325,7 +1324,7 @@ function activeBarcodeInput(){const state=getCounterScanSequenceState();return $
 function counterSearchBox(stage=getCounterScanSequenceState()){return $(stage===0?'branchSearchResults':'itemSearchResults')}
 function counterSearchStatus(stage=getCounterScanSequenceState()){return $(stage===0?'branchSearchStatus':'itemSearchStatus')}
 function updateCounterScanSequenceUI(){
- const state=getCounterScanSequenceState(),blocked=!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused||!counterLocationScopeReady;
+ const state=getCounterScanSequenceState(),blocked=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused||!counterLocationScopeReady;
  const branch=$('branchBarcodeInput'),shelfInput=$('shelfBarcodeInput'),item=$('itemBarcodeInput');
  const unknownItemButton=$('unknownItemOpenBtn');
  if(unknownItemButton)unknownItemButton.disabled=blocked||state!==2||!!product||!!unknownCountDraft;
@@ -1617,7 +1616,7 @@ function renderCounterProductUnits(product,selectedUnit=null){
   return '<option value="'+esc(unit.name)+'" '+(unit.name===selectedUnit?'selected':'')+'>'+esc(label)+'</option>';
  }).join('');
  const selected=fastMode?product.base_unit:(rows.some(unit=>unit.name===selectedUnit)?selectedUnit:product.base_unit);
- select.value=selected;select.disabled=!!(fastMode||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused);
+ select.value=selected;select.disabled=!!(fastMode||rows.length<=1||!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused);
  updateCounterUnitHint(product);select.onchange=()=>updateCounterUnitHint(product);updateCounterFastScanUI(product);
 }
 function updateCounterUnitHint(product){
@@ -1635,7 +1634,7 @@ function updateCounterFastScanUI(item=product){
  if(select){
   const rows=item?counterUnitRows(item):[];
   if(enabled&&item?.base_unit)select.value=item.base_unit;
-  select.disabled=!!(enabled||!item||rows.length<=1||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused);
+  select.disabled=!!(enabled||!item||rows.length<=1||!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused);
  }
  if(hint)hint.textContent=enabled
   ?'العد بالوحدة الأساسية؛ الوحدات الأخرى من «سجلي».'
@@ -1674,7 +1673,7 @@ function counterDiscrepancyExceedsThreshold(actual,expected){
 async function loadCounterExpectedBalance(){
  const request=++expectedRequestSeq,requestedProduct=product?.id||null,requestedLocation=$('location').value||null,requestedUnit=$('unit').value||null,requestedSession=session?.id||null;
  expectedSnapshot=null;$('expectedPanel').classList.add('hidden');$('expectedValue').textContent='—';
- if(!session||session.status!=='active'||!session.show_expected_quantity||!product||activeRecountTask||!requestedLocation||localPaused)return;
+ if(!session||!counterSessionAllowsCounting(session.status)||!session.show_expected_quantity||!product||activeRecountTask||!requestedLocation||localPaused)return;
  const {data,error}=await sb.rpc('count_get_counter_expected_balance',{
   p_session_id:requestedSession,p_product_id:requestedProduct,p_location_id:requestedLocation,p_device_id:deviceId
  });
@@ -1778,7 +1777,7 @@ async function beginUnknownProductDraft(code){
 }
 async function saveDirectUnknownCountEntry(){
  if(!product||!session||!member)return false;
- if(localPaused||session.status!=='active'||member.status!=='active'){toast('لا يمكن حفظ العد قبل تفعيل الجلسة والجهاز.',true);return false}
+ if(localPaused||!counterSessionAllowsCounting(session.status)||member.status!=='active'){toast('لا يمكن حفظ العد قبل تفعيل الجلسة والجهاز.',true);return false}
  const qty=Number($('quantity').value),isUnknownProduct=!product.id;
  const unit=isUnknownProduct?String($('unknownCountUnit').value||'').trim():(fastMode?String(product.base_unit||'').trim():String($('unit').value||'').trim());
  const branchId=rawBranchBarcode?null:(selectedCounterSiteId||$('counterSite').value||null),shelfId=rawShelfBarcode?null:(activeCounterShelfId||$('location').value||null);
@@ -1807,13 +1806,13 @@ async function saveDirectUnknownCountEntry(){
   $('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('saveBtn').classList.remove('cf-unknown-save');
   await persistCounterDraft(false);updateCounterScanSequenceUI();updateCounterSaveState();activeBarcodeInput()?.focus();await loadMyLog(true);if(retained&&!syncOk)await queueCount();return !retained;
  }catch(error){console.warn('Direct unknown count save failed',error);toast(friendlyErrorMessage(error),true);return false}
- finally{setCounterBusy('save',false);$('saveBtn').disabled=!(session?.status==='active'&&member?.status==='active'&&member?.app_permission==='app.counter.access'&&!localPaused&&counterLocationScopeReady)}
+ finally{setCounterBusy('save',false);$('saveBtn').disabled=!(counterSessionAllowsCounting(session?.status)&&member?.status==='active'&&member?.app_permission==='app.counter.access'&&!localPaused&&counterLocationScopeReady)}
 }
 
 async function openUnknownItemModal(){
  if(!counterLocationScopeReady){toast('لا توجد مواقع داخلية متاحة أو لم يكتمل التحقق من إسنادها. تواصل مع المشرف.',true);return false}
- if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused){
-  toast('إضافة الصنف المجهول متاحة داخل عملية نشطة لحساب عداد فعّال.',true);return false;
+ if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused){
+  toast('إضافة الصنف المجهول متاحة بعد إسناد العملية لحساب عداد فعّال.',true);return false;
  }
  if(getCounterScanSequenceState()!==2){toast('حدد الفرع والرف أولاً قبل تسجيل الصنف المجهول.',true);return false}
  if(product||unknownCountDraft){toast('احفظ الصنف الحالي أو امسح مسودته قبل إضافة صنف مجهول آخر.',true);return false}
@@ -1829,7 +1828,7 @@ async function openUnknownItemModal(){
 async function saveUnknownItemFromModal(event){
  event?.preventDefault();
  const modal=$('unknownItemModal');
- if(!modal?.open||!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused){
+ if(!modal?.open||!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused){
   toast('تعذر حفظ الصنف؛ تحقق من حالة العملية والعضوية.',true);return false;
  }
  const description=String($('unknownItemDescription').value||'').replace(/[\\r\\n]+/g,' ').replace(/\\s+/g,' ').trim();
@@ -1874,7 +1873,7 @@ function normalizeCounterBarcode(code){
 async function resolveBarcode(code,options={}){
  const normalized=normalizeCounterBarcode(code),raw=String(code??'').trim();
  if(!normalized)return {error:'أدخل باركوداً أولاً'};
- if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!project?.id)return {error:'يظهر المسح بعد بدء العملية واعتماد صلاحية العد.'};
+ if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!project?.id)return {error:'المسح متاح بمجرد إسناد العملية واعتماد صلاحية العد.'};
  const isCurrent=typeof options.isCurrent==='function'?options.isCurrent:()=>true;
  if(!isCurrent())return {error:'تم إلغاء عملية البحث.'};
  const stage=getCounterScanSequenceState();
@@ -1969,7 +1968,7 @@ async function handleCounterBarcodeEntry(options={}){
  const input=$(stage===0?'branchBarcodeInput':stage===1?'shelfBarcodeInput':'itemBarcodeInput');
  if(stage!==getCounterScanSequenceState()){toast('هذا الحقل غير نشط بعد؛ أكمل الفرع والرف بالترتيب.',true);return}
  const code=String(options.code??input?.value??'').trim();if(!code)return;
- if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('يظهر المسح بعد بدء العملية واعتماد صلاحية العد.',true);return}
+ if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('يظهر المسح بعد بدء العملية واعتماد صلاحية العد.',true);return}
  if(!isCurrent())return;
  const sequenceAtStart=getCounterScanSequenceState(),siteAtStart=selectedCounterSiteId||'',shelfAtStart=activeCounterShelfId||'';
  clearCounterSmartSearch();if(input)input.value=code;setCounterBusy('scan',true);
@@ -2052,7 +2051,7 @@ async function runCounterSmartSearch(value,{quiet=false,requestSeq=null}={}){
  const sequence=requestSeq===null?++counterSearchRequestSeq:requestSeq;
  if(sequence!==counterSearchRequestSeq)return [];
  const query=String(value||'').trim(),stage=getCounterScanSequenceState(),box=counterSearchBox(stage),status=counterSearchStatus(stage);
- if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!project||product){
+ if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||!project||product){
   if(box){box.innerHTML='';box.classList.add('hidden');box.setAttribute('aria-busy','false')}
   if(status){status.textContent='';status.classList.add('hidden')}
   activeBarcodeInput().setAttribute('aria-expanded','false');return [];
@@ -2107,7 +2106,7 @@ function scheduleCounterSmartSearch(field='item'){
  counterSearchMatches=[];const box=counterSearchBox(stage),status=counterSearchStatus(stage);
  if(box){box.innerHTML='';box.classList.add('hidden');box.setAttribute('aria-busy','false')}if(status){status.textContent='';status.classList.add('hidden')}input.setAttribute('aria-expanded','false');
  const tokens=counterSearchTokens(query);
- if(getCounterScanSequenceState()!==stage||!query||!tokens.length||!session||session.status!=='active'||member?.status!=='active'||!project||(stage===2&&product))return;
+ if(getCounterScanSequenceState()!==stage||!query||!tokens.length||!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||!project||(stage===2&&product))return;
  if(stage===0&&Array.from(normalizeCounterSearchText(query)).length<2)return;
  counterSearchTimer=setTimeout(()=>{counterSearchTimer=null;runCounterSmartSearch(query,{quiet:true,requestSeq:sequence})},180);
 }
@@ -2139,11 +2138,11 @@ async function selectCounterSearchProduct(productId){
  const matched=counterSearchMatches.find(row=>String(row.id)===String(productId));
  if(!matched)return;
  if(getCounterScanSequenceState()!==2){toast(getCounterScanSequenceState()===0?'Please select a location first.':'Please scan a shelf barcode first.',true);clearCounterSmartSearch();return}
- if(!session||session.status!=='active'||member?.status!=='active'||product){clearCounterSmartSearch();toast('تعذر اختيار الصنف؛ تحقق من حالة عملية الجرد.',true);return}
+ if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||product){clearCounterSmartSearch();toast('تعذر اختيار الصنف؛ تحقق من حالة عملية الجرد.',true);return}
  await activateCounterProduct(matched,null,null);
 }
 
-async function saveCount(){if(!product||!session)return;if(!counterLocationScopeReady){toast('لا توجد مواقع داخلية متاحة أو لم يكتمل التحقق من إسنادها. تواصل مع المشرف.',true);return}if(!product.id||rawBranchBarcode||rawShelfBarcode||unknownCountDraft)return saveDirectUnknownCountEntry();if(localPaused){toast('الإدخال متوقف مؤقتاً على هذا الجهاز. استأنف أولاً.',true);return}if(session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){$('saveBtn').disabled=true;toast('لا يمكن تسجيل عد جديد؛ تأكد أن الجلسة نشطة وعضويتك فعالة.');return}const qty=Number($('quantity').value),loc=$('location').value,file=$('evidenceFile').files[0],selectedUnit=String($('unit').value||'').trim(),baseUnit=String(product.base_unit||'').trim(),unitToSave=fastMode?baseUnit:selectedUnit,precision=counterProductDecimalPrecision(product),scaled=qty*Math.pow(10,precision);if(fastMode&&(!baseUnit||selectedUnit.toLocaleLowerCase()!==baseUnit.toLocaleLowerCase())){toast('Fast Scan يسمح بالوحدة الأساسية فقط. اختر الوحدة الأساسية أو أوقف Fast Scan قبل الحفظ.',true);return}if(!Number.isFinite(qty)||qty<0){toast('أدخل كمية صحيحة');return}if(Math.abs(scaled-Math.round(scaled))>1e-7){toast(precision===0?'هذا الصنف لا يقبل الكسور؛ أدخل عدداً صحيحاً.':'الكمية تتجاوز دقة الصنف المسموح بها ('+precision+' منازل عشرية).');return}if(!activeRecountTask&&getCounterScanSequenceState()!==2){toast(getCounterScanSequenceState()===0?'Please select a location first.':'Please scan a shelf barcode first.',true);return}if(!activeRecountTask&&!loc){toast('حدد موقع الجرد أولاً');return}if(!activeRecountTask&&!await confirmCounterDiscrepancy(qty))return;if(activeRecountTask&&!navigator.onLine){toast('إعادة العد تحتاج اتصالاً لإقفال المهمة بأمان؛ أعد المحاولة عند عودة الشبكة');return}if(file&&(!navigator.onLine||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880)){toast('الدليل يتطلب اتصالاً وصورة JPEG أو PNG أو WebP لا تتجاوز 5MB');return}const event={client_event_id:id(),project_id:project.id,member_id:member.id,session_id:session.id,product_id:product.id,location_id:activeRecountTask?activeRecountTask.location_id:loc,quantity:qty,unit:unitToSave,scan_code:scannedProductCode||product.barcode||product.sku,device_id:deviceId,note:$('note').value||null,...(activeRecountTask?{recount_task_id:activeRecountTask.id}:{})};setCounterBusy('save',true);$('saveBtn').disabled=true;try{const isRecount=!!activeRecountTask;let evidenceWarning='';if(file){const args=isRecount?{p_task_id:activeRecountTask.id,p_quantity:qty,p_unit:event.unit,p_client_event_id:event.client_event_id,p_scan_code:event.scan_code,p_device_id:deviceId,p_note:event.note}:{p_session_id:session.id,p_product_id:product.id,p_location_id:event.location_id,p_quantity:qty,p_unit:event.unit,p_client_event_id:event.client_event_id,p_scan_code:event.scan_code,p_device_id:deviceId,p_note:event.note};const {data:entry,error}=await sb.rpc(isRecount?'count_record_recount_entry':'count_record_entry',args);if(error)throw error;const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',storagePath=project.id+'/'+session.id+'/'+entry.id+'/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await sb.storage.from('counting-evidence').upload(storagePath,file,{upsert:false,contentType:file.type});if(uploadError){console.warn('Counter evidence upload failed',uploadError);evidenceWarning='تم تسجيل العد، لكن تعذر إرفاق الصورة حالياً.';}else{const {error:metaError}=await sb.from('count_entry_images').insert({project_id:project.id,entry_id:entry.id,storage_path:storagePath,mime_type:file.type,size_bytes:file.size,caption:$('note').value||null,uploaded_by:user.id});if(metaError){await sb.storage.from('counting-evidence').remove([storagePath]);console.warn('Counter evidence metadata failed',metaError);evidenceWarning='تم تسجيل العد، لكن تعذر حفظ صورة الدليل مع العملية.'}}}else{await queuePut(event);const syncOk=await syncQueue();const pending=await queueAll();const stillPending=pending.some(v=>v.client_event_id===event.client_event_id);if(isRecount&&stillPending)throw new Error('لم تصل إعادة العد إلى الخادم بعد؛ بقيت المهمة مفتوحة ولم يتم إغلاقها.');if(evidenceWarning)toast(evidenceWarning);else toast(isRecount?'تم إرسال إعادة العد وإغلاق المهمة':(!stillPending?'تم حفظ العد ومزامنته':(!navigator.onLine?'تم حفظ العد محلياً وسيزامن عند عودة الاتصال':session?.status==='active'?'تم حفظ العد محلياً؛ تعذرت المزامنة مؤقتاً ولم تُحذف العملية':'تم حفظ العد محلياً؛ الجلسة ليست نشطة، فحافظنا على العملية ولم نرسلها')))}if(file&&evidenceWarning)toast(evidenceWarning);else if(file)toast('تم تسجيل العد وإرفاق صورة الدليل');entries.unshift({...event,product_name:product.name,local:true});$('myCount').textContent=Number($('myCount').textContent)+1;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');$('quantity').value='1';$('evidenceFile').value='';await persistCounterDraft(false);$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('productInfo').classList.add('hidden');$('emptyProduct').classList.remove('hidden');updateCounterScanSequenceUI();activeBarcodeInput()?.focus();await loadHistory();await loadRecountTasks();}catch(e){console.warn('Counter save failed',e);toast(friendlyErrorMessage(e),true)}finally{$('saveBtn').disabled=session?.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused||!counterLocationScopeReady}setCounterBusy('save',false)}
+async function saveCount(){if(!product||!session)return;if(!counterLocationScopeReady){toast('لا توجد مواقع داخلية متاحة أو لم يكتمل التحقق من إسنادها. تواصل مع المشرف.',true);return}if(!product.id||rawBranchBarcode||rawShelfBarcode||unknownCountDraft)return saveDirectUnknownCountEntry();if(localPaused){toast('الإدخال متوقف مؤقتاً على هذا الجهاز. استأنف أولاً.',true);return}if(!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'){$('saveBtn').disabled=true;toast('لا يمكن تسجيل عد جديد؛ تأكد أن العملية غير مكتملة أو ملغاة وأن عضويتك فعالة.');return}const qty=Number($('quantity').value),loc=$('location').value,file=$('evidenceFile').files[0],selectedUnit=String($('unit').value||'').trim(),baseUnit=String(product.base_unit||'').trim(),unitToSave=fastMode?baseUnit:selectedUnit,precision=counterProductDecimalPrecision(product),scaled=qty*Math.pow(10,precision);if(fastMode&&(!baseUnit||selectedUnit.toLocaleLowerCase()!==baseUnit.toLocaleLowerCase())){toast('Fast Scan يسمح بالوحدة الأساسية فقط. اختر الوحدة الأساسية أو أوقف Fast Scan قبل الحفظ.',true);return}if(!Number.isFinite(qty)||qty<0){toast('أدخل كمية صحيحة');return}if(Math.abs(scaled-Math.round(scaled))>1e-7){toast(precision===0?'هذا الصنف لا يقبل الكسور؛ أدخل عدداً صحيحاً.':'الكمية تتجاوز دقة الصنف المسموح بها ('+precision+' منازل عشرية).');return}if(!activeRecountTask&&getCounterScanSequenceState()!==2){toast(getCounterScanSequenceState()===0?'Please select a location first.':'Please scan a shelf barcode first.',true);return}if(!activeRecountTask&&!loc){toast('حدد موقع الجرد أولاً');return}if(!activeRecountTask&&!await confirmCounterDiscrepancy(qty))return;if(activeRecountTask&&!navigator.onLine){toast('إعادة العد تحتاج اتصالاً لإقفال المهمة بأمان؛ أعد المحاولة عند عودة الشبكة');return}if(file&&(!navigator.onLine||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5242880)){toast('الدليل يتطلب اتصالاً وصورة JPEG أو PNG أو WebP لا تتجاوز 5MB');return}const event={client_event_id:id(),project_id:project.id,member_id:member.id,session_id:session.id,product_id:product.id,location_id:activeRecountTask?activeRecountTask.location_id:loc,quantity:qty,unit:unitToSave,scan_code:scannedProductCode||product.barcode||product.sku,device_id:deviceId,note:$('note').value||null,...(activeRecountTask?{recount_task_id:activeRecountTask.id}:{})};setCounterBusy('save',true);$('saveBtn').disabled=true;try{const isRecount=!!activeRecountTask;let evidenceWarning='';if(file){const args=isRecount?{p_task_id:activeRecountTask.id,p_quantity:qty,p_unit:event.unit,p_client_event_id:event.client_event_id,p_scan_code:event.scan_code,p_device_id:deviceId,p_note:event.note}:{p_session_id:session.id,p_product_id:product.id,p_location_id:event.location_id,p_quantity:qty,p_unit:event.unit,p_client_event_id:event.client_event_id,p_scan_code:event.scan_code,p_device_id:deviceId,p_note:event.note};const {data:entry,error}=await sb.rpc(isRecount?'count_record_recount_entry':'count_record_entry',args);if(error)throw error;const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg',storagePath=project.id+'/'+session.id+'/'+entry.id+'/'+crypto.randomUUID()+'.'+ext;const {error:uploadError}=await sb.storage.from('counting-evidence').upload(storagePath,file,{upsert:false,contentType:file.type});if(uploadError){console.warn('Counter evidence upload failed',uploadError);evidenceWarning='تم تسجيل العد، لكن تعذر إرفاق الصورة حالياً.';}else{const {error:metaError}=await sb.from('count_entry_images').insert({project_id:project.id,entry_id:entry.id,storage_path:storagePath,mime_type:file.type,size_bytes:file.size,caption:$('note').value||null,uploaded_by:user.id});if(metaError){await sb.storage.from('counting-evidence').remove([storagePath]);console.warn('Counter evidence metadata failed',metaError);evidenceWarning='تم تسجيل العد، لكن تعذر حفظ صورة الدليل مع العملية.'}}}else{await queuePut(event);const syncOk=await syncQueue();const pending=await queueAll();const stillPending=pending.some(v=>v.client_event_id===event.client_event_id);if(isRecount&&stillPending)throw new Error('لم تصل إعادة العد إلى الخادم بعد؛ بقيت المهمة مفتوحة ولم يتم إغلاقها.');if(evidenceWarning)toast(evidenceWarning);else toast(isRecount?'تم إرسال إعادة العد وإغلاق المهمة':(!stillPending?'تم حفظ العد ومزامنته':(!navigator.onLine?'تم حفظ العد محلياً وسيزامن عند عودة الاتصال':session?.status==='active'?'تم حفظ العد محلياً؛ تعذرت المزامنة مؤقتاً ولم تُحذف العملية':'تم حفظ العد محلياً؛ الجلسة ليست نشطة، فحافظنا على العملية ولم نرسلها')))}if(file&&evidenceWarning)toast(evidenceWarning);else if(file)toast('تم تسجيل العد وإرفاق صورة الدليل');entries.unshift({...event,product_name:product.name,local:true});$('myCount').textContent=Number($('myCount').textContent)+1;product=null;scannedProductCode=null;productLocationId=null;activeRecountTask=null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');$('quantity').value='1';$('evidenceFile').value='';await persistCounterDraft(false);$('saveBtn').textContent='تسجيل الكمية ومتابعة الصنف التالي';$('productInfo').classList.add('hidden');$('emptyProduct').classList.remove('hidden');updateCounterScanSequenceUI();activeBarcodeInput()?.focus();await loadHistory();await loadRecountTasks();}catch(e){console.warn('Counter save failed',e);toast(friendlyErrorMessage(e),true)}finally{$('saveBtn').disabled=!counterSessionAllowsCounting(session?.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||localPaused||!counterLocationScopeReady}setCounterBusy('save',false)}
 async function loadRecountTasks(){if(!session||!member){$('recountTaskList').textContent='لا توجد جلسة نشطة.';return}const {data:tasks,error}=await sb.from('count_recount_tasks').select('id,product_id,location_id,reason,status,created_at').eq('session_id',session.id).eq('assigned_member_id',member.id).in('status',['assigned','in_progress']).order('created_at');if(error){console.warn('Counter recount list failed',error);$('recountTaskList').textContent='تعذر تحميل مهام إعادة العد. حاول تحديث القائمة.';return}const rows=tasks||[];if(!rows.length){$('recountTaskList').textContent='لا توجد مهام إعادة عد مسندة إليك حالياً.';return}const pids=[...new Set(rows.map(t=>t.product_id))],lids=[...new Set(rows.map(t=>t.location_id).filter(Boolean))];const [p,l]=await Promise.all([sb.from('count_products').select('id,sku,name,barcode,base_unit,units,image_url,catalog_product_id').in('id',pids),lids.length?sb.from('count_locations').select('id,name,code').in('id',lids):Promise.resolve({data:[]})]);const pm=Object.fromEntries((p.data||[]).map(v=>[v.id,v])),lm=Object.fromEntries((l.data||[]).map(v=>[v.id,v]));$('recountTaskList').innerHTML=rows.map(t=>{const item=pm[t.product_id]||{},loc=lm[t.location_id]||{};return '<div class="product" style="padding:12px;border-bottom:1px solid var(--line)"><div class="grow"><b>'+esc(item.name||item.sku||'صنف')+'</b><br><small class="muted">'+esc(item.sku||'')+' · '+esc(loc.name||'موقع غير محدد')+' · '+esc(t.reason||'مطلوب إعادة العد')+'</small></div><button class="primary" data-recount="'+t.id+'">ابدأ إعادة العد</button></div>'}).join('');document.querySelectorAll('[data-recount]').forEach(b=>b.onclick=async()=>{const task=rows.find(t=>t.id===b.dataset.recount),item=pm[task.product_id],loc=lm[task.location_id];if(!item)return toast('تعذر تحميل الصنف');activeRecountTask=task;product=item;productLocationId=task.location_id||null;expectedSnapshot=null;expectedRequestSeq++;$('expectedPanel').classList.add('hidden');applyCounterProductPrecision(product);if(task.location_id&&!locations.some(v=>v.id===task.location_id)){const {data:taskLoc}=await sb.from('count_locations').select('id,name,code,location_type,parent_id').eq('id',task.location_id).maybeSingle();if(taskLoc){locations.push(taskLoc);if(!locations.some(row=>row.id===taskLoc.id))locations.push(taskLoc);if(!allLocations.some(row=>row.id===taskLoc.id))allLocations.push(taskLoc);$('shelfBarcodeInput').value=taskLoc.code||taskLoc.name||''}}$('emptyProduct').classList.add('hidden');$('productInfo').classList.remove('hidden');$('productName').textContent=item.name||item.sku||item.barcode||'صنف بدون اسم';$('productMeta').textContent=item.sku+' · إعادة عد مستقلة';$('productUnit').textContent=item.base_unit;await showProductImage(item.image_url,item.id,project.id,item.catalog_product_id);scannedProductCode=null;renderCounterProductUnits(item,item.base_unit);$('location').value=task.location_id||'';$('saveBtn').textContent='حفظ نتيجة إعادة العد';$('quantity').value=1;$('note').value='';$('assignmentHint').textContent='إعادة عد مستقلة: لا تعرض الكمية السابقة. سيُحفظ هذا التسجيل كجولة جديدة مرتبطة بمهمة المراجعة.';document.querySelector('[data-tab="count"]').click();$('quantity').focus()})}
 function completedLocationPath(locationId){
  const chain=[],visited=new Set();let current=completedLocations[locationId];
@@ -2707,8 +2706,7 @@ async function handleMemberBroadcast(msg){
     await returnToToday('تم تغيير أو سحب إسناد العملية الحالية. راجع قائمة اليوم لاختيار مهمة مسندة أخرى.');
     toast('لم يعد إسناد العملية الحالية نشطاً؛ لم ننتقل إلى عملية أخرى تلقائياً.',true);
    }else if(currentId&&current&&table==='count_sessions'&&row.id===currentId){
-    if(current.status==='planned')await returnToToday('أصبحت العملية مجدولة وتنتظر بدء المشرف.');
-    else{await persistCounterDraft(localPaused);await activateAssignedSession(current)}
+    await persistCounterDraft(localPaused);await activateAssignedSession(current);
    }else renderTodayView();if(!$('tab-completed').classList.contains('hidden'))await loadCompletedOperations();
   }catch(error){
    console.warn('Counter assignment refresh failed',error);
@@ -2721,7 +2719,7 @@ async function handleMemberBroadcast(msg){
  if(table==='count_locations'&&row.project_id===project?.id){if(session)await loadLocations();return}
  if(table==='count_members'&&row.id===member?.id){
   member=row;if(row.status!=='active'){clearCounterExpectedBalance();await releaseCounterWakeLock()}
-  $('saveBtn').disabled=row.status!=='active'||session?.status!=='active'||localPaused;
+  $('saveBtn').disabled=row.status!=='active'||!counterSessionAllowsCounting(session?.status)||localPaused;
   if(row.status==='active'&&session){touchPresence('online').then(ok=>{if(ok)queueCount()});await syncCounterWakeLock();}
   toast(row.status==='active'?'تم استئناف حسابك':'تم إيقاف حسابك مؤقتاً بواسطة المشرف');return;
  }
@@ -2740,7 +2738,7 @@ function setCameraState(state,message){
  for(const [id,target] of [['branchCameraBtn','branch'],['shelfCameraBtn','shelf'],['itemCameraBtn','item']]){
   const btn=$(id);if(!btn)continue;const active=target===cameraTarget&&state==='active',action=active?'إيقاف':state==='error'?'إعادة المحاولة':'فتح';
   btn.setAttribute('aria-label',action+' كاميرا '+(target==='branch'?'الفرع':target==='shelf'?'الرف':'الصنف'));
-  btn.disabled=state==='starting'||target!==expected||!session||session.status!=='active'||member?.status!=='active'||localPaused;btn.setAttribute('aria-expanded',String(active));
+  btn.disabled=state==='starting'||target!==expected||!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||localPaused;btn.setAttribute('aria-expanded',String(active));
  }
  const status=$('cameraStatus');if(status){status.dataset.state=state;status.textContent=message||'';status.classList.toggle('hidden',!message)}
  if(state==='error'&&message)toast(message,true);renderCounterStatus();
@@ -2783,7 +2781,7 @@ async function handleCameraCode(raw){
  finally{if(attempt===cameraAttemptId)cameraLookupBusy=false;renderCounterStatus()}
 }
 async function cameraStart(){
- if(!session||session.status!=='active'||member?.status!=='active'||member?.app_permission!=='app.counter.access'){setCameraState('error','الكاميرا متاحة داخل عملية نشطة فقط.');return}
+ if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'){setCameraState('error','الكاميرا متاحة بمجرد إسناد العملية للعداد.');return}
  if(stream||cameraStarting)return;
  if(!window.isSecureContext){setCameraState('error','اتصال HTTPS مطلوب لتشغيل الكاميرا.');return}
  if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('error','الوصول إلى الكاميرا غير متاح على هذا الجهاز.');return}

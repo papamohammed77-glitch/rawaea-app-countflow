@@ -291,42 +291,62 @@ test("Counter does not select the first assigned operation after authentication"
   const counter = read("countflow.html");
   assert.match(counter, /id="todayView"/);
   assert.match(counter, /data-open-session=/);
-  assert.match(counter, /async function openAssignedSession\(sessionId\)/);
-  assert.match(counter, /function renderTodayView\(message\)/);
-  assert.doesNotMatch(counter, /activateAssignedSession\(assignedSessions\[0\]/);
-  assert.match(counter, /if\(next\.status==='planned'\)/);
-  assert.match(counter, /if\(currentId&&!current\)[\s\S]*?returnToToday/);
-  assert.match(counter, /count_sessions'\)\.select\('[^']*planned_start_at[^']*schedule_timezone/);
+  assert.match(counter, /async function openAssignedSession\\(sessionId\\)/);
+  assert.match(counter, /function renderTodayView\\(message\\)/);
+  assert.doesNotMatch(counter, /activateAssignedSession\\(assignedSessions\\[0\\]/);
+  assert.match(counter, /counterSessionAllowsCounting\\(next\\.status\\)/);
+  assert.match(counter, /if\\(currentId&&!current\\)[\\s\\S]*?returnToToday/);
+  assert.match(counter, /count_sessions'\\)\\.select\\('[^']*planned_start_at[^']*schedule_timezone/);
 });
 
-test("Counter planned assignments remain gated while the unified barcode resolver requires an active session", () => {
+test("Counter count-entry flow allows planned, active, paused and review while terminal sessions remain closed", () => {
   const counter=read("countflow.html");
-  assert.match(counter,/\.in\('status',\['planned','active','paused','review'\]\)/);
-  assert.match(counter,/function counterSessionStatusLabel\(status\)/);
-  assert.match(counter,/const beforeStart=session\?\.status==='planned'/);
-  assert.match(counter,/async function touchPresence\(state\)\{\s*if\(!member\|\|!project\|\|!session\|\|!\['active','paused'\]\.includes\(session\.status\)/);
-  assert.match(counter,/async function resolveBarcode\(code,options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
-  assert.match(counter,/async function handleCounterBarcodeEntry\(options=\{\}\)\{[\s\S]*?if\(!session\|\|session\.status!=='active'\|\|member\?\.status!=='active'/);
-  assert.match(counter,/async function syncQueue\(\)\{\n if\(!navigator\.onLine\|\|!session\|\|!member\|\|!project\|\|session\.status==='planned'\)/);
-  assert.match(counter,/async function cameraStart\(\)\{\n if\(!session\|\|session\.status!=='active'/);
+  assert.match(counter,/const COUNTER_OPEN_SESSION_STATES=new Set\\(\\['planned','active','paused','review'\\]\\)/);
+  assert.match(counter,/function counterSessionAllowsCounting\\(status\\)/);
+  assert.doesNotMatch(counter,/const beforeStart=session\\?\\.status==='planned'/);
+  assert.doesNotMatch(counter,/المشرف لم يبدأ العملية بعد/);
+  assert.match(counter,/async function resolveBarcode\\(code,options=\\{\\}\\)[\\s\\S]*?!counterSessionAllowsCounting\\(session\\.status\\)/);
+  assert.match(counter,/async function handleCounterBarcodeEntry\\(options=\\{\\}\\)[\\s\\S]*?!counterSessionAllowsCounting\\(session\\.status\\)/);
+  assert.match(counter,/async function syncQueue\\(\\)\\{\\n if\\(!navigator\\.onLine\\|\\|!session\\|\\|!member\\|\\|!project\\)return false/);
+  assert.match(counter,/async function cameraStart\\(\\)[\\s\\S]*?!counterSessionAllowsCounting\\(session\\.status\\)/);
+  const migration=read("supabase/migrations/20270101004626_countflow_g19c2afix_remove_start_gate.sql");
+  assert.match(migration,/status IN \\('planned','active','paused','review'\\)/);
+  assert.match(migration,/SESSION_COMPLETED/);
+  assert.match(migration,/SESSION_CANCELLED/);
 });
-
 
 test("G19B Counter Today keeps planned assignments visible across schedule dates", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("function renderTodayView(message){");
   const end = counter.indexOf("async function openAssignedSession(", start);
   const renderer = counter.slice(start, end);
-  assert.match(renderer, /buckets=\{today:\[\],ongoing:\[\],upcoming:\[\],unscheduled:\[\],overdue:\[\]\}/);
-  assert.match(renderer, /if\(!scheduled\|\|!startKey\)buckets\.unscheduled\.push\(item\)/);
-  assert.match(renderer, /startKey<todayKey\)buckets\.overdue\.push\(item\)/);
-  assert.match(renderer, /startKey===todayKey\)buckets\.today\.push\(item\)/);
-  assert.match(renderer, /else buckets\.upcoming\.push\(item\)/);
-  assert.match(renderer, /Object\.values\(buckets\)\.reduce/);
+  assert.match(renderer, /buckets=\\{today:\\[\\],ongoing:\\[\\],upcoming:\\[\\],unscheduled:\\[\\],overdue:\\[\\]\\}/);
+  assert.match(renderer, /if\\(!scheduled\\|\\|!startKey\\)buckets\\.unscheduled\\.push\\(item\\)/);
+  assert.match(renderer, /startKey<todayKey\\)buckets\\.overdue\\.push\\(item\\)/);
+  assert.match(renderer, /startKey===todayKey\\)buckets\\.today\\.push\\(item\\)/);
+  assert.match(renderer, /else buckets\\.upcoming\\.push\\(item\\)/);
+  assert.match(renderer, /Object\\.values\\(buckets\\)\\.reduce/);
   assert.match(renderer, /عمليات قادمة مسندة إليك/);
   assert.match(renderer, /عمليات مجدولة بموعد سابق/);
-  assert.match(renderer, /plannedCount[\s\S]*buckets\.overdue/);
-  assert.match(counter, /if\(next\.status==='planned'\)/, "planned assignments remain unopenable until Supervisor activates the operation");
+  assert.match(renderer, /plannedCount[\\s\\S]*buckets\\.overdue/);
+  assert.match(counter, /if\\(counterSessionIsTerminal\\(item\\.status\\)\\)/);
+});
+
+test("assigned planned session opens the Counter workbench; session context is still cleared when switching", () => {
+  const counter=read("countflow.html");
+  const activateStart=counter.indexOf("async function activateAssignedSession(next)");
+  const activateEnd=counter.indexOf("async function activateMembership",activateStart);
+  assert.ok(activateStart>=0&&activateEnd>activateStart);
+  const activate=counter.slice(activateStart,activateEnd);
+  const openGuard=activate.indexOf("if(!counterSessionAllowsCounting(next.status))");
+  const firstContextMutation=activate.indexOf("cameraStop()");
+  assert.ok(openGuard>=0&&firstContextMutation>openGuard);
+  assert.doesNotMatch(activate,/status==='planned'\\)[\\s\\S]{0,120}returnToToday/);
+  assert.match(activate,/cameraStop\\(\\);rawBranchBarcode=null;rawShelfBarcode=null;unknownCountDraft=null;session=next/);
+  assert.match(counter,/async function openAssignedSession\\(sessionId\\)[\\s\\S]*?counterSessionIsTerminal\\(item\\.status\\)/);
+  const todayCardRenderer=counter.slice(counter.indexOf("function renderTodaySection("),counter.indexOf("function renderTodayView("));
+  assert.ok(todayCardRenderer.includes("data-open-session="));
+  assert.doesNotMatch(todayCardRenderer, /disabled aria-disabled/);
 });
 
 test("G19C1 Counter unknown-item entry supports description-only, unit kind and offline IndexedDB sync", () => {

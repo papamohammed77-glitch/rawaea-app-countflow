@@ -2,36 +2,44 @@
 **Version:** 4.7 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A-FIX — P0 CONSTITUTION / P1 DIAGNOSIS COMPLETE · IMPLEMENTATION NEXT (2027-01-01)
+## 0. G19C-2A-FIX — PHASE 2 GATE REMOVAL COMPLETE · AUTO-ACTIVE NEXT (2027-01-01)
 
-- **LAST LVE:** G19C-2A-FIX — assigned Counter may count immediately; first valid entry auto-activates planned; per-Counter time KPIs derived from count_entries.counted_at.
-- **MAIN HEAD:** `2fcff0bed952d23c4b1cdf2585413619863b57db` (P0 constitution) → P1 diagnosis commit follows; `main` only.
-- **PHASE STATUS:** P0 DONE; P1 READ-ONLY DIAGNOSIS DONE; P2–P6 NOT STARTED.
-- **P1 ROOT CAUSE:** Counter UI gate at `countflow.html:620,1046–1047,1099,1144,1154,1328,1781,2146`; RPC direct predicate `v_session.status<>'active'`; RLS helper `counting_private.can_insert_count_entry` also requires session status active. Policy `count_entries_insert` delegates to that helper; it has no independent status condition.
-- **ACTIVE SETTER TODAY:** Admin start button `countflow-admin.html:3290,3396` → `runSessionAction` at `:3461` → `public.count_transition_session(p_session_id,p_target_status='active')`; lifecycle trigger sets `started_at` and updates `updated_at`.
-- **TIMESTAMP:** `count_entries.counted_at timestamptz NOT NULL DEFAULT now()` (column 12/26). Current KPIs use last activity / minute / day only; no per-counter active duration, idle gaps, entries/hour or time/item.
-- **THE LEAP:** Removing the start gate + deriving time from entries = the counter works the moment he's assigned — no admin wait, no friction. One step less between assignment and first scan.
-- **SCOPE:** No new tables, no breaking schema changes, no deferred-item edits. Keep current assignment/location/RLS checks and terminal lifecycle blocks.
-- **OWNER ACCEPTANCE:** Pending; CLICK_OK will be requested after E2E, SQL rollback QA, both CI and docs sync.
-- **REPORT:** `Reports/G19C2AFIX_DIAGNOSIS.md`.
+- **LAST LVE:** P2 removes the Counter start gate; assignment opens counting in planned/active/paused/review. P3 adds first-entry auto-active; P4 adds derived work-time KPIs.
+- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 commit follows.
+- **PHASE STATUS:** P0 PASS; P1 PASS; P2 IMPLEMENTATION + E2E CONTRACTS COMMITTED; P3–P6 NOT STARTED.
+- **P2:** Counter Today planned CTA is enabled; workbench, scan, known/unknown count, camera and queue accept all four open states. Only completed/cancelled are terminal. RPC + RLS helper changed; policy itself unchanged.
+- **SECURITY:** Active project membership, account, permission, device, product/unit, internal location assignment, idempotency, quantity and counted_at freshness checks remain. Assignment/location RLS boundaries unchanged.
+- **TIMESTAMP:** counted_at remains timestamptz NOT NULL DEFAULT now(); no new columns/tables. Offline entries are timestamped on sync per existing five-minute insert policy.
+- **THE LEAP:** Once assigned, a Counter can open workbench and scan without Supervisor/Admin starting the operation.
+- **OWNER ACCEPTANCE:** PENDING.
+- **NEXT:** P3 auto-transition planned → active after first successful count insert; then P4 derive member time KPIs.
 
 ### Phase 0 — Constitution Quality & Delight Card
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 4/5 | Principle 12 + Law 9 inserted verbatim before any code; Card authority preserved. | 4 → 4 |
-| Visual / UX | 4/5 | Documentation-only change; UI untouched. | 4 → 4 |
-| Delight / الإبهار | 4/5 | The owner-approved measurable leap is explicit, without a false UI claim. | 4 → 4 |
-| Competitive vs Linear/Vercel/Notion | 4/5 | Evidence-based quality gate established; product parity not claimed. | 4 → 4 |
+| Functional | 4/5 | Principle 12 + Law 9 committed before code; governance verified in Card v4.7. | 4 → 4 |
+| Visual / UX | 4/5 | Documentation-only constitutional update; no UI changed. | 4 → 4 |
+| Delight / الإبهار | 4/5 | Owner-approved leap explicitly declared and measurable. | 4 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Evidence-based competitive quality gate formalized; no product parity claim. | 4 → 4 |
 
-### Phase 1 — Gate and Time Tracking Diagnosis Quality & Delight Card
+### Phase 1 — Diagnostic Quality & Delight Card
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 2/5 | Four-layer gate proven: UI + RPC + RLS helper; read-only diagnosis only, code gap remains for P2. | 2 → 2 |
-| Visual / UX | 2/5 | Planned card shows manager-blocked copy and disabled action at `countflow.html:1046–1047`; P2 replaces it with immediate assigned action. | 2 → 2 |
-| Delight / الإبهار | 1/5 | Assigned Counter still waits for manager start; first scan blocked at `:1099,1144,1154`; P2 removes wait. | 1 → 1 |
-| Competitive vs Linear/Vercel/Notion | 2/5 | One avoidable manual activation step remains between assignment and first action; P2/P4 close this workflow/time-visibility gap. | 2 → 2 |
+| Functional | 2/5 | Four-layer gate proven in source + live PostgreSQL RPC/RLS inspection; P2 closes it. | 2 → 2 |
+| Visual / UX | 2/5 | Planned cards had disabled CTA and manager-blocked copy at countflow.html:1046–1047. | 2 → 2 |
+| Delight / الإبهار | 1/5 | Assigned Counter could not first-scan before an Admin/Supervisor action. | 1 → 1 |
+| Competitive vs Linear/Vercel/Notion | 2/5 | One avoidable activation step remained between assignment and work. | 2 → 2 |
+
+### Phase 2 — Remove Start Gate Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4/5 | Staging RPC + RLS helper accept planned/active/paused/review; unit contract and Playwright E2E assert planned workbench/save enabled; terminal states still blocked in SQL + UI. | 2 → 4 |
+| Visual / UX | 4/5 | Planned card CTA changes from disabled «بانتظار بدء المشرف» to enabled «ابدأ العد مباشرة»; mobile schedule buckets preserved. | 2 → 4 |
+| Delight / الإبهار | 4/5 | Removes one manual activation step; first scan can follow assignment directly. | 1 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Removes coordination friction between assignment and execution; remaining gap is derived work-time analytics in P4. | 2 → 4 |
 
 
 ### Historical baseline — G19B (2026-12-31)

@@ -1,15 +1,15 @@
-## 0. G19C-2A-FIX — P0 CONSTITUTION + P1 DIAGNOSIS COMPLETE · IMPLEMENTATION NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P2 COMPLETE · AUTO-ACTIVE NEXT (2027-01-01)
 
-- **LAST LVE:** G19C-2A-FIX — Counter may count immediately when assigned; first valid entry activates planned; time KPIs derived from count_entries.counted_at.
-- **MAIN:** P0 parent `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 diagnosis is being committed now; `main` only.
-- **PHASE STATUS:** P0 PASS; P1 PASS (read-only); P2–P6 NOT STARTED.
-- **P1 GATE:** Counter UI `countflow.html:620,1046–1047,1099,1144,1154,1328,1781,2146`; RPC `count_record_entry` checks `status<>'active'`; RLS `count_entries_insert` delegates to helper `can_insert_count_entry`, which checks `status='active'`.
-- **ACTIVE PATH:** Admin «بدء» → `count_transition_session`; lifecycle trigger sets `started_at` and `updated_at`.
-- **TIME:** `count_entries.counted_at` is timestamptz NOT NULL DEFAULT now(); existing use is last activity / minute/day rate, not work duration or idle time. Offline timestamp is set on sync due the five-minute RLS window.
-- **THE LEAP:** Removing the start gate + deriving time from entries = the counter works the moment he's assigned — no admin wait, no friction. One step less between assignment and first scan.
-- **P1 REPORT:** `Reports/G19C2AFIX_DIAGNOSIS.md`.
-- **DEFERRED:** read, unchanged.
-- **NEXT:** Phase 2 remove gate.
+- **LAST LVE:** Start gate removed; assigned Counter can count in planned/active/paused/review.
+- **MAIN:** P0 commit `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 current commit.
+- **P2 DB:** Migration `20270101004626_countflow_g19c2afix_remove_start_gate` applied to rawaea-staging. RPC and RLS helper allow four open states; `count_entries_insert` policy unchanged.
+- **P2 UI:** Planned Today CTA enabled; location subtree and save gates preserved; queue/scan/unknown/camera allow four states. Completed/cancelled stay blocked.
+- **P2 TESTS:** Unit contracts + planned assigned workbench E2E updated. Full CI pending final P5.
+- **TIME:** `count_entries.counted_at` confirmed timestamptz NOT NULL DEFAULT now(); no derived member work-time KPI yet.
+- **THE LEAP:** Assignment → Counter workbench → first scan has no start-button wait.
+- **NEXT:** P3 trigger auto-activates planned only after first successfully inserted count entry; P4 time KPIs.
+- **OWNER CLICK_OK:** PENDING.
+- **DEFERRED_ITEMS:** Read; unchanged.
 
 
 ---

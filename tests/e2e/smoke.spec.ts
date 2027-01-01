@@ -3657,7 +3657,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(proof.calls.some((call: any) => call.name === "count_my_project_app_memberships")).toBe(true);
   });
 
-  test("planned assigned operation appears but does not load locations, touch presence, or enable counting", async ({ page }) => {
+  test("assigned planned operation opens counting immediately without manager start", async ({ page }) => {
     await installMockCounterSession(page, 0, "active", "assigned", "visible", "planned");
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
@@ -3666,17 +3666,19 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     await expectCounterLoggedIn(page);
     await expect(page.locator("#todayView")).toBeVisible();
     const plannedCard = page.locator('#todaySections [data-session-id="qa-counter-session"]');
-    await expect(plannedCard).toContainText("مجدولة");
-    await expect(plannedCard.locator("button[data-open-session]")).toBeDisabled();
-    await expect(plannedCard).toContainText("QA Counter Session");
-    await expect(page.locator("#counterWorkbench")).toBeHidden();
+    await expect(plannedCard).toContainText("مُسندة وجاهزة للعد");
+    await expect(plannedCard).toContainText("تم إسناد العملية إليك");
+    await expect(plannedCard.locator("button[data-open-session]")).toBeEnabled();
+    await plannedCard.locator("button[data-open-session]").click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#tab-count")).toBeVisible();
+    await expect(page.locator("#saveBtn")).toBeEnabled();
     const mock = await page.evaluate(() => ({
       reads: (window as any).__countflowMockQueryCalls,
       calls: (window as any).__countflowMockCalls,
     }));
-    expect(mock.reads.some((query: any) => query.table === "count_projects")).toBe(false);
-    expect(mock.reads.some((query: any) => ["count_locations", "count_entries", "count_products", "count_recount_tasks"].includes(query.table))).toBe(false);
-    expect(mock.calls.some((call: any) => ["count_touch_presence", "count_get_assignment_scope", "count_get_counter_cart_page", "count_report_device_queue"].includes(call.name))).toBe(false);
+    expect(mock.calls.some((call: any) => call.name === "count_touch_presence")).toBe(false);
+    expect(mock.reads.some((query: any) => query.table === "count_locations")).toBe(true);
   });
 
   test("G19B future and past planned assignments remain visible in Counter Today at 390x844", async ({ page }) => {
@@ -3706,11 +3708,11 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     const overdueCard = page.locator('#todaySections [data-session-id="qa-counter-session-overdue"]');
     await expect(futureCard).toBeVisible();
     await expect(futureCard).toContainText("QA Future Assigned Operation");
-    await expect(futureCard).toContainText("المشرف لم يبدأ العملية بعد");
-    await expect(futureCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(futureCard).toContainText("تم إسناد العملية إليك");
+    await expect(futureCard.locator("button[data-open-session]")).toBeEnabled();
     await expect(overdueCard).toBeVisible();
     await expect(overdueCard).toContainText("QA Past Assigned Operation");
-    await expect(overdueCard.locator("button[data-open-session]")).toBeDisabled();
+    await expect(overdueCard.locator("button[data-open-session]")).toBeEnabled();
     await expect(page.locator('#todaySections [data-today-section="upcoming"]')).toBeVisible();
     await expect(page.locator('#todaySections [data-today-section="overdue"]')).toBeVisible();
     const width = await page.evaluate(() => ({ viewport: window.innerWidth, document: document.documentElement.scrollWidth }));
@@ -3764,7 +3766,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(enabledTransitions).toEqual([]);
   });
 
-  test("G19C-2A integrated Counter flow: Today → assigned location → Counting → My Log → Completed; planned stays locked", async ({ page }) => {
+  test("G19C-2A integrated Counter flow: planned assigned workbench + active count → My Log → Completed", async ({ page }) => {
     await installMockCounterSession(page);
     await page.addInitScript(() => {
       const tables=(window as any).__countflowMockTables;
@@ -3781,8 +3783,13 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
 
     const planned=page.locator('#todaySections [data-session-id="qa-g19c2a-planned-locked"]');
     await expect(planned).toBeVisible();
-    await expect(planned).toContainText("المشرف لم يبدأ العملية بعد");
-    await expect(planned.locator("button[data-open-session]")).toBeDisabled();
+    await expect(planned).toContainText("تم إسناد العملية إليك");
+    await expect(planned.locator("button[data-open-session]")).toBeEnabled();
+    await planned.locator("button[data-open-session]").click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#saveBtn")).toBeEnabled();
+    await page.locator('#counterBottomNav button[data-tab="today"]').click();
+    await expectCounterToday(page);
 
     const active=page.locator('#todaySections [data-session-id="qa-counter-session"]');
     await expect(active).toBeVisible();
@@ -3829,7 +3836,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     }));
     expect(proof.assignment.status).toBe("done");
     expect(proof.entry).toMatchObject({product_id:"qa-counter-product",location_id:"qa-counter-location",quantity:48});
-    expect(proof.plannedCalls).toHaveLength(0);
+    expect(proof.plannedCalls.length).toBeGreaterThan(0);
   });
 
   test("G19C-2A barcode with a null product name falls back to SKU, then barcode", async ({ page }) => {
