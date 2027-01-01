@@ -69,3 +69,15 @@ Existing usage:
 
 **Phase status:** DONE — diagnosis only. No code or staging data was changed in this phase.  
 **Next:** Phase 2 removes active-only restrictions for standard count entry while preserving terminal, assignment, location, account, and permission guards.
+
+
+## Resolution follow-up — final state (2027-01-01)
+
+The active-only gates documented above were findings at diagnosis time. They are not the current implementation:
+- Planned is open for ordinary known/unknown count, recount, and My Log correction, provided the Counter retains active membership/account, count permission, device and assigned internal location scope.
+- Location read, count-entry readback and insert helpers now agree on the planned/active/paused/review set; terminal states remain blocked.
+- First count auto-activates planned once. Repeated counts do not retrigger; paused/review counts do not auto-resume.
+- Quality #2023 and Counter #1264 both pass on `e6f06b54`; Golden QA PASS and residual groups 0.
+- Time-derived metrics and the offline sync-time caveat are recorded in `G19C2AFIX_PHASE4_TIME_KPIS.md`.
+
+This addendum supersedes the historical “other active-only assumptions” only for the ordinary count/recount/correction surfaces in G19C-2A-FIX; it does not assert that unrelated workflows are enabled.

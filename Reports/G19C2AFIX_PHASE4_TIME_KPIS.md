@@ -28,3 +28,17 @@ Migration `20270101012500_countflow_g19c2afix_time_kpis` adds read-only STABLE S
 | Competitive vs Linear/Vercel/Notion | 4/5 | Moves from raw count totals to productivity + idle cadence insight; threshold remains configurable only by future decision. | 2 → 4 |
 
 **Status:** Staging function applied; Supervisor/Admin UI and unit contract committed; full SQL/browser proof is Phase 5.
+
+
+## Final closure — P4 certified in G19C-2A-FIX (2027-01-01)
+
+Golden QA sets three `counted_at` values at 60-second productive intervals followed by a 600-second idle gap and reads the actual Staging RPC under authenticated Owner scope:
+- `entry_count=3`; `active_duration_seconds=60`; `entries_per_hour=180`.
+- Average and median productive interval = 60 seconds.
+- One idle gap / 600 idle seconds.
+
+The Admin KPI renderer E2E verifies the operation-member panel displays Counter name, entries/hour, item timing and idle duration. Unit/source contracts cover both Admin and Supervisor integrations. Quality #2023: 408 Unit PASS + 95 Browser PASS / 6 SKIP; Counter #1264: 408 Unit PASS + 94 Browser PASS / 7 SKIP; both SUCCESS at `e6f06b54`.
+
+**Interpretation remains unchanged:** these are derived cadence metrics, not a stopwatch. Offline `counted_at` is assigned at sync due to the existing freshness policy.
+
+**Final status:** P4 DONE and certified. Earlier P5-pending wording above is historical and superseded by this addendum.

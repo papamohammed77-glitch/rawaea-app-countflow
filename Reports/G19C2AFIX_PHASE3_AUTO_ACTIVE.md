@@ -31,3 +31,12 @@ Migration `20270101011046_countflow_g19c2afix_auto_active_first_count` applied.
 | Competitive vs Linear/Vercel/Notion | 4/5 | Lifecycle reflects actual count work rather than manual status management. | 3 → 4 |
 
 **Status:** Staging migration applied/read back; source/tests/reports committed; P5 certification pending.
+
+
+## Final closure — P3 certified in G19C-2A-FIX (2027-01-01)
+
+Golden QA uses `count_record_unknown_entry` as the first event while the session is planned; `entry_kind` default is `count`, and the trigger transitions planned→active. It then inserts a known count and proves no second transition and no `updated_at` change. A subsequent Supervisor/Owner pause, paused-session entry and resume prove that the trigger does not auto-resume paused work. Existing lifecycle stamps remain authoritative.
+
+Browser E2E `G19C-2A first successful count on an assigned planned session auto-activates it` passed in both workflows. Quality #2023: 95 Browser PASS / 6 SKIP; Counter #1264: 94 Browser PASS / 7 SKIP; each also has 408/408 Unit PASS. Both workflows SUCCESS at `e6f06b54`.
+
+**Final status:** P3 DONE and certified. Earlier P5-pending wording above is historical and superseded by this addendum.

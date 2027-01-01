@@ -1,15 +1,17 @@
-## 0. G19C-2A-FIX — P0–P4 IMPLEMENTED · P5 GOLDEN QA + DUAL CI NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P6 COMPLETE · GOLDEN QA + DUAL CI PASS (2027-01-01)
 
-- **LAST LVE:** Assignment immediately opens Counter; first successful count activates planned; entries derive per-member time metrics.
-- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2–P4 commits on main.
-- **P2 DB:** Known + unknown entry functions and guard allow planned/active/paused/review; completed/cancelled blocked; policy unchanged.
-- **P3 DB:** AFTER INSERT count trigger activates only planned session; existing lifecycle stamps timestamps.
-- **P4 DB:** `count_operation_member_time_kpis(uuid)`, STABLE SECURITY INVOKER, counted_at only; gaps ≤300s active, >300s idle.
-- **P4 UI:** Supervisor and Admin operation-member KPI sections display entries/hour, avg/median item gap, active duration, idle gap/time.
-- **LIMITATION:** counted_at on offline entries is assigned during sync (existing freshness policy); derived cadence reflects sync time for offline records.
-- **NEXT:** P5 BEGIN/ROLLBACK Golden QA + regression suite + both CI workflows; P6 final report.
-- **OWNER CLICK_OK:** pending. `DEFERRED_ITEMS.md` untouched.
-
+- **APP/TEST HEAD:** `e6f06b54cccd78636b81ac36498476044b4cae44`.
+- **LAST LVE:** Assignment to one internal Store/Warehouse root makes the planned operation countable; Counter opens it without Supervisor start; first successful count auto-activates it once.
+- **ALLOWED:** planned / active / paused / review across normal count, recount and My Log correction; local device pause remains a local lock.
+- **BLOCKED:** completed / cancelled; server RPCs return explicit terminal errors.
+- **SCOPE/SECURITY:** Counter reads and writes only inside its assigned internal tree. Membership, active account, count permission, product/unit, device, idempotency and timestamp checks retained. RLS policies and GRANTs not widened.
+- **TIME KPIs:** STABLE SECURITY INVOKER from `count_entries.counted_at`; gaps <=300s productive, >300s idle; shown in Supervisor and Admin.
+- **OFFLINE LIMITATION:** counted_at is assigned at sync under existing five-minute freshness policy; resulting cadence is sync-time cadence.
+- **GOLDEN QA:** `tests/QA_G19C2AFIX_counter_time_rollback.sql` PASS; BEGIN/ROLLBACK; first unknown then known count; pause/paused entry/resume; KPI values 3 entries / 60s productive / 180 per hour / 1 idle gap / 600s idle; residuals 0 across five groups.
+- **CI SAME HEAD:** Quality #2023 SUCCESS — 408/408 Unit + 95 Browser PASS / 6 SKIP; Counter #1264 SUCCESS — 408/408 Unit + 94 Browser PASS / 7 SKIP.
+- **DB LEDGER:** eight G19C-2A-FIX migrations applied; no new tables/columns; no RLS policy broadening.
+- **NEXT:** manual Owner CLICK_OK only. Do not redo P0–P5. Read `Reports/TASK_G19C2AFIX_FINAL_REPORT.md`.
+- **DEFERRED:** `Reports/DEFERRED_ITEMS.md` unchanged (SHA `14a646b3d86a3abeeeab0cb653f99080de3c1df8`).
 
 ---
 

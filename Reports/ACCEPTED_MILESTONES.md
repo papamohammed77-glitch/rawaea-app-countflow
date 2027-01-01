@@ -41,6 +41,18 @@
 - Quality Gate #1998: 92 PASS / 6 SKIP / 0 FAIL. Counter Quality #1239: 91 PASS / 7 SKIP / 0 FAIL.
 - Owner live acceptance remains pending; automated Staging/mock evidence is not a substitute for Owner CLICK_OK.
 
+
+## G19C-2A-FIX — Final certification (2027-01-01)
+
+| id | behavior | accepted date | commit | evidence (test/file) |
+|---|---|---|---|---|
+| M-26 | الإسناد الداخلي يجعل planned قابلة للفتح والعد؛ أول إدخال count معروف أو مجهول ينقل planned→active مرة واحدة فقط؛ الإدخال اللاحق لا يغير updated_at أو يعيد الانتقال؛ paused/review لا تستأنف تلقائيًا؛ completed/cancelled مرفوضتان. | 2027-01-01 | `2b1e24a7` / `67909671` / `4f683086` / `e6f06b54` | Golden QA `QA_G19C2AFIX`; E2E `smoke.spec.ts:8194`; Quality #2023 / Counter #1264. Supersedes the earlier planned-lock behavior recorded historically in M-24. |
+| M-27 | قراءة الموقع وصف العد المرتجع من RPC في planned مقصورة على شجرة الموقع المسند؛ count/recount/correction جميعها تقبل planned/active/paused/review وترفض الحالات النهائية، مع بقاء صلاحيات العضوية والحساب والجهاز والمنتج والموقع. | 2027-01-01 | `38b3a268` / `339ed209` / `44d056e3` / `e6f06b54` | Migrations `counter_location_read_planned`, `counter_entry_read_planned`, `recount_open_states`, `correction_open_states`; Unit source contracts; Golden QA; both CI gates. |
+| M-28 | مؤشرات زمن كل Counter مشتقة من counted_at: productive gaps <=300s، idle gaps >300s؛ entries/hour وaverage/median gap وactive duration وidle gap/time في Supervisor وAdmin، من دون إدخال وقت يدوي أو صلاحية جديدة. | 2027-01-01 | `7fc3e41d` / `e6f06b54` | Migration `count_operation_member_time_kpis`; Golden QA deterministic sample; Admin KPI E2E; Unit/source contracts; Quality #2023 / Counter #1264. Offline counted_at reflects sync time under existing freshness policy. |
+
+**Final G19C-2A-FIX CI:** Quality #2023 — 408 Unit PASS, 95 Browser PASS / 6 SKIP; Counter #1264 — 408 Unit PASS, 94 Browser PASS / 7 SKIP. Both SUCCESS at app/test HEAD `e6f06b54cccd78636b81ac36498476044b4cae44`. Golden QA PASS; five residual groups = 0. Manual Owner CLICK_OK remains pending and is not inferred from CI.
+
+
 ## G16B-CLOSE-2 — Final re-certification at `a9870030e1a43eea649b1d5745e3014f00b717b2`
 
 **CI:** Quality `52840473775` SUCCESS (393 Unit PASS; 82 Browser PASS / 0 FAIL / 5 SKIP); Counter `52840473728` SUCCESS (393 Unit PASS; 81 Browser PASS / 0 FAIL / 6 SKIP). All 18 milestones passed their applicable regression tests. Phase2/4/5 Browser E2E ran in both workflows.

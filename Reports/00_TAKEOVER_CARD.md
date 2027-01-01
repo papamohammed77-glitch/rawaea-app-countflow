@@ -1,16 +1,19 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.7 — READ THIS FIRST before any task.
+**Version:** 4.8 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A-FIX — P0–P3 IMPLEMENTED · TIME KPIs NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P6 COMPLETE · DUAL CI PASS · OWNER CLICK_OK PENDING (2027-01-01)
 
-- **LAST LVE:** Assigned planned Counter is immediately countable; first successful count flips planned→active once via DB trigger.
-- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 app/test HEAD `689d97bb116c1e4d4f870772f1baeee4f9f6c2c6`; P3 commit follows.
-- **P2 DB:** Known count RPC/helper migration `20270101004626`; unknown RPC/scope guard `20270101005933`; four open states allowed, completed/cancelled blocked, RLS policies unchanged. Dual CI pending.
-- **P3 DB:** `20270101011046_countflow_g19c2afix_auto_active_first_count` applied; AFTER INSERT count trigger, planned-only status update; lifecycle stamps started_at and updated_at.
-- **NEXT:** P5 Golden SQL rollback + dual CI; P6 final report/docs sync.
-- **THE LEAP:** Assign→first scan without admin wait; first entry auto-activates; entries derive active time and idle gaps.
-- **OWNER CLICK_OK:** PENDING. `DEFERRED_ITEMS.md` unchanged.
+- **CURRENT APP/TEST HEAD:** `e6f06b54cccd78636b81ac36498476044b4cae44` (all implementation, DB sources and E2E tests verified on this SHA).
+- **LAST LVE:** assigned Counter opens planned operation, selects only the assigned Store/Warehouse tree, records first known/unknown count; first successful count activates once; subsequent entries do not retrigger.
+- **OPEN STATES:** planned / active / paused / review. Completed and cancelled remain blocked. Recount and My Log correction use the same open-state contract; device-local pause still blocks local correction.
+- **DB:** eight G19C-2A-FIX migrations applied on Staging. RLS helpers retain member/account/permission/location scope; no policy widening, no new table/column, no schema shape change.
+- **P4 KPI:** read-only `count_operation_member_time_kpis(uuid)`, STABLE SECURITY INVOKER, grouped per Counter; gaps <=300s productive, >300s idle.
+- **P5 GOLDEN QA:** `tests/QA_G19C2AFIX_counter_time_rollback.sql` PASS; authenticated Counter flow; ROLLBACK; residual counts 0 in five table groups.
+- **CI SAME HEAD:** Quality #2023 = 408 Unit PASS + 95 Browser PASS / 6 SKIP; Counter #1264 = 408 Unit PASS + 94 Browser PASS / 7 SKIP; both SUCCESS.
+- **TIME CAVEAT:** Offline `counted_at` is assigned at sync under existing freshness policy; offline cadence reflects sync arrival time.
+- **REPORT:** `Reports/TASK_G19C2AFIX_FINAL_REPORT.md`. Phase reports and M-26→M-28 carry final evidence.
+- **OWNER CLICK_OK:** PENDING (manual Owner device/browser acceptance only). `DEFERRED_ITEMS.md` unchanged.
 
 ### Phase 0 — Constitution Quality & Delight Card
 
@@ -34,7 +37,7 @@
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 3/5 | Known/unknown RPC/helper/guard updated; unit/E2E contracts in place; dual CI pending. | 2 → 3 |
+| Functional | 3/5 | Known/unknown/count/recount/correction paths aligned; assigned-tree read/write RLS helpers retained; final Unit and dual Browser CI PASS. | 2 → 3 |
 | Visual / UX | 4/5 | Planned Today CTA enabled; future/overdue planned cards actionable. | 2 → 4 |
 | Delight / الإبهار | 4/5 | Both known and unknown count no longer require manager start. | 1 → 4 |
 | Competitive vs Linear/Vercel/Notion | 4/5 | Assignment-first flow removes coordination step. | 2 → 4 |
@@ -43,7 +46,7 @@
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 3/5 | Staging trigger/function/ACL readback; rollback SQL + full E2E validation pending P5. | 2 → 3 |
+| Functional | 3/5 | Staging trigger/function/ACL readback; Golden QA PASS; auto-active E2E PASS in both CI workflows. | 2 → 3 |
 | Visual / UX | 4/5 | No additional UI control; server transition after successful save. | 3 → 4 |
 | Delight / الإبهار | 4/5 | First valid count activates planned automatically. | 2 → 4 |
 | Competitive vs Linear/Vercel/Notion | 4/5 | Status derives from count event, not admin workflow. | 3 → 4 |
@@ -58,6 +61,29 @@
 | Delight / الإبهار | 4/5 | Counter productivity derives from entries, not manager-entered clocks. | 2 → 4 |
 | Competitive vs Linear/Vercel/Notion | 4/5 | Adds per-member active time, entries/hour, item cadence and idle gaps. | 2 → 4 |
 
+
+
+### Phase 5 — Golden QA & Dual CI Certification
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4/5 | Golden QA known/unknown entry, lifecycle, time calculation; rollback residuals 0; Quality 408 Unit + 95 E2E PASS; Counter 408 Unit + 94 E2E PASS. | 3 → 4 |
+| Visual / UX | 4/5 | Browser verifies planned counter flow, terminal lock and Admin KPI surface. | 3 → 4 |
+| Delight / الإبهار | 4/5 | Assigned → first count → active without manager wait; one transition only. | 3 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Assignment-first workflow and per-member productivity/idle metrics certified in both gates. | 3 → 4 |
+
+**Status:** DONE — Golden QA PASS, five residual groups 0, Quality #2023 SUCCESS (95/6), Counter #1264 SUCCESS (94/7), both at app/test HEAD `e6f06b54`.
+
+### Phase 6 — Final Handover & Authority Sync
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4/5 | Final report, current state, accepted milestones M-26→M-28, phase closure addenda synchronized. | 3 → 4 |
+| Visual / UX | 4/5 | Evidence and offline-time limitation are explicit; manual Owner acceptance is not falsely claimed. | 3 → 4 |
+| Delight / الإبهار | 4/5 | One clear handover point; no completed implementation repeated. | 3 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Engineering evidence linked to actual commits, database migration ledger and successful workflows. | 3 → 4 |
+
+**Status:** DONE — report `Reports/TASK_G19C2AFIX_FINAL_REPORT.md`; Card 4.8; CURRENT_STATE and milestones synchronized. Owner CLICK_OK remains a manual acceptance item only.
 
 ### Historical baseline — G19B (2026-12-31)
 
