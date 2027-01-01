@@ -2,6 +2,16 @@
 -- Staging-only. All fixture writes are contained in BEGIN/ROLLBACK.
 BEGIN;
 
+DO $preflight$
+BEGIN
+  IF EXISTS (SELECT 1 FROM public.count_locations WHERE code LIKE 'QA_G19C2AFIX_%')
+     OR EXISTS (SELECT 1 FROM public.count_products WHERE sku LIKE 'QA_G19C2AFIX_%')
+     OR EXISTS (SELECT 1 FROM public.count_entries WHERE device_id='QA_G19C2AFIX_DEVICE') THEN
+    RAISE EXCEPTION 'QA_G19C2AFIX_MARKER_ALREADY_EXISTS';
+  END IF;
+END
+$preflight$;
+
 SET LOCAL ROLE service_role;
 SELECT set_config('request.jwt.claims',jsonb_build_object('sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c','role','authenticated')::text,true);
 SELECT set_config('request.jwt.claim.sub','19cfaec4-aa31-4ad0-93bd-1c2e11fe0f5c',true);
@@ -47,10 +57,6 @@ BEGIN
   END IF;
   IF (SELECT status FROM public.count_sessions WHERE id=v_session) IS DISTINCT FROM 'planned' THEN
     RAISE EXCEPTION 'QA_G19C2AFIX_SESSION_NOT_PLANNED';
-  END IF;
-  IF EXISTS (SELECT 1 FROM public.count_locations WHERE code LIKE 'QA_G19C2AFIX_%')
-     OR EXISTS (SELECT 1 FROM public.count_products WHERE sku LIKE 'QA_G19C2AFIX_%') THEN
-    RAISE EXCEPTION 'QA_G19C2AFIX_MARKER_ALREADY_EXISTS';
   END IF;
 
   v_assignment:=public.count_assign_member_to_location(

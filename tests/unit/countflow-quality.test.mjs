@@ -7237,7 +7237,7 @@ test("G19C-2A-FIX time KPI is wired into Supervisor and Admin operation member v
   for(const [source,role] of [[admin,"admin"],[supervisor,"supervisor"]]){
     assert.ok(source.includes("countflowRenderTimeKpis("));
     assert.ok(source.includes("count_operation_member_time_kpis"));
-    assert.ok(source.includes("countflow-time-kpis-"+role));
+    assert.ok(source.includes("const panelId='countflow-time-kpis-'+role;"));
     assert.ok(source.includes("entries_per_hour"));
     assert.ok(source.includes("active_duration_seconds"));
     assert.ok(source.includes("idle_gap_count"));
