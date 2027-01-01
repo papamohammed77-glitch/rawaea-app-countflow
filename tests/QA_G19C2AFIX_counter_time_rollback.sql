@@ -72,18 +72,15 @@ BEGIN
   ORDER BY created_at,id LIMIT 1;
   IF v_member IS NULL THEN RAISE EXCEPTION 'QA_G19C2AFIX_COUNTER_MEMBERSHIP_MISSING'; END IF;
 
-  -- First event is an unknown count: it is permitted while planned and auto-activates the session.
+  -- First known count is permitted while planned and auto-activates the session.
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_counter,'role','authenticated')::text,true);
   PERFORM set_config('request.jwt.claim.sub',v_counter::text,true);
   PERFORM set_config('request.jwt.claim.role','authenticated',true);
-  SELECT (public.count_record_unknown_entry(
-    v_session,
-    'f19c2af1-0000-4000-8000-000000000101'::uuid,
-    NULL,
+  SELECT (public.count_record_entry(
+    v_session,'f19c2af1-0000-4000-8000-000000000010'::uuid,
     'f19c2af1-0000-4000-8000-000000000002'::uuid,
-    'f19c2af1-0000-4000-8000-000000000001'::uuid,
-    2,'pcs','QA_G19C2AFIX_UNKNOWN','QA_G19C2AFIX_DEVICE',
-    'first planned unknown count','QA_G19C2AFIX_UNKNOWN',NULL,NULL
+    2,'pcs','f19c2af1-0000-4000-8000-000000000101'::uuid,
+    'QA_G19C2AFIX_BARCODE','QA_G19C2AFIX_DEVICE','first planned count'
   )).id INTO v_first;
   IF v_first IS NULL THEN RAISE EXCEPTION 'QA_G19C2AFIX_FIRST_ENTRY_NOT_INSERTED'; END IF;
 
