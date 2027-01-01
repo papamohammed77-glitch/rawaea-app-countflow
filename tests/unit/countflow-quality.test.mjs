@@ -2807,7 +2807,7 @@ test("LVE-790: counter resolves alternate-unit barcodes, selects the scanned uni
  const saveStart=counter.indexOf("async function saveCount(){"),saveEnd=counter.indexOf("async function loadRecountTasks(){",saveStart);
  assert.ok(saveStart>=0&&saveEnd>saveStart,"Counter save path must remain extractable");
  assert.doesNotMatch(counter.slice(saveStart,saveEnd),/qty\s*\*\s*(?:unit|factor_to_base)|quantity\s*\*\s*.*factor_to_base/);
- const helperStart=counter.indexOf("function counterUnitRows(product){"),helperEnd=counter.indexOf("function counterExpectedQuantityInSelectedUnit(",helperStart);
+ const helperStart=counter.indexOf("function counterUnitRows(product){"),helperEnd=counter.indexOf("async function handleCounterFastModeChange(",helperStart);
  assert.ok(helperStart>=0&&helperEnd>helperStart);
  const elements={
   unit:{innerHTML:"",value:"",onchange:null,disabled:false},
@@ -4336,10 +4336,10 @@ test("an uncommitted counter line stays bound to its original location across sc
 test("G20 Blind Count ACL QA asserts Counter denial, safe product columns and Owner-only export", () => {
   const sql = read("tests/countflow_counter_expected_balance_rpc_acl.sql");
   const migration = read("supabase/migrations/20270101221956_countflow_g20_blind_count_lockdown_v1.sql");
-  assert.match(sql, /has_function_privilege\('authenticated', v_public_oid, 'EXECUTE'\)/);
-  assert.match(sql, /has_function_privilege\('authenticated', v_private_oid, 'EXECUTE'\)/);
-  assert.match(sql, /has_column_privilege\('authenticated', 'public\.count_products', 'expected_qty', 'SELECT'\)/);
-  assert.match(sql, /has_column_privilege\('authenticated', 'public\.count_products', 'id', 'SELECT'\)/);
+  assert.match(sql, /has_function_privilege\('authenticated',v_public_expected,'EXECUTE'\)/);
+  assert.match(sql, /has_function_privilege\('authenticated',v_private_expected,'EXECUTE'\)/);
+  assert.match(sql, /has_column_privilege\('authenticated',\s*'public\.count_products',\s*'expected_qty',\s*'SELECT'\)/);
+  assert.match(sql, /has_column_privilege\('authenticated',\s*'public\.count_products',\s*'id',\s*'SELECT'\)/);
   assert.match(sql, /count_expected_read/);
   assert.match(migration, /REVOKE SELECT ON TABLE public\.count_products FROM authenticated/);
   assert.match(migration, /GRANT SELECT \([\s\S]*?units[\s\S]*?\) ON TABLE public\.count_products TO authenticated/);
