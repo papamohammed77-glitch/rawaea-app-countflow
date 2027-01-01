@@ -7279,3 +7279,14 @@ test("G19C-2A-FIX terminal sessions are not countable or openable", () => {
   assert.match(counter,/SESSION_COMPLETED/);
   assert.match(counter,/SESSION_CANCELLED/);
 });
+
+
+test("G19C-2A-FIX recount entries accept all four open session states and block terminal states", () => {
+  const migration=read("supabase/migrations/20270101013400_countflow_g19c2afix_recount_open_states.sql");
+  assert.ok(migration.includes("v_session.status NOT IN ('planned','active','paused','review')"));
+  assert.ok(migration.includes("SESSION_COMPLETED"));
+  assert.ok(migration.includes("SESSION_CANCELLED"));
+  assert.ok(!/v_session\.status\s*<>\s*'active'/.test(migration));
+  assert.ok(migration.includes("SECURITY DEFINER"));
+  assert.ok(migration.includes("SET search_path TO ''"));
+});
