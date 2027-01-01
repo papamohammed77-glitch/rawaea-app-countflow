@@ -8223,7 +8223,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await page.locator("#itemBarcodeInput").fill("QA_EAN_002");
     await page.locator("#itemBarcodeInput").press("Enter");
     await expect(page.locator("#productName")).toHaveText("QA Test Item 2");
-    await page.locator("#quantity").fill("12");
+    await page.locator("#quantity").fill("48");
     await page.locator("#saveBtn").click();
     await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(2);
     const secondCountProof=await page.evaluate(()=>{
@@ -8244,7 +8244,7 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     const proof=await page.evaluate(()=>{
       const tables=(window as any).__countflowMockTables;
       const target=tables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry");
-      return {status:target.status,started_at:target.started_at,updated_at:target.updated_at,entry:tables.count_entries.find((row:any)=>Number(row.quantity)===48),entries:tables.count_entries,transitions:(window as any).__countflowAutoActiveTransitions||[]};
+      return {status:target.status,started_at:target.started_at,updated_at:target.updated_at,firstEntry:tables.count_entries.find((row:any)=>row.product_id==="qa-counter-product"),secondEntry:tables.count_entries.find((row:any)=>row.product_id==="qa-counter-product-2"),entries:tables.count_entries,transitions:(window as any).__countflowAutoActiveTransitions||[]};
     });
     expect(proof.status).toBe("active");
     expect(proof.started_at).toBeTruthy();
