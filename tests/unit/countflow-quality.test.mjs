@@ -7243,3 +7243,15 @@ test("G19C-2A-FIX time KPI is wired into Supervisor and Admin operation member v
     assert.ok(source.includes("idle_gap_count"));
   }
 });
+
+
+test("G19C-2A-FIX planned Counter can read only the assigned location subtree", () => {
+  const migration=read("supabase/migrations/20270101012800_countflow_g19c2afix_counter_location_read_planned.sql");
+  assert.ok(migration.includes("counter_can_read_location"));
+  assert.ok(migration.includes("s.status IN ('planned','active','paused','review')"));
+  assert.ok(migration.includes("a.status IN ('assigned','active','done')"));
+  assert.ok(migration.includes("is_location_descendant_or_self(p_location_id,a.location_id"));
+  assert.ok(migration.includes("session_location_in_scope(s.id,p_location_id)"));
+  assert.ok(migration.includes("s.status='completed' AND a.status='done'"));
+  assert.ok(!/USING\s*\(\s*true\s*\)/i.test(migration));
+});

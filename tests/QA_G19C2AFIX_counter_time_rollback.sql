@@ -47,6 +47,7 @@ DECLARE
   v_helper_def text;
   v_policy text;
   v_entries bigint;
+  v_visible integer;
 BEGIN
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_supervisor,'role','authenticated')::text,true);
   PERFORM set_config('request.jwt.claim.sub',v_supervisor::text,true);
@@ -76,6 +77,16 @@ BEGIN
   PERFORM set_config('request.jwt.claims',jsonb_build_object('sub',v_counter,'role','authenticated')::text,true);
   PERFORM set_config('request.jwt.claim.sub',v_counter::text,true);
   PERFORM set_config('request.jwt.claim.role','authenticated',true);
+  SELECT count(*) INTO v_visible
+  FROM public.count_locations
+  WHERE project_id=v_project
+    AND id IN (
+      'f19c2af1-0000-4000-8000-000000000001',
+      'f19c2af1-0000-4000-8000-000000000002'
+    );
+  IF v_visible<>2 THEN
+    RAISE EXCEPTION 'QA_G19C2AFIX_PLANNED_LOCATION_RLS_READ_FAILED: %',v_visible;
+  END IF;
   SELECT (public.count_record_entry(
     v_session,'f19c2af1-0000-4000-8000-000000000010'::uuid,
     'f19c2af1-0000-4000-8000-000000000002'::uuid,
