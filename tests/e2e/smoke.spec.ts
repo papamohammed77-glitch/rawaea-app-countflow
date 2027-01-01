@@ -3294,17 +3294,28 @@ async function installMockCounterSession(page: Page, seedEntries = 0, membership
           return navigator.onLine ? { data: null, error: null } : { data: null, error: { message: "Failed to fetch", status: 0 } };
         }
         if (name === "count_record_entry") {
-          const item = tables.count_products.find((candidate: any) => candidate.id === args.p_product_id);
+          
+            const targetSession = tables.count_sessions.find((candidate: any) => candidate.id === args.p_session_id) || session;const item = tables.count_products.find((candidate: any) => candidate.id === args.p_product_id);
           const factor = args.p_unit === item?.base_unit ? 1 : Number(item?.units?.find((unit: any) => unit.name === args.p_unit)?.factor_to_base);
           const entry = {
             id: "qa-counter-entry-" + (tables.count_entries.length + 1),
-            project_id: project.id, session_id: session.id, member_id: member.id,
+            project_id: project.id, session_id: targetSession.id, member_id: member.id,
             product_id: args.p_product_id, location_id: args.p_location_id,
             quantity: Number(args.p_quantity), unit: args.p_unit, unit_factor_to_base: factor,
             base_quantity: Number(args.p_quantity) * factor, scan_code: args.p_scan_code,
-            counted_at: new Date().toISOString(),
+            entry_kind: "count",
+             counted_at: new Date().toISOString(),
           };
           tables.count_entries.push(entry);
+           if (targetSession.status === "planned" && entry.entry_kind === "count") {
+             const transitionAt = new Date().toISOString();
+             targetSession.status = "active";
+             targetSession.started_at = targetSession.started_at || transitionAt;
+             targetSession.updated_at = transitionAt;
+             const transitions = (window as any).__countflowAutoActiveTransitions || [];
+             transitions.push({ session_id: targetSession.id, started_at: targetSession.started_at, updated_at: targetSession.updated_at });
+             (window as any).__countflowAutoActiveTransitions = transitions;
+           }
           return { data: { id: entry.id }, error: null };
         }
         return { data: [], error: null };
@@ -8176,4 +8187,48 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     (window as any).__countflowImportMock.rpcCalls.slice(start).map((call: any) => call.name),operationEditRpcCallsStart);
   expect(operationRpcNames.filter((name: string) => name === "count_ensure_membership_and_replace_counter").length).toBeGreaterThanOrEqual(1);
   expect(usersRpcNames.filter((name: string) => ["count_set_session_supervisor", "count_assign_member_to_session", "count_rotate_session_member"].includes(name))).toHaveLength(0);
+  test("G19C-2A first successful count on an assigned planned session auto-activates it", async ({ page }) => {
+    await installMockCounterSession(page);
+    await page.addInitScript(() => {
+      const tables=(window as any).__countflowMockTables;
+      const baseSession=tables.count_sessions[0],baseAssignment=tables.count_assignments[0];
+      const plannedId="qa-g19c2a-first-entry";
+      tables.count_sessions.push({...baseSession,id:plannedId,name:"QA First Entry Auto Active",status:"planned",started_at:null});
+      tables.count_assignments.push({...baseAssignment,id:"qa-g19c2a-first-entry-assignment",session_id:plannedId,status:"assigned"});
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterToday(page);
+    const planned=page.locator('#todaySections [data-session-id="qa-g19c2a-first-entry"]');
+    await expect(planned).toBeVisible();
+    await planned.locator("button[data-open-session]").click();
+    await expect(page.locator("#counterWorkbench")).toBeVisible();
+    await expect(page.locator("#saveBtn")).toBeEnabled();
+    await page.locator("#branchBarcodeInput").fill("QA_SITE_MAIN");
+    await page.locator("#branchBarcodeInput").press("Enter");
+    await expect(page.locator("#counterSite")).toHaveValue("qa-counter-site");
+    await page.locator("#shelfLocationSelect").selectOption("qa-counter-location");
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await page.locator("#quantity").fill("48");
+    await page.locator("#saveBtn").click();
+    await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(1);
+    const proof=await page.evaluate(()=>{
+      const tables=(window as any).__countflowMockTables;
+      const target=tables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry");
+      return {status:target.status,started_at:target.started_at,updated_at:target.updated_at,entry:tables.count_entries[0],transitions:(window as any).__countflowAutoActiveTransitions||[]};
+    });
+    expect(proof.status).toBe("active");
+    expect(proof.started_at).toBeTruthy();
+    expect(proof.updated_at).toBeTruthy();
+    expect(proof.entry.session_id).toBe("qa-g19c2a-first-entry");
+    expect(proof.entry.entry_kind).toBe("count");
+    expect(proof.entry.quantity).toBe(48);
+    expect(proof.transitions).toHaveLength(1);
+  });
+
+
 });

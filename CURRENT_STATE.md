@@ -1,12 +1,12 @@
-## 0. G19C-2A-FIX — P0–P1 PASS · P2 KNOWN + UNKNOWN ENTRY GATES FIXED · CI VALIDATION NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P3 IMPLEMENTED · TIME KPIs NEXT (2027-01-01)
 
-- **LAST LVE:** Counter start gate removed for assigned planned/active/paused/review sessions, including known and unknown item entry.
-- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 initial `2b1e24a7d352ae32651b571ee2e1452ec4671bd4`; latest test/repair commits on main.
-- **P2 DB:** Known RPC + RLS helper migration `20270101004626`; unknown RPC + BEFORE scope guard migration `20270101005933`. Same four open states. RLS policy and location/assignment checks unchanged.
-- **P2 UI:** Planned Today CTA enabled; workbench, scan, known/unknown save, camera and queue use the shared open-state predicate. Completed/cancelled remain closed.
-- **P2 TESTS:** Planned E2E/unit contracts corrected; latest dual CI still pending.
-- **NEXT:** Confirm CI and Browser E2E; then P3 auto-active only after a successful count insert.
-- **OWNER CLICK_OK:** PENDING. `DEFERRED_ITEMS.md` untouched.
+- **LAST LVE:** Assigned planned sessions count immediately; first successful count insert auto-activates planned→active.
+- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 app/test base `689d97bb116c1e4d4f870772f1baeee4f9f6c2c6`; P3 current.
+- **P2 DB:** `20270101004626` known RPC/helper; `20270101005933` unknown RPC/guard. Four open states allowed, terminal states denied; RLS policy unchanged.
+- **P3 DB:** `20270101011046` AFTER INSERT SECURITY DEFINER trigger for count entries, only planned sessions; lifecycle sets started_at/updated_at.
+- **P3 E2E:** first planned count verifies active status and timestamps; P5 will run Browser E2E + SQL rollback.
+- **NEXT:** P4 time-KPI derivation and Supervisor/Admin surfaces.
+- **OWNER CLICK_OK:** pending. `DEFERRED_ITEMS.md` untouched.
 
 
 ---

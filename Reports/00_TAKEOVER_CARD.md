@@ -2,46 +2,52 @@
 **Version:** 4.7 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A-FIX — PHASE 2 GATE REMOVAL COMPLETE · AUTO-ACTIVE NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P3 IMPLEMENTED · TIME KPIs NEXT (2027-01-01)
 
-- **LAST LVE:** P2 removes the Counter start gate; assignment opens counting in planned/active/paused/review. P3 adds first-entry auto-active; P4 adds derived work-time KPIs.
-- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 commit follows.
-- **PHASE STATUS:** P0 PASS; P1 PASS; P2 IMPLEMENTATION + E2E CONTRACTS COMMITTED; P3–P6 NOT STARTED.
-- **P2:** Counter Today planned CTA is enabled; workbench, scan, known/unknown count, camera and queue accept all four open states. Only completed/cancelled are terminal. RPC + RLS helper changed; policy itself unchanged.
-- **SECURITY:** Active project membership, account, permission, device, product/unit, internal location assignment, idempotency, quantity and counted_at freshness checks remain. Assignment/location RLS boundaries unchanged.
-- **TIMESTAMP:** counted_at remains timestamptz NOT NULL DEFAULT now(); no new columns/tables. Offline entries are timestamped on sync per existing five-minute insert policy.
-- **THE LEAP:** Once assigned, a Counter can open workbench and scan without Supervisor/Admin starting the operation.
-- **OWNER ACCEPTANCE:** PENDING.
-- **NEXT:** P3 auto-transition planned → active after first successful count insert; then P4 derive member time KPIs.
+- **LAST LVE:** Assigned planned Counter is immediately countable; first successful count flips planned→active once via DB trigger.
+- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 app/test HEAD `689d97bb116c1e4d4f870772f1baeee4f9f6c2c6`; P3 commit follows.
+- **P2 DB:** Known count RPC/helper migration `20270101004626`; unknown RPC/scope guard `20270101005933`; four open states allowed, completed/cancelled blocked, RLS policies unchanged. Dual CI pending.
+- **P3 DB:** `20270101011046_countflow_g19c2afix_auto_active_first_count` applied; AFTER INSERT count trigger, planned-only status update; lifecycle stamps started_at and updated_at.
+- **NEXT:** P4 read-only per-Counter time KPIs; P5 golden rollback QA + dual CI; P6 report/docs.
+- **THE LEAP:** Assignment→first scan without Admin/Supervisor start; first valid entry activates lifecycle tracking.
+- **OWNER CLICK_OK:** PENDING. `DEFERRED_ITEMS.md` unchanged.
 
 ### Phase 0 — Constitution Quality & Delight Card
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 4/5 | Principle 12 + Law 9 committed before code; governance verified in Card v4.7. | 4 → 4 |
-| Visual / UX | 4/5 | Documentation-only constitutional update; no UI changed. | 4 → 4 |
-| Delight / الإبهار | 4/5 | Owner-approved leap explicitly declared and measurable. | 4 → 4 |
-| Competitive vs Linear/Vercel/Notion | 4/5 | Evidence-based competitive quality gate formalized; no product parity claim. | 4 → 4 |
+| Functional | 4/5 | Principle 12 + Law 9 committed before code. | 4 → 4 |
+| Visual / UX | 4/5 | Constitution-only; app UI unchanged. | 4 → 4 |
+| Delight / الإبهار | 4/5 | Owner-approved measurable leap declared. | 4 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Evidence-based competitive gate formalized. | 4 → 4 |
 
-### Phase 1 — Diagnostic Quality & Delight Card
-
-| dimension | 1–5 | evidence | before → after |
-|---|---:|---|---|
-| Functional | 2/5 | Four-layer gate proven in source + live PostgreSQL RPC/RLS inspection; P2 closes it. | 2 → 2 |
-| Visual / UX | 2/5 | Planned cards had disabled CTA and manager-blocked copy at countflow.html:1046–1047. | 2 → 2 |
-| Delight / الإبهار | 1/5 | Assigned Counter could not first-scan before an Admin/Supervisor action. | 1 → 1 |
-| Competitive vs Linear/Vercel/Notion | 2/5 | One avoidable activation step remained between assignment and work. | 2 → 2 |
-
-## Phase 2 — Remove Start Gate Quality & Delight Card
+### Phase 1 — Diagnosis Quality & Delight Card
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 3/5 | Known + unknown RPCs and unknown BEFORE trigger now allow planned/active/paused/review; unit contracts cover both migrations. Dual CI/browser E2E proof still open. | 2 → 3 |
-| Visual / UX | 4/5 | Today planned CTA enabled with «ابدأ العد مباشرة» and assignment-ready copy; E2E asserts planned card action. | 2 → 4 |
-| Delight / الإبهار | 4/5 | Both known and unknown item paths no longer require an Admin/Supervisor start action. | 1 → 4 |
-| Competitive vs Linear/Vercel/Notion | 4/5 | Removes start coordination for every count-entry type; per-Counter work-time KPI depth remains P4. | 2 → 4 |
+| Functional | 4/5 | UI/RPC/RLS gate, active setter and counted_at schema proven from source + SQL. | 2 → 4 |
+| Visual / UX | 4/5 | Planned disabled CTA and manager blocked message located. | 2 → 4 |
+| Delight / الإبهار | 4/5 | One avoidable start click quantified. | 1 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Activation handoff diagnosed; time KPIs remain gap. | 2 → 4 |
 
-**Phase 2 validation:** CI previously exposed stale lock assertions and isolated VM setup omissions. Unit contracts and helper injection are repaired; unknown-entry RPC + BEFORE guard parity is now included. Re-run dual CI and Browser E2E before phase closure.
+### Phase 2 — Remove Start Gate Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 3/5 | Known/unknown RPC/helper/guard updated; unit/E2E contracts in place; dual CI pending. | 2 → 3 |
+| Visual / UX | 4/5 | Planned Today CTA enabled; future/overdue planned cards actionable. | 2 → 4 |
+| Delight / الإبهار | 4/5 | Both known and unknown count no longer require manager start. | 1 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Assignment-first flow removes coordination step. | 2 → 4 |
+
+### Phase 3 — First-Entry Auto-Active Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 3/5 | Staging trigger/function/ACL readback; rollback SQL + full E2E validation pending P5. | 2 → 3 |
+| Visual / UX | 4/5 | No additional UI control; server transition after successful save. | 3 → 4 |
+| Delight / الإبهار | 4/5 | First valid count activates planned automatically. | 2 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Status derives from count event, not admin workflow. | 3 → 4 |
+
 
 ### Historical baseline — G19B (2026-12-31)
 

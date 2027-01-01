@@ -331,6 +331,19 @@ test("Counter count-entry flow allows planned, active, paused and review while t
   assert.ok(unknownMigration.includes("SESSION_CANCELLED"));
 });
 
+test("first successful count insert auto-activates a planned session", () => {
+  const migration=read("supabase/migrations/20270101011046_countflow_g19c2afix_auto_active_first_count.sql");
+  assert.ok(migration.includes("counting_private.auto_activate_session_after_first_count"));
+  assert.ok(migration.includes("SECURITY DEFINER"));
+  assert.ok(migration.includes("SET search_path TO ''"));
+  assert.ok(migration.includes("NEW.entry_kind IS DISTINCT FROM 'count'"));
+  assert.ok(migration.includes("SET status='active'"));
+  assert.ok(migration.includes("AND status='planned'"));
+  assert.ok(migration.includes("AFTER INSERT ON public.count_entries"));
+  assert.ok(migration.includes("WHEN (NEW.entry_kind='count')"));
+  assert.ok(migration.includes("REVOKE ALL ON FUNCTION counting_private.auto_activate_session_after_first_count() FROM PUBLIC, anon, authenticated"));
+});
+
 test("G19B Counter Today keeps planned assignments visible across schedule dates", () => {
   const counter = read("countflow.html");
   const start = counter.indexOf("function renderTodayView(message){");
