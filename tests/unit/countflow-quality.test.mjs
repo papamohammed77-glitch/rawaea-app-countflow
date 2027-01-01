@@ -7229,3 +7229,17 @@ test("G19C1 Admin unknown resolution is Owner-gated and updates count_entries be
   assert.match(admin, /sum\+Number\(item\.base_quantity\?\?0\)/);
   assert.match(admin, /if\(!state\.platformOwner\)return notify\('لا تملك صلاحية حلّ الأصناف المجهولة/);
 });
+
+
+test("G19C-2A-FIX time KPI is wired into Supervisor and Admin operation member views", () => {
+  const admin=read("countflow-admin.html");
+  const supervisor=read("Countflow-supervisor.html");
+  for(const [source,role] of [[admin,"admin"],[supervisor,"supervisor"]]){
+    assert.ok(source.includes("countflowRenderTimeKpis("));
+    assert.ok(source.includes("count_operation_member_time_kpis"));
+    assert.ok(source.includes("countflow-time-kpis-"+role));
+    assert.ok(source.includes("entries_per_hour"));
+    assert.ok(source.includes("active_duration_seconds"));
+    assert.ok(source.includes("idle_gap_count"));
+  }
+});

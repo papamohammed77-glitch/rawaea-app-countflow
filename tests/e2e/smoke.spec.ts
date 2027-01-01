@@ -8187,6 +8187,10 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     (window as any).__countflowImportMock.rpcCalls.slice(start).map((call: any) => call.name),operationEditRpcCallsStart);
   expect(operationRpcNames.filter((name: string) => name === "count_ensure_membership_and_replace_counter").length).toBeGreaterThanOrEqual(1);
   expect(usersRpcNames.filter((name: string) => ["count_set_session_supervisor", "count_assign_member_to_session", "count_rotate_session_member"].includes(name))).toHaveLength(0);
+
+
+});
+
   test("G19C-2A first successful count on an assigned planned session auto-activates it", async ({ page }) => {
     await installMockCounterSession(page);
     await page.addInitScript(() => {
@@ -8215,6 +8219,27 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     await expect(page.locator("#productName")).toHaveText("QA Test Item");
     await page.locator("#quantity").fill("48");
     await page.locator("#saveBtn").click();
+    const firstAutoActiveUpdatedAt=await page.evaluate(()=> (window as any).__countflowMockTables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry")?.updated_at);
+    await page.locator("#itemBarcodeInput").fill("QA_EAN_001");
+    await page.locator("#itemBarcodeInput").press("Enter");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await page.locator("#quantity").fill("12");
+    await page.locator("#saveBtn").click();
+    await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(2);
+    const secondCountProof=await page.evaluate(()=>{
+      const tables=(window as any).__countflowMockTables;
+      const target=tables.count_sessions.find((row:any)=>row.id==="qa-g19c2a-first-entry");
+      return {status:target.status,updated_at:target.updated_at,transitions:(window as any).__countflowAutoActiveTransitions||[],entries:tables.count_entries};
+    });
+    expect(secondCountProof.status).toBe("active");
+    expect(secondCountProof.updated_at).toBe(firstAutoActiveUpdatedAt);
+    expect(secondCountProof.transitions).toHaveLength(1);
+    expect(secondCountProof.entries).toHaveLength(2);
+    await page.locator("details.counter-session-controls > summary").click();
+    await page.locator("#pauseCounterBtn").click();
+    await expect(page.locator("#counterSessionLabel")).toHaveText("متوقف");
+    await page.locator("#resumeCounterBtn").click();
+    await expect(page.locator("#counterSessionLabel")).toHaveText("جاهز");
     await expect.poll(()=>page.evaluate(()=> (window as any).__countflowMockTables.count_entries.length)).toBe(1);
     const proof=await page.evaluate(()=>{
       const tables=(window as any).__countflowMockTables;
@@ -8230,5 +8255,34 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     expect(proof.transitions).toHaveLength(1);
   });
 
-
+test("G19C-2A-FIX Owner KPI surface renders derived per-Counter work-time metrics", async ({ page }) => {
+  await installMockOwnerImportSession(page, true);
+  const origin = baseUrl || "https://rawaea-app-countflow.pages.dev";
+  await page.goto(origin + "/countflow-admin.html", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#appView")).toBeVisible({ timeout: 30000 });
+  await page.locator('.side .nav[data-tab="operations"]').click();
+  const editButton = page.locator('[data-operation-edit="00000000-0000-4000-8000-000000000141"]');
+  await expect(editButton).toBeVisible();
+  await editButton.click();
+  await page.locator("#operationEditTabKpi").click();
+  await expect(page.locator("#operationTeamKpiOpen")).toBeVisible();
+  await page.locator("#operationTeamKpiOpen").click();
+  await expect(page.locator("#operationTeamKpiModal")).toBeVisible();
+  const call = await page.evaluate(async () => {
+    const renderer=(window as any).countflowRenderTimeKpis;
+    if(typeof renderer!=="function")throw new Error("TIME_KPI_RENDERER_MISSING");
+    let observed:any=null;
+    await renderer({rpc:async(name:string,args:any)=>{
+      observed={name,args};
+      return {data:[{member_id:"qa-time-counter",member_label:"QA Counter",entry_count:5,first_counted_at:"2027-01-01T00:00:00Z",last_counted_at:"2027-01-01T00:22:00Z",active_duration_seconds:120,entries_per_hour:150,average_item_seconds:60,median_item_seconds:60,idle_gap_count:2,idle_seconds:1200}],error:null};
+    }},"00000000-0000-4000-8000-000000000141","admin");
+    return observed;
+  });
+  expect(call).toMatchObject({name:"count_operation_member_time_kpis",args:{p_session_id:"00000000-0000-4000-8000-000000000141"}});
+  const panel=page.locator("#countflow-time-kpis-admin");
+  await expect(panel).toContainText("QA Counter");
+  await expect(panel).toContainText("150.00");
+  await expect(panel).toContainText("60.0ث");
+  await expect(panel).toContainText("20د 0ث");
 });
+
