@@ -39,3 +39,7 @@ Migration: `20270101004626_countflow_g19c2afix_remove_start_gate` (applied to St
 
 The first post-commit CI attempt (#2001 Quality, #1242 Counter) stopped before Browser E2E because the replacement unit tests contained over-escaped regex literals. This was a test-source syntax error, not an application runtime result. The affected four planned-state contract tests have been rewritten using literal source assertions to remove the parser ambiguity. P2 remains open until both CI workflows run E2E successfully.
 
+
+## Unknown-entry path parity — 2027-01-01
+
+The full path audit found a second valid count flow: `count_record_unknown_entry` is protected by `counting_private.guard_unknown_count_entry_scope`. Both previously required `active` even after the known-item RPC changed. Staging migration `20270101005933_countflow_g19c2afix_unknown_entry_start_gate` changes only these verified state predicates to planned/active/paused/review; project, membership, account, permission, branch/shelf, location assignment and unknown marker checks remain. No table/column or RLS policy changed. Migration source and unit assertions are included in this commit; final P2 CI remains pending.

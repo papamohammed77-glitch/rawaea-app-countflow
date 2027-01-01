@@ -36,12 +36,12 @@
 
 | dimension | 1–5 | evidence | before → after |
 |---|---:|---|---|
-| Functional | 2/5 | Staging RPC + RLS helper changed; initial CI runs #2001/#1242 exposed a syntax error in the newly-written unit assertions before application validation. Fix is in-scope and being applied immediately. | 2 → 2 |
-| Visual / UX | 4/5 | Planned CTA is enabled and no longer shows the manager-blocked instruction in countflow.html. | 2 → 4 |
-| Delight / الإبهار | 4/5 | Removes the Admin/Supervisor start click between assignment and first scan; runtime proof pending. | 1 → 4 |
-| Competitive vs Linear/Vercel/Notion | 4/5 | Assignment is the ready signal; per-Counter work-time metrics remain P4 gap. | 2 → 4 |
+| Functional | 3/5 | Known + unknown RPCs and unknown BEFORE trigger now allow planned/active/paused/review; unit contracts cover both migrations. Dual CI/browser E2E proof still open. | 2 → 3 |
+| Visual / UX | 4/5 | Today planned CTA enabled with «ابدأ العد مباشرة» and assignment-ready copy; E2E asserts planned card action. | 2 → 4 |
+| Delight / الإبهار | 4/5 | Both known and unknown item paths no longer require an Admin/Supervisor start action. | 1 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Removes start coordination for every count-entry type; per-Counter work-time KPI depth remains P4. | 2 → 4 |
 
-**P2 validation:** workflow Quality #2001 and Counter Quality #1242 failed at Node parser line 296 (over-escaped regex in new unit tests); Browser E2E was skipped as a result. Unit test assertions were rewritten using literal source checks. P2 remains open until both CI workflows and browser E2E pass.
+**Phase 2 validation:** CI previously exposed stale lock assertions and isolated VM setup omissions. Unit contracts and helper injection are repaired; unknown-entry RPC + BEFORE guard parity is now included. Re-run dual CI and Browser E2E before phase closure.
 
 ### Historical baseline — G19B (2026-12-31)
 

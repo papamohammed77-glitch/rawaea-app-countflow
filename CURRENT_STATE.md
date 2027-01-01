@@ -1,12 +1,12 @@
-## 0. G19C-2A-FIX — P0–P1 PASS · P2 IMPLEMENTED, CI REPAIR IN PROGRESS (2027-01-01)
+## 0. G19C-2A-FIX — P0–P1 PASS · P2 KNOWN + UNKNOWN ENTRY GATES FIXED · CI VALIDATION NEXT (2027-01-01)
 
-- **LAST LVE:** Counter planned-state gate removed in UI/RPC/RLS helper; assigned planned operation now opens the count workbench.
-- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 implementation `2b1e24a7d352ae32651b571ee2e1452ec4671bd4`.
-- **P2 DB:** migration `20270101004626_countflow_g19c2afix_remove_start_gate` applied; RPC + helper allow planned/active/paused/review; RLS insert policy itself unchanged.
-- **P2 UI:** assigned planned CTA now enabled; scan/save/unknown/camera/queue use the open-state predicate; terminal states rejected.
-- **P2 VALIDATION:** CI #2001/#1242 exposed over-escaped unit-test regex at parse time; unit source assertions repaired in current commit. Browser E2E not yet run.
-- **NEXT:** rerun both CI workflows; then P3 first-entry auto-active and P4 derived per-Counter time KPIs.
-- **OWNER CLICK_OK:** pending. `DEFERRED_ITEMS.md` untouched.
+- **LAST LVE:** Counter start gate removed for assigned planned/active/paused/review sessions, including known and unknown item entry.
+- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 initial `2b1e24a7d352ae32651b571ee2e1452ec4671bd4`; latest test/repair commits on main.
+- **P2 DB:** Known RPC + RLS helper migration `20270101004626`; unknown RPC + BEFORE scope guard migration `20270101005933`. Same four open states. RLS policy and location/assignment checks unchanged.
+- **P2 UI:** Planned Today CTA enabled; workbench, scan, known/unknown save, camera and queue use the shared open-state predicate. Completed/cancelled remain closed.
+- **P2 TESTS:** Planned E2E/unit contracts corrected; latest dual CI still pending.
+- **NEXT:** Confirm CI and Browser E2E; then P3 auto-active only after a successful count insert.
+- **OWNER CLICK_OK:** PENDING. `DEFERRED_ITEMS.md` untouched.
 
 
 ---

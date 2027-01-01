@@ -321,6 +321,12 @@ test("Counter count-entry flow allows planned, active, paused and review while t
   assert.ok(migration.includes("status IN ('planned','active','paused','review')"));
   assert.ok(migration.includes("SESSION_COMPLETED"));
   assert.ok(migration.includes("SESSION_CANCELLED"));
+  const unknownMigration=read("supabase/migrations/20270101005933_countflow_g19c2afix_unknown_entry_start_gate.sql");
+  assert.ok(unknownMigration.includes("public.count_record_unknown_entry"));
+  assert.ok(unknownMigration.includes("counting_private.guard_unknown_count_entry_scope"));
+  assert.ok(unknownMigration.includes("status IN (''planned'',''active'',''paused'',''review'')"));
+  assert.ok(unknownMigration.includes("SESSION_COMPLETED"));
+  assert.ok(unknownMigration.includes("SESSION_CANCELLED"));
 });
 
 test("G19B Counter Today keeps planned assignments visible across schedule dates", () => {
