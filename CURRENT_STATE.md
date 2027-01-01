@@ -1,17 +1,20 @@
-## 0. G19C-2A-FIX — P0–P6 COMPLETE · GOLDEN QA + DUAL CI PASS (2027-01-01)
+## 0. G20-A — COUNTING TAB UNLOCKED · LIVE SQL ROLLBACK QA PASS · OWNER CLICK_OK PENDING (2027-01-02)
 
-- **APP/TEST HEAD:** `e6f06b54cccd78636b81ac36498476044b4cae44`.
-- **LAST LVE:** Assignment to one internal Store/Warehouse root makes the planned operation countable; Counter opens it without Supervisor start; first successful count auto-activates it once.
-- **ALLOWED:** planned / active / paused / review across normal count, recount and My Log correction; local device pause remains a local lock.
-- **BLOCKED:** completed / cancelled; server RPCs return explicit terminal errors.
-- **SCOPE/SECURITY:** Counter reads and writes only inside its assigned internal tree. Membership, active account, count permission, product/unit, device, idempotency and timestamp checks retained. RLS policies and GRANTs not widened.
-- **TIME KPIs:** STABLE SECURITY INVOKER from `count_entries.counted_at`; gaps <=300s productive, >300s idle; shown in Supervisor and Admin.
-- **OFFLINE LIMITATION:** counted_at is assigned at sync under existing five-minute freshness policy; resulting cadence is sync-time cadence.
-- **GOLDEN QA:** `tests/QA_G19C2AFIX_counter_time_rollback.sql` PASS; BEGIN/ROLLBACK; first unknown then known count; pause/paused entry/resume; KPI values 3 entries / 60s productive / 180 per hour / 1 idle gap / 600s idle; residuals 0 across five groups.
-- **CI SAME HEAD:** Quality #2023 SUCCESS — 408/408 Unit + 95 Browser PASS / 6 SKIP; Counter #1264 SUCCESS — 408/408 Unit + 94 Browser PASS / 7 SKIP.
-- **DB LEDGER:** eight G19C-2A-FIX migrations applied; no new tables/columns; no RLS policy broadening.
-- **NEXT:** manual Owner CLICK_OK only. Do not redo P0–P5. Read `Reports/TASK_G19C2AFIX_FINAL_REPORT.md`.
-- **DEFERRED:** `Reports/DEFERRED_ITEMS.md` unchanged (SHA `14a646b3d86a3abeeeab0cb653f99080de3c1df8`).
+- **IMPLEMENTATION:** `ed7240303e2700b984441bc360443ba022f0a7aa`; Counter-only source change plus Unit/E2E/Golden QA files.
+- **ROOT CAUSE:** operation's Counter assignment `location_id=NULL`; `count_get_assignment_scope` returns `has_assignments=true, all_locations=true, location_ids=[]`; branch has no internal child locations. UI previously rejected all_locations and left `counterLocationScopeReady=false`.
+- **FIX:** only exact session branch fallback when no site root is set and all_locations scope is explicitly returned. Branch root must load and be the same `branch_location_id` with `location_type='branch'`. Other missing/wide scopes still fail closed.
+- **FIELD FLOW:** branch becomes selectable; a raw unknown shelf barcode can establish shelf stage; known product + quantity saves inside session branch scope.
+- **SQL QA:** authenticated Counter insert passed; session changed `planned→active`; `ROLLBACK` left `count_entries` QA residual = 0 and session back at `planned`.
+- **REGRESSION:** M-01 → M-28 unchanged; M-29 records the branch fallback. No table/column/schema/RLS/grant change. Admin and Supervisor apps untouched.
+- **TESTS:** `tests/e2e/smoke.spec.ts` G20-A operation-wide flow; `tests/unit/countflow-quality.test.mjs`; `tests/QA_G20A_counting_fallback_rollback.sql`.
+- **REPORT:** `Reports/TASK_G20A_UNLOCK_COUNTING_REPORT.md`; exact Phase 0 output: `Reports/G20A_PHASE0_DIAGNOSIS.md`.
+- **CLICK_OK:** PENDING — 3-step real Counter device acceptance only.
+- **CI SAME HEAD `18c6ccef7bfa336cbf143d34b778deeb00dc8efd`:** Quality #2040 SUCCESS — 410 Unit + 97 Browser PASS / 6 SKIP; Counter #1281 SUCCESS — 410 Unit + 96 Browser PASS / 7 SKIP. Both workflows completed with no failures.
+- **NEXT:** read new same-HEAD CI results, then Owner CLICK_OK. Do not alter Admin/Supervisor or reopen unrelated G20 phases.
+
+---
+
+### Historical baseline — G19C-2A-FIX (2027-01-01)
 
 ---
 

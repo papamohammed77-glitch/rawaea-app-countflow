@@ -3784,7 +3784,7 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
   });
 
   test("G20-A: operation-wide assigned Counter can select the session branch, scan an unregistered shelf, and save one count", async ({ page }) => {
-    await installMockCounterSession(page,0,"operation-wide-fallback");
+    await installMockCounterSession(page,0,"active","operation-wide-fallback");
     await page.goto("/countflow.html");
     await page.locator("#email").fill("qa.counter@example.invalid");
     await page.locator("#password").fill("qa-counter-password");

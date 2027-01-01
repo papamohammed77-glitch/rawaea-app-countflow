@@ -4625,7 +4625,8 @@ test("G19C-2A Counter requires one assigned store/warehouse root and only expose
  assert.match(counter,/\.in\('parent_id',descendantFrontier/);
  assert.match(counter,/locations=\[\.\.\.byId\.values\(\)\]\.filter\(row=>assignedLocationIds\.has\(row\.id\)\)/);
  assert.match(counter,/assigned_location:counterAssignedLocation/);
- assert.match(counter,/counterAssignedLocation=cachedRoot/);
+ assert.match(counter,/counterAssignedLocation=\(cachedRoot&&\['store','warehouse'\]\.includes\(String\(cachedRoot\.location_type\|\|''\)\.toLowerCase\(\)\)\s*\&\&locations\.some\(row=>row\.id===cachedRoot\.id\)\|\|operationBranchFallback\)\?cachedRoot:null/);
+ assert.match(counter,/cachedRoot\?\.id===session\?\.branch_location_id/);
  assert.match(counter,/counterLocationScopeReady=false/);
  assert.match(counter,/if\(\(allLocations\|\|\[\]\)\.some\(row=>row\.parent_id===shelf\.id\)\)return 1/);
  const migration=read("database/migrations/20261210121353_countflow_counter_assigned_subtree_scope_v1.sql");

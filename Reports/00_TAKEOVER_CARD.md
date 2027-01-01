@@ -1,19 +1,42 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.8 — READ THIS FIRST before any task.
+**Version:** 4.9 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G19C-2A-FIX — P0–P6 COMPLETE · DUAL CI PASS · OWNER CLICK_OK PENDING (2027-01-01)
+## 0. G20-A — COUNTING TAB UNLOCKED · DIAGNOSIS + FIX COMMITTED · OWNER CLICK_OK PENDING (2027-01-02)
 
-- **CURRENT APP/TEST HEAD:** `e6f06b54cccd78636b81ac36498476044b4cae44` (all implementation, DB sources and E2E tests verified on this SHA).
-- **LAST LVE:** assigned Counter opens planned operation, selects only the assigned Store/Warehouse tree, records first known/unknown count; first successful count activates once; subsequent entries do not retrigger.
-- **OPEN STATES:** planned / active / paused / review. Completed and cancelled remain blocked. Recount and My Log correction use the same open-state contract; device-local pause still blocks local correction.
-- **DB:** eight G19C-2A-FIX migrations applied on Staging. RLS helpers retain member/account/permission/location scope; no policy widening, no new table/column, no schema shape change.
-- **P4 KPI:** read-only `count_operation_member_time_kpis(uuid)`, STABLE SECURITY INVOKER, grouped per Counter; gaps <=300s productive, >300s idle.
-- **P5 GOLDEN QA:** `tests/QA_G19C2AFIX_counter_time_rollback.sql` PASS; authenticated Counter flow; ROLLBACK; residual counts 0 in five table groups.
-- **CI SAME HEAD:** Quality #2023 = 408 Unit PASS + 95 Browser PASS / 6 SKIP; Counter #1264 = 408 Unit PASS + 94 Browser PASS / 7 SKIP; both SUCCESS.
-- **TIME CAVEAT:** Offline `counted_at` is assigned at sync under existing freshness policy; offline cadence reflects sync arrival time.
-- **REPORT:** `Reports/TASK_G19C2AFIX_FINAL_REPORT.md`. Phase reports and M-26→M-28 carry final evidence.
-- **OWNER CLICK_OK:** PENDING (manual Owner device/browser acceptance only). `DEFERRED_ITEMS.md` unchanged.
+- **IMPLEMENTATION COMMIT:** `ed7240303e2700b984441bc360443ba022f0a7aa` (Counter source, Unit/E2E tests, rollback QA).
+- **ROOT CAUSE:** Counter assignment had `location_id=NULL`; RPC validly returned `all_locations=true, location_ids=[]`; `loadLocations()` rejected the operation-wide result, leaving `counterLocationScopeReady=false` and every count field disabled.
+- **FIX:** permit a fallback only to the exact `count_sessions.branch_location_id` when the assignment scope is operation-wide, `site_location_id` is NULL, and the loaded root is type `branch`. Other cases remain fail-closed.
+- **LIVE SQL QA:** authenticated Counter direct count insert under the session branch succeeded; the AFTER INSERT trigger changed `planned→active`; transaction rolled back; residual QA rows = 0 and session returned to `planned`.
+- **NO DB SHAPE CHANGE:** no tables, columns, migrations, RLS policies or grants changed by G20-A. Existing server scope and insert guards remain authoritative.
+- **REPORT:** `Reports/TASK_G20A_UNLOCK_COUNTING_REPORT.md`; Phase 0 exact source/SQL evidence: `Reports/G20A_PHASE0_DIAGNOSIS.md`.
+- **OWNER CLICK_OK:** PENDING — three-step live Counter checklist in the G20-A report.
+- **CI SAME HEAD `18c6ccef7bfa336cbf143d34b778deeb00dc8efd`:** Quality #2040 SUCCESS — 410 Unit PASS + 97 Browser PASS / 6 SKIP; Counter #1281 SUCCESS — 410 Unit PASS + 96 Browser PASS / 7 SKIP. Both G20-A Browser suites completed successfully.
+
+### G20-A Phase 0 — Diagnosis Quality & Delight
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4 | Live JWT scope + session/assignment/location SQL + source gate proved A. | Frozen 2 → diagnosed 4 |
+| Visual / UX | 2 | All Counter fields inherited one blocked state. | 2 → 2 |
+| Delight | 1 | Assigned Counter could not start the first item. | 1 → 1 |
+| Competitive | 2 | Assignment-first workbench stopped before productive action. | 2 → 2 |
+
+### G20-A Phase 1 — Unlock Quality & Delight
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 4 | Authenticated Counter SQL insert + auto-active + rollback; dedicated Browser E2E and Unit contracts committed. | Frozen 2 → 4 |
+| Visual / UX | 4 | Branch-only fallback message and active ordered fields; other scopes remain blocked. | 2 → 4 |
+| Delight | 4 | First count can follow assignment without a missing internal root stopping branch selection. | 1 → 4 |
+| Competitive | 3 | Practical assignment-first path; no independent comparative benchmark. | 2 → 3 |
+
+**Regression:** M-01 → M-28 preserved. M-29 is registered for the operation-branch fallback; see `Reports/ACCEPTED_MILESTONES.md`.
+**Deferred:** `Reports/DEFERRED_ITEMS.md` unchanged.
+
+---
+
+## Historical baseline — G19C-2A-FIX (2027-01-01)
 
 ### Phase 0 — Constitution Quality & Delight Card
 
