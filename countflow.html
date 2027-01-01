@@ -1713,7 +1713,11 @@ async function applyCounterLocation(locationId,{allowPendingBranch=false}={}){
  if((allLocations||[]).some(row=>row.parent_id===selected.id)){await showCounterBarcodeAlert('هذا مستوى تجميعي وليس رفاً نهائياً. امسح باركود الرف التابع له.','اختر رفاً نهائياً','warning');return false}
  if(activeCounterShelfId&&activeCounterShelfId!==selected.id){$('location').value=activeCounterShelfId;updateCounterScanSequenceUI();toast('Finish Shelf before scanning or selecting another shelf.',true);return false}
  if(product&&productLocationId&&productLocationId!==selected.id){$('location').value=productLocationId;const original=locations.find(row=>row.id===productLocationId);$('locationScanState').textContent=original?'الرف النشط: '+original.name+' · '+original.code:'يوجد صنف غير محفوظ على رف آخر';renderLocationNavigation();toast('يوجد صنف غير محفوظ على رف آخر. احفظه أو امسح المسودة قبل تغيير الرف.',true);return false}
- $('location').value=selected.id;activeCounterShelfId=selected.id;$('shelfBarcodeInput').value=selected.code||selected.name||'';if(product&&!productLocationId)productLocationId=selected.id;$('itemBarcodeInput').value='';updateCounterScanSequenceUI();renderLocationNavigation();await persistCounterDraft();await loadCounterExpectedBalance();toast('تم تحديد الرف: '+selected.name);return true;
+ $('location').value=selected.id;activeCounterShelfId=selected.id;$('shelfBarcodeInput').value=selected.code||selected.name||'';if(product&&!productLocationId)productLocationId=selected.id;$('itemBarcodeInput').value='';updateCounterScanSequenceUI();renderLocationNavigation();
+  // The verified terminal shelf is the handoff from setup to continuous item scanning.
+  // Keep a granted stream alive; otherwise request the camera once and preserve manual fallback.
+  if(!stream&&!cameraStarting){cameraTarget='item';void cameraStart()}
+  await persistCounterDraft();await loadCounterExpectedBalance();toast('تم تحديد الرف: '+selected.name);return true;
 }
 
 
@@ -1971,6 +1975,8 @@ async function handleCounterBarcodeEntry(options={}){
  if(stage!==getCounterScanSequenceState()){toast('هذا الحقل غير نشط بعد؛ أكمل الفرع والرف بالترتيب.',true);return}
  const code=String(options.code??input?.value??'').trim();if(!code)return;
  if(!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'){toast('المسح متاح بمجرد إسناد العملية واعتماد صلاحية العد.',true);return}
+ // Prime Web Audio synchronously on the keyboard/camera interaction before the first lookup await.
+ prepareCounterScanFeedback();
  if(!isCurrent())return;
  const sequenceAtStart=getCounterScanSequenceState(),siteAtStart=selectedCounterSiteId||'',shelfAtStart=activeCounterShelfId||'';
  clearCounterSmartSearch();if(input)input.value=code;setCounterBusy('scan',true);
@@ -2734,7 +2740,34 @@ handleMemberBroadcast=async function(...args){
 };
 
 let memberChannel=null;async function subscribe(){await sb.realtime.setAuth();if(memberChannel)await sb.removeChannel(memberChannel);memberChannel=sb.channel('countflow:member:'+member.id,{config:{private:true}}).on('broadcast',{event:'UPDATE'},handleMemberBroadcast).on('broadcast',{event:'INSERT'},handleMemberBroadcast).on('broadcast',{event:'DELETE'},handleMemberBroadcast).subscribe(()=>renderCounterStatus())}
-let scanning=false,lastCameraCode='',lastCameraSeen=0,lastScanFrameAt=0,cameraStarting=false,cameraAttemptId=0,cameraScanErrors=0,cameraLookupBusy=false;
+let scanning=false,lastCameraCode='',lastCameraSeen=0,lastScanFrameAt=0,cameraStarting=false,cameraAttemptId=0,cameraScanErrors=0,cameraLookupBusy=false,counterScanAudioContext=null;
+function prepareCounterScanFeedback(){
+ const AudioContextCtor=window.AudioContext||window.webkitAudioContext;
+ if(typeof AudioContextCtor!=='function')return;
+ try{
+  if(!counterScanAudioContext)counterScanAudioContext=new AudioContextCtor();
+  if(counterScanAudioContext.state!=='running')void counterScanAudioContext.resume().catch(()=>{});
+ }catch(error){console.info('Counter scan audio feedback is unavailable.',error)}
+}
+function counterScanFeedback(){
+ try{if(typeof navigator.vibrate==='function')navigator.vibrate(18)}catch(_){}
+ const context=counterScanAudioContext;if(!context)return;
+ const play=()=>{
+  if(context.state!=='running')return;
+  try{
+   const oscillator=context.createOscillator(),gain=context.createGain(),start=context.currentTime;
+   oscillator.type='sine';oscillator.frequency.setValueAtTime(880,start);
+   gain.gain.setValueAtTime(0.0001,start);
+   gain.gain.exponentialRampToValueAtTime(0.045,start+0.008);
+   gain.gain.exponentialRampToValueAtTime(0.0001,start+0.07);
+   oscillator.connect(gain);gain.connect(context.destination);
+   oscillator.onended=()=>{try{oscillator.disconnect();gain.disconnect()}catch(_){}};
+   oscillator.start(start);oscillator.stop(start+0.075);
+  }catch(error){console.info('Counter scan audio feedback failed safely.',error)}
+ };
+ if(context.state==='running')play();
+ else void context.resume().then(play).catch(()=>{});
+}
 function setCameraState(state,message){
  const stage=getCounterScanSequenceState(),expected=stage===0?'branch':stage===1?'shelf':'item';
  for(const [id,target] of [['branchCameraBtn','branch'],['shelfCameraBtn','shelf'],['itemCameraBtn','item']]){
@@ -2773,7 +2806,7 @@ async function ensureZXingReader(){
 }
 async function handleCameraCode(raw){
  const code=String(raw||'').trim(),now=Date.now();if(!code)return;lastCameraSeen=now;
- if(cameraLookupBusy||code===lastCameraCode)return;lastCameraCode=code;
+ if(cameraLookupBusy||code===lastCameraCode)return;lastCameraCode=code;counterScanFeedback();
  const attempt=cameraAttemptId,stage=getCounterScanSequenceState(),target=stage===0?'branch':stage===1?'shelf':'item';
  const input=$(target==='branch'?'branchBarcodeInput':target==='shelf'?'shelfBarcodeInput':'itemBarcodeInput');
  cameraTarget=target;cameraLookupBusy=true;renderCounterStatus();
@@ -2787,7 +2820,8 @@ async function cameraStart(){
  if(stream||cameraStarting)return;
  if(!window.isSecureContext){setCameraState('error','اتصال HTTPS مطلوب لتشغيل الكاميرا.');return}
  if(!navigator.mediaDevices||typeof navigator.mediaDevices.getUserMedia!=='function'){setCameraState('error','الوصول إلى الكاميرا غير متاح على هذا الجهاز.');return}
- cameraStarting=true;const attempt=++cameraAttemptId;cameraScanErrors=0;setCameraState('starting','جارٍ طلب إذن الكاميرا…');renderCounterStatus();
+ prepareCounterScanFeedback();
+  cameraStarting=true;const attempt=++cameraAttemptId;cameraScanErrors=0;setCameraState('starting','جارٍ طلب إذن الكاميرا…');renderCounterStatus();
  let openedStream=null;
  try{
   // Request access from the user's click before loading any remote decoder.
@@ -2853,6 +2887,7 @@ function cameraStop(message='تم إيقاف الكاميرا.'){
  if(fallbackReader){try{fallbackReader.stopContinuousDecode?.();fallbackReader.reset?.()}catch(error){console.warn('ZXing cleanup failed',error)}fallbackReader=null}
  detector=null;
  lastCameraCode='';lastCameraSeen=0;lastScanFrameAt=0;cameraScanErrors=0;
+ if(counterScanAudioContext?.state==='running')void counterScanAudioContext.suspend().catch(()=>{});
  setCameraState('idle',message);
 }
 $('todaySections').addEventListener('click',event=>{const button=event.target.closest('[data-open-session]');if(!button||button.disabled)return;openAssignedSession(button.dataset.openSession).catch(showCounterBootFailure)});$('openTodayBtn').onclick=()=>openCounterTab('today');

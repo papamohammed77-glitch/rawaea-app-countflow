@@ -4299,6 +4299,121 @@ test.describe("CountFlow Counter assignment and boot regression", () => {
     expect(await page.evaluate(() => (window as any).__cameraTrackStopped)).toBe(true);
   });
 
+  test("Counter camera opens after shelf selection and scans items continuously with instant feedback and duplicate suppression", async ({ page }) => {
+    await installMockCounterSession(page, 0);
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "BarcodeDetector", { configurable: true, value: undefined });
+      const feedback = (window as any).__counterScanFeedback = { vibrations: [] as number[], beeps: 0, suspended: 0 };
+      Object.defineProperty(navigator, "vibrate", {
+        configurable: true,
+        value: (duration: number) => { feedback.vibrations.push(duration); return true; },
+      });
+      class FakeAudioContext {
+        state = "running";
+        currentTime = 0;
+        destination = {};
+        createOscillator() {
+          return {
+            type: "sine",
+            frequency: { setValueAtTime() {} },
+            connect() {},
+            start() { feedback.beeps++; },
+            stop() {},
+            disconnect() {},
+            onended: null as null | (() => void),
+          };
+        }
+        createGain() {
+          return {
+            gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+            connect() {},
+            disconnect() {},
+          };
+        }
+        resume() { this.state = "running"; return Promise.resolve(); }
+        suspend() { this.state = "suspended"; feedback.suspended++; return Promise.resolve(); }
+      }
+      Object.defineProperty(window, "AudioContext", { configurable: true, value: FakeAudioContext });
+      (window as any).ZXing = {
+        BrowserMultiFormatReader: class {
+          decodeFromVideoElementContinuously(_video: HTMLVideoElement, callback: (result: any, error: any) => void) {
+            (window as any).__cameraFallbackCallback = callback;
+            return Promise.resolve();
+          }
+          stopContinuousDecode() {}
+          reset() {}
+        },
+      };
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+        getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }),
+      }});
+      Object.defineProperty(HTMLMediaElement.prototype, "srcObject", {
+        configurable: true,
+        get() { return (this as any).__mockSrcObject || null; },
+        set(value) { (this as any).__mockSrcObject = value; },
+      });
+      HTMLMediaElement.prototype.play = function() { return Promise.resolve(); };
+    });
+    await page.goto("/countflow.html");
+    await page.locator("#email").fill("qa.counter@example.invalid");
+    await page.locator("#password").fill("qa-counter-password");
+    await page.locator("#loginBtn").click();
+    await expectCounterLoggedIn(page);
+
+    // No camera-button tap: a validated terminal rack selection starts scanning.
+    await selectCounterSiteAndShelf(page);
+    await expect(page.locator("#cameraStage")).toBeVisible();
+    await expect.poll(() => page.evaluate(() => typeof (window as any).__cameraFallbackCallback)).toBe("function");
+    await expect(page.locator("#itemBarcodeInput")).toBeEnabled();
+
+    const scan = async (code: string) => page.evaluate((value: string) => {
+      (window as any).__cameraFallbackCallback?.({ getText: () => value }, null);
+    }, code);
+
+    await scan("QA_EAN_001");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await expect(page.locator("#cameraStatus")).toContainText("كاميرا الصنف جاهزة للمسح.");
+    await expect.poll(() => page.evaluate(() => {
+      const state = (window as any).__counterScanFeedback;
+      return { vibrations: state.vibrations.length, beeps: state.beeps };
+    })).toEqual({ vibrations: 1, beeps: 1 });
+
+    await scan("QA_EAN_001"); // Repeated decoded frame is ignored before feedback.
+    await expect(page.locator("#quantity")).toHaveValue("1");
+    await expect.poll(() => page.evaluate(() => {
+      const state = (window as any).__counterScanFeedback;
+      return { vibrations: state.vibrations.length, beeps: state.beeps };
+    })).toEqual({ vibrations: 1, beeps: 1 });
+
+    await page.locator("#saveBtn").click();
+    await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(1);
+    await scan("QA_EAN_002");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item 2");
+    await expect(page.locator("#cameraStage")).toBeVisible();
+    await expect(page.locator("#itemCameraBtn")).toHaveAttribute("aria-expanded", "true");
+    await expect.poll(() => page.evaluate(() => {
+      const state = (window as any).__counterScanFeedback;
+      return { vibrations: state.vibrations.length, beeps: state.beeps };
+    })).toEqual({ vibrations: 2, beeps: 2 });
+
+    // Finish the shelf, scan the next one through the still-open camera,
+    // then continue with items without manually reopening the camera.
+    await page.locator("#saveBtn").click();
+    await expect.poll(() => page.evaluate(() => (window as any).__countflowMockTables.count_entries.length)).toBe(2);
+    await page.locator("#finishShelfBtn").click();
+    await expect(page.locator("#shelfBarcodeInput")).toBeEnabled();
+    await scan("QA_LOC_A2");
+    await expect(page.locator("#location")).toHaveValue("qa-counter-location-2");
+    await expect(page.locator("#cameraStatus")).toContainText("كاميرا الصنف جاهزة للمسح.");
+    await expect(page.locator("#cameraStage")).toBeVisible();
+    await scan("QA_EAN_001");
+    await expect(page.locator("#productName")).toHaveText("QA Test Item");
+    await expect.poll(() => page.evaluate(() => {
+      const state = (window as any).__counterScanFeedback;
+      return { vibrations: state.vibrations.length, beeps: state.beeps };
+    })).toEqual({ vibrations: 4, beeps: 4 });
+  });
+
   test("Counter requests camera permission before remote decoder loading and keeps preview usable when decoding is unavailable", async ({ page }) => {
     await installMockCounterSession(page, 0);
     await page.route("**/@zxing/library@0.23.0/umd/index.min.js", route =>

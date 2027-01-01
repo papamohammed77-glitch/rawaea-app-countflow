@@ -882,6 +882,21 @@ test("Counter barcode camera exposes accessible states, safe permission errors a
   assert.match(cameraStart, /الكاميرا تعمل، لكن قارئ الباركود غير متاح حالياً/);
   assert.match(counter, /window\.BarcodeDetector\.getSupportedFormats/);
   assert.match(counter, /cameraStarting=true/);
+  assert.match(counter, /function prepareCounterScanFeedback\(\)/);
+  assert.match(counter, /function counterScanFeedback\(\)/);
+  assert.match(counter, /navigator\.vibrate/);
+  assert.match(counter, /window\.AudioContext\|\|window\.webkitAudioContext/);
+  assert.match(counter, /lastCameraCode=code;counterScanFeedback\(\)/);
+  const entryStart = counter.slice(counter.indexOf("async function handleCounterBarcodeEntry("), counter.indexOf("function counterSearchTokens("));
+  assert.ok(entryStart.indexOf("prepareCounterScanFeedback()") >= 0
+    && entryStart.indexOf("prepareCounterScanFeedback()") < entryStart.indexOf("await resolveBarcode"),
+    "Manual barcode interaction must prime audio before the first asynchronous lookup.");
+  assert.match(counter, /if\(!stream&&!cameraStarting\)\{cameraTarget='item';void cameraStart\(\)\}/);
+  assert.match(counter, /counterScanAudioContext\.suspend\(\)/);
+  const scanStart = counter.slice(counter.indexOf("async function cameraStart()"), counter.indexOf("async function scanFrame()"));
+  assert.ok(scanStart.indexOf("prepareCounterScanFeedback()") >= 0
+    && scanStart.indexOf("prepareCounterScanFeedback()") < scanStart.indexOf("await navigator.mediaDevices.getUserMedia"),
+    "AudioContext preparation must happen before awaiting camera permission.");
   assert.match(counter, /attempt!==cameraAttemptId\|\|document\.hidden/);
   assert.match(counter, /openedStream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
   assert.match(counter, /async function scanFrame\(\)[\s\S]*?finally\{[\s\S]*?if\(stream&&detector&&!document\.hidden\)requestAnimationFrame\(scanFrame\)/);
