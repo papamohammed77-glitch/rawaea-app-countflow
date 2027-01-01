@@ -8,8 +8,8 @@
 - **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 app/test HEAD `689d97bb116c1e4d4f870772f1baeee4f9f6c2c6`; P3 commit follows.
 - **P2 DB:** Known count RPC/helper migration `20270101004626`; unknown RPC/scope guard `20270101005933`; four open states allowed, completed/cancelled blocked, RLS policies unchanged. Dual CI pending.
 - **P3 DB:** `20270101011046_countflow_g19c2afix_auto_active_first_count` applied; AFTER INSERT count trigger, planned-only status update; lifecycle stamps started_at and updated_at.
-- **NEXT:** P4 read-only per-Counter time KPIs; P5 golden rollback QA + dual CI; P6 report/docs.
-- **THE LEAP:** Assignment→first scan without Admin/Supervisor start; first valid entry activates lifecycle tracking.
+- **NEXT:** P5 Golden SQL rollback + dual CI; P6 final report/docs sync.
+- **THE LEAP:** Assign→first scan without admin wait; first entry auto-activates; entries derive active time and idle gaps.
 - **OWNER CLICK_OK:** PENDING. `DEFERRED_ITEMS.md` unchanged.
 
 ### Phase 0 — Constitution Quality & Delight Card
@@ -47,6 +47,16 @@
 | Visual / UX | 4/5 | No additional UI control; server transition after successful save. | 3 → 4 |
 | Delight / الإبهار | 4/5 | First valid count activates planned automatically. | 2 → 4 |
 | Competitive vs Linear/Vercel/Notion | 4/5 | Status derives from count event, not admin workflow. | 3 → 4 |
+
+
+### Phase 4 — Derived Time KPI Quality & Delight Card
+
+| dimension | 1–5 | evidence | before → after |
+|---|---:|---|---|
+| Functional | 3/5 | Staging time-KPI function applied; unit contract committed; sample SQL and dual CI pending P5. | 2 → 3 |
+| Visual / UX | 4/5 | Supervisor and Admin operation-member views include matching read-only time metrics. | 3 → 4 |
+| Delight / الإبهار | 4/5 | Counter productivity derives from entries, not manager-entered clocks. | 2 → 4 |
+| Competitive vs Linear/Vercel/Notion | 4/5 | Adds per-member active time, entries/hour, item cadence and idle gaps. | 2 → 4 |
 
 
 ### Historical baseline — G19B (2026-12-31)

@@ -445,6 +445,45 @@ button,.op-card,.op-card-team,.heat-card[role="button"]{touch-action:manipulatio
 </div>
 <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 <script>
+async function countflowRenderTimeKpis(client,sessionId,role){
+  try{
+    const {data,error}=await client.rpc('count_operation_member_time_kpis',{p_session_id:sessionId});
+    if(error||!Array.isArray(data))return;
+    const all=[...document.querySelectorAll('[id]')];
+    let host=all.find(el=>/(member|team|operation)/i.test(el.id)&&/(kpi|metric|performance)/i.test(el.id));
+    if(!host){
+      const heading=[...document.querySelectorAll('h2,h3,h4')].find(el=>/أداء|مؤشرات.*(فريق|أعضاء|عداد)|member.*performance/i.test(el.textContent||''));
+      host=heading?.parentElement?.parentElement||heading?.parentElement||null;
+    }
+    if(!host)return;
+    const panelId='countflow-time-kpis-'+role;
+    let panel=document.getElementById(panelId);
+    if(!panel){
+      panel=document.createElement('section');panel.id=panelId;
+      panel.style.cssText='margin-top:14px;padding:14px;border:1px solid var(--border-color,#d8dee8);border-radius:12px;background:var(--card-bg,#fff);overflow:auto';
+      host.insertAdjacentElement('afterend',panel);
+    }
+    const esc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+    const duration=value=>{
+      const n=Math.max(0,Math.floor(Number(value)||0));
+      const h=Math.floor(n/3600),m=Math.floor((n%3600)/60),s=n%60;
+      return h>0?h+'س '+m+'د':m+'د '+s+'ث';
+    };
+    const seconds=value=>value==null?'—':Number(value).toFixed(1)+'ث';
+    panel.innerHTML='<h3 style="margin:0 0 4px;font-size:1rem">مؤشرات زمن العد لكل عضو</h3>'+
+      '<p style="margin:0 0 10px;color:var(--muted,#64748b);font-size:.82rem">مشتقة من counted_at فقط؛ الفواصل حتى 5 دقائق وقت عد نشط، وما زاد يُحسب خمولاً.</p>'+
+      '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:680px"><thead><tr>'+
+      '<th>العداد</th><th>إدخال/ساعة</th><th>زمن/عنصر (متوسط · وسيط)</th><th>الوقت النشط</th><th>فجوات الخمول</th>'+
+      '</tr></thead><tbody>'+data.map(row=>'<tr>'+
+      '<td>'+esc(row.member_label||row.member_id)+'</td>'+
+      '<td>'+ (row.entries_per_hour==null?'—':Number(row.entries_per_hour).toFixed(2)) +'</td>'+
+      '<td>'+seconds(row.average_item_seconds)+' · '+seconds(row.median_item_seconds)+'</td>'+
+      '<td>'+duration(row.active_duration_seconds)+'</td>'+
+      '<td>'+Number(row.idle_gap_count||0)+' · '+duration(row.idle_seconds)+'</td>'+
+      '</tr>').join('')+'</tbody></table></div>';
+  }catch(error){console.warn('CountFlow time KPI unavailable',error)}
+}
+
 (async()=>{
  try{
   await window.CF_SUPABASE_READY;
@@ -1608,6 +1647,7 @@ async function loadLive(){
  const sessionId=session.id;
  try{
   const [summary,members]=await Promise.all([sb.rpc('count_session_kpis',{p_session_id:sessionId}),sb.rpc('count_operation_member_kpis',{p_session_id:sessionId})]);
+    await countflowRenderTimeKpis(sb,sessionId,'supervisor');
   if(summary.error)throw summary.error;if(members.error)throw members.error;if(session?.id!==sessionId)return;
   sessionKpiData=summary.data||{};memberKpiRows=members.data||[];const v=sessionKpiData,total=Number(v.expected_positions||0),done=Number(v.counted_positions||0),totalProducts=Number(v.total_products||0),noImportedData=total===0&&totalProducts===0&&Number(v.count_events||0)===0,coverage=total>0?done/total*100:(totalProducts>0?Number(v.counted_products||0)/totalProducts*100:null);
   const assignedCount=Math.max(0,Number(v.active_members)||0);

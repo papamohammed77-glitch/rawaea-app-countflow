@@ -331,6 +331,23 @@ test("Counter count-entry flow allows planned, active, paused and review while t
   assert.ok(unknownMigration.includes("SESSION_CANCELLED"));
 });
 
+test("time KPI migration derives entries/hour, productive gaps and idle gaps from counted_at", () => {
+  const migration=read("supabase/migrations/20270101012500_countflow_g19c2afix_time_kpis.sql");
+  assert.ok(migration.includes("count_operation_member_time_kpis"));
+  assert.ok(migration.includes("SECURITY INVOKER"));
+  assert.ok(migration.includes("STABLE"));
+  assert.ok(migration.includes("counted_at"));
+  assert.ok(migration.includes("PARTITION BY e.member_id"));
+  assert.ok(migration.includes("gap_seconds BETWEEN 0 AND 300"));
+  assert.ok(migration.includes("gap_seconds>300"));
+  assert.ok(migration.includes("entries_per_hour"));
+  assert.ok(migration.includes("average_item_seconds"));
+  assert.ok(migration.includes("median_item_seconds"));
+  assert.ok(migration.includes("idle_gap_count"));
+  assert.ok(!migration.includes("CREATE TABLE"));
+  assert.ok(!migration.includes("ALTER TABLE"));
+});
+
 test("first successful count insert auto-activates a planned session", () => {
   const migration=read("supabase/migrations/20270101011046_countflow_g19c2afix_auto_active_first_count.sql");
   assert.ok(migration.includes("counting_private.auto_activate_session_after_first_count"));

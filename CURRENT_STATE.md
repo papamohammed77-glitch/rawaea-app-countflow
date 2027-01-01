@@ -1,11 +1,13 @@
-## 0. G19C-2A-FIX — P0–P3 IMPLEMENTED · TIME KPIs NEXT (2027-01-01)
+## 0. G19C-2A-FIX — P0–P4 IMPLEMENTED · P5 GOLDEN QA + DUAL CI NEXT (2027-01-01)
 
-- **LAST LVE:** Assigned planned sessions count immediately; first successful count insert auto-activates planned→active.
-- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2 app/test base `689d97bb116c1e4d4f870772f1baeee4f9f6c2c6`; P3 current.
-- **P2 DB:** `20270101004626` known RPC/helper; `20270101005933` unknown RPC/guard. Four open states allowed, terminal states denied; RLS policy unchanged.
-- **P3 DB:** `20270101011046` AFTER INSERT SECURITY DEFINER trigger for count entries, only planned sessions; lifecycle sets started_at/updated_at.
-- **P3 E2E:** first planned count verifies active status and timestamps; P5 will run Browser E2E + SQL rollback.
-- **NEXT:** P4 time-KPI derivation and Supervisor/Admin surfaces.
+- **LAST LVE:** Assignment immediately opens Counter; first successful count activates planned; entries derive per-member time metrics.
+- **MAIN:** P0 `2fcff0bed952d23c4b1cdf2585413619863b57db`; P1 `1abd39bdf9e701cc608a204dd632c6082d823d83`; P2–P4 commits on main.
+- **P2 DB:** Known + unknown entry functions and guard allow planned/active/paused/review; completed/cancelled blocked; policy unchanged.
+- **P3 DB:** AFTER INSERT count trigger activates only planned session; existing lifecycle stamps timestamps.
+- **P4 DB:** `count_operation_member_time_kpis(uuid)`, STABLE SECURITY INVOKER, counted_at only; gaps ≤300s active, >300s idle.
+- **P4 UI:** Supervisor and Admin operation-member KPI sections display entries/hour, avg/median item gap, active duration, idle gap/time.
+- **LIMITATION:** counted_at on offline entries is assigned during sync (existing freshness policy); derived cadence reflects sync time for offline records.
+- **NEXT:** P5 BEGIN/ROLLBACK Golden QA + regression suite + both CI workflows; P6 final report.
 - **OWNER CLICK_OK:** pending. `DEFERRED_ITEMS.md` untouched.
 
 
