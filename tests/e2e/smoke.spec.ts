@@ -8257,9 +8257,13 @@ test("G13 Users modal assigns Supervisor and Counter through atomic RPCs and rem
     expect(proof.status).toBe("active");
     expect(proof.started_at).toBeTruthy();
     expect(proof.updated_at).toBeTruthy();
-    expect(proof.entry.session_id).toBe("qa-g19c2a-first-entry");
-    expect(proof.entry.entry_kind).toBe("count");
-    expect(proof.entry.quantity).toBe(48);
+    expect(proof.firstEntry.session_id).toBe("qa-g19c2a-first-entry");
+    expect(proof.firstEntry.entry_kind).toBe("count");
+    expect(proof.firstEntry.quantity).toBe(48);
+    expect(proof.secondEntry.session_id).toBe("qa-g19c2a-first-entry");
+    expect(proof.secondEntry.entry_kind).toBe("count");
+    expect(proof.secondEntry.quantity).toBe(48);
+    expect(proof.entries).toHaveLength(2);
     expect(proof.transitions).toHaveLength(1);
   });
 
