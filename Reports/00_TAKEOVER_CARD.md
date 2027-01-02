@@ -261,7 +261,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 9. 5 tabs per app (Admin: Overview, Clients, Operations, Items, Users&Roles; Counter: Today, Count, My Log, Completed, Account).
 10. Simple & stunning UX (compete with SAP/Odoo) — no visible complexity for Counter.
 11. Identity = user account, not device. App access depends only on account status (نشط / موقوف). Devices are tracking/analytics tools for presence and per-Counter KPIs, never an approval gate.
-12. Smart Fields — Every field with synonyms or controlled values MUST be a search-and-select smart combobox: fuzzy/typeahead search existing valid values and choose from a dropdown. Creating a new value is Admin-only, with validation and duplicate/similarity warning. Counter branch/rack/classification/item/unit fields are selection-only: no free-text creation, no new location/rack/unit creation by Counter. Unknown items remain on the existing approved «إضافة صنف مجهول» path; this principle does not bypass that workflow or the database identity rules.
+13. Smart Fields — Every field with synonyms or controlled values MUST be a search-and-select smart combobox: fuzzy/typeahead search existing valid values and choose from a dropdown. Creating a new value is Admin-only, with validation and duplicate/similarity warning. Counter branch/rack/classification/item/unit fields are selection-only: no free-text creation, no new location/rack/unit creation by Counter. Unknown items remain on the existing approved «إضافة صنف مجهول» path; this principle does not bypass that workflow or the database identity rules.
 
 ## 12. CONTINUOUS QUALITY, SELF-ASSESSMENT & DELIGHT
 
