@@ -1,8 +1,20 @@
 # COUNTFLOW — TAKEOVER CARD
-**Version:** 4.9 — READ THIS FIRST before any task.
+**Version:** 5.0 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G20-A — COUNTING TAB UNLOCKED · DIAGNOSIS + FIX COMMITTED · OWNER CLICK_OK PENDING (2027-01-02)
+## 0. G20-A3-v3 — COUNTER BRANCH/RACK RE-DIAGNOSIS · STARTED (2027-01-02)
+
+- **LAST LVE:** G20-A3-v3 — re-diagnose the real Counter account after the Owner's internal-location additions; no Phase 1/2 code edit has yet been authorized by evidence.
+- **MAIN BASELINE:** `5294565c2dacdf4f9fb8621f246b821b1b56f1b7`; prior accepted G20-A implementation remains `ed7240303e2700b984441bc360443ba022f0a7aa`; M-29 remains preserved.
+- **OWNER RULE — PRINCIPLE 13:** Counter branch/rack/classification/item/unit fields are smart search-and-select controls only; no free-text synonym creation. Counter cannot create locations/racks/units. New values are created by Admin only after validation and duplicate/similarity warning.
+- **DATA AWARENESS (§5):** Current Staging data is TEST/HISTORICAL and may be incomplete or wrong. Prior reports and assistants are not authority for present data. Re-query SQL; any data ambiguity requires Owner decision, never assumptions.
+- **NEXT:** verify the actual session, branch tree, assigned location, membership/role and active products; trace current Counter source; then decide whether a safe Counter-only fix is possible.
+- **PHASE GATE:** Phase 0A is this documentation commit. Phase 0B remains read-only. No code, schema, RLS, policy, assignment, product or location writes have been made in G20-A3-v3.
+- **OWNER CLICK_OK:** pending; the 5-step checklist is not yet proven.
+
+---
+
+### Historical baseline — G20-A (2027-01-02)
 
 - **IMPLEMENTATION COMMIT:** `ed7240303e2700b984441bc360443ba022f0a7aa` (Counter source, Unit/E2E tests, rollback QA).
 - **ROOT CAUSE:** Counter assignment had `location_id=NULL`; RPC validly returned `all_locations=true, location_ids=[]`; `loadLocations()` rejected the operation-wide result, leaving `counterLocationScopeReady=false` and every count field disabled.
@@ -235,7 +247,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 
 **Owner is NOT a separate tab.** Owner = permission state (full CRUD inside the same tabs). No "Owner Cockpit" tab.
 
-## 3. THE 12 GOVERNING PRINCIPLES (NEVER BREAK)
+## 3. THE 13 GOVERNING PRINCIPLES (NEVER BREAK)
 1. Barcode = item identity (no duplicate items).
 2. No "Global Catalog" concept; items exist linked to a client OR unlinked (future prep).
 3. 3 separate input fields (Branch → Shelf → Item) — never a unified field.
@@ -249,6 +261,7 @@ B2B logistics consulting agency. Global hypermarkets (Carrefour, Panda, Othaim) 
 9. 5 tabs per app (Admin: Overview, Clients, Operations, Items, Users&Roles; Counter: Today, Count, My Log, Completed, Account).
 10. Simple & stunning UX (compete with SAP/Odoo) — no visible complexity for Counter.
 11. Identity = user account, not device. App access depends only on account status (نشط / موقوف). Devices are tracking/analytics tools for presence and per-Counter KPIs, never an approval gate.
+12. Smart Fields — Every field with synonyms or controlled values MUST be a search-and-select smart combobox: fuzzy/typeahead search existing valid values and choose from a dropdown. Creating a new value is Admin-only, with validation and duplicate/similarity warning. Counter branch/rack/classification/item/unit fields are selection-only: no free-text creation, no new location/rack/unit creation by Counter. Unknown items remain on the existing approved «إضافة صنف مجهول» path; this principle does not bypass that workflow or the database identity rules.
 
 ## 12. CONTINUOUS QUALITY, SELF-ASSESSMENT & DELIGHT
 
@@ -298,6 +311,14 @@ Every phase of every task ends with a mandatory **Quality & Delight Card**:
 **Re-evaluate before starting:** before executing any deferred item, verify it is still needed against the current product vision and priority. If obsolete, move it to «مُلغى» with the evidence/reason; do not implement stale backlog by default.
 
 ## 5. HISTORICAL MISTAKES (DO NOT REPEAT)
+
+### Data Awareness — Owner directive (G20-A3-v3)
+- All current Staging data is TEST/HISTORICAL and may not reflect the current product vision; existing rows may be incomplete, stale or wrong.
+- Previous assistants did not clean up every historical artifact. Reports are evidence of past observations, not proof of current live state.
+- Re-query the actual database before every data-dependent decision; inspect the current session, assignment, membership/role, hierarchy and product rows.
+- Goal: verify that the data pattern is valid for the real system, not simulate a successful workflow using invented fixtures.
+- When data is ambiguous or conflicts with the Owner's description, stop and ask the Owner. Do not create, repair, reassign or reinterpret operational data by assumption.
+
 - 17 branches created & abandoned → `main` only.
 - Skeleton UX without stunning UI.
 - Single "unified" barcode field instead of 3.
