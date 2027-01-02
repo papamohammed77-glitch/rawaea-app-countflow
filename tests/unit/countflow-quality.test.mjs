@@ -4027,62 +4027,53 @@ test("member directory reports main-system screen scopes separately from app lau
 });
 
 
-test("Counter exposes three separate barcode inputs; My Log is separate from completed-result history", () => {
+test("Counter uses assigned Store/Warehouse dropdowns before item search; My Log remains separate from completed history", () => {
  const source=read("countflow.html"),markup=source.slice(0,source.lastIndexOf("<script>"));
- for(const id of ["branchBarcodeInput","shelfBarcodeInput","itemBarcodeInput"])assert.equal((markup.match(new RegExp('id="'+id+'"',"g"))||[]).length,1);
+ assert.equal((markup.match(/id="counterSite"/g)||[]).length,1);
+ assert.equal((markup.match(/id="shelfLocationSelect"/g)||[]).length,1);
+ assert.equal((markup.match(/id="itemBarcodeInput"/g)||[]).length,1);
+ for(const id of ["branchBarcodeInput","shelfBarcodeInput"])assert.match(markup,new RegExp('type="hidden" id="'+id+'"'));
  for(const id of ["unifiedBarcode","findUnifiedBtn","cameraBtn","productSearchResults","productSearchStatus"])assert.equal((markup.match(new RegExp('id="'+id+'"',"g"))||[]).length,0);
- for(const id of ["branchCameraBtn","shelfCameraBtn","itemCameraBtn"])assert.ok(markup.includes('id="'+id+'"'));
- assert.ok(markup.includes('id="branchSearchResults"')&&markup.includes('id="itemSearchResults"'));
  assert.ok(markup.includes('id="myLogCards"')&&!markup.includes('id="counterCart"'));
- assert.ok(markup.includes('type="hidden" id="counterSite"')&&markup.includes('type="hidden" id="location"'));
  assert.ok(source.includes("async function resolveBarcode(code,options={})")&&source.includes("async function handleCounterBarcodeEntry(options={})"));
  assert.ok(source.includes("handleCounterBarcodeEntry({source:'camera',stage,code"));
  const myLogStart=source.indexOf("async function loadMyLog(force=false)"),myLogEnd=source.indexOf("function closeMyLogDetail(",myLogStart);
- assert.ok(myLogStart>=0&&myLogEnd>myLogStart);assert.ok(!source.slice(myLogStart,myLogEnd).includes("count_get_counter_cart_page"));assert.ok(!source.slice(myLogStart,myLogEnd).includes("count_get_counter_cart_totals"));
+ assert.ok(myLogStart>=0&&myLogEnd>myLogStart);assert.doesNotMatch(source.slice(myLogStart,myLogEnd),/count_get_counter_cart_page|count_get_counter_cart_totals/);
  const completedStart=source.indexOf("async function loadCompletedResultsPage("),completedEnd=source.indexOf("function ",completedStart+20);
  assert.ok(completedStart>=0&&completedEnd>completedStart);
- assert.ok(source.slice(completedStart,completedEnd).includes("count_get_counter_cart_page"));assert.ok(source.slice(completedStart,completedEnd).includes("count_get_counter_cart_totals"));
+ assert.ok(source.slice(completedStart,completedEnd).includes("count_get_counter_cart_page"));
+ assert.ok(source.slice(completedStart,completedEnd).includes("count_get_counter_cart_totals"));
  assert.ok(!source.includes(".from('count_entries').delete("));
 });
-test("Counter scan sequence maps only valid site/shelf context to its three states", () => {
-  const source=read("countflow.html");
-  const start=source.indexOf("function counterScanSequenceState(");
-  const end=source.indexOf("function getCounterScanSequenceState(",start);
-  assert.ok(start>=0&&end>start);
-  const helper=source.slice(start,end);
-  const allLocations=[];
-  const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
-    counterSites:[{id:"site-1",location_type:"warehouse"}],
-    locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"},{id:"other-shelf",location_type:"shelf",parent_id:"site-2"}],
-    allLocations,
-    counterIsSiteLocation:row=>["site","branch","store","warehouse","market","hypermarket"].includes(String(row?.location_type||"").toLowerCase()),
-    counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
-  });
-  assert.equal(state("",""),0);
-  assert.equal(state("site-1",""),1);
-  assert.equal(state("site-1","shelf-1"),2);
-  allLocations.push({id:"qa-child-under-shelf",parent_id:"shelf-1"});
-  assert.equal(state("site-1","shelf-1"),1,"A hierarchy container cannot satisfy the final shelf step");
-  assert.equal(state("site-1","other-shelf"),1);
+
+test("Counter scan sequence only advances with a validated assigned root and terminal internal rack", () => {
+ const source=read("countflow.html"),start=source.indexOf("function counterScanSequenceState("),end=source.indexOf("function getCounterScanSequenceState(",start);
+ assert.ok(start>=0&&end>start);const helper=source.slice(start,end);const allLocations=[];
+ const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
+  locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"},{id:"rack-1",location_type:"rack",parent_id:"site-1"}],
+  allLocations,counterIsDescendantOf:(child,parent)=>["shelf-1","rack-1"].includes(child)&&parent==="site-1"
+ });
+ assert.equal(state("",""),0);assert.equal(state("site-1",""),1);assert.equal(state("site-1","shelf-1"),2);
+ allLocations.push({id:"qa-child-under-shelf",parent_id:"shelf-1"});
+ assert.equal(state("site-1","shelf-1"),1,"A hierarchy container cannot satisfy final rack step");
+ assert.equal(state("site-1","other-shelf"),1);
+ assert.equal(state("","", "QA_BRANCH_UNKNOWN",null),0,"Unregistered raw branch barcodes never create a site context");
 });
 
-test("Counter scan gates, reset controls, and save boundary follow Location → Shelf → Item", () => {
-  const source=read("countflow.html");
-  assert.match(source,/Please select a location first\./);
-  assert.match(source,/Please scan a shelf barcode first\./);
-  assert.match(source,/activeCounterShelfId&&activeCounterShelfId!==selected\.id/);
-  assert.match(source,/async function finishCounterShelf\(/);
-  assert.match(source,/async function changeCounterLocation\(/);
-  assert.match(source,/function updateCounterScanSequenceUI\(/);
-  assert.match(source,/if\(shelfInput\)shelfInput\.disabled=blocked\|\|state!==1/);assert.match(source,/if\(item\)item\.disabled=blocked\|\|state!==2/);
-  assert.ok(source.includes('id="finishShelfBtn"'));
-  assert.ok(source.includes('id="changeLocationBtn"'));
-  for(const id of ["branchBarcodeInput","shelfBarcodeInput","itemBarcodeInput"])assert.ok(source.includes('id="'+id+'"'));
-  assert.ok(source.includes('id="shelfBarcodeInput"')&&source.includes('id="itemBarcodeInput"'));
-  assert.match(source,/bindCounterBarcodeField\('branchBarcodeInput',0,'branch'\)/);assert.match(source,/bindCounterBarcodeField\('shelfBarcodeInput',1,null\)/);assert.match(source,/bindCounterBarcodeField\('itemBarcodeInput',2,'item'\)/);
-  assert.doesNotMatch(source,/nearestSite=ancestors/);
-  assert.doesNotMatch(source,/\.from\('count_entries'\)\.update\(/);
-  assert.doesNotMatch(source,/\.from\('count_entries'\)\.delete\(/);
+test("Counter gates location and rack selection by dropdown, and permits normal location switches", () => {
+ const source=read("countflow.html");
+ assert.match(source,/async function finishCounterShelf\(/);assert.match(source,/async function changeCounterLocation\(/);
+ assert.match(source,/function updateCounterScanSequenceUI\(/);
+ assert.match(source,/rootSelect\.disabled=blocked\|\|!!product\|\|!!unknownCountDraft/);
+ assert.match(source,/if\(shelfSelect\)shelfSelect\.disabled=blocked\|\|state!==1\|\|!hasRackOptions/);
+ assert.match(source,/if\(item\)item\.disabled=blocked\|\|state!==2/);
+ assert.ok(source.includes('id="counterSite"')&&source.includes('id="shelfLocationSelect"'));
+ assert.ok(source.includes('id="finishShelfBtn"')&&source.includes('id="changeLocationBtn"'));
+ assert.match(source,/if\(stage!==2\)\{toast\('اختر المتجر والمخزن والرف من القوائم/);
+ assert.doesNotMatch(source,/bindCounterBarcodeField\('branchBarcodeInput',0,'branch'\)/);
+ assert.doesNotMatch(source,/bindCounterBarcodeField\('shelfBarcodeInput',1,null\)/);
+ assert.doesNotMatch(source,/Please scan a shelf barcode first|Please select a location first/);
+ assert.doesNotMatch(source,/\.from\('count_entries'\)\.(?:update|delete)\s*\(/);
 });
 
 test("counter pause and resume use a separate project-session-member-device IndexedDB snapshot", () => {
@@ -4612,30 +4603,26 @@ test('Counter My Log displays private effective cards and never reads individual
   assert.ok(source.includes("data-mylog-action=\"delete\""));
   assert.ok(source.includes("count_record_correction_entry"));
 });
-test("G19C-2A Counter requires one assigned store/warehouse root and only exposes its descendant shelf scope", () => {
+test("G19C-2A subtree RLS remains intact while Counter uses assignment-first multi-root Store/Warehouse scope", () => {
  const counter=read("countflow.html");
  assert.ok(counter.includes("counterAssignedLocationHeader"));
- assert.match(counter,/counterAssignedLocation\.location_type\|\|''\)\.toLowerCase\(\)\)\s*\n\s*\&\&\(locations/);
- assert.match(counter,/scope\.all_locations===true&&locationIds.length===0/);
- assert.match(counter,/!session\.site_location_id&&!!session\.branch_location_id/);
- assert.match(counter,/const assignedRootId=operationBranchFallback\?session\.branch_location_id:locationIds\[0\]/);
- assert.match(counter,/root\.id!==session\.branch_location_id/);
- assert.match(counter,/!selectableLocations.length&&!operationBranchFallback/);
- assert.match(counter,/\['store','warehouse'\]\.includes\(String\(root\.location_type/);
+ assert.match(counter,/function counterAssignedRootIds\(scope,operation\)/);
+ assert.match(counter,/function counterResolveRootRows\(scope,operation,rootRows\)/);
+ assert.match(counter,/scope\?\.has_assignments!==true/);
+ assert.match(counter,/\['store','warehouse'\]\.includes\(String\(row\.location_type\|\|''\)\.toLowerCase\(\)\)/);
  assert.match(counter,/\.in\('parent_id',descendantFrontier/);
  assert.match(counter,/locations=\[\.\.\.byId\.values\(\)\]\.filter\(row=>assignedLocationIds\.has\(row\.id\)\)/);
- assert.match(counter,/assigned_location:counterAssignedLocation/);
- assert.match(counter,/counterAssignedLocation=\(cachedRoot&&\['store','warehouse'\]\.includes\(String\(cachedRoot\.location_type\|\|''\)\.toLowerCase\(\)\)\s*\&\&locations\.some\(row=>row\.id===cachedRoot\.id\)\|\|operationBranchFallback\)\?cachedRoot:null/);
- assert.match(counter,/cachedRoot\?\.id===session\?\.branch_location_id/);
+ assert.match(counter,/assigned_roots:JSON\.parse\(JSON\.stringify\(counterAssignedRoots\|\|\[\]\)\)/);
  assert.match(counter,/counterLocationScopeReady=false/);
  assert.match(counter,/if\(\(allLocations\|\|\[\]\)\.some\(row=>row\.parent_id===shelf\.id\)\)return 1/);
  const migration=read("database/migrations/20261210121353_countflow_counter_assigned_subtree_scope_v1.sql");
  const serialized=read("database/migrations/20261210121827_countflow_assignment_overlap_serialization_v1.sql");
- for(const fragment of ["is_location_descendant_or_self","member_has_location_assignment","member_can_read_location_assignment","counter_can_read_location","count_assignments_no_overlapping_scope","COUNT_ASSIGNMENT_SCOPE_OVERLAP"]) assert.ok(migration.includes(fragment),"Missing subtree-scope contract: "+fragment);
+ for(const fragment of ["is_location_descendant_or_self","member_has_location_assignment","member_can_read_location_assignment","counter_can_read_location","count_assignments_no_overlapping_scope","COUNT_ASSIGNMENT_SCOPE_OVERLAP"])assert.ok(migration.includes(fragment),"Missing subtree-scope contract: "+fragment);
  assert.ok(migration.includes("counting_private.member_can_read_location_assignment(p_session_id,v_member_id,e.location_id)"));
  assert.ok(serialized.includes("pg_advisory_xact_lock"));
  assert.match(migration,/existing\.status IN \('assigned','active','paused','done'\)/);
 });
+
 test("Supervisor replacement and direct assignments reject any hierarchical scope overlap", () => {
  const supervisor=read("Countflow-supervisor.html");
  assert.match(supervisor,/function supervisorLocationDescendantOrSelf\(/);
@@ -4768,19 +4755,17 @@ test("G16-A-FIX-2 KPI denominators use session KPI source and show em dash when 
  assert.match(rlsRuntimeProof,/ROLLBACK;/);
 });
 
-test('Counter operation and location access fail closed without an explicit assignment', () => {
-  const source = read("countflow.html");
-  assert.match(source, /loadAssignedSessionsForCurrentMember/);
-  assert.match(source, /count_get_assignment_scope/);
-  assert.ok(source.includes("const workflowBlocked=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused"));
-  assert.match(source, /\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
-  assert.match(source, /<div id="counterNoSessionHint" class="panel hidden">اختر عملية من «عملياتي» لبدء الجرد\.<\/div>/);
-  assert.match(source, /id="openTodayBtn">عملياتي<\/button>/);
-  assert.match(source, /\$\('openTodayBtn'\)\.onclick=\(\)=>openCounterTab\('today'\)/);
-  assert.match(source, /scope\?\.has_assignments!==true/);
-  assert.match(source, /لا توجد عمليات مسندة إليك حالياً/);
-  assert.match(source, /loadAssignedSessionsForCurrentMember\(\)/);
-  assert.doesNotMatch(source, /setInterval\(\(\)=>\{if\(!document\.hidden\)refreshGamification/);
+test('Counter operation and location access fail closed without a valid Store/Warehouse assignment', () => {
+ const source=read("countflow.html");
+ assert.match(source,/loadAssignedSessionsForCurrentMember/);assert.match(source,/count_get_assignment_scope/);
+ assert.ok(source.includes("const workflowBlocked=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused"));
+ assert.match(source,/\['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','counterClassification','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'\]/);
+ assert.match(source,/<select id="counterSite"/);assert.match(source,/<select id="shelfLocationSelect"/);
+ assert.match(source,/scope\?\.has_assignments!==true/);assert.match(source,/function counterIsAllowedRoot\(row\)/);
+ assert.match(source,/function counterResolveRootRows\(scope,operation,rootRows\)/);
+ assert.match(source,/لا توجد مواقع مسندة/);assert.match(source,/لا توجد أرفف — اطلب من المدير إضافتها/);
+ assert.match(source,/loadAssignedSessionsForCurrentMember\(\)/);
+ assert.doesNotMatch(source,/setInterval\(\(\)=>\{if\(!document\.hidden\)refreshGamification/);
 });
 
 test('Completed counter results keep each product/location count row independent', () => {
@@ -4809,14 +4794,15 @@ test('Counter My Log details support Bulk, piece additions, registered units and
   assert.ok(source.includes("count_record_correction_entry"));
   assert.doesNotMatch(source,/\.from\('count_entries'\)\.(?:update|delete)\s*\(/);
 });
-test('Counter location navigation remains available but is secondary and collapsed by default', () => {
-  const source = read("countflow.html");
-  assert.match(source, /<details class="loc-nav-more">[\s\S]*?<summary>تغيير الموقع من القائمة<\/summary>/);
-  assert.match(source, /id="locSiblings"/);
-  assert.match(source, /id="locChildren"/);
-  assert.match(source, /<input id="branchBarcodeInput"/);assert.match(source, /<input id="shelfBarcodeInput"/);assert.match(source, /<input id="itemBarcodeInput"/);
+test('Counter location navigation is secondary while operational location fields are dropdowns', () => {
+ const source=read("countflow.html"),markup=source.slice(0,source.lastIndexOf("<script>"));
+ assert.match(source,/<details class="loc-nav-more">[\s\S]*?<summary>تغيير الموقع من القائمة<\/summary>/);
+ assert.match(source,/id="locSiblings"/);assert.match(source,/id="locChildren"/);
+ assert.match(markup,/<select id="counterSite"/);assert.match(markup,/<select id="shelfLocationSelect"/);
+ assert.match(markup,/<input type="hidden" id="branchBarcodeInput"/);
+ assert.match(markup,/<input type="hidden" id="shelfBarcodeInput"/);
+ assert.match(markup,/<input id="itemBarcodeInput"/);
 });
-
 
 test('Counter and Admin cameras support ZXing fallback and recoverable icon actions',()=>{
  const counter=read('countflow.html'),admin=read('countflow-admin.html'),worker=read('countflow-sw.js');
@@ -5274,57 +5260,37 @@ test("Counter My Log view model omits zero and negative effective totals after c
   assert.equal(groups.length,1);assert.deepEqual(groups[0].shelves[0].cards.map(card=>card.row.product_id),["active"]);
 });
 
-test("Counter resolveBarcode classifies assigned locations, registered units, products and unknown codes", async () => {
-  const counter=read("countflow.html");
-  const start=counter.indexOf("function normalizeCounterBarcode(");
-  const end=counter.indexOf("async function showCounterBarcodeAlert(",start);
-  assert.ok(start>=0&&end>start,"Typed resolver source must be isolated");
-  const resolverSource=counter.slice(start,end);
-  const product={id:"p1",project_id:"project-1",sku:"SKU-1",barcode:"PRODUCT-1",name:"صنف تجريبي",base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"UNIT-12"}]};
-  const calls=[],rpcCalls=[];
-  const fakeSb={rpc:async(name,args)=>{rpcCalls.push({name,args});return {data:null,error:null}},from(table){
-    const filters={table};
-    const query={
-      select(){return query},
-      eq(key,value){filters[key]=value;return query},
-      contains(key,value){filters[key]=value;return query},
-      limit(){calls.push({...filters});let data=[];
-        if(table==="count_products"&&filters.units)data=filters.units[0].barcode==="UNIT-12"?[product]:[];
-        else if(table==="count_products"&&filters.barcode)data=filters.barcode==="PRODUCT-1"?[product]:[];
-        else if(table==="count_products"&&filters.sku)data=filters.sku==="SKU-1"?[product]:[];
-        return Promise.resolve({data,error:null});
-      }
-    };
-    return query;
-  }};
-  const site={id:"site-1",code:"SITE-1",name:"المخزن",location_type:"warehouse",parent_id:null};
-  const location={id:"loc-1",code:"LOC-1",name:"رف 1",location_type:"shelf",parent_id:"site-1"};
-  let testScanStage=1;
-  const context={
-    counterSessionAllowsCounting:status=>["planned","active","paused","review"].includes(String(status||"")),
-    session:{status:"active"},member:{status:"active",app_permission:"app.counter.access"},project:{id:"project-1"},sb:fakeSb,navigator:{onLine:true},getCounterScanSequenceState:()=>testScanStage,
-    counterSites:[site],locations:[location],allLocations:[site,location],selectedCounterSiteId:null,
-    counterIsSiteLocation:row=>["site","warehouse","market"].includes(row.location_type),
-    counterIsDescendantOf:(id,ancestor)=>id===ancestor||(id==="loc-1"&&ancestor==="site-1"),
-    counterUnitRows:item=>[{name:item.base_unit,isBase:true,barcode:item.barcode},...item.units.map(unit=>({...unit,isBase:false}))],
-    $:id=>({value:""})
-  };
-  const resolve=vm.runInNewContext("(()=>{"+resolverSource+";return resolveBarcode})()",context);
-  const shelf=await resolve("LOC-1");
-  assert.equal(shelf.type,"location");assert.equal(shelf.data.kind,"shelf");assert.equal(shelf.data.location.id,"loc-1");
-  assert.equal(calls.length,0,"Assigned location code must resolve before product/unit queries");
-  testScanStage=0;
-  const siteResult=await resolve("SITE-1");
-  assert.equal(siteResult.type,"location");assert.equal(siteResult.data.kind,"site");
-  testScanStage=2;
-  const unit=await resolve("UNIT-12");
-  assert.equal(unit.type,"unit");assert.equal(unit.data.product.id,"p1");assert.equal(unit.data.unit.name,"كرتونة");
-  const item=await resolve("PRODUCT-1");
-  assert.equal(item.type,"product");assert.equal(item.data.product.id,"p1");
-  const unknown=await resolve("NOT-FOUND");
-  assert.equal(unknown.type,"unknown");
-  assert.ok(calls.some(row=>row.barcode==="PRODUCT-1"),"Product lookup must use count_products.barcode");
-  assert.ok(calls.some(row=>row.units),"Unit lookup must query the existing units JSONB");
+test("Counter resolveBarcode rejects branch/rack barcode stages and resolves units/products only in item stage", async () => {
+ const counter=read("countflow.html"),start=counter.indexOf("function normalizeCounterBarcode("),end=counter.indexOf("async function showCounterBarcodeAlert(",start);
+ assert.ok(start>=0&&end>start);const resolverSource=counter.slice(start,end);
+ const product={id:"p1",project_id:"project-1",sku:"SKU-1",barcode:"PRODUCT-1",name:"صنف تجريبي",base_unit:"قطعة",units:[{name:"كرتونة",factor_to_base:12,barcode:"UNIT-12"}]};
+ const calls=[],rpcCalls=[];
+ const fakeSb={rpc:async(name,args)=>{rpcCalls.push({name,args});return {data:null,error:null}},from(table){
+  const filters={table};
+  const query={select(){return query},eq(key,value){filters[key]=value;return query},contains(key,value){filters[key]=value;return query},
+   limit(){calls.push({...filters});let data=[];
+    if(table==="count_products"&&filters.units)data=filters.units[0].barcode==="UNIT-12"?[product]:[];
+    else if(table==="count_products"&&filters.barcode)data=filters.barcode==="PRODUCT-1"?[product]:[];
+    else if(table==="count_products"&&filters.sku)data=filters.sku==="SKU-1"?[product]:[];
+    return Promise.resolve({data,error:null});
+   }};return query;
+ }};
+ let stage=1;
+ const context={counterSessionAllowsCounting:status=>["planned","active","paused","review"].includes(String(status||"")),
+  session:{status:"active"},member:{status:"active",app_permission:"app.counter.access"},project:{id:"project-1"},sb:fakeSb,navigator:{onLine:true},
+  getCounterScanSequenceState:()=>stage,counterSites:[{id:"site-1",code:"SITE-1",name:"المخزن",location_type:"warehouse",parent_id:null}],
+  locations:[{id:"loc-1",code:"LOC-1",name:"رف 1",location_type:"shelf",parent_id:"site-1"}],allLocations:[],selectedCounterSiteId:"site-1",
+  counterIsSiteLocation:row=>["site","branch","store","warehouse","market","hypermarket"].includes(row.location_type),
+  counterIsDescendantOf:(id,ancestor)=>id==="loc-1"&&ancestor==="site-1",
+  counterUnitRows:item=>[{name:item.base_unit,isBase:true,barcode:item.barcode},...item.units.map(unit=>({...unit,isBase:false}))],$:id=>({value:""})};
+ const resolve=vm.runInNewContext("(()=>{"+resolverSource+";return resolveBarcode})()",context);
+ const shelfStage=await resolve("LOC-1");assert.match(shelfStage.error,/اختر المتجر والرف من القوائم/);assert.equal(calls.length,0);
+ stage=0;const rootStage=await resolve("SITE-1");assert.match(rootStage.error,/اختر المتجر والرف من القوائم/);assert.equal(calls.length,0);
+ stage=2;const unit=await resolve("UNIT-12");assert.equal(unit.type,"unit");assert.equal(unit.data.product.id,"p1");assert.equal(unit.data.unit.name,"كرتونة");
+ const item=await resolve("PRODUCT-1");assert.equal(item.type,"product");assert.equal(item.data.product.id,"p1");
+ const unknown=await resolve("NOT-FOUND");assert.equal(unknown.type,"unknown");
+ assert.ok(calls.some(row=>row.barcode==="PRODUCT-1"));assert.ok(calls.some(row=>row.units));
+ assert.equal(rpcCalls.some(row=>row.name==="count_resolve_location_barcode_alias"),false);
 });
 
 test("Counter three-field handler saves unknown branch, shelf and item identifiers directly to count_entries", () => {
@@ -5424,22 +5390,17 @@ test("Counter direct unknown count queue payload preserves raw identifiers and g
   assert.equal(marker.raw_shelf_barcode,null);
 });
 
-test("Counter three-step scan context accepts saved unknown raw branch and shelf barcodes without inventing database locations", () => {
-  const source=read("countflow.html");
-  const start=source.indexOf("function counterScanSequenceState(");
-  const end=source.indexOf("function getCounterScanSequenceState(",start);
-  assert.ok(start>=0&&end>start);
-  const helper=source.slice(start,end);
-  const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
-    locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"}],allLocations:[],
-    counterIsSiteLocation:row=>["site","warehouse"].includes(row.location_type),
-    counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
-  });
-  assert.equal(state("","",null,null),0);
-  assert.equal(state("","", "QA_BRANCH_UNKNOWN", null),1);
-  assert.equal(state("","", "QA_BRANCH_UNKNOWN", "QA_SHELF_UNKNOWN"),2);
-  assert.equal(state("site-1","",null,"QA_SHELF_UNKNOWN"),2);
-  assert.equal(state("site-1","shelf-1",null,null),2);
+test("Counter three-step scan context rejects raw branch and shelf text; dropdown IDs alone advance the state", () => {
+ const source=read("countflow.html"),start=source.indexOf("function counterScanSequenceState("),end=source.indexOf("function getCounterScanSequenceState(",start);
+ assert.ok(start>=0&&end>start);const helper=source.slice(start,end);
+ const state=vm.runInNewContext("(()=>{"+helper+";return counterScanSequenceState})()",{
+  locations:[{id:"shelf-1",location_type:"shelf",parent_id:"site-1"}],allLocations:[],
+  counterIsDescendantOf:(child,parent)=>child==="shelf-1"&&parent==="site-1"
+ });
+ assert.equal(state("","", "QA_BRANCH_UNKNOWN",null),0);
+ assert.equal(state("","", "QA_BRANCH_UNKNOWN","QA_SHELF_UNKNOWN"),0);
+ assert.equal(state("site-1","",null,"QA_SHELF_UNKNOWN"),1);
+ assert.equal(state("site-1","shelf-1",null,null),2);
 });
 
 test("Counter routes unresolved offline barcodes into direct count entry events instead of rejecting them or creating pending intakes", () => {
@@ -7348,17 +7309,18 @@ test("G20 M9 server resolver links unknown products only after the requested Adm
 });
 
 
-test("G20-A operation-wide fallback unlocks only the operation branch and preserves cached scope", () => {
-  const counter=read("countflow.html");
-  assert.match(counter,/cache\.all_locations===true/);
-  assert.match(counter,/cachedRoot\?\.id===session\?\.branch_location_id/);
-  assert.match(counter,/const operationBranchFallback=scope\?\.has_assignments===true[\s\S]{0,180}scope\.all_locations===true/);
-  assert.match(counter,/locationIds\.length===0[\s\S]{0,90}!session\.site_location_id&&!!session\.branch_location_id/);
-  assert.match(counter,/location_type\|\|''\)\.toLowerCase\(\)!=='branch'/);
-  assert.match(counter,/لا يوجد موقع داخلي مسند — اختر فرع العملية ثم امسح باركود الرف/);
-  assert.match(counter,/counterLocationScopeReady=counterHasSelectableInternalLocation\(\)\|\|operationBranchFallback/);
+test("G20-A legacy geographic-branch fallback is superseded by G20-A3 Store/Warehouse-only root validation", () => {
+ const counter=read("countflow.html");
+ assert.match(counter,/function counterResolveRootRows\(scope,operation,rootRows\)/);
+ assert.match(counter,/counterAssignedRootIds\(scope,session\)/);
+ assert.match(counter,/return \[\.\.\.new Set\(\[operation\?\.site_location_id,operation\?\.branch_location_id\]/);
+ assert.match(counter,/if\(counterIsAllowedRoot\(row\)\)return \[row\]/);
+ assert.match(counter,/assignedRoots\.some\(row=>!counterIsAllowedRoot\(row\)\)/);
+ assert.doesNotMatch(counter,/operationBranchFallback/);
+ assert.doesNotMatch(counter,/cachedRoot\?\.id===session\?\.branch_location_id/);
+ assert.match(counter,/assigned_roots:JSON\.parse\(JSON\.stringify\(counterAssignedRoots\|\|\[\]\)\)/);
+ assert.match(counter,/لا توجد أرفف — اطلب من المدير إضافتها/);
 });
-
 
 test("G20-A3-FINAL: assigned Store/Warehouse roots override session hints and support multiple roots", () => {
   const counter = read("countflow.html");

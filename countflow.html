@@ -250,8 +250,8 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
   <input type="hidden" id="location" value="">
   <input type="hidden" id="branchBarcodeInput" value="">
   <input type="hidden" id="shelfBarcodeInput" value="">
-  <button id="branchCameraBtn" type="button" tabindex="-1"></button><button id="branchFindBtn" type="button" tabindex="-1"></button>
-  <button id="shelfCameraBtn" type="button" tabindex="-1"></button><button id="shelfFindBtn" type="button" tabindex="-1"></button>
+  <button id="branchCameraBtn" type="button" aria-label="فتح كاميرا الفرع" aria-controls="video" aria-expanded="false" tabindex="-1"></button><button id="branchFindBtn" type="button" aria-label="البحث عن الفرع" tabindex="-1"></button>
+  <button id="shelfCameraBtn" type="button" aria-label="فتح كاميرا الرف أو الخانة" aria-controls="video" aria-expanded="false" tabindex="-1"></button><button id="shelfFindBtn" type="button" aria-label="البحث عن الرف أو الخانة" tabindex="-1"></button>
   <div id="branchSearchResults" class="counter-search-results hidden"></div><small id="branchSearchStatus" class="counter-search-status hidden"></small>
  </div>
  <div class="field counter-scan-field" data-scan-stage="branch"><label for="counterSite">الموقع (المتجر / المستودع)</label>
@@ -1409,7 +1409,7 @@ function counterScanSequenceState(siteId='',shelfId='',rawBranch='',rawShelf='')
  if(!siteId)return 0;
  if(!shelfId)return 1;
  const shelf=(locations||[]).find(row=>row.id===shelfId);
- if(!counterIsSelectableRack(shelf))return 1;
+ if(!shelf||!['shelf','rack','bin','zone','floor'].includes(String(shelf.location_type||'').toLowerCase()))return 1;
  if(!counterIsDescendantOf(shelf.id,siteId))return 1;
  if((allLocations||[]).some(row=>row.parent_id===shelf.id))return 1;
  return 2;
@@ -2748,7 +2748,7 @@ async function renderMyLogUnknownEntries(){
    const title=unknownProduct?'⚠️ صنف مجهول — بانتظار الحل':'⚠️ بيانات لم تُربط بعد تلقائياً';
    return '<article class="my-log-unknown-row"><div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap"><b>'+title+'</b><span>'+duplicate+'</span></div><div class="my-log-unknown-code">'+esc(item)+'</div><div class="my-log-unknown-meta"><span>الكمية: '+esc(quantity)+'</span><span>الوحدة: '+esc(row.unit||'—')+'</span><span>الفرع: '+esc(site)+'</span><span>الرف: '+esc(shelf)+'</span>'+ids+note+'<span>'+esc(state)+'</span><span>'+esc(stamp)+'</span></div></article>';
   }).join('');
-  parts.push('<section class="my-log-unknown-list" aria-label="سجلات الباركود غير المرتبطة"><div class="row"><b class="grow">سجلات تحتاج ربطاً تلقائياً</b><span class="pill">'+rows.length.toLocaleString('ar-EG')+' غير مكتمل</span></div>'+cards+'<small class="muted">هذه القيود محفوظة بالفعل في سجل الجرد أو في طابور الجهاز، وتُربط تلقائياً عند إضافة بيانات الباركود المطابقة.</small></section>');
+  parts.push('<section class="my-log-unknown-list" aria-label="سجلات الباركود غير المرتبطة"><div class="row"><b class="grow">سجلات تحتاج ربطاً تلقائياً</b><span class="pill">'+rows.length.toLocaleString('ar-EG')+' غير مكتمل</span></div>'+cards+'<small class="muted">هذه القيود محفوظة بالفعل في سجل الجرد أو في طابور الجهاز، وتُربط القيود تلقائياً عند إضافة بيانات الباركود المطابقة.</small></section>');
  }
  box.innerHTML=parts.join('');
 }
