@@ -460,7 +460,7 @@ function initCounterInstall(){
   if(button){event.preventDefault();requestCounterInstall()}
  });
 }
-let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,rawBranchBarcode=null,rawShelfBarcode=null,unknownCountDraft=null,locations=[],allLocations=[],counterSites=[],counterAssignedRoots=[],selectedCounterSiteId=null,activeCounterShelfId=null,counterLocationScopeReady=false,counterAssignedLocation=null,counterLocationCacheWritePromise=Promise.resolve(),entries=[],stream=null,cameraTarget='item',detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,localPaused=false,counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionInFlight=false,expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={},counterQueuePendingCount=0,counterQueueRejectedCount=0,counterBusyReasons=new Set();
+let user=null,member=null,project=null,session=null,product=null,scannedProductCode=null,productLocationId=null,rawBranchBarcode=null,rawShelfBarcode=null,unknownCountDraft=null,locations=[],allLocations=[],counterSites=[],counterAssignedRoots=[],selectedCounterSiteId=null,activeCounterShelfId=null,counterLocationScopeReady=false,counterAssignedLocation=null,counterLocationCacheWritePromise=Promise.resolve(),entries=[],stream=null,cameraTarget='item',detector=null,fallbackReader=null,zxingLoaderPromise=null,activeRecountTask=null,availableMemberships=[],assignedSessions=[],appTimersStarted=false,deviceId=null,localPaused=false,counterCartRows=[],counterCartOffset=0,counterCartCursor=null,counterCartTotal=0,counterCartProducts={},counterCartImageUrls={},counterCartLocations={},counterCartServerTotalsByUnit={},counterCartTotalsLoadedAt=null,counterCartTotalsError=false,counterCartLocalConversionError=false,fastMode=true,myLogRows=[],myLogProducts={},myLogImageUrls={},myLogLoadedFor=null,myLogSelected=null,myLogActionInFlight=false,expectedSnapshot=null,expectedRequestSeq=0,counterSearchTimer=null,counterSearchRequestSeq=0,counterSearchMatches=[],counterClassificationValues=[],counterSelectedClassification='',fastSavePending=false,completedOperations=[],completedSelectedSession=null,completedRows=[],completedCursor=null,completedTotal=0,completedProducts={},completedImageUrls={},completedLocations={},counterQueuePendingCount=0,counterQueueRejectedCount=0,counterBusyReasons=new Set();
 function bindDeviceIdentity(m,p){const key='countflow-device-id:'+p.id+':'+m.id;let id=localStorage.getItem(key);if(!id){const legacy=localStorage.getItem('countflow-device-id');id=legacy||crypto.randomUUID();localStorage.setItem(key,id);if(legacy)localStorage.removeItem('countflow-device-id')}return id;}
 const DB='countflow-offline-v1';
 let queueReportPromise=null,queueReportRequested=false;
@@ -1367,10 +1367,23 @@ function counterIsSelectableRack(row){
 function counterAssignedRootIds(scope,operation){
  const assigned=[...new Set((scope?.location_ids||[]).filter(Boolean).map(String))];
  if(assigned.length)return assigned;
- if(operation?.site_location_id)return [String(operation.site_location_id)];
- if(operation?.branch_location_id)return [String(operation.branch_location_id)];
+ return [...new Set([operation?.site_location_id,operation?.branch_location_id].filter(Boolean).map(String))];
+}
+function counterResolveRootRows(scope,operation,rootRows){
+ const byId=new Map((rootRows||[]).filter(row=>row?.id).map(row=>[String(row.id),row]));
+ const assigned=[...new Set((scope?.location_ids||[]).filter(Boolean).map(String))];
+ if(assigned.length){
+  const rows=assigned.map(id=>byId.get(id));
+  return rows.length===assigned.length&&rows.every(counterIsAllowedRoot)?rows:[];
+ }
+ const fallbackIds=[operation?.site_location_id,operation?.branch_location_id].filter(Boolean).map(String);
+ for(const id of fallbackIds){
+  const row=byId.get(id);
+  if(counterIsAllowedRoot(row))return [row];
+ }
  return [];
 }
+
 function renderCounterAssignedLocation(){
  const node=$('counterAssignedLocationHeader');if(!node)return;
  const roots=(counterAssignedRoots||[]).filter(counterIsAllowedRoot);
@@ -1597,15 +1610,12 @@ async function loadLocations(){
  const {data:rootRows,error:rootError}=await sb.from('count_locations')
   .select('id,name,code,location_type,parent_id,sort_order')
   .eq('project_id',project.id).in('id',rootIds);
- if(rootError||!Array.isArray(rootRows)||rootRows.length!==rootIds.length){
-  console.warn('Counter assigned root load failed',rootError||'ASSIGNED_ROOT_NOT_FOUND');
-  setCounterFlowGuidance('error','تعذر تحميل جميع مواقع الإسناد.','قد يكون أحد الجذور غير متاح ضمن نطاق العملية؛ اطلب من المدير مراجعة الإسناد.');
-  $('saveBtn').disabled=true;renderLocationNavigation();return false;
- }
- const rootMap=new Map(rootRows.map(row=>[row.id,row]));
- const assignedRoots=rootIds.map(id=>rootMap.get(id));
- if(assignedRoots.some(row=>!counterIsAllowedRoot(row))){
-  setCounterFlowGuidance('error','نوع موقع الإسناد غير صالح.','يسمح للعداد بجذر من نوع متجر أو مستودع فقط؛ لا يمكن استخدام فرع جغرافي أو موقع آخر كجذر.');
+ const hasExplicitAssignments=[...new Set((scope?.location_ids||[]).filter(Boolean).map(String))].length>0;
+ const assignedRoots=counterResolveRootRows(scope,session,rootRows||[]);
+ if(rootError||!Array.isArray(rootRows)||!assignedRoots.length
+  ||(hasExplicitAssignments&&assignedRoots.length!==new Set((scope?.location_ids||[]).filter(Boolean)).size)){
+  console.warn('Counter assigned root load failed',rootError||'ASSIGNED_ROOT_NOT_FOUND_OR_INVALID');
+  setCounterFlowGuidance('error','تعذر تحميل موقع إسناد صالح.','يسمح للعداد بمتجر أو مستودع فقط؛ لا يُستخدم الفرع الجغرافي أو مستوى آخر كجذر.');
   $('saveBtn').disabled=true;renderLocationNavigation();return false;
  }
  counterAssignedRoots=assignedRoots.sort((a,b)=>(a.location_type==='store'?0:1)-(b.location_type==='store'?0:1)
@@ -2713,7 +2723,11 @@ async function renderMyLogUnknownEntries(){
  }
  const committedEventIds=new Set(serverRows.map(row=>row.client_event_id).filter(Boolean));
  const queuedUnknownRows=localUnknownRows.filter(row=>!committedEventIds.has(row.client_event_id)).map(row=>({...row,id:'local:'+row.client_event_id,counted_at:row.created_at,_local:true}));
- const rows=[...serverRows,...queuedUnknownRows];
+ const rows=[...serverRows,...queuedUnknownRows].sort((a,b)=>{
+  const aPath=counterLocationPath(a.location_id),bPath=counterLocationPath(b.location_id);
+  return String(aPath.key||'~').localeCompare(String(bPath.key||'~'))
+   ||String(a.counted_at||'').localeCompare(String(b.counted_at||''));
+ });
  if(rows.length){
   const duplicateCounts=new Map();
   for(const row of rows){const manual=counterParseUnknownItemNote(row.note);const key=[row.raw_barcode||row.scan_code||manual?.description||'',row.raw_branch_barcode||row.branch_location_id||'',row.raw_shelf_barcode||row.location_id||''].join('|');duplicateCounts.set(key,(duplicateCounts.get(key)||0)+1)}

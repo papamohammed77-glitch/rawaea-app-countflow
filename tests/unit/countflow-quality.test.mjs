@@ -7358,3 +7358,94 @@ test("G20-A operation-wide fallback unlocks only the operation branch and preser
   assert.match(counter,/لا يوجد موقع داخلي مسند — اختر فرع العملية ثم امسح باركود الرف/);
   assert.match(counter,/counterLocationScopeReady=counterHasSelectableInternalLocation\(\)\|\|operationBranchFallback/);
 });
+
+
+test("G20-A3-FINAL: assigned Store/Warehouse roots override session hints and support multiple roots", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function counterIsAllowedRoot(");
+  const end = counter.indexOf("function renderCounterAssignedLocation(", start);
+  assert.ok(start >= 0 && end > start, "Counter root policy helpers must exist");
+  const source = counter.slice(start, end) +
+    "\nglobalThis.__rootIds = counterAssignedRootIds; globalThis.__resolveRoots = counterResolveRootRows; globalThis.__validRoot = counterIsAllowedRoot;";
+  const context = vm.createContext({ Array, Map, Set, String });
+  vm.runInContext(source, context, { timeout: 10000 });
+
+  const store = { id: "store", location_type: "store" };
+  const warehouse = { id: "warehouse", location_type: "warehouse" };
+  const geographic = { id: "branch", location_type: "branch" };
+  assert.deepEqual(Array.from(context.__rootIds({ location_ids: ["warehouse", "store"] }, {
+    site_location_id: "site", branch_location_id: "branch"
+  })), ["warehouse", "store"]);
+  assert.deepEqual(Array.from(context.__resolveRoots({ location_ids: ["warehouse", "store"] }, {}, [store, warehouse])),
+    [warehouse, store]);
+
+  const fallbackIds = context.__rootIds({ location_ids: [] }, {
+    site_location_id: "branch", branch_location_id: "store"
+  });
+  assert.deepEqual(Array.from(fallbackIds), ["branch", "store"]);
+  assert.deepEqual(Array.from(context.__resolveRoots({ location_ids: [] }, {
+    site_location_id: "branch", branch_location_id: "store"
+  }, [geographic, store])), [store]);
+  assert.deepEqual(Array.from(context.__resolveRoots({ location_ids: [] }, {
+    site_location_id: null, branch_location_id: "branch"
+  }, [geographic])), []);
+  assert.equal(context.__validRoot(geographic), false);
+});
+
+test("G20-A3-FINAL: Counter rack selector is restricted to terminal shelf/rack/bin/zone/floor nodes", () => {
+  const counter = read("countflow.html");
+  const start = counter.indexOf("function counterIsSelectableRack(");
+  const end = counter.indexOf("function counterAssignedRootIds(", start);
+  assert.ok(start >= 0 && end > start, "Counter rack type policy must exist");
+  const context = vm.createContext({ String });
+  vm.runInContext(counter.slice(start, end) + "\nglobalThis.__rack = counterIsSelectableRack;", context, { timeout: 10000 });
+  for (const type of ["shelf", "rack", "bin", "zone", "floor"]) {
+    assert.equal(context.__rack({ location_type: type }), true, type);
+  }
+  for (const type of ["branch", "store", "warehouse", "aisle", "department", "role"]) {
+    assert.equal(context.__rack({ location_type: type }), false, type);
+  }
+  assert.match(counter, /لا توجد أرفف — اطلب من المدير إضافتها/);
+});
+
+test("G20-A3-FINAL: Counter uses dropdowns for location context and has no restorable raw branch/shelf text", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /<select id="counterSite"/);
+  assert.match(counter, /<select id="shelfLocationSelect"/);
+  assert.match(counter, /<input type="hidden" id="branchBarcodeInput"/);
+  assert.match(counter, /<input type="hidden" id="shelfBarcodeInput"/);
+  const start = counter.indexOf("async function restoreCounterDraft()");
+  const end = counter.indexOf("// Pause is device-local", start);
+  const restore = counter.slice(start, end);
+  assert.match(restore, /rawBranchBarcode=null;rawShelfBarcode=null/);
+  assert.doesNotMatch(restore, /saved\.raw_branch_barcode|saved\.raw_shelf_barcode|saved\.branch_barcode_value|saved\.shelf_barcode_value/);
+  assert.match(counter, /if\(stage!==2\)return \{error:'اختر المتجر والرف من القوائم قبل البحث عن الصنف\.'\}/);
+});
+
+test("G20-A3-FINAL: location switching stays open between assigned roots and preserves unsaved-item guard", () => {
+  const counter = read("countflow.html");
+  const updateStart = counter.indexOf("function updateCounterScanSequenceUI()");
+  const updateEnd = counter.indexOf("function renderCounterShelves(", updateStart);
+  const update = counter.slice(updateStart, updateEnd);
+  assert.match(update, /rootSelect\.disabled=blocked\|\|!!product\|\|!!unknownCountDraft/);
+  const chooseStart = counter.indexOf("async function chooseCounterSite(");
+  const chooseEnd = counter.indexOf("async function cacheCounterLocations(", chooseStart);
+  const choose = counter.slice(chooseStart, chooseEnd);
+  assert.match(choose, /if\(product\|\|unknownCountDraft\)/);
+  assert.doesNotMatch(choose, /getCounterScanSequenceState\(\)===2/);
+  assert.match(counter, /async function loadMyLog/);
+  assert.match(counter, /const groups=buildMyLogViewModel\(myLogRows,myLogProducts,allLocations,counterSites\)/);
+});
+
+test("G20-A3-FINAL: classification is a catalog-backed dropdown; units remain product JSONB and G19C unknown flow remains", () => {
+  const counter = read("countflow.html");
+  assert.match(counter, /<select id="counterClassification"/);
+  assert.doesNotMatch(counter, /<input[^>]+id="counterClassification"/);
+  assert.match(counter, /sb\.from\('count_products'\)\.select\('category'\)/);
+  assert.match(counter, /counterClassificationValues=\[\.\.\.new Set/);
+  assert.match(counter, /Array\.isArray\(product\?\.units\)/);
+  assert.doesNotMatch(counter, /from\('count_product_units'\)/);
+  assert.match(counter, /unknownItemOpenBtn/);
+  assert.match(counter, /beginUnknownProductDraft\(code\)/);
+  assert.match(counter, /اسم الوحدة المطلوبة هنا إذا لم تكن مسجلة/);
+});
