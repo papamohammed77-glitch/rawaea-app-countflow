@@ -1,12 +1,3 @@
-# G20-A3-v3 — Phase 0B: إعادة تشخيص البيانات الحقيقية بعد إضافات المالك
-
-**التاريخ:** 2027-01-02 · **المستودع:** papamohammed77-glitch/rawaea-app-countflow · **main فقط**
-**Staging:** rawaea-staging / hfzznsiprnwkpayskzhu
-**Card v5.0:** Phase 0A commits cb7b4816c3b43e4ea600eae7be01b6226fadd336 وeeb16b32a0093b26c41dfece261e0eb8f1729538
-**Code baseline:** ed7240303e2700b984441bc360443ba022f0a7aa — لا تعديل كود في Phase 0.
-
-## 0. التقييم الذاتي — قبل الرد
-
 [تقييم ذاتي — قبل الرد]
 1. ما قرأته فعلاً هذا الدور: Card v4.9 ثم v5.0 بعد تحديث Principle 13؛ CURRENT_STATE أول 200 سطر؛ DEFERRED_ITEMS؛ ACCEPTED_MILESTONES؛ CountFlow Counter source ومقاطع المسح والحفظ واستعادة المسودة؛ SQL مباشر من Staging؛ وملف Takeover v3.4 من مكتبة الملفات لاستخراج قالب التقييم الذاتي الحرفي.
 2. ما لم أقرأه: بقية التاريخ والتقارير غير المرتبطة بـG20-A3؛ لم أفتح جلسة المتصفح الحية ولم أتحقق من DOM الفعلي على جهاز العداد.
@@ -19,6 +10,13 @@
 9. الترتيب التنافسي: 2/5 — غياب ربط الجذر الداخلي والرفوف يمنع إكمال المسح المتتابع؛ المطلوب قبل المنافسة هو بيانات منظمة وحقل اختيار موثوق.
 10. الإبهار (Delight): 1/5 — العداد لا يستطيع إتمام «رف → صنف → كمية» في الحالة الحقيقية الحالية.
 [نهاية التقييم الذاتي]
+
+# G20-A3-v3 — Phase 0B: إعادة تشخيص البيانات الحقيقية بعد إضافات المالك
+
+**التاريخ:** 2027-01-02 · **المستودع:** papamohammed77-glitch/rawaea-app-countflow · **main فقط**
+**Staging:** rawaea-staging / hfzznsiprnwkpayskzhu
+**Card v5.0:** Phase 0A commits cb7b4816c3b43e4ea600eae7be01b6226fadd336 وeeb16b32a0093b26c41dfece261e0eb8f1729538
+**Code baseline:** ed7240303e2700b984441bc360443ba022f0a7aa — لا تعديل كود في Phase 0.
 
 ## DEFERRED_ITEMS — أعلى 3 بنود 🔴 كما في السجل
 

@@ -2,16 +2,17 @@
 **Version:** 5.0 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G20-A3-v3 — COUNTER BRANCH/RACK RE-DIAGNOSIS · STARTED (2027-01-02)
+## 0. G20-A3-v3 — PHASE 0B DIAGNOSIS COMMITTED · BLOCKED AWAITING OWNER ROOT CHOICE (2027-01-02)
 
-- **LAST LVE:** G20-A3-v3 — re-diagnose the real Counter account after the Owner's internal-location additions; no Phase 1/2 code edit has yet been authorized by evidence.
-- **MAIN BASELINE:** `5294565c2dacdf4f9fb8621f246b821b1b56f1b7`; prior accepted G20-A implementation remains `ed7240303e2700b984441bc360443ba022f0a7aa`; M-29 remains preserved.
-- **OWNER RULE — PRINCIPLE 13:** Counter branch/rack/classification/item/unit fields are smart search-and-select controls only; no free-text synonym creation. Counter cannot create locations/racks/units. New values are created by Admin only after validation and duplicate/similarity warning.
-- **DATA AWARENESS (§5):** Current Staging data is TEST/HISTORICAL and may be incomplete or wrong. Prior reports and assistants are not authority for present data. Re-query SQL; any data ambiguity requires Owner decision, never assumptions.
-- **NEXT:** verify the actual session, branch tree, assigned location, membership/role and active products; trace current Counter source; then decide whether a safe Counter-only fix is possible.
-- **PHASE GATE:** Phase 0A is this documentation commit. Phase 0B remains read-only. No code, schema, RLS, policy, assignment, product or location writes have been made in G20-A3-v3.
-- **OWNER CLICK_OK:** pending; the 5-step checklist is not yet proven.
-
+- **LAST LVE:** G20-A3-v3 Phase 0B re-diagnosis after the Owner's internal-location additions. The diagnosis is complete; Phase 1/2 have not started.
+- **MAIN / CODE BASELINE:** documentation main HEAD before this sync: `77fc6aef0bc76a958b1a49ef77c5ceaa42c57d24`; Counter code remains `ed7240303e2700b984441bc360443ba022f0a7aa`; M-01 → M-29 preserved.
+- **PHASE 0A:** Principle 13 + Data Awareness committed in `cb7b4816c3b43e4ea600eae7be01b6226fadd336`; Principle 13 numbering corrected in `eeb16b32a0093b26c41dfece261e0eb8f1729538`.
+- **PHASE 0B REPORT:** `Reports/G20A3_V3_DIAGNOSIS.md` — commit `77fc6aef0bc76a958b1a49ef77c5ceaa42c57d24`; real Staging SQL and Counter code evidence included.
+- **LIVE DATA:** current session root is geographic `branch`; one child `store` (`المتجر`) and one child `warehouse` (`المخزن`) exist. Neither has rack/shelf/bin/zone/floor children. Counter assignment `location_id=NULL`; `site_location_id=NULL`; RPC returns `has_assignments=true / all_locations=true / location_ids=[]`; active products = 0.
+- **ROOT CAUSE:** `renderCounterSites()` reads session site/branch first and does not prefer `count_assignments.location_id` or filter explicit roots to Store/Warehouse. Current live data also lacks an assigned internal root, rack children and active products. «خانة» is not a registered location; it may be stale local draft text, not confirmed without device inspection.
+- **NEXT:** Owner must choose which internal root belongs to this operation — `المتجر` or `المخزن`. After that, a real internal rack and active product must exist under the chosen root before real end-to-end proof.
+- **PHASE GATE:** no Counter code, SQL write, assignment edit, location/product creation, schema/RLS/function/policy change or QA fixture was made. P1, SEC-65-RLS and all deferred items remain untouched.
+- **CLICK_OK:** PENDING — five-step checklist cannot pass until the live hierarchy and assignment are valid.
 ---
 
 ### Historical baseline — G20-A (2027-01-02)

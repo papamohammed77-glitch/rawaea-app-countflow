@@ -1,17 +1,19 @@
-## 0. G20-A — COUNTING TAB UNLOCKED · LIVE SQL ROLLBACK QA PASS · OWNER CLICK_OK PENDING (2027-01-02)
+## 0. G20-A3-v3 — PHASE 0B DIAGNOSIS COMMITTED · BLOCKED AWAITING OWNER ROOT CHOICE (2027-01-02)
 
-- **IMPLEMENTATION:** `ed7240303e2700b984441bc360443ba022f0a7aa`; Counter-only source change plus Unit/E2E/Golden QA files.
-- **ROOT CAUSE:** operation's Counter assignment `location_id=NULL`; `count_get_assignment_scope` returns `has_assignments=true, all_locations=true, location_ids=[]`; branch has no internal child locations. UI previously rejected all_locations and left `counterLocationScopeReady=false`.
-- **FIX:** only exact session branch fallback when no site root is set and all_locations scope is explicitly returned. Branch root must load and be the same `branch_location_id` with `location_type='branch'`. Other missing/wide scopes still fail closed.
-- **FIELD FLOW:** branch becomes selectable; a raw unknown shelf barcode can establish shelf stage; known product + quantity saves inside session branch scope.
-- **SQL QA:** authenticated Counter insert passed; session changed `planned→active`; `ROLLBACK` left `count_entries` QA residual = 0 and session back at `planned`.
-- **REGRESSION:** M-01 → M-28 unchanged; M-29 records the branch fallback. No table/column/schema/RLS/grant change. Admin and Supervisor apps untouched.
-- **TESTS:** `tests/e2e/smoke.spec.ts` G20-A operation-wide flow; `tests/unit/countflow-quality.test.mjs`; `tests/QA_G20A_counting_fallback_rollback.sql`.
-- **REPORT:** `Reports/TASK_G20A_UNLOCK_COUNTING_REPORT.md`; exact Phase 0 output: `Reports/G20A_PHASE0_DIAGNOSIS.md`.
-- **CLICK_OK:** PENDING — 3-step real Counter device acceptance only.
-- **CI SAME HEAD `18c6ccef7bfa336cbf143d34b778deeb00dc8efd`:** Quality #2040 SUCCESS — 410 Unit + 97 Browser PASS / 6 SKIP; Counter #1281 SUCCESS — 410 Unit + 96 Browser PASS / 7 SKIP. Both workflows completed with no failures.
-- **NEXT:** read new same-HEAD CI results, then Owner CLICK_OK. Do not alter Admin/Supervisor or reopen unrelated G20 phases.
+- **LAST LVE:** G20-A3-v3 Phase 0B — re-diagnosis of Counter branch/rack deadlock after Owner added internal locations. Phase 0A/0B committed; Phase 1/2 are intentionally blocked pending Owner's site-root choice and real rack/product rows.
+- **CODE BASELINE:** G20-A implementation remains `ed7240303e2700b984441bc360443ba022f0a7aa`; no Counter code changes in G20-A3-v3. M-01 → M-29 preserved; M-30 not added.
+- **DOC COMMITS:** Card Principle 13/Data Awareness `cb7b4816c3b43e4ea600eae7be01b6226fadd336`; numbering correction `eeb16b32a0093b26c41dfece261e0eb8f1729538`; real-data diagnosis `77fc6aef0bc76a958b1a49ef77c5ceaa42c57d24`.
+- **REPORT:** `Reports/G20A3_V3_DIAGNOSIS.md` — includes v3.4 ten-item self-assessment, top 3 🔴 deferred items, exact live SQL outputs, Counter source evidence and stop decision.
+- **REAL ACCOUNT:** `countflow1@rawaea.com`, member `4b13d8a1-2f12-4d62-ac8a-d94ff524561a`, role counter / active; session `53f08400-4f28-4b46-b767-ebf04eeeb58d`, status active.
+- **LIVE TREE:** 2 geographic branches + 1 Store + 1 Warehouse. Store and Warehouse are children of the session's geographic branch; there are 0 racks, 0 shelves, 0 bins, 0 zones and 0 floors.
+- **LIVE ASSIGNMENT / PRODUCTS:** count_assignments.location_id = NULL; session.site_location_id = NULL; authenticated Counter RPC scope = all_locations=true, location_ids=[]; active products = 0.
+- **SOURCE FINDINGS:** renderCounterSites() uses session.site_location_id then session.branch_location_id, does not read assignment location first and does not type-filter explicit roots to store/warehouse. restoreCounterDraft() may restore a saved branch text into the field; actual «خانة» display is unverified on the physical browser and no bin row exists in DB.
+- **RESULT:** rack → item → count is not possible with current verified real state. No real rack location_id count entry exists; existing historic zero marker is UNKNOWN_BRANCH_CONTEXT only.
+- **DATA SAFETY:** no SQL writes, assignment/location/product mutation, QA fixtures, schema/RLS/function/policy changes or app-code changes. Deferred items remain untouched.
+- **NEXT / OWNER DECISION:** choose the assigned root for this operation: «المتجر» or «المخزن». Do not auto-choose. Then ensure a real rack and active product exist under that chosen root before Phase 1/2.
+- **OWNER CLICK_OK:** PENDING — five-step checklist cannot pass until the real data prerequisites are satisfied.
 
+---
 ---
 
 ### Historical baseline — G19C-2A-FIX (2027-01-01)
