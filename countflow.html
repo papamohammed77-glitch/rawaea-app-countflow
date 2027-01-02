@@ -261,6 +261,10 @@ header{background:linear-gradient(120deg,#111827,#1e40af);color:white;padding:ca
   <select id="shelfLocationSelect" disabled><option value="">اختر المتجر أو المستودع أولاً</option></select>
   <small id="counterRackEmptyState" class="counter-scan-status hidden" role="status" aria-live="polite"></small>
  </div>
+ <div class="field counter-classification-filter"><label for="counterClassification">تصنيف الصنف</label>
+  <select id="counterClassification" disabled><option value="">كل التصنيفات</option></select>
+  <small id="counterClassificationStatus" class="counter-scan-status hidden" role="status" aria-live="polite"></small>
+ </div>
  <div class="scan-input-row counter-scan-field" data-scan-stage="item"><label for="itemBarcodeInput">الصنف</label>
   <div class="scan-input-wrap"><input id="itemBarcodeInput" type="text" placeholder="امسح باركود الصنف أو اكتب اسمه" autocomplete="off" inputmode="text" aria-label="الصنف" aria-controls="itemSearchResults" aria-expanded="false" disabled><button class="camera-toggle" id="itemCameraBtn" type="button" aria-label="فتح كاميرا الصنف" aria-controls="video" aria-expanded="false" disabled><i class="fa-solid fa-camera" aria-hidden="true"></i></button><button class="primary" id="itemFindBtn" type="button" disabled>تأكيد الصنف</button></div>
   <div id="itemSearchResults" class="counter-search-results hidden" role="group" aria-label="نتائج البحث عن الأصناف" aria-busy="false"></div><small id="itemSearchStatus" class="counter-search-status hidden" role="status" aria-live="polite"></small>
@@ -629,7 +633,7 @@ function updateCounterSaveState(){const paused=!!localPaused,hasCounterPermissio
  $('saveBtn').disabled=!allowed;
  const workflowBlocked=!session||!counterSessionAllowsCounting(session.status)||member?.status!=='active'||member?.app_permission!=='app.counter.access'||paused||!counterLocationScopeReady;
  if($('unknownItemOpenBtn'))$('unknownItemOpenBtn').disabled=workflowBlocked||getCounterScanSequenceState()!==2||!!product;
- ['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
+ ['counterSite','branchBarcodeInput','branchFindBtn','branchCameraBtn','shelfBarcodeInput','shelfLocationSelect','shelfFindBtn','shelfCameraBtn','itemBarcodeInput','itemFindBtn','itemCameraBtn','counterClassification','fastMode','location','unit','unknownCountUnit','quantity','note','plus','minus','evidenceFile'].forEach(key=>{const node=$(key);if(node)node.disabled=workflowBlocked});
  updateCounterFastScanUI();updateCounterScanSequenceUI();
  $('pauseCounterBtn').classList.toggle('hidden',paused);
  $('resumeCounterBtn').classList.toggle('hidden',!paused);
@@ -1412,9 +1416,10 @@ function updateCounterScanSequenceUI(){
  const hasRackOptions=(locations||[]).some(row=>counterIsSelectableRack(row)
   &&counterIsDescendantOf(row.id,selectedCounterSiteId||'')
   &&!(allLocations||[]).some(child=>child.parent_id===row.id));
- if(rootSelect)rootSelect.disabled=blocked||state!==0||!(counterSites||[]).length;
+ if(rootSelect)rootSelect.disabled=blocked||!!product||!!unknownCountDraft||!(counterSites||[]).length;
  if(shelfSelect)shelfSelect.disabled=blocked||state!==1||!hasRackOptions;
  if(item)item.disabled=blocked||state!==2;
+ const classificationSelect=$('counterClassification');if(classificationSelect)classificationSelect.disabled=blocked||state!==2||!!product;
  const unknownItemButton=$('unknownItemOpenBtn');
  if(unknownItemButton)unknownItemButton.disabled=blocked||state!==2||!!product||!!unknownCountDraft;
  for(const [id,disabled] of [
@@ -1537,6 +1542,7 @@ async function cacheCounterLocations(scope){
  const previous=await counterStateGet().catch(()=>null);
  await counterStatePut({...previous,location_cache:{project_id:project.id,session_id:session.id,member_id:member.id,device_id:deviceId,
   all_locations:scope?.all_locations===true,assigned_location:counterAssignedLocation?JSON.parse(JSON.stringify(counterAssignedLocation)):null,
+  assigned_roots:JSON.parse(JSON.stringify(counterAssignedRoots||[])),
   locations:JSON.parse(JSON.stringify(locations)),allLocations:JSON.parse(JSON.stringify(allLocations)),
   selected_site_id:selectedCounterSiteId||null,selected_location_id:$('location')?.value||null,cached_at:new Date().toISOString()}});
 }
@@ -1668,6 +1674,7 @@ async function loadLocations(){
  if(saved&&!locations.some(row=>row.id===saved)){$('location').value='';activeCounterShelfId=null}
  else if(saved&&counterSites.some(root=>counterIsDescendantOf(saved,root.id))){$('location').value=saved;activeCounterShelfId=saved}
  counterLocationScopeReady=true;
+ await loadCounterClassifications();
  if(!counterHasSelectableInternalLocation()){
   setCounterFlowGuidance('empty-locations','لا توجد أرفف — اطلب من المدير إضافتها.','يمكن رؤية موقع الإسناد، لكن لا يبدأ العد قبل إضافة رف أو خانة قابلة للاختيار تحته.');
  }else setCounterFlowGuidance(null);
@@ -1740,6 +1747,32 @@ function applyCounterProductPrecision(product){
  hint.textContent=precision===0?'هذا الصنف يُعد بأعداد صحيحة دون كسور.':'يسمح حتى '+precision+' منازل عشرية لهذا الصنف.';
 }
 
+async function loadCounterClassifications(){
+ const select=$('counterClassification'),status=$('counterClassificationStatus');
+ if(!select||!project?.id)return [];
+ const previous=counterSelectedClassification||select.value||'';
+ try{
+  const {data,error}=await sb.from('count_products').select('category')
+   .eq('project_id',project.id).eq('is_active',true).not('category','is',null)
+   .order('category').limit(1000);
+  if(error)throw error;
+  counterClassificationValues=[...new Set((data||[]).map(row=>String(row.category||'').trim()).filter(Boolean))]
+   .sort((a,b)=>a.localeCompare(b,'ar'));
+  counterSelectedClassification=counterClassificationValues.includes(previous)?previous:'';
+  select.innerHTML='<option value="">كل التصنيفات</option>'+counterClassificationValues.map(value=>
+   '<option value="'+esc(value)+'">'+esc(value)+'</option>'
+  ).join('');
+  select.value=counterSelectedClassification;
+  if(status){status.textContent=counterClassificationValues.length?'التصنيفات من بيانات الأصناف المسجلة':'لا توجد تصنيفات مسجلة حالياً';status.classList.toggle('hidden',counterClassificationValues.length>0)}
+  return counterClassificationValues;
+ }catch(error){
+  console.warn('Counter classification lookup failed',error);
+  counterClassificationValues=[];counterSelectedClassification='';
+  select.innerHTML='<option value="">كل التصنيفات</option>';
+  if(status){status.textContent='تعذر تحميل التصنيفات؛ يمكن البحث في كل الأصناف.';status.classList.remove('hidden')}
+  return [];
+ }
+}
 function counterUnitRows(product){
  const base=String(product?.base_unit||'').trim(),rows=[{name:base,factor_to_base:1,isBase:true,barcode:String(product?.barcode||'').trim()}],seen=new Set([base.toLocaleLowerCase()]);
  for(const unit of Array.isArray(product?.units)?product.units:[]){
@@ -2229,7 +2262,9 @@ async function runCounterSmartSearch(value,{quiet=false,requestSeq=null}={}){
    .eq('project_id',projectId).eq('is_active',true).textSearch('search_text',tsQuery,{config:'simple'}).limit(20);
   if(sequence!==counterSearchRequestSeq||project?.id!==projectId||session?.id!==sessionId||member?.id!==memberId||product)return [];
   if(error)throw error;
-  const rows=rankCounterSearchProducts(data||[],query);renderCounterSmartSearch(rows);return rows;
+  const category=String(counterSelectedClassification||$('counterClassification')?.value||'').trim();
+  const rows=rankCounterSearchProducts(data||[],query).filter(row=>!category||String(row.category||'').trim()===category);
+  renderCounterSmartSearch(rows);return rows;
  }catch(error){
   if(sequence!==counterSearchRequestSeq||project?.id!==projectId||session?.id!==sessionId||member?.id!==memberId)return [];
   console.warn('Counter smart search failed',error);
@@ -3041,6 +3076,7 @@ const bindCounterBarcodeField=(inputId,stage,searchField)=>{
 };
 bindCounterBarcodeField('itemBarcodeInput',2,'item');
 $('counterSite').addEventListener('change',()=>{const siteId=$('counterSite').value;if(siteId)chooseCounterSite(siteId).catch(error=>{console.warn('Counter root selection failed',error);toast('تعذر اختيار الموقع المسند.',true)});});
+$('counterClassification').addEventListener('change',()=>{counterSelectedClassification=$('counterClassification').value||'';scheduleCounterSmartSearch('item');});
 $('shelfLocationSelect').addEventListener('change',()=>{const locationId=$('shelfLocationSelect').value;if(locationId)applyCounterLocation(locationId).catch(error=>{console.warn('Counter shelf/bin selection failed',error);toast('تعذر تحديد موقع العد.',true)});});
 const bindCounterSearchResults=(boxId,stage)=>{
  const box=$(boxId);
