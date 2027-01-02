@@ -1,18 +1,18 @@
-## 0. G20-A3-v3 — PHASE 0B DIAGNOSIS COMMITTED · BLOCKED AWAITING OWNER ROOT CHOICE (2027-01-02)
+## 0. G20-A3-FINAL — IMPLEMENTED WITH OWNER CATALOG / LIVE CLICK_OK GATE (2027-01-02)
 
-- **LAST LVE:** G20-A3-v3 Phase 0B — re-diagnosis of Counter branch/rack deadlock after Owner added internal locations. Phase 0A/0B committed; Phase 1/2 are intentionally blocked pending Owner's site-root choice and real rack/product rows.
-- **CODE BASELINE:** G20-A implementation remains `ed7240303e2700b984441bc360443ba022f0a7aa`; no Counter code changes in G20-A3-v3. M-01 → M-29 preserved; M-30 not added.
-- **DOC COMMITS:** Card Principle 13/Data Awareness `cb7b4816c3b43e4ea600eae7be01b6226fadd336`; numbering correction `eeb16b32a0093b26c41dfece261e0eb8f1729538`; real-data diagnosis `77fc6aef0bc76a958b1a49ef77c5ceaa42c57d24`.
-- **REPORT:** `Reports/G20A3_V3_DIAGNOSIS.md` — includes v3.4 ten-item self-assessment, top 3 🔴 deferred items, exact live SQL outputs, Counter source evidence and stop decision.
-- **REAL ACCOUNT:** `countflow1@rawaea.com`, member `4b13d8a1-2f12-4d62-ac8a-d94ff524561a`, role counter / active; session `53f08400-4f28-4b46-b767-ebf04eeeb58d`, status active.
-- **LIVE TREE:** 2 geographic branches + 1 Store + 1 Warehouse. Store and Warehouse are children of the session's geographic branch; there are 0 racks, 0 shelves, 0 bins, 0 zones and 0 floors.
-- **LIVE ASSIGNMENT / PRODUCTS:** count_assignments.location_id = NULL; session.site_location_id = NULL; authenticated Counter RPC scope = all_locations=true, location_ids=[]; active products = 0.
-- **SOURCE FINDINGS:** renderCounterSites() uses session.site_location_id then session.branch_location_id, does not read assignment location first and does not type-filter explicit roots to store/warehouse. restoreCounterDraft() may restore a saved branch text into the field; actual «خانة» display is unverified on the physical browser and no bin row exists in DB.
-- **RESULT:** rack → item → count is not possible with current verified real state. No real rack location_id count entry exists; existing historic zero marker is UNKNOWN_BRANCH_CONTEXT only.
-- **DATA SAFETY:** no SQL writes, assignment/location/product mutation, QA fixtures, schema/RLS/function/policy changes or app-code changes. Deferred items remain untouched.
-- **NEXT / OWNER DECISION:** choose the assigned root for this operation: «المتجر» or «المخزن». Do not auto-choose. Then ensure a real rack and active product exist under that chosen root before Phase 1/2.
-- **OWNER CLICK_OK:** PENDING — five-step checklist cannot pass until the real data prerequisites are satisfied.
-
+- **LAST LVE:** G20-A3-FINAL Phases 1–4. Counter assigned Store, smart root/rack selection, stale draft sanitation, switching, classification/unit fields, SQL-backed count proof and TEST cleanup are complete.
+- **CODE / TEST HEAD:** 30fbfe77f970a1497061a7b3464f10715c0f9598; report commit 3303627752ee85730d906e837bcabb64988f1ae5; docs synchronization follows. Main only.
+- **REAL ACCOUNT:** countflow1@rawaea.com, member 4b13d8a1-2f12-4d62-ac8a-d94ff524561a, Counter active; auth UID d85a1474-888d-4e4e-883b-abe245ba7d7a; project 5086b36c-ee5d-44ae-83e0-50b76c26029a; active session 53f08400-4f28-4b46-b767-ebf04eeeb58d.
+- **PERMANENT ASSIGNMENT:** count_assignments row d8bdfcc7-d364-49cd-a486-fbb0ee805e98 → Store f48e83e1-27ff-485b-a903-16a7529c4e60. Final JWT scope contains only this Store; all_locations=false, has_assignments=true.
+- **TEST DATA:** TEST-RACK-A3 and TEST-WH-RACK-A3 plus temporary Warehouse assignment were read via Counter JWT and cleaned. Final counts: TEST location names 0, TEST product names 0, test session entries 0, temporary Warehouse assignment 0; Store assignment preserved = 1.
+- **PRODUCT BLOCKER:** active products = 0. INSERT was denied by PLATFORM_OWNER_REQUIRED_TO_CREATE_ITEM_MASTER; no bypass. Owner must create demo products using Owner Catalog before known-item lookup is demonstrable.
+- **SOURCE:** assignment roots first; Store/Warehouse only; fallback uses session site then branch only if type is Store/Warehouse; rack dropdown terminal types only; stale raw branch/shelf text rejected; location switch between assigned roots allowed with unsaved-item guard; classification from active products; units from JSONB; G19C-1 unknown-item path intact.
+- **VERIFICATION:** authenticated Counter JWT read assignments/racks; SQL transaction inserted two unknown-item count rows (24 Store, 11 Warehouse) with correct TEST rack location_id, grouped results by location, and ROLLBACK; cleanup queries returned zero TEST rows. This is SQL proof, not a real Counter Browser E2E.
+- **CI:** Unit/Source suite passed on code/test HEAD 30fbfe77f970a1497061a7b3464f10715c0f9598; latest run statuses and browser results are recorded in the final report after Actions complete.
+- **NO SCHEMA / SCOPE CHANGE:** no table, column, migration, RLS, function or GRANT change. No Admin, Supervisor, Items, Clients, Control, P1 or G17 edits.
+- **MILESTONES:** M-01→M-29 definitions preserved; M-30 added for the Store/Warehouse assignment-first smart Counter flow. M-30 Owner CLICK_OK pending; M-29 remains in history while its geographic-branch fallback is superseded by the Store/Warehouse-only rule.
+- **REPORT:** Reports/TASK_G20A3_FINAL_REPORT.md; QA/cleanup SQL tests/QA_G20A3_final_rollback.sql.
+- **OWNER CLICK_OK:** pending: known-item lookup needs Owner-created TEST products; live DOM/visual checks need Counter browser login. Do not claim the full five-step client demo complete yet.
 ---
 ---
 

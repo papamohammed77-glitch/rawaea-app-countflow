@@ -50,6 +50,7 @@
 | M-27 | قراءة الموقع وصف العد المرتجع من RPC في planned مقصورة على شجرة الموقع المسند؛ count/recount/correction جميعها تقبل planned/active/paused/review وترفض الحالات النهائية، مع بقاء صلاحيات العضوية والحساب والجهاز والمنتج والموقع. | 2027-01-01 | `38b3a268` / `339ed209` / `44d056e3` / `e6f06b54` | Migrations `counter_location_read_planned`, `counter_entry_read_planned`, `recount_open_states`, `correction_open_states`; Unit source contracts; Golden QA; both CI gates. |
 | M-28 | مؤشرات زمن كل Counter مشتقة من counted_at: productive gaps <=300s، idle gaps >300s؛ entries/hour وaverage/median gap وactive duration وidle gap/time في Supervisor وAdmin، من دون إدخال وقت يدوي أو صلاحية جديدة. | 2027-01-01 | `7fc3e41d` / `e6f06b54` | Migration `count_operation_member_time_kpis`; Golden QA deterministic sample; Admin KPI E2E; Unit/source contracts; Quality #2023 / Counter #1264. Offline counted_at reflects sync time under existing freshness policy.
 | M-29 | العداد ذو الإسناد التشغيلي `location_id=NULL` يستطيع اختيار جذر `branch_location_id` للجلسة فقط عندما يصرح RPC بـ`all_locations=true`؛ ثم يمسح باركود رف داخل نفس الفرع ويحفظ أول count؛ الجلسة planned تصبح active فقط بعد الإدخال؛ بقية النطاقات تبقى fail-closed. | 2027-01-02 | `ed7240303e2700b984441bc360443ba022f0a7aa` | `countflow.html` loadLocations operationBranchFallback؛ E2E G20-A؛ Unit cache/scope contracts؛ Staging Golden QA `QA_G20A_counting_fallback_rollback.sql` (authenticated Counter; auto-active; rollback; residual 0); Quality #2040 / Counter #1281 SUCCESS. |
+| M-30 | Counter يستخدم count_assignments.location_id أولاً لجميع جذور Store/Warehouse المسندة؛ وعند عدم وجود root assignment يستخدم session.site_location_id ثم session.branch_location_id فقط إذا كان الصف الداخلي من نوع Store/Warehouse. يمنع geographic branch؛ يدعم التبديل بين الجذور المسندة، قوائم terminal rack/shelf/bin/zone/floor، تنظيف location draft القديم، وتصنيف/وحدات الصنف الذكية. **التنفيذ مثبت؛ Owner CLICK_OK ليس قبولاً نهائياً بعد.** | 2027-01-02 | 42acf55e / 10b1fabf / cc6fa008 / 74e7232b / d9baa91e / 30fbfe77 | Unit/Source contracts PASS؛ Counter JWT assignment/rack reads؛ SQL count mock على موقعي TEST مع location_id الصحيح ثم ROLLBACK؛ cleanup صفر؛ known-item barcode + live Browser CLICK_OK pending بسبب Owner Catalog gate. |
 
 **Final G19C-2A-FIX CI:** Quality #2023 — 408 Unit PASS, 95 Browser PASS / 6 SKIP; Counter #1264 — 408 Unit PASS, 94 Browser PASS / 7 SKIP. Both SUCCESS at app/test HEAD `e6f06b54cccd78636b81ac36498476044b4cae44`. Golden QA PASS; five residual groups = 0. Manual Owner CLICK_OK remains pending and is not inferred from CI.
 
@@ -58,10 +59,20 @@
 
 - Phase 0 diagnosis commit: `d67de0ac06081b8936081b73de174b2e80830960`.
 - Phase 1 implementation commit: `ed7240303e2700b984441bc360443ba022f0a7aa`.
-- M-01 → M-28 definitions remain unchanged; M-29 adds only the verified operation-branch fallback.
+- M-01 → M-29 definitions remain unchanged as historical records. M-30 adds the stricter assignment-first Store/Warehouse Counter flow and supersedes only M-29's geographic-branch fallback behavior for current Counter root selection.
 - Golden QA used a real authenticated Counter JWT, inserted one count row in the transaction, observed `planned→active`, then rolled back; residual QA rows = 0.
 - Same-HEAD CI: Quality #2040 SUCCESS (410 Unit + 97 Browser / 6 SKIP); Counter #1281 SUCCESS (410 Unit + 96 Browser / 7 SKIP).
 - Owner CLICK_OK remains manual and pending.
+
+
+## G20-A3-FINAL — Counter multi-location counting flow (2027-01-02)
+
+- Phase 1: permanent Store assignment; temporary Store/Warehouse TEST racks + temporary Warehouse assignment created/read under Counter JWT and removed; TEST product creation blocked by the Owner-only Item Master trigger.
+- Phase 2/3: assignment-first Store/Warehouse roots, dropdown-only terminal rack selection, stale draft sanitation, ordinary location switching, active catalog classification filter, product JSONB units, G19C-1 unknown item flow retained.
+- Phase 4: authenticated Counter JWT SQL mock saved quantity 24 under Store rack and 11 under Warehouse rack with exact location_id values, grouped per location and ROLLBACK; cleanup results zero TEST rows and preserved Store assignment 1.
+- CI: Unit/Source PASS at code/test HEAD 30fbfe77; browser suite status is documented in TASK_G20A3_FINAL_REPORT.md. No real Counter browser login was claimed.
+- M-30 is implemented but pending Owner CLICK_OK; known-item barcode demo is blocked until Owner Catalog creates TEST products. M-01→M-29 records remain intact; geographic branch fallback behavior from M-29 is superseded for current Counter root selection.
+- Report: Reports/TASK_G20A3_FINAL_REPORT.md; rollback/cleanup SQL: tests/QA_G20A3_final_rollback.sql.
 
 
 ## G16B-CLOSE-2 — Final re-certification at `a9870030e1a43eea649b1d5745e3014f00b717b2`

@@ -2,17 +2,20 @@
 **Version:** 5.0 — READ THIS FIRST before any task.
 **If missing or outdated → STOP and report to Owner.**
 
-## 0. G20-A3-v3 — PHASE 0B DIAGNOSIS COMMITTED · BLOCKED AWAITING OWNER ROOT CHOICE (2027-01-02)
+## 0. G20-A3-FINAL — CORE FLOW IMPLEMENTED · OWNER CATALOG / CLICK_OK OPEN (2027-01-02)
 
-- **LAST LVE:** G20-A3-v3 Phase 0B re-diagnosis after the Owner's internal-location additions. The diagnosis is complete; Phase 1/2 have not started.
-- **MAIN / CODE BASELINE:** documentation main HEAD before this sync: `77fc6aef0bc76a958b1a49ef77c5ceaa42c57d24`; Counter code remains `ed7240303e2700b984441bc360443ba022f0a7aa`; M-01 → M-29 preserved.
-- **PHASE 0A:** Principle 13 + Data Awareness committed in `cb7b4816c3b43e4ea600eae7be01b6226fadd336`; Principle 13 numbering corrected in `eeb16b32a0093b26c41dfece261e0eb8f1729538`.
-- **PHASE 0B REPORT:** `Reports/G20A3_V3_DIAGNOSIS.md` — commit `77fc6aef0bc76a958b1a49ef77c5ceaa42c57d24`; real Staging SQL and Counter code evidence included.
-- **LIVE DATA:** current session root is geographic `branch`; one child `store` (`المتجر`) and one child `warehouse` (`المخزن`) exist. Neither has rack/shelf/bin/zone/floor children. Counter assignment `location_id=NULL`; `site_location_id=NULL`; RPC returns `has_assignments=true / all_locations=true / location_ids=[]`; active products = 0.
-- **ROOT CAUSE:** `renderCounterSites()` reads session site/branch first and does not prefer `count_assignments.location_id` or filter explicit roots to Store/Warehouse. Current live data also lacks an assigned internal root, rack children and active products. «خانة» is not a registered location; it may be stale local draft text, not confirmed without device inspection.
-- **NEXT:** Owner must choose which internal root belongs to this operation — `المتجر` or `المخزن`. After that, a real internal rack and active product must exist under the chosen root before real end-to-end proof.
-- **PHASE GATE:** no Counter code, SQL write, assignment edit, location/product creation, schema/RLS/function/policy change or QA fixture was made. P1, SEC-65-RLS and all deferred items remain untouched.
-- **CLICK_OK:** PENDING — five-step checklist cannot pass until the live hierarchy and assignment are valid.
+- **LAST LVE:** G20-A3-FINAL Phases 1–4 executed on Staging; data, Counter source, Smart Fields, SQL verification and cleanup completed. Full five-step known-product demo remains blocked by Owner Catalog permission.
+- **MAIN / CODE:** Counter implementation + source-test HEAD 30fbfe77f970a1497061a7b3464f10715c0f9598; final report commit 3303627752ee85730d906e837bcabb64988f1ae5; documentation sync follows. Main only; no branches.
+- **PHASE 1 — DATA:** original Counter assignment row d8bdfcc7-d364-49cd-a486-fbb0ee805e98 now permanently points to Store f48e83e1-27ff-485b-a903-16a7529c4e60. Temporary TEST racks under Store and Warehouse plus a temporary Warehouse assignment were created, read using Counter JWT, then deleted. Store assignment remains.
+- **OWNER CATALOG GATE:** active products = 0. Creating TEST-PROD-1/2 hit PLATFORM_OWNER_REQUIRED_TO_CREATE_ITEM_MASTER in counting_private.ensure_project_item_master(). No trigger/RLS bypass and no TEST product row created. Owner Catalog action is required.
+- **PHASE 2 — COUNTER:** visible Store/Warehouse dropdown from assignment scope; all assigned roots loaded; only internal Store/Warehouse roots accepted. Session site fallback precedes session branch fallback; branch accepted only when the actual row type is Store/Warehouse. Terminal shelf/rack/bin/zone/floor dropdown, explicit empty state, stale raw draft cleanup and ordinary multi-root switching implemented.
+- **PHASE 3 — SMART FIELDS:** classification filter from active count_products.category; item search/scan only after root+rack; G19C-1 unknown-item path retained; units are sourced from existing count_products.units JSONB. count_product_units does not exist; no schema change.
+- **PHASE 4 — PROOF / CLEANUP:** Counter JWT SQL scope PASS. SQL mock inserted quantity 24 at the Store TEST rack and 11 at Warehouse TEST rack with matching location_id; transaction ROLLBACK. Live cleanup: TEST locations 0, products 0, mock entries 0, temporary Warehouse assignment 0, permanent Store assignment 1. Final Counter scope: only Store, all_locations=false.
+- **BROWSER LIMITATION:** no real Counter browser session was available. SQL-backed test is not represented as a browser E2E. Unit/Source passed at code/test HEAD; browser workflows and follow-up Actions are recorded in Reports/TASK_G20A3_FINAL_REPORT.md and current run evidence.
+- **REPORT / QA:** Reports/TASK_G20A3_FINAL_REPORT.md (≤300 lines) and tests/QA_G20A3_final_rollback.sql. No new table/column/migration; no Admin, Supervisor, Items, Clients, Control, P1 or G17 scope changes.
+- **MILESTONES:** M-01 → M-29 definitions preserved. M-30 records assignment-first Store/Warehouse-only root behavior and smart location flow. M-30 Owner acceptance is pending; its strict root policy supersedes only the old geographic-branch fallback aspect of historical M-29.
+- **DEFERRED:** P1-IDENTITY, SEC-65-RLS and COUNTER-ASSIGNED-OP were not modified. Added G20A3 Owner Catalog/CLICK_OK blocker with exact security error and remediation.
+- **OWNER CLICK_OK:** PENDING — step 3 (known item search) is blocked until Owner creates TEST products through the authorized catalog; browser steps 1, 2 and 5 still require live session confirmation. Do not mark full demo PASS before this checklist is completed.
 ---
 
 ### Historical baseline — G20-A (2027-01-02)
