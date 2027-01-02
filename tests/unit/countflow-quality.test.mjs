@@ -7315,7 +7315,7 @@ test("G20-A legacy geographic-branch fallback is superseded by G20-A3 Store/Ware
  assert.match(counter,/counterAssignedRootIds\(scope,session\)/);
  assert.match(counter,/return \[\.\.\.new Set\(\[operation\?\.site_location_id,operation\?\.branch_location_id\]/);
  assert.match(counter,/if\(counterIsAllowedRoot\(row\)\)return \[row\]/);
- assert.match(counter,/assignedRoots\.some\(row=>!counterIsAllowedRoot\(row\)\)/);
+ assert.match(counter,/rows\.length===assigned\.length&&rows\.every\(counterIsAllowedRoot\)/);
  assert.doesNotMatch(counter,/operationBranchFallback/);
  assert.doesNotMatch(counter,/cachedRoot\?\.id===session\?\.branch_location_id/);
  assert.match(counter,/assigned_roots:JSON\.parse\(JSON\.stringify\(counterAssignedRoots\|\|\[\]\)\)/);
